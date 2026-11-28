@@ -43,6 +43,7 @@ import { StoreAddressField, storeAddressSendable, useStoreAddress } from "@/comp
 import { PasswordRule } from "@/components/auth/password-rule";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
 import { WeakPasswordNote } from "@/components/auth/weak-password-note";
+import { useLeakedPassword } from "@/hooks/use-leaked-password";
 import {
     PASSWORD_LONG_LENGTH,
     PASSWORD_MAX_LENGTH,
@@ -214,8 +215,12 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
             : "border-[#E2DCCF] hover:border-[#CFC8B9] focus:border-[#1E1E1E]";
 
     const longEnough = passwordLongEnough(password);
+    // One found in the leaked-password lists counts as weak too (Ali, 29 Nov).
+    const leaked = useLeakedPassword(password);
+    // While Supabase still refuses leaked passwords, the one it just refused is not "accepted".
+    const [refusedAsLeaked, setRefusedAsLeaked] = useState<string | null>(null);
     // Accepted all the same (Ali): said so kindly, and asked again in a week.
-    const weak = longEnough && passwordIsWeak(password);
+    const weak = longEnough && refusedAsLeaked !== password && (passwordIsWeak(password) || leaked);
     const tips = passwordTips(password);
 
     /**
@@ -412,6 +417,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                 }
                 const onField = serverFieldError(data);
                 if (onField) {
+                    if (data.code === "weak_password" && weakPasswordReason(data.reasons) === "leaked") setRefusedAsLeaked(password);
                     setFieldError(onField);
                     return;
                 }

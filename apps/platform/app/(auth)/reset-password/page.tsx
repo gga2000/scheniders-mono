@@ -11,6 +11,7 @@ import { AuthCardShell, AuthCardHeading } from "@/components/auth/auth-card-shel
 import { PasswordRule } from "@/components/auth/password-rule";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
 import { WeakPasswordNote } from "@/components/auth/weak-password-note";
+import { useLeakedPassword } from "@/hooks/use-leaked-password";
 import { PASSWORD_MIN_LENGTH, passwordIsWeak, passwordLongEnough, WEAK_PASSWORD_MESSAGE_KEYS, weakPasswordReason } from "@/lib/password-policy";
 import Link from "next/link";
 
@@ -89,8 +90,12 @@ export default function ResetPasswordPage() {
     const [isSuccess, setIsSuccess] = useState(false);
 
     const longEnough = passwordLongEnough(password);
+    // One found in the leaked-password lists counts as weak too (Ali, 29 Nov).
+    const leaked = useLeakedPassword(password);
+    // While Supabase still refuses leaked passwords, the one it just refused is not "accepted".
+    const [refusedAsLeaked, setRefusedAsLeaked] = useState<string | null>(null);
     // A weak password is accepted (Ali): said so, and asked about again in a week.
-    const weak = longEnough && passwordIsWeak(password);
+    const weak = longEnough && refusedAsLeaked !== password && (passwordIsWeak(password) || leaked);
     const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
     const isFormValid = longEnough && passwordsMatch;
 
@@ -129,6 +134,7 @@ export default function ResetPasswordPage() {
             if (!res.ok) {
                 const body: { code?: unknown; reasons?: unknown } = await res.json().catch(() => ({}));
                 if (body.code === "reauthentication_needed") setNeedsLink(true);
+                if (body.code === "weak_password" && weakPasswordReason(body.reasons) === "leaked") setRefusedAsLeaked(password);
                 setError(
                     body.code === "weak_password"
                         ? t(WEAK_PASSWORD_MESSAGE_KEYS[weakPasswordReason(body.reasons)], { n: PASSWORD_MIN_LENGTH })
