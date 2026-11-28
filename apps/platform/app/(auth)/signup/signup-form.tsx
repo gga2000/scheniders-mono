@@ -43,7 +43,9 @@ import { StoreAddressField, storeAddressSendable, useStoreAddress } from "@/comp
 import { PasswordRule } from "@/components/auth/password-rule";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
 import { WeakPasswordNote } from "@/components/auth/weak-password-note";
+import { LeakedPasswordNote } from "@/components/auth/leaked-password-note";
 import { useLeakedPassword } from "@/hooks/use-leaked-password";
+import { leakedPasswordFix } from "@/lib/leaked-password";
 import {
     PASSWORD_LONG_LENGTH,
     PASSWORD_MAX_LENGTH,
@@ -215,12 +217,21 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
             : "border-[#E2DCCF] hover:border-[#CFC8B9] focus:border-[#1E1E1E]";
 
     const longEnough = passwordLongEnough(password);
-    // One found in the leaked-password lists counts as weak too (Ali, 29 Nov).
-    const leaked = useLeakedPassword(password);
-    // While Supabase still refuses leaked passwords, the one it just refused is not "accepted".
+    // A password in the leaked lists is refused by Supabase whatever its
+    // strength: known while typing, or from the server's answer to this very
+    // password. It gets the leak note, never the "we accept it" one.
+    const leakedWhileTyping = useLeakedPassword(password);
     const [refusedAsLeaked, setRefusedAsLeaked] = useState<string | null>(null);
+    const leaked = longEnough && (leakedWhileTyping || refusedAsLeaked === password);
+    const leakFix = leaked ? leakedPasswordFix(password, storeAddress.slug, PASSWORD_MAX_LENGTH) : null;
+    const takeLeakFix = (fixed: string) => {
+        clearError("password");
+        setPassword(fixed);
+        // Shown, so the owner sees (and remembers) what it became.
+        setShowPassword(true);
+    };
     // Accepted all the same (Ali): said so kindly, and asked again in a week.
-    const weak = longEnough && refusedAsLeaked !== password && (passwordIsWeak(password) || leaked);
+    const weak = longEnough && !leaked && passwordIsWeak(password);
     const tips = passwordTips(password);
 
     /**
@@ -342,6 +353,8 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         if (typedEmail.length === 0) return { field: "email", message: t("signup.err.emailMissing") };
         if (!EMAIL_SHAPE.test(typedEmail)) return { field: "email", message: t("signup.err.emailInvalid") };
         if (!longEnough) return { field: "password", message: t("signup.err.passwordShort", { n: PASSWORD_MIN_LENGTH }) };
+        // The leak note under the field says why, and how to fix it.
+        if (leaked) return { field: "password", message: null };
         // Optional, but a number that is there must be an Iraqi mobile: it is the store's WhatsApp.
         if (contactPhone.trim().length > 0 && !isValidIraqiMobile(contactPhone)) {
             return { field: "phone", message: t("signup.err.phoneInvalid") };
@@ -353,10 +366,10 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
     /** The server's refusals that belong to one field: the password, or an email already used. */
     const serverFieldError = (data: { code?: unknown; reasons?: unknown; field?: unknown }) => {
         if (data.code === "weak_password") {
-            return {
-                field: "password" as const,
-                message: t(WEAK_PASSWORD_MESSAGE_KEYS[weakPasswordReason(data.reasons)], { n: PASSWORD_MIN_LENGTH }),
-            };
+            const reason = weakPasswordReason(data.reasons);
+            // The leak note under the field says why, and how to fix it.
+            if (reason === "leaked") return { field: "password" as const, message: null };
+            return { field: "password" as const, message: t(WEAK_PASSWORD_MESSAGE_KEYS[reason], { n: PASSWORD_MIN_LENGTH }) };
         }
         if (data.code === "email_taken") return { field: "email" as const, message: t("signup.err.emailTaken") };
         if (data.code === "invalid") {
@@ -716,6 +729,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                             <ul className="space-y-1.5">
                                 <PasswordRule ok={longEnough}>{t("pwreset.new.ruleLength", { n: PASSWORD_MIN_LENGTH })}</PasswordRule>
                             </ul>
+                            {leaked && <LeakedPasswordNote fix={leakFix} onUseFix={takeLeakFix} />}
                             {weak && <WeakPasswordNote />}
                             {password.length > 0 && tips.length > 0 && (
                                 <p className="flex items-start gap-2 text-[12.5px] text-[#8A847A]" data-testid="signup-password-tips">
