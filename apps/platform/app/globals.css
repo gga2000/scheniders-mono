@@ -34,6 +34,17 @@ body {
   --button-primary-hover: #C81E33;
 }
 
+/* The sidebar's brand colour: the logo mark and the open page's highlight.
+   Fermi red unless the merchant picks Neon in the top bar's «المظهر» menu
+   (Ali, 2026-11-28), which brings back the original yellow there only.
+   lib/nav-accent.ts sets data-accent before the first paint. */
+:root {
+  --nav-accent: #E5243B;
+}
+:root[data-accent='neon'] {
+  --nav-accent: #EFFF00;
+}
+
 /* ---- Static design-system tokens (NOT per-tenant) ----
    Mirror of apps/storefront/app/globals.css. The store-builder live preview
    renders @scheniders/sections inline, so these must resolve identically here.
