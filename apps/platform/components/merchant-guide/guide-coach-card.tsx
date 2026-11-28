@@ -150,7 +150,7 @@ export function GuideCoachCard({
                 <span dir={dir} className="inline-flex flex-wrap items-center gap-x-2">
                     {heading}
                     {done && (
-                        <span data-testid="merchant-guide-step-done" className="inline-flex items-center gap-1 font-semibold text-[#EFFF00]">
+                        <span data-testid="merchant-guide-step-done" className="inline-flex items-center gap-1 font-semibold text-[#E5243B]">
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             {t("guide.stepDone")}
                         </span>
@@ -163,7 +163,7 @@ export function GuideCoachCard({
                         onClick={onMinimize}
                         aria-label={t("guide.minimize")}
                         title={t("guide.minimize")}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                     >
                         <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -175,7 +175,7 @@ export function GuideCoachCard({
             {children}
 
             <div className="flex items-start gap-2 text-xs text-neutral-400">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#EFFF00]" aria-hidden="true" />
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#E5243B]" aria-hidden="true" />
                 <span dir={dir} className="text-left">{checkText}</span>
             </div>
 
@@ -188,7 +188,7 @@ export function GuideCoachCard({
                         aria-label={t("guide.back")}
                         title={t("guide.back")}
                         data-testid="merchant-guide-back"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 hover:bg-white/10 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 hover:bg-white/10 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                     >
                         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -198,7 +198,7 @@ export function GuideCoachCard({
                         type="button"
                         onClick={onGo}
                         data-testid="merchant-guide-go"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#EFFF00] px-4 text-sm font-bold text-neutral-900 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                     >
                         {t("guide.takeMeThere")}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -209,7 +209,7 @@ export function GuideCoachCard({
                         onClick={next.onClick}
                         disabled={next.busy}
                         data-testid="merchant-guide-next"
-                        className="inline-flex h-9 items-center gap-1 rounded-full bg-[#EFFF00] px-4 text-sm font-bold text-neutral-900 hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        className="inline-flex h-9 items-center gap-1 rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                     >
                         {next.label}
                         <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -221,7 +221,7 @@ export function GuideCoachCard({
                             onClick={part.onNext}
                             disabled={part.index >= part.count - 1}
                             data-testid="merchant-guide-next"
-                            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#EFFF00] px-4 text-sm font-bold text-neutral-900 hover:opacity-90 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                         >
                             {t("guide.next")}
                             <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +235,7 @@ export function GuideCoachCard({
                         type="button"
                         onClick={later.onClick}
                         data-testid="merchant-guide-later"
-                        className="inline-flex h-9 items-center rounded-full border border-white/20 px-4 text-sm hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                        className="inline-flex h-9 items-center rounded-full border border-white/20 px-4 text-sm hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                     >
                         <span dir={dir}>{later.label}</span>
                     </button>
@@ -249,7 +249,7 @@ export function GuideCoachCard({
                         type="button"
                         onClick={onLost}
                         data-testid="merchant-guide-lost"
-                        className="ml-auto text-xs text-neutral-400 underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                        className="ml-auto text-xs text-neutral-400 underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                     >
                         <span dir={dir}>{t("guide.route.lost")}</span>
                     </button>

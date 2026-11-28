@@ -75,7 +75,7 @@ export function NavInkIcon({ icon: Icon, active, className }: NavInkIconProps) {
             <span
                 ref={bloomRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-[9px] rounded-full bg-[radial-gradient(circle,rgba(239,255,0,0.32),rgba(239,255,0,0)_68%)] opacity-0"
+                className="pointer-events-none absolute -inset-[9px] rounded-full bg-[radial-gradient(circle,rgba(229,36,59,0.32),rgba(229,36,59,0)_68%)] opacity-0"
             />
             <Icon className={cn("relative h-[22px] w-[22px]", className)} />
         </span>

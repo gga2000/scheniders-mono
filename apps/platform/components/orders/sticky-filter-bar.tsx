@@ -195,7 +195,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                                 : "px-4 py-2 text-sm font-medium",
 
                             selected
-                                ? "bg-primary text-(--primary-fg) border-primary font-bold shadow-[0_0_15px_rgba(239,255,0,0.2)] scale-105"
+                                ? "bg-primary text-(--primary-fg) border-primary font-bold shadow-[0_0_15px_rgba(229,36,59,0.2)] scale-105"
                                 : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:border-[rgba(0,255,255,0.4)] dark:hover:text-white dark:hover:bg-[#242424]",
 
                             // Status specific colors when enabled

@@ -57,7 +57,7 @@ function PasswordField({
                     required
                     className="w-full h-[52px] pl-11 pr-12 rounded-2xl bg-[#FAF8F3] border border-[#E7E2D6]
                                text-[15px] text-[#1E1E1E] tracking-wide placeholder:text-[#B5AFA4]
-                               focus:bg-white focus:border-[#1E1E1E] focus:ring-4 focus:ring-[#EFFF00]/40 focus:outline-none
+                               focus:bg-white focus:border-[#1E1E1E] focus:ring-4 focus:ring-[#E5243B]/40 focus:outline-none
                                transition-all duration-200"
                 />
                 <button
@@ -270,7 +270,7 @@ export default function ResetPasswordPage() {
                             initial={{ scale: 0 }}
                             animate={{ scale: 1 }}
                             transition={{ delay: 0.15, type: "spring", stiffness: 260, damping: 18 }}
-                            className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#1E1E1E] text-[#EFFF00] mb-5"
+                            className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#1E1E1E] text-[#E5243B] mb-5"
                         >
                             <CheckCircle2 className="w-8 h-8" />
                         </motion.div>

@@ -255,7 +255,7 @@ export function Sidebar({
                                 initial={reduceMotion ? false : { scaleY: 2.2 }}
                                 animate={{ scaleY: 1 }}
                                 transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-                                className="absolute left-0 top-1/2 -mt-2 h-4 w-[3px] rounded-r-full bg-[#EFFF00]"
+                                className="absolute left-0 top-1/2 -mt-2 h-4 w-[3px] rounded-r-full bg-[#E5243B]"
                             />
                         </motion.span>
                     )}
@@ -264,7 +264,7 @@ export function Sidebar({
                         active={isActive}
                         className={cn(
                             "transition-colors duration-200",
-                            isActive ? "text-[#EFFF00]" : "text-zinc-500 group-hover:text-white"
+                            isActive ? "text-[#E5243B]" : "text-zinc-500 group-hover:text-white"
                         )}
                     />
 
@@ -626,7 +626,7 @@ export function Sidebar({
                                                 {t(item.key)}
                                             </span>
                                             {isActive && (
-                                                <div className="ml-auto w-2 h-2 rounded-[2px] bg-[var(--primary)] shadow-[0_0_10px_rgba(239,255,0,0.6)]" />
+                                                <div className="ml-auto w-2 h-2 rounded-[2px] bg-[var(--primary)] shadow-[0_0_10px_rgba(229,36,59,0.6)]" />
                                             )}
                                         </TransitionLink>
                                         );

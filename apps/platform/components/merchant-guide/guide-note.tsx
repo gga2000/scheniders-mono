@@ -45,7 +45,7 @@ export function GuideNote({
         >
             <div className="flex items-center justify-between gap-2">
                 <span dir={dir} className="inline-flex items-center gap-2 text-sm font-bold">
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-[#EFFF00] text-neutral-900">
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-[#E5243B] text-white">
                         <Check className="h-4 w-4" aria-hidden="true" />
                     </span>
                     {title}
@@ -64,7 +64,7 @@ export function GuideNote({
                     onClick={primary.onClick}
                     disabled={primary.busy}
                     data-testid={`${testId}-go`}
-                    className="inline-flex h-9 items-center rounded-full bg-[#EFFF00] px-5 text-sm font-bold text-neutral-900 hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="inline-flex h-9 items-center rounded-full bg-[#E5243B] px-5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                     {primary.label}
                 </button>
@@ -72,7 +72,7 @@ export function GuideNote({
                     <button
                         type="button"
                         onClick={secondary.onClick}
-                        className="inline-flex h-9 items-center rounded-full border border-white/20 px-4 text-sm text-neutral-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                        className="inline-flex h-9 items-center rounded-full border border-white/20 px-4 text-sm text-neutral-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                     >
                         {secondary.label}
                     </button>

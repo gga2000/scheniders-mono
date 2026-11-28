@@ -42,7 +42,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                     const getButtonStyle = () => {
                         if (!isValidPhone) return "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none";
                         switch (contactCount) {
-                            case 0: return "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(239,255,0,0.4)] shadow-[0_0_10px_rgba(239,255,0,0.2)] font-bold dark:bg-[rgba(239,255,0,0.1)] dark:text-[#EFFF00] dark:shadow-[0_0_10px_rgba(239,255,0,0.1)] dark:hover:shadow-[0_0_15px_rgba(239,255,0,0.3)] dark:hover:bg-[rgba(239,255,0,0.15)]"; // Neon - New
+                            case 0: return "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(229,36,59,0.4)] shadow-[0_0_10px_rgba(229,36,59,0.2)] font-bold dark:bg-[rgba(229,36,59,0.1)] dark:text-[#E5243B] dark:shadow-[0_0_10px_rgba(229,36,59,0.1)] dark:hover:shadow-[0_0_15px_rgba(229,36,59,0.3)] dark:hover:bg-[rgba(229,36,59,0.15)]"; // Neon - New
                             case 1: return "bg-yellow-500 text-white hover:bg-yellow-600 shadow-yellow-500/20 dark:bg-yellow-500/10 dark:text-yellow-400 dark:shadow-none"; // Yellow - Contacted once
                             case 2: return "bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/20 dark:bg-orange-500/10 dark:text-orange-400 dark:shadow-none"; // Orange - Contacted twice
                             default: return "bg-red-500 text-white hover:bg-red-600 shadow-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:shadow-none"; // Red - Multiple contacts
@@ -51,7 +51,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
 
                     const getBadgeStyle = () => {
                         switch (contactCount) {
-                            case 0: return "bg-white text-green-600 border-green-200 dark:bg-[#1E1E1E] dark:text-[#EFFF00] dark:border-[rgba(239,255,0,0.3)]";
+                            case 0: return "bg-white text-green-600 border-green-200 dark:bg-[#1E1E1E] dark:text-[#E5243B] dark:border-[rgba(229,36,59,0.3)]";
                             case 1: return "bg-white text-yellow-600 border-yellow-200 dark:bg-[#1E1E1E] dark:text-yellow-400 dark:border-yellow-500/30";
                             case 2: return "bg-white text-orange-600 border-orange-200 dark:bg-[#1E1E1E] dark:text-orange-400 dark:border-orange-500/30";
                             default: return "bg-white text-red-600 border-red-200 dark:bg-[#1E1E1E] dark:text-red-400 dark:border-red-500/30";

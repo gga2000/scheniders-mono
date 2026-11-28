@@ -27,7 +27,7 @@ export function GuideProductWalk({ draft, stage }: { draft: ProductWalkDraft | n
                         className={cn(
                             "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
                             i === stage
-                                ? "bg-[#EFFF00] text-neutral-900"
+                                ? "bg-[#E5243B] text-white"
                                 : filled[stop]
                                   ? "bg-emerald-500/15 text-emerald-300"
                                   : "bg-white/10 text-neutral-400",

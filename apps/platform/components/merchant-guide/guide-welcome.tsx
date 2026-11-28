@@ -61,7 +61,7 @@ export function GuideWelcome({
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <span className="merchant-guide-mark" data-speaking={voice.speaking} aria-hidden="true">
-                            <Compass className="h-5 w-5 text-[#EFFF00]" />
+                            <Compass className="h-5 w-5 text-[#E5243B]" />
                         </span>
                         <h2 id="merchant-guide-welcome-title" dir={dir} className="text-xl font-bold">
                             {title}
@@ -115,9 +115,9 @@ export function GuideWelcome({
                                     className={cn(
                                         "relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums",
                                         i === 0
-                                            ? "bg-neutral-900 text-[#EFFF00]"
+                                            ? "bg-neutral-900 text-[#E5243B]"
                                             : row.added
-                                              ? "border-[1.5px] border-neutral-900 bg-[#EFFF00] text-neutral-900"
+                                              ? "border-[1.5px] border-neutral-900 bg-[#E5243B] text-white"
                                               : "border-[1.5px] border-neutral-300 bg-[var(--card-bg)] text-foreground",
                                     )}
                                     aria-hidden="true"
@@ -129,7 +129,7 @@ export function GuideWelcome({
                                         <span dir={dir} className="flex-1 text-left text-sm font-bold">
                                             {t(row.labelKey)}
                                             {row.added && (
-                                                <span className="ms-2 inline-block rounded-full bg-[#FBFFD1] px-2 py-0.5 align-middle text-[11px] font-semibold text-neutral-700">
+                                                <span className="ms-2 inline-block rounded-full bg-[#FDE8EA] px-2 py-0.5 align-middle text-[11px] font-semibold text-neutral-700">
                                                     {t("guide.welcome.added")}
                                                 </span>
                                             )}
@@ -178,7 +178,7 @@ export function GuideWelcome({
                             if (channel && team) onStart({ channel, staff: team === "staff" });
                         }}
                         data-testid="merchant-guide-start"
-                        className="h-12 shrink-0 rounded-xl bg-[#EFFF00] px-7 text-sm font-bold text-neutral-900 hover:brightness-95 disabled:bg-neutral-900 disabled:text-white disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                        className="h-12 shrink-0 rounded-xl bg-[#E5243B] px-7 text-sm font-bold text-white hover:brightness-95 disabled:bg-neutral-900 disabled:text-white disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                     >
                         {t("guide.welcome.start")}
                     </button>

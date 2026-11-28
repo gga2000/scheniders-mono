@@ -53,7 +53,7 @@ export function PairCodeScanner({ onClose }: { onClose: () => void }) {
             <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" playsInline muted aria-hidden />
             {/* The frame to hold the code in. */}
             <div className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
-                <div className="h-64 w-64 rounded-[28px] shadow-[0_0_0_100vmax_rgba(0,0,0,0.55)] ring-2 ring-[#EFFF00]" />
+                <div className="h-64 w-64 rounded-[28px] shadow-[0_0_0_100vmax_rgba(0,0,0,0.55)] ring-2 ring-[#E5243B]" />
             </div>
             <div className="relative flex items-center justify-between px-4 pb-3 pt-[max(16px,env(safe-area-inset-top))]">
                 <p dir={dir} className="min-w-0 flex-1 text-left text-[15px] font-semibold">{t("computerSetup.scanner.title")}</p>
@@ -72,7 +72,7 @@ export function PairCodeScanner({ onClose }: { onClose: () => void }) {
                         <p dir={dir} className="text-left text-[14px] leading-relaxed">{problem}</p>
                         {canRetry && (
                             <button type="button" onClick={again} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] text-[14px] font-semibold text-white">
-                                <RotateCw className="h-4 w-4 text-[#EFFF00]" aria-hidden />
+                                <RotateCw className="h-4 w-4 text-[#E5243B]" aria-hidden />
                                 {t("computerSetup.scanner.retry")}
                             </button>
                         )}
