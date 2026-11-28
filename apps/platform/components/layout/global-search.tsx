@@ -36,12 +36,10 @@ import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import type { Order } from "@/types/order";
 import { ThemeToggle } from "./theme-toggle";
 import { LanguageToggle } from "./language-toggle";
-import { LivePresenceStack } from "@/components/chat/live-presence-stack";
 import { ChatTrigger } from "@/components/chat/chat-trigger";
 import { SupportTrigger } from "@/components/support/support-trigger";
 import { ChangeRequestButton } from "@/components/support/change-request-button";
 import { NotificationsDropdown } from "./notifications-dropdown";
-import { AutoSendToggle } from "@/components/orders/auto-send-toggle";
 import { MerchantCodeBadge } from "./merchant-code-badge";
 import { TrialChip } from "@/components/billing/trial-chip";
 import { DemoStoreChip } from "./demo-store-chip";
@@ -478,14 +476,8 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                 <div className="flex items-center justify-end gap-2 md:flex-1 md:min-w-fit">
                     {/* Desktop Actions - Hidden on mobile */}
                     <div className="hidden md:flex items-center gap-2">
-                        {/* Work tools */}
-                        <AutoSendToggle variant="navbar" />
-
-                        {/* Divider: work tools | identity & comms */}
-                        <div className="w-px h-6 bg-[var(--card-border)]/60 mx-1" />
-
-                        {/* Presence · Chat · Notifications · Help */}
-                        <LivePresenceStack />
+                        {/* Chat (who is online lives inside it) · Notifications · Help.
+                            The WhatsApp auto-send switch lives in the orders page «أدوات». */}
                         <ChatTrigger />
                         <NotificationsDropdown onOpenChange={setNotifOpen} ownsTitleBadge />
                         <SupportTrigger />

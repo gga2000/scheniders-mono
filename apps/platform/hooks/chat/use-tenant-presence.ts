@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useCallback, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { tenantPresenceTopic } from "@/lib/chat/topics";
@@ -22,9 +22,14 @@ export type TenantPresenceUser = {
 const IDLE_MS = 5 * 60 * 1000;
 const AWAY_MS = 15 * 60 * 1000;
 
+/**
+ * Owns the shop's one live presence channel: tracks me and publishes who is
+ * online into usePresenceStore. Mount exactly once (ChatRuntime); everything
+ * else reads the store, since a second channel on the same topic/key makes
+ * presence flicker.
+ */
 export function useTenantPresence(activity?: string) {
     const { user, profile, tenantId } = useAuth();
-    const [onlineUsers, setOnlineUsers] = useState<TenantPresenceUser[]>([]);
     const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
     const subscribedRef = useRef(false);
     const activityRef = useRef(activity);
@@ -65,10 +70,7 @@ export function useTenantPresence(activity?: string) {
                 const users = Object.values(state).flat() as TenantPresenceUser[];
                 const unique = Array.from(new Map(users.map((u) => [u.id, u])).values());
                 unique.sort((a, b) => new Date(b.online_at).getTime() - new Date(a.online_at).getTime());
-                setOnlineUsers(unique);
-                usePresenceStore.getState().setStatuses(
-                    Object.fromEntries(unique.map((u) => [u.id, u.status]))
-                );
+                usePresenceStore.getState().setUsers(unique);
             })
             .subscribe(async (status, err) => {
                 if (status === "SUBSCRIBED") {
@@ -101,6 +103,7 @@ export function useTenantPresence(activity?: string) {
             // client.channels and the next mount builds a fresh one.
             supabase.removeChannel(channel);
             channelRef.current = null;
+            usePresenceStore.getState().setUsers([]);
         };
     }, [user?.id, tenantId]);
 
@@ -108,7 +111,11 @@ export function useTenantPresence(activity?: string) {
     useEffect(() => {
         if (channelRef.current && subscribedRef.current) channelRef.current.track(buildPayloadRef.current());
     }, [activity]);
+}
 
-    const otherUsers = onlineUsers.filter((u) => u.id !== user?.id);
-    return { onlineUsers, otherUsers, totalOnline: onlineUsers.length };
+/** Teammates online right now, without me. Reads the store; opens no channel. */
+export function useOnlineTeammates(): TenantPresenceUser[] {
+    const { user } = useAuth();
+    const users = usePresenceStore((s) => s.users);
+    return useMemo(() => users.filter((u) => u.id !== user?.id), [users, user?.id]);
 }

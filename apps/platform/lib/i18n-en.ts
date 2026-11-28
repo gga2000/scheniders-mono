@@ -7396,6 +7396,7 @@ export const en: Record<string, string> = {
     "chat.reactionFailed": "Couldn't update reaction",
     "chat.presence.title": "Team",
     "chat.presence.online": "{count} online",
+    "chat.presence.onlineNow": "Online now",
     "chat.presence.empty": "No one else online",
     "chat.presence.emptyDesc": "Teammates will appear here when they come online.",
     "chat.presence.message": "Message",
