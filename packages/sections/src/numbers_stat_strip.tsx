@@ -4,6 +4,10 @@
 // Bold number strip — 3-4 big values paired with a label. Each item is
 // `{ value, label_i18n }` so the digits / glyphs stay stable across
 // locales (e.g. "10K+", "4.8★") while the descriptor is translated.
+//
+// `layout: "bento"` is the one-product page's version: big rounded tiles
+// two to a row, the first on the primary colour and the last on ink, and
+// an odd last tile spanning the full width.
 // =====================================================================
 
 import { z } from "zod";
@@ -13,6 +17,7 @@ import {
   ScribbleHeading,
   Section,
 } from "./helpers/primitives";
+import { cn } from "./helpers/utils";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -22,6 +27,9 @@ const candyBg = z.enum(["mint", "butter", "lilac", "sky", "pink", "cream"]);
 const schema = z.object({
   heading_i18n: i18nStringOptional,
   bg: candyBg,
+  /** "row" (default, unchanged): one card with the numbers in a row.
+   *  "bento": one tile per number, up to five. */
+  layout: z.enum(["row", "bento"]).optional().catch(undefined),
   items: z.array(
     z.object({
       value: z.string(),
@@ -50,6 +58,9 @@ function NumbersStatStripRender({
   const locale = ctx.runtime.locale;
   if (props.items.length === 0) return null;
   const heading = resolveI18n(props.heading_i18n, locale);
+  if (props.layout === "bento") {
+    return <NumbersBento heading={heading} items={props.items} locale={locale} />;
+  }
   const count = Math.min(props.items.length, 4);
 
   // Static (Tailwind-safe) responsive column classes keyed by stat count:
@@ -100,6 +111,69 @@ function NumbersStatStripRender({
   );
 }
 
+const BENTO_MAX = 5;
+
+function NumbersBento({
+  heading,
+  items,
+  locale,
+}: {
+  heading: string;
+  items: Props["items"];
+  locale: SectionRenderContext["runtime"]["locale"];
+}) {
+  const tiles = items.slice(0, BENTO_MAX);
+  const last = tiles.length - 1;
+  return (
+    <Section density="dense">
+      {heading && (
+        <h2
+          className="mb-bk-md font-bk-display text-3xl font-black leading-tight"
+          style={{ color: "var(--bk-ink, #1a1a1a)", fontFamily: "var(--bk-font-display, inherit)" }}
+        >
+          {heading}
+        </h2>
+      )}
+      <div className="grid grid-cols-2 gap-bk-sm">
+        {tiles.map((item, i) => {
+          // First tile on the brand colour, last on ink, the rest on the
+          // alternate surface: one loud tile, one dark, calm in between.
+          const tone =
+            i === 0 && last > 0
+              ? { bg: "var(--bk-primary, #ffd83a)", fg: "var(--bk-on-primary, #1a1a1a)" }
+              : i === last && last > 0
+                ? { bg: "var(--bk-ink, #1a1a1a)", fg: "var(--bk-surface, #ffffff)" }
+                : { bg: "var(--bk-surface-alt, #f5f0e6)", fg: "var(--bk-ink, #1a1a1a)" };
+          return (
+            <div
+              key={`${i}-${item.value}`}
+              className={cn(
+                "flex min-h-32 flex-col justify-between p-bk-md",
+                i === last && tiles.length % 2 === 1 && "col-span-2 min-h-24",
+              )}
+              style={{
+                backgroundColor: tone.bg,
+                color: tone.fg,
+                borderRadius: "var(--bk-radius-card, 1.75rem)",
+              }}
+            >
+              <bdi
+                className="font-bk-display text-4xl font-black tabular-nums leading-none tracking-tight"
+                style={{ fontFamily: "var(--bk-font-display, inherit)" }}
+              >
+                {item.value}
+              </bdi>
+              <p className="mt-bk-sm font-bk-body text-sm font-bold leading-snug opacity-80">
+                {resolveI18n(item.label_i18n, locale)}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
 const definition: SectionDefinition<Props> = {
   type: "numbers_stat_strip",
   category: "content",
@@ -109,7 +183,9 @@ const definition: SectionDefinition<Props> = {
     ar: "3-4 أرقام كبيرة مع تسميات مترجمة.",
   },
   thumbnail: "/sections/numbers_stat_strip.svg",
-  valid_on: ["home", "about"],
+  // The product page carries its own facts as numbers (the one-product
+  // template's bento); empty items still render nothing there.
+  valid_on: ["home", "about", "product"],
   schema,
   defaultProps,
   render: NumbersStatStripRender,

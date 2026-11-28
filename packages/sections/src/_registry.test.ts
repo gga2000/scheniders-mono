@@ -89,12 +89,14 @@ const EXPECTED_TYPES = [
   "post_purchase_offer",
   "product_attributes",
   "product_finder",
+  "hero_color_block",
+  "scroll_story",
 ];
 
 describe("section registry", () => {
-  it("registers exactly 65 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(65);
-    expect(listSections()).toHaveLength(65);
+  it("registers exactly 67 built-in sections", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(67);
+    expect(listSections()).toHaveLength(67);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
@@ -119,7 +121,7 @@ describe("section registry", () => {
     expect(getSection("about_block")).toBeTruthy();
   });
 
-  it("listSections({ category: 'hero' }) returns 5 hero sections", () => {
+  it("listSections({ category: 'hero' }) returns 6 hero sections", () => {
     const hero = listSections({ category: "hero" });
     const types = hero.map((s) => s.type).sort();
     expect(types).toEqual(
@@ -129,9 +131,10 @@ describe("section registry", () => {
         "hero_marquee",
         "hero_video",
         "hero_card_float",
+        "hero_color_block",
       ].sort(),
     );
-    expect(hero).toHaveLength(5);
+    expect(hero).toHaveLength(6);
   });
 
   it("listSections({ for_page: 'about' }) returns at least 5 sections", () => {
@@ -159,7 +162,7 @@ describe("section registry", () => {
     expect(getSection("nonexistent_section")).toBeUndefined();
   });
 
-  it("listSections({ category: 'story' }) returns 5 story sections", () => {
+  it("listSections({ category: 'story' }) returns 6 story sections", () => {
     const story = listSections({ category: "story" });
     const types = story.map((s) => s.type).sort();
     expect(types).toEqual(
@@ -169,6 +172,7 @@ describe("section registry", () => {
         "brand_story",
         "founder_note",
         "press_quotes",
+        "scroll_story",
       ].sort(),
     );
   });

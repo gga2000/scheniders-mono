@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import {
+  getProductBySlug,
+  getProductImages,
+  getProductVariants,
   listProducts,
   listCategories,
   listCategoryProductIds,
@@ -12,6 +15,8 @@ import { getTemplate } from "@/templates/registry";
 import type { TemplateName } from "@/lib/types";
 import { buildRuntimeContext, pickV2Page, resolveV2PageMetadata } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
+import { V2ProductPage } from "@/components/v2-product-page";
+import type { Tenant } from "@/lib/types";
 import { pageNeedsProductAttributes } from "@scheniders/sections";
 import { JsonLd } from "@/components/json-ld";
 import {
@@ -65,6 +70,39 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * The product page of a one-product store (`commerce.single_product_id`),
+ * served at the home address. Null — the normal home renders — when the
+ * setting is absent, the store has no product page stack, or the product is
+ * no longer visible (hidden, archived, deleted): a stale id must never turn
+ * the home page into a 404.
+ */
+async function singleProductHome(tenantParam: string, tenant: Tenant) {
+  const v2 = tenant.store_config_v2 ?? null;
+  const productId = v2?.commerce?.single_product_id;
+  const page = pickV2Page(v2, "product");
+  if (!v2 || !productId || !page) return null;
+  const product = await getProductBySlug(tenant.id, productId);
+  if (!product) return null;
+  const [images, variants, categories] = await Promise.all([
+    getProductImages(tenant.id, product.id),
+    getProductVariants(tenant.id, product.id),
+    listCategories(tenant.id),
+  ]);
+  return (
+    <V2ProductPage
+      tenantParam={tenantParam}
+      tenant={tenant}
+      product={product}
+      v2={v2}
+      page={page}
+      images={images.length > 0 ? images : product.image_url ? [product.image_url] : []}
+      variants={variants}
+      categories={categories}
+    />
+  );
+}
+
 export default async function StorefrontHome({
   params,
   searchParams,
@@ -80,6 +118,13 @@ export default async function StorefrontHome({
     : await getTenantBySlug(tenantParam);
 
   if (!tenant) notFound();
+
+  // A one-product store opens straight on its offer. An admin legacy
+  // preview still gets the legacy template.
+  if (!preview_template) {
+    const single = await singleProductHome(tenantParam, tenant);
+    if (single) return single;
+  }
 
   // Attributes are an extra query, so ask for them only when a home
   // section reads them (the product finder renders nothing without).

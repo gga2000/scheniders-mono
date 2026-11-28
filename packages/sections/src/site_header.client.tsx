@@ -133,6 +133,7 @@ export function SiteHeaderRender({
         />
       );
     }
+    const badge = resolveI18n(props.badge_i18n, locale).trim();
     const pillIconBtn =
       "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full " +
       "transition-opacity duration-bk-fast motion-reduce:transition-none hover:opacity-70 active:opacity-60";
@@ -157,6 +158,18 @@ export function SiteHeaderRender({
         >
           {/* Inline-start: mobile menu toggle + desktop nav links */}
           <div className="flex min-w-0 items-center gap-1">
+            {badge && (
+              <span
+                className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full px-3 font-body text-xs font-bold"
+                style={{
+                  backgroundColor: "var(--bk-primary, #ffd84a)",
+                  color: "var(--bk-on-primary, var(--bk-ink, #1a1a1a))",
+                }}
+              >
+                <MaterialIcon name="payments" className="text-base" />
+                {badge}
+              </span>
+            )}
             {hasSheet && (
               <button
                 ref={toggleRef}

@@ -39,6 +39,7 @@ import type { Props } from "./sticky_cta_bar";
 import { handOffToForm, stickyPrimary, stickyWhatsappHref } from "./sticky_cta_bar.form-aware";
 import { SoftPrice, SoftPrimary, SoftSecondary, IconSecondary } from "./sticky_cta_bar.soft";
 import { ss } from "./sticky_cta_bar.strings";
+import { STICKY_TWIN_ATTR } from "./helpers/sticky-twin";
 
 const DEFAULT_SCROLL_TARGET_ID = "direct-order";
 
@@ -73,6 +74,25 @@ function useFormSubmitVisible(
     observer.observe(target);
     return () => observer.disconnect();
   }, [targetId, enabled, mode]);
+  return visible;
+}
+
+/** `true` while a section's own order button (marked with
+ *  STICKY_TWIN_ATTR) is on screen. No such button = always `false`, so
+ *  every page without one keeps today's bar exactly. */
+function useTwinButtonVisible(enabled: boolean): boolean {
+  const [visible, setVisible] = React.useState(false);
+  React.useEffect(() => {
+    if (!enabled) return;
+    const twin = document.querySelector<HTMLElement>(`[${STICKY_TWIN_ATTR}]`);
+    if (!twin) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(entry?.isIntersecting ?? false),
+      { threshold: 0.5 },
+    );
+    observer.observe(twin);
+    return () => observer.disconnect();
+  }, [enabled]);
   return visible;
 }
 
@@ -126,7 +146,8 @@ export function StickyCtaBarRender({
     showProductPrice,
     props.hide_while ?? "submit",
   );
-  const hidden = showProductPrice && formSubmitVisible;
+  const twinVisible = useTwinButtonVisible(showProductPrice);
+  const hidden = showProductPrice && (formSubmitVisible || twinVisible);
   const soft = props.style === "soft";
   const rtl = readsRtl(locale);
 
