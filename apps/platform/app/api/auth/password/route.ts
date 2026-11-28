@@ -3,8 +3,8 @@ import { z } from "zod";
 import { isAuthWeakPasswordError } from "@supabase/supabase-js";
 import { withFailureReport } from "@/lib/job-monitor";
 import { reportOrderError } from "@/lib/order-telemetry";
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordIsWeak } from "@/lib/password-policy";
-import { recordPasswordStrength } from "@/lib/password-reminder";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
+import { passwordCountsAsWeak, recordPasswordStrength } from "@/lib/password-reminder";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
 
@@ -60,12 +60,13 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 
     // The password is changed: a reminder that could not be saved is the
     // team's to fix, never a reason to tell the owner it failed.
+    const weak = await passwordCountsAsWeak(password);
     try {
-        await recordPasswordStrength(createSupabaseServiceClient(), user.id, password);
+        await recordPasswordStrength(createSupabaseServiceClient(), user.id, weak);
     } catch (reminderError) {
         reportOrderError(reminderError, { operation: "password-reminder-record" });
     }
-    return NextResponse.json({ success: true, data: { weak: passwordIsWeak(password) } }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ success: true, data: { weak } }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export const POST = withFailureReport("api/auth/password POST", handlePOST);

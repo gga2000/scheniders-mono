@@ -9,9 +9,9 @@ export const LEAK_CHECK_PAUSE_MS = 600;
 
 /**
  * True once the leaked-password list (lib/leaked-password.ts) has answered
- * that the password as it stands is on it. False while typing, while asking,
- * for a password too short to be accepted anyway, and when the list cannot be
- * reached.
+ * that the password as it stands is on it: it is then called weak, like the
+ * meter's two lowest levels. False while typing, while asking, for a password
+ * too short to be accepted anyway, and when the list cannot be reached.
  */
 export function useLeakedPassword(password: string): boolean {
     const [leakedPassword, setLeakedPassword] = useState<string | null>(null);
