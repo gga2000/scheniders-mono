@@ -78,7 +78,7 @@ export function PhoneSetupScreen({ status, loadFailed, onRetry, computerOpen, sa
                 {computerOpen ? (
                     <section dir={dir} role="status" className="flex items-center gap-3 rounded-2xl border border-border bg-(--card-bg) px-4 py-3.5" data-testid="computer-open">
                         <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1E1E1E]">
-                            <Laptop className="h-5 w-5 text-[#EFFF00]" aria-hidden />
+                            <Laptop className="h-5 w-5 text-[#E5243B]" aria-hidden />
                             <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-background bg-emerald-500" aria-hidden />
                         </span>
                         <div className="min-w-0 flex-1 text-left">
@@ -112,9 +112,9 @@ export function PhoneSetupScreen({ status, loadFailed, onRetry, computerOpen, sa
                             type="button"
                             onClick={() => setScanning(true)}
                             data-testid="scan-computer-code"
-                            className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1E1E1E] text-[15.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(30,30,30,0.55)] active:scale-[0.99] transition dark:bg-[#EFFF00] dark:text-[#1E1E1E]"
+                            className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1E1E1E] text-[15.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(30,30,30,0.55)] active:scale-[0.99] transition dark:bg-[#E5243B] dark:text-white"
                         >
-                            <ScanLine className="h-5 w-5 text-[#EFFF00] dark:text-[#1E1E1E]" aria-hidden />
+                            <ScanLine className="h-5 w-5 text-[#E5243B] dark:text-[#1E1E1E]" aria-hidden />
                             {t("computerSetup.scan")}
                         </button>
                     </>
@@ -165,7 +165,7 @@ export function PhoneSetupScreen({ status, loadFailed, onRetry, computerOpen, sa
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
     return (
         <li className="flex items-start gap-3 text-[14.5px] leading-relaxed">
-            <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#1E1E1E] text-[12px] font-bold text-[#EFFF00]" dir="ltr">
+            <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#1E1E1E] text-[12px] font-bold text-[#E5243B]" dir="ltr">
                 {n}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">{children}</span>
@@ -181,15 +181,15 @@ function DeviceHop() {
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/[0.07]">
                 <Smartphone className="h-7 w-7" />
             </span>
-            <span className="relative h-0.5 w-16 overflow-visible bg-[repeating-linear-gradient(90deg,rgba(239,255,0,0.55)_0_6px,transparent_6px_11px)]">
+            <span className="relative h-0.5 w-16 overflow-visible bg-[repeating-linear-gradient(90deg,rgba(229,36,59,0.55)_0_6px,transparent_6px_11px)]">
                 <motion.span
-                    className="absolute -top-[3px] h-2 w-2 rounded-full bg-[#EFFF00] shadow-[0_0_12px_rgba(239,255,0,0.8)]"
+                    className="absolute -top-[3px] h-2 w-2 rounded-full bg-[#E5243B] shadow-[0_0_12px_rgba(229,36,59,0.8)]"
                     initial={{ left: 0 }}
                     animate={still ? { left: "50%" } : { left: ["0%", "100%"] }}
                     transition={still ? { duration: 0 } : { duration: 1.6, repeat: Infinity, ease: "easeInOut", repeatDelay: 0.4 }}
                 />
             </span>
-            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#EFFF00] text-[#1E1E1E]">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#E5243B] text-white">
                 <Laptop className="h-7 w-7" />
             </span>
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/[0.07]">

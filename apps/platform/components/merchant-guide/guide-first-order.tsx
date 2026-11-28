@@ -253,7 +253,7 @@ function FirstOrderStopCard({
                                 router.push("/prime");
                             }}
                             data-testid="merchant-guide-courier-prime"
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                         >
                             {t("guide.fo.courierPrime")}
                         </button>
@@ -261,7 +261,7 @@ function FirstOrderStopCard({
                             type="button"
                             onClick={() => onCourier("other")}
                             data-testid="merchant-guide-courier-other"
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                         >
                             <Truck className="h-4 w-4" aria-hidden="true" />
                             <span dir={dir}>{t("guide.fo.courierOther")}</span>
@@ -314,7 +314,7 @@ function StoreOrderButton() {
     const dir = useTextDir();
     const link = useStoreOrderLink(true);
     const CLASS =
-        "inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#EFFF00] px-4 text-sm font-bold text-neutral-900 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+        "inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#E5243B] px-4 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
     if (link.isError) {
         return (
             <button type="button" onClick={() => void link.refetch()} className={CLASS}>
@@ -351,7 +351,7 @@ function StatusWalk() {
             {STATUS_WALK.map((status, i) => (
                 <li key={status} className="flex items-center gap-2">
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] tabular-nums text-neutral-300">{i + 1}</span>
-                    <span className={cn("font-semibold", status === "completed" && "text-[#EFFF00]")}>{t(`orders.status.${status}`)}</span>
+                    <span className={cn("font-semibold", status === "completed" && "text-[#E5243B]")}>{t(`orders.status.${status}`)}</span>
                     <span className="text-neutral-400">{t(`guide.fo.status.${status}`)}</span>
                 </li>
             ))}

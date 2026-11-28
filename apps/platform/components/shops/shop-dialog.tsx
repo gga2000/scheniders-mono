@@ -21,7 +21,7 @@ interface Props {
 }
 
 const FIELD =
-    "h-12 w-full rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-sm text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-[#EFFF00]";
+    "h-12 w-full rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-sm text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-[#E5243B]";
 
 type QrField = "fib_qr_url" | "zaincash_qr_url";
 type FieldName = Exclude<keyof ShopFormInput, QrField>;
@@ -218,7 +218,7 @@ export function ShopDialog({ shop, members, onClose }: Props) {
                                             className={cn(
                                                 "inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold",
                                                 on
-                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#E5243B] dark:bg-[#E5243B] dark:text-white"
                                                     : "border-[var(--card-border)] text-foreground",
                                             )}
                                         >
@@ -242,7 +242,7 @@ export function ShopDialog({ shop, members, onClose }: Props) {
                         <button
                             type="submit"
                             disabled={save.isPending || uploading !== null}
-                            className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-50 dark:bg-[#EFFF00] dark:text-[#121212]"
+                            className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-50 dark:bg-[#E5243B] dark:text-white"
                         >
                             {save.isPending ? t("till.shops.saving") : t("till.shops.save")}
                         </button>

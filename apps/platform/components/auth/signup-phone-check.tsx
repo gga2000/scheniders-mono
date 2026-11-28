@@ -68,7 +68,7 @@ async function refusal(res: Response): Promise<string> {
 }
 
 const FIELD =
-    "w-full h-[52px] pl-10 pr-3 rounded-2xl bg-white border border-[#E2DCCF] text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition disabled:opacity-60";
+    "w-full h-[52px] pl-10 pr-3 rounded-2xl bg-white border border-[#E2DCCF] text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition disabled:opacity-60";
 const DARK_BUTTON =
     "h-[52px] shrink-0 rounded-2xl px-4 text-sm font-semibold text-white bg-[#1E1E1E] hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5";
 const LINK = "text-[13px] font-medium text-[#1E1E1E] underline-offset-2 hover:underline disabled:opacity-40 disabled:no-underline";
@@ -251,7 +251,7 @@ export function SignupPhoneCheck({
                             placeholder="••••••"
                             maxLength={12}
                             data-testid="signup-code-input"
-                            className="h-[52px] w-40 rounded-2xl border border-[#E2DCCF] bg-white px-4 text-center text-xl font-semibold tracking-[0.4em] tabular-nums text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition"
+                            className="h-[52px] w-40 rounded-2xl border border-[#E2DCCF] bg-white px-4 text-center text-xl font-semibold tracking-[0.4em] tabular-nums text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition"
                         />
                         {busy && <Loader2 className="h-5 w-5 animate-spin text-[#1E1E1E]" aria-hidden="true" />}
                         <button

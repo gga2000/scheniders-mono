@@ -76,7 +76,7 @@ function SectionHeader({ step, title }: { step: number; title: string }) {
     // Laid out like the rest of the form (the app stays LTR), so it lines up with the labels below.
     return (
         <div className="flex items-center gap-3 pt-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EFFF00] text-[13px] font-bold text-[#1E1E1E] tabular-nums">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E5243B] text-[13px] font-bold text-white tabular-nums">
                 {step}
             </span>
             <span className="text-[15px] font-bold text-[#1E1E1E]">{title}</span>
@@ -470,7 +470,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                     data-testid="signup-governorate"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className={`w-full h-[52px] appearance-none pl-10 pr-9 rounded-2xl bg-white border border-[#E2DCCF] text-[15.5px] ${city === "" ? "text-[#C2BCB0]" : "text-[#1E1E1E]"} shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition cursor-pointer`}
+                    className={`w-full h-[52px] appearance-none pl-10 pr-9 rounded-2xl bg-white border border-[#E2DCCF] text-[15.5px] ${city === "" ? "text-[#C2BCB0]" : "text-[#1E1E1E]"} shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition cursor-pointer`}
                 >
                     <option value="" disabled>
                         {t("signup.cityPlaceholder")}
@@ -556,7 +556,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                     >
                                         {t("signup.wait.continue")}
                                     </button>
-                                    <Link href="/login" className="block text-center text-[14px] font-semibold text-[#1E1E1E] underline decoration-[#EFFF00] decoration-[3px] underline-offset-4">
+                                    <Link href="/login" className="block text-center text-[14px] font-semibold text-[#1E1E1E] underline decoration-[#E5243B] decoration-[3px] underline-offset-4">
                                         {t("signup.signIn")}
                                     </Link>
                                 </div>
@@ -604,7 +604,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                                 : "border-[#E2DCCF] bg-white text-[#1E1E1E] shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:-translate-y-px hover:border-[#1E1E1E]"
                                         }`}
                                     >
-                                        <Icon className={`h-4 w-4 flex-shrink-0 ${picked ? "text-[#EFFF00]" : "text-[#A8A196]"}`} />
+                                        <Icon className={`h-4 w-4 flex-shrink-0 ${picked ? "text-[#E5243B]" : "text-[#A8A196]"}`} />
                                         <span dir={dir}>{resolveI18n(type.label_i18n, language)}</span>
                                     </button>
                                 );
@@ -632,7 +632,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 required
                                 aria-invalid={errorFor("businessName") ? true : undefined}
                                 aria-describedby={errorFor("businessName") ? "signup-business-name-error" : undefined}
-                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("businessName")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition`}
+                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("businessName")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                             />
                         </div>
                         <FieldError id="signup-business-name-error" message={errorFor("businessName")} dir={dir} />
@@ -665,7 +665,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 required
                                 aria-invalid={errorFor("email") ? true : undefined}
                                 aria-describedby={errorFor("email") ? "signup-email-error" : undefined}
-                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("email")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition`}
+                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("email")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                             />
                         </div>
                         <FieldError id="signup-email-error" message={errorFor("email")} dir={dir} />
@@ -693,7 +693,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 maxLength={PASSWORD_MAX_LENGTH}
                                 aria-invalid={errorFor("password") ? true : undefined}
                                 aria-describedby={errorFor("password") ? "signup-password-error signup-password-help" : "signup-password-help"}
-                                className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition`}
+                                className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                             />
                             <button
                                 type="button"
@@ -762,7 +762,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                         placeholder="07XXXXXXXXX"
                                         aria-invalid={errorFor("phone") ? true : undefined}
                                         aria-describedby={errorFor("phone") ? "signup-phone-error" : undefined}
-                                        className={`w-full h-[52px] pl-10 pr-3 rounded-2xl bg-white border ${borderFor("phone")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition`}
+                                        className={`w-full h-[52px] pl-10 pr-3 rounded-2xl bg-white border ${borderFor("phone")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                                     />
                                 </div>
                                 <FieldError id="signup-phone-error" message={errorFor("phone")} dir={dir} />
@@ -806,7 +806,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 <span className="flex items-center justify-center gap-2">
                                     {t("signup.submit")}
                                     {/* Points the way the text reads. */}
-                                    <ArrowRight className={`h-[18px] w-[18px] text-[#EFFF00] transition-transform ${dir === "rtl" ? "rotate-180 group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5"}`} aria-hidden />
+                                    <ArrowRight className={`h-[18px] w-[18px] text-[#E5243B] transition-transform ${dir === "rtl" ? "rotate-180 group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5"}`} aria-hidden />
                                 </span>
                             )}
                         </button>
@@ -816,7 +816,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
 
             <p dir={dir} className="mt-8 text-center text-[14px] text-[#8A847A]">
                 {t("signup.haveAccount")}{" "}
-                <Link href="/login" className="font-semibold text-[#1E1E1E] underline decoration-[#EFFF00] decoration-[3px] underline-offset-4 hover:decoration-[#1E1E1E]">
+                <Link href="/login" className="font-semibold text-[#1E1E1E] underline decoration-[#E5243B] decoration-[3px] underline-offset-4 hover:decoration-[#1E1E1E]">
                     {t("signup.signIn")}
                 </Link>
             </p>

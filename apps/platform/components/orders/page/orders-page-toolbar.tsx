@@ -106,7 +106,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
 
                                         {/* Order Count - Glass Pill */}
                                         <div className="flex items-center gap-3 pl-2 pr-5 py-2 rounded-full bg-white/40 backdrop-blur-md border border-white/20 ring-1 ring-black/5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] orders-toolbar-pill">
-                                            <div className="p-2 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 dark:!bg-none dark:bg-[var(--primary)] text-white dark:text-black shadow-lg shadow-amber-500/30 dark:shadow-[0_0_12px_rgba(239,255,0,0.4)]">
+                                            <div className="p-2 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 dark:!bg-none dark:bg-[var(--primary)] text-white dark:text-black shadow-lg shadow-amber-500/30 dark:shadow-[0_0_12px_rgba(229,36,59,0.4)]">
                                                 <Package className="w-4 h-4" />
                                             </div>
                                             <div className="flex flex-col leading-none">
@@ -210,8 +210,8 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     className={cn(
                                                         "p-2.5 rounded-xl transition-all duration-300",
                                                         (viewMode === v.mode || (viewMode === "list" && v.mode === "cards"))
-                                                            ? "bg-white text-foreground shadow-sm dark:bg-[var(--primary)] dark:text-black dark:shadow-[0_0_8px_rgba(239,255,0,0.2)] ring-1 ring-black/5"
-                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#EFFF00]/10 hover:text-foreground dark:hover:bg-white/5"
+                                                            ? "bg-white text-foreground shadow-sm dark:bg-[var(--primary)] dark:text-black dark:shadow-[0_0_8px_rgba(229,36,59,0.2)] ring-1 ring-black/5"
+                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#E5243B]/10 hover:text-foreground dark:hover:bg-white/5"
                                                     )}
                                                 >
                                                     <v.icon className="w-4 h-4" />
@@ -255,7 +255,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                         "p-2.5 rounded-xl transition-all duration-300",
                                                         compactGrid
                                                             ? "bg-amber-100 text-amber-700 shadow-sm dark:bg-[var(--primary)] dark:text-black"
-                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#EFFF00]/10 hover:text-foreground dark:hover:bg-white/5"
+                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#E5243B]/10 hover:text-foreground dark:hover:bg-white/5"
                                                     )}
                                                     title={t(compactGrid ? "orders.toolbar.gridOn" : "orders.toolbar.gridOff")}
                                                 >
@@ -288,13 +288,13 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     className={cn(
                                                         "px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 flex items-center gap-2 border",
                                                         (filters.dateFrom || filters.dateTo)
-                                                            ? "bg-lime-50 dark:bg-[#EFFF00]/5 border-lime-400 dark:border-[#EFFF00]/40 text-foreground shadow-sm"
-                                                            : "border-[var(--card-border)] dark:border-white/10 text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#EFFF00]/10 hover:text-foreground hover:border-lime-400/40 dark:hover:border-[#EFFF00]/40"
+                                                            ? "bg-lime-50 dark:bg-[#E5243B]/5 border-lime-400 dark:border-[#E5243B]/40 text-foreground shadow-sm"
+                                                            : "border-[var(--card-border)] dark:border-white/10 text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#E5243B]/10 hover:text-foreground hover:border-lime-400/40 dark:hover:border-[#E5243B]/40"
                                                     )}
                                                 >
                                                     <CalendarDays className={cn(
                                                         "w-4 h-4 transition-colors",
-                                                        (filters.dateFrom || filters.dateTo) ? "text-lime-600 dark:text-[#EFFF00]" : "text-muted-foreground group-hover:text-foreground"
+                                                        (filters.dateFrom || filters.dateTo) ? "text-lime-600 dark:text-[#E5243B]" : "text-muted-foreground group-hover:text-foreground"
                                                     )} />
                                                     <span className={cn("hidden", sidebarExpanded ? "xl:inline" : "lg:inline")}>
                                                         {ordersDateLabel(filters.dateFrom, filters.dateTo, datePreset, t, language)}
@@ -537,7 +537,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     onClick={() => setIsCreateModalOpen(true)}
                                                     title={t("orders.newOrder")}
                                                     aria-label={t("orders.newOrder")}
-                                                    className="group relative px-4 py-2.5 rounded-xl bg-foreground text-background hover:bg-foreground/90 dark:bg-[var(--primary)] dark:text-[var(--primary-fg)] dark:hover:bg-[var(--primary)] dark:shadow-[0_0_15px_rgba(239,255,0,0.3)] dark:hover:shadow-[0_0_20px_rgba(239,255,0,0.5)] hover:-translate-y-0.5 transition-all duration-300 overflow-hidden"
+                                                    className="group relative px-4 py-2.5 rounded-xl bg-foreground text-background hover:bg-foreground/90 dark:bg-[var(--primary)] dark:text-[var(--primary-fg)] dark:hover:bg-[var(--primary)] dark:shadow-[0_0_15px_rgba(229,36,59,0.3)] dark:hover:shadow-[0_0_20px_rgba(229,36,59,0.5)] hover:-translate-y-0.5 transition-all duration-300 overflow-hidden"
                                                 >
                                                     <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
                                                     <div className="relative flex items-center gap-2 font-bold text-sm">
