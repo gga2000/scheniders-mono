@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { AdsTodayChips } from "@/components/ads/ads-today-chips";
 import { AdsChipsToggle } from "@/components/ads/ads-chips-toggle";
 import { PrimeTrackToggle } from "@/components/orders/prime-track-toggle";
+import { AutoSendToggle } from "@/components/orders/auto-send-toggle";
 import { ShieldDangerToggle } from "@/components/orders/shield/shield-danger-toggle";
 import { ShieldDangerPanel } from "@/components/orders/shield/shield-danger-panel";
 import { notificationService } from "@/lib/notification-service";
@@ -394,6 +395,9 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                     <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0">
                                         <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.tools")}</span>
                                         <div className="flex items-center gap-1.5">
+                                            {/* WhatsApp auto-send: moved here from the top bar (Ali, 28 Nov) */}
+                                            <AutoSendToggle variant="toolbar" />
+
                                             {/* Notifications */}
                                             <button
                                                 onClick={async () => {

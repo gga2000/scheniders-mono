@@ -29,10 +29,8 @@ vi.mock("@/components/providers/language-provider", () => ({
 vi.mock("@/hooks/use-status-label", () => ({ useStatusLabel: () => (status: string) => status }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // TopBar's own pieces, imported by the same module and not rendered by GlobalSearch.
-vi.mock("@/components/chat/live-presence-stack", () => ({ LivePresenceStack: () => null }));
 vi.mock("@/components/chat/chat-trigger", () => ({ ChatTrigger: () => null }));
 vi.mock("@/components/layout/notifications-dropdown", () => ({ NotificationsDropdown: () => null }));
-vi.mock("@/components/orders/auto-send-toggle", () => ({ AutoSendToggle: () => null }));
 vi.mock("@/components/layout/merchant-code-badge", () => ({ MerchantCodeBadge: () => null }));
 vi.mock("@/components/layout/theme-toggle", () => ({ ThemeToggle: () => null }));
 vi.mock("@/components/layout/language-toggle", () => ({ LanguageToggle: () => null }));

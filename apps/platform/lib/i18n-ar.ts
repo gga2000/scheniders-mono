@@ -8259,6 +8259,7 @@ export const ar: Record<string, string> = {
     "chat.reactionFailed": "ما كدرنا نحدّث التفاعل",
     "chat.presence.title": "الفريق",
     "chat.presence.online": "{count} متصل",
+    "chat.presence.onlineNow": "متصلين هسه",
     "chat.presence.empty": "محد غيرك متصل",
     "chat.presence.emptyDesc": "زملاءك يطلعون هنا لما يتصلون.",
     "chat.presence.message": "مراسلة",

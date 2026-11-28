@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useUnreadInbox } from "@/hooks/chat/use-unread-inbox";
 import { useLastSeenHeartbeat } from "@/hooks/chat/use-user-status";
+import { useTenantPresence } from "@/hooks/chat/use-tenant-presence";
 import { useConversations } from "@/hooks/chat/use-conversations";
 import { useFaviconBadge } from "@/hooks/chat/use-favicon-badge";
 import { useChatStore } from "@/store/use-chat-store";
@@ -9,12 +10,14 @@ import { ChatSheet } from "@/components/chat/chat-sheet";
 
 /**
  * Mounts the chat drawer once and runs the side-effect hooks that keep the
- * unread inbox in sync and the current user's last-seen heartbeat fresh.
+ * unread inbox in sync, the current user's last-seen heartbeat fresh, and
+ * the shop's live presence channel open (who is online, read by the chat).
  * Render exactly once inside the authenticated provider tree.
  */
 export function ChatRuntime() {
     useUnreadInbox();
     useLastSeenHeartbeat();
+    useTenantPresence();
 
     // Listen for "open-conversation" messages posted by the service worker
     // when the user clicks a push notification (notificationclick handler).
