@@ -35,7 +35,9 @@ import type { SectionDefinition, SectionRenderContext } from "./_types";
 const schema = z.object({
   heading_i18n: i18nStringOptional,
   /** How the block is arranged. Controls come from each attribute's kind. */
-  layout: z.enum(["stacked", "table", "accordion"]),
+  /** "tiles": up to four key specs as big numbers (40 / ساعة / البطارية).
+   *  "table_folded": the full table inside a block that opens on tap. */
+  layout: z.enum(["stacked", "table", "accordion", "tiles", "table_folded"]),
   /**
    * Which attributes to show, by key, in this order. Empty = every
    * attribute the product has, in the merchant's own display order.
@@ -197,6 +199,15 @@ function tableValue(attr: ResolvedProductAttribute, locale: LocaleCode): string 
   }
 }
 
+/** A tile's big value and its small unit. */
+function tileValue(attr: ResolvedProductAttribute, locale: LocaleCode): { value: string; unit: string } {
+  if (attr.kind === "range") {
+    const n = Number.isInteger(attr.value) ? String(attr.value) : attr.value.toFixed(1);
+    return { value: n, unit: resolveI18n(attr.def.unit_i18n, locale) };
+  }
+  return { value: tableValue(attr, locale), unit: "" };
+}
+
 /* ─────────────────────────────────────────────────────────────────── */
 /* Section                                                              */
 /* ─────────────────────────────────────────────────────────────────── */
@@ -216,29 +227,87 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);
 
-  if (props.layout === "table") {
+  if (props.layout === "tiles") {
+    // Big-number tiles read best for values a shopper compares; a yes/no or
+    // a grouped list has no single number, so it stays in the full table.
+    const tiles = attrs
+      .filter((a) => a.kind === "range" || a.kind === "enum" || a.kind === "text")
+      .slice(0, 4);
+    if (tiles.length === 0) return null;
+    return (
+      <Section density="dense">
+        <div className="mx-auto max-w-3xl">
+          {heading ? <SectionHeader title={heading} /> : null}
+          <dl data-spec-tiles className="grid grid-cols-2 gap-bk-xs sm:grid-cols-4">
+            {tiles.map((attr) => {
+              const { value, unit } = tileValue(attr, locale);
+              return (
+                <div
+                  key={attr.def.key}
+                  className="flex flex-col justify-between gap-1 rounded-bk-card border border-bk-divider bg-bk-surface-alt p-bk-sm"
+                >
+                  <dd className="flex items-baseline gap-1 text-bk-ink">
+                    <bdi className="line-clamp-2 font-bk-display text-2xl font-black leading-tight tabular-nums">
+                      {value}
+                    </bdi>
+                    {unit && <span className="font-bk-body text-xs font-bold text-bk-ink-soft">{unit}</span>}
+                  </dd>
+                  <dt className="order-last font-bk-body text-xs text-bk-ink-soft">
+                    {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
+                  </dt>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+      </Section>
+    );
+  }
+
+  if (props.layout === "table" || props.layout === "table_folded") {
+    const table = (
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-start">
+          <tbody>
+            {attrs.map((attr) => (
+              <tr key={attr.def.key} className="border-b border-bk-divider last:border-b-0">
+                <th
+                  scope="row"
+                  className="py-bk-xs pe-bk-sm text-start align-top font-label text-xs font-normal uppercase tracking-[0.15em] text-bk-ink-soft"
+                >
+                  {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
+                </th>
+                <td className="py-bk-xs font-body text-sm text-bk-ink">{tableValue(attr, locale)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+    if (props.layout === "table_folded") {
+      return (
+        <Section density="dense">
+          <div className="mx-auto max-w-3xl">
+            <details
+              data-specs-folded
+              open={!props.start_collapsed}
+              className="rounded-bk-card border border-bk-divider bg-bk-surface-alt px-bk-md py-bk-sm"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-bk-display text-base font-black text-bk-ink">
+                {heading || resolveI18n(defaultProps.heading_i18n, locale)}
+              </summary>
+              <div className="mt-bk-xs">{table}</div>
+            </details>
+          </div>
+        </Section>
+      );
+    }
     return (
       <Section density="dense">
         <div className="mx-auto max-w-3xl">
           {heading ? <SectionHeader title={heading} /> : null}
           {/* Wide values scroll inside the table, never the page. */}
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-start">
-              <tbody>
-                {attrs.map((attr) => (
-                  <tr key={attr.def.key} className="border-b border-bk-divider last:border-b-0">
-                    <th
-                      scope="row"
-                      className="py-bk-xs pe-bk-sm text-start align-top font-label text-xs font-normal uppercase tracking-[0.15em] text-bk-ink-soft"
-                    >
-                      {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
-                    </th>
-                    <td className="py-bk-xs font-body text-sm text-bk-ink">{tableValue(attr, locale)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {table}
         </div>
       </Section>
     );

@@ -16,6 +16,8 @@ import {
   SectionHeader,
 } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
+import { isOptimizableImageHost } from "./helpers/image";
+import { cn, PRESSABLE } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -27,6 +29,10 @@ const schema = z.object({
   manual_category_ids: z.array(z.string()),
   columns: z.union([z.literal(2), z.literal(3), z.literal(4)]),
   limit: z.number().int().positive().max(24),
+  /** "bento" (default): big photo cards. "tiles": one row of small tiles,
+   *  the photo on a soft tint with the name under it, that scrolls
+   *  sideways on a phone (the Souq category row). */
+  layout: z.enum(["bento", "tiles"]).optional().catch(undefined),
 });
 
 type Props = z.infer<typeof schema>;
@@ -95,6 +101,61 @@ function CategoryGridRender({
   const items = selectCategories(props, ctx);
   if (items.length === 0) return null;
   const heading = resolveI18n(props.heading_i18n, locale);
+
+  if (props.layout === "tiles") {
+    return (
+      <div data-category-tiles className="px-bk-md py-bk-xs">
+        <div className="mx-auto max-w-3xl">
+          {heading && (
+            <h2 className="mb-bk-xs font-bk-display text-lg font-black text-bk-ink">{heading}</h2>
+          )}
+          <div className="-mx-bk-md flex gap-bk-xs overflow-x-auto px-bk-md pb-1 sm:mx-0 sm:px-0">
+            {items.map((c, i) => {
+              const name = pickName(c, locale);
+              return (
+                <StoreLink
+                  key={c.id}
+                  href={`/categories/${c.slug}`}
+                  className={cn("flex w-[5.25rem] shrink-0 flex-col items-center gap-1.5", PRESSABLE)}
+                >
+                  <span
+                    className="relative block aspect-square w-full overflow-hidden"
+                    style={{
+                      // One accent across the page: every tile is the same
+                      // faint wash of the brand colour.
+                      backgroundColor:
+                        "color-mix(in srgb, var(--bk-primary, #1f5bff) 9%, var(--bk-surface-alt, #ffffff))",
+                      borderRadius: "calc(var(--bk-radius-card, 1.375rem) - 0.25rem)",
+                    }}
+                  >
+                    {c.image_url ? (
+                      <Image
+                        src={c.image_url}
+                        alt=""
+                        fill
+                        priority={i < 4}
+                        sizes="84px"
+                        unoptimized={!isOptimizableImageHost(c.image_url)}
+                        className="object-contain p-2"
+                      />
+                    ) : (
+                      <MaterialIcon
+                        name="category"
+                        className="absolute inset-0 m-auto flex h-fit w-fit text-3xl text-bk-primary"
+                      />
+                    )}
+                  </span>
+                  <span className="line-clamp-1 max-w-full text-center font-bk-body text-xs font-bold text-bk-ink">
+                    {name}
+                  </span>
+                </StoreLink>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const colsClass =
     props.columns === 2

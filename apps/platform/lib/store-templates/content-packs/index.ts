@@ -63,7 +63,23 @@ function zipItems<T extends Base>(existing: unknown, fresh: T[]): Base[] {
     return fresh.map((f, i) => ({ ...(old[i] ?? {}), ...f }));
 }
 
-const trustPill = (label: I18nString, i: number) => ({ label_i18n: label, icon: ["payments", "local_shipping", "verified", "chat"][i] ?? "verified" });
+/**
+ * The icon a promise is drawn with, from what it says. By meaning, not by
+ * slot: packs list their promises in different orders, so the second
+ * slot is "cash on delivery" in one pack and "written warranty" in
+ * another, and a fixed icon per slot put a truck beside the payment line.
+ */
+export function trustIcon(label: I18nString): string {
+    const en = (label.en ?? "").toLowerCase();
+    // Cash first: "cash on delivery" is about paying, not the courier.
+    if (/cash|pay after|pay on/.test(en)) return "payments";
+    if (/deliver|same.day/.test(en)) return "local_shipping";
+    if (/whatsapp|reply|answer/.test(en)) return "chat";
+    if (/check|try|open|inspect/.test(en)) return "fact_check";
+    return "verified";
+}
+
+const trustPill = (label: I18nString) => ({ label_i18n: label, icon: trustIcon(label) });
 
 /**
  * Overlay a pack onto every page of a config IN PLACE, by section type.

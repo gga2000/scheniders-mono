@@ -26,6 +26,8 @@ import { buildFacets, matchesFacets, type FacetId } from "./attribute-facets";
 import { formatCount, formatPrice } from "./format";
 import { cn, PRESSABLE } from "./utils";
 import { MaterialIcon } from "./primitives";
+import { useCatalogQuery } from "./catalog-query";
+import { StoreLink } from "./store-context";
 
 const SORT_LABELS: Record<CatalogSort, Record<"ar" | "en", string>> = {
   bestsellers: { ar: "الأكثر مبيعاً", en: "Best selling" },
@@ -54,6 +56,10 @@ const T = {
   more_tile_kicker: { ar: "بعدهم أكثر", en: "More to see" },
   more_tile_note: { ar: "منتج ثاني بانتظارك", en: "more products waiting" },
   filter: { ar: "فلتر", en: "Filter" },
+  in_stock: { ar: "متوفر هسه", en: "In stock now" },
+  clear_all: { ar: "امسح البحث والفلاتر", en: "Clear search and filters" },
+  /** A capped list cannot answer for the store: hand over to /search. */
+  search_all: { ar: "شوف كل النتائج عن «{q}»", en: "See every result for “{q}”" },
   filter_title: { ar: "فلتر المنتجات", en: "Filter products" },
   close: { ar: "سكّر", en: "Close" },
   /** The sheet's primary action carries the live yield: «اعرض 12 منتج». */
@@ -158,6 +164,10 @@ export function CatalogGrid({
   pageSize = 12,
   showSearch = false,
   showFacets = false,
+  queryFromPage = false,
+  stockChip = false,
+  stickyRail = false,
+  partial = false,
 }: {
   items: CatalogItem[];
   categories: Category[];
@@ -172,6 +182,22 @@ export function CatalogGrid({
    * product has a filterable attribute value.
    */
   showFacets?: boolean;
+  /**
+   * Read the search text from the page's sticky search bar
+   * (`search_bar_live`) instead of a field of its own. The grid's own
+   * search box is not drawn in this mode.
+   */
+  queryFromPage?: boolean;
+  /** A «متوفر هسه» chip right after «الكل»: real stock only. */
+  stockChip?: boolean;
+  /** Keep the chip rail on screen under the sticky search bar. */
+  stickyRail?: boolean;
+  /**
+   * The items are a sample of the store (the home page loads a few), so a
+   * search here offers the full results page instead of a count that only
+   * describes the sample.
+   */
+  partial?: boolean;
 }) {
   const allProducts = useMemo(() => items.map((i) => i.product), [items]);
   const cardById = useMemo(
@@ -184,7 +210,12 @@ export function CatalogGrid({
   const [categoryHandle, setCategoryHandle] = useState<string | null>(null);
   const [sort, setSort] = useState<CatalogSort>("bestsellers");
   const [price, setPrice] = useState<"under" | "over" | null>(null);
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
+  const pageQuery = useCatalogQuery((st) => st.query);
+  const setPageQuery = useCatalogQuery((st) => st.setQuery);
+  const query = queryFromPage ? pageQuery : localQuery;
+  const setQuery = queryFromPage ? setPageQuery : setLocalQuery;
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [selectedFacets, setSelectedFacets] = useState<ReadonlySet<FacetId>>(
     () => new Set(),
   );
@@ -243,10 +274,14 @@ export function CatalogGrid({
     if (s && (SORTS as readonly string[]).includes(s)) setSort(s);
     if (pr === "under" || pr === "over") setPrice(pr);
     const search = q.get("q");
-    if (search) setQuery(search);
+    if (search) {
+      if (queryFromPage) useCatalogQuery.getState().setQuery(search);
+      else setLocalQuery(search);
+    }
+    if (q.get("stock") === "1") setInStockOnly(true);
     const attrs = q.getAll("attr");
     if (attrs.length > 0) setSelectedFacets(new Set(attrs));
-  }, []);
+  }, [queryFromPage]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -255,6 +290,7 @@ export function CatalogGrid({
     sort === "bestsellers" ? q.delete("sort") : q.set("sort", sort);
     price ? q.set("price", price) : q.delete("price");
     query.trim() ? q.set("q", query.trim()) : q.delete("q");
+    inStockOnly ? q.set("stock", "1") : q.delete("stock");
     q.delete("attr");
     for (const id of selectedFacets) q.append("attr", id);
     const next = q.toString();
@@ -263,7 +299,7 @@ export function CatalogGrid({
       "",
       next ? `${window.location.pathname}?${next}` : window.location.pathname,
     );
-  }, [categoryHandle, sort, price, query, selectedFacets]);
+  }, [categoryHandle, sort, price, query, selectedFacets, inStockOnly]);
 
   // The split has to divide the set the shopper is looking at, not the shop.
   // A search that leaves two perfumes cannot be halved at the catalogue's
@@ -289,14 +325,15 @@ export function CatalogGrid({
         threshold,
         query,
         locale,
+        inStockOnly,
       }),
-    [products, sort, categoryId, categoryProductIds, price, threshold, query, locale],
+    [products, sort, categoryId, categoryProductIds, price, threshold, query, locale, inStockOnly],
   );
 
   // Every chip's count is produced by the SAME function that builds the
   // list, so a chip can never advertise a number it does not then yield.
   const chips = useMemo(() => {
-    const base = { categoryProductIds, price, threshold, query, locale };
+    const base = { categoryProductIds, price, threshold, query, locale, inStockOnly };
     return categories
       .map((c) => ({
         id: c.id,
@@ -306,7 +343,7 @@ export function CatalogGrid({
       }))
       // A chip that opens onto nothing is worse than no chip.
       .filter((c) => c.count > 0);
-  }, [categories, products, categoryProductIds, price, threshold, query, locale]);
+  }, [categories, products, categoryProductIds, price, threshold, query, locale, inStockOnly]);
 
   /**
    * Each price band's real yield, from the same function as the list. A band
@@ -314,34 +351,50 @@ export function CatalogGrid({
    * already follow.
    */
   const priceCounts = useMemo(() => {
-    const base = { categoryProductIds, categoryId, threshold, query, locale };
+    const base = { categoryProductIds, categoryId, threshold, query, locale, inStockOnly };
     return {
       under: applyCatalog(products, { ...base, price: "under" as const }).length,
       over: applyCatalog(products, { ...base, price: "over" as const }).length,
     };
-  }, [products, categoryProductIds, categoryId, threshold, query, locale]);
+  }, [products, categoryProductIds, categoryId, threshold, query, locale, inStockOnly]);
   const showPriceSplit =
     threshold != null && priceCounts.under > 0 && priceCounts.over > 0;
 
   const allCount = useMemo(
     () =>
-      applyCatalog(products, { categoryProductIds, price, threshold, query, locale })
+      applyCatalog(products, { categoryProductIds, price, threshold, query, locale, inStockOnly })
         .length,
-    [products, categoryProductIds, price, threshold, query, locale],
+    [products, categoryProductIds, price, threshold, query, locale, inStockOnly],
+  );
+  /** What «متوفر هسه» would yield, from the same function as the list. */
+  const stockCount = useMemo(
+    () =>
+      stockChip
+        ? applyCatalog(products, {
+            categoryProductIds,
+            categoryId,
+            price,
+            threshold,
+            query,
+            locale,
+            inStockOnly: true,
+          }).length
+        : 0,
+    [stockChip, products, categoryProductIds, categoryId, price, threshold, query, locale],
   );
 
   // A changed filter must start at page one — showing page two of a list the
   // shopper has not seen page one of is worse than no paging at all. Adjusted
   // during render, not in an effect: an effect would paint the stale page
   // first and then throw it away.
-  const key = viewKey(
+  const key = `${viewKey(
     categoryId,
     sort,
     price,
     pageSize,
     query.trim(),
     selectedFacets,
-  );
+  )}|${inStockOnly ? "stock" : ""}`;
   if (shownFor !== key) {
     setShownFor(key);
     setShown(pageSize);
@@ -361,14 +414,25 @@ export function CatalogGrid({
     categoryId !== null ||
     price !== null ||
     query.trim() !== "" ||
+    inStockOnly ||
     selectedFacets.size > 0;
+  const searchAllHref =
+    partial && query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : null;
+
+  const clearAll = () => {
+    setCategoryHandle(null);
+    setPrice(null);
+    setSelectedFacets(new Set());
+    setInStockOnly(false);
+    setQuery("");
+  };
   const page = visible.slice(0, shown);
 
   return (
     <div data-catalog-grid>
       {/* Controls. Quiet by design — the grid below is the content. */}
       <div className="mb-bk-md flex flex-col gap-3">
-        {showSearch && (
+        {showSearch && !queryFromPage && (
           <div className="relative">
             {/* The glyph is what makes an empty rounded box read as a search
                 field rather than a blank input. Faint on purpose: the
@@ -417,13 +481,24 @@ export function CatalogGrid({
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span
-            data-result-count
-            className="font-body text-sm tabular-nums"
-            style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
-          >
-            {resultLabel(visible.length, locale)}
-          </span>
+          {searchAllHref ? (
+            <StoreLink
+              href={searchAllHref}
+              data-catalog-search-all
+              className={cn("inline-flex min-h-11 items-center font-body text-sm font-bold underline underline-offset-4", PRESSABLE)}
+              style={{ color: "var(--bk-ink, #1a1a1a)" }}
+            >
+              {t("search_all", locale).replace("{q}", query.trim())}
+            </StoreLink>
+          ) : (
+            <span
+              data-result-count
+              className="font-body text-sm tabular-nums"
+              style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
+            >
+              {resultLabel(visible.length, locale)}
+            </span>
+          )}
 
           <div className="flex items-center gap-2">
             {hasSheet && (
@@ -485,13 +560,29 @@ export function CatalogGrid({
 
         {/* Rail bleeds to the screen edge on mobile so chips scroll past the
             gutter; the first chip still lines up with the content. */}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <div
+          data-catalog-rail
+          className={cn(
+            "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0",
+            // Under the sticky search bar, which publishes its own height.
+            stickyRail && "sticky top-[var(--bk-sticky-search-h,0px)] z-20 py-2",
+          )}
+          style={stickyRail ? { backgroundColor: "var(--bk-surface, #ffffff)" } : undefined}
+        >
           <Chip
             label={t("all", locale)}
             count={allCount}
             active={categoryId === null}
             onClick={() => setCategoryHandle(null)}
           />
+          {stockChip && stockCount > 0 && (
+            <Chip
+              label={t("in_stock", locale)}
+              count={stockCount}
+              active={inStockOnly}
+              onClick={() => setInStockOnly((on) => !on)}
+            />
+          )}
           {chips.map((c) => (
             <Chip
               key={c.id}
@@ -514,6 +605,7 @@ export function CatalogGrid({
                 setCategoryHandle(null);
                 setPrice(null);
                 setSelectedFacets(new Set());
+                setInStockOnly(false);
               }}
               className={cn("min-h-11 font-body text-sm underline underline-offset-4", PRESSABLE)}
               style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
@@ -663,12 +755,29 @@ export function CatalogGrid({
       </div>
 
       {page.length === 0 ? (
-        <p
-          className="py-bk-lg text-center font-body text-sm"
-          style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
-        >
-          {t(query.trim() ? "no_match" : "empty", locale)}
-        </p>
+        <div data-catalog-empty className="flex flex-col items-center gap-3 py-bk-lg text-center">
+          <p
+            className="font-body text-sm"
+            style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
+          >
+            {t(query.trim() ? "no_match" : "empty", locale)}
+          </p>
+          {filtered && (
+            <button
+              type="button"
+              data-catalog-clear-all
+              onClick={clearAll}
+              className={cn("min-h-11 px-5 font-display text-sm font-bold", PRESSABLE)}
+              style={{
+                backgroundColor: "var(--bk-ink, #1a1a1a)",
+                color: "var(--bk-surface, #ffffff)",
+                borderRadius: "var(--bk-radius-pill, 9999px)",
+              }}
+            >
+              {t("clear_all", locale)}
+            </button>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {page.map((product) => (

@@ -29,7 +29,7 @@ export interface FinderAnswer {
 }
 
 /** How well one product attribute answers one picked value, in [0, 1]. */
-function answerCloseness(attr: ResolvedProductAttribute, value: string): number | null {
+export function answerCloseness(attr: ResolvedProductAttribute, value: string): number | null {
   const wanted = value.trim();
   if (!wanted) return null;
 

@@ -46,6 +46,9 @@ const schema = z.object({
   restart_label_i18n: i18nStringSchema,
   skip_label_i18n: i18nStringSchema,
   result_limit: z.number().int().positive().max(24),
+  /** "section" (default): the quiz on the page. "invite": a small card
+   *  («محتار أي واحد تاخذ؟») that opens the quiz in a bottom sheet. */
+  presentation: z.enum(["section", "invite"]).optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;

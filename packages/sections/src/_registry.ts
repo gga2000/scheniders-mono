@@ -45,9 +45,13 @@ export function pageNeedsProductAttributes(
   sections: readonly SectionInstance[] | null | undefined,
 ): boolean {
   if (!Array.isArray(sections)) return false;
-  return sections.some(
-    (s) => s.enabled && getSection(s.type)?.needsProductAttributes === true,
-  );
+  return sections.some((s) => {
+    if (!s.enabled) return false;
+    const need = getSection(s.type)?.needsProductAttributes;
+    // A predicate reads the stored props as they are (`base`, unparsed), so it has
+    // to be defensive; it lets a section ask only when a setting needs it.
+    return need === true || (typeof need === "function" && need(s.base));
+  });
 }
 
 /** Test helper — wipes the registry. Not exported via the barrel. */

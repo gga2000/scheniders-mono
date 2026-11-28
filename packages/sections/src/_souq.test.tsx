@@ -1,0 +1,289 @@
+// The Souq pieces: the catalogue card, the catalogue grid's in-stock chip
+// and page-level search, the live search bar, the cart bar, the finder's
+// invite card and its one-line reason, and the spec tiles.
+// (Static markup only; this package has no DOM library.)
+
+import { describe, expect, it } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { parseProductAttributeDefs, resolveProductAttributes } from "@scheniders/shared";
+import { StoreBaseProvider } from "./helpers/store-context";
+import { CatalogCard } from "./helpers/catalog-card";
+import { finderReasons } from "./helpers/finder-reasons";
+import product_grid from "./product_grid";
+import product_finder from "./product_finder";
+import product_attributes from "./product_attributes";
+import search_bar_live from "./search_bar_live";
+import cart_bar from "./cart_bar";
+import category_grid from "./category_grid";
+import { pageNeedsProductAttributes } from "./index";
+import type { SectionRenderContext } from "./_types";
+import type { Category, Product } from "./types";
+
+const DEFS = parseProductAttributeDefs([
+  {
+    id: "d1", key: "connector", kind: "enum", display_order: 0,
+    name_i18n: { ar: "المنفذ", en: "Connector" },
+    options: [
+      { value: "usb_c", label_i18n: { ar: "تايب سي", en: "USB-C" } },
+      { value: "lightning", label_i18n: { ar: "لايتننك", en: "Lightning" } },
+    ],
+  },
+  {
+    id: "d2", key: "battery", kind: "range", display_order: 1,
+    name_i18n: { ar: "البطارية", en: "Battery" },
+    range_min: 0, range_max: 60, unit_i18n: { ar: "ساعة", en: "hours" },
+  },
+  { id: "d3", key: "wireless", kind: "boolean", display_order: 2, name_i18n: { ar: "لاسلكي" } },
+]);
+
+function product(
+  id: string,
+  over: Partial<Product> = {},
+  values: Record<string, unknown> = {},
+): Product {
+  return {
+    id,
+    name: `منتج ${id}`,
+    price: 25000,
+    stock_quantity: 10,
+    reserved_quantity: 0,
+    is_archived: false,
+    attributes: resolveProductAttributes(
+      DEFS,
+      Object.entries(values).map(([key, value]) => ({
+        product_id: id,
+        attribute_def_id: DEFS.find((d) => d.key === key)?.id ?? `missing:${key}`,
+        value,
+      })),
+    ),
+    ...over,
+  };
+}
+
+const runtime = {
+  page_id: "home" as const,
+  breakpoint: "mobile" as const,
+  locale: "ar" as const,
+  audience_segments: [],
+  ab_test_arms: {},
+  now: new Date("2026-11-29T00:00:00Z"),
+};
+
+function ctxWith(over: Partial<SectionRenderContext> = {}): SectionRenderContext {
+  return {
+    tenant: { id: "t1", business_name: "متجر" } as never,
+    runtime,
+    products: [],
+    categories: [],
+    ...over,
+  } as SectionRenderContext;
+}
+
+function wrap(node: React.ReactElement): string {
+  return renderToStaticMarkup(React.createElement(StoreBaseProvider, { base: "", children: node }));
+}
+
+function renderSection<P>(
+  def: { render: (a: { props: P; ctx: SectionRenderContext }) => React.ReactNode },
+  props: P,
+  ctx: Partial<SectionRenderContext> = {},
+): string {
+  return wrap(React.createElement(def.render as React.FC<{ props: P; ctx: SectionRenderContext }>, { props, ctx: ctxWith(ctx) }));
+}
+
+const card = (p: Product, extra: Partial<React.ComponentProps<typeof CatalogCard>> = {}) =>
+  wrap(React.createElement(CatalogCard, { product: p, locale: "ar", ...extra }));
+
+describe("catalog card", () => {
+  it("shows the add button for a product in stock, with no stock tag", () => {
+    const html = card(product("a"), { lowStockThreshold: 3 });
+    expect(html).toContain("data-catalog-add");
+    expect(html).not.toContain("data-stock-tag");
+  });
+
+  it("says how many are left only at or under the threshold, from real stock", () => {
+    const html = card(product("a", { stock_quantity: 5, reserved_quantity: 3 }), { lowStockThreshold: 3 });
+    expect(html).toContain('data-stock-tag="low"');
+    expect(html).toContain("باقي 2");
+  });
+
+  it("a sold-out product says so and cannot be added", () => {
+    const html = card(product("a", { stock_quantity: 2, reserved_quantity: 2 }), { lowStockThreshold: 3 });
+    expect(html).toContain('data-stock-tag="sold_out"');
+    expect(html).toContain("خلص");
+    expect(html).not.toContain("data-catalog-add");
+  });
+
+  it("a product sold by variant opens its page instead of adding blind", () => {
+    const html = card(product("a", { sold_by_variant: true }));
+    expect(html).not.toContain("data-catalog-add");
+    expect(html).toContain("اختار");
+  });
+
+  it("shows the merchant's key spec under the name, and nothing when it is missing", () => {
+    expect(card(product("a", {}, { connector: "usb_c" }), { keySpecKey: "connector" })).toContain("تايب سي");
+    expect(card(product("a"), { keySpecKey: "connector" })).not.toContain("data-key-spec");
+  });
+});
+
+describe("product_grid catalog", () => {
+  const props = {
+    ...product_grid.defaultProps,
+    mode: "auto" as const,
+    query: { sort: "newest" as const, limit: 24 },
+    card_style: "catalog" as const,
+    catalog_controls: true,
+    catalog_page_search: true,
+    catalog_stock_chip: true,
+    catalog_sticky_rail: true,
+  };
+  const products = [product("a"), product("b", { stock_quantity: 0 })];
+
+  it("draws catalog cards with the in-stock chip right after «الكل»", () => {
+    const html = renderSection(product_grid, props, { products });
+    expect(html).toContain("data-catalog-card");
+    expect(html).toContain("data-catalog-rail");
+    const all = html.indexOf("الكل");
+    const stock = html.indexOf("متوفر هسه");
+    expect(all).toBeGreaterThan(-1);
+    expect(stock).toBeGreaterThan(all);
+  });
+
+  it("does not draw its own search box when the page's bar drives it", () => {
+    expect(renderSection(product_grid, props, { products })).not.toContain("data-catalog-search=");
+  });
+
+  it("leaves out the in-stock chip when nothing is in stock", () => {
+    const html = renderSection(product_grid, props, { products: [product("b", { stock_quantity: 0 })] });
+    expect(html).not.toContain("متوفر هسه");
+  });
+
+  it("asks for product attributes only when the card shows a key spec", () => {
+    const section = (base: Record<string, unknown>) => ({ id: "s", type: "product_grid", enabled: true, base });
+    expect(pageNeedsProductAttributes([section({ ...props })])).toBe(false);
+    expect(pageNeedsProductAttributes([section({ ...props, key_spec_attribute: "connector" })])).toBe(true);
+    expect(pageNeedsProductAttributes([section({ ...props, card_style: "price_pill", key_spec_attribute: "x" })])).toBe(false);
+  });
+});
+
+describe("search_bar_live", () => {
+  const categories = [
+    { id: "c1", name: "شواحن", slug: "chargers" },
+    { id: "c2", name: "سماعات", slug: "audio" },
+  ] as Category[];
+
+  it("names the store's own first category in the hint, with the cart beside it", () => {
+    const html = renderSection(search_bar_live, search_bar_live.defaultProps, { categories });
+    expect(html).toContain('role="search"');
+    expect(html).toContain("دوّر على شواحن");
+    expect(html).toContain("data-search-live-cart");
+  });
+
+  it("falls back to a plain hint for a store with no categories", () => {
+    expect(renderSection(search_bar_live, search_bar_live.defaultProps)).toContain("دوّر على منتج");
+  });
+
+  it("can hide the cart button, and sticks only when asked", () => {
+    const html = renderSection(search_bar_live, { show_cart: false, sticky: false });
+    expect(html).not.toContain("data-search-live-cart");
+    expect(search_bar_live.stickyWrapper?.({ show_cart: true, sticky: true })).toBe(true);
+    expect(search_bar_live.stickyWrapper?.({ show_cart: true, sticky: false })).toBe(false);
+  });
+});
+
+describe("cart_bar", () => {
+  it("renders nothing while the cart is empty", () => {
+    expect(renderSection(cart_bar, cart_bar.defaultProps)).toBe("");
+  });
+});
+
+describe("product_finder invite", () => {
+  const props = {
+    ...product_finder.defaultProps,
+    presentation: "invite" as const,
+    heading_i18n: { ar: "محتار أي واحد تاخذ؟" },
+    result_limit: 1,
+    questions: [
+      {
+        prompt_i18n: { ar: "شنو منفذ تلفونك؟" },
+        attribute_key: "connector",
+        answers: [
+          { label_i18n: { ar: "تايب سي" }, value: "usb_c" },
+          { label_i18n: { ar: "آيفون" }, value: "lightning" },
+        ],
+      },
+    ],
+  };
+  const products = [product("a", {}, { connector: "usb_c" })];
+
+  it("shows a small card that opens the quiz, not the quiz itself", () => {
+    const html = renderSection(product_finder, props, { products });
+    expect(html).toContain("data-finder-invite");
+    expect(html).toContain("محتار أي واحد تاخذ؟");
+    expect(html).not.toContain("شنو منفذ تلفونك؟");
+  });
+
+  it("is hidden until the merchant writes questions", () => {
+    expect(renderSection(product_finder, { ...props, questions: [] }, { products })).toBe("");
+  });
+
+  it("the reason lists only the answers the pick truly meets, in the shopper's words", () => {
+    const attrs = products[0].attributes ?? [];
+    expect(
+      finderReasons(attrs, [{ attribute_key: "connector", value: "usb_c" }], props.questions, "ar"),
+    ).toEqual(["تايب سي"]);
+    expect(
+      finderReasons(attrs, [{ attribute_key: "connector", value: "lightning" }], props.questions, "ar"),
+    ).toEqual([]);
+  });
+});
+
+describe("product_attributes tiles and folded table", () => {
+  const p = product("a", {}, { connector: "usb_c", battery: 40, wireless: true });
+
+  it("tiles show big values with their unit and label, and skip yes/no", () => {
+    const html = renderSection(product_attributes, { ...product_attributes.defaultProps, layout: "tiles" as const }, { product: p });
+    expect(html).toContain("data-spec-tiles");
+    expect(html).toContain("40");
+    expect(html).toContain("ساعة");
+    expect(html).toContain("البطارية");
+    expect(html).not.toContain("لاسلكي");
+  });
+
+  it("the folded table opens on tap and starts closed when asked", () => {
+    const html = renderSection(
+      product_attributes,
+      { ...product_attributes.defaultProps, layout: "table_folded" as const, start_collapsed: true },
+      { product: p },
+    );
+    expect(html).toContain("data-specs-folded");
+    expect(html).not.toContain(" open=");
+  });
+
+  it("tiles render nothing for a product with no attributes", () => {
+    expect(
+      renderSection(product_attributes, { ...product_attributes.defaultProps, layout: "tiles" as const }, { product: product("b") }),
+    ).toBe("");
+  });
+});
+
+describe("category_grid tiles", () => {
+  const categories = [
+    { id: "c1", name: "سماعات", slug: "audio", image_url: "https://cdn.example.com/a.webp" },
+    { id: "c2", name: "شحن", slug: "power" },
+  ] as Category[];
+
+  it("draws one row of small tiles linking to each category, with an icon when there is no photo", () => {
+    const html = renderSection(category_grid, { ...category_grid.defaultProps, heading_i18n: undefined, layout: "tiles" as const }, { categories });
+    expect(html).toContain("data-category-tiles");
+    expect(html).toContain('href="/categories/audio"');
+    expect(html).toContain("سماعات");
+    expect(html).toContain("category");
+  });
+
+  it("keeps the big cards when no layout is set", () => {
+    const html = renderSection(category_grid, category_grid.defaultProps, { categories });
+    expect(html).not.toContain("data-category-tiles");
+  });
+});

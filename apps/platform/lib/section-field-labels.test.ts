@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getSection } from "@scheniders/sections";
 import { schenidersSignatureTemplate } from "@/lib/store-templates/scheniders-signature";
+import { souqTemplate } from "@/lib/store-templates/souq";
 import {
     humanizeFieldKey,
     resolveEnumValueLabel,
@@ -58,16 +59,17 @@ function collect(schema: unknown, fields: Set<string>, options: Set<string>): vo
 }
 
 function templateSectionTypes(): string[] {
-    const tpl = schenidersSignatureTemplate;
     const types = new Set<string>();
-    for (const sections of Object.values(tpl.pages)) {
-        for (const s of sections ?? []) types.add(s.type);
+    for (const tpl of [schenidersSignatureTemplate, souqTemplate]) {
+        for (const sections of Object.values(tpl.pages)) {
+            for (const s of sections ?? []) types.add(s.type);
+        }
+        for (const g of Object.values(tpl.globals)) if (g) types.add(g.type);
     }
-    for (const g of Object.values(tpl.globals)) if (g) types.add(g.type);
     return [...types].sort();
 }
 
-describe("section field labels — signature template sections", () => {
+describe("section field labels — signature and souq template sections", () => {
     const fields = new Set<string>();
     const options = new Set<string>();
     for (const type of templateSectionTypes()) {

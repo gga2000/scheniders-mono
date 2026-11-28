@@ -27,6 +27,9 @@ import {
   storeOgImage,
 } from "@/lib/seo";
 
+/** Products the home page loads; sections show a slice of the store. */
+const HOME_PRODUCT_LIMIT = 24;
+
 const TEMPLATE_NAMES = new Set<TemplateName>([
   "schneiders",
   "fashion",
@@ -86,14 +89,18 @@ export default async function StorefrontHome({
   const withAttributes = pageNeedsProductAttributes(
     pickV2Page(tenant.store_config_v2, "home")?.sections,
   );
-  const [products, categories, categoryProductIds, publicStats, maxDiscountPct] =
+  // One past the cap tells whether the home holds the whole catalogue: a
+  // live search over a capped list then hands over to the results page.
+  const [loaded, categories, categoryProductIds, publicStats, maxDiscountPct] =
     await Promise.all([
-      listProducts(tenant.id, { limit: 24, withAttributes }),
+      listProducts(tenant.id, { limit: HOME_PRODUCT_LIMIT + 1, withAttributes }),
       listCategories(tenant.id),
       listCategoryProductIds(tenant.id),
       getTenantPublicStats(tenant.id),
       getMaxDiscountPercent(tenant.id),
     ]);
+  const products = loaded.slice(0, HOME_PRODUCT_LIMIT);
+  const productsPartial = loaded.length > HOME_PRODUCT_LIMIT;
 
   // Allow ?preview_template=<name> to temporarily override the saved template
   // (used by the admin template picker's live preview iframe).
@@ -127,6 +134,7 @@ export default async function StorefrontHome({
     const renderCtx = {
       tenant,
       products,
+      products_partial: productsPartial,
       categories,
       category_product_ids: categoryProductIds,
       max_discount_percent: maxDiscountPct ?? undefined,

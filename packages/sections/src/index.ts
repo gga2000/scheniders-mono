@@ -95,6 +95,8 @@ import pdp_direct_order from "./pdp_direct_order";
 import post_purchase_offer from "./post_purchase_offer";
 import product_attributes from "./product_attributes";
 import product_finder from "./product_finder";
+import search_bar_live from "./search_bar_live";
+import cart_bar from "./cart_bar";
 
 export {
   getSection,
@@ -186,6 +188,8 @@ export const BUILTIN_SECTIONS = [
   post_purchase_offer,
   product_attributes,
   product_finder,
+  search_bar_live,
+  cart_bar,
 ];
 
 export { RenderSection, RenderPage } from "./RenderSection";
