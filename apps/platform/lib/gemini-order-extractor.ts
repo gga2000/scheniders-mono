@@ -43,6 +43,13 @@ If you cannot find certain information, use empty strings for those fields.
 // model is briefly unavailable.
 const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
 
+/**
+ * How long one model may take before we move to the next. A normal read is
+ * 5 to 10 seconds; on 28 Nov the first call after a billing top-up hung for
+ * 3 minutes, and without a limit the merchant watches a spinner that long.
+ */
+export const GEMINI_MODEL_TIMEOUT_MS = 30_000;
+
 /** One piece of a Gemini request: the prompt, or an inline file. */
 export type GeminiPart = string | { inlineData: { data: string; mimeType: string } };
 
@@ -64,7 +71,7 @@ export async function generateGeminiText(parts: GeminiPart[]): Promise<string> {
         try {
             const model = genAI.getGenerativeModel(
                 { model: modelName },
-                { baseUrl: providerBaseUrls.GEMINI_API_BASE_URL },
+                { baseUrl: providerBaseUrls.GEMINI_API_BASE_URL, timeout: GEMINI_MODEL_TIMEOUT_MS },
             );
             result = await model.generateContent(parts);
             console.log(`[gemini] used ${modelName}`);
