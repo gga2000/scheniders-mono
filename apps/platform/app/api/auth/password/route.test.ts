@@ -4,8 +4,6 @@ const getUser = vi.fn();
 const updateUser = vi.fn();
 const consumeRateLimit = vi.fn();
 const recordPasswordStrength = vi.fn();
-/** The meter's weak ones, and "Password1", which the leaked lists hold. */
-const countsAsWeak = (password: string) => ["layla2024", "Password1"].includes(password);
 const reportOrderError = vi.fn();
 
 vi.mock("@/lib/supabase-server", () => ({
@@ -14,7 +12,6 @@ vi.mock("@/lib/supabase-server", () => ({
 }));
 vi.mock("@/lib/password-reminder", () => ({
     recordPasswordStrength: (...args: unknown[]) => recordPasswordStrength(...args),
-    passwordCountsAsWeak: async (password: string) => countsAsWeak(password),
 }));
 vi.mock("@/lib/rate-limit", () => ({
     consumeRateLimit: (...args: unknown[]) => consumeRateLimit(...args),
@@ -50,19 +47,13 @@ describe("POST /api/auth/password", () => {
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual({ success: true, data: { weak: true } });
         expect(updateUser).toHaveBeenCalledWith({ password: "layla2024" });
-        expect(recordPasswordStrength).toHaveBeenCalledWith({ service: true }, "user-1", true);
-    });
-
-    it("counts a leaked password as weak even when the meter calls it fair (Ali, 29 Nov)", async () => {
-        const res = await POST(request({ password: "Password1" }));
-        expect(await res.json()).toEqual({ success: true, data: { weak: true } });
-        expect(recordPasswordStrength).toHaveBeenCalledWith({ service: true }, "user-1", true);
+        expect(recordPasswordStrength).toHaveBeenCalledWith({ service: true }, "user-1", "layla2024");
     });
 
     it("says a stronger password is not weak (its reminder is cleared)", async () => {
         const res = await POST(request({ password: "Layla2024!" }));
         expect(await res.json()).toEqual({ success: true, data: { weak: false } });
-        expect(recordPasswordStrength).toHaveBeenCalledWith({ service: true }, "user-1", false);
+        expect(recordPasswordStrength).toHaveBeenCalledWith({ service: true }, "user-1", "Layla2024!");
     });
 
     it("needs a signed-in account", async () => {

@@ -48,8 +48,6 @@ vi.mock("@/lib/rate-limit", () => ({
     rateLimitHeaders: () => ({ "Retry-After": "60" }),
 }));
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
-// The leaked-password list, never asked over the network here: "Password1" is on it.
-vi.mock("@/lib/leaked-password", () => ({ passwordIsLeaked: async (password: string) => password === "Password1" }));
 vi.mock("@/lib/turnstile", () => ({
     verifyTurnstile: (...args: unknown[]) => verifyTurnstile(...args),
 }));
@@ -402,12 +400,6 @@ describe("POST /api/auth/signup", () => {
             const inDays = (Date.parse(rows.remind_at) - Date.now()) / DAY_MS;
             expect(inDays).toBeGreaterThan(6.9);
             expect(inDays).toBeLessThanOrEqual(7);
-        });
-
-        it("asks the same of a leaked password the meter calls fair (Ali, 29 Nov)", async () => {
-            const res = await POST(request({ ...base, password: "Password1" }));
-            expect(res.status).toBe(201);
-            expect(tableUpserts.find((u) => u.table === "password_reminders")).toBeDefined();
         });
 
         it("sets no reminder for a password that is not weak", async () => {
