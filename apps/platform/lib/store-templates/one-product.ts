@@ -45,7 +45,7 @@ function productStack() {
         }),
         s("scroll_story", { steps: [] }),
         s("numbers_stat_strip", {
-            layout: "bento",
+            layout: "tiles",
             heading_i18n: { ar: "بالأرقام", en: "By the numbers", ku: "بە ژمارە" },
             items: [],
         }),

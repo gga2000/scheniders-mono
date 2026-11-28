@@ -5,7 +5,7 @@
 // `{ value, label_i18n }` so the digits / glyphs stay stable across
 // locales (e.g. "10K+", "4.8★") while the descriptor is translated.
 //
-// `layout: "bento"` is the one-product page's version: big rounded tiles
+// `layout: "tiles"` is the one-product page's version: big rounded tiles
 // two to a row, the first on the primary colour and the last on ink, and
 // an odd last tile spanning the full width.
 // =====================================================================
@@ -28,8 +28,8 @@ const schema = z.object({
   heading_i18n: i18nStringOptional,
   bg: candyBg,
   /** "row" (default, unchanged): one card with the numbers in a row.
-   *  "bento": one tile per number, up to five. */
-  layout: z.enum(["row", "bento"]).optional().catch(undefined),
+   *  "tiles": one tile per number, up to five. */
+  layout: z.enum(["row", "tiles"]).optional().catch(undefined),
   items: z.array(
     z.object({
       value: z.string(),
@@ -58,8 +58,8 @@ function NumbersStatStripRender({
   const locale = ctx.runtime.locale;
   if (props.items.length === 0) return null;
   const heading = resolveI18n(props.heading_i18n, locale);
-  if (props.layout === "bento") {
-    return <NumbersBento heading={heading} items={props.items} locale={locale} />;
+  if (props.layout === "tiles") {
+    return <NumberTiles heading={heading} items={props.items} locale={locale} />;
   }
   const count = Math.min(props.items.length, 4);
 
@@ -113,7 +113,7 @@ function NumbersStatStripRender({
 
 const BENTO_MAX = 5;
 
-function NumbersBento({
+function NumberTiles({
   heading,
   items,
   locale,
@@ -184,7 +184,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/numbers_stat_strip.svg",
   // The product page carries its own facts as numbers (the one-product
-  // template's bento); empty items still render nothing there.
+  // template's tiles); empty items still render nothing there.
   valid_on: ["home", "about", "product"],
   schema,
   defaultProps,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // =====================================================================
 // One Product template sections (T1): the colour hero, the pinned story,
-// the numbers bento and the express offer cards.
+// the number tiles and the express offer cards.
 // =====================================================================
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -108,7 +108,7 @@ describe("scroll_story", () => {
   });
 });
 
-describe("numbers_stat_strip bento", () => {
+describe("numbers_stat_strip tiles", () => {
   const Strip = numbers_stat_strip.render;
 
   it("draws one tile per number and lets an odd last tile span the row", () => {
@@ -116,7 +116,7 @@ describe("numbers_stat_strip bento", () => {
       <Strip
         props={{
           ...numbers_stat_strip.defaultProps,
-          layout: "bento",
+          layout: "tiles",
           items: [
             { value: "30", label_i18n: { ar: "ثانية للعصير" } },
             { value: "6", label_i18n: { ar: "شفرات" } },
@@ -133,7 +133,7 @@ describe("numbers_stat_strip bento", () => {
 
   it("still renders nothing without numbers", () => {
     const view = mount(
-      <Strip props={{ ...numbers_stat_strip.defaultProps, layout: "bento" }} ctx={productCtx(plainProduct)} />,
+      <Strip props={{ ...numbers_stat_strip.defaultProps, layout: "tiles" }} ctx={productCtx(plainProduct)} />,
     );
     expect(view.container.innerHTML).toBe("");
   });
