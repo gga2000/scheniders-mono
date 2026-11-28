@@ -1,3 +1,4 @@
+import { passwordIsLeaked } from "@/lib/leaked-password";
 import { passwordIsWeak } from "@/lib/password-policy";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 
@@ -13,13 +14,26 @@ export function passwordReminderAt(now: number = Date.now()): string {
 
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 
+/** How long a sign-up or password change waits for the leaked-password list before judging by strength alone. */
+export const LEAK_CHECK_TIMEOUT_MS = 3000;
+
 /**
- * After an account's password was set: a weak one gets (or keeps) a reminder
- * a week from now, any other clears it. `userId` is always the account the
- * password was just set on, never one the request named.
+ * Weak enough to be asked about again in a week: the meter's two lowest
+ * levels, or found in the leaked-password lists (Ali, 29 Nov: those are
+ * accepted too, Supabase's own leak check being off).
  */
-export async function recordPasswordStrength(admin: ServiceClient, userId: string, password: string): Promise<void> {
-    if (passwordIsWeak(password)) {
+export async function passwordCountsAsWeak(password: string): Promise<boolean> {
+    if (passwordIsWeak(password)) return true;
+    return (await passwordIsLeaked(password, AbortSignal.timeout(LEAK_CHECK_TIMEOUT_MS))) === true;
+}
+
+/**
+ * After an account's password was set: a weak one (passwordCountsAsWeak) gets
+ * (or keeps) a reminder a week from now, any other clears it. `userId` is
+ * always the account the password was just set on, never one the request named.
+ */
+export async function recordPasswordStrength(admin: ServiceClient, userId: string, weak: boolean): Promise<void> {
+    if (weak) {
         const { error } = await admin
             .from("password_reminders")
             .upsert({ user_id: userId, remind_at: passwordReminderAt() }, { onConflict: "user_id" });

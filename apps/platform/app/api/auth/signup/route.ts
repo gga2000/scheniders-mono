@@ -17,8 +17,7 @@ import { env } from '@/lib/env';
 import { buildStorefrontUrl } from '@/lib/storefront-url';
 import { linkSignupProof, loadSignupWhatsApp, releaseSignupProof, sendSignupWelcome, spendSignupProof } from '@/lib/signup-phone-code';
 import { TRIAL_DAYS } from '@/lib/trial';
-import { passwordIsWeak } from '@/lib/password-policy';
-import { recordPasswordStrength } from '@/lib/password-reminder';
+import { passwordCountsAsWeak, recordPasswordStrength } from '@/lib/password-reminder';
 import { newSignupWaitTicket } from '@/lib/signup-wait';
 
 /**
@@ -335,9 +334,9 @@ async function handlePOST(request: NextRequest) {
 
         // ── 3b. A weak password is kept; its owner is asked for a stronger one in a week ──
         // The account works without it, so a failure is reported, not a reason to hold the store.
-        if (passwordIsWeak(password)) {
+        if (await passwordCountsAsWeak(password)) {
             try {
-                await recordPasswordStrength(adminClient, userId, password);
+                await recordPasswordStrength(adminClient, userId, true);
             } catch (reminderError) {
                 reportOrderError(reminderError, { operation: 'signup-password-reminder', tenantId: tenant.id });
                 setupErrors.push('password_reminders');
