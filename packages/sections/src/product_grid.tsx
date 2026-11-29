@@ -95,6 +95,10 @@ const schema = z.object({
   key_spec_attribute: z.string().optional(),
   /** Catalog cards: each photo on the product's own tint (Beauty). */
   card_tint: z.boolean().optional(),
+  /** Catalog cards: "gift" = the corner says «أهديها» and opens the
+   *  product's page, where the gift is written and sent (Gifts); nothing
+   *  goes to a cart. Unset = the add button, unchanged. */
+  card_action: z.enum(["gift"]).optional().catch(undefined),
   /** Editorial cards: every second card sits lower, like a magazine page. */
   card_stagger: z.boolean().optional(),
   /**
@@ -485,6 +489,7 @@ function ProductGridRender({
           lowStockThreshold={props.low_stock_threshold}
           priority={cardPriority(i)}
           tinted={props.card_tint === true}
+          action={props.card_action === "gift" ? "gift" : "add"}
         />
       ) : (
       <PricePillCard

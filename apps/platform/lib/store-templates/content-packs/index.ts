@@ -81,6 +81,9 @@ export function trustIcon(label: I18nString): string {
     if (/whatsapp|reply|answer|\bask\b/.test(en)) return "chat";
     if (/track/.test(en)) return "location_on";
     if (/check|try|open|inspect/.test(en)) return "fact_check";
+    // A gift's card in the sender's words; the order confirmed with them.
+    if (/\bcard\b/.test(en)) return "edit_note";
+    if (/confirm/.test(en)) return "verified_user";
     return "verified";
 }
 

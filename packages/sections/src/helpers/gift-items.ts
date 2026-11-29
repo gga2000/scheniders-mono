@@ -7,6 +7,7 @@
 
 import type { GiftOccasionId, LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
+import { isBoxProduct } from "./box";
 import { formatPrice } from "./format";
 import { cardName } from "./product-name";
 import { isBuyable } from "./stock";
@@ -45,11 +46,22 @@ export function toGiftItem(p: Product, locale: LocaleCode): GiftItem {
 /** The gifts a store sells: everything visible except the extras and the
  *  build-your-own boxes, in stock first. */
 export function giftProducts(products: Product[]): Product[] {
-  const list = products.filter((p) => !p.gift_addon && !p.box_slots && !p.is_archived);
+  const list = products.filter((p) => !p.gift_addon && !isBoxProduct(p) && !p.is_archived);
   return [...list.filter(isBuyable), ...list.filter((p) => !isBuyable(p))];
 }
 
-/** The extras a shopper can add to a gift: marked by the merchant, in stock. */
+/** The extras a shopper can add to a gift: marked by the merchant, in
+ *  stock, and bought as they are. An extra sold in sizes or colours, or a
+ *  box to fill, needs a choice the sheet has no room for (the checkout
+ *  refuses a line without it), so it is left out. */
 export function giftExtras(products: Product[]): Product[] {
-  return products.filter((p) => p.gift_addon === true && !p.is_archived && isBuyable(p));
+  return products.filter(
+    (p) =>
+      p.gift_addon === true &&
+      !p.is_archived &&
+      !isBoxProduct(p) &&
+      p.sold_by_variant !== true &&
+      (p.variants?.length ?? 0) === 0 &&
+      isBuyable(p),
+  );
 }

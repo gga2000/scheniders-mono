@@ -14,6 +14,9 @@
 import type { LocaleCode } from "@scheniders/shared";
 import type { ProductVariant } from "../types";
 import { formatPrice } from "./format";
+import { readsRtl } from "./reading";
+import { cn } from "./utils";
+import { variantStockLeft } from "./variant-store";
 
 export function VariantSelect({
   id,
@@ -35,7 +38,9 @@ export function VariantSelect({
 }) {
   const t = locale !== "en";
   return (
-    <div className="flex flex-col gap-bk-2xs">
+    // The document is LTR in every locale: in Arabic the label and the
+    // list read from the right, the list's arrow on the left.
+    <div className={cn("flex flex-col gap-bk-2xs", readsRtl(locale) && "text-right [direction:rtl]")}>
       <label htmlFor={id} className="font-label text-xs font-bold uppercase tracking-[0.2em] text-bk-ink-soft">
         {t ? "الخيار" : "Option"}
       </label>
@@ -54,7 +59,9 @@ export function VariantSelect({
       >
         <option value="">{t ? "اختر الخيار" : "Choose an option"}</option>
         {variants.map((v) => (
-          <option key={v.id} value={v.id} disabled={v.stock_quantity <= 0}>
+          // Units held by unpaid orders are not for sale: the same count
+          // the buy buttons use to say a variant is sold out.
+          <option key={v.id} value={v.id} disabled={variantStockLeft(v) <= 0}>
             {v.name} — {formatPrice(v.price ?? basePrice, locale)}
           </option>
         ))}

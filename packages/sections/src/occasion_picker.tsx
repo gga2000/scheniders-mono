@@ -2,10 +2,12 @@
 // Section — occasion_picker
 // =====================================================================
 // «شنو المناسبة؟»: round photo tiles for the merchant's occasions over a
-// row of gifts. Tapping a tile narrows the row to the gifts tagged with that
-// occasion (the product editor's «تناسب هاي المناسبات») and says how many
-// fit; tapping it again shows them all. «أهديها» on a gift opens the gift
-// flow when one is on the page, and otherwise goes to the gift's page.
+// row of gifts (a grid on a wide screen). Tapping a tile narrows the row to
+// every gift tagged with that occasion (the product editor's «تناسب هاي
+// المناسبات») and says how many fit; tapping it again shows the first
+// `limit` gifts, with a way on to all of them when there are more.
+// «أهديها» on a gift opens the gift flow when one is on the page, and
+// otherwise goes to the gift's page.
 //
 // Honest by construction: a tile shows only when at least one gift is
 // tagged with it, and its photo is the merchant's own or, until they add
@@ -15,6 +17,7 @@
 
 import { z } from "zod";
 import { GIFT_OCCASION_IDS, GIFT_OCCASION_LABELS, resolveI18n } from "@scheniders/shared";
+import type { Product } from "./types";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -33,7 +36,7 @@ const occasionSchema = z.object({
 const schema = z.object({
   heading_i18n: i18nStringOptional,
   occasions: z.array(occasionSchema).max(9),
-  /** How many gifts the row holds. */
+  /** How many gifts the row holds before a tile is tapped. */
   limit: z.number().int().min(2).max(24),
 });
 
@@ -45,10 +48,19 @@ const defaultProps: Props = {
   limit: 12,
 };
 
+/** How many gifts the section carries: every occasion's, with room to spare. */
+const MAX_RAIL_ITEMS = 48;
+
+/** The gifts the row and the tiles are drawn from: the same list, so a
+ *  tile never offers an occasion whose gifts the row does not hold. */
+function railGifts(products: Product[]): Product[] {
+  return giftProducts(products).slice(0, MAX_RAIL_ITEMS);
+}
+
 /** The tiles worth showing, in the merchant's order: each with a gift. */
 export function resolveOccasionTiles(props: Props, ctx: SectionRenderContext): OccasionTile[] {
   const locale = ctx.runtime.locale;
-  const gifts = giftProducts(ctx.products);
+  const gifts = railGifts(ctx.products);
   const tiles: OccasionTile[] = [];
   const seen = new Set<string>();
   for (const o of props.occasions) {
@@ -65,13 +77,15 @@ export function resolveOccasionTiles(props: Props, ctx: SectionRenderContext): O
 
 function OccasionPickerRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
-  const items = giftProducts(ctx.products).slice(0, props.limit).map((p) => toGiftItem(p, locale));
+  const items = railGifts(ctx.products).map((p) => toGiftItem(p, locale));
   if (items.length === 0) return null;
   return (
     <OccasionPickerClient
       heading={resolveI18n(props.heading_i18n, locale)}
       tiles={resolveOccasionTiles(props, ctx)}
       items={items}
+      limit={props.limit}
+      more={giftProducts(ctx.products).length > props.limit}
       locale={locale}
     />
   );

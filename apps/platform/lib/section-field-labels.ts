@@ -337,6 +337,8 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     stage_tint: { en: "Photos on the product's colour", ar: "الصور على لون المنتج", ku: "وێنەکان لەسەر ڕەنگی بەرهەم" },
     bundle_id: { en: "Bundle shown", ar: "الباقة المعروضة", ku: "پاکێجی پیشاندراو" },
     card_tint: { en: "Cards on the product's colour", ar: "الكروت على لون المنتج", ku: "کارتەکان لەسەر ڕەنگی بەرهەم" },
+    // Gifts (T8)
+    card_action: { en: "Card button", ar: "زر الكرت", ku: "دوگمەی کارت" },
     // Boutique (T2)
     card_stagger: { en: "Staggered cards", ar: "كروت متدرّجة", ku: "کارتی پلەپلە" },
     interval_seconds: { en: "Seconds per story", ar: "ثواني لكل ستوري", ku: "چرکە بۆ هەر ستۆرییەک" },
@@ -426,6 +428,7 @@ export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
     table_folded: { en: "Folded table", ar: "جدول مطوي", ku: "خشتەی پێچراو" },
     invite: { en: "Small card that opens it", ar: "كرت صغير يفتحه", ku: "کارتێکی بچووک" },
     catalog: { en: "Catalogue card", ar: "كرت الكتالوج", ku: "کارتی کاتالۆگ" },
+    gift: { en: "Gift it (opens the gift's page)", ar: "أهديها (يفتح صفحة الهدية)", ku: "بیکە بە دیاری (پەڕەی دیارییەکە دەکاتەوە)" },
     white: { en: "White", ar: "أبيض", ku: "سپی" },
     hash_only: { en: "Only from a link", ar: "من رابط بس", ku: "تەنها لە بەستەرەوە" },
     guarantee_card: { en: "Guarantee card", ar: "بطاقة الضمان", ku: "کارتی گەرەنتی" },

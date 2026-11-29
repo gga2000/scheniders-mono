@@ -3,6 +3,10 @@
 // Client half of `gift_flow`: the teaser or the product button, and the
 // three-step sheet. The schema and the registry entry live in
 // `./gift_flow.tsx`, so the definition stays server-safe.
+//
+// The document is LTR in every locale: in Arabic each row takes a
+// right-to-left direction (`[direction:rtl]`), never a reversed row, which
+// would leave a scrolling row's overflow out of reach.
 
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -15,6 +19,7 @@ import {
   normalizeGiftMessage,
   normalizeIraqiMobile,
   pixelContentsFromItems,
+  type DeliveryOption,
   type GiftOccasionId,
   type GiftPayer,
   type GovernorateCode,
@@ -32,6 +37,8 @@ import { newPixelEventId, trackPixel } from "./helpers/pixels";
 import { readsRtl } from "./helpers/reading";
 import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { VariantSelect } from "./helpers/variant-select";
+import { focusVariantPicker, stockLeftFor, useSelectedVariant, type VariantSource } from "./helpers/variant-store";
 
 export interface ReadyMessage {
   occasion: GiftOccasionId;
@@ -82,6 +89,13 @@ interface Placed {
   when: string;
 }
 
+/** The gift as the sheet sends it: the product, or the size or colour of
+ *  it the shopper picked, with that one's own price and photo. */
+interface SheetItem extends GiftItem {
+  variantId: string | null;
+  variantName: string | null;
+}
+
 export function emptyForm(payer: GiftPayer): GiftForm {
   return {
     message: "",
@@ -122,6 +136,15 @@ export function messagesFor(
   return (fitting.length > 0 ? fitting : messages.map((m) => m.text)).slice(0, 4);
 }
 
+/** The day and the window, joined with the language's own comma:
+ *  «اليوم، 10 إلى 1 الظهر», "Today, 10 am–1 pm". Inside an English
+ *  sentence "today" and "tomorrow" lose their capital; a weekday keeps it. */
+export function whenText(option: Pick<DeliveryOption, "offset" | "weekday" | "from" | "to">, locale: LocaleCode, inSentence = false): string {
+  const day = deliveryDayLabel(option, locale);
+  const lead = inSentence && locale === "en" && option.offset <= 1 ? day.toLowerCase() : day;
+  return `${lead}${locale === "en" ? "," : "،"} ${deliveryTimeLabel(option, locale)}`;
+}
+
 function Price({ amount, locale, className }: { amount: number; locale: LocaleCode; className?: string }) {
   const p = formatPriceParts(amount, locale);
   return (
@@ -143,6 +166,7 @@ function Icon({ d, className }: { d: string; className?: string }) {
 const HEART = "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z";
 const CLOSE = "M6 6l12 12M18 6L6 18";
 const SHIELD = "M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5";
+const CHEVRON = "M6 9l6 6 6-6";
 
 /** The card as it will be printed, filling in as the shopper types. */
 export function LiveCard({ form, signature, locale, bump }: { form: GiftForm; signature: string; locale: LocaleCode; bump: number }) {
@@ -182,7 +206,7 @@ function Toggle({ on, onChange, title, hint, locale }: { on: boolean; onChange: 
       role="switch"
       aria-checked={on}
       onClick={onChange}
-      className={cn("mb-2.5 flex w-full items-center justify-between gap-3 rounded-[18px] bg-bk-surface-alt px-3.5 py-3 font-bk-body", rtl ? "flex-row-reverse text-right" : "text-left")}
+      className={cn("mb-2.5 flex w-full items-center justify-between gap-3 rounded-[18px] bg-bk-surface-alt px-3.5 py-3 font-bk-body", rtl ? "text-right [direction:rtl]" : "text-left")}
     >
       <span className="text-sm font-semibold leading-normal text-bk-ink">
         <span data-i18n-field className="block">{title}</span>
@@ -260,6 +284,11 @@ function Sheet({
     if (dialog.open) dialog.close();
     return undefined;
   }, [open]);
+  // Each step starts at its top: the next one's first field, not the
+  // spot the last one was left scrolled to.
+  useEffect(() => {
+    ref.current?.scrollTo({ top: 0 });
+  }, [step]);
   return (
     <dialog
       ref={ref}
@@ -272,45 +301,51 @@ function Sheet({
       className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-bk-surface p-0 text-bk-ink backdrop:bg-[rgba(43,34,51,0.45)] [scrollbar-width:none] sm:mx-auto sm:max-w-md"
       style={{ borderRadius: "34px 34px 0 0" }}
     >
-      <div className="px-[18px] pb-[22px] pt-2.5">
-        <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded bg-bk-divider" />
-        <div className={cn("mb-1.5 flex items-center justify-between", rtl && "flex-row-reverse")}>
-          <h2 id={titleId} className="font-bk-display text-[23px] font-bold leading-snug">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={giftString("close", locale)}
-            className="grid size-9 place-items-center rounded-full bg-bk-surface-alt"
-          >
-            <Icon d={CLOSE} className="size-[15px]" />
-          </button>
-        </div>
-        {showProgress && (
-          <div
-            role="progressbar"
-            aria-valuemin={1}
-            aria-valuemax={3}
-            aria-valuenow={step + 1}
-            aria-label={giftString("step_of", locale, { n: step + 1 })}
-            className={cn("mb-3.5 mt-0.5 flex gap-1.5", rtl && "flex-row-reverse")}
-          >
-            {[0, 1, 2].map((i) => (
-              <i
-                key={i}
-                className="h-[5px] flex-1 rounded transition-colors duration-500 motion-reduce:transition-none"
-                style={{ background: i <= step ? "var(--bk-primary, #6f4aa8)" : "var(--bk-divider, #eadfee)" }}
-              />
-            ))}
+      <div className="px-[18px] pb-[22px]">
+        {/* The grip, the title, the close button and the steps stay in view
+            while a long step scrolls under them. */}
+        <div data-gift-sheet-head className={cn("sticky top-0 z-10 -mx-[18px] bg-bk-surface px-[18px] pt-2.5", showProgress && "pb-3.5")}>
+          <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded bg-bk-divider" />
+          <div className={cn("mb-1.5 flex items-center justify-between", rtl && "[direction:rtl]")}>
+            <h2 id={titleId} className="font-bk-display text-[23px] font-bold leading-snug">
+              {title}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={giftString("close", locale)}
+              className="grid size-9 place-items-center rounded-full bg-bk-surface-alt"
+            >
+              <Icon d={CLOSE} className="size-[15px]" />
+            </button>
           </div>
-        )}
+          {showProgress && (
+            <div
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={3}
+              aria-valuenow={step + 1}
+              aria-label={giftString("step_of", locale, { n: step + 1 })}
+              className={cn("mt-0.5 flex gap-1.5", rtl && "[direction:rtl]")}
+            >
+              {[0, 1, 2].map((i) => (
+                <i
+                  key={i}
+                  className="h-[5px] flex-1 rounded transition-colors duration-500 motion-reduce:transition-none"
+                  style={{ background: i <= step ? "var(--bk-primary, #6f4aa8)" : "var(--bk-divider, #eadfee)" }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
         {children}
       </div>
     </dialog>
   );
 }
 
+/** The card going into its envelope: the shopper's own words, or, with
+ *  none written, who it is for. Never a sample message. */
 function Envelope({ message }: { message: string }) {
   return (
     <div aria-hidden className="relative mx-auto mb-[22px] mt-4 h-[122px] w-[180px] [perspective:600px]">
@@ -339,6 +374,9 @@ export function GiftFlowClient({
   tenantId,
   locale,
   items,
+  variantSource,
+  pickerOnPage,
+  occasionOnPage,
   extras,
   messages,
   payers,
@@ -352,6 +390,14 @@ export function GiftFlowClient({
   tenantId: string;
   locale: LocaleCode;
   items: GiftItem[];
+  /** Product page, a product sold in sizes or colours: what the choice
+   *  reads. Null otherwise. */
+  variantSource: VariantSource | null;
+  /** The page carries a picker section (known on the server). */
+  pickerOnPage: boolean;
+  /** The home page carries the occasion picker: the teaser's button takes
+   *  the shopper to its gifts. */
+  occasionOnPage: boolean;
   extras: GiftItem[];
   messages: ReadyMessage[];
   payers: GiftPayer[];
@@ -373,7 +419,25 @@ export function GiftFlowClient({
   useEffect(() => useGiftFlow.getState().mount(), []);
   useEffect(() => () => useGiftFlow.getState().close(), []);
 
-  const item = items.find((i) => i.id === productId) ?? null;
+  // The product page's choice of size or colour (none in the teaser). A
+  // product sold that way is sent as the one picked, at its own price; the
+  // sheet does not open for it until one is.
+  const chosen = useSelectedVariant(variantSource);
+  const picked = items.find((i) => i.id === productId) ?? null;
+  const pickedVariant = picked && picked.id === variantSource?.id ? chosen.variant : null;
+  const item: SheetItem | null =
+    !picked || (picked.soldByVariant && !pickedVariant)
+      ? null
+      : pickedVariant
+        ? {
+            ...picked,
+            price: pickedVariant.price,
+            image: pickedVariant.image_url ?? picked.image,
+            variantId: pickedVariant.id,
+            variantName: pickedVariant.name,
+          }
+        : { ...picked, variantId: null, variantName: null };
+  const [askVariant, setAskVariant] = useState(false);
   const [step, setStep] = useState<Step>(0);
   const [form, setForm] = useState<GiftForm>(() => emptyForm(payers[0] ?? "recipient"));
   const [bump, setBump] = useState(0);
@@ -383,11 +447,13 @@ export function GiftFlowClient({
   const keyRef = useRef<string | null>(null);
   const eventRef = useRef<string | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const whenId = useId();
+  const optionId = useId();
 
   const options = useDeliveryOptions(schedule);
   const when = useOpenDeliveryChoice(tenantId, options);
   const needsWhen = options !== null && options.length > 0;
-  const whenLabel = when ? `${deliveryDayLabel(when, locale)}، ${deliveryTimeLabel(when, locale)}` : "";
+  const whenLabel = when ? whenText(when, locale) : "";
 
   // A new gift starts a new card; the same gift reopened keeps what was typed.
   const lastItem = useRef<string | null>(null);
@@ -469,14 +535,10 @@ export function GiftFlowClient({
     }
     keyRef.current ??= newIdempotencyKey();
     eventRef.current ??= newPixelEventId();
-    const lines = [item, ...(extra ? [extra] : [])].map((i) => ({
-      product_id: i.id,
-      variant_id: null,
-      name: i.name,
-      variant_name: null,
-      price: i.price,
-      quantity: 1,
-    }));
+    const lines = [
+      { product_id: item.id, variant_id: item.variantId, name: item.name, variant_name: item.variantName, price: item.price, quantity: 1 },
+      ...(extra ? [{ product_id: extra.id, variant_id: null, name: extra.name, variant_name: null, price: extra.price, quantity: 1 }] : []),
+    ];
     const message = normalizeGiftMessage(form.message);
     const body = JSON.stringify({
       tenant_id: tenantId,
@@ -527,7 +589,7 @@ export function GiftFlowClient({
     eventRef.current = null;
     setStatus("idle");
     setForm((f) => ({ ...f, message }));
-    setPlaced({ orderNumber: data.orderNumber ?? "", duplicate: data.duplicate === true, when: whenLabel });
+    setPlaced({ orderNumber: data.orderNumber ?? "", duplicate: data.duplicate === true, when: when ? whenText(when, locale, true) : "" });
   };
 
   const busy = status === "sending" || status === "checking";
@@ -538,14 +600,16 @@ export function GiftFlowClient({
   );
   const primary = { background: "var(--bk-primary, #6f4aa8)", color: "var(--bk-on-primary, #fff)" };
 
-  const picked = item && (
-    <div className={cn("mb-3 flex items-center gap-3 rounded-[22px] bg-bk-surface-alt p-2", rtl ? "flex-row-reverse pl-3.5" : "pr-3.5")}>
+  // The size or colour picked says what is being sent; else the merchant's line.
+  const itemLine = item ? item.variantName ?? item.line : "";
+  const pickedRow = item && (
+    <div data-gift-picked className={cn("mb-3 flex items-center gap-3 rounded-[22px] bg-bk-surface-alt p-2 pe-3.5", rtl && "[direction:rtl]")}>
       <span className="relative size-[58px] flex-none">
         {item.image && <Image src={item.image} alt="" fill sizes="58px" unoptimized={!isOptimizableImageHost(item.image)} className="object-contain" />}
       </span>
       <p className={cn("min-w-0 flex-1 font-bk-body text-[15px] font-semibold leading-normal", align)}>
         <span data-i18n-field className="block">{item.name}</span>
-        {item.line && <span data-i18n-field className="block text-xs font-normal text-bk-ink-soft">{item.line}</span>}
+        {itemLine && <span data-i18n-field className="block text-xs font-normal text-bk-ink-soft">{itemLine}</span>}
       </p>
       <Price amount={item.price} locale={locale} />
     </div>
@@ -553,7 +617,7 @@ export function GiftFlowClient({
 
   const body = !item ? null : placed ? (
     <div data-gift-done className="px-1.5 pb-2.5 pt-3 text-center">
-      <Envelope message={form.message || teaser.card} />
+      <Envelope message={form.message || s("to", { name: form.to.trim() })} />
       <p className="mb-3.5 mt-1.5 font-bk-body text-sm leading-loose text-bk-ink-soft">
         {placed.duplicate
           ? s("done_duplicate")
@@ -578,7 +642,7 @@ export function GiftFlowClient({
         <div
           role="group"
           aria-label={s("ready_messages")}
-          className={cn("-mx-[18px] mb-2.5 flex gap-1.5 overflow-x-auto px-[18px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", rtl && "flex-row-reverse")}
+          className={cn("-mx-[18px] mb-2.5 flex gap-1.5 overflow-x-auto px-[18px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", rtl && "[direction:rtl]")}
         >
           {suggestions.map((text) => (
             <button
@@ -632,7 +696,7 @@ export function GiftFlowClient({
     </div>
   ) : step === 1 ? (
     <div data-gift-step="who">
-      {picked}
+      {pickedRow}
       <Field label={s("recipient_name")} locale={locale}>
         {(id) => <input id={id} dir={rtl ? "rtl" : "ltr"} autoComplete="off" value={form.to} onChange={(e) => set("to", e.target.value)} className={INPUT} />}
       </Field>
@@ -653,19 +717,24 @@ export function GiftFlowClient({
       </Field>
       <Field label={s("governorate")} locale={locale}>
         {(id) => (
-          <select
-            id={id}
-            value={form.governorate}
-            onChange={(e) => set("governorate", isGovernorate(e.target.value) ? e.target.value : "")}
-            className={cn(INPUT, "appearance-none", align)}
-          >
-            <option value="">{s("choose_governorate")}</option>
-            {IRAQ_GOVERNORATES.map((g) => (
-              <option key={g.code} value={g.code}>
-                {governorateLabel(g.code, locale)}
-              </option>
-            ))}
-          </select>
+          // The list's own arrow is drawn away; this one sits at the end of
+          // the reading line, so the field still reads as a choice.
+          <span className="relative block">
+            <select
+              id={id}
+              value={form.governorate}
+              onChange={(e) => set("governorate", isGovernorate(e.target.value) ? e.target.value : "")}
+              className={cn(INPUT, "appearance-none", align, rtl ? "pl-11" : "pr-11")}
+            >
+              <option value="">{s("choose_governorate")}</option>
+              {IRAQ_GOVERNORATES.map((g) => (
+                <option key={g.code} value={g.code}>
+                  {governorateLabel(g.code, locale)}
+                </option>
+              ))}
+            </select>
+            <Icon d={CHEVRON} className={cn("pointer-events-none absolute top-1/2 size-[18px] -translate-y-1/2 text-bk-ink-soft", rtl ? "left-4" : "right-4")} />
+          </span>
         )}
       </Field>
       <Field label={s("address")} locale={locale}>
@@ -675,10 +744,10 @@ export function GiftFlowClient({
       </Field>
       {needsWhen && options && (
         <div className="mb-2">
-          <p id="gift-when" className="mx-1 mb-1.5 mt-3 font-bk-body text-[12.5px] font-semibold">
+          <p id={whenId} className={cn("mx-1 mb-1.5 mt-3 font-bk-body text-[12.5px] font-semibold", align)}>
             {s("when")}
           </p>
-          <DeliveryChips tenantId={tenantId} options={options} selected={when} locale={locale} labelledBy="gift-when" invalid={error === s("need_when")} />
+          <DeliveryChips tenantId={tenantId} options={options} selected={when} locale={locale} labelledBy={whenId} invalid={error === s("need_when")} />
         </div>
       )}
       <div className="mt-3">
@@ -710,7 +779,7 @@ export function GiftFlowClient({
       </Field>
       {payers.length > 1 && (
         <>
-          <p className="mx-1 mb-1.5 mt-3 font-bk-body text-[12.5px] font-semibold">{s("how_pay")}</p>
+          <p className={cn("mx-1 mb-1.5 mt-3 font-bk-body text-[12.5px] font-semibold", align)}>{s("how_pay")}</p>
           <div role="radiogroup" aria-label={s("how_pay")} className="grid gap-2">
             {payers.map((p) => {
               const on = form.payer === p;
@@ -723,7 +792,7 @@ export function GiftFlowClient({
                   aria-checked={on}
                   data-gift-payer={p}
                   onClick={() => set("payer", p)}
-                  className={cn("flex items-center gap-3 rounded-[18px] px-3.5 py-3 font-bk-body transition-shadow duration-300 motion-reduce:transition-none", rtl ? "flex-row-reverse text-right" : "text-left")}
+                  className={cn("flex items-center gap-3 rounded-[18px] px-3.5 py-3 font-bk-body transition-shadow duration-300 motion-reduce:transition-none", rtl ? "text-right [direction:rtl]" : "text-left")}
                   style={{
                     background: on ? "var(--bk-surface, #fcf8f5)" : "var(--bk-surface-alt, #f1e9f5)",
                     boxShadow: on ? "inset 0 0 0 2px var(--bk-primary, #6f4aa8)" : "inset 0 0 0 2px transparent",
@@ -753,7 +822,7 @@ export function GiftFlowClient({
             aria-pressed={on}
             data-gift-extra={e.id}
             onClick={() => set("extraId", on ? null : e.id)}
-            className={cn("mt-3 flex w-full items-center gap-3 rounded-[20px] p-2 font-bk-body", rtl ? "flex-row-reverse pl-3.5 text-right" : "pr-3.5 text-left")}
+            className={cn("mt-3 flex w-full items-center gap-3 rounded-[20px] p-2 pe-3.5 font-bk-body", rtl ? "text-right [direction:rtl]" : "text-left")}
             style={{ background: "var(--bk-primary-soft, #f9e4e6)" }}
           >
             <span className="relative size-[54px] flex-none">
@@ -772,20 +841,21 @@ export function GiftFlowClient({
           </button>
         );
       })}
-      <div data-gift-summary className="my-3 grid gap-[7px] rounded-[20px] bg-bk-surface-alt px-4 py-3.5 font-bk-body text-sm">
+      <div data-gift-summary className={cn("my-3 grid gap-[7px] rounded-[20px] bg-bk-surface-alt px-4 py-3.5 font-bk-body text-sm", rtl && "[direction:rtl]")}>
         {[
-          { label: item.name, value: <Price amount={item.price} locale={locale} /> },
+          { label: item.variantName ? `${item.name} · ${item.variantName}` : item.name, value: <Price amount={item.price} locale={locale} /> },
           ...(extra ? [{ label: extra.name, value: <Price amount={extra.price} locale={locale} /> }] : []),
-          { label: s("delivery"), value: <Price amount={fee} locale={locale} /> },
+          // The checkout's own rule: free over the store's threshold, said as «مجاني», never «0 د.ع».
+          { label: s("delivery"), value: fee === 0 ? <b data-gift-free className="font-bold">{s("delivery_free")}</b> : <Price amount={fee} locale={locale} /> },
           ...(whenLabel ? [{ label: s("arrives"), value: <span data-i18n-field>{whenLabel}</span> }] : []),
         ].map((row, i) => (
-          <div key={i} className={cn("flex items-baseline justify-between gap-2.5", rtl && "flex-row-reverse")}>
+          <div key={i} className="flex items-baseline justify-between gap-2.5">
             <span data-i18n-field className="min-w-0">{row.label}</span>
             {row.value}
           </div>
         ))}
         <div
-          className={cn("mt-[3px] flex items-baseline justify-between gap-2.5 border-t-[1.5px] border-dashed pt-2.5 text-[15px] font-semibold", rtl && "flex-row-reverse")}
+          className="mt-[3px] flex items-baseline justify-between gap-2.5 border-t-[1.5px] border-dashed pt-2.5 text-[15px] font-semibold"
           style={{ borderColor: "var(--bk-divider, #d6c8e0)" }}
         >
           <span>{s("total")}</span>
@@ -795,40 +865,70 @@ export function GiftFlowClient({
       <button type="button" onClick={() => void send()} disabled={busy} data-gift-send className={bigButton} style={primary}>
         {status === "checking" ? s("checking") : busy ? s("sending") : s("send")}
       </button>
-      <p className={cn("mt-3 flex items-start gap-2 font-bk-body text-[12.5px] leading-relaxed text-bk-ink-soft", rtl && "flex-row-reverse text-right")}>
+      <p className={cn("mt-3 flex items-start gap-2 font-bk-body text-[12.5px] leading-relaxed text-bk-ink-soft", rtl && "text-right [direction:rtl]")}>
         <Icon d={SHIELD} className="mt-0.5 size-[17px] text-bk-success" />
         <span data-i18n-field>{form.payer === "sender" ? s("calm_sender") : s("calm_recipient")}</span>
       </p>
     </div>
   );
 
+  // The teaser's button: to the occasion picker's gifts when the page has
+  // it, else straight into the sheet for the first gift that can be sent.
+  // With neither, there is no button (one that does nothing is worse).
+  const firstSendable = items.find((i) => !i.soldOut && !i.soldByVariant) ?? null;
+  const canStart = items.length > 0 && (occasionOnPage || firstSendable !== null);
   const openFirst = () => {
-    const target = document.getElementById("occasion");
+    const target = occasionOnPage ? document.getElementById("occasion") : null;
     if (target) {
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
       return;
     }
-    const first = items.find((i) => !i.soldOut && !i.soldByVariant);
-    if (first) openFlow(first.id);
+    if (firstSendable) openFlow(firstSendable.id);
   };
 
+  // Product page: the gift's own button. A product sold in sizes or
+  // colours waits for the shopper's pick: the tap then points at the
+  // page's picker (or the list under the button when the page has none)
+  // and says why, rather than a button that silently does nothing.
   const productItem = mode === "product" ? items[0] : undefined;
+  const inlineChoice = chosen.soldByVariant && !chosen.pickerMounted && !pickerOnPage;
+  const showAsk = askVariant && chosen.needsVariant;
+  const ctaSoldOut = !productItem
+    ? false
+    : chosen.soldByVariant
+      ? chosen.soldOut || (chosen.variant !== null && variantSource !== null && stockLeftFor(variantSource, chosen.variant) <= 0)
+      : productItem.soldOut;
+  const give = () => {
+    if (!productItem) return;
+    if (chosen.needsVariant) {
+      setAskVariant(true);
+      if (inlineChoice) document.getElementById(optionId)?.focus();
+      else focusVariantPicker(productItem.id);
+      return;
+    }
+    setAskVariant(false);
+    openFlow(productItem.id);
+  };
 
   return (
     <>
-      <style>{CSS}</style>
+      <style href="bk-gift-flow" precedence="bk-sections">
+        {CSS}
+      </style>
       {mode === "teaser" ? (
         teaser.heading || teaser.body ? (
+          // The product page's column on a wide screen, so the card and the
+          // steps under it share one edge.
           <section data-gift-teaser className="px-[18px] pt-9">
             <div
-              className="relative mx-auto min-h-[170px] max-w-3xl overflow-hidden px-5 py-[22px]"
+              className="relative mx-auto min-h-[170px] max-w-xl overflow-hidden px-5 py-[22px] md:min-h-[190px] md:px-7 md:py-7"
               style={{ background: "var(--bk-primary, #6f4aa8)", color: "var(--bk-on-primary, #fff)", borderRadius: 34 }}
             >
               <div className={cn("relative z-[1] flex flex-col", rtl ? "items-end text-right" : "items-start text-left")}>
                 {teaser.heading && <h3 className="font-bk-display text-2xl font-bold leading-normal">{teaser.heading}</h3>}
-                {teaser.body && <p className="mt-1 max-w-[190px] font-bk-body text-[13.5px] leading-loose opacity-90">{teaser.body}</p>}
-                {items.length > 0 && (
+                {teaser.body && <p className="mt-1 max-w-[190px] font-bk-body text-[13.5px] leading-loose opacity-90 md:max-w-[250px]">{teaser.body}</p>}
+                {canStart && (
                   <button
                     type="button"
                     onClick={openFirst}
@@ -843,7 +943,10 @@ export function GiftFlowClient({
                 <div
                   aria-hidden
                   data-gc="float"
-                  className={cn("absolute -bottom-[26px] h-[104px] w-[136px] rotate-[-9deg] bg-bk-surface px-3 py-3.5 font-bk-display text-sm leading-relaxed text-bk-ink", rtl ? "-left-4" : "-right-4")}
+                  className={cn(
+                    "absolute -bottom-[26px] h-[104px] w-[136px] rotate-[-9deg] bg-bk-surface px-3 py-3.5 font-bk-display text-sm leading-relaxed text-bk-ink md:h-[124px] md:w-[168px] md:text-base",
+                    rtl ? "-left-4 md:left-8" : "-right-4 md:right-8",
+                  )}
                   style={{ borderRadius: 14, boxShadow: "0 20px 30px -12px rgba(0,0,0,.35)" }}
                 >
                   <span className="pointer-events-none absolute inset-1.5 rounded-[9px] border border-dashed" style={{ borderColor: "var(--bk-primary, #6f4aa8)", opacity: 0.35 }} />
@@ -854,17 +957,44 @@ export function GiftFlowClient({
           </section>
         ) : null
       ) : productItem ? (
-        <div data-gift-cta className="px-bk-md py-bk-sm">
-          <button
-            type="button"
-            disabled={productItem.soldOut}
-            onClick={() => openFlow(productItem.id)}
-            className={cn("mx-auto flex h-[58px] w-full max-w-3xl items-center justify-center gap-2 rounded-full font-bk-display text-[19px] font-semibold disabled:opacity-60", rtl && "flex-row-reverse", PRESSABLE)}
-            style={primary}
-          >
-            <Icon d={HEART} className="size-5" />
-            {productItem.soldOut ? s("sold_out") : s("give_name", { name: productItem.name })}
-          </button>
+        // The product page's column: the button lines up with the photo,
+        // the name and the price above it.
+        <div data-gift-cta className="px-4 py-bk-sm">
+          <div className="mx-auto max-w-xl">
+            {inlineChoice && (
+              <div className="mb-bk-sm">
+                <VariantSelect
+                  id={optionId}
+                  variants={chosen.variants}
+                  value={chosen.variant?.id ?? null}
+                  onChange={chosen.select}
+                  locale={locale}
+                  basePrice={productItem.price}
+                  invalid={showAsk}
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={ctaSoldOut}
+              onClick={give}
+              aria-describedby={showAsk ? `${optionId}-ask` : undefined}
+              className={cn(
+                "flex h-[58px] w-full items-center justify-center gap-2 rounded-full font-bk-display text-[19px] font-semibold disabled:opacity-60",
+                rtl && "[direction:rtl]",
+                PRESSABLE,
+              )}
+              style={primary}
+            >
+              <Icon d={HEART} className="size-5" />
+              {ctaSoldOut ? s("sold_out") : s("give_name", { name: productItem.name })}
+            </button>
+            {showAsk && (
+              <p id={`${optionId}-ask`} role="alert" data-gift-ask className={cn("mx-1 mt-2 font-bk-body text-[12.5px] font-semibold text-bk-danger", align)}>
+                {s("choose_first")}
+              </p>
+            )}
+          </div>
         </div>
       ) : null}
       <Sheet open={item !== null} onClose={close} title={placed ? s("done_title") : s(titles[step])} step={step} showProgress={!placed} locale={locale}>

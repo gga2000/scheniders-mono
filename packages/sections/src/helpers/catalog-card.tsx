@@ -10,6 +10,8 @@
 // merchant's threshold, «خلص» when nothing is left (photo greyed, no add).
 // A product sold by variant cannot be added without a choice, so its
 // button opens the product page instead; a box opens the box builder.
+// A gift shop's cards (`action: "gift"`) add nothing to a cart: the corner
+// says «أهديها» and opens the gift's page, where the card is written.
 // =====================================================================
 
 import Image from "next/image";
@@ -21,6 +23,7 @@ import { formatPrice } from "./format";
 import { isOptimizableImageHost } from "./image";
 import { keySpecLine } from "./key-spec";
 import { productTint } from "./product-tint";
+import { giftString } from "./gift-strings";
 import { cardName } from "./product-name";
 import { souqString } from "./souq-strings";
 import { readsRtl } from "./reading";
@@ -35,6 +38,7 @@ export function CatalogCard({
   lowStockThreshold,
   priority = false,
   tinted = false,
+  action = "add",
 }: {
   product: Product;
   locale: LocaleCode;
@@ -44,6 +48,8 @@ export function CatalogCard({
   priority?: boolean;
   /** The photo sits on the product's own tint (Beauty) instead of grey. */
   tinted?: boolean;
+  /** "gift": the corner opens the product page to send it as a gift. */
+  action?: "add" | "gift";
 }) {
   const href = `/products/${encodeURIComponent(product.slug ?? product.id)}`;
   const left = unitsLeft(product);
@@ -116,6 +122,19 @@ export function CatalogCard({
                 style={{ backgroundColor: "var(--bk-primary, #1f5bff)", color: "var(--bk-on-primary, #ffffff)" }}
               >
                 {souqString("fill_box", locale)}
+              </StoreLink>
+            ) : action === "gift" ? (
+              <StoreLink
+                href={href}
+                data-gift-open={product.id}
+                aria-label={giftString("give_name", locale, { name })}
+                className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 font-bk-body text-sm font-bold", PRESSABLE)}
+                style={{ backgroundColor: "var(--bk-ink, #2b2233)", color: "var(--bk-surface, #fcf8f5)" }}
+              >
+                <svg aria-hidden viewBox="0 0 24 24" className="size-4 flex-none" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+                </svg>
+                {giftString("give_it", locale)}
               </StoreLink>
             ) : product.sold_by_variant ? (
               <StoreLink
