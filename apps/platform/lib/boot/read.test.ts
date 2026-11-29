@@ -55,6 +55,7 @@ function fakeClient(f: Fake): SupabaseClient {
         if (name === "get_dashboard_metrics") return Promise.resolve({ data: livePayloadShape(), error: null });
         if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
         if (name === "get_finance_summary") return Promise.resolve({ data: financeSummaryFixture({ from: String(args._from), to: String(args._to) }), error: null });
+        if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [] }, error: null });
         return Promise.resolve({ data: null, error: { message: "unknown rpc" } });
     }
     return { from, rpc } as unknown as SupabaseClient;

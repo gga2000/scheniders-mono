@@ -9647,6 +9647,7 @@ export type Database = {
       get_dashboard_metrics:
         | { Args: { p_range?: string }; Returns: Json }
         | { Args: { p_range: string; p_tenant_id: string }; Returns: Json }
+      get_cash_on_the_road: { Args: { _tenant_id: string }; Returns: Json }
       get_finance_summary: {
         Args: { _from: string; _tenant_id: string; _to: string }
         Returns: Json

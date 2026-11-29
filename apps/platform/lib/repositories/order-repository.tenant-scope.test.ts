@@ -159,6 +159,17 @@ describe("orderRepository list reads are scoped to the active tenant", () => {
         expectAllTenantScoped();
     });
 
+    it("findOnTheRoad: the named parcels' rows, chunked, tenant-scoped, without the trust join", async () => {
+        const ids = Array.from({ length: 120 }, (_, i) => `road-${i}`);
+        await orderRepository.findOnTheRoad(TENANT, [...ids, "road-0"]);
+        const reads = queriesOn("orders");
+        expect(reads.length).toBe(2);
+        expect(reads.flatMap((q) => (q.ops.find((o) => o.op === "in")?.args[1] as string[]) ?? []).sort()).toEqual([...ids].sort());
+        expect(queriesOn("customer_trust").length).toBe(0);
+        expectAllTenantScoped();
+        expect(await orderRepository.findOnTheRoad(TENANT, [])).toEqual([]);
+    });
+
     it("findByIds with no ids makes no request", async () => {
         expect(await orderRepository.findByIds(TENANT, [])).toEqual([]);
         expect(scopedReads()).toEqual([]);

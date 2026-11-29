@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { orderRepository } from "@/lib/repositories/order-repository";
+import { supabase } from "@/lib/supabase";
+import { parcelsById, readCashOnTheRoad, type RoadParcel } from "@/lib/finance/cash-on-the-road";
 import { baghdadDayKey, windowFromDateFilter } from "@/lib/order-window";
 import type { Order } from "@/types/order";
 
@@ -64,39 +66,52 @@ export function useFinanceOrders({ start, end, compareStart }: FinanceOrdersRang
 
 const EMPTY: Order[] = [];
 
-/** The statuses of a sale whose cash is still on the road. */
-const ON_THE_ROAD: ReadonlySet<Order["status"]> = new Set<Order["status"]>(["confirmed", "in_transit"]);
+interface OnTheRoad {
+    orders: Order[];
+    parcels: RoadParcel[];
+}
+
+const NO_ROAD: OnTheRoad = { orders: EMPTY, parcels: [] };
 
 /**
- * Every confirmed or in-transit order of the shop, whatever day it was placed.
- * The period read above stops at its first day, so a parcel out for 40 days
- * was missing from a 7-day view while still counting in a 60-day one.
+ * The shop's parcels on the road now, whatever day they were placed, and the
+ * order row behind each. Which parcels are on the road, what each still has to
+ * collect and how long it has been out come from get_cash_on_the_road, the
+ * rule the Finances strip reads too (audit E-01): a parcel Prime delivered or
+ * is bringing back, one a confirmed courier payment paid, and a «confirmed»
+ * order that never shipped are not on it, and a prepaid one has 0 to collect.
+ * The period read above stops at its first day, so it cannot hold them.
  */
 export function useOnTheRoadOrders() {
     const { tenantId } = useAuth();
     const query = useQuery({
         queryKey: ["finance-orders", tenantId, "on-the-road"],
-        queryFn: (): Promise<Order[]> => {
+        queryFn: async (): Promise<OnTheRoad> => {
             if (!tenantId) throw new Error("No active tenant");
-            return orderRepository.findOnTheRoad(tenantId);
+            const road = await readCashOnTheRoad(supabase, tenantId);
+            const orders = await orderRepository.findOnTheRoad(tenantId, road.parcels.map((p) => p.id));
+            return { orders, parcels: road.parcels };
         },
         enabled: !!tenantId,
         staleTime: 60_000,
     });
+    const data = query.data ?? NO_ROAD;
+    const parcels = useMemo(() => parcelsById(data.parcels), [data.parcels]);
     return {
-        orders: query.data ?? EMPTY,
+        orders: data.orders,
+        parcels,
         loading: query.isPending,
         error: query.error ? (query.error instanceof Error ? query.error.message : "Failed to load orders") : null,
     };
 }
 
 /**
- * The period's orders with their open ones swapped for every open order the
- * shop has: delivered, refused and refund rows stay as the period read them,
- * and the money on the road comes from one list on every card.
+ * The period's orders with their in-transit ones swapped for the shop's
+ * parcels on the road: delivered, refused, confirmed and refund rows stay as
+ * the period read them, and every in-transit figure comes from the one road.
  */
 export function withOnTheRoad(orders: readonly Order[], onTheRoad: readonly Order[]): Order[] {
-    const settled = orders.filter((o) => !ON_THE_ROAD.has(o.status));
+    const settled = orders.filter((o) => o.status !== "in_transit");
     const seen = new Set(settled.map((o) => o.id));
     return [...settled, ...onTheRoad.filter((o) => !seen.has(o.id))];
 }

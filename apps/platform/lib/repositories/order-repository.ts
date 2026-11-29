@@ -310,6 +310,31 @@ async function readAllInStatus(tenantId: string, statuses: Order["status"][]): P
     return rows;
 }
 
+/**
+ * Specific live orders of `tenantId` by uuid, in the list columns, whatever
+ * their date or archive state, without `risk_data`. Read in ID_IN_CHUNK slices
+ * so the URL stays short; trashed orders are left out, as they are from the list.
+ */
+async function readByIds(tenantId: string, ids: readonly string[]): Promise<Order[]> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return [];
+    const chunks: string[][] = [];
+    for (let i = 0; i < unique.length; i += ID_IN_CHUNK) {
+        chunks.push(unique.slice(i, i + ID_IN_CHUNK));
+    }
+    const results = await Promise.all(
+        chunks.map(chunk =>
+            supabase
+                .from("orders")
+                .select(LIST_COLUMNS)
+                .eq("tenant_id", tenantId)
+                .is("deleted_at", null)
+                .in("id", chunk),
+        ),
+    );
+    return pageRows(results);
+}
+
 /** Every row of settled list reads, normalized, in order. Throws the first error. */
 function pageRows(pages: ReadonlyArray<{ data: unknown; error: unknown }>): Order[] {
     const rows: Order[] = [];
@@ -828,28 +853,7 @@ export const orderRepository = {
      * Trashed orders are left out, as they are from the list.
      */
     async findByIds(tenantId: string, ids: readonly string[]): Promise<Order[]> {
-        const unique = [...new Set(ids)];
-        if (unique.length === 0) return [];
-        const chunks: string[][] = [];
-        for (let i = 0; i < unique.length; i += ID_IN_CHUNK) {
-            chunks.push(unique.slice(i, i + ID_IN_CHUNK));
-        }
-        const results = await Promise.all(
-            chunks.map(chunk =>
-                supabase
-                    .from("orders")
-                    .select(LIST_COLUMNS)
-                    .eq("tenant_id", tenantId)
-                    .is("deleted_at", null)
-                    .in("id", chunk),
-            ),
-        );
-        const rows: Order[] = [];
-        for (const { data, error } of results) {
-            if (error) throw error;
-            for (const row of data ?? []) rows.push(normalizeOrder(row as unknown as Order));
-        }
-        return withRiskData(tenantId, rows);
+        return withRiskData(tenantId, await readByIds(tenantId, ids));
     },
 
     /**
@@ -862,13 +866,14 @@ export const orderRepository = {
     },
 
     /**
-     * Every live order still owed by the road, confirmed or in transit,
-     * whatever day it arrived: the cash a shop is waiting for now. Advanced
-     * Finances reads it apart from its period, so the money on the road, the
-     * in-transit part and the stuck part all come from the same rows.
+     * The orders behind the parcels get_cash_on_the_road names (lib/finance/
+     * cash-on-the-road.ts), in the list columns and without the trust join,
+     * whatever day they arrived. The database decides which parcels are on the
+     * road; Advanced Finances reads these rows for what it lists about each one
+     * (customer, city, courier).
      */
-    async findOnTheRoad(tenantId: string): Promise<Order[]> {
-        return readAllInStatus(tenantId, ["confirmed", "in_transit"]);
+    async findOnTheRoad(tenantId: string, ids: readonly string[]): Promise<Order[]> {
+        return readByIds(tenantId, ids);
     },
 
     /** Fetch a single order by ID (all columns for detail view). */

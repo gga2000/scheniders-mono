@@ -13,7 +13,6 @@ import { useFinanceOverview } from "@/hooks/use-finance-overview";
 import { useFinanceInsights } from "@/hooks/use-finance-insights";
 import { useFinanceRevenue } from "@/hooks/use-finance-revenue";
 import { useCashPosition } from "@/hooks/use-cash-position";
-import { useInTransitSince } from "@/hooks/use-in-transit-since";
 import { useOrderCostSnapshots } from "@/hooks/use-order-cost-snapshots";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 import { PageHeader } from "@/components/finances/hub/page-header";
@@ -223,12 +222,13 @@ function FinancesContent() {
         costSnapshots,
     );
 
-    // Money on the road, its in-transit part and its stuck part all come from
-    // these rows: every open order of the shop, whatever day it was placed.
+    // Money on the road, its aging and its stuck part all come from the shop's
+    // parcels on the road, whatever day they were placed: the same rule as the
+    // Finances strip (get_cash_on_the_road). A «confirmed» order has not
+    // shipped, so it is not on the road; its own card counts it.
     const cashOrders = useMemo(() => withOnTheRoad(orders, onTheRoad.orders), [orders, onTheRoad.orders]);
-    const inTransitSince = useInTransitSince(cashOrders);
-    const cash = useCashPosition(cashOrders, inTransitSince, { start: period.start, end: period.end });
-    const onTheRoadNow = cash.cashInTransit + cash.cashConfirmed;
+    const cash = useCashPosition(cashOrders, onTheRoad.parcels, { start: period.start, end: period.end });
+    const onTheRoadNow = cash.cashInTransit;
     const insights = useFinanceInsights(overview, onTheRoadNow);
     const revenue = useFinanceRevenue(
         orders,

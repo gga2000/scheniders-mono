@@ -6,16 +6,20 @@ import type { Order } from "@/types/order";
 
 const findWindow = vi.fn();
 const findRefundsPaidBetween = vi.fn();
+const findOnTheRoad = vi.fn();
+const rpc = vi.fn();
 
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "tenant-1" }) }));
+vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
 vi.mock("@/lib/repositories/order-repository", () => ({
     orderRepository: {
         findWindow: (...a: unknown[]) => findWindow(...a),
         findRefundsPaidBetween: (...a: unknown[]) => findRefundsPaidBetween(...a),
+        findOnTheRoad: (...a: unknown[]) => findOnTheRoad(...a),
     },
 }));
 
-import { useFinanceOrders, withOnTheRoad } from "./use-finance-orders";
+import { useFinanceOrders, useOnTheRoadOrders, withOnTheRoad } from "./use-finance-orders";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
@@ -78,21 +82,65 @@ describe("useFinanceOrders", () => {
     });
 });
 
+describe("useOnTheRoadOrders", () => {
+    beforeEach(() => {
+        rpc.mockReset();
+        findOnTheRoad.mockReset();
+    });
+
+    it("takes the parcels on the road from get_cash_on_the_road and reads only their rows", async () => {
+        rpc.mockResolvedValue({
+            data: {
+                in_transit: { count: 2, amount: 40000 },
+                stuck: { count: 1, amount: 0 },
+                parcels: [
+                    { id: "out", amount: 40000, since: "2026-10-29T09:00:00+00:00" },
+                    { id: "prepaid", amount: 0, since: "2026-10-01T09:00:00+00:00" },
+                ],
+            },
+            error: null,
+        });
+        const rows = [{ id: "out", status: "in_transit" }, { id: "prepaid", status: "in_transit" }] as Order[];
+        findOnTheRoad.mockResolvedValue(rows);
+        const { result } = renderHook(() => useOnTheRoadOrders(), { wrapper });
+        await waitFor(() => expect(result.current.loading).toBe(false));
+
+        expect(rpc).toHaveBeenCalledWith("get_cash_on_the_road", { _tenant_id: "tenant-1" });
+        expect(findOnTheRoad).toHaveBeenCalledWith("tenant-1", ["out", "prepaid"]);
+        expect(result.current.orders).toEqual(rows);
+        expect(result.current.parcels.get("prepaid")).toEqual({ id: "prepaid", amount: 0, since: "2026-10-01T09:00:00+00:00" });
+        expect(result.current.error).toBeNull();
+    });
+
+    it("fails the read when the database refuses it, instead of showing an empty road", async () => {
+        rpc.mockResolvedValue({ data: null, error: new Error("not allowed to read this shop's finances") });
+        const { result } = renderHook(() => useOnTheRoadOrders(), { wrapper });
+        await waitFor(() => expect(result.current.loading).toBe(false));
+
+        expect(result.current.error).toBe("not allowed to read this shop's finances");
+        expect(findOnTheRoad).not.toHaveBeenCalled();
+    });
+});
+
 describe("withOnTheRoad", () => {
     const row = (id: string, status: string, price = 1000) => ({ id, status, price }) as unknown as Order;
 
-    it("takes the money on the road from every open order, not only the period's", () => {
+    it("takes the parcels on the road from the whole shop, not only the period's", () => {
         const period = [row("delivered", "delivered"), row("open-in-period", "in_transit"), row("refused", "rejected")];
         // A parcel out for 40 days is outside a 7-day period but still on the road.
-        const open = [row("open-in-period", "in_transit"), row("out-40-days", "in_transit", 5000), row("waiting", "confirmed")];
-        expect(withOnTheRoad(period, open).map((o) => o.id)).toEqual(["delivered", "refused", "open-in-period", "out-40-days", "waiting"]);
+        const road = [row("open-in-period", "in_transit"), row("out-40-days", "in_transit", 5000)];
+        expect(withOnTheRoad(period, road).map((o) => o.id)).toEqual(["delivered", "refused", "open-in-period", "out-40-days"]);
     });
 
-    it("drops a period row that was open when read but is not open any more", () => {
+    it("drops a period row in transit that is not on the road (Prime delivered it, or a courier paid it)", () => {
         expect(withOnTheRoad([row("x", "in_transit")], []).map((o) => o.id)).toEqual([]);
     });
 
-    it("keeps the period's settled copy when the open list read the order before it settled", () => {
+    it("keeps the period's confirmed orders: they have not shipped, so they are not on the road", () => {
+        expect(withOnTheRoad([row("waiting", "confirmed")], []).map((o) => o.id)).toEqual(["waiting"]);
+    });
+
+    it("keeps the period's settled copy when the road was read before the order settled", () => {
         expect(withOnTheRoad([row("x", "delivered")], [row("x", "in_transit")]).map((o) => o.status)).toEqual(["delivered"]);
     });
 });
