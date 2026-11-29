@@ -30,7 +30,7 @@ import { ContactSupportButton } from "@/components/support/contact-support-butto
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
 import { StorefrontPreview } from "@/components/settings/storefront-preview";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
-import { saveShopIdentity, ShopIdentitySaveError, type ShopIdentityChange } from "@/lib/shop-identity";
+import { saveShopIdentity, ShopIdentitySaveError, type SavedShopIdentity, type ShopIdentityChange } from "@/lib/shop-identity";
 
 /** Where the store's colours are edited: the store editor's brand screen, the one the storefront reads. */
 export const STORE_COLORS_EDIT_HREF = "/store/edit?screen=brand_kit";
@@ -46,7 +46,6 @@ interface TenantData {
         [key: string]: unknown;
     } | null;
     store_config_v2: StoreConfigSlice | null;
-    store_config_v2_draft?: StoreConfigSlice | null;
     city: string | null;
     address: string | null;
     branding: {
@@ -87,7 +86,7 @@ export function storeColors(tenant: Pick<TenantData, "store_config_v2" | "brandi
     return picked.filter((c): c is string => typeof c === "string" && c.trim() !== "");
 }
 
-type IdentityParts = Pick<TenantData, "business_name" | "branding" | "store_config_v2" | "store_config_v2_draft">;
+type IdentityParts = Pick<TenantData, "business_name" | "branding" | "store_config_v2">;
 
 /** The name and logo this screen shows: the live store's, else the account's (the storefront's rule). */
 export function shownShopIdentity(tenant: IdentityParts): ShopIdentity {
@@ -101,22 +100,27 @@ export function shownShopIdentity(tenant: IdentityParts): ShopIdentity {
 }
 
 /**
- * What saving this form changes about the name and logo: each one the
- * merchant changed, or that a place it is kept in (the live store, the tenant
- * row) still holds differently, so a save leaves them all saying what the
- * form showed. A shop with no store config is compared with its tenant row
- * only: there is nowhere else to keep them, and the save refuses it.
+ * What saving this form changes about the name and logo: only a field the
+ * merchant changed here, compared with what it showed (`shown`: the form's
+ * first values, then what each save saved). An untouched name or logo is
+ * never sent, even where the tenant row still differs from the live store:
+ * the save also writes the store editor's draft, and an untouched field must
+ * not write over a name or logo the merchant has there, unpublished. A row
+ * that differs follows the shop's next real save or publish.
  */
-export function shopIdentityEdits(tenant: IdentityParts, form: { name: string; logoUrl: string | null }): ShopIdentityChange {
+export function shopIdentityEdits(shown: ShopIdentity, form: { name: string; logoUrl: string | null }): ShopIdentityChange {
     const name = normalizeShopName(form.name);
-    const live = tenant.store_config_v2?.brand_kit?.identity;
-    const hasStore = Boolean(tenant.store_config_v2 ?? tenant.store_config_v2_draft);
-    const columnLogo = tenant.branding?.logo_url?.trim() || null;
-    const names = hasStore ? [live?.name?.trim() ?? "", tenant.business_name.trim()] : [tenant.business_name.trim()];
-    const logos = hasStore ? [live?.logo_url?.trim() || null, columnLogo] : [columnLogo];
     return {
-        ...(name && names.some((n) => n !== name) ? { name } : {}),
-        ...(logos.some((l) => l !== form.logoUrl) ? { logoUrl: form.logoUrl } : {}),
+        ...(name && name !== normalizeShopName(shown.name) ? { name } : {}),
+        ...(form.logoUrl !== shown.logoUrl ? { logoUrl: form.logoUrl } : {}),
+    };
+}
+
+/** What the form shows as saved once an identity save answers: the server's values, the rest as they were. */
+export function identityAfterSave(shown: ShopIdentity, saved: SavedShopIdentity): ShopIdentity {
+    return {
+        name: saved.name ?? shown.name,
+        logoUrl: saved.logoUrl !== undefined ? saved.logoUrl : shown.logoUrl,
     };
 }
 
@@ -163,8 +167,10 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
     const queryClient = useQueryClient();
     const { t } = useLanguage();
 
-    const shown = shownShopIdentity(tenant);
-    const [businessName, setBusinessName] = useState(shown.name);
+    // The name and logo as the form first showed them, then as each save
+    // saved them: what an edit is told apart from (shopIdentityEdits).
+    const [savedIdentity, setSavedIdentity] = useState<ShopIdentity>(() => shownShopIdentity(tenant));
+    const [businessName, setBusinessName] = useState(savedIdentity.name);
     const [contactEmail, setContactEmail] = useState(tenant.contact_email || "");
     const [contactPhone, setContactPhone] = useState(tenant.contact_phone || "");
     const [whatsappNumber, setWhatsappNumber] = useState(
@@ -172,7 +178,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
     );
     const [city, setCity] = useState(tenant.city || "");
     const [address, setAddress] = useState(tenant.address || "");
-    const [logoUrl, setLogoUrl] = useState(shown.logoUrl);
+    const [logoUrl, setLogoUrl] = useState(savedIdentity.logoUrl);
     const [isUploadingLogo, setIsUploadingLogo] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -224,12 +230,13 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
             // The name and logo go through the one identity save, so the live
             // store, the editor's draft and the tenant row change together
             // (the colours stay in the store editor, STORE_COLORS_EDIT_HREF).
-            const identity = shopIdentityEdits(tenant, { name: businessName, logoUrl });
-            if (identity.name !== undefined || identity.logoUrl !== undefined) {
-                await saveShopIdentity(queryClient, tenantId, identity);
-            }
+            // Only when the merchant changed one of them here.
+            const identity = shopIdentityEdits(savedIdentity, { name: businessName, logoUrl });
+            if (identity.name === undefined && identity.logoUrl === undefined) return null;
+            return saveShopIdentity(queryClient, tenantId, identity);
         },
-        onSuccess: () => {
+        onSuccess: (saved) => {
+            if (saved) setSavedIdentity((was) => identityAfterSave(was, saved));
             toast.success(t("settings.biz.saved"));
             queryClient.invalidateQueries({ queryKey: ["tenant", tenantId] });
         },
