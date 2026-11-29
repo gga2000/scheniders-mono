@@ -101,7 +101,8 @@ describe("beauty template", () => {
         applyContentPack(cfg, beautyPack);
         const grid = (id: string) => cfg.pages.find((p) => p.page_id === id)?.sections.find((x) => x.type === "product_grid")?.base as Record<string, unknown>;
         expect((grid("home").heading_i18n as { ar: string }).ar).toBe("منتجاتنا");
-        expect((grid("product").heading_i18n as { ar: string }).ar).toBe("يكمّله");
+        // Best sellers, not products picked to match: no pairing promised.
+        expect((grid("product").heading_i18n as { ar: string }).ar).toBe("ممكن يعجبج");
         expect(grid("home").subheading_i18n).toBeUndefined();
     });
 

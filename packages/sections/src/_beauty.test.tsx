@@ -395,7 +395,7 @@ describe("reading side and widths", () => {
       card_style: "catalog" as const,
       mode: "auto" as const,
       query: { sort: "bestsellers" as const, limit: 2 },
-      heading_i18n: { ar: "يكمّله" },
+      heading_i18n: { ar: "ممكن يعجبج" },
     };
     const two = renderSection(product_grid, props, { products: [product("a"), product("b")], runtime: onProduct });
     expect(two).toContain('data-catalog-width="true" class="mx-auto max-w-xl"');
