@@ -121,7 +121,13 @@ function CategoryGridRender({
           {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
           {heading && <h2 className="font-bk-display text-[31px] font-semibold leading-[1.4] text-bk-ink">{heading}</h2>}
         </div>
-        <div className="mx-auto mt-4 flex max-w-3xl snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        <div
+          className={cn(
+            "mx-auto mt-4 flex max-w-3xl snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]",
+            // LTR document: the first room sits on the reading side by class.
+            readsRtl(locale) && "flex-row-reverse",
+          )}
+        >
           {items.map((c, i) => {
             const name = pickName(c, locale);
             const photo = c.image_url ?? null;
