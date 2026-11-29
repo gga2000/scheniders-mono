@@ -152,7 +152,7 @@ DECLARE
   _coupon_used integer;
   _result jsonb;
 BEGIN
-  IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
     RAISE EXCEPTION 'Unauthorized: storefront checkout only' USING ERRCODE = '42501';
   END IF;
   IF _tenant_id IS NULL THEN
