@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { emptyStoreConfigV2 } from "@scheniders/shared";
 import { getSection } from "@scheniders/sections";
+import { applyStoreTemplate } from "./index";
 import { souqTemplate } from "./souq";
+import { applyContentPack, resolveContentPack } from "./content-packs";
 import { generalPack } from "./content-packs/general";
 import { recommendedTemplateForVertical } from "@/lib/starter-store";
 
@@ -87,6 +90,22 @@ describe("souq template", () => {
 
     it("draws the cart once: in the sticky search bar, not the header", () => {
         expect((souqTemplate.globals.header.base as { show_cart: boolean }).show_cart).toBe(false);
+    });
+
+    it("keeps its own catalogue headings and the empty warranty card in a starter store", () => {
+        // A new store is the template with its niche's pack laid over it.
+        for (const packId of ["electronics", "home_goods", "general"]) {
+            const cfg = applyStoreTemplate(emptyStoreConfigV2(), souqTemplate);
+            applyContentPack(cfg, resolveContentPack(packId));
+            const page = (id: string) => cfg.pages.find((p) => p.page_id === id)?.sections ?? [];
+            const homeGrid = page("home").find((x) => x.type === "product_grid")?.base as Record<string, unknown>;
+            expect(homeGrid.heading_i18n, packId).toEqual({ ar: "كل المنتجات", en: "All products", ku: "هەموو بەرهەمەکان" });
+            expect(homeGrid.subheading_i18n, packId).toBeUndefined();
+            const related = page("product").find((x) => x.type === "product_grid")?.base as Record<string, unknown>;
+            expect(related.heading_i18n, packId).toEqual({ ar: "ممكن يعجبك", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" });
+            const warranty = page("product").find((x) => x.type === "accordion_richtext")?.base as { items: unknown[] };
+            expect(warranty.items, packId).toEqual([]);
+        }
     });
 
     it("is the recommended look for electronics, home goods and general stores", () => {

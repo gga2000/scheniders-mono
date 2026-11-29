@@ -171,9 +171,20 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                 });
                 break;
             case "accordion_richtext":
-                if (pageId === "product") b.items = pack.pdp_policies.map((p) => ({ ...p }));
+                // Only an accordion the direction seeded with policies takes the
+                // pack's: one left empty on purpose (Souq's warranty card, which
+                // waits for the merchant's own terms) stays empty, so it never
+                // shows delivery and payment under a «الضمان» heading.
+                if (pageId === "product" && Array.isArray(b.items) && b.items.length > 0) {
+                    b.items = pack.pdp_policies.map((p) => ({ ...p }));
+                }
                 break;
             case "product_grid":
+                // The catalogue grid is the whole catalogue (or the product
+                // page's "goes with it" row), not a best-sellers shelf: its
+                // heading is the direction's, and "what our customers came back
+                // for" would be a claim no new store can make.
+                if (b.card_style === "catalog") break;
                 if (pageId === "home" || pageId === "product") {
                     const copy = pageId === "product" ? (pack.bestsellers_pdp ?? pack.bestsellers) : pack.bestsellers;
                     Object.assign(b, { eyebrow_i18n: copy.eyebrow_i18n, heading_i18n: copy.heading_i18n, subheading_i18n: copy.sub_i18n });
