@@ -3,6 +3,7 @@ import { renderHook } from "@testing-library/react";
 import type { Order } from "@/types/order";
 import type { RoadParcel } from "@/lib/finance/cash-on-the-road";
 import { useCashPosition } from "./use-cash-position";
+import { withOnTheRoad } from "./use-finance-orders";
 
 // 2026-10-31 12:00 Baghdad.
 const NOW = new Date("2026-10-31T09:00:00.000Z");
@@ -197,5 +198,16 @@ describe("useCashPosition", () => {
         expect(scoped.cashCollected).toBe(4000);
         // The live in-transit position never depends on the window.
         expect(scoped.cashInTransit).toBe(0);
+    });
+
+    it("counts a confirmed order 40 days old under a 7-day period: the wait to ship is the shop's, not the period's (#1653)", () => {
+        // The 7-day period read holds only this week's orders.
+        const period = [order({ id: "recent", status: "confirmed", price: 7000, created_at: ago(2) })];
+        // The whole-shop read (useOnTheRoadOrders) holds every confirmed order.
+        const shop = [period[0], order({ id: "old", status: "confirmed", price: 25000, created_at: ago(40) })];
+        const window = { start: new Date(NOW.getTime() - 7 * DAY), end: NOW };
+        const result = renderHook(() => useCashPosition(withOnTheRoad(period, shop), new Map(), window)).result.current;
+        expect(result.cashConfirmed).toBe(32000);
+        expect(result.confirmedCount).toBe(2);
     });
 });

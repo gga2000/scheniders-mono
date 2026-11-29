@@ -12,6 +12,8 @@
 --   test order, stock taken in person, a trashed order, another shop's order;
 --   kept on the road: a cancelled Prime shipment, a Prime parcel still out, a
 --   parcel named only in a payment file not confirmed yet or in another shop's file;
+--   what Prime holds on parcels it delivered is answered beside the road, by
+--   finance_summary_core's prime_held rule;
 --   a prepaid parcel is on the road at 0 IQD: nothing is left to collect (E-10),
 --   which is the one place the amount differs from finance_summary_core's;
 --   a parcel is aged from its last real move into in_transit (an edit row is
@@ -97,6 +99,10 @@ INSERT INTO public.prime_shipments (order_id, tenant_id, shipment_status, shipme
   ('a0000000-0000-4000-8000-000000000013', :A, 'DELIVERED_CHANGE_PRICE', 5000, 38000, null, now() - interval '1 day'),
   ('a0000000-0000-4000-8000-000000000014', :A, 'FAILED_DELIVER_RETURNED_TO_SENDER', 5000, null, null, now() - interval '4 days');
 
+-- Delivered by Prime and already paid out: no longer held by Prime.
+INSERT INTO public.prime_shipments (order_id, tenant_id, shipment_status, shipment_charge, receipt_amount_iqd, payment_id, cancelled_at, status_changed_at) VALUES
+  ('a0000000-0000-4000-8000-00000000001c', :A, 'DELIVERED', 5000, 70000, 7, null, now() - interval '2 days');
+
 INSERT INTO public.delivery_imports (id, tenant_id, status, payment_date) VALUES
   ('d0000000-0000-4000-8000-000000000001', :A, 'confirmed', now() - interval '1 day'),
   ('d0000000-0000-4000-8000-000000000002', :A, 'pending', now() - interval '1 day'),
@@ -170,11 +176,23 @@ SELECT pg_temp.check(
     AND NOT EXISTS (SELECT 1 FROM road_a WHERE id = 'a0000000-0000-4000-8000-000000000014'),
   'a parcel Prime is bringing back is returning, not cash on the road');
 
+-- The parcels Prime delivered are off the road but not lost: the road answers
+-- what Prime holds for them, by finance_summary_core's own prime_held rule.
+SELECT pg_temp.check(
+  (pg_temp.road(:A) -> 'prime_held') = jsonb_build_object('parcels', 3, 'collected', 50000 + 30000 + 38000, 'fee', 15000),
+  'Prime holds what it collected on its three delivered parcels; a cancelled or paid-out shipment is not held');
+SELECT pg_temp.check(
+  (pg_temp.road(:A) -> 'prime_held') = (pg_temp.core_cash(:A) -> 'prime_held'),
+  'Advanced Finances and Finances read the same money held by Prime');
+
 -- 4. Each shop reads only its own road.
 SELECT pg_temp.as_member(:B, :B, null);
 SELECT pg_temp.check(
   (pg_temp.road(:B) -> 'in_transit') = jsonb_build_object('count', 1, 'amount', 99000),
   'another shop sees only its own parcel');
+SELECT pg_temp.check(
+  (pg_temp.road(:B) -> 'prime_held') = jsonb_build_object('parcels', 0, 'collected', 0, 'fee', 0),
+  'and none of another shop''s Prime money');
 
 -- 5. Who may read it.
 SELECT pg_temp.as_member(:A, null, :A);

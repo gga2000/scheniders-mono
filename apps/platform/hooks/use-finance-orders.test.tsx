@@ -7,6 +7,7 @@ import type { Order } from "@/types/order";
 const findWindow = vi.fn();
 const findRefundsPaidBetween = vi.fn();
 const findOnTheRoad = vi.fn();
+const findConfirmedForFinances = vi.fn();
 const rpc = vi.fn();
 
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "tenant-1" }) }));
@@ -16,6 +17,7 @@ vi.mock("@/lib/repositories/order-repository", () => ({
         findWindow: (...a: unknown[]) => findWindow(...a),
         findRefundsPaidBetween: (...a: unknown[]) => findRefundsPaidBetween(...a),
         findOnTheRoad: (...a: unknown[]) => findOnTheRoad(...a),
+        findConfirmedForFinances: (...a: unknown[]) => findConfirmedForFinances(...a),
     },
 }));
 
@@ -86,9 +88,11 @@ describe("useOnTheRoadOrders", () => {
     beforeEach(() => {
         rpc.mockReset();
         findOnTheRoad.mockReset();
+        findConfirmedForFinances.mockReset();
+        findConfirmedForFinances.mockResolvedValue([]);
     });
 
-    it("takes the parcels on the road from get_cash_on_the_road and reads only their rows", async () => {
+    it("takes the parcels on the road from get_cash_on_the_road and reads only their rows, with every confirmed order", async () => {
         rpc.mockResolvedValue({
             data: {
                 in_transit: { count: 2, amount: 40000 },
@@ -97,17 +101,22 @@ describe("useOnTheRoadOrders", () => {
                     { id: "out", amount: 40000, since: "2026-10-29T09:00:00+00:00" },
                     { id: "prepaid", amount: 0, since: "2026-10-01T09:00:00+00:00" },
                 ],
+                prime_held: { parcels: 2, collected: 80000, fee: 10000 },
             },
             error: null,
         });
         const rows = [{ id: "out", status: "in_transit" }, { id: "prepaid", status: "in_transit" }] as Order[];
+        const confirmed = [{ id: "waiting", status: "confirmed" }] as Order[];
         findOnTheRoad.mockResolvedValue(rows);
+        findConfirmedForFinances.mockResolvedValue(confirmed);
         const { result } = renderHook(() => useOnTheRoadOrders(), { wrapper });
         await waitFor(() => expect(result.current.loading).toBe(false));
 
         expect(rpc).toHaveBeenCalledWith("get_cash_on_the_road", { _tenant_id: "tenant-1" });
         expect(findOnTheRoad).toHaveBeenCalledWith("tenant-1", ["out", "prepaid"]);
-        expect(result.current.orders).toEqual(rows);
+        expect(findConfirmedForFinances).toHaveBeenCalledWith("tenant-1");
+        expect(result.current.orders).toEqual([...rows, ...confirmed]);
+        expect(result.current.primeHeld).toEqual({ parcels: 2, collected: 80000, fee: 10000 });
         expect(result.current.parcels.get("prepaid")).toEqual({ id: "prepaid", amount: 0, since: "2026-10-01T09:00:00+00:00" });
         expect(result.current.error).toBeNull();
     });
@@ -136,8 +145,14 @@ describe("withOnTheRoad", () => {
         expect(withOnTheRoad([row("x", "in_transit")], []).map((o) => o.id)).toEqual([]);
     });
 
-    it("keeps the period's confirmed orders: they have not shipped, so they are not on the road", () => {
-        expect(withOnTheRoad([row("waiting", "confirmed")], []).map((o) => o.id)).toEqual(["waiting"]);
+    it("takes the confirmed orders from the whole shop too: one confirmed 40 days ago still waits under a 7-day period (#1653)", () => {
+        const period = [row("delivered", "delivered"), row("confirmed-in-period", "confirmed")];
+        const shop = [row("confirmed-in-period", "confirmed"), row("confirmed-40-days", "confirmed", 25000)];
+        expect(withOnTheRoad(period, shop).map((o) => o.id)).toEqual(["delivered", "confirmed-in-period", "confirmed-40-days"]);
+    });
+
+    it("drops a period row still read as confirmed that the shop no longer holds as confirmed (it shipped since)", () => {
+        expect(withOnTheRoad([row("x", "confirmed")], [row("x", "in_transit")]).map((o) => o.status)).toEqual(["in_transit"]);
     });
 
     it("keeps the period's settled copy when the road was read before the order settled", () => {

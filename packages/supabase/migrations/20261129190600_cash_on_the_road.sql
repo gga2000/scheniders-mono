@@ -17,6 +17,10 @@
 -- 0 IQD while its parcel still counts (E-10). Every other parcel counts at its
 -- price, the unit both pages count sales in.
 --
+-- The money Prime has collected on parcels it delivered and not paid out yet
+-- is not on the road; it is returned beside it as prime_held, the same CTE as
+-- finance_summary_core's prime_held, so Advanced Finances can still show it.
+--
 -- get_cash_on_the_road is gated exactly like get_finance_summary: a member of
 -- the shop who is its admin or may see its finances, and closed while the bill
 -- is unpaid. The row function behind it checks nobody and is kept from every
@@ -67,9 +71,12 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.cash_on_the_road_core(uuid) FROM PUBLIC, anon, authenticated;
 
--- {"in_transit": {count, amount}, "stuck": {count, amount}, "parcels": [{id, amount, since}]}
+-- {"in_transit": {count, amount}, "stuck": {count, amount}, "parcels": [{id, amount, since}],
+--  "prime_held": {parcels, collected, fee}}
 -- "stuck" is a parcel on the road 15 days or more: the same line as
 -- finance_summary_core's cash.stuck and the orders page's stuck filter.
+-- "prime_held" is finance_summary_core's cash.prime_held: parcels Prime
+-- delivered and has not paid the shop for yet, what it collected on them and its fee.
 CREATE OR REPLACE FUNCTION public.get_cash_on_the_road(_tenant_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -93,6 +100,16 @@ BEGIN
         RAISE EXCEPTION 'this store is locked until its bill is paid' USING ERRCODE = 'PT402';
     END IF;
     RETURN (
+        WITH prime_held AS (
+          SELECT count(*) AS parcels,
+                 COALESCE(sum(ps.receipt_amount_iqd), 0) AS collected,
+                 COALESCE(sum(ps.shipment_charge), 0) AS fee
+          FROM public.prime_shipments ps
+          WHERE ps.tenant_id = _tenant_id
+            AND ps.payment_id IS NULL
+            AND ps.cancelled_at IS NULL
+            AND ps.shipment_status IN ('DELIVERED', 'PART_DELIVERED', 'DELIVERED_CHANGE_PRICE')
+        )
         SELECT jsonb_build_object(
             'in_transit', jsonb_build_object('count', count(*), 'amount', COALESCE(sum(r.amount), 0)),
             'stuck', jsonb_build_object(
@@ -100,7 +117,8 @@ BEGIN
                 'amount', COALESCE(sum(r.amount) FILTER (WHERE r.since <= now() - interval '15 days'), 0)),
             'parcels', COALESCE(
                 jsonb_agg(jsonb_build_object('id', r.id, 'amount', r.amount, 'since', r.since) ORDER BY r.since, r.id),
-                '[]'::jsonb))
+                '[]'::jsonb),
+            'prime_held', (SELECT jsonb_build_object('parcels', parcels, 'collected', collected, 'fee', fee) FROM prime_held))
         FROM public.cash_on_the_road_core(_tenant_id) r
     );
 END;

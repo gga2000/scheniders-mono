@@ -225,7 +225,9 @@ function FinancesContent() {
     // Money on the road, its aging and its stuck part all come from the shop's
     // parcels on the road, whatever day they were placed: the same rule as the
     // Finances strip (get_cash_on_the_road). A «confirmed» order has not
-    // shipped, so it is not on the road; its own card counts it.
+    // shipped, so it is not on the road; its own card counts every one the
+    // shop has, whatever day it was placed (#1653). What Prime holds for the
+    // parcels it delivered has a line of its own under the road.
     const cashOrders = useMemo(() => withOnTheRoad(orders, onTheRoad.orders), [orders, onTheRoad.orders]);
     const cash = useCashPosition(cashOrders, onTheRoad.parcels, { start: period.start, end: period.end });
     const onTheRoadNow = cash.cashInTransit;
@@ -346,7 +348,7 @@ function FinancesContent() {
 
                     {activeTab === "cash" && (
                         <div className="space-y-5">
-                            <CashPositionHero data={cash} />
+                            <CashPositionHero data={cash} primeHeld={onTheRoad.primeHeld} />
                             <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
                                 <div className="xl:col-span-3">
                                     <CashTimeline data={cash} />

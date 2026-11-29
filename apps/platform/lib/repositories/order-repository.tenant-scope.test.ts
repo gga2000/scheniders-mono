@@ -170,6 +170,16 @@ describe("orderRepository list reads are scoped to the active tenant", () => {
         expect(await orderRepository.findOnTheRoad(TENANT, [])).toEqual([]);
     });
 
+    it("findConfirmedForFinances: every confirmed order of the shop, whatever its day, without the trust join", async () => {
+        await orderRepository.findConfirmedForFinances(TENANT);
+        const [read] = queriesOn("orders");
+        expect(read.ops.find((o) => o.op === "in")?.args).toEqual(["status", ["confirmed"]]);
+        // No date bound: a confirmed order from 40 days ago is still waiting to ship.
+        expect(read.ops.some((o) => o.op === "gte" || o.op === "lte" || o.op === "or")).toBe(false);
+        expect(queriesOn("customer_trust").length).toBe(0);
+        expectAllTenantScoped();
+    });
+
     it("findByIds with no ids makes no request", async () => {
         expect(await orderRepository.findByIds(TENANT, [])).toEqual([]);
         expect(scopedReads()).toEqual([]);

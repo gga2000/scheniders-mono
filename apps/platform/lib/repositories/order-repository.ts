@@ -876,6 +876,17 @@ export const orderRepository = {
         return readByIds(tenantId, ids);
     },
 
+    /**
+     * Every live confirmed order of the shop, whatever day it arrived, without
+     * the trust join: Advanced Finances' «مؤكد · بعده ما انشحن» is the shop's
+     * whole wait to ship, not the picked period's (#1653). Paged like
+     * findInTransit. Unlike findConfirmed (the dispatch desk), no refund
+     * pickups and no label columns.
+     */
+    async findConfirmedForFinances(tenantId: string): Promise<Order[]> {
+        return readAllInStatus(tenantId, ["confirmed"]);
+    },
+
     /** Fetch a single order by ID (all columns for detail view). */
     async findById(id: string): Promise<Order | null> {
         const { data, error } = await supabase

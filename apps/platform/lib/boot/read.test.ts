@@ -55,7 +55,7 @@ function fakeClient(f: Fake): SupabaseClient {
         if (name === "get_dashboard_metrics") return Promise.resolve({ data: livePayloadShape(), error: null });
         if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
         if (name === "get_finance_summary") return Promise.resolve({ data: financeSummaryFixture({ from: String(args._from), to: String(args._to) }), error: null });
-        if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [] }, error: null });
+        if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [], prime_held: { parcels: 0, collected: 0, fee: 0 } }, error: null });
         return Promise.resolve({ data: null, error: { message: "unknown rpc" } });
     }
     return { from, rpc } as unknown as SupabaseClient;
@@ -104,6 +104,9 @@ describe("first-load read", () => {
         const { current, compare } = openingSummaryDays(stored, "last30");
         const keys = payload.queries?.queries.map((q) => JSON.stringify(q.queryKey));
         expect(keys).toEqual([JSON.stringify(financeSummaryKey(SHOP, current)), JSON.stringify(financeSummaryKey(SHOP, compare))]);
+        // The road is "now": one read serves the period and its comparison.
+        expect(f.calls.filter((c) => c.kind === "rpc" && c.name === "get_cash_on_the_road")).toHaveLength(1);
+        expect(f.calls.filter((c) => c.kind === "rpc" && c.name === "get_finance_summary")).toHaveLength(2);
     });
 
     it("opens Finances on the last 30 days when the kept choice is not one", async () => {

@@ -49,6 +49,7 @@ function part(sql: string, re: RegExp, label: string): string {
 const ROAD_WHERE = /WHERE \(t\.prime_status IS NULL[\s\S]*?di\.status IN \('confirmed', 'completed'\)\)/;
 const TRANSIT_FROM = /FROM public\.orders o\s+LEFT JOIN public\.prime_shipments ps[\s\S]*?AND o\.take_kind IS NULL/;
 const GATE = /IF NOT \([\s\S]*?USING ERRCODE = '42501';/;
+const PRIME_HELD = /prime_held AS \(\s*SELECT count\(\*\) AS parcels,[\s\S]*?'DELIVERED_CHANGE_PRICE'\)/;
 
 describe("get_cash_on_the_road", () => {
     const road = newest("CREATE OR REPLACE FUNCTION public.get_cash_on_the_road(");
@@ -74,6 +75,10 @@ describe("get_cash_on_the_road", () => {
 
     it("keeps the same parcels on the road as finance_summary_core's road", () => {
         expect(part(core, ROAD_WHERE, "road")).toBe(part(summaryCoreWith(ROAD_WHERE), ROAD_WHERE, "summary road"));
+    });
+
+    it("answers what Prime holds by finance_summary_core's own prime_held rule", () => {
+        expect(part(road, PRIME_HELD, "prime held")).toBe(part(summaryCoreWith(PRIME_HELD), PRIME_HELD, "summary prime held"));
     });
 
     it("counts a prepaid parcel at 0, prepaid meaning what lib/order-money means", () => {

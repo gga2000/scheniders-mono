@@ -23,10 +23,17 @@ export const CashOnTheRoadSchema = z.object({
     /** On the road 15 days or more (lib/orders/stuck-in-transit's line). */
     stuck: CountAmountSchema,
     parcels: z.array(RoadParcelSchema),
+    /**
+     * Parcels Prime delivered and has not paid the shop for yet: off the road,
+     * with what Prime collected on them and its fee (finance_summary_core's
+     * cash.prime_held, the same rule).
+     */
+    prime_held: z.object({ parcels: z.number().int().nonnegative(), collected: z.number(), fee: z.number() }),
 });
 
 export type CashOnTheRoad = z.infer<typeof CashOnTheRoadSchema>;
 export type RoadParcel = z.infer<typeof RoadParcelSchema>;
+export type PrimeHeld = CashOnTheRoad["prime_held"];
 
 /**
  * The shop's money on the road now, read as the client's user. The database
