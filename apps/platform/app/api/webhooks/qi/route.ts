@@ -13,8 +13,12 @@ export const dynamic = "force-dynamic";
  *
  * The body is only a hint about which payment changed. We never act on its
  * status: settleQiPayment asks Qi's status API with our own credentials and
- * credits the wallet from that answer. When QI_WEBHOOK_PUBLIC_KEY is set, a
- * message without Qi's valid signature is refused before anything else.
+ * credits the wallet from that answer. A message without Qi's valid
+ * signature is refused before anything else, and so is every message while
+ * QI_WEBHOOK_PUBLIC_KEY is unset: an unsigned hint is never acted on.
+ * Refusing costs no money: the shop's return from Qi's page
+ * (POST /api/billing/qi/:id) and the qi-auto-refill cron's sweep of open
+ * payments both settle from Qi's status API without this message.
  *
  * Qi repeats a message until it gets a 200, so known-final and unknown
  * payments answer 200; only our own failures answer 5xx to get a retry.
@@ -23,15 +27,21 @@ async function handlePOST(request: NextRequest) {
     const config = qiConfigFromEnv();
     if (!config) return NextResponse.json({ error: "qi_not_configured" }, { status: 503 });
 
+    const publicKey = env.QI_WEBHOOK_PUBLIC_KEY;
+    if (!publicKey) {
+        // Our setup fault, not Qi's: 503 so Qi keeps repeating the message
+        // until the key is set.
+        console.error("[qi] webhook refused: QI_WEBHOOK_PUBLIC_KEY is not set");
+        return NextResponse.json({ error: "qi_webhook_key_missing" }, { status: 503 });
+    }
+
     const parsed = qiWebhookSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "bad_body" }, { status: 400 });
 
-    if (env.QI_WEBHOOK_PUBLIC_KEY) {
-        const signature = request.headers.get("x-signature") ?? "";
-        if (!verifyQiSignature(parsed.data, signature, env.QI_WEBHOOK_PUBLIC_KEY)) {
-            console.error("[qi] webhook signature refused", { paymentId: parsed.data.paymentId });
-            return NextResponse.json({ error: "bad_signature" }, { status: 401 });
-        }
+    const signature = request.headers.get("x-signature") ?? "";
+    if (!verifyQiSignature(parsed.data, signature, publicKey)) {
+        console.error("[qi] webhook signature refused", { paymentId: parsed.data.paymentId });
+        return NextResponse.json({ error: "bad_signature" }, { status: 401 });
     }
 
     const id = z.string().uuid().safeParse(parsed.data.requestId);
