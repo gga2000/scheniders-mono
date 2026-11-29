@@ -86,7 +86,7 @@ export default async function OAuthConsentPage({
         return (
             <Message
                 title="Only Claude can connect"
-                titleAr="يمكن ربط Claude فقط"
+                titleAr="بس Claude يكدر ينربط"
                 body="This app is not Claude, so it cannot reach your store. You can close this page."
             />
         );
@@ -120,7 +120,7 @@ export default async function OAuthConsentPage({
 
             {errorParam === "decision" && (
                 <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
-                    That didn&apos;t go through. Try again. · لم تكتمل العملية، حاول مرة أخرى.
+                    That didn&apos;t go through. Try again. · ما كملت العملية، جرّب مرة ثانية.
                 </p>
             )}
 
@@ -128,11 +128,11 @@ export default async function OAuthConsentPage({
                 <p>
                     <span className="text-[#1E1E1E]/60">After you decide, you go to: </span>
                     <span className="font-medium break-all">{request.redirectHost}</span>
-                    <span className="block text-[#1E1E1E]/60" lang="ar">بعد قرارك ستنتقل إلى هذا العنوان</span>
+                    <span className="block text-[#1E1E1E]/60" lang="ar">بعد ما تقرر تروح لهذا العنوان</span>
                 </p>
                 {request.insecureRedirect && (
                     <p className="mt-2 rounded-lg bg-red-50 px-2 py-1.5 text-red-700">
-                        This address is not secure. Only continue if you started this yourself. · هذا العنوان غير آمن، تابع فقط إن كنت أنت من بدأ الطلب.
+                        This address is not secure. Only continue if you started this yourself. · هذا العنوان مو آمن، كمّل بس إذا انت اللي بديت الطلب.
                     </p>
                 )}
                 {request.scopes.length > 0 && (
