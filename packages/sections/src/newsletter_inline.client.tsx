@@ -13,6 +13,7 @@
 "use client";
 
 import { useState } from "react";
+import { chromeString } from "./helpers/chrome-strings";
 import { isValidEmail } from "./helpers/email";
 import { resolveI18n } from "@scheniders/shared";
 import {
@@ -161,14 +162,16 @@ export function NewsletterInlineRender({
               )}
             </ChunkyButton>
           </form>
+          {/* The footer's sign-up lines: the route sends no email, so the
+              success line never points at an inbox. */}
           {status === "ok" && (
             <p className="mt-bk-xs font-label font-bold text-sm text-bk-ink">
-              {locale !== "en" ? "تم! تحقق من بريدك." : "You're in — check your inbox."}
+              {chromeString("newsletter_success", locale)}
             </p>
           )}
           {status === "error" && (
             <p className="mt-bk-xs font-label font-bold text-sm text-bk-danger">
-              {locale !== "en" ? "ما كدرنا نسجّلك. جرّب مرة ثانية." : "Something went wrong. Try again."}
+              {chromeString("newsletter_error", locale)}
             </p>
           )}
         </div>

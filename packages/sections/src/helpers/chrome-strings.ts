@@ -70,13 +70,15 @@ const CHROME_STRINGS = {
     ku: "ئیمەیڵەکەت",
   },
   newsletter_button: { ar: "اشترك", en: "Subscribe", ku: "بەشداری بکە" },
+  // The sign-up route stores the address and sends nothing: the line
+  // confirms the sign-up, it never sends the shopper to their inbox.
   newsletter_success: {
-    ar: "تم! تحقق من بريدك.",
-    en: "You're in — check your inbox.",
+    ar: "تم، سجّلناك.",
+    en: "You're signed up.",
   },
   newsletter_error: {
     ar: "ما كدرنا نسجّلك. جرّب مرة ثانية.",
-    en: "Something went wrong. Try again.",
+    en: "We couldn't sign you up. Try again.",
     ku: "هەڵەیەک ڕوویدا. دووبارە هەوڵ بدە.",
   },
 } as const satisfies Record<string, ChromeEntry>;
