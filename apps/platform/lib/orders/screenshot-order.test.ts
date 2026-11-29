@@ -43,6 +43,13 @@ describe("screenshotOrderOf", () => {
         expect(screenshotOrderOf({ ...read, items: [{ ref: 9, quantity: 1 }] }, catalogue).lines).toEqual([]);
         expect(screenshotOrderOf(read, []).lines).toEqual([]);
     });
+
+    it("keeps a phone that is not an Iraqi mobile as read and says why", () => {
+        const order = screenshotOrderOf({ ...read, phone: "0770000003", secondary_phone: "077012345678" }, catalogue);
+        expect([order.phone, order.phone_issue]).toEqual(["0770000003", "too_short"]);
+        expect([order.secondary_phone, order.secondary_phone_issue]).toEqual(["077012345678", "too_long"]);
+        expect(screenshotOrderOf(read, catalogue)).toMatchObject({ phone_issue: null, secondary_phone_issue: null });
+    });
 });
 
 describe("ScreenshotOrderSchema", () => {
@@ -52,9 +59,9 @@ describe("ScreenshotOrderSchema", () => {
     });
 
     it("makes a missing or wrong field empty instead of failing", () => {
-        expect(ScreenshotOrderSchema.parse({ customer_name: 5, payment: "card", delivery: "midnight", source: "fax", lines: "x" })).toEqual({
+        expect(ScreenshotOrderSchema.parse({ customer_name: 5, payment: "card", delivery: "midnight", source: "fax", lines: "x", phone_issue: "odd" })).toEqual({
             customer_name: "", phone: "", secondary_phone: "", city: "", address: "", notes: "",
-            payment: "", delivery: "", source: "", lines: [],
+            payment: "", delivery: "", source: "", lines: [], phone_issue: null, secondary_phone_issue: null,
         });
     });
 });

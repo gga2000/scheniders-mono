@@ -19,6 +19,8 @@ const read: ScreenshotOrder = {
         { product_id: "shirt", variant_id: "l", variant_name: "L", name: "تيشيرت قطن أسود", price: 17000, quantity: 2, image_url: "", tag_color: "#22c55e", is_open_box: false },
         { product_id: "bag", name: "حقيبة ظهر جلد", price: 45000, quantity: 1, image_url: "bag.jpg", tag_color: "#22c55e", is_open_box: false },
     ],
+    phone_issue: null,
+    secondary_phone_issue: null,
 };
 
 const row = (change: Partial<ScreenshotOrder> = {}) => bulkRowRead(newBulkRow("r1", "blob:1", "key-1"), { ...read, ...change });
@@ -37,14 +39,14 @@ describe("bulk upload rows", () => {
         expect(isBulkRowReady(ready, bulkRowGaps(t, ready))).toBe(true);
     });
 
-    it("says what is missing", () => {
+    it("says what is missing, the phone the way New Order says it", () => {
         expect(bulkRowGaps(t, row({ customer_name: " ", phone: "", lines: [] }))).toEqual({
             customer_name: "orders.create.errName",
             phone: "orders.create.errPhone",
             lines: "orders.bulk.noProducts",
         });
         const short = row({ phone: "0770000003" });
-        expect(bulkRowGaps(t, short)).toEqual({ phone: "orders.create.errPhoneInvalid" });
+        expect(bulkRowGaps(t, short)).toEqual({ phone: 'orders.create.readPhoneShort {"count":1}' });
         expect(isBulkRowReady(short, bulkRowGaps(t, short))).toBe(false);
         // The merchant types the number in Arabic digits with spaces: it is read as the mobile it is.
         expect(bulkRowGaps(t, { ...short, phone: "٠٧٧٠ ٠٠٠ ٠٠٠٣" })).toEqual({});

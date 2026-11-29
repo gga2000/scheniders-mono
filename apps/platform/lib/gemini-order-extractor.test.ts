@@ -185,9 +185,14 @@ describe("parseImageOrder", () => {
         });
     });
 
-    it("turns a written phone into the stored form", () => {
+    it("turns a phone copied as written into the stored form", () => {
         const order = parseImageOrder(JSON.stringify({ phone: "٠٧٧٠ ١٢٣ ٤٥٦٧", secondary_phone: "+964 780-111-2222" }));
         expect([order.phone, order.secondary_phone]).toEqual(["07701234567", "07801112222"]);
+    });
+
+    it("keeps the digits of a phone that is not an Iraqi mobile, so the form can say what is wrong", () => {
+        // 29 Nov 2026: 07700000003 came back one 0 short.
+        expect(parseImageOrder(JSON.stringify({ phone: "0770 000 003" })).phone).toBe("0770000003");
     });
 
     it("keeps only a governorate, payment, delivery time and app the form offers", () => {
@@ -219,6 +224,7 @@ describe("extractOrderFromImage", () => {
         await settle();
         const [prompt, file] = gemini.calls[0].parts as [string, { inlineData: { data: string; mimeType: string } }];
         expect(prompt).toContain("The shop's products:\n1. تيشيرت قطن أسود - M\n2. حقيبة ظهر جلد\n");
+        expect(prompt).toContain("never correct a number that looks too short or too long");
         expect(file.inlineData).toEqual({ data: image.toString("base64"), mimeType: "image/png" });
         expect(gemini.calls[0].generationConfig).toMatchObject({
             responseMimeType: "application/json",

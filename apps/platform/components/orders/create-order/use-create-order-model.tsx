@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { calculateTotal, normalizeIraqiPhone, validatePhoneDetailed, type OrderFormData, type ValidationErrors } from "@/lib/order-utils";
+import { calculateTotal, normalizeIraqiPhone, phoneIssue, validatePhoneDetailed, type OrderFormData, type PhoneIssue, type ValidationErrors } from "@/lib/order-utils";
 import type { OrderItem } from "@/lib/supabase";
 import type { CreateOrderInput, CreateOrderResult, OrderSource, PickedOrderLine, TakeKind } from "@/types/order";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -27,6 +27,7 @@ import { catalogueOrderLines, linesNotInOrder, orderCatalogue } from "@/lib/orde
 import type { OrderReadSource } from "@/lib/orders/order-read";
 import type { DeliverySlot } from "@/lib/orders/delivery-slot";
 import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
+import { readPhoneMessage } from "./read-phone-message";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -71,6 +72,9 @@ interface OrderFill {
     source: OrderReadSource | "";
     /** The products read, as order lines. */
     lines: PickedOrderLine[];
+    /** Why each phone read is not an Iraqi mobile, by the rule Create checks; null when it is one. */
+    phoneIssue: PhoneIssue | null;
+    secondaryPhoneIssue: PhoneIssue | null;
 }
 
 /** A read's notes after what is there, and not again when they are there already (the same chat read twice). */
@@ -363,9 +367,11 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     /**
      * Fills the form from what a reader got. A field it did not get keeps what
      * is there; notes go after the merchant's own; products the order already
-     * has are not added twice.
+     * has are not added twice. A phone that is not an Iraqi mobile is filled
+     * with what is wrong shown under it at once, by the rule Create checks,
+     * never as if it were right. True when a phone needs fixing.
      */
-    const fillFromRead = (read: OrderFill, origin: FillSource) => {
+    const fillFromRead = (read: OrderFill, origin: FillSource): boolean => {
         const delivery = orderType === "delivery" && read.delivery ? read.delivery : undefined;
         const added = linesNotInOrder(read.lines, formData.items);
         setFormData((prev) => ({
@@ -382,6 +388,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             source: read.source || prev.source,
             items: [...prev.items, ...linesNotInOrder(read.lines, prev.items)],
             prime_district: read.city && read.city !== prev.city ? null : prev.prime_district,
+        }));
+        const phoneError = read.phone ? readPhoneMessage(t, read.phone, read.phoneIssue) : null;
+        const secondaryError = read.secondary_phone ? readPhoneMessage(t, read.secondary_phone, read.secondaryPhoneIssue) : null;
+        setErrors((prev) => ({
+            ...prev,
+            ...(read.phone ? { phone: phoneError ?? undefined } : {}),
+            ...(read.secondary_phone ? { secondary_phone: secondaryError ?? undefined } : {}),
         }));
         setAutoFill((prev) => ({
             run: prev.run + 1,
@@ -400,6 +413,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 internal_notes: read.internal_notes,
             }),
         }));
+        return phoneError !== null || secondaryError !== null;
     };
 
     /**
@@ -446,7 +460,9 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 toast.warning(t("orders.create.noDataInImage"));
                 return;
             }
-            fillFromRead({ ...read, internal_notes: "" }, "image");
+            const { phone_issue, secondary_phone_issue, ...fields } = read;
+            const phoneNeedsFix = fillFromRead({ ...fields, internal_notes: "", phoneIssue: phone_issue, secondaryPhoneIssue: secondary_phone_issue }, "image");
+            if (phoneNeedsFix) toast.warning(t("orders.create.fillPhoneCheck"));
         } catch (error) {
             console.error("Error uploading image:", error);
             toast.error(t("orders.create.uploadFailed"));
@@ -483,9 +499,15 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 return;
             }
             const { items, ...fields } = heard;
-            fillFromRead({ ...fields, lines: catalogueOrderLines(catalogue, items) }, "voice");
+            const phoneNeedsFix = fillFromRead({
+                ...fields,
+                lines: catalogueOrderLines(catalogue, items),
+                phoneIssue: phoneIssue(heard.phone),
+                secondaryPhoneIssue: phoneIssue(heard.secondary_phone),
+            }, "voice");
             setVoiceFilled(true);
-            toast.success(t("voice.order.filled"));
+            if (phoneNeedsFix) toast.warning(t("orders.create.fillPhoneCheck"));
+            else toast.success(t("voice.order.filled"));
         } catch (error) {
             console.error("Error reading the voice order:", error);
             toast.error(t("voice.order.failed"));

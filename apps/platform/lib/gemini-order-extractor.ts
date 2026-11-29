@@ -229,6 +229,11 @@ export function geminiOrderReply(textFields: readonly string[]): ResponseSchema 
  * A chat screenshot (New Order, bulk upload, the Telegram bot): the customer,
  * where to deliver, the products the chat names (picked from the store's own
  * list by the rules «احجي الطلب» uses), payment and delivery time.
+ *
+ * The phone is copied as it is written, never retyped: on 29 Nov 2026 a read
+ * of 07700000003 came back as 0770000003 (one 0 of the run lost) and New
+ * Order filled it as if it were right. Turning Arabic digits, spaces and
+ * +964 into the stored form is normalizeIraqiPhone's job, not the model's.
  */
 function imagePrompt(catalogue: readonly string[]): string {
     return `
@@ -237,8 +242,8 @@ Write down only what the chat says about the customer's order. What the shop wro
 
 Fields:
 - customer_name: the customer's name as written (a real name like "علي محمد", or the name or username at the top of the chat like "nu90ha").
-- phone: the customer's phone number (the one they write for the order, or the number at the top of a WhatsApp chat), as written. Iraqi mobiles look like 0770 123 4567 or +964 770 123 4567.
-- secondary_phone: a second phone number of the customer if one is written, else "".
+- phone: the customer's phone number (the one they write for the order, or the number at the top of a WhatsApp chat), copied character by character exactly as it is written: the same digits in the same order, Arabic digits (٠٧٧٠) or Latin digits (0770) as they are, with its spaces, dashes and + kept. Never drop, add, repeat or swap a digit, and never correct a number that looks too short or too long: copy what is there. Take extra care with a run of the same digit, like 0000: count it. Iraqi mobiles look like 0770 123 4567 or +964 770 123 4567.
+- secondary_phone: a second phone number of the customer if one is written, copied the same way, else "".
 ${cityRule("written")}
 - address: the rest of the location (district, street, nearest landmark), in Arabic, without the governorate name.
 ${itemsRule("written")}

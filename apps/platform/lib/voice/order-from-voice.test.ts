@@ -70,6 +70,11 @@ describe("parseVoiceOrder", () => {
         ]);
     });
 
+    it("keeps a phone heard a digit short as its digits, never padded, so the form can say what is wrong", () => {
+        expect(parseVoiceOrder(JSON.stringify({ phone: "٠٧٧٠ ٠٠٠ ٠٠٣" })).phone).toBe("0770000003");
+        expect(parseVoiceOrder(JSON.stringify({ phone: "0770 000 003" })).phone).toBe("0770000003");
+    });
+
     it("throws on a reply that is not JSON", () => {
         expect(() => parseVoiceOrder("sorry, I could not hear")).toThrow();
     });

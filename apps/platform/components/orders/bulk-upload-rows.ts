@@ -1,6 +1,7 @@
 import type { CreateOrderInput, PickedOrderLine } from "@/types/order";
-import { calculateTotal, normalizeIraqiPhone, validatePhoneDetailed } from "@/lib/order-utils";
+import { calculateTotal, normalizeIraqiPhone, phoneIssue } from "@/lib/order-utils";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
+import { readPhoneMessage } from "./create-order/read-phone-message";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -74,12 +75,13 @@ export type BulkRowGaps = Partial<Record<"customer_name" | "phone" | "lines", st
 
 /**
  * What keeps a read row from becoming an order, by the rules the order is
- * checked against on create: a customer name, an Iraqi mobile and at least
- * one of the store's products. Empty when nothing is missing.
+ * checked against on create: a customer name, an Iraqi mobile (what is wrong
+ * with the number, as New Order says it under the phone) and at least one of
+ * the store's products. Empty when nothing is missing.
  */
 export function bulkRowGaps(t: Translate, row: BulkRow): BulkRowGaps {
     const phone = normalizeIraqiPhone(row.phone);
-    const phoneGap = !phone ? t("orders.create.errPhone") : validatePhoneDetailed(phone).isValid ? null : t("orders.create.errPhoneInvalid");
+    const phoneGap = phone ? readPhoneMessage(t, phone, phoneIssue(phone)) : t("orders.create.errPhone");
     return {
         ...(row.customer_name.trim() ? {} : { customer_name: t("orders.create.errName") }),
         ...(phoneGap ? { phone: phoneGap } : {}),

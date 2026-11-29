@@ -176,16 +176,29 @@ describe("voice order fill", () => {
         await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
         expect(toasts.error).toHaveBeenCalledWith("voice.order.failed");
     });
+
+    it("fills a phone heard a digit short with what is wrong under it, and warns instead of saying it is filled", async () => {
+        toasts.success.mockClear();
+        toasts.warning.mockClear();
+        const { result } = open();
+        heard({ ...empty, customer_name: "حيدر", phone: "0770123456" });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(result.current.formData.phone).toBe("0770123456");
+        expect(result.current.errors.phone).toBe("orders.create.readPhoneShort");
+        expect(toasts.warning).toHaveBeenCalledWith("orders.create.fillPhoneCheck");
+        expect(toasts.success).not.toHaveBeenCalled();
+    });
 });
 
 /**
  * The chat screenshot (A11): the server reads it with the store's own
- * products and the form fills like «احجي الطلب».
+ * products and the form fills like «احجي الطلب». A3b: a phone that is not an
+ * Iraqi mobile (07700000003 read as 0770000003) is never filled as if right.
  */
 describe("chat screenshot fill", () => {
     const nothing: ScreenshotOrder = {
         customer_name: "", phone: "", secondary_phone: "", city: "", address: "", notes: "",
-        payment: "", delivery: "", source: "", lines: [],
+        payment: "", delivery: "", source: "", lines: [], phone_issue: null, secondary_phone_issue: null,
     };
     const shirtL = {
         product_id: "shirt", variant_id: "l", variant_name: "L", name: "تيشيرت قطن أسود",
@@ -240,6 +253,20 @@ describe("chat screenshot fill", () => {
         await upload(result);
         expect(result.current.formData.items).toEqual([shirtL]);
         expect(result.current.formData.notes).toBe("قطعة وحدة اللون الأسود");
+    });
+
+    it("fills a phone that is not an Iraqi mobile with what is wrong under it, and says to fix it", async () => {
+        const { result } = open();
+        answered({ ...nothing, customer_name: "زينب علي", phone: "0770000003", phone_issue: "too_short", secondary_phone: "077012345678", secondary_phone_issue: "too_long" });
+        await upload(result);
+        expect(result.current.formData.phone).toBe("0770000003");
+        expect(result.current.errors.phone).toBe("orders.create.readPhoneShort");
+        expect(result.current.errors.secondary_phone).toBe("orders.create.readPhoneLong");
+        expect(toasts.warning).toHaveBeenCalledWith("orders.create.fillPhoneCheck");
+
+        // Typing the right number clears the line.
+        act(() => result.current.updateField("phone", "07700000003"));
+        expect(result.current.errors.phone).toBeUndefined();
     });
 
     it("says nothing was found when the chat holds no order, and changes nothing", async () => {

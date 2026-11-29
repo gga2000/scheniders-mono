@@ -168,7 +168,7 @@ describe("POST /api/orders/analyze-image: the store's products (A11)", () => {
             { product_id: "shirt", variant_id: "l", variant_name: "L", name: "تيشيرت قطن أسود", price: 17000, quantity: 2, image_url: "", tag_color: "#22c55e", is_open_box: false },
             { product_id: "bag", name: "حقيبة ظهر جلد", price: 45000, quantity: 1, image_url: "bag.jpg", tag_color: "#ef4444", is_open_box: false },
         ]);
-        expect(data).toMatchObject({ customer_name: "زينب علي", phone: "07700000003", city: "بغداد", payment: "cod", source: "whatsapp" });
+        expect(data).toMatchObject({ customer_name: "زينب علي", phone: "07700000003", city: "بغداد", payment: "cod", source: "whatsapp", phone_issue: null });
         expect(data).not.toHaveProperty("items");
     });
 
@@ -209,5 +209,20 @@ describe("POST /api/orders/analyze-image: the store's products (A11)", () => {
         expect(res.status).toBe(502);
         expect(await res.json()).toEqual({ error: "Failed to analyze image" });
         logged.mockRestore();
+    });
+});
+
+describe("POST /api/orders/analyze-image: the phone (A3b)", () => {
+    it("keeps a number one digit short as read and says why, so the form never fills it as right", async () => {
+        vi.mocked(extractOrderFromImage).mockResolvedValueOnce({ ...read, phone: "0770000003", secondary_phone: "077012345678" });
+        const data = await analyzed(await POST(req() as never));
+        expect([data.phone, data.phone_issue]).toEqual(["0770000003", "too_short"]);
+        expect([data.secondary_phone, data.secondary_phone_issue]).toEqual(["077012345678", "too_long"]);
+    });
+
+    it("flags no phone that was not read", async () => {
+        vi.mocked(extractOrderFromImage).mockResolvedValueOnce({ ...read, phone: "" });
+        const data = await analyzed(await POST(req() as never));
+        expect([data.phone, data.phone_issue, data.secondary_phone_issue]).toEqual(["", null, null]);
     });
 });
