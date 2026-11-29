@@ -36,7 +36,8 @@ async function handlePOST(request: NextRequest) {
             .eq("tenant_id", caller.tenantId)
             .maybeSingle();
         if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
-        if (!data) return NextResponse.json({ success: false, error: "Meta Ads is not connected" }, { status: 404 });
+        // A link shared with Fermi keeps no token of its own: its accounts come from /partner.
+        if (!data?.access_token) return NextResponse.json({ success: false, error: "No saved token" }, { status: 404 });
         accessToken = data.access_token;
     }
 

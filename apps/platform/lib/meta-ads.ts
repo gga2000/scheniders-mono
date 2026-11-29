@@ -250,30 +250,56 @@ export interface AdAccountChoice {
 /** At most this many pages of 100 accounts: an agency token can see thousands. */
 const MAX_ACCOUNT_PAGES = 5;
 
-/** The ad accounts a token can read (read-only, `/me/adaccounts`), so the merchant picks one instead of typing its id. */
-export async function fetchAdAccounts(accessToken: string): Promise<AdAccountChoice[]> {
-    const query = new URLSearchParams({ fields: "account_id,name,currency,account_status,business{name}", limit: "100" });
-    let url: string | null = `${GRAPH_HOST}/${GRAPH_VERSION}/me/adaccounts?${query}`;
+/** A Graph API address on Meta's own host. */
+export function graphUrl(path: string, query: URLSearchParams = new URLSearchParams()): string {
+    return `${GRAPH_HOST}/${GRAPH_VERSION}/${path}?${query}`;
+}
+
+/**
+ * One Graph API call with the token in a header, never the URL; a POST sends
+ * its fields as a form. Refuses any host but Meta's (paging links come back
+ * from Meta). Throws MetaAdsError with Meta's own message.
+ */
+export async function graphCall(url: string, accessToken: string, post?: URLSearchParams): Promise<unknown> {
+    if (new URL(url).origin !== GRAPH_HOST) throw new MetaAdsError("Refusing off-host Meta URL");
+    const res = await fetch(url, {
+        method: post ? "POST" : "GET",
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: post,
+        cache: "no-store",
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
+    const body: unknown = await res.json().catch(() => null);
+    if (!res.ok) {
+        const parsed = graphErrorSchema.safeParse(body);
+        throw new MetaAdsError(parsed.success ? parsed.data.error.message : `Meta API HTTP ${res.status}`);
+    }
+    return body;
+}
+
+const ACCOUNT_FIELDS = "account_id,name,currency,account_status,business{name}";
+
+/** Pages through a list of ad accounts (at most MAX_ACCOUNT_PAGES of 100). */
+async function fetchAccountList(path: string, accessToken: string): Promise<AdAccountChoice[]> {
+    let url: string | null = graphUrl(path, new URLSearchParams({ fields: ACCOUNT_FIELDS, limit: "100" }));
     const accounts: AdAccountChoice[] = [];
     for (let page = 0; url && page < MAX_ACCOUNT_PAGES; page++) {
-        const res: Response = await fetch(url, {
-            headers: { Authorization: `Bearer ${accessToken}` },
-            cache: "no-store",
-            signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-        });
-        const body: unknown = await res.json().catch(() => null);
-        if (!res.ok) {
-            const parsed = graphErrorSchema.safeParse(body);
-            throw new MetaAdsError(parsed.success ? parsed.data.error.message : `Meta API HTTP ${res.status}`);
-        }
-        const parsed = adAccountsPageSchema.safeParse(body);
+        const parsed = adAccountsPageSchema.safeParse(await graphCall(url, accessToken));
         if (!parsed.success) throw new MetaAdsError("Unexpected response from Meta API");
         for (const a of parsed.data.data) {
             accounts.push({ id: a.account_id, name: a.name, currency: a.currency, status: a.account_status, businessName: a.business?.name ?? null });
         }
-        const next: string | undefined = parsed.data.paging?.next;
-        if (next && new URL(next).origin !== GRAPH_HOST) throw new MetaAdsError("Refusing off-host paging URL");
-        url = next ?? null;
+        url = parsed.data.paging?.next ?? null;
     }
     return accounts;
+}
+
+/** The ad accounts a token can read (read-only, `/me/adaccounts`), so the merchant picks one instead of typing its id. */
+export function fetchAdAccounts(accessToken: string): Promise<AdAccountChoice[]> {
+    return fetchAccountList("me/adaccounts", accessToken);
+}
+
+/** The ad accounts merchants have shared with a Meta business (read-only, `/{business}/client_ad_accounts`). */
+export function fetchSharedAdAccounts(businessId: string, accessToken: string): Promise<AdAccountChoice[]> {
+    return fetchAccountList(`${businessId}/client_ad_accounts`, accessToken);
 }

@@ -67,8 +67,11 @@ export function AdsAccountCard({ connection, healthy, onChangeAccount, onNewToke
         );
     }
 
+    const shared = connection.link_kind === "partner";
     const health = connection.tokenHealth;
-    const tokenText = !health
+    const tokenText = shared
+        ? t("adsPage.account.shared")
+        : !health
         ? t("adsPage.account.token.unknown")
         : !health.isValid || !health.hasAdsRead
           ? t("adsPage.account.token.bad")
@@ -94,7 +97,7 @@ export function AdsAccountCard({ connection, healthy, onChangeAccount, onNewToke
                     )}
                     {onNewToken && (
                         <button type="button" onClick={onNewToken} className={BUTTON} data-testid="ads-new-token">
-                            {t("adsPage.account.newToken")}
+                            {shared ? t("adsPage.account.otherWay") : t("adsPage.account.newToken")}
                         </button>
                     )}
                 </div>
@@ -108,7 +111,7 @@ export function AdsAccountCard({ connection, healthy, onChangeAccount, onNewToke
                     </dd>
                 </div>
                 <div>
-                    <dt className="text-left text-[12px] text-muted" dir={dir}>{t("adsPage.account.token")}</dt>
+                    <dt className="text-left text-[12px] text-muted" dir={dir}>{shared ? t("adsPage.account.linkedBy") : t("adsPage.account.token")}</dt>
                     <dd className="mt-1 text-left text-[14px] font-medium" dir={dir}>{tokenText}</dd>
                 </div>
                 <div>
