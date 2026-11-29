@@ -13,11 +13,10 @@ vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: (...args: unknown[])
 vi.mock("@/lib/signup-phone-code", () => ({ loadSignupWhatsApp: (...args: unknown[]) => loadSignupWhatsApp(...args) }));
 vi.mock("@/lib/rate-limit", () => ({ consumeRateLimit: (...args: unknown[]) => consumeRateLimit(...args) }));
 
+import { SIGN_IN_NOTICE_LIMITS } from "@scheniders/shared/signup-whatsapp";
 import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import {
-    NOTICE_LIMIT,
-    NOTICE_WINDOW_SECONDS,
     baghdadClock,
     deliverComputerSignInNotice,
     noticePlace,
@@ -119,14 +118,14 @@ describe("planComputerSignInNotice", () => {
 });
 
 describe("deliverComputerSignInNotice", () => {
-    it("spends the number's and the shop's hourly limit, then sends the template", async () => {
+    it("spends the shop's hour, the shop's hour for this number and the number's day, then sends the template", async () => {
         await deliverComputerSignInNotice(planned);
         expect(consumeRateLimit.mock.calls).toEqual([
-            ["computer-sign-in-notice:phone:07701234567", NOTICE_LIMIT, NOTICE_WINDOW_SECONDS],
-            [`computer-sign-in-notice:tenant:${TENANT}`, NOTICE_LIMIT, NOTICE_WINDOW_SECONDS],
+            [`computer-sign-in-notice:tenant:${TENANT}`, 3, 3600],
+            [`computer-sign-in-notice:tenant-phone:${TENANT}:07701234567`, 3, 3600],
+            ["computer-sign-in-notice:phone-day:07701234567", 10, 86400],
         ]);
-        expect(NOTICE_LIMIT).toBe(3);
-        expect(NOTICE_WINDOW_SECONDS).toBe(3600);
+        expect(SIGN_IN_NOTICE_LIMITS).toEqual({ shopPerHour: 3, shopNumberPerHour: 3, numberPerDay: 10 });
         expect(sendPlatformTemplate).toHaveBeenCalledWith({
             phone: "07701234567",
             template: PLATFORM_WHATSAPP_TEMPLATES.computerSignInNotice,
@@ -136,14 +135,48 @@ describe("deliverComputerSignInNotice", () => {
         expect(reportOrderError).not.toHaveBeenCalled();
     });
 
-    it("over the number's or the shop's limit, sends nothing and only logs a line", async () => {
-        consumeRateLimit.mockResolvedValueOnce({ ...allowed, allowed: false, remaining: 0 });
+    it("over any of the three limits, sends nothing and only logs a line", async () => {
+        const refused = { ...allowed, allowed: false, remaining: 0 };
+        consumeRateLimit.mockResolvedValueOnce(refused);
         await deliverComputerSignInNotice(planned);
-        consumeRateLimit.mockResolvedValueOnce(allowed).mockResolvedValueOnce({ ...allowed, allowed: false, remaining: 0 });
+        consumeRateLimit.mockResolvedValueOnce(allowed).mockResolvedValueOnce(refused);
+        await deliverComputerSignInNotice(planned);
+        consumeRateLimit.mockResolvedValueOnce(allowed).mockResolvedValueOnce(allowed).mockResolvedValueOnce(refused);
         await deliverComputerSignInNotice(planned);
         expect(sendPlatformTemplate).not.toHaveBeenCalled();
-        expect(console.info).toHaveBeenCalledTimes(2);
+        expect(console.info).toHaveBeenCalledTimes(3);
         expect(reportOrderError).not.toHaveBeenCalled();
+    });
+
+    it("another shop's sends to a number do not use up what its own shop may send it within the hour", async () => {
+        // A tiny limiter that counts per key, like consume_rate_limit.
+        const used = new Map<string, number>();
+        consumeRateLimit.mockImplementation((key: string, max: number) => {
+            const count = (used.get(key) ?? 0) + 1;
+            used.set(key, count);
+            return Promise.resolve({ ...allowed, allowed: count <= max });
+        });
+        const outsider: PlannedNotice = { ...planned, tenantId: "c0000000-0000-4000-8000-000000000003" };
+        for (let i = 0; i < 3; i++) await deliverComputerSignInNotice(outsider);
+        await deliverComputerSignInNotice(outsider);
+        expect(sendPlatformTemplate).toHaveBeenCalledTimes(3);
+
+        await deliverComputerSignInNotice(planned);
+        expect(sendPlatformTemplate).toHaveBeenCalledTimes(4);
+    });
+
+    it("a number gets at most 10 a day from all shops together", async () => {
+        const used = new Map<string, number>();
+        consumeRateLimit.mockImplementation((key: string, max: number) => {
+            const count = (used.get(key) ?? 0) + 1;
+            used.set(key, count);
+            return Promise.resolve({ ...allowed, allowed: count <= max });
+        });
+        for (let shop = 0; shop < 6; shop++) {
+            const tenantId = `d0000000-0000-4000-8000-00000000000${shop}`;
+            for (let i = 0; i < 2; i++) await deliverComputerSignInNotice({ ...planned, tenantId });
+        }
+        expect(sendPlatformTemplate).toHaveBeenCalledTimes(10);
     });
 
     it("a limiter that cannot answer sends nothing and is reported", async () => {

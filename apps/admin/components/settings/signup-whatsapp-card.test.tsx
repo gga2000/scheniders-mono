@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
+import { SIGN_IN_NOTICE_LIMITS } from "@scheniders/shared/signup-whatsapp";
 import { SignupWhatsAppCard, signupWhatsAppQuery } from "./signup-whatsapp-card";
 
 /*
@@ -28,5 +29,12 @@ describe("the computer sign-in notice switch", () => {
     expect(noticeSwitch(off)).not.toBe("");
     expect(noticeSwitch(off)).not.toContain("checked");
     expect(noticeSwitch(draw(true))).toContain("checked");
+  });
+
+  it("states the same limits the merchant app spends", () => {
+    const html = draw(false);
+    expect(html).toContain(`At most ${SIGN_IN_NOTICE_LIMITS.shopPerHour} an hour per shop`);
+    expect(html).toContain(`${SIGN_IN_NOTICE_LIMITS.shopNumberPerHour} an hour per number in a shop`);
+    expect(html).toContain(`${SIGN_IN_NOTICE_LIMITS.numberPerDay} a day per number across all shops`);
   });
 });

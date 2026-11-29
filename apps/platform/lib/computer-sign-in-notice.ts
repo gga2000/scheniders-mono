@@ -14,11 +14,13 @@
 // after the answer (`after`), so WhatsApp never holds up the sign-in.
 //
 // contact_phone is typed by the owner and not always proven, and the QR loop
-// can be run by a script, so each number and each shop gets at most
-// NOTICE_LIMIT notices an hour; a broken limiter sends nothing.
+// can be run by a script, so every send spends SIGN_IN_NOTICE_LIMITS (per
+// shop an hour, per shop and number an hour, per number a day across all
+// shops); a broken limiter sends nothing.
 // =====================================================================
 
 import { normalizeIraqiMobile } from "@scheniders/shared";
+import { SIGN_IN_NOTICE_LIMITS } from "@scheniders/shared/signup-whatsapp";
 import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { resolveActiveTenant } from "@/lib/auth/resolve-active-tenant";
 import { describePlace } from "@/lib/computer-sign-in";
@@ -32,9 +34,8 @@ type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 
 const OPERATION = "computer-sign-in-notice";
 
-/** Notices per recipient number, and per shop, in NOTICE_WINDOW_SECONDS. */
-export const NOTICE_LIMIT = 3;
-export const NOTICE_WINDOW_SECONDS = 60 * 60;
+const HOUR_SECONDS = 60 * 60;
+const DAY_SECONDS = 24 * HOUR_SECONDS;
 
 /** The notice is in Arabic, like the template it fills. */
 const NOTICE_LANGUAGE = "ar";
@@ -113,25 +114,30 @@ export async function planComputerSignInNotice(admin: ServiceClient, notice: Com
     return { tenantId: active.tenantId, phone, bodyValues: [noticePlace(notice.city, notice.country), baghdadClock(notice.at)] };
 }
 
+/** The limits one send spends, in order, as [what it counts, key, max, window seconds]. */
+export function noticeLimits(planned: PlannedNotice): readonly (readonly [what: string, key: string, max: number, windowSeconds: number])[] {
+    return [
+        ["the shop's hour", `computer-sign-in-notice:tenant:${planned.tenantId}`, SIGN_IN_NOTICE_LIMITS.shopPerHour, HOUR_SECONDS],
+        ["the shop's hour for this number", `computer-sign-in-notice:tenant-phone:${planned.tenantId}:${planned.phone}`, SIGN_IN_NOTICE_LIMITS.shopNumberPerHour, HOUR_SECONDS],
+        ["the number's day", `computer-sign-in-notice:phone-day:${planned.phone}`, SIGN_IN_NOTICE_LIMITS.numberPerDay, DAY_SECONDS],
+    ];
+}
+
 /**
- * Sends a planned notice, within its number's and its shop's hourly limit.
- * Over a limit it sends nothing and says so in the log only (a scripted loop
- * is expected to hit it). A limiter that cannot answer sends nothing and is
- * reported, as is a message WhatsApp did not take.
+ * Sends a planned notice within SIGN_IN_NOTICE_LIMITS. Over a limit it sends
+ * nothing and says so in the log only (a scripted loop is expected to hit
+ * it). A limiter that cannot answer sends nothing and is reported, as is a
+ * message WhatsApp did not take.
  */
 export async function deliverComputerSignInNotice(planned: PlannedNotice): Promise<void> {
-    const limits = [
-        ["number", `computer-sign-in-notice:phone:${planned.phone}`],
-        ["shop", `computer-sign-in-notice:tenant:${planned.tenantId}`],
-    ] as const;
-    for (const [which, key] of limits) {
-        const limit = await consumeRateLimit(key, NOTICE_LIMIT, NOTICE_WINDOW_SECONDS);
+    for (const [what, key, max, windowSeconds] of noticeLimits(planned)) {
+        const limit = await consumeRateLimit(key, max, windowSeconds);
         if (limit.error) {
             reportOrderError(new Error(`Computer sign-in notice not sent: rate limiter unavailable (${limit.error})`), { operation: OPERATION, tenantId: planned.tenantId });
             return;
         }
         if (!limit.allowed) {
-            console.info(`[${OPERATION}] not sent: the ${which} had ${NOTICE_LIMIT} notices in the last hour (shop ${planned.tenantId})`);
+            console.info(`[${OPERATION}] not sent: ${what} already had ${max} notices (shop ${planned.tenantId})`);
             return;
         }
     }

@@ -5,7 +5,12 @@ import { queryOptions, useMutation, useQuery, useQueryClient, type UseMutationRe
 import { z } from "zod";
 import { Check, Loader2, MessageCircle } from "lucide-react";
 import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
-import { SIGNUP_WHATSAPP_OFF, signupWhatsAppSettingsSchema, type SignupWhatsAppSettings } from "@scheniders/shared/signup-whatsapp";
+import {
+  SIGNUP_WHATSAPP_OFF,
+  SIGN_IN_NOTICE_LIMITS,
+  signupWhatsAppSettingsSchema,
+  type SignupWhatsAppSettings,
+} from "@scheniders/shared/signup-whatsapp";
 import { adminFetch } from "@/lib/admin-fetch";
 import { answerLostWords } from "@/lib/answer-lost";
 import { sendStep } from "@/lib/send-json";
@@ -176,7 +181,7 @@ function SignupWhatsAppForm({
         disabled={!editable}
         onChange={(on) => setForm((prev) => ({ ...prev, sign_in_notice: on }))}
         title="Tell the owner when a computer signs in by QR"
-        hint={`After a computer signs in to a shop by scanning the code, the shop's owner mobile gets where and when, at most 3 an hour per number and per shop. Template: ${PLATFORM_WHATSAPP_TEMPLATES.computerSignInNotice.name} (Utility, Arabic).`}
+        hint={`After a computer signs in to a shop by scanning the code, the shop's owner mobile gets where and when. At most ${SIGN_IN_NOTICE_LIMITS.shopPerHour} an hour per shop and ${SIGN_IN_NOTICE_LIMITS.shopNumberPerHour} an hour per number in a shop, and ${SIGN_IN_NOTICE_LIMITS.numberPerDay} a day per number across all shops. Template: ${PLATFORM_WHATSAPP_TEMPLATES.computerSignInNotice.name} (Utility, Arabic).`}
         testId="signup-whatsapp-sign-in-notice"
       />
       {canEdit && (
