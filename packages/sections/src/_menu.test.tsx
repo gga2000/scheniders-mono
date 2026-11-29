@@ -99,6 +99,27 @@ describe("hero_menu", () => {
   });
 });
 
+describe("reading side inside the LTR document", () => {
+  const enCtx = (): SectionRenderContext => ({ ...ctxWith(), runtime: { ...runtime, locale: "en" } });
+  const renderEn = <P,>(def: SectionDefinition<P>, props: NoInfer<P>): string =>
+    renderToStaticMarkup(<StoreBaseProvider base="">{React.createElement(def.render, { props, ctx: enCtx() })}</StoreBaseProvider>);
+
+  it("runs menu rows and the section tabs from the right in Arabic only", () => {
+    const ar = renderSection(menu_list, menu_list.defaultProps);
+    expect(ar).toMatch(/data-menu-row="[^"]+"[^>]*class="[^"]*flex-row-reverse/);
+    expect(ar).toMatch(/data-menu-tabs[^>]*class="[^"]*flex-row-reverse|class="[^"]*flex-row-reverse[^"]*"[^>]*data-menu-tabs/);
+    const en = renderEn(menu_list, menu_list.defaultProps);
+    expect(en).not.toContain("flex-row-reverse");
+  });
+
+  it("reads the box count and the add button from the right in Arabic only", () => {
+    const ar = renderSection(box_builder, box_builder.defaultProps);
+    expect(ar).toMatch(/data-box-meter[^>]*data-i18n-field/);
+    expect(ar).toMatch(/data-box-add[^>]*class="[^"]*flex-row-reverse|class="[^"]*flex-row-reverse[^"]*"[^>]*data-box-add/);
+    expect(renderEn(box_builder, box_builder.defaultProps)).not.toContain("flex-row-reverse");
+  });
+});
+
 describe("delivery_when", () => {
   it("renders nothing without the merchant's schedule, and nothing on the server", () => {
     expect(renderSection(delivery_when, delivery_when.defaultProps)).toBe("");

@@ -18,6 +18,7 @@ import { useCart } from "./helpers/cart-store";
 import { isOptimizableImageHost } from "./helpers/image";
 import { menuString, piecesLabel } from "./helpers/menu-strings";
 import { trackPixel } from "./helpers/pixels";
+import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { formatPriceParts } from "./helpers/format";
 
@@ -99,6 +100,9 @@ export function BoxBuilderClient({
   const addItem = useCart((s) => s.addItem);
   const firstOpen = Math.max(0, sizes.findIndex((s) => !s.soldOut));
   const [sizeIdx, setSizeIdx] = useState(firstOpen);
+  // The document is LTR in every locale, so each row that pairs a label with
+  // a price or a meter runs the reading way by class, never by `dir`.
+  const rtl = readsRtl(locale);
   const size = sizes[sizeIdx] ?? sizes[0];
   const [slots, setSlots] = useState<Array<string | null>>(() => emptyBox(size?.slots ?? 0));
   const [justAdded, setJustAdded] = useState(false);
@@ -195,12 +199,13 @@ export function BoxBuilderClient({
                     onClick={() => chooseSize(i)}
                     className={cn(
                       "flex min-h-12 items-center justify-between gap-2 rounded-[1.125rem] px-3 py-2.5 font-bk-body text-[15px] font-semibold transition-colors duration-300",
+                      rtl && "flex-row-reverse",
                       on ? "bg-bk-ink text-bk-surface" : "bg-bk-surface text-bk-ink",
                       s.soldOut && "opacity-50",
                       PRESSABLE,
                     )}
                   >
-                    <span>{piecesLabel(s.slots, locale)}</span>
+                    <span data-i18n-field>{piecesLabel(s.slots, locale)}</span>
                     <Price amount={s.price} locale={locale} className="text-[13.5px]" />
                   </button>
                 );
@@ -253,11 +258,11 @@ export function BoxBuilderClient({
             })}
           </div>
 
-          <div className="mt-4 flex items-center gap-2.5 font-bk-body text-[13px] font-semibold text-bk-ink">
-            <span data-box-meter aria-live="polite" className="tabular-nums">
+          <div className={cn("mt-4 flex items-center gap-2.5 font-bk-body text-[13px] font-semibold text-bk-ink", rtl && "flex-row-reverse")}>
+            <span data-box-meter data-i18n-field aria-live="polite" className="tabular-nums">
               {menuString("filled", locale, { n: filled, total: slots.length })}
             </span>
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-bk-surface">
+            <span className={cn("flex h-2 flex-1 overflow-hidden rounded-full bg-bk-surface", rtl && "justify-end")}>
               <i
                 className="block h-full rounded-full bg-bk-primary transition-[width] duration-500"
                 style={{ width: `${slots.length ? (filled / slots.length) * 100 : 0}%` }}
@@ -294,7 +299,8 @@ export function BoxBuilderClient({
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute start-2 top-1.5 h-[22px] min-w-[22px] rounded-full bg-bk-primary px-1 text-[12px] font-bold leading-[22px] text-bk-on-primary tabular-nums transition-transform duration-300",
+                      "absolute top-1.5 h-[22px] min-w-[22px] rounded-full bg-bk-primary px-1 text-[12px] font-bold leading-[22px] text-bk-on-primary tabular-nums transition-transform duration-300",
+                      rtl ? "right-2" : "left-2",
                       n > 0 ? "scale-100" : "scale-0",
                     )}
                   >
@@ -303,7 +309,9 @@ export function BoxBuilderClient({
                   <span className="relative mb-1 block size-[58px] drop-shadow-[0_6px_5px_rgb(59_36_22/0.2)] transition-transform duration-300 group-active:-rotate-[10deg] group-active:scale-110">
                     <PieceImage src={p.image} sizes="58px" />
                   </span>
-                  <span className="line-clamp-2">{p.name}</span>
+                  <span data-i18n-field className="line-clamp-2">
+                    {p.name}
+                  </span>
                   {p.soldOut && <span className="text-[11px] font-medium text-bk-ink-soft">{menuString("sold_out", locale)}</span>}
                 </button>
               );
@@ -317,10 +325,11 @@ export function BoxBuilderClient({
             onClick={add}
             className={cn(
               "mt-3.5 flex h-[58px] w-full items-center justify-between rounded-full px-6 font-bk-display text-lg font-bold transition-colors duration-300",
+              rtl && "flex-row-reverse",
               full && !size.soldOut ? cn("bg-bk-primary text-bk-on-primary", PRESSABLE) : "cursor-default bg-bk-surface text-bk-ink-soft",
             )}
           >
-            <span aria-live="polite">
+            <span data-i18n-field aria-live="polite">
               {justAdded
                 ? menuString("added", locale)
                 : full
