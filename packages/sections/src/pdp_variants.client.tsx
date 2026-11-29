@@ -17,7 +17,7 @@
 import { useEffect, useMemo } from "react";
 import { cn } from "./helpers/utils";
 import { useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext, SectionRenderContext } from "./_types";
 import type { Props } from "./pdp_variants";
 
 interface VariantLike {
@@ -52,7 +52,7 @@ export function PdpVariantsRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const variants = useMemo(() => readVariants(ctx.product), [ctx.product]);
   const visible = props.show_oos

@@ -25,7 +25,8 @@ import { formatPrice } from "./helpers/format";
 import { cardName } from "./helpers/product-name";
 import { productTint } from "./helpers/product-tint";
 import { unitsLeft } from "./helpers/stock";
-import { HeroColorFieldClient, type ColorSlide } from "./hero_color_field.client";
+import type { ColorSlide } from "./hero_color_field.client";
+import { HeroColorFieldClient } from "./hero_color_field.lazy";
 
 const schema = z.object({
   slides: z

@@ -31,6 +31,7 @@ import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { readsRtl } from "./helpers/reading";
 import type { Product } from "./types";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
@@ -369,8 +370,12 @@ function ProductGridRender({
     // `query.limit` caps the first paint; the rest reveals on "show more".
     const pillItems = category ? ctx.products : items;
     const pageSize = props.query?.limit;
-    const gridCls =
+    const pillGridCls =
       "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    // Catalog cards fill from the reading side in Arabic; price_pill grids
+    // keep their frozen markup.
+    const gridCls =
+      catalogCards && readsRtl(locale) ? `${pillGridCls} [direction:rtl]` : pillGridCls;
 
     // Category shortcuts. A shelf of six is a sample of the shop; without
     // these the only way onward is one "see all" link under the fold.
@@ -412,8 +417,8 @@ function ProductGridRender({
       ),
     );
 
-    return (
-      <Section>
+    const content = (
+      <>
         {category ? (
           <div className="mb-bk-lg">
             <p className="font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-sm">
@@ -598,6 +603,21 @@ function ProductGridRender({
               <MaterialIcon name="arrow_forward" className="text-base" />
             </StoreLink>
           </div>
+        )}
+      </>
+    );
+
+    return (
+      <Section>
+        {catalogCards ? (
+          // On a wide screen the catalogue keeps to the page's content box,
+          // the same one as the search bar, the category tiles and the
+          // footer, instead of running to the screen's edges.
+          <div data-catalog-width className="mx-auto max-w-6xl">
+            {content}
+          </div>
+        ) : (
+          content
         )}
       </Section>
     );

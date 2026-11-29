@@ -16,13 +16,14 @@ import { resolveI18n } from "@scheniders/shared";
 import { cn } from "./helpers/utils";
 import { BentoCard, MaterialIcon, ScribbleHeading, Section } from "./helpers/primitives";
 import type { Props } from "./faq_accordion";
+import type { ClientSectionContext } from "./_types";
 
 export function FaqAccordionRender({
   props,
   ctx,
 }: {
   props: Props;
-  ctx: { runtime: { locale: "ar" | "en" | "ku" } };
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const t = locale !== "en";

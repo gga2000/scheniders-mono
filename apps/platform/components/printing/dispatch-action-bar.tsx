@@ -58,6 +58,7 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, onShip
                 type="button"
                 onClick={onPrint}
                 disabled={none}
+                data-guide="desk-print-only"
                 title={t("printing.printDirect")}
                 aria-label={t("printing.printDirect")}
                 className="grid h-10 w-10 place-items-center rounded-xl border border-white/25 hover:bg-white/10 disabled:opacity-40"

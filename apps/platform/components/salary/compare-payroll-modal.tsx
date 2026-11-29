@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
 import { format } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { useLanguage } from "@/hooks/use-language";
 import type { PayrollRecord } from "@/types/salary";
 import { formatPayrollDate } from "@/lib/payroll-date";
@@ -11,7 +11,7 @@ import { formatIqdNumber } from "@scheniders/shared";
 
 
 function fmtMonth(d: string, isArabic: boolean) {
-    return formatPayrollDate(d, "MMM yyyy", isArabic ? ar : undefined);
+    return formatPayrollDate(d, "MMM yyyy", isArabic ? arIQ : undefined);
 }
 
 interface ComparePayrollModalProps {

@@ -38,6 +38,7 @@ beforeEach(() => {
   stub.state.tables.tenants = [];
   stub.state.tables.subscriptions = [];
   stub.state.functions.staff_job_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
+  stub.state.functions.admin_money_check = () => ({ data: { shops: 6, orders: 8, issues: [] }, error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   return () => vi.useRealTimers();
@@ -46,7 +47,7 @@ beforeEach(() => {
 describe("GET /api/cron/hourly-jobs", () => {
   it("sends nothing while the jobs run", async () => {
     const res = await run();
-    expect(await res.json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0 });
+    expect(await res.json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0 });
     expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
@@ -55,7 +56,7 @@ describe("GET /api/cron/hourly-jobs", () => {
     await run();
     stub.state.functions.staff_job_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13, "failed")], error: null });
     const res = await run();
-    expect(await res.json()).toEqual({ jobs: 1, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0 });
+    expect(await res.json()).toEqual({ jobs: 1, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0 });
 
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
@@ -81,7 +82,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       { id: "b", business_name: "Shop b", status: "limited", is_demo: false, is_prospect: false, restrictions: { paused_until: minutesAgo(20) } },
       { id: "demo", business_name: "Demo", status: "limited", is_demo: true, is_prospect: false, restrictions: { paused_until: minutesAgo(90) } },
     ];
-    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 1, trialsNotBilled: 0, renewalsMissed: 0 });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 1, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0 });
     expect(sentry.captureException).toHaveBeenCalledWith(new Error("Paused shops past their end were not lifted"), {
       fingerprint: ["hourly-pause-not-lifted"],
       extra: { shops: 1, tenant_ids: ["a"] },
@@ -100,7 +101,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       // Due at 03:00 and not yet a day late: the next run takes it.
       { id: "s4", tenant_id: "t4", status: "active", plan: "starter", current_period_end: minutesAgo(20 * 60), tenants: shop("active") },
     ];
-    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 1, renewalsMissed: 2 });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 1, renewalsMissed: 2, moneyIssues: 0 });
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
         "Error: Trials past their end were never billed",
@@ -112,6 +113,50 @@ describe("GET /api/cron/hourly-jobs", () => {
       ],
     ]);
     expect(sentry.flush.mock.invocationCallOrder[0]).toBeGreaterThan(sentry.captureException.mock.invocationCallOrder[1]);
+  });
+
+  // Fee audit round 1 (F-02): nothing re-checked the money. Each kind of
+  // mismatch is its own issue, by id and order number only, while it lasts.
+  it("sends each kind of money mismatch as its own issue, by id and reference only", async () => {
+    const issue = (tenant: string, kind: string, ref: string) => ({
+      kind,
+      tenant_id: tenant,
+      display_id: 100165,
+      business_name: "Shop",
+      ref,
+      expected_iqd: 55,
+      found_iqd: 0,
+      at: minutesAgo(30),
+    });
+    stub.state.functions.admin_money_check = () => ({
+      data: {
+        issues: [
+          issue("t1", "fee_missing", "4261102017"),
+          issue("t2", "fee_missing", "4261102018"),
+          issue("t1", "fee_missing", "4261102019"),
+          issue("t3", "wallet_sum", "w3"),
+          // The rules give a converted lead its first month: no alarm.
+          issue("t4", "month_from_lead", "sub-4"),
+        ],
+      },
+      error: null,
+    });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 4 });
+    expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
+      [
+        "Error: Money check: Delivered orders with no fee",
+        { fingerprint: ["money-check", "fee_missing"], extra: { issues: 3, tenant_ids: ["t1", "t2"], refs: ["4261102017", "4261102018", "4261102019"] } },
+      ],
+      ["Error: Money check: Wallets that do not add up", { fingerprint: ["money-check", "wallet_sum"], extra: { issues: 1, tenant_ids: ["t3"], refs: ["w3"] } }],
+    ]);
+    expect(sentry.flush.mock.invocationCallOrder[0]).toBeGreaterThan(sentry.captureException.mock.invocationCallOrder[1]);
+  });
+
+  it("fails out loud when the money check cannot run", async () => {
+    stub.state.functions.admin_money_check = () => ({ data: null, error: { message: "canceling statement due to statement timeout" } });
+    const res = await run();
+    expect(res.status).toBe(500);
+    expect(console.error).toHaveBeenCalledWith("Scheduled hourly jobs check failed:", { message: "canceling statement due to statement timeout" });
   });
 
   it("fails out loud when the check cannot read, so Sentry hears of that too", async () => {

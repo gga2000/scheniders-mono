@@ -78,7 +78,9 @@ export function CatalogCardAdd({
   return (
     <div
       data-catalog-stepper
-      className="flex items-center gap-1 rounded-full p-0.5"
+      // − on the left and + on the right in every locale, like the order
+      // form's and the cart's steppers, even inside a right-to-left card.
+      className="flex items-center gap-1 rounded-full p-0.5 [direction:ltr]"
       style={{ backgroundColor: "var(--bk-primary, #1f5bff)", color: "var(--bk-on-primary, #ffffff)" }}
     >
       <button

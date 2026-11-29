@@ -15,6 +15,11 @@
 //                           checkout_form, pdp_direct_order, order_tracker
 //   business_name           site_header, site_footer, brand_story
 //   branding.logo_url       site_header, site_footer
+//                           Both resolve from the rendered config's brand kit
+//                           identity first (the shop name and logo the merchant
+//                           sets in the editor or the setup guide), then the
+//                           signup columns: same order as the SEO title
+//                           (apps/storefront/lib/seo.ts).
 //   contact_phone           cart_summary, checkout_form, helpers/whatsapp
 //   store_config.contact.{whatsapp_number,phone_number}
 //                           helpers/whatsapp (every WhatsApp / call CTA)
@@ -39,17 +44,28 @@
 //                           put it in every page's RSC payload.
 // =====================================================================
 
+import type { StoreConfigV2 } from "@scheniders/shared";
 import type { SectionTenant } from "../types";
 
-export function toSectionTenant(tenant: SectionTenant): SectionTenant {
+/** The brand kit identity fields that override the signup name and logo. */
+export type SectionBrandIdentity = Pick<StoreConfigV2["brand_kit"]["identity"], "name" | "logo_url">;
+
+/**
+ * @param identity the brand kit identity of the config being rendered: the
+ *   published config on the live store, the draft in the editor preview.
+ */
+export function toSectionTenant(
+  tenant: SectionTenant,
+  identity?: SectionBrandIdentity | null,
+): SectionTenant {
   const contact = tenant.store_config?.contact;
   const v2 = tenant.store_config_v2;
   return {
     id: tenant.id,
-    business_name: tenant.business_name,
+    business_name: identity?.name?.trim() || tenant.business_name,
     slug: tenant.slug,
     status: tenant.status,
-    branding: { logo_url: tenant.branding?.logo_url ?? null },
+    branding: { logo_url: identity?.logo_url?.trim() || (tenant.branding?.logo_url ?? null) },
     contact_email: tenant.contact_email ?? null,
     contact_phone: tenant.contact_phone ?? null,
     city: tenant.city ?? null,

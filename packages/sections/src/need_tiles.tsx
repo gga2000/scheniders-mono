@@ -20,7 +20,8 @@ import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { CatalogNeed } from "./helpers/catalog-query";
 import { matchesNeed } from "./helpers/catalog-filter";
 import { PRODUCT_TINTS, tintFor } from "./helpers/product-tint";
-import { NeedTilesClient, type NeedTile } from "./need_tiles.client";
+import type { NeedTile } from "./need_tiles.client";
+import { NeedTilesClient } from "./need_tiles.lazy";
 
 const tintNames = Object.keys(PRODUCT_TINTS) as [keyof typeof PRODUCT_TINTS, ...(keyof typeof PRODUCT_TINTS)[]];
 

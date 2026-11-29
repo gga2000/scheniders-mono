@@ -62,9 +62,10 @@ import { ChapterHeading } from "./helpers/chapter-heading";
 import { isOptimizableImageHost } from "./helpers/image";
 import { CarouselArrows } from "./helpers/carousel-arrows";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { readsRtl } from "./helpers/reading";
 import { chromeString } from "./helpers/chrome-strings";
 import { i18nStringOptional } from "./_schema";
-import { GalleryViewer } from "./image_gallery.client";
+import { GalleryViewer } from "./image_gallery.lazy";
 import { ProofStack } from "./image_gallery.proofstack";
 import { STACK_SIZES } from "./image-gallery-crop";
 import { VIEWER_STRINGS, fillAlt, fillCount } from "./image-gallery-viewer-strings";
@@ -132,6 +133,13 @@ const schema = z.object({
    *  products; order inside each group is kept. Absent, or with nothing
    *  tagged, the merchant's order renders byte-identically. */
   order: z.enum(["product_first"]).optional().catch(undefined),
+  /** Opt-in: "reading" lays the pictures out from the reader's side. In
+   *  Arabic and Kurdish the heading, the first picture and the carousel's
+   *  arrows sit on the right, and a carousel scrolls on leftwards (the
+   *  document is LTR in every locale, so nothing flips on its own). Absent
+   *  = the historical left-anchored layout, byte-identical. The stack reads
+   *  right to left already and ignores it. */
+  align: z.enum(["reading"]).optional().catch(undefined),
   /** Stack: how many comments lead (with doubt and quote); the rest show
    *  the author and the screenshot only. Absent = 3. */
   initial_count: z.number().int().min(1).max(12).optional().catch(undefined),
@@ -295,6 +303,14 @@ function WholeCard({
 
 /** The opt-in `display: "whole"` carousel: same region, track and desktop
  *  arrows as the historical carousel, whole pictures, tap-to-view. */
+/** The carousel arrows' names. The left arrow always scrolls left, which
+ *  in a right-to-left row is on to the next images. */
+function arrowLabels(locale: LocaleCode, rtl: boolean): { prevLabel: string; nextLabel: string } {
+  const back = locale === "en" ? "Previous images" : "الصور السابقة";
+  const on = locale === "en" ? "Next images" : "الصور التالية";
+  return rtl ? { prevLabel: on, nextLabel: back } : { prevLabel: back, nextLabel: on };
+}
+
 function WholeCarousel({
   images,
   frame,
@@ -302,6 +318,7 @@ function WholeCarousel({
   trackId,
   galleryLabel,
   heading,
+  rtl,
 }: {
   images: GalleryImage[];
   frame: Frame;
@@ -309,6 +326,8 @@ function WholeCarousel({
   trackId: string;
   galleryLabel: string;
   heading: string;
+  /** The row runs from the right (`align: "reading"` in Arabic). */
+  rtl: boolean;
 }) {
   const strings = locale === "en" ? VIEWER_STRINGS.en : VIEWER_STRINGS.ar;
   const unlinked = images.filter((img) => !img.link_href);
@@ -332,7 +351,11 @@ function WholeCarousel({
     <div role="region" aria-roledescription="carousel" aria-label={galleryLabel}>
       <div
         id={trackId}
-        className="flex gap-bk-sm overflow-x-auto pb-2 snap-x snap-mandatory scroll-px-4 scroll-smooth motion-reduce:scroll-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4"
+        className={cn(
+          "flex gap-bk-sm overflow-x-auto pb-2 snap-x snap-mandatory scroll-px-4 scroll-smooth motion-reduce:scroll-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4",
+          // Right-to-left readers start at the right and swipe on leftwards.
+          rtl && "[direction:rtl]",
+        )}
       >
         {images.map((img, i) => {
           const slot = slots[i];
@@ -354,9 +377,9 @@ function WholeCarousel({
       {images.length > 1 && (
         <CarouselArrows
           trackId={trackId}
-          prevLabel={locale === "en" ? "Previous images" : "الصور السابقة"}
-          nextLabel={locale === "en" ? "Next images" : "الصور التالية"}
-          className="mt-bk-sm justify-end"
+          {...arrowLabels(locale, rtl)}
+          // The arrows sit where the row ends for the reader: right in English, left in Arabic.
+          className={cn("mt-bk-sm", rtl ? "justify-start" : "justify-end")}
         />
       )}
     </div>
@@ -485,6 +508,8 @@ function ImageGallery({
 
   const sizes = SIZES[props.layout];
   const galleryLabel = heading || (locale === "en" ? "Gallery" : "معرض الصور");
+  const reading = props.align === "reading";
+  const rtl = reading && readsRtl(locale);
 
   return (
     <Section>
@@ -494,7 +519,8 @@ function ImageGallery({
         ) : (
           <CenteredSectionHeader
             title={heading}
-            align="start"
+            align={reading ? "reading" : "start"}
+            locale={locale}
             titleField="heading_i18n"
           />
         ))}
@@ -502,7 +528,13 @@ function ImageGallery({
         <ProofStack props={props} images={images} ctx={ctx} listId={trackId} heading={heading} />
       )}
       {props.layout === "masonry" && (
-        <div className="columns-2 sm:columns-3 lg:columns-4 gap-bk-sm sm:gap-bk-md [column-fill:_balance]">
+        <div
+          className={cn(
+            "columns-2 sm:columns-3 lg:columns-4 gap-bk-sm sm:gap-bk-md [column-fill:_balance]",
+            // The first column is on the reader's side.
+            rtl && "[direction:rtl]",
+          )}
+        >
           {images.map((img, i) => (
             <div key={i} className="mb-bk-sm sm:mb-bk-md break-inside-avoid">
               <ImgCard
@@ -516,7 +548,13 @@ function ImageGallery({
         </div>
       )}
       {props.layout === "grid" && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-bk-sm sm:gap-bk-md">
+        <div
+          className={cn(
+            "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-bk-sm sm:gap-bk-md",
+            // The first picture is on the reader's side.
+            rtl && "[direction:rtl]",
+          )}
+        >
           {images.map((img, i) => (
             <ImgCard
               key={i}
@@ -536,13 +574,18 @@ function ImageGallery({
           trackId={trackId}
           galleryLabel={galleryLabel}
           heading={heading}
+          rtl={rtl}
         />
       )}
       {props.layout === "carousel" && props.display !== "whole" && (
         <div role="region" aria-roledescription="carousel" aria-label={galleryLabel}>
           <div
             id={trackId}
-            className="flex gap-bk-md overflow-x-auto pb-2 snap-x snap-mandatory scroll-px-4 scroll-smooth motion-reduce:scroll-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4"
+            className={cn(
+              "flex gap-bk-md overflow-x-auto pb-2 snap-x snap-mandatory scroll-px-4 scroll-smooth motion-reduce:scroll-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4",
+              // Right-to-left readers start at the right and swipe on leftwards.
+              rtl && "[direction:rtl]",
+            )}
           >
             {/* One picture is not a row to swipe: opted in, it takes the full width. */}
             {images.map((img, i) => (
@@ -563,9 +606,9 @@ function ImageGallery({
           {images.length > 1 && (
             <CarouselArrows
               trackId={trackId}
-              prevLabel={locale === "en" ? "Previous images" : "الصور السابقة"}
-              nextLabel={locale === "en" ? "Next images" : "الصور التالية"}
-              className="mt-bk-sm justify-end"
+              {...arrowLabels(locale, rtl)}
+              // The arrows sit where the row ends for the reader: right in English, left in Arabic.
+              className={cn("mt-bk-sm", rtl ? "justify-start" : "justify-end")}
             />
           )}
         </div>

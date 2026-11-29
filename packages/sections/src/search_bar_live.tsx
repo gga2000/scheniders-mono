@@ -11,8 +11,9 @@
 
 import { z } from "zod";
 import { registerSection } from "./_registry";
-import type { SectionDefinition } from "./_types";
-import { SearchBarLiveRender } from "./search_bar_live.client";
+import type { SectionDefinition, SectionRenderContext } from "./_types";
+import { SearchBarLiveRender } from "./search_bar_live.lazy";
+import { toClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   /** The cart button beside the field, with the live item count. */
@@ -25,6 +26,27 @@ export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = { show_cart: true, sticky: true };
 
+/** The hint cycles through at most this many category names. */
+const HINT_NAMES = 6;
+
+/** Server half of the render: the hint's category names, and whether the
+ *  page's products are the whole store, are read off the catalogue here so
+ *  that only those few words (never the records) reach the browser. */
+function SearchBarLive({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  const hintNames = ctx.categories
+    .map((c) => c.name.trim())
+    .filter(Boolean)
+    .slice(0, HINT_NAMES);
+  return (
+    <SearchBarLiveRender
+      props={props}
+      ctx={toClientContext(ctx)}
+      hintNames={hintNames}
+      partial={ctx.products_partial === true}
+    />
+  );
+}
+
 const definition: SectionDefinition<Props> = {
   type: "search_bar_live",
   category: "page",
@@ -34,11 +56,26 @@ const definition: SectionDefinition<Props> = {
     ar: "حقل بحث كبير يبقى فوك ويفلتر المنتجات وانت تكتب، ويمّه زر السلة.",
   },
   thumbnail: "/sections/search_bar_live.svg",
-  valid_on: ["home", "category", "search", "product"],
+  // Every page a shopper browses or reads, so a store that keeps its cart
+  // beside the search keeps it in reach; cart and checkout have their own.
+  valid_on: [
+    "home",
+    "category",
+    "search",
+    "product",
+    "about",
+    "faq",
+    "contact",
+    "track",
+    "policy_shipping",
+    "policy_returns",
+    "policy_privacy",
+    "policy_terms",
+  ],
   schema,
   defaultProps,
   stickyWrapper: (props) => props.sticky === true,
-  render: SearchBarLiveRender,
+  render: SearchBarLive,
 };
 
 registerSection(definition);

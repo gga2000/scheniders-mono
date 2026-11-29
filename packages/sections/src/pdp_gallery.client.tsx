@@ -36,8 +36,14 @@ import type { CountForms } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { chromeString } from "./helpers/chrome-strings";
 import { cn } from "./helpers/utils";
-import type { SectionRenderContext } from "./_types";
+import { readsRtl } from "./helpers/reading";
+import type { ClientSectionContext, SectionRenderContext } from "./_types";
 import type { Props } from "./pdp_gallery";
+
+const CAROUSEL_TRACK =
+  "flex gap-bk-sm overflow-x-auto px-4 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+const THUMB_RAIL =
+  "mt-bk-sm flex gap-bk-xs overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 /** Tiles shown before the grid collapses the rest behind "+N". */
 const GRID_VISIBLE = 6;
@@ -271,7 +277,7 @@ export function PdpGalleryRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const images = useMemo(() => gatherImages(ctx.product), [ctx.product]);
   const [active, setActive] = useState(0);
@@ -296,6 +302,10 @@ export function PdpGalleryRender({
     (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0);
   const aspectClass = ASPECT_CLASS[props.aspect];
   const stage = props.stage_tint ? { backgroundColor: productTint(product) } : undefined;
+  // The plain look reads from the reader's side: the document is LTR in
+  // every locale, so the rows take a right-to-left direction in Arabic.
+  const plain = props.look === "plain";
+  const readingDir = plain && readsRtl(locale) ? "[direction:rtl]" : undefined;
   // Overlay stickers for the main (stacked) image: a "Save X" sale flag, a
   // low-stock urgency flag, or a sold-out flag.
   const overlayStickers = (
@@ -384,7 +394,13 @@ export function PdpGalleryRender({
   if (props.layout === "carousel") {
     return (
       <section className="py-6">
-        <div className="flex gap-bk-sm overflow-x-auto px-4 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          className={
+            plain
+              ? cn(CAROUSEL_TRACK, readingDir)
+              : CAROUSEL_TRACK
+          }
+        >
           {images.map((src, i) => (
             <BentoCard
               key={`${i}-${src}`}
@@ -448,10 +464,10 @@ export function PdpGalleryRender({
         ) : (
           <div className="block w-full h-full relative">{mainImage}</div>
         )}
-        {overlayStickers}
+        {plain ? null : overlayStickers}
       </BentoCard>
       {props.show_thumbnails && images.length > 1 && (
-        <div className="mt-bk-sm flex gap-bk-xs overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className={plain ? cn(THUMB_RAIL, "mx-auto max-w-xl", readingDir) : THUMB_RAIL}>
           {images.map((src, i) => (
             <button
               key={`${i}-${src}`}
@@ -463,7 +479,9 @@ export function PdpGalleryRender({
                   "var(--bk-border-thickness, 3px) solid " +
                   (i === active
                     ? "var(--bk-primary, #ff5a8a)"
-                    : "var(--bk-ink, #1a1a1a)"),
+                    : plain
+                      ? "var(--bk-divider, rgb(26 26 26 / 0.15))"
+                      : "var(--bk-ink, #1a1a1a)"),
                 borderRadius: "var(--bk-radius-input, 0.75rem)",
                 boxShadow:
                   i === active

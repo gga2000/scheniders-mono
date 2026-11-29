@@ -54,7 +54,7 @@ const TENANT_UUID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
 function makeRequest(body: unknown): Request {
     return new Request("http://localhost/api/store-config-v2/patch", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: "http://localhost", "sec-fetch-site": "same-origin" },
         body: JSON.stringify(body),
     });
 }

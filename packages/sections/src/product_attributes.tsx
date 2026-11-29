@@ -27,8 +27,10 @@ import {
   type LocaleCode,
   type ResolvedProductAttribute,
 } from "@scheniders/shared";
-import { Section, SectionHeader } from "./helpers/primitives";
+import { MaterialIcon, Section, SectionHeader } from "./helpers/primitives";
 import { TINT_ATTRIBUTE_KEY } from "./helpers/product-tint";
+import { readsRtl } from "./helpers/reading";
+import { cn } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -279,6 +281,10 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
 
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);
+  // The document is LTR in every locale. The tiles and the table take a
+  // right-to-left direction of their own in Arabic, so the first spec sits
+  // on the right and a value reads before its unit (٤٠ ساعة).
+  const readingDir = readsRtl(locale) ? "[direction:rtl]" : undefined;
 
   if (props.layout === "rings") {
     const rings = attrs.filter(isPercent).slice(0, 4);
@@ -312,9 +318,11 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
     if (tiles.length === 0) return null;
     return (
       <Section density="dense">
-        <div className="mx-auto max-w-3xl">
+        {/* The product page's buy column: the tiles line up with the price
+            and the buttons above them. */}
+        <div className="mx-auto max-w-xl">
           {heading ? <SectionHeader title={heading} /> : null}
-          <dl data-spec-tiles className="grid grid-cols-2 gap-bk-xs sm:grid-cols-4">
+          <dl data-spec-tiles className={cn("grid grid-cols-2 gap-bk-xs sm:grid-cols-4", readingDir)}>
             {tiles.map((attr) => {
               const { value, unit } = tileValue(attr, locale);
               return (
@@ -322,15 +330,17 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
                   key={attr.def.key}
                   className="flex flex-col justify-between gap-1 rounded-bk-card border border-bk-divider bg-bk-surface-alt p-bk-sm"
                 >
+                  {/* The name comes first for a screen reader and shows under
+                      the big value. */}
+                  <dt className="order-last font-bk-body text-xs text-bk-ink-soft">
+                    {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
+                  </dt>
                   <dd className="flex items-baseline gap-1 text-bk-ink">
                     <bdi className="line-clamp-2 font-bk-display text-2xl font-black leading-tight tabular-nums">
                       {value}
                     </bdi>
                     {unit && <span className="font-bk-body text-xs font-bold text-bk-ink-soft">{unit}</span>}
                   </dd>
-                  <dt className="order-last font-bk-body text-xs text-bk-ink-soft">
-                    {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
-                  </dt>
                 </div>
               );
             })}
@@ -342,14 +352,14 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
 
   if (props.layout === "table" || props.layout === "table_folded") {
     const table = (
-      <div className="overflow-x-auto">
+      <div className={cn("overflow-x-auto", readingDir)}>
         <table className="w-full border-collapse text-start">
           <tbody>
             {attrs.map((attr) => (
               <tr key={attr.def.key} className="border-b border-bk-divider last:border-b-0">
                 <th
                   scope="row"
-                  className="py-bk-xs pe-bk-sm text-start align-top font-label text-xs font-normal uppercase tracking-[0.15em] text-bk-ink-soft"
+                  className="bk-caps py-bk-xs pe-bk-sm text-start align-top font-label text-xs font-normal tracking-[0.15em] text-bk-ink-soft"
                 >
                   {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
                 </th>
@@ -363,14 +373,23 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
     if (props.layout === "table_folded") {
       return (
         <Section density="dense">
-          <div className="mx-auto max-w-3xl">
+          <div className="mx-auto max-w-xl">
             <details
               data-specs-folded
               open={!props.start_collapsed}
-              className="rounded-bk-card border border-bk-divider bg-bk-surface-alt px-bk-md py-bk-sm"
+              className={cn(
+                "group rounded-bk-card border border-bk-divider bg-bk-surface-alt px-bk-md py-bk-sm",
+                readingDir,
+              )}
             >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-bk-display text-base font-black text-bk-ink">
-                {heading || resolveI18n(defaultProps.heading_i18n, locale)}
+              {/* The arrow says the block opens: without the browser's own
+                  marker a closed block reads as a plain title. */}
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-bk-sm font-bk-display text-base font-black text-bk-ink [&::-webkit-details-marker]:hidden">
+                <span>{heading || resolveI18n(defaultProps.heading_i18n, locale)}</span>
+                <MaterialIcon
+                  name="expand_more"
+                  className="shrink-0 text-2xl text-bk-ink-soft transition-transform duration-bk-base ease-out group-open:rotate-180 motion-reduce:transition-none"
+                />
               </summary>
               <div className="mt-bk-xs">{table}</div>
             </details>

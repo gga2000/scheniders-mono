@@ -63,10 +63,13 @@ export function useSettings() {
     const { data: settings = DEFAULT_SETTINGS, isLoading: loading, isSuccess: loaded, error, refetch } = useQuery({
         queryKey,
         queryFn: async () => {
-            // RLS filters by tenant automatically
+            // RLS returns every shop the user belongs to (and a look-only
+            // support view's shop too), so keep to the open shop: otherwise the
+            // last shop's row wins for each key.
             const { data, error: fetchError } = await supabase
                 .from("app_settings")
-                .select("*");
+                .select("*")
+                .eq("tenant_id", tenantId);
 
             if (fetchError) throw fetchError;
 

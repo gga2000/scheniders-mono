@@ -20,10 +20,11 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly nine directions with unique ids", () => {
-        // Eighth: Souq (T4), search-first for shops with many products.
-        // Ninth: Beauty (T3), each product on its own colour.
-        expect(STORE_TEMPLATES).toHaveLength(9);
+    it("ships exactly ten directions with unique ids", () => {
+        // Eighth: One Product (T1), the first of the "how the store sells"
+        // templates. Ninth: Souq (T4), search-first for shops with many products.
+        // Tenth: Beauty (T3), each product on its own colour.
+        expect(STORE_TEMPLATES).toHaveLength(10);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });

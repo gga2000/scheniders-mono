@@ -6,6 +6,7 @@ import { withFailureReport } from "@/lib/job-monitor";
 import { passkeyDeviceLabel } from "@/lib/passkey-device";
 import { knownTransports, passkeyRelyingParty, takePasskeyChallenge } from "@/lib/passkey-server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
+import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ const bodySchema = z.object({
  * made against the challenge this user was given, then stores its public key.
  */
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
+    const crossSite = refuseCrossSiteWrite(request);
+    if (crossSite) return crossSite;
     const session = await createSupabaseServerClient();
     const { data: auth } = await session.auth.getUser();
     const user = auth.user;

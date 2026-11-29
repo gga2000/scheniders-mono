@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle, RefreshCw, Undo2, AlertTriangle, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { useLanguage } from "@/hooks/use-language";
 import type { OrderBreakdown, CountedOrderDetail, ReturnedAfterPayment, OrderBucket } from "@/types/salary";
 import { formatPayrollDate } from "@/lib/payroll-date";
@@ -13,7 +13,7 @@ import { formatIqdNumber } from "@scheniders/shared";
 
 
 function fmtDate(d: string, isArabic: boolean) {
-    return formatPayrollDate(d, isArabic ? "d MMM yyyy" : "MMM d, yyyy", isArabic ? ar : undefined);
+    return formatPayrollDate(d, isArabic ? "d MMM yyyy" : "MMM d, yyyy", isArabic ? arIQ : undefined);
 }
 
 const BUCKET_META: Record<OrderBucket, { labelKey: string; cls: string }> = {

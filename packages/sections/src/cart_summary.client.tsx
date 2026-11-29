@@ -42,7 +42,7 @@ import {
 import { cn } from "./helpers/utils";
 import { whatsappCartLink } from "./helpers/whatsapp";
 import { cs } from "./cart_checkout.strings";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_summary";
 
 /** The summary panel is the raised surface on the cart page: the kit's card
@@ -59,7 +59,7 @@ export function CartSummaryRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const t = locale !== "en";

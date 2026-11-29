@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { useLanguage } from "@/hooks/use-language";
 import { Trash2, TrendingDown, AlertCircle, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { formatIqdNumber } from "@scheniders/shared";
 
 
 function fmtDate(d: string, isArabic: boolean) {
-    return formatPayrollDate(d, isArabic ? "d MMMM yyyy" : "MMM d, yyyy", isArabic ? ar : undefined);
+    return formatPayrollDate(d, isArabic ? "d MMMM yyyy" : "MMM d, yyyy", isArabic ? arIQ : undefined);
 }
 
 interface SalaryDeductionsTabProps {

@@ -95,7 +95,7 @@ import {
 } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { ContactLine } from "./helpers/contact-line";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_direct_order";
 // Value import from our own definition half: `defaultProps` needs the same
 // constant, and the definition module cannot import it from here (a value
@@ -385,7 +385,7 @@ export function PdpDirectOrderRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const product = ctx.product;
   const locale = ctx.runtime.locale;
@@ -1164,6 +1164,8 @@ export function PdpDirectOrderRender({
               price: i.price,
             })),
             subtotal,
+            // The receipt's delivery line, as the server recorded it.
+            delivery_fee: data.deliveryFee ?? null,
             total: data.total ?? subtotal,
             ts: Date.now(),
           }),

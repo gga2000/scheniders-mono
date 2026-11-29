@@ -73,7 +73,8 @@ export type FieldChange = { f: string; old: string | null; new: string | null };
 export type ActorKind = "staff" | "claude" | "automation" | "customer" | "courier";
 
 export type ActivityEvent =
-    | { kind: "created"; id: string; at: string; actor: string | null; actorKind: ActorKind }
+    /** `status` is the status the order was born in: a hand-made order can start confirmed. */
+    | { kind: "created"; id: string; at: string; actor: string | null; actorKind: ActorKind; status: string }
     | { kind: "status"; id: string; at: string; actor: string | null; actorKind: ActorKind; from: string; to: string; notes: string | null; stayedMs: number | null }
     | { kind: "edit"; id: string; at: string; actor: string | null; actorKind: ActorKind; fields: FieldChange[] }
     | { kind: "flag"; id: string; at: string; actor: string | null; actorKind: ActorKind; flags: z.infer<typeof flagChange>[] }
@@ -156,6 +157,10 @@ export function parseLegacyEditNote(notes: string): FieldChange[] {
 
 const time = (iso: string) => Date.parse(iso);
 
+/** The status an event moved the order into: the creation row counts as entering the born status. */
+const enteredStatus = (e: ActivityEvent): string | null =>
+    e.kind === "status" ? e.to : e.kind === "created" ? e.status : null;
+
 /**
  * Raw rows → the feed, newest first. Status rows gain how long the order sat
  * in the status it left; the creation row becomes `created`; legacy
@@ -172,7 +177,7 @@ export function buildActivityFeed(raw: RawActivityEvent[]): ActivityEvent[] {
         switch (e.type) {
             case "status": {
                 if (e.from === null) {
-                    out.push({ kind: "created", ...who });
+                    out.push({ kind: "created", ...who, status: e.to });
                     lastStatusAt = time(e.at);
                     break;
                 }
@@ -308,7 +313,8 @@ export function buildJourney(status: string, isReturnOrder: boolean, events: Act
     const ascending = [...events].reverse();
     for (const e of ascending) {
         if (e.kind === "created" && !firstAt.has(path[0])) firstAt.set(path[0], e.at);
-        if (e.kind === "status" && !firstAt.has(e.to)) firstAt.set(e.to, e.at);
+        const to = enteredStatus(e);
+        if (to !== null && !firstAt.has(to)) firstAt.set(to, e.at);
     }
     if (!firstAt.has(path[0])) firstAt.set(path[0], createdAt);
 
@@ -328,7 +334,7 @@ export function buildJourney(status: string, isReturnOrder: boolean, events: Act
     const stopped = STOPPED.has(status);
     let currentAt: string | null = null;
     for (const e of events) {
-        if (e.kind === "status" && e.to === status) { currentAt = e.at; break; }
+        if (enteredStatus(e) === status) { currentAt = e.at; break; }
     }
     const current: JourneyStep = { status: status as OrderStatusKey, state: stopped ? "stopped" : "current", at: currentAt };
     const rest: JourneyStep[] = stopped ? [] : path.slice(lastReached + 1).map((s) => ({ status: s, state: "upcoming", at: null }));
@@ -356,13 +362,16 @@ const DELIVERED: ReadonlySet<string> = new Set(["delivered", "completed", "refun
 export function buildSummary(status: string, createdAt: string, events: ActivityEvent[], now: number): ActivitySummary {
     const created = time(createdAt);
     const ascending = [...events].reverse();
-    const firstTo = (s: (to: string) => boolean) => ascending.find((e) => e.kind === "status" && s(e.to))?.at ?? null;
+    const firstTo = (s: (to: string) => boolean) => ascending.find((e) => {
+        const to = enteredStatus(e);
+        return to !== null && s(to);
+    })?.at ?? null;
 
     const closed = CLOSED.has(status);
     let closedAt: number | null = null;
     if (closed) {
         for (const e of events) {
-            if (e.kind === "status" && e.to === status) { closedAt = time(e.at); break; }
+            if (enteredStatus(e) === status) { closedAt = time(e.at); break; }
         }
     }
     const confirmedAt = firstTo((to) => to === "confirmed");

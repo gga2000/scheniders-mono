@@ -10,7 +10,8 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { NewsletterInlineRender } from "./newsletter_inline.client";
+import { NewsletterInlineRender } from "./newsletter_inline.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const tint = z.enum(["white", "mint", "butter", "lilac", "sky", "pink"]);
 
@@ -47,7 +48,7 @@ const def: SectionDefinition<Props> = {
   valid_on: ["home", "about", "category"],
   schema,
   defaultProps,
-  render: NewsletterInlineRender,
+  render: withClientContext(NewsletterInlineRender),
 };
 
 registerSection(def);

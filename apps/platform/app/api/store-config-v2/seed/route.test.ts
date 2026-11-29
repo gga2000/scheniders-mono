@@ -61,7 +61,7 @@ function post(body: unknown): Promise<Response> {
     return POST(
         new Request("http://localhost/api/store-config-v2/seed", {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: { "content-type": "application/json", origin: "http://localhost", "sec-fetch-site": "same-origin" },
             body: JSON.stringify(body),
         }),
     );

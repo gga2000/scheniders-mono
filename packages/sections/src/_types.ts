@@ -74,6 +74,23 @@ export interface SectionRenderContext {
 }
 
 /**
+ * The part of the context a section's browser half receives.
+ *
+ * Whatever a server component hands a client component is written into the
+ * page's HTML as data, so passing the full context put the whole catalogue
+ * (every product record with its description and note cards, every
+ * category) into every page that showed a header, footer or order form:
+ * about 60 KB on a perfume product page, read and parsed by the phone
+ * before the form answers. The catalogue lists stay on the server; a
+ * client section that needs something from them gets it worked out there
+ * and passed as its own prop (see site_header).
+ */
+export type ClientSectionContext = Pick<
+  SectionRenderContext,
+  "tenant" | "runtime" | "product" | "category" | "max_discount_percent" | "public_stats"
+>;
+
+/**
  * One registered section type.
  *
  * - `type` — stable string id, referenced by `SectionInstance.type`.
