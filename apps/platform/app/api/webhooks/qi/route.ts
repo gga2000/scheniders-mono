@@ -16,9 +16,13 @@ export const dynamic = "force-dynamic";
  * credits the wallet from that answer. A message without Qi's valid
  * signature is refused before anything else, and so is every message while
  * QI_WEBHOOK_PUBLIC_KEY is unset: an unsigned hint is never acted on.
- * Refusing costs no money: the shop's return from Qi's page
- * (POST /api/billing/qi/:id) and the qi-auto-refill cron's sweep of open
- * payments both settle from Qi's status API without this message.
+ * While the key is unset, open payments still settle without this message:
+ * the shop's return from Qi's page (POST /api/billing/qi/:id) and the
+ * qi-auto-refill cron's sweep of rows still 'created' both ask Qi's status
+ * API. What is lost is the alarm below for a payment we already closed as not
+ * paid that Qi took anyway: only this webhook raises it (the cron does not
+ * re-check closed rows), so until the key is set such a charge goes unseen
+ * and the wallet stays uncredited until someone finds it by hand.
  *
  * Qi repeats a message until it gets a 200, so known-final and unknown
  * payments answer 200; only our own failures answer 5xx to get a retry.
