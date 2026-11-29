@@ -83,6 +83,10 @@ function tintedGrid(overrides: Record<string, unknown> = {}) {
         card_style: "catalog",
         card_tint: true,
         heading_i18n: OUR_PRODUCTS,
+        // The catalogue's filtering without its chips and sort: the need
+        // tiles above are the only filter a beauty shopper sees.
+        catalog_controls: true,
+        catalog_toolbar: false,
         catalog_page_search: true,
         catalog_page_size: 12,
         low_stock_threshold: 3,

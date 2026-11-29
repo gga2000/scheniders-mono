@@ -168,6 +168,7 @@ export function CatalogGrid({
   stockChip = false,
   stickyRail = false,
   partial = false,
+  toolbar = true,
 }: {
   items: CatalogItem[];
   categories: Category[];
@@ -198,6 +199,9 @@ export function CatalogGrid({
    * describes the sample.
    */
   partial?: boolean;
+  /** Draw the chips, sort and filter controls. Off, the grid still answers
+   *  the page's search and need tiles (Beauty), with nothing of its own. */
+  toolbar?: boolean;
 }) {
   const allProducts = useMemo(() => items.map((i) => i.product), [items]);
   const cardById = useMemo(
@@ -440,6 +444,7 @@ export function CatalogGrid({
   return (
     <div data-catalog-grid>
       {/* Controls. Quiet by design — the grid below is the content. */}
+      {toolbar && (
       <div className="mb-bk-md flex flex-col gap-3">
         {showSearch && !queryFromPage && (
           <div className="relative">
@@ -762,6 +767,7 @@ export function CatalogGrid({
           </dialog>
         )}
       </div>
+      )}
 
       {page.length === 0 ? (
         <div data-catalog-empty className="flex flex-col items-center gap-3 py-bk-lg text-center">

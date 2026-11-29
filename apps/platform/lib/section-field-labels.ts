@@ -209,6 +209,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     pinned_product_ids: { en: "Products shown first", ar: "منتجات تظهر أولاً", ku: "بەرهەمی یەکەم" },
     catalog_controls: { en: "Sort and filter bar", ar: "شريط الترتيب والفلترة", ku: "شریتی ڕیزکردن و فلتەر" },
     catalog_search: { en: "Search box", ar: "خانة البحث", ku: "خانەی گەڕان" },
+    catalog_toolbar: { en: "Category chips and filters", ar: "أزرار الفئات والفلاتر", ku: "دوگمەی پۆل و فلتەرەکان" },
     product_faq: { en: "Product questions", ar: "أسئلة المنتج", ku: "پرسیارەکانی بەرهەم" },
     contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
     trust_chips: { en: "Trust badges", ar: "شارات الثقة", ku: "نیشانەکانی متمانە" },

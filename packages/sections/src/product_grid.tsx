@@ -134,6 +134,9 @@ const schema = z.object({
   catalog_stock_chip: z.boolean().optional(),
   /** Catalogue mode: keep the chip rail on screen under the search bar. */
   catalog_sticky_rail: z.boolean().optional(),
+  /** Catalogue mode without its own chips, sort and filters: the grid still
+   *  answers the page's search bar and need tiles. Unset = drawn. */
+  catalog_toolbar: z.boolean().optional(),
   /** Cards revealed per page in catalogue mode. Defaults to 12. */
   catalog_page_size: z.number().int().positive().optional(),
   /** Percentage-off chip on the photo, for products with a real saving. */
@@ -534,6 +537,7 @@ function ProductGridRender({
               stockChip={props.catalog_stock_chip === true}
               stickyRail={props.catalog_sticky_rail === true}
               partial={!category && ctx.products_partial === true}
+              toolbar={props.catalog_toolbar !== false}
             />
           </div>
         ) : props.enable_filters ? (

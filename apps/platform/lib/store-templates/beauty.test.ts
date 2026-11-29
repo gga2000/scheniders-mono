@@ -14,8 +14,11 @@ describe("beauty template", () => {
     it("opens on the colour field, then the needs, then the grid on tints", () => {
         expect(home.slice(0, 3).map((s) => s.type)).toEqual(["hero_color_field", "need_tiles", "product_grid"]);
         expect(base(home, "product_grid")?.card_tint).toBe(true);
-        // The tiles narrow the grid through the page's own filter.
+        // The tiles narrow the grid through the page's own filter, with no
+        // chips or sort of the grid's own.
         expect(base(home, "product_grid")?.catalog_page_search).toBe(true);
+        expect(base(home, "product_grid")?.catalog_controls).toBe(true);
+        expect(base(home, "product_grid")?.catalog_toolbar).toBe(false);
     });
 
     it("maps every need to a value the beauty pack really defines", () => {
