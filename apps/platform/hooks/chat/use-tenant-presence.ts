@@ -1,6 +1,8 @@
 import { useEffect, useRef, useCallback, useMemo } from "react";
+import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
+import { useTenantMembers, type TenantMember } from "@/hooks/chat/use-tenant-members";
 import { tenantPresenceTopic } from "@/lib/chat/topics";
 import { diag } from "@/lib/diag";
 import { usePresenceStore } from "@/store/use-presence-store";
@@ -22,15 +24,75 @@ export type TenantPresenceUser = {
 const IDLE_MS = 5 * 60 * 1000;
 const AWAY_MS = 15 * 60 * 1000;
 
+/** The part of a teammate's presence payload readers use: what only their own browser knows. */
+const presenceMetaSchema = z.object({
+    id: z.string(),
+    online_at: z.string(),
+    status: z.enum(["online", "idle", "away"]).catch("online"),
+    activity: z.string().max(120).optional().catch(undefined),
+});
+
+/** The presence channel's state: every presence key with the payloads tracked under it. */
+export type PresenceState = Record<string, readonly unknown[]>;
+
+/**
+ * Who is online, as the team list knows them. Each payload is built by a
+ * teammate's own browser, so any member could track one claiming another
+ * id, name or role. An entry therefore counts only under its own presence
+ * key and only for an active member of the shop, and the name, photo and
+ * role shown are the team list's, never the payload's. One person with
+ * several tabs is shown once, from their freshest tab. Newest first.
+ */
+export function onlineMembers(state: PresenceState, members: readonly TenantMember[]): TenantPresenceUser[] {
+    const byId = new Map(members.map((m) => [m.user_id, m]));
+    const freshest = new Map<string, z.infer<typeof presenceMetaSchema>>();
+    for (const [key, metas] of Object.entries(state)) {
+        if (!byId.has(key)) continue;
+        for (const raw of metas) {
+            const meta = presenceMetaSchema.safeParse(raw);
+            if (!meta.success || meta.data.id !== key) continue;
+            const seen = freshest.get(key);
+            if (!seen || Date.parse(meta.data.online_at) > Date.parse(seen.online_at)) freshest.set(key, meta.data);
+        }
+    }
+    const users: TenantPresenceUser[] = [];
+    for (const [id, meta] of freshest) {
+        const member = byId.get(id);
+        if (!member) continue;
+        users.push({
+            id,
+            display_name: member.display_name,
+            avatar_url: member.avatar_url ?? undefined,
+            role: member.role,
+            online_at: meta.online_at,
+            activity: meta.activity,
+            status: meta.status,
+        });
+    }
+    return users.sort((a, b) => (Date.parse(b.online_at) || 0) - (Date.parse(a.online_at) || 0));
+}
+
 /**
  * Owns the shop's one live presence channel: tracks me and publishes who is
  * online into usePresenceStore. Mount exactly once (ChatRuntime); everything
  * else reads the store, since a second channel on the same topic/key makes
  * presence flicker.
+ *
+ * A support look-only view never joins: staff looking at a shop must not
+ * show up online in that shop's team chat.
  */
 export function useTenantPresence(activity?: string) {
-    const { user, profile, tenantId } = useAuth();
+    const { user, profile, tenantId, supportView } = useAuth();
+    const lookOnly = supportView !== null;
+    const { data: members } = useTenantMembers();
     const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+    // The channel's last state and the team list, kept apart so either one
+    // changing republishes who is online.
+    const stateRef = useRef<PresenceState>({});
+    const membersRef = useRef<readonly TenantMember[]>([]);
+    const publish = useCallback(() => {
+        usePresenceStore.getState().setUsers(onlineMembers(stateRef.current, membersRef.current));
+    }, []);
     const subscribedRef = useRef(false);
     const activityRef = useRef(activity);
     activityRef.current = activity;
@@ -58,7 +120,12 @@ export function useTenantPresence(activity?: string) {
     buildPayloadRef.current = buildPayload;
 
     useEffect(() => {
-        if (!user?.id || !tenantId) return;
+        membersRef.current = members ?? [];
+        publish();
+    }, [members, publish]);
+
+    useEffect(() => {
+        if (!user?.id || !tenantId || lookOnly) return;
         const channel = supabase.channel(tenantPresenceTopic(tenantId), {
             config: { presence: { key: user.id }, private: true },
         });
@@ -66,11 +133,8 @@ export function useTenantPresence(activity?: string) {
 
         channel
             .on("presence", { event: "sync" }, () => {
-                const state = channel.presenceState<TenantPresenceUser>();
-                const users = Object.values(state).flat() as TenantPresenceUser[];
-                const unique = Array.from(new Map(users.map((u) => [u.id, u])).values());
-                unique.sort((a, b) => new Date(b.online_at).getTime() - new Date(a.online_at).getTime());
-                usePresenceStore.getState().setUsers(unique);
+                stateRef.current = channel.presenceState();
+                publish();
             })
             .subscribe(async (status, err) => {
                 if (status === "SUBSCRIBED") {
@@ -103,9 +167,10 @@ export function useTenantPresence(activity?: string) {
             // client.channels and the next mount builds a fresh one.
             supabase.removeChannel(channel);
             channelRef.current = null;
+            stateRef.current = {};
             usePresenceStore.getState().setUsers([]);
         };
-    }, [user?.id, tenantId]);
+    }, [user?.id, tenantId, lookOnly, publish]);
 
     // push a new activity label without re-subscribing (only once joined)
     useEffect(() => {
