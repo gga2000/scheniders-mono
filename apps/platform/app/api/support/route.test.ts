@@ -139,13 +139,14 @@ describe("GET /api/support", () => {
             { data: [], error: null },
             { data: null, error: null },
             { data: null, error: null },
-            { data: { contact_phone: null, business_name: "متجر نور", display_id: 100123 }, error: null },
+            // Sign-up named the shop "lm"; its storefront shows «متجر نور».
+            { data: { contact_phone: null, business_name: "lm", identity_name: "متجر نور", display_id: 100123 }, error: null },
             { data: null, error: null },
             { data: { value: { qi_card: "", support_whatsapp: "9647746128551" } }, error: null },
         );
         const link: string = (await (await GET(request("GET"))).json()).data.whatsapp;
         expect(link.startsWith("https://wa.me/9647746128551?text=")).toBe(true);
-        expect(decodeURIComponent(link.split("?text=")[1] ?? "")).toContain("100123");
+        expect(decodeURIComponent(link.split("?text=")[1] ?? "")).toBe("هلا، أنا من متجر «متجر نور» رقم 100123.");
     });
 
     it.each([null, { value: { support_whatsapp: "" } }, { value: "not an object" }])("shows no WhatsApp button without a number (%j)", async (setting) => {

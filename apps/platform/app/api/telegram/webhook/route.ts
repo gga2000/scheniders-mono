@@ -19,7 +19,7 @@ import {
     type CatalogProduct,
 } from "@/lib/telegram-product-match";
 import { withFailureReport } from "@/lib/job-monitor";
-import { formatIqdNumber } from "@scheniders/shared";
+import { formatIqdNumber, SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { normalizeIraqiPhone, phoneIssue, validatePhoneDetailed } from "@/lib/order-utils";
 import { readPhoneMessage } from "@/lib/orders/read-phone-message";
@@ -503,14 +503,17 @@ async function handleWhoami(msg: TgMessage) {
             .maybeSingle(),
         supabase
             .from("tenants")
-            .select("business_name")
+            .select(SHOP_IDENTITY_COLUMNS)
             .eq("id", link.tenant_id)
             .maybeSingle(),
     ]);
+    // The store as its storefront names it (packages/shared shop-identity).
+    // Both names are the merchant's own text inside Telegram HTML.
+    const storeName = shopIdentityFromRow(tenant as ShopIdentityRow | null).name;
     return sendMessage(
         msg.chat.id,
-        `مربوط باسم <b>${profile?.display_name || link.user_profile_id}</b> ` +
-            `(${profile?.role || "?"}) في متجر <b>${tenant?.business_name || link.tenant_id}</b>.`
+        `مربوط باسم <b>${escapeHtml(profile?.display_name || link.user_profile_id)}</b> ` +
+            `(${profile?.role || "?"}) في متجر <b>${escapeHtml(storeName || link.tenant_id)}</b>.`
     );
 }
 

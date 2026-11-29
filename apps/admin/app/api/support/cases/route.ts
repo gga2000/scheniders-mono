@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
-import { SUPPORT_CASE_COLUMNS, sortInbox, type SupportCaseRow, type SupportInboxRow } from "@/lib/support";
+import { SUPPORT_CASE_COLUMNS, sortInbox, supportCaseFromRead, type SupportCaseRead, type SupportInboxRow } from "@/lib/support";
 
 /**
  * When each listed conversation's first change request was sent ("Need a
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
     if (casesResult.error) throw casesResult.error;
     if (waitingResult.error) throw waitingResult.error;
 
-    const listed = (casesResult.data ?? []) as unknown as SupportCaseRow[];
+    const listed = ((casesResult.data ?? []) as unknown as SupportCaseRead[]).map(supportCaseFromRead);
     const asked = await changeRequestTimes(supabase, view === "open" ? null : listed.map((c) => c.id));
     const cases: SupportInboxRow[] = listed.map((c) => ({ ...c, change_requested_at: asked.get(c.id) ?? null }));
     return NextResponse.json({

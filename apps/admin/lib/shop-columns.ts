@@ -11,12 +11,17 @@ export const SHOP_COLUMNS =
   "contact_email, contact_phone, address, city, created_at, is_prospect, prospect_lead_id, restrictions";
 
 /**
+ * The live store's name alone (store_config_v2.brand_kit.identity.name), for
+ * a read that shows no logo. Fold it in with withShopName.
+ */
+export const SHOP_NAME_PATH = "identity_name:store_config_v2->brand_kit->identity->>name";
+
+/**
  * The live store's name and logo (store_config_v2.brand_kit.identity), read
  * as JSON paths next to SHOP_COLUMNS so the page never loads the store
  * config. Fold them in with withShopIdentity.
  */
-export const SHOP_IDENTITY_PATHS =
-  "identity_name:store_config_v2->brand_kit->identity->>name, identity_logo_url:store_config_v2->brand_kit->identity->>logo_url";
+export const SHOP_IDENTITY_PATHS = `${SHOP_NAME_PATH}, identity_logo_url:store_config_v2->brand_kit->identity->>logo_url`;
 
 /**
  * A shop row with the name and logo its storefront shows: the live store's
@@ -45,6 +50,13 @@ export function withShopIdentity<
     business_name: identity.name || shop.business_name,
     branding: shop.branding || identity.logoUrl ? { ...shop.branding, logo_url: identity.logoUrl } : null,
   };
+}
+
+/** A shop row with the name its storefront shows (withShopIdentity's rule), for a read that shows no logo. */
+export function withShopName<T extends { business_name: string; identity_name?: string | null }>(row: T): Omit<T, "identity_name"> {
+  const { identity_name: identityName, ...shop } = row;
+  const name = resolveShopIdentity({ identityName, businessName: shop.business_name }).name;
+  return { ...shop, business_name: name || shop.business_name };
 }
 
 /** The wallet numbers the list, its cards and the compare view show. */

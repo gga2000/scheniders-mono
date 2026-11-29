@@ -1,6 +1,7 @@
 import { verifyAccessToken, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { activeTenantRole } from "@/lib/auth/active-tenant-role";
 import { NextResponse } from "next/server";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { assertNotBlocked, blockedResponseBody, TenantBlockedError } from "@/lib/restrictions";
 import { sendTeamInviteEmail } from "@/lib/team-invite-email";
 import { withFailureReport } from "@/lib/job-monitor";
@@ -53,7 +54,10 @@ function alreadyInvited() {
     return NextResponse.json({ error: "هذا الشخص مدعو من قبل. اضغط «إرسال من جديد» على دعوته." }, { status: 409 });
 }
 
-/** The link to send, and for a phone invite the WhatsApp chat that carries it. */
+/**
+ * The link to send, and for a phone invite the WhatsApp chat that carries it,
+ * naming the store as its storefront names it (packages/shared shop-identity).
+ */
 async function shareFor(
     admin: ServiceClient,
     request: Request,
@@ -63,8 +67,8 @@ async function shareFor(
 ): Promise<{ link: string; whatsappUrl: string | null }> {
     const link = inviteLink(new URL(request.url).origin, token);
     if (!phone) return { link, whatsappUrl: null };
-    const { data: tenant } = await admin.from("tenants").select("business_name").eq("id", tenantId).maybeSingle();
-    return { link, whatsappUrl: whatsappInviteUrl(phone, tenant?.business_name ?? "", link) };
+    const { data: tenant } = await admin.from("tenants").select(SHOP_IDENTITY_COLUMNS).eq("id", tenantId).maybeSingle();
+    return { link, whatsappUrl: whatsappInviteUrl(phone, shopIdentityFromRow(tenant as ShopIdentityRow | null).name, link) };
 }
 
 /**

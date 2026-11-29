@@ -288,6 +288,25 @@ describe("telegram webhook: sizes and colours (B10)", () => {
     });
 });
 
+describe("telegram webhook: /whoami", () => {
+    it("names the store as its storefront does, not by its sign-up name", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.tables.user_profiles = [{ id: USER, is_active: true, display_name: "سارة", role: "admin" }];
+        state.tables.tenants = [{ id: TENANT, business_name: "lm", identity_name: "بيت <الحقائب> & هدايا" }];
+        await POST(update("/whoami"));
+        expect(state.sent.at(-1)).toContain("في متجر <b>بيت &lt;الحقائب&gt; &amp; هدايا</b>");
+    });
+
+    it("falls back to the sign-up name when the live store has none", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.tables.tenants = [{ id: TENANT, business_name: "lm", identity_name: null }];
+        await POST(update("/whoami"));
+        expect(state.sent.at(-1)).toContain("في متجر <b>lm</b>");
+    });
+});
+
 describe("telegram webhook: orders.create", () => {
     it("refuses a linked member whose orders.create the store switched off", async () => {
         seed(true);
