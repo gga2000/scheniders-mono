@@ -35,8 +35,8 @@ describe("gift delivery", () => {
   const gift = { ...order, is_gift: true, recipient_name: "سارة", recipient_phone: "07803334444" };
 
   it("sends the courier to the receiver, else the customer", () => {
-    expect(deliveryContact(gift)).toEqual({ name: "سارة", phone: "07803334444" });
-    expect(deliveryContact(order)).toEqual({ name: "علي", phone: "07701112222" });
+    expect(deliveryContact(gift)).toEqual({ name: "سارة", phone: "07803334444", secondary: "07701112222" });
+    expect(deliveryContact(order)).toEqual({ name: "علي", phone: "07701112222", secondary: "" });
     // A flagged gift without a receiver stays with the customer.
     expect(isGiftDelivery({ ...order, is_gift: true })).toBe(false);
   });

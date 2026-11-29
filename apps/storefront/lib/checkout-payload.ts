@@ -39,6 +39,19 @@ export const submitCheckoutPayloadSchema = z.object({
       window_id: z.string().min(1).max(40),
     })
     .optional(),
+  /** A gift: the customer below is the SENDER (every confirmation goes to
+   *  them), the address is the receiver's, and the receiver is the courier's
+   *  contact. The message is normalised and capped at 140 server-side. */
+  gift: z
+    .object({
+      message: z.string().max(1000),
+      anonymous: z.boolean(),
+      surprise: z.boolean(),
+      recipient_name: z.string().trim().min(2).max(200),
+      recipient_phone: z.string().trim().min(1).max(32),
+      payer: z.enum(["sender", "recipient"]),
+    })
+    .optional(),
   customer: z.object({
     customer_name: z.string().trim().min(1).max(200),
     phone: z.string().trim().min(1).max(32),

@@ -19,7 +19,7 @@ import {
   toOmsGovernorateCode,
 } from "@scheniders/shared";
 import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
-import { boxLineKey, checkBoxLine, findDeliveryOption, parseDeliverySchedule } from "@scheniders/shared";
+import { boxLineKey, checkBoxLine, findDeliveryOption, normalizeGiftMessage, parseDeliverySchedule } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
@@ -186,6 +186,33 @@ export async function submitCheckout(
     : null;
   if (payload.customer.alt_phone && !altPhone) {
     return { success: false, error: "الرقم البديل غير صالح" };
+  }
+
+  // A gift: the customer is the sender (every confirmation goes to them) and
+  // the receiver is the courier's contact, so their number must be dialable
+  // too. The card is stored as plain text, at most 140 characters.
+  let gift: {
+    gift_message: string | null;
+    gift_anonymous: boolean;
+    gift_surprise: boolean;
+    recipient_name: string;
+    recipient_phone: string;
+    payer: "sender" | "recipient";
+  } | null = null;
+  if (payload.gift) {
+    const recipientPhone = normalizeIraqiMobile(payload.gift.recipient_phone);
+    if (!recipientPhone) {
+      return { success: false, error: "رقم المستلم غير صالح" };
+    }
+    const message = normalizeGiftMessage(payload.gift.message);
+    gift = {
+      gift_message: message || null,
+      gift_anonymous: payload.gift.anonymous,
+      gift_surprise: payload.gift.surprise,
+      recipient_name: payload.gift.recipient_name.trim(),
+      recipient_phone: recipientPhone,
+      payer: payload.gift.payer,
+    };
   }
 
   // Loyalty redemption needs proof the phone is the shopper's. The phone
@@ -927,6 +954,21 @@ export async function submitCheckout(
       .eq("tenant_id", tenant.id);
     if (dayErr) {
       console.error("[checkout] could not save the delivery day:", dayErr);
+    }
+  }
+
+  // The gift: card, receiver and who pays. `create_order_atomic` saves only
+  // its own columns, so these are set right after, tenant-scoped, like the
+  // delivery day. The order's own phone stays the sender's: the WhatsApp
+  // confirmation below goes to the sender, never to the receiver.
+  if (gift && orderRow?.id) {
+    const { error: giftErr } = await supabase
+      .from("orders")
+      .update({ is_gift: true, ...gift })
+      .eq("id", String(orderRow.id))
+      .eq("tenant_id", tenant.id);
+    if (giftErr) {
+      console.error("[checkout] could not save the gift details:", giftErr);
     }
   }
 

@@ -57,6 +57,18 @@ export const checkoutOrderBodySchema = z.object({
   delivery: z
     .object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), window_id: z.string().min(1).max(40) })
     .optional(),
+  /** A gift (Gifts template): the card, the receiver and who pays. The
+   *  buyer fields above are the SENDER; the address is the receiver's. */
+  gift: z
+    .object({
+      message: z.string().max(1000),
+      anonymous: z.boolean(),
+      surprise: z.boolean(),
+      recipient_name: z.string().trim().min(2).max(200),
+      recipient_phone: z.string().trim().min(1).max(32),
+      payer: z.enum(["sender", "recipient"]),
+    })
+    .optional(),
   // EC17: client-generated key to dedupe a re-submitted order (flaky-3G retry).
   // Length-bounded string (UUID or fallback token) — forwarded to the pipeline.
   idempotency_key: z.string().min(8).max(100).optional(),
@@ -119,6 +131,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       loyaltyOrderNumber: data.loyalty_order_number,
       referralCode: data.referral_code,
       delivery: data.delivery,
+      ...(data.gift ? { gift: data.gift } : {}),
       customer: {
         customer_name: data.customer_name,
         phone: data.phone,

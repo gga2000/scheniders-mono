@@ -86,18 +86,29 @@ export function isGiftDelivery(order: GiftOrderFields): boolean {
   return order.is_gift === true && !!order.recipient_name?.trim() && !!order.recipient_phone?.trim();
 }
 
-/** The person the courier meets: the receiver on a gift, else the customer. */
+/** The person the courier meets: the receiver on a gift, else the customer.
+ *  On a gift the second number is the sender's, for when the receiver does
+ *  not answer at the door. */
 export function deliveryContact(
-  order: GiftOrderFields & { customer_name?: string | null; phone?: string | null },
-): { name: string; phone: string } {
+  order: GiftOrderFields & { customer_name?: string | null; phone?: string | null; secondary_phone?: string | null },
+): { name: string; phone: string; secondary: string } {
   if (isGiftDelivery(order)) {
-    return { name: order.recipient_name?.trim() ?? "", phone: order.recipient_phone?.trim() ?? "" };
+    return {
+      name: order.recipient_name?.trim() ?? "",
+      phone: order.recipient_phone?.trim() ?? "",
+      secondary: order.phone ?? "",
+    };
   }
-  return { name: order.customer_name ?? "", phone: order.phone ?? "" };
+  return { name: order.customer_name ?? "", phone: order.phone ?? "", secondary: order.secondary_phone ?? "" };
 }
 
 /** What the courier collects: nothing when the sender pays by transfer
  *  first, else the usual amount. */
 export function amountToCollect(order: GiftOrderFields, amount: number): number {
-  return order.is_gift === true && order.payer === "sender" ? 0 : amount;
+  return giftPaidBySender(order) ? 0 : amount;
+}
+
+/** A gift the sender pays for by transfer before it goes out. */
+export function giftPaidBySender(order: GiftOrderFields): boolean {
+  return order.is_gift === true && order.payer === "sender";
 }

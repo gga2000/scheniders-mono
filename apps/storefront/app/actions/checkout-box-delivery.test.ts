@@ -225,3 +225,48 @@ describe("delivery day and window", () => {
     expect(fake.rpcCalls.some((c) => c.fn === "create_storefront_order")).toBe(false);
   });
 });
+
+describe("gift orders", () => {
+  const gift = {
+    message: "<b>كل سنة</b> وإنت بخير".padEnd(300, "ا"),
+    anonymous: true,
+    surprise: true,
+    recipient_name: "سارة",
+    recipient_phone: "0780 333 4444",
+    payer: "recipient" as const,
+  };
+
+  it("keeps the sender as the customer and saves the card, the receiver and who pays", async () => {
+    const fake = install();
+    const res = await submitCheckout({ tenantId: TENANT, customer, gift, items: [boxLine([BAKLAVA, MAAMOUL, BAKLAVA])] });
+    expect(res.success).toBe(true);
+    // The order's own phone is the sender's: every confirmation goes there.
+    const data = fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args._order_data as { phone: string };
+    expect(data.phone).toBe("07701234567");
+    const saved = fake.writes.find((w) => w.table === "orders" && "recipient_phone" in w.payload)?.payload;
+    expect(saved).toMatchObject({
+      is_gift: true,
+      gift_anonymous: true,
+      gift_surprise: true,
+      recipient_name: "سارة",
+      recipient_phone: "07803334444",
+      payer: "recipient",
+    });
+    // Plain text, capped at 140 characters: markup stays literal for the
+    // screens and the slip to escape.
+    expect(Array.from(String(saved?.gift_message))).toHaveLength(140);
+    expect(String(saved?.gift_message).startsWith("<b>كل سنة</b>")).toBe(true);
+  });
+
+  it("refuses a receiver number the courier cannot dial", async () => {
+    const fake = install();
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      gift: { ...gift, recipient_phone: "123" },
+      items: [boxLine([BAKLAVA, MAAMOUL, BAKLAVA])],
+    });
+    expect(res.success).toBe(false);
+    expect(fake.rpcCalls.some((c) => c.fn === "create_storefront_order")).toBe(false);
+  });
+});
