@@ -35,7 +35,6 @@ export interface AuthContextType {
     profileMissing: boolean; // signed in, but no user_profiles row (unprovisioned / not invited)
     clientReady: boolean; // Supabase client's internal session ready (not just React state)
     signIn: (email: string, password: string, captchaToken?: string) => Promise<{ error: AuthError | null }>;
-    signUp: (email: string, password: string) => Promise<{ error: AuthError | null }>;
     signOut: () => Promise<void>;
     resetPassword: (email: string, captchaToken?: string) => Promise<{ error: AuthError | null }>;
     signInWithGoogle: (returnTo?: string) => Promise<{ error: AuthError | null }>;

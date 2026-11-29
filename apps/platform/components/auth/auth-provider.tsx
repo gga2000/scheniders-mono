@@ -364,16 +364,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     }, []);
 
-    const signUp = useCallback(async (email: string, password: string) => {
-        setIsLoading(true);
-        try {
-            const { error } = await supabase.auth.signUp({ email, password });
-            return { error };
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
-
     const signOut = useCallback(async () => {
         setIsLoading(true);
         try {
@@ -468,7 +458,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 profileMissing,
                 clientReady,
                 signIn,
-                signUp,
                 signOut,
                 resetPassword,
                 signInWithGoogle,
