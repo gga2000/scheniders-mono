@@ -18,24 +18,37 @@
 --      approval_reason      what staff wrote when approving without a code, or sharing
 --    New outcomes: needs_code (the store types the code), needs_review (no
 --    code can go: no mobile on the account, or WhatsApp codes are off; our
---    team checks).
+--    team checks), code_locked (wrong codes were typed ten times for the
+--    account in a day: no code goes, and only a super admin links it, after
+--    phoning the number on the account).
 -- 2. prime_link_codes: each code sent, as an HMAC bound to the request, the
 --    account and the phone; 5 tries; it expires. Server-only.
 -- 3. prime_link_code_check: checks the request's latest code, counts wrong
 --    tries, and on the right one keeps the proof on the request. Ten wrong
---    tries on one Prime account, across its codes and stores, send the
---    request to our team (needs_review) and no code passes for it after.
---    prime_link_code_failures counts them, so the server stops sending.
+--    tries on one Prime account, across its codes and stores, lock its codes
+--    (prime_link_code_locked): the request waits as code_locked and no code
+--    passes for the account. The count (prime_link_code_wrong_tries) holds
+--    only codes made in the last 24 hours, after the account's last right
+--    code, so a store burning the tries locks the owner out for a day at
+--    most, and the owner's right code starts the count again.
 -- 4. prime_link_request_holders: the stores already on each request's Prime
---    account, for the staff queue.
+--    account, for the staff queue; prime_link_request_wrong_tries: the stores
+--    that typed the wrong codes counted now, and whether they lock it.
 -- 5. approve_prime_link_request: the staff approval, under one lock on the
 --    account. _may_override (super admins) is needed to share an account
---    another store holds, and to link one the store can still prove with its
---    code (any outcome but needs_review) without the code. Sharing, or
---    linking without the code, needs a written reason.
+--    another store holds, to link one the store can still prove with its
+--    code (any outcome but needs_review) without the code, and to link one
+--    whose codes are locked (code_locked, or ten wrong tries counted now,
+--    whatever the outcome says). Sharing, or linking without the code, needs
+--    a written reason.
 -- 6. link_prime_request: a store's own link of a new account needs our
 --    create call sent (C-03) and the account Prime lists under the very
 --    login we created (a phone match could be someone else's account).
+--
+-- The service-role checks take the strict form (B-03): auth.role() IS
+-- DISTINCT FROM 'service_role' refuses a call with no request claims too.
+-- Every caller is a service-role client (the merchant app's Prime route and
+-- prime-sync cron, the admin console's approval).
 --
 -- APPLY ORDER: this migration first, at any time before the sec/prime
 -- deploy; then 20261129190210 right after that deploy.
@@ -49,8 +62,11 @@
 --
 -- Rollback:
 --   DROP FUNCTION public.approve_prime_link_request(uuid, integer, uuid, boolean, text);
+--   DROP FUNCTION public.prime_link_request_wrong_tries(uuid[]);
 --   DROP FUNCTION public.prime_link_request_holders(uuid[]);
+--   DROP FUNCTION public.prime_link_code_locked(text);
 --   DROP FUNCTION public.prime_link_code_failures(text);
+--   DROP FUNCTION public.prime_link_code_wrong_tries(text);
 --   DROP FUNCTION public.prime_link_code_check(uuid, uuid, text);
 --   DROP TABLE public.prime_link_codes;
 --   link_prime_request as in 20261116034713_prime_self_serve_connect.sql;
@@ -70,7 +86,7 @@ ALTER TABLE public.prime_link_requests
 ALTER TABLE public.prime_link_requests DROP CONSTRAINT prime_link_requests_outcome_check;
 ALTER TABLE public.prime_link_requests ADD CONSTRAINT prime_link_requests_outcome_check
     CHECK (outcome IN ('not_linked', 'shared_account', 'choose_shop', 'no_shop', 'prime_down', 'awaiting_approval',
-                       'login_taken', 'create_failed', 'needs_code', 'needs_review'));
+                       'login_taken', 'create_failed', 'needs_code', 'needs_review', 'code_locked'));
 
 COMMENT ON COLUMN public.prime_link_requests.code_phone IS
     'The phone on the Prime account the store asked for, where its link code goes (needs_code). Server-only; the store sees it masked.';
@@ -102,25 +118,62 @@ ALTER TABLE public.prime_link_codes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.prime_link_codes FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.prime_link_codes TO service_role;
 
--- 3. Wrong tries on one Prime account, across all its codes and stores.
+-- 3. Wrong tries on one Prime account, across its codes and stores, by store.
+-- Only codes made in the last 24 hours count, and only those made after the
+-- account's last right code: whoever burns the tries locks the account for a
+-- day at most, and the owner's right code starts the count again.
+CREATE OR REPLACE FUNCTION public.prime_link_code_wrong_tries(_login text)
+RETURNS TABLE(tenant_id uuid, wrong integer)
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT c.tenant_id, sum(c.attempts)::integer
+    FROM public.prime_link_codes c
+    WHERE public.prime_merchant_key(c.prime_login_id) = public.prime_merchant_key(_login)
+      AND c.attempts > 0
+      AND c.created_at > now() - interval '24 hours'
+      AND c.created_at > coalesce((
+            SELECT max(v.verified_at) FROM public.prime_link_codes v
+            WHERE public.prime_merchant_key(v.prime_login_id) = public.prime_merchant_key(_login)
+          ), '-infinity'::timestamptz)
+    GROUP BY c.tenant_id
+$function$;
+
+REVOKE ALL ON FUNCTION public.prime_link_code_wrong_tries(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prime_link_code_wrong_tries(text) TO service_role;
+
+-- All of them, for the account.
 CREATE OR REPLACE FUNCTION public.prime_link_code_failures(_login text)
 RETURNS integer
 LANGUAGE sql
 STABLE SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $function$
-    SELECT coalesce(sum(c.attempts), 0)::integer
-    FROM public.prime_link_codes c
-    WHERE public.prime_merchant_key(c.prime_login_id) = public.prime_merchant_key(_login)
+    SELECT coalesce(sum(w.wrong), 0)::integer FROM public.prime_link_code_wrong_tries(_login) w
 $function$;
 
 REVOKE ALL ON FUNCTION public.prime_link_code_failures(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.prime_link_code_failures(text) TO service_role;
 
+-- Ten of them lock the account's codes: none is sent, none passes, and only a
+-- super admin links a store to it without a proof. The one place the limit lives.
+CREATE OR REPLACE FUNCTION public.prime_link_code_locked(_login text)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT public.prime_link_code_failures(_login) >= 10
+$function$;
+
+REVOKE ALL ON FUNCTION public.prime_link_code_locked(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prime_link_code_locked(text) TO service_role;
+
 -- The store types the code. 'ok' once, for the latest unexpired code of this
 -- request, sent to the phone and for the account the request names now.
--- 'review': the account had ten wrong tries in all, so the request waits for
--- our team (needs_review) and no code passes for it any more.
+-- 'account_locked': the account's codes are locked (prime_link_code_locked),
+-- so the request waits as code_locked and no code passes for it.
 CREATE OR REPLACE FUNCTION public.prime_link_code_check(_request_id uuid, _tenant_id uuid, _code_hash text)
 RETURNS text
 LANGUAGE plpgsql
@@ -130,11 +183,9 @@ AS $function$
 DECLARE
     _req public.prime_link_requests%ROWTYPE;
     _code public.prime_link_codes%ROWTYPE;
-    _failures integer;
     c_max_attempts CONSTANT smallint := 5;
-    c_account_max_wrong CONSTANT integer := 10;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'prime_link_code_check is service-role only' USING ERRCODE = '42501';
     END IF;
 
@@ -165,10 +216,9 @@ BEGIN
 
     -- One count per account: tries from every store wait on the same lock.
     PERFORM pg_advisory_xact_lock(hashtextextended('prime_link:' || public.prime_merchant_key(_req.prime_login_id), 0));
-    _failures := public.prime_link_code_failures(_req.prime_login_id);
-    IF _failures >= c_account_max_wrong THEN
-        UPDATE public.prime_link_requests SET outcome = 'needs_review', checked_at = now() WHERE id = _req.id;
-        RETURN 'review';
+    IF public.prime_link_code_locked(_req.prime_login_id) THEN
+        UPDATE public.prime_link_requests SET outcome = 'code_locked', checked_at = now() WHERE id = _req.id;
+        RETURN 'account_locked';
     END IF;
 
     IF _code.attempts >= c_max_attempts THEN
@@ -177,9 +227,9 @@ BEGIN
 
     IF _code.code_hash <> _code_hash THEN
         UPDATE public.prime_link_codes SET attempts = attempts + 1 WHERE id = _code.id;
-        IF _failures + 1 >= c_account_max_wrong THEN
-            UPDATE public.prime_link_requests SET outcome = 'needs_review', checked_at = now() WHERE id = _req.id;
-            RETURN 'review';
+        IF public.prime_link_code_locked(_req.prime_login_id) THEN
+            UPDATE public.prime_link_requests SET outcome = 'code_locked', checked_at = now() WHERE id = _req.id;
+            RETURN 'account_locked';
         END IF;
         RETURN CASE WHEN _code.attempts + 1 >= c_max_attempts THEN 'locked' ELSE 'wrong' END;
     END IF;
@@ -233,6 +283,25 @@ $function$;
 REVOKE ALL ON FUNCTION public.prime_link_request_holders(uuid[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.prime_link_request_holders(uuid[]) TO service_role;
 
+-- For the staff queue: the stores that typed the wrong codes counted now on
+-- each request's Prime account (prime_link_code_wrong_tries), and whether
+-- those lock its codes.
+CREATE OR REPLACE FUNCTION public.prime_link_request_wrong_tries(_request_ids uuid[])
+RETURNS TABLE(request_id uuid, tenant_id uuid, business_name text, slug text, wrong integer, account_locked boolean)
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT r.id, w.tenant_id, t.business_name, t.slug, w.wrong, public.prime_link_code_locked(r.prime_login_id)
+    FROM public.prime_link_requests r
+    CROSS JOIN LATERAL public.prime_link_code_wrong_tries(r.prime_login_id) w
+    LEFT JOIN public.tenants t ON t.id = w.tenant_id
+    WHERE r.id = ANY(_request_ids) AND r.prime_login_id IS NOT NULL
+$function$;
+
+REVOKE ALL ON FUNCTION public.prime_link_request_wrong_tries(uuid[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prime_link_request_wrong_tries(uuid[]) TO service_role;
+
 -- 6. The link itself (live body of 20261116034713 plus the new-account guard).
 CREATE OR REPLACE FUNCTION public.link_prime_request(_request_id uuid, _shop_id integer DEFAULT NULL::integer, _approved_by uuid DEFAULT NULL::uuid)
  RETURNS jsonb
@@ -245,7 +314,7 @@ DECLARE
     _key text;
     _shop integer;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'link_prime_request is service-role only' USING ERRCODE = '42501';
     END IF;
 
@@ -325,9 +394,11 @@ GRANT EXECUTE ON FUNCTION public.link_prime_request(uuid, integer, uuid) TO serv
 -- 5. Staff approve an existing-account link from the console. The holder
 -- check, the reason and the link happen under one lock on the account, so a
 -- store that takes the account meanwhile is seen. _may_override is the
--- console's super admin right: sharing an account another store holds, and
--- linking without the code an account the store can still prove (only one
--- no code can reach, needs_review, is any staff member's call).
+-- console's super admin right: sharing an account another store holds,
+-- linking without the code an account the store can still prove, and
+-- linking one whose codes are locked (someone typed wrong codes ten times:
+-- the super admin phones the number on the account first). Only an account
+-- no code can reach, needs_review and not locked, is any staff member's call.
 CREATE OR REPLACE FUNCTION public.approve_prime_link_request(
     _request_id uuid,
     _shop_id integer,
@@ -345,9 +416,11 @@ DECLARE
     _why text := nullif(btrim(coalesce(_reason, '')), '');
     _shared boolean;
     _proven boolean;
+    _wrong integer;
+    _locked boolean;
     _answer jsonb;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'approve_prime_link_request is service-role only' USING ERRCODE = '42501';
     END IF;
     IF _approved_by IS NULL THEN
@@ -379,9 +452,17 @@ BEGIN
     END IF;
     _proven := _req.code_verified_login IS NOT NULL
         AND public.prime_merchant_key(_req.code_verified_login) = public.prime_merchant_key(_req.prime_login_id);
-    -- A code can still reach the owner: they prove it, or a super admin decides.
-    IF NOT _proven AND _req.outcome IS DISTINCT FROM 'needs_review' AND NOT coalesce(_may_override, false) THEN
-        RETURN jsonb_build_object('success', false, 'error', 'needs_code');
+    _wrong := public.prime_link_code_failures(_req.prime_login_id);
+    _locked := _req.outcome IS NOT DISTINCT FROM 'code_locked' OR public.prime_link_code_locked(_req.prime_login_id);
+    IF NOT _proven AND NOT coalesce(_may_override, false) THEN
+        -- Wrong codes typed ten times, whatever the outcome says: a super admin phones the owner.
+        IF _locked THEN
+            RETURN jsonb_build_object('success', false, 'error', 'code_locked', 'wrong_tries', _wrong);
+        END IF;
+        -- A code can still reach the owner: they prove it, or a super admin decides.
+        IF _req.outcome IS DISTINCT FROM 'needs_review' THEN
+            RETURN jsonb_build_object('success', false, 'error', 'needs_code');
+        END IF;
     END IF;
     IF (_shared OR NOT _proven) AND _why IS NULL THEN
         RETURN jsonb_build_object('success', false, 'error', 'reason_required');
@@ -391,7 +472,7 @@ BEGIN
     IF coalesce((_answer ->> 'success')::boolean, false) THEN
         UPDATE public.prime_link_requests SET approval_reason = _why WHERE id = _request_id;
     END IF;
-    RETURN _answer || jsonb_build_object('shared', _shared, 'proven', _proven);
+    RETURN _answer || jsonb_build_object('shared', _shared, 'proven', _proven, 'code_locked', _locked, 'wrong_tries', _wrong);
 END
 $function$;
 

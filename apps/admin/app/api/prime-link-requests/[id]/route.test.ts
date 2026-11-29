@@ -9,7 +9,9 @@ import type { AdminRole } from "@/types/admin";
  * (override_prime_link), and like a link the shop did not prove with its
  * WhatsApp code, it needs a written reason, which the staff log keeps.
  * Linking without the code an account a code can still reach is for super
- * admins too; support staff link that way only an account no code can reach.
+ * admins too, and so is linking one whose codes are locked (wrong codes
+ * typed ten times); support staff link that way only an account no code can
+ * reach.
  */
 
 const REQUEST = "5b0c9a52-7f3e-4c1a-9d2e-1a2b3c4d5e6f";
@@ -82,9 +84,34 @@ describe("POST /api/prime-link-requests/[id]", () => {
         picked_shop_id: null,
         shared: true,
         proven: false,
+        code_locked: false,
+        wrong_tries: 0,
         reason: "Same owner, two branches: checked by phone with Ali",
       },
     });
+  });
+
+  it("support staff cannot link an account whose codes are locked by wrong tries", async () => {
+    state.role = "support_staff";
+    state.row = { tenant_id: TENANT, kind: "existing", outcome: "code_locked" };
+    rpc.mockResolvedValue({ data: { success: false, error: "code_locked", wrong_tries: 10 }, error: null });
+    const res = await approve({ reason: "The shop says it is theirs" });
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("phoning the number on the Prime account");
+    expect(rpc).toHaveBeenCalledWith("approve_prime_link_request", expect.objectContaining({ _may_override: false }));
+    expect(logAdminAction).not.toHaveBeenCalled();
+  });
+
+  it("a super admin links a locked account with a reason, and the log says it was locked", async () => {
+    state.row = { tenant_id: TENANT, kind: "existing", outcome: "code_locked" };
+    rpc.mockResolvedValue({ data: { success: true, shared: false, proven: false, code_locked: true, wrong_tries: 10 }, error: null });
+    expect((await approve({ reason: "Phoned 07801112222: the owner confirmed this shop" })).status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("approve_prime_link_request", expect.objectContaining({ _may_override: true }));
+    expect(logAdminAction).toHaveBeenCalledWith(
+      expect.anything(),
+      "link_prime",
+      expect.objectContaining({ details: expect.objectContaining({ code_locked: true, wrong_tries: 10, proven: false }) }),
+    );
   });
 
   it("support staff cannot share an account: the database is told so and refuses", async () => {

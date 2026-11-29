@@ -13,8 +13,8 @@ vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
 import {
     checkPrimeLinkCode,
     hashPrimeLinkCode,
-    holdPrimeLinkForReview,
-    primeLinkCodeFailures,
+    markPrimeLinkCodeLocked,
+    primeLinkCodeLocked,
     primeLinkCodeState,
     sendPrimeLinkCode,
     type PrimeCodeRequest,
@@ -72,17 +72,23 @@ describe("hashPrimeLinkCode", () => {
     });
 });
 
-describe("primeLinkCodeFailures and holdPrimeLinkForReview", () => {
-    it("counts the account's wrong tries in the database", async () => {
-        const d = db(undefined, () => ({ data: 7 }));
-        expect(await primeLinkCodeFailures(d.db, "07701234567")).toBe(7);
-        expect(d.rpcCalls).toEqual([{ name: "prime_link_code_failures", args: { _login: "07701234567" } }]);
+describe("primeLinkCodeLocked and markPrimeLinkCodeLocked", () => {
+    it("asks the database whether the account's codes are locked", async () => {
+        const d = db(undefined, () => ({ data: true }));
+        expect(await primeLinkCodeLocked(d.db, "07701234567")).toBe(true);
+        expect(d.rpcCalls).toEqual([{ name: "prime_link_code_locked", args: { _login: "07701234567" } }]);
+        expect(await primeLinkCodeLocked(db(undefined, () => ({ data: false })).db, "07701234567")).toBe(false);
     });
 
-    it("sends this store's open request to our team", async () => {
+    it("an answer that is not a yes or no is an error, not 'open'", async () => {
+        await expect(primeLinkCodeLocked(db(undefined, () => ({ data: 3 })).db, "07701234567")).rejects.toThrow();
+        await expect(primeLinkCodeLocked(db(undefined, () => ({ error: { message: "down" } })).db, "07701234567")).rejects.toThrow("down");
+    });
+
+    it("keeps this store's open request as code_locked, never needs_review", async () => {
         const d = db();
-        await holdPrimeLinkForReview(d.db, REQUEST);
-        expect(d.calls[0]).toMatchObject({ table: "prime_link_requests", op: "update", payload: { outcome: "needs_review" } });
+        await markPrimeLinkCodeLocked(d.db, REQUEST);
+        expect(d.calls[0]).toMatchObject({ table: "prime_link_requests", op: "update", payload: { outcome: "code_locked" } });
         expect(d.calls[0]?.filters).toEqual(
             expect.arrayContaining([
                 { method: "eq", args: ["id", "req-1"] },
@@ -186,9 +192,10 @@ describe("checkPrimeLinkCode", () => {
         ]);
     });
 
-    it("passes on 'review': the account had too many wrong tries", async () => {
-        const d = db(undefined, () => ({ data: "review" }));
-        expect(await checkPrimeLinkCode(d.db, REQUEST, "123456")).toBe("review");
+    it("passes on 'account_locked': the account's codes are locked", async () => {
+        const d = db(undefined, () => ({ data: "account_locked" }));
+        expect(await checkPrimeLinkCode(d.db, REQUEST, "123456")).toBe("account_locked");
+        await expect(checkPrimeLinkCode(db(undefined, () => ({ data: "review" })).db, REQUEST, "123456")).rejects.toThrow();
     });
 
     it("an answer it does not know is an error, not a pass", async () => {

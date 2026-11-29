@@ -11,11 +11,14 @@
 // Only an HMAC of the code is kept (prime_link_codes, server-only), keyed by a
 // secret derived from the service-role key for this use alone and bound to
 // the request, the account and the phone: a leaked row cannot be guessed
-// back from its hash. Five wrong tries lock a code; ten on one Prime account,
-// across its codes and stores, send the request to our team (needs_review)
-// and stop its codes. The check (prime_link_code_check) keeps the proof on
-// the request, and only then can the store's own link go through
-// (link_prime_request).
+// back from its hash. Five wrong tries lock a code. Ten on one Prime account
+// within a day, across its codes and stores, lock the account's codes
+// (prime_link_code_locked): none is sent or passes, the request waits as
+// code_locked, and only a super admin links it, after phoning the number on
+// the account. Tries on codes over a day old, or made before the account's
+// last right code, no longer count, so the owner can prove it again. The
+// check (prime_link_code_check) keeps the proof on the request, and only
+// then can the store's own link go through (link_prime_request).
 // =====================================================================
 
 import { createHmac, hkdfSync } from "node:crypto";
@@ -36,8 +39,6 @@ export const PRIME_CODE_TTL_SECONDS = SIGNUP_CODE_TTL_SECONDS;
 export const PRIME_CODE_RESEND_SECONDS = SIGNUP_CODE_RESEND_SECONDS;
 /** Wrong tries that lock a code; prime_link_code_check counts them. */
 export const PRIME_CODE_MAX_ATTEMPTS = 5;
-/** Wrong tries on one Prime account, across codes and stores, after which our team checks it. */
-export const PRIME_CODE_ACCOUNT_MAX_WRONG = 10;
 
 /** HKDF purpose of the code key: no other use of the root secret shares it. */
 const CODE_KEY_PURPOSE = "scheniders/platform/prime-link-code/v1";
@@ -59,18 +60,21 @@ export function hashPrimeLinkCode(request: PrimeCodeRequest, code: string): stri
         .digest("hex");
 }
 
-/** Wrong tries on this Prime account across all its codes and stores (prime_link_code_failures). */
-export async function primeLinkCodeFailures(db: ServiceDb, loginId: string): Promise<number> {
-    const { data, error } = await db.rpc("prime_link_code_failures", { _login: loginId });
-    if (error) throw new Error(`prime_link_code_failures failed: ${error.message}`);
-    return z.number().int().nonnegative().parse(data);
+/**
+ * Whether this Prime account's codes are locked: wrong codes typed ten times
+ * within a day, across its stores (prime_link_code_locked, where the limit lives).
+ */
+export async function primeLinkCodeLocked(db: ServiceDb, loginId: string): Promise<boolean> {
+    const { data, error } = await db.rpc("prime_link_code_locked", { _login: loginId });
+    if (error) throw new Error(`prime_link_code_locked failed: ${error.message}`);
+    return z.boolean().parse(data);
 }
 
-/** The request waits for our team instead of a code (needs_review), while it is still open. */
-export async function holdPrimeLinkForReview(db: ServiceDb, request: PrimeCodeRequest): Promise<void> {
+/** The request waits as code_locked (no code goes; a super admin decides), while it is still open. */
+export async function markPrimeLinkCodeLocked(db: ServiceDb, request: PrimeCodeRequest): Promise<void> {
     const { error } = await db
         .from("prime_link_requests")
-        .update({ outcome: "needs_review", checked_at: new Date().toISOString() })
+        .update({ outcome: "code_locked", checked_at: new Date().toISOString() })
         .eq("id", request.id)
         .eq("tenant_id", request.tenant_id)
         .is("linked_at", null);
@@ -165,8 +169,8 @@ export async function sendPrimeLinkCode(db: ServiceDb, request: PrimeCodeRequest
     return { ok: true };
 }
 
-/** 'review': the account had too many wrong tries; the request now waits for our team. */
-export const PRIME_CODE_CHECKS = ["ok", "wrong", "locked", "expired", "not_open", "review"] as const;
+/** 'account_locked': the account's codes are locked; the request now waits as code_locked. */
+export const PRIME_CODE_CHECKS = ["ok", "wrong", "locked", "expired", "not_open", "account_locked"] as const;
 export type PrimeCodeCheck = (typeof PRIME_CODE_CHECKS)[number];
 
 /** Checks a typed code; 'ok' keeps the proof on the request (prime_link_code_check). */

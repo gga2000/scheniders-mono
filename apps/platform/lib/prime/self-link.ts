@@ -5,7 +5,7 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { isPrimeUnreachable, PRIME_LOGIN_TAKEN, PrimeApiError, type PrimeClient, type PrimeMerchantAccount } from "@/lib/prime/client";
 import type { PrimeLinkOutcome } from "@/lib/prime/link-outcomes";
 import { openPrimePassword, primeLoginKeyFromEnv } from "@/lib/prime/login-seal";
-import { PRIME_CODE_ACCOUNT_MAX_WRONG, primeLinkCodeFailures } from "@/lib/prime/link-code";
+import { primeLinkCodeLocked } from "@/lib/prime/link-code";
 import { loadSignupWhatsApp } from "@/lib/signup-phone-code";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
@@ -24,18 +24,21 @@ type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
  *   the link is made at once (link_prime_request).
  * - Proved, several shops: the store picks one.
  * - Not proved yet: needs_code, or needs_review when no code can go (no
- *   mobile on the account, or WhatsApp codes are off), for our team.
+ *   mobile on the account, or WhatsApp codes are off), for our team, or
+ *   code_locked when wrong codes were typed for the account ten times within
+ *   a day (a super admin phones the number on the account before linking).
  * - Anything else waits on the request with the reason, and the prime-sync
  *   cron looks again: not_linked until Prime links the account to our
  *   system, no_shop until it has an active shop, prime_down until Prime
- *   answers, needs_review until a code can go. An account another store
- *   uses waits for our team (shared_account).
+ *   answers, needs_review until a code can go, code_locked until the day
+ *   has passed (then needs_code). An account another store uses waits for
+ *   our team (shared_account).
  * The cron never sends a code: a request it finds ready waits as needs_code
  * for the store to ask for one.
  */
 
 /** Outcomes the cron looks at again by itself; the others wait on a person. */
-export const PRIME_LINK_RECHECKED: readonly PrimeLinkOutcome[] = ["not_linked", "no_shop", "prime_down", "needs_review"];
+export const PRIME_LINK_RECHECKED: readonly PrimeLinkOutcome[] = ["not_linked", "no_shop", "prime_down", "needs_review", "code_locked"];
 
 export type PrimeShopChoice = { id: number; name: string };
 
@@ -181,12 +184,12 @@ export async function checkPrimeLinkRequest(db: ServiceDb, client: PrimeClient, 
     const proven = request.kind === "new" || primeAccountProven(request.code_verified_login, merchant.loginId);
     if (taken !== true && shops.length > 0 && !proven) {
         const codePhone = primeCodePhone(merchant);
-        // No code goes to an account that had too many wrong tries: our team checks it.
-        const codesOn =
-            codePhone !== null &&
-            (await loadSignupWhatsApp(db)).phone_code &&
-            (await primeLinkCodeFailures(db, merchant.loginId)) < PRIME_CODE_ACCOUNT_MAX_WRONG;
-        const waiting: PrimeLinkOutcome = codesOn ? "needs_code" : "needs_review";
+        // No code goes to an account whose codes are locked (ten wrong in a day): a super admin decides.
+        const waiting: PrimeLinkOutcome = (await primeLinkCodeLocked(db, merchant.loginId))
+            ? "code_locked"
+            : codePhone !== null && (await loadSignupWhatsApp(db)).phone_code
+              ? "needs_code"
+              : "needs_review";
         await save({ ...found, outcome: waiting, code_phone: codePhone });
         return { outcome: waiting };
     }
@@ -217,8 +220,10 @@ function hasPrimeLogin(merchants: PrimeMerchantAccount[], loginId: string): bool
  * is our earlier run's whose answer was lost, and is linked, not created twice.
  * Before that, a login Prime already lists belongs to someone else: it waits on
  * the store (login_taken) and is never linked. Prime refusing the login waits
- * on the store too; any other refusal waits on our team (create_failed) and is
- * thrown for the report. Prime being down waits for the next run.
+ * on the store too, still marked as sent: our own earlier create may be the
+ * one holding it. Any other refusal waits on our team (create_failed), clears
+ * the mark (Prime created nothing) and is thrown for the report. Prime being
+ * down waits for the next run.
  */
 export async function createPrimeMerchantForRequest(
     db: ServiceDb,
@@ -288,9 +293,14 @@ export async function createPrimeMerchantForRequest(
                 }
             }
             if (!ours) {
-                // Prime refused: nothing was created, so a login it lists later is not ours.
-                await save({ outcome: taken ? "login_taken" : "create_failed", create_sent_at: null });
-                if (taken) return { outcome: "login_taken" };
+                // The login is taken and Prime does not list it yet: the mark stays, since our own
+                // earlier create may be what took it. The store picking another login starts afresh.
+                if (taken) {
+                    await save({ outcome: "login_taken" });
+                    return { outcome: "login_taken" };
+                }
+                // Prime refused outright: nothing was created, so a login it lists later is not ours.
+                await save({ outcome: "create_failed", create_sent_at: null });
                 throw err;
             }
         }
@@ -339,11 +349,12 @@ function newMerchantRow(row: RecheckRow): PrimeNewMerchantRow | null {
 
 /**
  * The prime-sync cron's part (every 5 minutes): look again at open requests
- * that wait on Prime (not_linked, no_shop, prime_down, needs_review, or never
- * checked) and were last checked over 10 minutes ago, and link those Prime
- * has caught up on and the store proved. An existing account not proved yet
- * moves to needs_code and waits for the store: the cron sends no code and
- * links nothing unproved. Prime's merchant list is read once per run. One
+ * that wait on Prime or on time (not_linked, no_shop, prime_down,
+ * needs_review, code_locked, or never checked) and were last checked over 10
+ * minutes ago, and link those Prime has caught up on and the store proved. An
+ * existing account not proved yet moves to needs_code (a locked one once its
+ * day has passed) and waits for the store: the cron sends no code and links
+ * nothing unproved. Prime's merchant list is read once per run. One
  * request failing does not stop the others; `report` hears about it.
  */
 export async function recheckPrimeLinkRequests(

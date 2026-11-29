@@ -10,10 +10,9 @@ import { withFailureReport } from "@/lib/job-monitor";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { checkPrimeLinkRequest, linkPrimeRequest, primeAccountProven, type PrimeLinkRequestRow, type PrimeShopChoice } from "@/lib/prime/self-link";
 import {
-    PRIME_CODE_ACCOUNT_MAX_WRONG,
     checkPrimeLinkCode,
-    holdPrimeLinkForReview,
-    primeLinkCodeFailures,
+    markPrimeLinkCodeLocked,
+    primeLinkCodeLocked,
     primeLinkCodeState,
     sendPrimeLinkCode,
     type PrimeCodeRequest,
@@ -172,13 +171,13 @@ function notSent(status: number, code: string, headers?: Record<string, string>)
 /**
  * Sends the request's code within the limits: one a minute per request, a few
  * an hour per store and per phone, a few a day per phone. Refuses when the
- * limiter cannot count. An account with too many wrong tries gets no more
- * codes: the request waits for our team instead.
+ * limiter cannot count. An account whose codes are locked (ten wrong in a
+ * day) gets no more: the request waits as code_locked for a super admin.
  */
 async function sendCode(db: ServiceDb, request: PrimeCodeRequest): Promise<CodeSent> {
-    if ((await primeLinkCodeFailures(db, request.prime_login_id)) >= PRIME_CODE_ACCOUNT_MAX_WRONG) {
-        await holdPrimeLinkForReview(db, request);
-        return notSent(429, "code_review");
+    if (await primeLinkCodeLocked(db, request.prime_login_id)) {
+        await markPrimeLinkCodeLocked(db, request);
+        return notSent(429, "code_account_locked");
     }
     const { resendIn } = await primeLinkCodeState(db, request);
     if (resendIn > 0) return notSent(429, "code_wait", { "Retry-After": String(resendIn) });
@@ -220,7 +219,8 @@ async function handleGET(request: NextRequest) {
  *   and any code proof with it), then checked with Prime at once. When Prime
  *   lists the account, the store proves it is theirs (D-01): the code goes on
  *   WhatsApp to the phone ON the account right away (needs_code), or the
- *   request waits for our team when no code can go (needs_review).
+ *   request waits for our team when no code can go (needs_review) or the
+ *   account's codes are locked by wrong tries (code_locked).
  * - `{ sendCode: true }`: send the code again (after the resend wait).
  * - `{ code }`: the code the store got. A right one keeps the proof and the
  *   check runs again, now linking (or asking which shop).
@@ -305,7 +305,7 @@ async function handlePOST(request: NextRequest) {
         const check = await checkPrimeLinkCode(db, forCode, typed);
         if (check === "wrong") return refuse(422, "code_wrong");
         if (check === "locked") return refuse(429, "code_locked");
-        if (check === "review") return refuse(429, "code_review");
+        if (check === "account_locked") return refuse(429, "code_account_locked");
         if (check !== "ok") return refuse(410, "code_expired");
         // Proved: look at Prime again with the proof, which links (or asks which shop).
         const client = getPrimeClient();

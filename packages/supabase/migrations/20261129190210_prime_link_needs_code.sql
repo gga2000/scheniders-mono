@@ -4,7 +4,8 @@
 --    account until a WhatsApp code to the phone on that account proved it
 --    (code_verified_login, kept by prime_link_code_check in 20261129190200).
 --    Staff approvals (approve_prime_link_request, which passes _approved_by)
---    are not affected. The new-account guard of 20261129190200 stays.
+--    are not affected. The new-account guard of 20261129190200 stays, and
+--    so does its strict service-role check (B-03).
 -- 2. prime_account_taken: another store's open request holds an account only
 --    once it proved it (a code) or we created it for that store, so typing
 --    someone's phone first no longer pushes its owner to staff review. Main
@@ -63,7 +64,7 @@ DECLARE
     _key text;
     _shop integer;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'link_prime_request is service-role only' USING ERRCODE = '42501';
     END IF;
 

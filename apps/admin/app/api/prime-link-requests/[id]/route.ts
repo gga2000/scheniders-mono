@@ -20,6 +20,9 @@ const answerSchema = z.object({
   error: z.string().optional(),
   shared: z.boolean().optional(),
   proven: z.boolean().optional(),
+  /** Wrong codes typed ten times for the account within a day (or the request says so), and how many there are now. */
+  code_locked: z.boolean().optional(),
+  wrong_tries: z.number().int().nonnegative().optional(),
 });
 
 /** Why an approval could not link, as the bell shows it. */
@@ -37,6 +40,11 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
   needs_code: {
     status: 403,
     error: "The shop can still prove this account with the WhatsApp code we send. Only a super admin can link it without the code, with a reason.",
+  },
+  code_locked: {
+    status: 403,
+    error:
+      "Someone typed wrong codes for this Prime account 10 times. Only a super admin can link it, after phoning the number on the Prime account, with a reason.",
   },
   reason_required: {
     status: 400,
@@ -56,7 +64,9 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
  * (`override_prime_link`) and only with a written `reason`. An account the
  * shop did not prove with its WhatsApp code (D-01) links only with a
  * `reason`, and only for a super admin while a code can still reach its
- * owner: any staff member may link one no code can reach (needs_review).
+ * owner, or while its codes are locked because someone typed wrong codes
+ * ten times in a day (code_locked, whatever the outcome says): any staff
+ * member may link one no code can reach (needs_review) and not locked.
  * The link, the closed request, the reason and the shop's notice are one
  * transaction; the staff log keeps the reason.
  */
@@ -120,6 +130,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           picked_shop_id: body.data?.shopId ?? null,
           shared: answer.shared ?? false,
           proven: answer.proven ?? false,
+          code_locked: answer.code_locked ?? false,
+          wrong_tries: answer.wrong_tries ?? 0,
           reason,
         },
       });

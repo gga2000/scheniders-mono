@@ -4,7 +4,8 @@ import { NextRequest } from "next/server";
 /*
  * The staff queue of open Prime link requests names, for each one, the other
  * shops already on the same Prime account (F-01), so staff see who holds it
- * before approving.
+ * before approving, and the shops that typed wrong codes for it in the last
+ * day, with whether those lock its codes (D-01).
  */
 
 const A = "5b0c9a52-7f3e-4c1a-9d2e-1a2b3c4d5e6f";
@@ -41,13 +42,23 @@ beforeEach(() => {
     { id: B, tenant_id: "t-b", prime_login_id: "aa1000", outcome: "needs_review", code_verified_login: null },
   ];
   rpc.mockReset();
-  rpc.mockResolvedValue({
-    data: [
-      { request_id: A, tenant_id: OTHER, business_name: "متجر نور", slug: "noor", how: "linked" },
-      { request_id: A, tenant_id: "t-c", business_name: null, slug: "c-shop", how: "asked" },
-    ],
-    error: null,
-  });
+  rpc.mockImplementation(async (name: string) =>
+    name === "prime_link_request_holders"
+      ? {
+          data: [
+            { request_id: A, tenant_id: OTHER, business_name: "متجر نور", slug: "noor", how: "linked" },
+            { request_id: A, tenant_id: "t-c", business_name: null, slug: "c-shop", how: "asked" },
+          ],
+          error: null,
+        }
+      : {
+          data: [
+            { request_id: B, tenant_id: "t-b", business_name: "Owner", slug: "owner", wrong: 2, account_locked: true },
+            { request_id: B, tenant_id: "t-w", business_name: "W", slug: "w", wrong: 8, account_locked: true },
+          ],
+          error: null,
+        },
+  );
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -63,6 +74,26 @@ describe("GET /api/prime-link-requests", () => {
       { tenant_id: "t-c", business_name: null, slug: "c-shop", how: "asked" },
     ]);
     expect(body.requests.find((r) => r.id === B)?.holders).toEqual([]);
+  });
+
+  it("names the shops that typed wrong codes for each account, most first, and whether they lock it", async () => {
+    const body = (await (await get()).json()) as { requests: { id: string; wrong_tries: unknown[]; code_locked: boolean }[] };
+    expect(rpc).toHaveBeenCalledWith("prime_link_request_wrong_tries", { _request_ids: [A, B] });
+    expect(body.requests.find((r) => r.id === B)).toMatchObject({
+      code_locked: true,
+      wrong_tries: [
+        { tenant_id: "t-w", business_name: "W", slug: "w", wrong: 8 },
+        { tenant_id: "t-b", business_name: "Owner", slug: "owner", wrong: 2 },
+      ],
+    });
+    expect(body.requests.find((r) => r.id === A)).toMatchObject({ code_locked: false, wrong_tries: [] });
+  });
+
+  it("a failed wrong-tries read fails the list rather than hiding a locked account", async () => {
+    rpc.mockImplementation(async (name: string) =>
+      name === "prime_link_request_holders" ? { data: [], error: null } : { data: null, error: { message: "boom" } },
+    );
+    expect((await get()).status).toBe(500);
   });
 
   it("an empty queue asks nothing more", async () => {

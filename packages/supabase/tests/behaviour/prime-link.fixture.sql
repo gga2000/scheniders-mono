@@ -14,8 +14,12 @@ END;
 $roles$;
 
 CREATE SCHEMA auth;
+-- test.role 'none': no request claims at all, so auth.role() is null.
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
-    SELECT coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
+    SELECT CASE current_setting('test.role', true)
+        WHEN 'none' THEN NULL
+        ELSE coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
+    END
 $$;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.uid', true), '')::uuid

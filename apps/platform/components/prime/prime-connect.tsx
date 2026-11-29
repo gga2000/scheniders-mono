@@ -57,7 +57,7 @@ const errorSchema = z.object({ error: z.string().optional(), code: z.string().op
 const CODE_ERRORS: Record<string, string> = {
     code_wrong: "prime.link.code.wrong",
     code_locked: "prime.link.code.locked",
-    code_review: "prime.link.code.review",
+    code_account_locked: "prime.link.code.accountLocked",
     code_expired: "prime.link.code.expired",
     no_code: "prime.link.code.expired",
     code_wait: "prime.link.code.wait",
@@ -277,11 +277,13 @@ export function PrimeConnect() {
                   ? "prime.link.shared"
                   : request.outcome === "needs_review"
                     ? "prime.link.needsReview"
-                    : request.outcome === "no_shop"
-                      ? "prime.link.noShop"
-                      : down
-                        ? "prime.link.down"
-                        : "prime.link.saved";
+                    : request.outcome === "code_locked"
+                      ? "prime.link.codeLocked"
+                      : request.outcome === "no_shop"
+                        ? "prime.link.noShop"
+                        : down
+                          ? "prime.link.down"
+                          : "prime.link.saved";
         return (
             <div data-guide="prime-request" className="mt-6 grid gap-3 text-left">
                 <div className="grid gap-2 rounded-2xl bg-[var(--background)] p-4">

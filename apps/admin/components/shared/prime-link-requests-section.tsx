@@ -18,6 +18,7 @@ const outcomeSchema = z
     "shared_account",
     "needs_code",
     "needs_review",
+    "code_locked",
     "choose_shop",
     "no_shop",
     "prime_down",
@@ -35,6 +36,14 @@ const holderSchema = z.object({
   how: z.enum(["linked", "holds", "asked"]),
 });
 type PrimeHolder = z.infer<typeof holderSchema>;
+
+/** A shop that typed wrong codes for the account in the last day, and how many (D-01). */
+const wrongTriesSchema = z.object({
+  tenant_id: z.string(),
+  business_name: z.string().nullable(),
+  slug: z.string().nullable(),
+  wrong: z.number(),
+});
 
 const HOW: Record<PrimeHolder["how"], string> = {
   linked: "linked",
@@ -65,6 +74,9 @@ const primeRequestsSchema = z.object({
       /** The account the shop proved with its WhatsApp code (D-01), or null. */
       code_verified_login: z.string().nullish(),
       holders: z.array(holderSchema).default([]),
+      wrong_tries: z.array(wrongTriesSchema).default([]),
+      /** Those wrong tries lock the account's codes (ten in a day). */
+      code_locked: z.boolean().default(false),
       tenants: z.object({ business_name: z.string(), slug: z.string() }).nullable(),
     }),
   ),
@@ -80,6 +92,8 @@ const WAITING_ON: Record<NonNullable<PrimeLinkRequest["outcome"]> | "unchecked",
   needs_code: "Prime lists the account. Waiting for the shop to type the WhatsApp code we sent to the phone on it.",
   needs_review:
     "No WhatsApp code can reach this account (no mobile on it at Prime, or codes are off). Check it is this shop's, then approve with a reason.",
+  code_locked:
+    "Someone typed wrong WhatsApp codes for this Prime account 10 times, so no code goes to it for a day. A super admin should phone the number on the Prime account before linking.",
   choose_shop: "The shop is picking which Prime shop to send from.",
   no_shop: "This Prime account has no active shop. Ask Prime to open one.",
   prime_down: "Prime is not answering. Retried every few minutes.",
@@ -106,15 +120,30 @@ function proved(req: PrimeLinkRequest): boolean {
   );
 }
 
+/** Wrong codes were typed for the account 10 times in a day: the server's lock, or the request says so. */
+function codeLocked(req: PrimeLinkRequest): boolean {
+  return req.outcome === "code_locked" || req.code_locked;
+}
+
 /**
  * What only a super admin (override_prime_link) may approve: sharing an
- * account another shop holds, or linking without the code an account a code
- * can still reach (anything but needs_review).
+ * account another shop holds, linking one whose codes are locked by wrong
+ * tries (whatever the outcome says), or linking without the code an account a
+ * code can still reach (anything but needs_review).
  */
-function needsOverride(req: PrimeLinkRequest): "share" | "code" | null {
+function needsOverride(req: PrimeLinkRequest): "share" | "locked" | "code" | null {
   if (req.kind !== "existing") return null;
   if (heldElsewhere(req)) return "share";
-  return !proved(req) && req.outcome !== "needs_review" ? "code" : null;
+  if (proved(req)) return null;
+  if (codeLocked(req)) return "locked";
+  return req.outcome !== "needs_review" ? "code" : null;
+}
+
+/** "10 wrong codes in the last day: W (8), X (2)." */
+function wrongTriesLine(req: PrimeLinkRequest): string {
+  const total = req.wrong_tries.reduce((sum, w) => sum + w.wrong, 0);
+  const shops = req.wrong_tries.map((w) => `${w.business_name ?? w.slug ?? w.tenant_id} (${w.wrong})`).join(", ");
+  return `${total} wrong codes in the last day${shops ? `, typed by ${shops}` : ""}.`;
 }
 
 /** A new account Prime has not refused and we have approved: the cron is opening it. */
@@ -141,9 +170,11 @@ export function usePrimeLinkRequests() {
  * The bell's Prime list (Fermi A3). Most shops link themselves; what is left
  * here waits on Prime or on us. «Approve» links a shop to the Prime account
  * the merchant app found, with a shop picked when the account has several.
- * Each row names the other shops already on the account (F-01). Linking a
- * shop to an account another shop holds is for super admins, and like any
- * link the shop did not prove with its code, it needs a written reason.
+ * Each row names the other shops already on the account (F-01), and for an
+ * account whose codes are locked, the shops that typed the wrong codes.
+ * Linking a shop to an account another shop holds, or to a locked one, is for
+ * super admins, and like any link the shop did not prove with its code, it
+ * needs a written reason.
  */
 export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequest[] }) {
   const queryClient = useQueryClient();
@@ -215,11 +246,18 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
                   {proved(req) ? "The shop proved this account with the WhatsApp code." : "The shop has not proved this account with a code."}
                 </p>
               )}
+              {req.kind === "existing" && codeLocked(req) && req.wrong_tries.length > 0 && (
+                <p className="text-xs text-foreground mt-1" data-testid="prime-link-wrong-tries">
+                  {wrongTriesLine(req)}
+                </p>
+              )}
               {blocked && (
                 <p className="text-xs text-foreground/70 mt-1">
                   {override === "share"
                     ? "Only a super admin can link a second shop to this account."
-                    : "The shop can still prove this account with its WhatsApp code. Only a super admin can link it without the code."}
+                    : override === "locked"
+                      ? "Someone typed wrong codes 10 times for this account. Only a super admin can link it, after phoning the number on the Prime account."
+                      : "The shop can still prove this account with its WhatsApp code. Only a super admin can link it without the code."}
                 </p>
               )}
               {canApprove && asksReason && (
@@ -229,7 +267,13 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
                   onChange={(e) => setReasons((r) => ({ ...r, [req.id]: e.target.value }))}
                   maxLength={500}
                   rows={2}
-                  placeholder={shared ? "Why may this shop share the account? (needed)" : "How did you check it is this shop's account? (needed)"}
+                  placeholder={
+                    shared
+                      ? "Why may this shop share the account? (needed)"
+                      : override === "locked"
+                        ? "Who answered on the Prime account's number, and what did they confirm? (needed)"
+                        : "How did you check it is this shop's account? (needed)"
+                  }
                   className="mt-1.5 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1 text-xs text-foreground"
                 />
               )}

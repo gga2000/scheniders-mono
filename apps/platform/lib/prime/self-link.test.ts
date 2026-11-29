@@ -36,7 +36,7 @@ function prime(merchants: PrimeMerchantAccount[] | Error, shops: PrimeMerchantSh
 }
 
 function db(
-    options: { taken?: boolean; link?: FakeResult; codes?: boolean; failures?: number; respond?: (call: FakeCall) => FakeResult } = {},
+    options: { taken?: boolean; link?: FakeResult; codes?: boolean; locked?: boolean; respond?: (call: FakeCall) => FakeResult } = {},
 ) {
     // The console's signup code switch, which Prime codes share (admin_settings "signup_whatsapp").
     const settings = (call: FakeCall): FakeResult | null =>
@@ -45,7 +45,7 @@ function db(
         rpc: (name) => {
             if (name === "prime_account_taken") return { data: options.taken ?? false };
             if (name === "link_prime_request") return options.link ?? { data: { success: true } };
-            if (name === "prime_link_code_failures") return { data: options.failures ?? 0 };
+            if (name === "prime_link_code_locked") return { data: options.locked ?? false };
             return {};
         },
     });
@@ -183,7 +183,7 @@ describe("recheckPrimeLinkRequests", () => {
         expect(read?.filters).toEqual(
             expect.arrayContaining([
                 { method: "is", args: ["linked_at", null] },
-                { method: "or", args: ["outcome.is.null,outcome.in.(not_linked,no_shop,prime_down,needs_review)"] },
+                { method: "or", args: ["outcome.is.null,outcome.in.(not_linked,no_shop,prime_down,needs_review,code_locked)"] },
                 { method: "or", args: ["checked_at.is.null,checked_at.lt.2026-11-16T11:50:00.000Z"] },
             ]),
         );
@@ -212,6 +212,15 @@ describe("recheckPrimeLinkRequests and the code (D-01)", () => {
         expect(await run(d, p)).toEqual({ checked: 1, connected: 0, failed: 0 });
         expect(saved(d.calls)).toMatchObject({ outcome: "needs_review", code_phone: "07709998888" });
         expect(d.rpcCalls.map((c) => c.name)).not.toContain("link_prime_request");
+    });
+
+    it("a code_locked request goes back to needs_code once the account's day has passed, still with no code sent", async () => {
+        const p = listed();
+        const d = rowsDb([UNPROVED], true);
+        expect(await run(d, p)).toEqual({ checked: 1, connected: 0, failed: 0 });
+        expect(d.rpcCalls).toContainEqual({ name: "prime_link_code_locked", args: { _login: "07701234567" } });
+        expect(saved(d.calls)).toMatchObject({ outcome: "needs_code" });
+        expect(d.calls.some((c) => c.table === "prime_link_codes")).toBe(false);
     });
 
     it("links a request the store proved once Prime lists the account", async () => {
@@ -252,7 +261,7 @@ describe("checkPrimeLinkRequest before the code (D-01)", () => {
             prime_login_id: "aa10002000",
             prime_shop_id: 5510,
         });
-        expect(d.rpcCalls.map((c) => c.name)).toEqual(["prime_account_taken", "prime_link_code_failures"]);
+        expect(d.rpcCalls.map((c) => c.name)).toEqual(["prime_account_taken", "prime_link_code_locked"]);
     });
 
     it("an account with no mobile on it waits for our team", async () => {
@@ -299,15 +308,22 @@ describe("checkPrimeLinkRequest before the code (D-01)", () => {
         expect(await checkPrimeLinkRequest(d.db, p.client, { ...IDS, kind: "new", new_login_id: "sara_shop" })).toEqual({ outcome: "connected" });
     });
 
-    it("an account with ten wrong tries gets no more codes: our team checks it", async () => {
-        const d = db({ codes: true, failures: 10 });
-        expect(await checkPrimeLinkRequest(d.db, one({ loginId: "07701234567", active: true }).client, UNPROVED)).toEqual({ outcome: "needs_review" });
-        expect(d.rpcCalls).toContainEqual({ name: "prime_link_code_failures", args: { _login: "07701234567" } });
-        expect(saved(d.calls)).toMatchObject({ outcome: "needs_review" });
+    it("an account whose codes are locked (ten wrong in a day) waits as code_locked, never needs_review", async () => {
+        const d = db({ codes: true, locked: true });
+        expect(await checkPrimeLinkRequest(d.db, one({ loginId: "07701234567", active: true }).client, UNPROVED)).toEqual({ outcome: "code_locked" });
+        expect(d.rpcCalls).toContainEqual({ name: "prime_link_code_locked", args: { _login: "07701234567" } });
+        expect(saved(d.calls)).toMatchObject({ outcome: "code_locked" });
     });
 
-    it("nine wrong tries still let a code go", async () => {
-        const d = db({ codes: true, failures: 9 });
+    it("a locked account stays code_locked even when no code could reach it, so support cannot approve it", async () => {
+        const d = db({ codes: false, locked: true });
+        const p = one({ loginId: "aa10002000", active: true });
+        expect(await checkPrimeLinkRequest(d.db, p.client, { ...UNPROVED, prime_phone: "aa10002000" })).toEqual({ outcome: "code_locked" });
+        expect(saved(d.calls)).toMatchObject({ outcome: "code_locked" });
+    });
+
+    it("an account that is not locked lets a code go", async () => {
+        const d = db({ codes: true, locked: false });
         expect(await checkPrimeLinkRequest(d.db, one({ loginId: "07701234567", active: true }).client, UNPROVED)).toEqual({ outcome: "needs_code" });
     });
 
@@ -408,6 +424,18 @@ describe("createPrimeMerchantForRequest", () => {
         const d = newDb();
         expect(await createPrimeMerchantForRequest(d.db, p.client, NEW, KEY)).toEqual({ outcome: "login_taken" });
         expect(saved(d.calls)).toMatchObject({ outcome: "login_taken" });
+    });
+
+    it("a login refused as taken after our earlier create, not listed yet, keeps the create marked: that create may be ours", async () => {
+        const p = newPrime({ create: new PrimeApiError("Login id already used", 422, 1006) });
+        const d = newDb();
+        expect(await createPrimeMerchantForRequest(d.db, p.client, RESENT, KEY)).toEqual({ outcome: "login_taken" });
+        expect(p.merchants).toHaveBeenCalledTimes(2);
+        expect(saved(d.calls)).toEqual({ outcome: "login_taken", checked_at: expect.any(String) });
+        const cleared = d.calls.some(
+            (c) => c.table === "prime_link_requests" && c.op === "update" && (c.payload as Record<string, unknown>).create_sent_at === null,
+        );
+        expect(cleared).toBe(false);
     });
 
     it("any other refusal waits on our team and is reported, and forgets that a create was sent", async () => {

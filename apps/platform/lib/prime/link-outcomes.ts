@@ -7,6 +7,9 @@
  *   code we send on WhatsApp to the phone on the account (D-01);
  * - needs_review: no code can go to the account (no mobile on it at Prime, or
  *   WhatsApp codes are off), so our team checks it is the store's;
+ * - code_locked: wrong codes were typed for the account ten times within a
+ *   day, so no code goes to it: a super admin phones the number on the
+ *   account before linking, or the store asks for a code again a day later;
  * - choose_shop: the account has several shops and the store picks one;
  * - no_shop: the account has no active shop at Prime;
  * - prime_down: Prime did not answer.
@@ -21,6 +24,7 @@ export const PRIME_LINK_OUTCOMES = [
     "shared_account",
     "needs_code",
     "needs_review",
+    "code_locked",
     "choose_shop",
     "no_shop",
     "prime_down",

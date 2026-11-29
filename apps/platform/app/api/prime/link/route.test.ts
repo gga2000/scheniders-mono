@@ -23,9 +23,9 @@ const state = vi.hoisted(() => ({
     send: vi.fn(),
     codeCheck: vi.fn(),
     reported: vi.fn(),
-    /** Wrong tries on the account across its codes and stores. */
-    failures: 0,
-    hold: vi.fn(),
+    /** Whether the account's codes are locked (ten wrong in a day, across its stores). */
+    locked: false,
+    markLocked: vi.fn(),
 }));
 
 let fake = fakeServiceClient((call) => respond(call));
@@ -64,9 +64,8 @@ vi.mock("@/lib/prime/self-link", async (importOriginal) => ({
     linkPrimeRequest: (...args: unknown[]) => state.link(...args),
 }));
 vi.mock("@/lib/prime/link-code", () => ({
-    PRIME_CODE_ACCOUNT_MAX_WRONG: 10,
-    primeLinkCodeFailures: async () => state.failures,
-    holdPrimeLinkForReview: (...args: unknown[]) => state.hold(...args),
+    primeLinkCodeLocked: async () => state.locked,
+    markPrimeLinkCodeLocked: (...args: unknown[]) => state.markLocked(...args),
     primeLinkCodeState: async () => state.codeState,
     sendPrimeLinkCode: (...args: unknown[]) => state.send(...args),
     checkPrimeLinkCode: (...args: unknown[]) => state.codeCheck(...args),
@@ -122,8 +121,8 @@ beforeEach(() => {
     state.send = vi.fn(async () => ({ ok: true }));
     state.codeCheck = vi.fn(async (): Promise<PrimeCodeCheck> => "ok");
     state.reported = vi.fn();
-    state.failures = 0;
-    state.hold = vi.fn(async () => undefined);
+    state.locked = false;
+    state.markLocked = vi.fn(async () => undefined);
     fake = fakeServiceClient((call) => respond(call));
 });
 
@@ -317,23 +316,31 @@ describe("the code that proves the account (D-01)", () => {
         expect(state.send).not.toHaveBeenCalled();
     });
 
-    it("an account with ten wrong tries gets no more codes: the request goes to our team", async () => {
+    it("an account whose codes are locked gets no more: the request waits as code_locked", async () => {
         state.open = openRow(NEEDS_CODE);
-        state.failures = 10;
+        state.locked = true;
         const res = await post({ sendCode: true });
         expect(res.status).toBe(429);
-        expect(await res.json()).toEqual({ success: false, code: "code_review" });
-        expect(state.hold).toHaveBeenCalledWith(fake.client, FOR_CODE);
+        expect(await res.json()).toEqual({ success: false, code: "code_account_locked" });
+        expect(state.markLocked).toHaveBeenCalledWith(fake.client, FOR_CODE);
         expect(state.send).not.toHaveBeenCalled();
     });
 
-    it("the try that reaches ten wrong on the account tells the store our team checks it", async () => {
+    it("the try that locks the account's codes tells the store so", async () => {
         state.open = openRow(NEEDS_CODE);
-        state.codeCheck = vi.fn(async () => "review");
+        state.codeCheck = vi.fn(async () => "account_locked");
         const res = await post({ code: "123456" });
         expect(res.status).toBe(429);
-        expect(await res.json()).toEqual({ success: false, code: "code_review" });
+        expect(await res.json()).toEqual({ success: false, code: "code_account_locked" });
         expect(state.check).not.toHaveBeenCalled();
+    });
+
+    it("a code_locked request takes no code and sends none", async () => {
+        state.open = openRow({ ...NEEDS_CODE, outcome: "code_locked" });
+        expect((await post({ sendCode: true })).status).toBe(409);
+        expect((await post({ code: "123456" })).status).toBe(409);
+        expect(state.send).not.toHaveBeenCalled();
+        expect(state.codeCheck).not.toHaveBeenCalled();
     });
 
     it("a request row the server cannot read is an error, not a guess", async () => {

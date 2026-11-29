@@ -10,6 +10,8 @@ import type { AdminRole } from "@/types/admin";
  * F-01: the queue names the other shops on a request's Prime account. Only a
  * super admin is offered Approve for an account another shop holds, and an
  * approval the shop did not prove with its code asks for a written reason.
+ * D-01: an account whose codes are locked by wrong tries says so, names the
+ * shops that typed them, and is for a super admin only.
  */
 
 const state = vi.hoisted(() => ({ role: "super_admin" as AdminRole }));
@@ -109,6 +111,40 @@ describe("PrimeLinkRequestsSection", () => {
     show({ outcome: "choose_shop", code_verified_login: "+964 770 123 4567", holders: [] });
     expect(screen.getByText("The shop proved this account with the WhatsApp code.")).toBeTruthy();
     expect(screen.queryByLabelText("Why approve")).toBeNull();
+  });
+
+  const LOCKED = {
+    holders: [],
+    code_locked: true,
+    wrong_tries: [
+      { tenant_id: "t-w", business_name: "W", slug: "w", wrong: 8 },
+      { tenant_id: "t-a", business_name: null, slug: "sara", wrong: 2 },
+    ],
+  };
+
+  it("a locked account says someone typed wrong codes 10 times, who typed them, and to phone the number first", () => {
+    show({ ...LOCKED, outcome: "code_locked" });
+    expect(screen.getByText(/typed wrong WhatsApp codes for this Prime account 10 times/)).toBeTruthy();
+    expect(screen.getByText(/phone the number on the Prime account before linking/)).toBeTruthy();
+    expect(screen.getByTestId("prime-link-wrong-tries").textContent).toBe("10 wrong codes in the last day, typed by W (8), sara (2).");
+    expect(screen.queryByText(/No WhatsApp code can reach this account/)).toBeNull();
+  });
+
+  it("support staff are not offered Approve for a locked account, even one marked needs_review", () => {
+    state.role = "support_staff";
+    show({ ...LOCKED, outcome: "needs_review" });
+    expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(screen.getByText(/Only a super admin can link it, after phoning the number on the Prime account/)).toBeTruthy();
+    expect(screen.getByTestId("prime-link-wrong-tries")).toBeTruthy();
+  });
+
+  it("a super admin links a locked account only with a reason", () => {
+    show({ ...LOCKED, outcome: "code_locked" });
+    const button = screen.getByRole("button", { name: /Approve/ }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByPlaceholderText(/Who answered on the Prime account's number/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Why approve"), { target: { value: "Phoned the owner, confirmed" } });
+    expect(button.disabled).toBe(false);
   });
 
   it("an account the shop proved, that nobody else holds, needs no reason", () => {
