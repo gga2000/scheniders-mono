@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
-import { requireRequestCaller } from "@/lib/auth/require-request-caller";
+import { requireRequestCaller, type RequestCaller } from "@/lib/auth/require-request-caller";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { withFailureReport } from "@/lib/job-monitor";
+import { reportOrderError } from "@/lib/order-telemetry";
 import { openPrimePassword, primeLoginKeyFromEnv } from "@/lib/prime/login-seal";
+import { primeMerchantKey } from "@/lib/prime/self-link";
 
 export const dynamic = "force-dynamic";
 
@@ -12,14 +15,47 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const REVEAL_LIMIT = 10;
 const REVEAL_WINDOW_SECONDS = 60;
 
+type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
+type Caller = Extract<RequestCaller, { ok: true }>;
+
+const askedSchema = z.object({ requested_by: z.string().nullable(), new_login_id: z.string().nullable() }).nullable();
+const ownerSchema = z.array(z.object({ user_id: z.string() }));
+
+/**
+ * Who may open the password (C-04): the store's own admin (not our staff
+ * acting as one, not a look-only support view) who is either the person who
+ * asked for the account with this login (the store's latest new-account
+ * request), or the shop's owner (its first active admin, support_shop_owner).
+ * Another admin of the store sees the login only.
+ */
+async function mayReveal(db: ServiceDb, caller: Caller, loginId: string): Promise<boolean> {
+    if (caller.role !== "admin" || caller.readOnly || caller.platformAdmin) return false;
+    const { data: asked, error } = await db
+        .from("prime_link_requests")
+        .select("requested_by, new_login_id")
+        .eq("tenant_id", caller.tenantId)
+        .eq("kind", "new")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+    if (error) throw new Error(`prime_link_requests read failed: ${error.message}`);
+    const request = askedSchema.parse(asked ?? null);
+    if (request?.requested_by === caller.userId && request.new_login_id !== null && primeMerchantKey(request.new_login_id) === primeMerchantKey(loginId)) {
+        return true;
+    }
+    const { data: owner, error: ownerError } = await db.rpc("support_shop_owner", { p_tenant_id: caller.tenantId });
+    if (ownerError) throw new Error(`support_shop_owner failed: ${ownerError.message}`);
+    return ownerSchema.parse(owner ?? [])[0]?.user_id === caller.userId;
+}
+
 /**
  * GET /api/prime/saved-login — the Prime app sign-in the store picked when it
  * asked us for a new Prime account, so the owner can look it up when they
  * forget it. Answers `{ saved: null }` for a store that has none.
  *
- * The login is shown to the store's admins. `?reveal=1` also opens the
- * password, for the store's own admin only: not our staff acting as a store
- * admin, and not a look-only support view.
+ * The login is shown to the store's admins, with `canReveal` for the page.
+ * `?reveal=1` also opens the password, only for whoever mayReveal allows, and
+ * only while the limiter can count (it refuses when it cannot).
  */
 async function handleGET(request: NextRequest) {
     const caller = await requireRequestCaller(request, "tenant-admin");
@@ -34,13 +70,26 @@ async function handleGET(request: NextRequest) {
     if (error) throw new Error(`prime_saved_logins read failed: ${error.message}`);
     if (!data) return NextResponse.json({ success: true, saved: null }, { headers: NO_STORE });
 
+    const allowed = await mayReveal(db, caller, data.login_id);
     const reveal = request.nextUrl.searchParams.get("reveal") === "1";
-    if (!reveal) return NextResponse.json({ success: true, saved: { loginId: data.login_id } }, { headers: NO_STORE });
+    if (!reveal) {
+        return NextResponse.json({ success: true, saved: { loginId: data.login_id }, canReveal: allowed }, { headers: NO_STORE });
+    }
 
-    if (caller.role !== "admin" || caller.readOnly) {
-        return NextResponse.json({ success: false, error: "Only the store's own admin can see the password." }, { status: 403 });
+    if (!allowed) {
+        return NextResponse.json(
+            { success: false, error: "Only the store's owner, or whoever asked for the account, can see the password." },
+            { status: 403, headers: NO_STORE },
+        );
     }
     const limit = await consumeRateLimit(`prime-saved-login:${caller.tenantId}`, REVEAL_LIMIT, REVEAL_WINDOW_SECONDS);
+    if (limit.error) {
+        reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "prime-saved-login-rate-limit", tenantId: caller.tenantId });
+        return NextResponse.json(
+            { success: false, error: "ما كدرنا نظهر الرمز هسه. جرّب مرة ثانية بعد شوية." },
+            { status: 503, headers: NO_STORE },
+        );
+    }
     if (!limit.allowed) {
         return NextResponse.json(
             { success: false, error: "حاولت هواية مرات. انتظر دقيقة وجرّب مرة ثانية." },
