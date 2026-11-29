@@ -4717,7 +4717,7 @@ export const en: Record<string, string> = {
     "products.export.report.stock": "Stock",
     "products.export.report.sold": "Sold",
     "products.export.report.revenue": "Revenue",
-    "products.export.report.footer": "Scheniders Team - Product Management System",
+    "products.export.report.footer": "Fermi Team - Product Management System",
 
     // Notifications
     "products.alerts.title": "Notifications",
@@ -7408,7 +7408,7 @@ export const en: Record<string, string> = {
     // ── Support: the Help button and the chat with our support team ──
     "support.trigger.title": "Help",
     "support.trigger.unread": "Help, new replies: {n}",
-    "support.title": "Schenider support",
+    "support.title": "Fermi support",
     "support.voice.add": "Voice note",
     "support.voice.stop": "Stop",
     "support.voice.saving": "Saving...",
@@ -7498,7 +7498,7 @@ export const en: Record<string, string> = {
     "support.placeholder": "Write your message",
     "support.send": "Send",
     "support.attached": "Sent with your message:",
-    "support.staffName": "{name} · Schenider support",
+    "support.staffName": "{name} · Fermi support",
     "support.seen": "Seen by {name} · {time}",
     "support.why.question": "What happened?",
     "support.why.hint": "We opened your question again. This tells the team what to fix.",

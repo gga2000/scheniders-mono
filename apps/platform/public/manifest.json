@@ -1,6 +1,6 @@
 {
-    "name": "Schenider OMS",
-    "short_name": "Schenider",
+    "name": "نظام فيرمي المتطور لإدارة الطلبات",
+    "short_name": "Fermi",
     "description": "نظام إدارة الطلبات - Order Management System",
     "start_url": "/orders",
     "display": "standalone",

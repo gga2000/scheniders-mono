@@ -67,7 +67,7 @@ export default async function OAuthConsentPage({
             <Message
                 title="Claude isn't available for your account yet"
                 titleAr="ربط Claude غير متاح لحسابك بعد"
-                body="Connecting Claude to Scheniders is in early access. You can close this page."
+                body="Connecting Claude to Fermi is in early access. You can close this page."
             />
         );
     }

@@ -146,7 +146,7 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
 
     const { title, dateRange, reportType, orders } = options;
     const workbook = new ExcelJSLib.Workbook();
-    workbook.creator = "Scheniders";
+    workbook.creator = "Fermi";
     workbook.created = new Date();
 
     const {
@@ -514,7 +514,7 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
     const link = document.createElement("a");
     const dateSuffix = new Date().toISOString().split("T")[0];
     link.href = url;
-    link.download = `Scheniders_Report_${dateSuffix}.xlsx`;
+    link.download = `Fermi_Report_${dateSuffix}.xlsx`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

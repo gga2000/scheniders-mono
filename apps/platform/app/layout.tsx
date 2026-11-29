@@ -27,12 +27,12 @@ import { NAV_ACCENT_SCRIPT } from "@/lib/nav-accent";
 
 export const metadata: Metadata = {
   title: "نظام فيرمي المتطور لإدارة الطلبات",
-  description: "نظام إدارة الطلبات - Advanced order management dashboard for Scheniders team",
+  description: "نظام فيرمي المتطور لإدارة الطلبات",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Scheniders",
+    title: "Fermi",
   },
   formatDetection: {
     telephone: false,
@@ -87,7 +87,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Scheniders" />
+        <meta name="apple-mobile-web-app-title" content="Fermi" />
         <link rel="apple-touch-icon" href="/icons/icon-180.png" />
         <link rel="apple-touch-startup-image" href="/icons/splash.png" />
       </head>

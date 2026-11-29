@@ -209,7 +209,7 @@ export default function LandingPage() {
                         <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center">
                             <span className="text-white font-bold text-sm">S</span>
                         </div>
-                        <span className="font-bold text-xl">Scheniders</span>
+                        <span className="font-bold text-xl">Fermi</span>
                     </div>
                     <div className="hidden md:flex items-center gap-8 text-sm">
                         <a href="#features" className="text-gray-600 hover:text-gray-900 transition-colors">Features</a>
@@ -382,7 +382,7 @@ export default function LandingPage() {
                 <div className="max-w-2xl mx-auto">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl font-bold mb-4">Frequently asked questions</h2>
-                        <p className="text-gray-600">Everything you need to know about Scheniders.</p>
+                        <p className="text-gray-600">Everything you need to know about Fermi.</p>
                     </div>
 
                     <div className="bg-white rounded-2xl border border-gray-100 px-6">
@@ -400,7 +400,7 @@ export default function LandingPage() {
                         Ready to grow your business?
                     </h2>
                     <p className="text-lg text-gray-600 mb-8">
-                        Join Iraqi merchants who trust Scheniders to manage their orders.
+                        Join Iraqi merchants who trust Fermi to manage their orders.
                         Start your 14-day free trial today.
                     </p>
                     <Link
@@ -420,10 +420,10 @@ export default function LandingPage() {
                         <div className="w-6 h-6 rounded-md bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center">
                             <span className="text-white font-bold text-xs">S</span>
                         </div>
-                        <span className="font-semibold">Scheniders</span>
+                        <span className="font-semibold">Fermi</span>
                     </div>
                     <p className="text-sm text-gray-500">
-                        &copy; {new Date().getFullYear()} Scheniders. All rights reserved.
+                        &copy; {new Date().getFullYear()} Fermi. All rights reserved.
                     </p>
                 </div>
             </footer>
