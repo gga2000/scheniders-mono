@@ -32,5 +32,6 @@ export function useStockTodayQuery(enabled: boolean, { live = true }: { live?: b
         staleTime: 0,
         refetchInterval: enabled && live ? 30_000 : false,
         refetchOnWindowFocus: live,
+        refetchOnReconnect: live,
     });
 }
