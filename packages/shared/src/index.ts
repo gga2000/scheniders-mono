@@ -29,6 +29,7 @@ export * from "./box-fill";
 export * from "./piece-size";
 export * from "./gift";
 export * from "./kids";
+export * from "./booking";
 export * from "./order-bumps";
 export * from "./pixel";
 export * from "./post-purchase";

@@ -941,6 +941,122 @@ export type Database = {
           },
         ]
       }
+      booking_staff: {
+        Row: {
+          active: boolean
+          created_at: string
+          display_order: number
+          hours: Json | null
+          id: string
+          name: string
+          service_ids: string[]
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          display_order?: number
+          hours?: Json | null
+          id?: string
+          name: string
+          service_ids?: string[]
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          display_order?: number
+          hours?: Json | null
+          id?: string
+          name?: string
+          service_ids?: string[]
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_staff_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bookings: {
+        Row: {
+          created_at: string
+          created_via: string
+          customer_name: string
+          ends_at: string
+          id: string
+          idempotency_key: string | null
+          items: Json
+          notes: string | null
+          phone: string
+          reminder_opt_in: boolean
+          staff_id: string | null
+          starts_at: string
+          status: string
+          tenant_id: string
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_via?: string
+          customer_name: string
+          ends_at: string
+          id?: string
+          idempotency_key?: string | null
+          items?: Json
+          notes?: string | null
+          phone: string
+          reminder_opt_in?: boolean
+          staff_id?: string | null
+          starts_at: string
+          status?: string
+          tenant_id: string
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_via?: string
+          customer_name?: string
+          ends_at?: string
+          id?: string
+          idempotency_key?: string | null
+          items?: Json
+          notes?: string | null
+          phone?: string
+          reminder_opt_in?: boolean
+          staff_id?: string | null
+          starts_at?: string
+          status?: string
+          tenant_id?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "booking_staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           accent_color: string | null
@@ -9298,6 +9414,17 @@ export type Database = {
           p_value: Json
         }
         Returns: undefined
+      }
+      book_slot: {
+        Args: {
+          _booking: Json
+          _buffer_minutes: number
+          _ends_at: string
+          _staff_ids: string[]
+          _starts_at: string
+          _tenant_id: string
+        }
+        Returns: Json
       }
       calculate_customer_trust: {
         Args: { target_phone: string }

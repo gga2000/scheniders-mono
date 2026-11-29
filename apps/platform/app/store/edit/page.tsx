@@ -37,6 +37,7 @@ const DEEP_LINK_SCREENS: readonly SettingsSectionId[] = [
     "template_updates",
     "custom_pages",
     "nav",
+    "booking",
 ];
 
 /**

@@ -18,6 +18,7 @@
 
 import type { GovernorateCode } from "../governorates";
 import type { StoreGiftWrapConfig, StoreSizeChartsConfig } from "../kids";
+import type { StoreBookingConfig } from "../booking";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Locale & i18n                                                       */
@@ -424,6 +425,9 @@ export interface StoreCommerceConfig {
   /** Age → size charts for suggesting a size (Kids template). Read by
    *  `activeSizeCharts`; nothing shows until the merchant reviews them. */
   size_charts?: StoreSizeChartsConfig;
+  /** Booking template (T10): opening hours and booking rules. No hours, no
+   *  times offered. */
+  booking?: StoreBookingConfig;
 }
 
 /** One delivery window: the weekdays it runs and its hours, 24-hour. */

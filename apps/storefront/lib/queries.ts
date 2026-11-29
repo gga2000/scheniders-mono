@@ -234,7 +234,7 @@ export function parseOption(o: {
  *  20260817125055_anon_products_column_lockdown.sql and later grants) —
  *  an ungranted column fails the whole anon select. */
 export const PRODUCT_COLUMNS =
-  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max, occasions, gift_addon, age_min_years, age_max_years";
+  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max, occasions, gift_addon, age_min_years, age_max_years, product_type, duration_minutes, booking_enabled";
 
 /**
  * Add-on offers attached to one product. PDP only, like tiers — and like

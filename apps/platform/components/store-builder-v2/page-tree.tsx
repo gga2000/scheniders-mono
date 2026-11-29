@@ -7,6 +7,7 @@ import {
     Ban,
     BookOpen,
     Calendar,
+    CalendarClock,
     CheckCircle2,
     ChevronDown,
     ChevronRight,
@@ -166,6 +167,7 @@ export type SettingsSectionId =
     | "free_gift"
     | "delivery_times"
     | "kids_sizes"
+    | "booking"
     | "template_updates"
     | "custom_pages"
     | "nav"
@@ -200,6 +202,7 @@ const ADVANCED_SETTINGS: SettingsNode[] = [
     { id: "free_gift", icon: Gift, labelKey: "setting_free_gift", label: "Free gift" },
     { id: "delivery_times", icon: Clock, labelKey: "setting_delivery_times", label: "Delivery times" },
     { id: "kids_sizes", icon: Ruler, labelKey: "setting_kids_sizes", label: "Sizes & gift wrap" },
+    { id: "booking", icon: CalendarClock, labelKey: "setting_booking", label: "Bookings & hours" },
     { id: "template_updates", icon: Sparkles, labelKey: "setting_template_updates", label: "Template updates" },
     { id: "custom_pages", icon: FileText, labelKey: "setting_custom_pages", label: "Custom pages" },
     { id: "nav", icon: Menu, labelKey: "setting_nav", label: "Navigation" },
@@ -250,6 +253,7 @@ export const SETTING_TINT: Record<SettingsSectionId, string> = {
     free_gift: "sb-tile--conversion",
     delivery_times: "sb-tile--trust",
     kids_sizes: "sb-tile--products",
+    booking: "sb-tile--trust",
     template_updates: "sb-tile--story",
     custom_pages: "sb-tile--page",
     nav: "sb-tile--page",

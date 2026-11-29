@@ -18,12 +18,14 @@ import {
     Store,
     UsersRound,
     ScanBarcode,
+    CalendarClock,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
+import { useIsBookingStore } from "@/hooks/use-bookings";
 import { usePrefetchProducts } from "@/hooks/use-products-query";
 import { useLanguage } from "@/hooks/use-language";
 import { useMemo, useState, type ComponentType } from "react";
@@ -54,6 +56,8 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
             { key: "nav.dashboard", icon: LayoutDashboard, href: "/dashboard" },
             { key: "nav.orders", icon: Package, href: "/orders" },
             { key: "nav.customers", icon: Users, href: "/customers" },
+            // Shown only to a store that takes bookings (see Sidebar).
+            { key: "nav.bookings", icon: CalendarClock, href: "/bookings" },
             {
                 key: "nav.products",
                 icon: ShoppingBag,
@@ -150,13 +154,16 @@ export function Sidebar({
     const { user, profile, role, permissions, profileLoaded, signOut, isLoading: authLoading } = useAuth();
     // Only the links this user may open: the same rules PageGuard enforces.
     const prime = usePrimeConnection();
+    const bookingStore = useIsBookingStore();
     const navSections = useMemo(
         () =>
             filterNavSections(NAV_SECTIONS, role, permissions).map((section) => ({
                 ...section,
-                items: section.items.filter((item) => item.href !== "/prime" || prime.connected),
+                items: section.items.filter(
+                    (item) => (item.href !== "/prime" || prime.connected) && (item.href !== "/bookings" || bookingStore),
+                ),
             })),
-        [role, permissions, prime.connected],
+        [role, permissions, prime.connected, bookingStore],
     );
     // Until the role is known, filtering keeps only the ungated links, which
     // then jump to the full list. Hold placeholder rows in their place instead.

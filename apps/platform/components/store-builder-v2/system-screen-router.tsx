@@ -30,6 +30,7 @@ import { OrderStatusScreen } from "./order-status-screen";
 import { FreeGiftScreen } from "./free-gift-screen";
 import { DeliveryTimesScreen } from "./delivery-times-screen";
 import { KidsSizesScreen } from "./kids-sizes-screen";
+import { BookingScreen } from "./booking-screen";
 import { TemplateUpdatesScreen } from "./template-updates-screen";
 import { CustomPagesScreen } from "./custom-pages-screen";
 import { NavBuilderScreen } from "./nav-builder-screen";
@@ -111,6 +112,8 @@ export function SystemScreenRouter({
                 <DeliveryTimesScreen builder={builder} onClose={onClose} />
             ) : screen === "kids_sizes" ? (
                 <KidsSizesScreen builder={builder} onClose={onClose} />
+            ) : screen === "booking" ? (
+                <BookingScreen builder={builder} onClose={onClose} />
             ) : screen === "template_updates" ? (
                 <TemplateUpdatesScreen builder={builder} onClose={onClose} />
             ) : screen === "custom_pages" ? (

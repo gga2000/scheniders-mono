@@ -40,8 +40,8 @@ function baseOf(section: SectionInstance): Record<string, unknown> {
 }
 
 describe("content packs", () => {
-    it("ships eleven packs with unique ids and a general fallback", () => {
-        expect(CONTENT_PACKS.map((p) => p.id).sort()).toEqual(["beauty", "coffee", "electronics", "fashion", "food", "furniture", "general", "gifts", "kids", "perfume", "services"]);
+    it("ships twelve packs with unique ids and a general fallback", () => {
+        expect(CONTENT_PACKS.map((p) => p.id).sort()).toEqual(["beauty", "booking", "coffee", "electronics", "fashion", "food", "furniture", "general", "gifts", "kids", "perfume", "services"]);
         expect(resolveContentPack(undefined).id).toBe("general");
         expect(resolveContentPack("nonsense").id).toBe("general");
     });
@@ -61,6 +61,9 @@ describe("content packs", () => {
         expect(resolveContentPack("Kids & Baby").id).toBe("kids");
         expect(resolveContentPack("ألعاب وأطفال").id).toBe("kids");
         expect(resolveContentPack("Kids clothes").id).toBe("kids");
+        expect(resolveContentPack("صالون تجميل").id).toBe("booking");
+        expect(resolveContentPack("Barber shop").id).toBe("booking");
+        expect(resolveContentPack("عيادة أسنان").id).toBe("booking");
     });
 
     it("every pack is complete, honest, and seeds a valid taxonomy", () => {

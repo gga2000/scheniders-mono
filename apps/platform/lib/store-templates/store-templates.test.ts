@@ -27,7 +27,8 @@ describe("store templates", () => {
         // Eleventh: Menu (T6), one scrolling menu for food sellers.
         // Twelfth: Showroom (T5), furniture shown in a room and to size.
         // Thirteenth: Gifts (T8), a card written for someone else.
-        expect(STORE_TEMPLATES).toHaveLength(14);
+        // Then Kids (T9), by the child's age, and Booking (T10), a time not a parcel.
+        expect(STORE_TEMPLATES).toHaveLength(15);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -135,6 +136,14 @@ describe("store templates", () => {
             // home does the same with its row of gifts under the occasions,
             // each with «أهديها», and a kids home with its grid by age, each
             // card with its own quick add.
+            // A booking home sells times, not parcels: the services, the
+            // free times and the bar that books one are the "grid".
+            if (home[0]?.type === "booking_hero") {
+                for (const t of ["service_picker", "booking_slots", "booking_bar"]) {
+                    expect(home.some((s) => s.type === t), `${tpl.id} ${t}`).toBe(true);
+                }
+                continue;
+            }
             if (home[0]?.type === "hero_menu") {
                 expect(home.some((s) => s.type === "menu_list" || s.type === "occasion_picker" || s.type === "age_grid"), `${tpl.id} menu`).toBe(true);
                 continue;

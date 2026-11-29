@@ -29,13 +29,14 @@ const INDUSTRIES = [
     "Automotive",
     "Grocery",
     "Flowers & Gifts",
+    "Salons & Clinics",
     "Other",
 ].map((name, i) => ({ id: `ind-${i}`, name, name_ar: null }));
 
 describe("business types («شنو تبيع؟»)", () => {
     it("lists exactly the values the database accepts", () => {
         const sql = readFileSync(
-            join(__dirname, "../../../packages/supabase/migrations/20261129130000_gifts_business_type.sql"),
+            join(__dirname, "../../../packages/supabase/migrations/20261129160100_booking_business_type.sql"),
             "utf8",
         );
         const inCheck = [...sql.slice(sql.indexOf("ARRAY[")).matchAll(/'([a-z]+)'/g)].map((m) => m[1]);

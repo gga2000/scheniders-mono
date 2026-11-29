@@ -808,6 +808,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 id === "free_gift" ||
                 id === "delivery_times" ||
                 id === "kids_sizes" ||
+                id === "booking" ||
                 id === "template_updates" ||
                 id === "custom_pages" ||
                 id === "nav" ||
@@ -1653,6 +1654,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         "free_gift",
         "delivery_times",
         "kids_sizes",
+        "booking",
         "template_updates",
         "custom_pages",
         "nav",

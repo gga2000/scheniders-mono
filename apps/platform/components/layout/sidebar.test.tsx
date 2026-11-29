@@ -16,6 +16,7 @@ const auth = vi.hoisted(() => ({
         signOut: async () => {},
     },
 }));
+const booking = vi.hoisted(() => ({ store: false }));
 
 vi.mock("next/navigation", () => ({
     usePathname: () => "/orders",
@@ -24,6 +25,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => auth.current }));
 vi.mock("@/hooks/use-products-query", () => ({ usePrefetchProducts: () => () => {} }));
+vi.mock("@/hooks/use-bookings", () => ({ useIsBookingStore: () => booking.store }));
 vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => ({ connected: false, branchName: null, checked: true }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k }) }));
 vi.mock("@/components/ui/notification-center", () => ({ NotificationCenter: () => null }));
@@ -65,6 +67,18 @@ describe("Sidebar while the role is loading", () => {
         expect(links).toContain("/orders");
         expect(links.length).toBeGreaterThan(2);
         expect(container.querySelectorAll("nav .animate-pulse").length).toBe(0);
+    });
+});
+
+describe("Sidebar bookings", () => {
+    it("lists Bookings only for a store that takes bookings", () => {
+        auth.current = { ...auth.current, role: "employee", profileLoaded: true };
+        booking.store = false;
+        expect(navLinks(render(<Sidebar collapsed={true} setCollapsed={() => {}} />).container)).not.toContain("/bookings");
+        cleanup();
+        booking.store = true;
+        expect(navLinks(render(<Sidebar collapsed={true} setCollapsed={() => {}} />).container)).toContain("/bookings");
+        booking.store = false;
     });
 });
 

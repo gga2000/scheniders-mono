@@ -108,12 +108,19 @@ const EXPECTED_TYPES = [
   "age_picker",
   "age_grid",
   "kids_buy",
+  "booking_hero",
+  "service_picker",
+  "staff_picker",
+  "booking_slots",
+  "booking_info",
+  "booking_bar",
+  "booking_service",
 ];
 
 describe("section registry", () => {
-  it("registers exactly 84 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(84);
-    expect(listSections()).toHaveLength(84);
+  it("registers exactly 91 built-in sections", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(91);
+    expect(listSections()).toHaveLength(91);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
@@ -151,9 +158,10 @@ describe("section registry", () => {
         "hero_color_field",
         "hero_stories",
         "hero_menu",
+        "booking_hero",
       ].sort(),
     );
-    expect(hero).toHaveLength(8);
+    expect(hero).toHaveLength(9);
   });
 
   it("listSections({ for_page: 'about' }) returns at least 5 sections", () => {
@@ -167,9 +175,9 @@ describe("section registry", () => {
     expect(home.map((s) => s.type)).toContain("hero_image");
   });
 
-  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu, the box builder, the fit preview, the occasion picker, the gift flow, the age picker, the age grid and the kids buy panel", () => {
+  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu, the box builder, the fit preview, the occasion picker, the gift flow, the age picker, the age grid, the kids buy panel, and the booking service, staff and time pickers", () => {
     const products = listSections({ category: "products" });
-    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview", "occasion_picker", "gift_flow", "age_picker", "age_grid", "kids_buy"]);
+    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview", "occasion_picker", "gift_flow", "age_picker", "age_grid", "kids_buy", "service_picker", "staff_picker", "booking_slots"]);
   });
 
   it("listSections() filters compose (for_page AND category)", () => {
