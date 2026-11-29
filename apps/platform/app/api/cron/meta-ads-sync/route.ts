@@ -20,7 +20,7 @@ async function syncAllTenants(): Promise<NextResponse> {
     const db = createSupabaseServiceClient();
     const { data: connections, error } = await db
         .from("meta_ads_connections")
-        .select("tenant_id, ad_account_id, access_token, usd_to_iqd")
+        .select("tenant_id, ad_account_id, link_kind, access_token, usd_to_iqd")
         .eq("is_active", true)
         // Each try stamps updated_at, so a store that keeps failing slowly goes
         // to the back instead of taking every run's time.
