@@ -194,12 +194,21 @@ export function NotificationFeedList({
             }
             case "customer.cart_recovered":
                 return t("notifications.msgCartRecovered", "An abandoned cart was recovered");
-            case "team.member_joined":
-                return t("notifications.msgMemberJoined", "{ref} joined the team", { ref });
+            // The member's name as they had it then; a member with no name has
+            // none in the row, and the line says it without one.
+            case "team.member_joined": {
+                const name = ref.trim();
+                return name
+                    ? t("notifications.msgMemberJoined", "{ref} joined the team", { ref: name })
+                    : t("notifications.msgMemberJoinedNoName", "A new teammate joined the team");
+            }
             case "team.role_changed": {
-                const to = payloadText(n, "new_role") ?? "";
-                return t("notifications.msgRoleChanged",
-                    "{ref} is now {role}", { ref, role: to });
+                const name = ref.trim();
+                const to = payloadText(n, "new_role");
+                const role = to ? t(`team.role.${to}`, to) : "";
+                return name
+                    ? t("notifications.msgRoleChanged", "{ref}'s role is now {role}", { ref: name, role })
+                    : t("notifications.msgRoleChangedNoName", "A teammate's role is now {role}", { role });
             }
             case "chat.mention":
             case "chat.message":

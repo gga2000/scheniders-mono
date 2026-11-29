@@ -84,8 +84,12 @@ const COPY = {
         review: (n: number) => `New ${n}★ review`,
         cartRecovered: "Cart recovered",
         cartBody: (n: number) => `An abandoned cart came back (${n} IQD)`,
-        newTeammate: "New teammate", joined: (r: string) => `${r} joined`,
-        roleChanged: "Role changed", isNow: (r: string, x: string) => `${r} is now ${x}`,
+        newTeammate: "New teammate",
+        joined: (r: string) => r ? `${r} joined the team` : "A new teammate joined the team",
+        roleChanged: "Role changed",
+        isNow: (r: string, x: string) => r ? `${r}'s role is now ${x}` : `A teammate's role is now ${x}`,
+        // The platform's team.role.* labels.
+        roles: { admin: "Admin", employee: "Employee", viewer: "Viewer" },
         mentionedYou: (w: string) => w ? `${w} mentioned you` : "New mention",
         wereMentioned: "You were mentioned",
         summary: "Your summary", summaryBody: (n: number) => `${n} new notifications`,
@@ -126,8 +130,11 @@ const COPY = {
         review: (n: number) => `تقييم جديد ${n}★`,
         cartRecovered: "تم استرجاع سلة",
         cartBody: (n: number) => `عادت سلة متروكة (${n} د.ع)`,
-        newTeammate: "عضو جديد", joined: (r: string) => `انضم ${r}`,
-        roleChanged: "تغيّر الدور", isNow: (r: string, x: string) => `أصبح ${r} ${x}`,
+        newTeammate: "عضو جديد بالفريق",
+        joined: (r: string) => r ? `${r} انضم للفريق` : "زميل جديد انضم للفريق",
+        roleChanged: "تغيّر دور بالفريق",
+        isNow: (r: string, x: string) => r ? `دور ${r} صار ${x}` : `دور واحد من الفريق صار ${x}`,
+        roles: { admin: "مسؤول", employee: "موظف", viewer: "مشاهد" },
         mentionedYou: (w: string) => w ? `أشار إليك ${w}` : "إشارة جديدة",
         wereMentioned: "تمت الإشارة إليك",
         summary: "ملخّصك", summaryBody: (n: number) => `${n} إشعار جديد`,
@@ -264,15 +271,19 @@ function compose(n: DispatchPayload, locale: Locale = "ar"): Composed {
                 url: "/store/recovery",
                 actions: [],
             };
+        // A member with no name has none in the row (20261129184409).
         case "team.member_joined":
-            return { title: t.newTeammate, body: t.joined(ref), url: "/team", actions: [] };
-        case "team.role_changed":
+            return { title: t.newTeammate, body: t.joined(ref.trim()), url: "/team", actions: [] };
+        case "team.role_changed": {
+            const roles: Record<string, string> = t.roles;
+            const role = str(p.new_role);
             return {
                 title: t.roleChanged,
-                body: t.isNow(ref, str(p.new_role)),
+                body: t.isNow(ref.trim(), roles[role] ?? role),
                 url: "/team",
                 actions: [],
             };
+        }
         case "chat.mention":
         case "chat.message":
             return {
