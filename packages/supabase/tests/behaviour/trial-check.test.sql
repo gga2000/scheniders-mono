@@ -499,6 +499,15 @@ UPDATE public.orders SET phone = '+964 780 000 7012'
 UPDATE public.orders SET status = 'in_transit'
  WHERE tenant_id = 'c0000000-0000-4000-8000-000000000009' AND phone = '07800007013' AND deleted_at IS NULL;
 SELECT pg_temp.check((SELECT count(*) = 12 FROM public.trial_customer_left), 'each change that takes a customer away is queued');
+-- E-07 (20261129190807): the queue holds the customer's digest, never the phone.
+SELECT pg_temp.check(
+  NOT EXISTS (SELECT 1 FROM public.trial_customer_left WHERE phone IS NOT NULL OR digest IS NULL)
+  AND EXISTS (SELECT 1 FROM public.trial_customer_left
+               WHERE tenant_id = 'c0000000-0000-4000-8000-000000000009' AND digest = pg_temp.customer(7011)),
+  'the queue holds a phone, or not the customer digest the lists use');
+-- A row queued before that still carries the phone: the sweep reads it the same way.
+INSERT INTO public.trial_customer_left (tenant_id, phone)
+VALUES ('c0000000-0000-4000-8000-000000000009', public.normalize_phone('07800007013'));
 SELECT pg_temp.check(
   (SELECT r->'removed' = '10' AND r->'recorded' = '2' FROM public.trial_customer_sweep() r),
   'the next sweep removes the 9 moved back and the old phone, adds the new phone and dates 7010 again');
@@ -581,3 +590,39 @@ SELECT pg_temp.check(
          FROM cols, screens WHERE tgname = 'trial_customer_left_update')
   AND (SELECT bool_and(def LIKE '%''' || s || '''::text%') FROM statuses, screens),
   'the trigger screens on every column trial_counts_order reads and every status it counts');
+
+-- Security week B-01 (20261129190801): trial_check_run and
+-- trial_customer_overlap run only inside the database (the triggers and the
+-- sweep above, as the owner). Called straight as an API role they are refused
+-- inside, even with the grants opened.
+GRANT EXECUTE ON FUNCTION public.trial_check_run(uuid), public.trial_customer_overlap(uuid) TO authenticated, service_role;
+SET ROLE authenticated;
+DO $$ BEGIN
+  PERFORM public.trial_check_run('c0000000-0000-4000-8000-000000000009');
+  PERFORM set_config('tt.b01_run', 'ran', false);
+EXCEPTION WHEN insufficient_privilege THEN
+  PERFORM set_config('tt.b01_run', SQLERRM, false);
+END $$;
+DO $$ BEGIN
+  PERFORM * FROM public.trial_customer_overlap('c0000000-0000-4000-8000-000000000009');
+  PERFORM set_config('tt.b01_overlap', 'ran', false);
+EXCEPTION WHEN insufficient_privilege THEN
+  PERFORM set_config('tt.b01_overlap', SQLERRM, false);
+END $$;
+RESET ROLE;
+SET ROLE service_role;
+DO $$ BEGIN
+  PERFORM public.trial_check_run('c0000000-0000-4000-8000-000000000009');
+  PERFORM set_config('tt.b01_server', 'ran', false);
+EXCEPTION WHEN insufficient_privilege THEN
+  PERFORM set_config('tt.b01_server', SQLERRM, false);
+END $$;
+RESET ROLE;
+REVOKE EXECUTE ON FUNCTION public.trial_check_run(uuid), public.trial_customer_overlap(uuid) FROM authenticated, service_role;
+SELECT pg_temp.check(current_setting('tt.b01_run') = 'not allowed', 'a merchant ran trial_check_run: ' || current_setting('tt.b01_run'));
+SELECT pg_temp.check(current_setting('tt.b01_overlap') = 'not allowed', 'a merchant compared customers: ' || current_setting('tt.b01_overlap'));
+SELECT pg_temp.check(current_setting('tt.b01_server') = 'not allowed', 'a direct API call ran trial_check_run: ' || current_setting('tt.b01_server'));
+SELECT pg_temp.check(
+  (SELECT NOT prosecdef FROM pg_proc WHERE oid = 'public.trial_check_run(uuid)'::regprocedure)
+  AND (SELECT NOT prosecdef FROM pg_proc WHERE oid = 'public.trial_customer_overlap(uuid)'::regprocedure),
+  'the trial helpers still run as their owner when called straight');
