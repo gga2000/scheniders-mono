@@ -26,6 +26,7 @@ import { RevealMore } from "./helpers/reveal-more";
 import { CatalogGrid } from "./helpers/catalog-grid";
 import { CatalogCard } from "./helpers/catalog-card";
 import { EditorialCard } from "./helpers/editorial-card";
+import { ShowroomCard, ProductList } from "./helpers/showroom-card";
 import { ProductRow } from "./product_grid.row";
 import { resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
@@ -59,6 +60,12 @@ const schema = z.object({
        * stored value reads as unset rather than dropping the section.
        */
       sold_out_last: z.boolean().optional().catch(undefined),
+      /**
+       * On a product page: only products that share a category with the
+       * one being viewed (the rest of its room). Falls back to every
+       * product when the product has no category. `.catch` like above.
+       */
+      same_category: z.boolean().optional().catch(undefined),
     })
     .optional(),
   manual_product_ids: z.array(z.string()).optional(),
@@ -81,7 +88,7 @@ const schema = z.object({
   /** "standard" = the original bento card grid (default, zero visual change).
    *  "price_pill" = soft rounded photo card, surface price pill overlaid at
    *  the photo bottom, product name centered below the card. */
-  card_style: z.enum(["standard", "price_pill", "catalog", "editorial"]).default("standard"),
+  card_style: z.enum(["standard", "price_pill", "catalog", "editorial", "showroom"]).default("standard"),
   /** "catalog" cards: the attribute (by key) whose value shows under the
    *  product name, e.g. battery life. Empty = no spec line. */
   key_spec_attribute: z.string().optional(),
@@ -95,7 +102,7 @@ const schema = z.object({
    * product page. Unset or "grid" renders exactly as before. `.catch` so a
    * malformed stored value reads as unset rather than dropping the section.
    */
-  layout: z.enum(["grid", "row"]).optional().catch(undefined),
+  layout: z.enum(["grid", "row", "list"]).optional().catch(undefined),
   /** Small rounded chip rendered above the heading (price_pill header only). */
   eyebrow_i18n: i18nStringOptional,
   /** Muted line under the heading (price_pill header only). */
@@ -265,7 +272,24 @@ export function selectProducts(
     const merged = [...pinned, ...fill];
     return (props.query?.sold_out_last ? soldOutLast(merged) : merged).slice(0, limit);
   }
-  return selectAuto(ctx.products, props.query, ctx.product?.id);
+  return selectAuto(sameCategoryPool(ctx, props.query), props.query, ctx.product?.id);
+}
+
+/** The products sharing a category with the viewed one, when asked for and known. */
+function sameCategoryPool(ctx: SectionRenderContext, query: Props["query"]): Product[] {
+  const current = ctx.product;
+  if (!query?.same_category || !current) return ctx.products;
+  const members = ctx.category_product_ids ?? {};
+  const cats = new Set<string>([
+    ...(current.category_id ? [current.category_id] : []),
+    ...Object.entries(members)
+      .filter(([, ids]) => ids.includes(current.id))
+      .map(([cat]) => cat),
+  ]);
+  if (cats.size === 0) return ctx.products;
+  return ctx.products.filter(
+    (p) => (p.category_id != null && cats.has(p.category_id)) || [...cats].some((c) => members[c]?.includes(p.id)),
+  );
 }
 
 /** Localised "N products" for the category hero count sticker. */
@@ -345,6 +369,11 @@ function ProductGridRender({
   // ---- row branch (opt-in) ----------------------------------------------
   // An early return like price_pill's, so every stored config without
   // `layout: "row"` keeps its markup byte-for-byte.
+  // ---- list branch (Showroom «تكمّل الغرفة») -----------------------------
+  if (props.layout === "list") {
+    return <ProductList products={items} locale={locale} heading={heading} />;
+  }
+
   if (props.layout === "row") {
     return (
       <ProductRow
@@ -362,9 +391,15 @@ function ProductGridRender({
   // ---- price_pill branch ------------------------------------------------
   // Separate early return so the "standard" branch below stays byte-for-byte
   // identical for every existing store (card_style defaults to "standard").
-  if (props.card_style === "price_pill" || props.card_style === "catalog" || props.card_style === "editorial") {
+  if (
+    props.card_style === "price_pill" ||
+    props.card_style === "catalog" ||
+    props.card_style === "editorial" ||
+    props.card_style === "showroom"
+  ) {
     const catalogCards = props.card_style === "catalog";
     const editorialCards = props.card_style === "editorial";
+    const showroomCards = props.card_style === "showroom";
     const eyebrow = resolveI18n(props.eyebrow_i18n, locale);
     const subheading = resolveI18n(props.subheading_i18n, locale);
     const seeAllLabel = resolveI18n(props.see_all_label_i18n, locale);
@@ -373,8 +408,10 @@ function ProductGridRender({
     // `query.limit` caps the first paint; the rest reveals on "show more".
     const pillItems = category ? ctx.products : items;
     const pageSize = props.query?.limit;
-    const gridCls =
-      "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    // Showroom: one big piece per row on a phone (two side by side on a wide screen).
+    const gridCls = showroomCards
+      ? "grid grid-cols-1 gap-3.5 md:grid-cols-2"
+      : "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
     // Category shortcuts. A shelf of six is a sample of the shop; without
     // these the only way onward is one "see all" link under the fold.
@@ -393,7 +430,9 @@ function ProductGridRender({
           .slice(0, props.category_links_limit ?? 6)
       : [];
     const cards = pillItems.map((product, i) =>
-      editorialCards ? (
+      showroomCards ? (
+        <ShowroomCard key={product.id} product={product} locale={locale} warm={i % 2 === 1} priority={cardPriority(i)} />
+      ) : editorialCards ? (
         <EditorialCard
           key={product.id}
           product={product}
@@ -472,6 +511,22 @@ function ProductGridRender({
               )}
             </div>
           </div>
+        ) : showroomCards ? (
+          // A small brand-coloured kicker over a calm display heading.
+          (eyebrow || heading) && (
+            <div className="mb-bk-sm">
+              {eyebrow && (
+                <p data-i18n-field="eyebrow_i18n" className="font-bk-body text-[12.5px] font-semibold text-bk-primary">
+                  {eyebrow}
+                </p>
+              )}
+              {heading && (
+                <h2 data-i18n-field="heading_i18n" className="font-bk-display text-[31px] font-semibold leading-[1.4] text-bk-ink">
+                  {heading}
+                </h2>
+              )}
+            </div>
+          )
         ) : catalogCards || editorialCards ? (
           // The catalogue reads as a list to search, not a showcase: a plain
           // start-aligned title, with the live count beside the chips below.

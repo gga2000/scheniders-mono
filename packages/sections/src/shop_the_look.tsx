@@ -22,8 +22,15 @@ import type { Product } from "./types";
 import { formatPrice } from "./helpers/format";
 import { cardName } from "./helpers/product-name";
 import { ShopTheLookClient, type LookSpot } from "./shop_the_look.client";
+import { RoomHero } from "./shop_the_look.hero";
 
 const schema = z.object({
+  /** "card" (default): the look as a framed photo with its heading and
+   *  total. "hero": the opening of a page, one full-width room photo with
+   *  a slow zoom, a headline (`title_i18n`) and the dots (Showroom). */
+  layout: z.enum(["card", "hero"]).optional().catch(undefined),
+  /** hero only: the headline over the room, up to two short lines. */
+  title_i18n: i18nStringOptional.catch(undefined),
   heading_i18n: i18nStringOptional,
   hint_i18n: i18nStringOptional,
   image_url: z.string().describe("image"),
@@ -76,8 +83,24 @@ export function resolveLook(props: Props, ctx: SectionRenderContext): { spots: L
 
 function ShopTheLookRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { spots, total } = resolveLook(props, ctx);
-  if (spots.length === 0) return null;
   const locale = ctx.runtime.locale;
+  if (props.layout === "hero") {
+    // The opening of the page: drawn from the headline even before the
+    // merchant adds a room photo; the dots come with the photo.
+    const title = resolveI18n(props.title_i18n, locale);
+    const image = props.image_url.trim();
+    if (!title && !image) return null;
+    return (
+      <RoomHero
+        image={image || null}
+        title={title}
+        hint={spots.length > 0 ? resolveI18n(props.hint_i18n, locale) : ""}
+        spots={spots}
+        locale={locale}
+      />
+    );
+  }
+  if (spots.length === 0) return null;
   return (
     <ShopTheLookClient
       image={props.image_url}
@@ -99,7 +122,7 @@ const definition: SectionDefinition<Props> = {
     ar: "صورة إطلالة كاملة بيها نقاط على كل قطعة؛ دوس على النقطة تشوف القطعة وتفتحها.",
   },
   thumbnail: "/sections/shop_the_look.svg",
-  valid_on: ["home", "product"],
+  valid_on: ["home", "product", "category"],
   schema,
   defaultProps,
   render: ShopTheLookRender,

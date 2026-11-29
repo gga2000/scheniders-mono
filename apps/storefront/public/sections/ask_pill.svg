@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Ask us pill section preview">
+  <rect width="320" height="200" fill="#faf6ef"/>
+  <rect x="24" y="24" width="272" height="92" rx="18" fill="#ede3d3"/>
+  <rect x="196" y="128" width="100" height="10" rx="5" fill="#2a1d16"/>
+  <rect x="226" y="144" width="70" height="8" rx="4" fill="#8a7260"/>
+  <rect x="84" y="152" width="152" height="34" rx="17" fill="#2a1d16" fill-opacity="0.86"/>
+  <circle cx="214" cy="169" r="9" fill="#b9573a"/>
+  <rect x="112" y="164" width="88" height="10" rx="5" fill="#faf6ef"/>
+</svg>

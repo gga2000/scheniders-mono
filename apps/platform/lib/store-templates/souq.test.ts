@@ -41,10 +41,11 @@ describe("souq template", () => {
         expect((souqTemplate.globals.header.base as { show_cart: boolean }).show_cart).toBe(false);
     });
 
-    it("is the recommended look for electronics, home goods and general stores", () => {
-        for (const v of ["electronics", "home_goods", "general"]) {
+    it("is the recommended look for electronics and general stores", () => {
+        for (const v of ["electronics", "general"]) {
             expect(recommendedTemplateForVertical(v), v).toBe("souq");
         }
         expect(recommendedTemplateForVertical("fashion")).toBe("boutique");
+        expect(recommendedTemplateForVertical("home_goods")).toBe("showroom");
     });
 });

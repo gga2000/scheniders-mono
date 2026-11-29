@@ -11,6 +11,7 @@ import { ProductBasicSection } from "./product-basic-section";
 import { ProductPricingSection } from "./product-pricing-section";
 import { ProductInventorySection } from "./product-inventory-section";
 import { BoxFieldsSection } from "./box-fields-section";
+import { MadeToOrderSection } from "./made-to-order-section";
 import { ProductMediaSection } from "./product-media-section";
 import { ProductStorefrontSection } from "./product-storefront-section";
 import { ProductAttributesSection } from "./product-attributes-section";
@@ -319,6 +320,9 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false }: Pr
                                 )}
                                 {!editor.formData.is_supply && !guideFocus && (
                                     <BoxFieldsSection formData={editor.formData} updateField={editor.updateField} />
+                                )}
+                                {!editor.formData.is_supply && !guideFocus && editor.formData.product_type === "physical" && (
+                                    <MadeToOrderSection formData={editor.formData} updateField={editor.updateField} />
                                 )}
                                 {!editor.formData.is_supply && !guideFocus && (
                                     <RecipeSection

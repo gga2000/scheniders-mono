@@ -33,8 +33,13 @@ interface VariantState {
   /** The photo of the colour the shopper is looking at, before a full
    *  choice is made (colour picked, size not yet). The gallery shows it. */
   preview: Record<string, string | null>;
+  /** The shopper's picks per option name while they pick (the axes picker
+   *  writes them), before every option is chosen. The fit preview follows
+   *  the size picked. */
+  picks: Record<string, Record<string, string | null>>;
   select: (productId: string, variantId: string | null) => void;
   setPreview: (productId: string, imageUrl: string | null) => void;
+  setPicks: (productId: string, picks: Record<string, string | null>) => void;
   registerPicker: (productId: string) => () => void;
 }
 
@@ -42,10 +47,12 @@ export const useVariantStore = create<VariantState>()((set) => ({
   selected: {},
   pickers: {},
   preview: {},
+  picks: {},
   select: (productId, variantId) =>
     set((s) => ({ selected: { ...s.selected, [productId]: variantId } })),
   setPreview: (productId, imageUrl) =>
     set((s) => ({ preview: { ...s.preview, [productId]: imageUrl } })),
+  setPicks: (productId, picks) => set((s) => ({ picks: { ...s.picks, [productId]: picks } })),
   registerPicker: (productId) => {
     set((s) => ({ pickers: { ...s.pickers, [productId]: (s.pickers[productId] ?? 0) + 1 } }));
     return () =>

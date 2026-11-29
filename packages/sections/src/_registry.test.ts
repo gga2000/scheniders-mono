@@ -100,12 +100,15 @@ const EXPECTED_TYPES = [
   "menu_list",
   "box_builder",
   "hero_menu",
+  "fit_preview",
+  "order_timeline",
+  "ask_pill",
 ];
 
 describe("section registry", () => {
-  it("registers exactly 76 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(76);
-    expect(listSections()).toHaveLength(76);
+  it("registers exactly 79 built-in sections", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(79);
+    expect(listSections()).toHaveLength(79);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
@@ -159,14 +162,14 @@ describe("section registry", () => {
     expect(home.map((s) => s.type)).toContain("hero_image");
   });
 
-  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu and the box builder", () => {
+  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu, the box builder and the fit preview", () => {
     const products = listSections({ category: "products" });
-    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder"]);
+    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview"]);
   });
 
   it("listSections() filters compose (for_page AND category)", () => {
     const both = listSections({ for_page: "home", category: "trust" });
-    expect(both.map((s) => s.type)).toEqual(["trust_strip", "trust_badge_row"]);
+    expect(both.map((s) => s.type)).toEqual(["trust_strip", "trust_badge_row", "order_timeline"]);
   });
 
   it("getSection returns undefined for unknown types", () => {
@@ -197,6 +200,7 @@ describe("section registry", () => {
         "countdown_card",
         "free_gift_strip",
         "delivery_promise",
+        "ask_pill",
       ]),
     );
   });

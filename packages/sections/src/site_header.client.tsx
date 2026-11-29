@@ -37,6 +37,7 @@ import { OverlayHeader } from "./site_header.overlay";
 import { MobileMenuSheet, useMenuSheet, type NavLink } from "./site_header.menu";
 import { buildDrawerCategories } from "./site_header.drawer-data";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
+import { askLink, showroomString } from "./helpers/showroom-strings";
 
 /** Circular surface bento control (menu / back). 44px touch target. */
 const circleBtn =
@@ -133,6 +134,16 @@ export function SiteHeaderRender({
         />
       );
     }
+    // The «اسألنا» pill: the store's WhatsApp with a question typed in.
+    const askLabel = props.ask_label_i18n ? resolveI18n(props.ask_label_i18n, locale) : "";
+    const askHref = askLabel
+      ? askLink(
+          resolveTenantWhatsapp(ctx.tenant),
+          ctx.product
+            ? showroomString("ask_message", locale, { name: ctx.product.name })
+            : showroomString("ask_store", locale),
+        )
+      : null;
     const pillIconBtn =
       "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full " +
       "transition-opacity duration-bk-fast motion-reduce:transition-none hover:opacity-70 active:opacity-60";
@@ -190,6 +201,18 @@ export function SiteHeaderRender({
 
           {/* Inline-end: language, search + cart, then the logo lockup at the edge */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {askHref && (
+              <a
+                href={askHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-header-ask
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-bk-surface-alt px-3.5 font-bk-body text-sm font-bold text-bk-ink transition-opacity duration-bk-fast active:opacity-70 motion-reduce:transition-none"
+              >
+                <MaterialIcon name="chat" className="text-lg" />
+                {askLabel}
+              </a>
+            )}
             {showSwitcher && (
               <LocaleSwitch
                 locales={enabledLocales}

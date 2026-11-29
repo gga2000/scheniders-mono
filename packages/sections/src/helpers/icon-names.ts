@@ -112,6 +112,7 @@ export const ICON_NAMES = [
   "step",
   "store",
   "storefront",
+  "straighten",
   "sunny",
   "support_agent",
   "task_alt",

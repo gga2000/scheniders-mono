@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Order timeline section preview">
+  <rect width="320" height="200" fill="#3a2a22"/>
+  <rect x="226" y="24" width="70" height="8" rx="4" fill="#e5a88c"/>
+  <rect x="150" y="40" width="146" height="14" rx="7" fill="#faf6ef"/>
+  <rect x="24" y="68" width="128" height="40" rx="12" fill="#6b5446"/>
+  <rect x="168" y="68" width="128" height="40" rx="12" fill="#6b5446"/>
+  <line x1="286" y1="128" x2="286" y2="184" stroke="#6b5446" stroke-width="3"/>
+  <line x1="286" y1="128" x2="286" y2="156" stroke="#b9573a" stroke-width="3"/>
+  <circle cx="286" cy="128" r="7" fill="#b9573a"/>
+  <rect x="196" y="122" width="76" height="10" rx="5" fill="#faf6ef"/>
+  <circle cx="286" cy="156" r="7" fill="#b9573a"/>
+  <rect x="176" y="150" width="96" height="10" rx="5" fill="#faf6ef"/>
+  <circle cx="286" cy="184" r="7" fill="#6b5446"/>
+  <rect x="206" y="178" width="66" height="10" rx="5" fill="#a8968a"/>
+</svg>

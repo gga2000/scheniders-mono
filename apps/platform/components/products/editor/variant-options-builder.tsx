@@ -80,6 +80,19 @@ const OPTION_TYPE_CONFIG: Record<
 // Helpers
 // ---------------------------------------------------------------------------
 
+
+const METADATA_INPUT =
+    "w-28 px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
+
+/** A size value's own outer size, in cm (read by pieceSizeFromMeta). */
+const SIZE_CM_FIELDS = ["width_cm", "depth_cm", "height_cm"] as const;
+
+/** An empty box clears the number; anything else must be a positive cm. */
+function cmValue(raw: string): number | undefined {
+    const n = Number(raw);
+    return raw.trim() !== "" && Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
 function computeCombinations(options: ProductOptionFormData[]): number {
     if (options.length === 0) return 0;
     return options.reduce((acc, opt) => {
@@ -233,23 +246,43 @@ function SortableValueChip({
                 </div>
             )}
 
-            {/* Measurement editor popover for size type */}
+            {/* Measurement editor popover for size type: a free label, and
+                the size's own outer cm, which the Showroom store draws to
+                scale in its "will it fit?" preview. */}
             {optionType === "size" && editingMeasurement && !disabled && (
-                <div className="absolute top-full left-0 mt-1 z-50 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg shadow-lg p-3">
+                <div
+                    className="absolute top-full left-0 mt-1 z-50 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg shadow-lg p-3 space-y-2"
+                    onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEditingMeasurement(false);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === "Escape") setEditingMeasurement(false);
+                    }}
+                >
                     <input
                         type="text"
                         value={metadata?.measurement || ""}
                         onChange={(e) => onMetadataEdit({ measurement: e.target.value })}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === "Escape") {
-                                setEditingMeasurement(false);
-                            }
-                        }}
-                        onBlur={() => setEditingMeasurement(false)}
                         placeholder={t("products.vo.measurementPh")}
+                        aria-label={t("products.vo.measurement")}
                         autoFocus
-                        className="w-28 px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                        className={METADATA_INPUT}
                     />
+                    <div className="grid grid-cols-3 gap-1.5">
+                        {SIZE_CM_FIELDS.map((f) => (
+                            <label key={f} className="block text-[10px] text-muted">
+                                {t(`products.vo.${f}`)}
+                                <input
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={0}
+                                    value={metadata?.[f] ?? ""}
+                                    onChange={(e) => onMetadataEdit({ [f]: cmValue(e.target.value) })}
+                                    className={METADATA_INPUT}
+                                />
+                            </label>
+                        ))}
+                    </div>
                 </div>
             )}
 

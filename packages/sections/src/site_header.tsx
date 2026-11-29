@@ -51,6 +51,11 @@ const schema = z.object({
    *  the shopper adds something. Needs show_cart too. Absent = no cart chip
    *  (the overlay never had one), byte-identical. */
   overlay_cart: z.boolean().optional().catch(undefined),
+  /** floating_pill solid only: a small «اسألنا» pill that opens the store's
+   *  WhatsApp with a question typed in (the product's name on a product
+   *  page). Shown only when the store has a WhatsApp number. Absent = no
+   *  pill, byte-identical. */
+  ask_label_i18n: i18nStringOptional.catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;

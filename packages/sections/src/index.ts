@@ -106,6 +106,9 @@ import delivery_when from "./delivery_when";
 import menu_list from "./menu_list";
 import box_builder from "./box_builder";
 import hero_menu from "./hero_menu";
+import fit_preview from "./fit_preview";
+import order_timeline from "./order_timeline";
+import ask_pill from "./ask_pill";
 
 export {
   getSection,
@@ -211,6 +214,9 @@ export const BUILTIN_SECTIONS = [
   menu_list,
   box_builder,
   hero_menu,
+  fit_preview,
+  order_timeline,
+  ask_pill,
 ];
 
 export { RenderSection, RenderPage } from "./RenderSection";

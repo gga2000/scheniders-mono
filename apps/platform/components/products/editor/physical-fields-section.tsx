@@ -1,7 +1,7 @@
 "use client";
 
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 
 interface PhysicalFieldsSectionProps {
     formData: ProductEditorFormData;
@@ -10,6 +10,7 @@ interface PhysicalFieldsSectionProps {
 
 export function PhysicalFieldsSection({ formData, updateField }: PhysicalFieldsSectionProps) {
     const { t } = useLanguage();
+    const textDir = useTextDir();
     return (
         <div className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -70,6 +71,10 @@ export function PhysicalFieldsSection({ formData, updateField }: PhysicalFieldsS
                     />
                 </div>
             </div>
+            {/* The Showroom store draws the piece from these: say how. */}
+            <p dir={textDir} className="text-left text-xs text-muted">
+                {t("products.ed.dimsHint")}
+            </p>
         </div>
     );
 }

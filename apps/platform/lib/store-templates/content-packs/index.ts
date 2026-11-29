@@ -11,6 +11,7 @@ import { beautyPack } from "./beauty";
 import { electronicsPack } from "./electronics";
 import { foodPack } from "./food";
 import { servicesPack } from "./services";
+import { furniturePack } from "./furniture";
 import { resolvePackContact, resolvePackHeadings } from "./headings";
 
 export type { ContentPack, PackAttribute, PackCategory, PackContact, PackHeadings } from "./types";
@@ -24,6 +25,7 @@ export const CONTENT_PACKS: ContentPack[] = [
     electronicsPack,
     foodPack,
     servicesPack,
+    furniturePack,
     generalPack,
 ];
 
