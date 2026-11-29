@@ -7,7 +7,7 @@ import { useGroupedPhoneInput } from "@/hooks/use-grouped-phone-input";
 import { GovernorateOptions } from "./governorate-options";
 import { PrimeDistrictField } from "./prime-district-field";
 import { readPrimeDistrict } from "@/lib/prime/district";
-import { extractGovernorate, getGovernoratesInPickOrder } from "@/lib/address-validator";
+import { extractGovernorate, getGovernoratesInPickOrder, governorateName } from "@/lib/address-validator";
 import { cn } from "@/lib/utils";
 import { Banknote, Calendar, CalendarClock, Clock, Globe, MapPin, MessageCircle, Phone, Truck, User, CheckCircle, XCircle, X, ArrowUpDown, BadgeCheck } from "lucide-react";
 import { DateTimePicker } from "@scheniders/ui/datetime-picker";
@@ -274,7 +274,7 @@ export function OrderCustomerCard({
                                     <option value="">{t("orderDetail.noCode")}</option>
                                     {governorates.map((gov) => (
                                         <option key={gov.code} value={gov.code}>
-                                            {gov.code} - {language === "en" ? gov.nameEn : gov.nameAr}
+                                            {gov.code} - {governorateName(gov, language)}
                                         </option>
                                     ))}
                                 </select>

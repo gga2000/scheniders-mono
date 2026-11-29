@@ -666,6 +666,9 @@ export function getAllGovernorateCodes(): Array<{ code: string; nameAr: string; 
  */
 const PICK_ORDER = new Map<string, number>(IRAQ_GOVERNORATES.map((g, index) => [g.oms_code, index]));
 
+/** The shared Iraq list's English names, by the code orders store. */
+const SHARED_NAME_EN = new Map<string, string>(IRAQ_GOVERNORATES.map((g) => [g.oms_code, g.name_en]));
+
 /** Every governorate once, in the order pickers list them (see PICK_ORDER). */
 export function getGovernoratesInPickOrder(): Governorate[] {
     const rank = (gov: Governorate) => PICK_ORDER.get(gov.code) ?? PICK_ORDER.size;
@@ -680,15 +683,30 @@ export function getGovernoratesInPickOrder(): Governorate[] {
 }
 
 /**
+ * A governorate's name in the reader's language, as the pickers write it.
+ * Arabic is the name `orders.city` stores. English is the shared Iraq list's
+ * (packages/shared name_en), the name the order files (PDF, Excel, CSV), the
+ * delivery-fee settings and the customer pages print, so a governorate picked
+ * in the English app is listed under the same name in the file it lands in:
+ * GOVERNORATES' own English names («Nineveh», «Babylon») are not those.
+ */
+export function governorateName(gov: Governorate, locale: Locale): string {
+    if (locale !== 'en') return gov.nameAr;
+    return SHARED_NAME_EN.get(gov.code) ?? gov.nameEn;
+}
+
+/**
  * A governorate as a picker names it, in the reader's language, with its
  * capital in parentheses where people often say the capital instead
  * (customers write «الناصرية» for ذي قار, and couriers list both):
- * «ذي قار (الناصرية)», "Dhi Qar (Nasiriyah)".
+ * «ذي قار (الناصرية)», "Dhi Qar (Nasiriyah)". A name that already is the
+ * capital's gets no parentheses: the shared English name of القادسية is
+ * "Diwaniyah".
  */
 export function governoratePickLabel(gov: Governorate, locale: Locale): string {
-    const name = locale === 'en' ? gov.nameEn : gov.nameAr;
+    const name = governorateName(gov, locale);
     const capital = locale === 'en' ? gov.alternativeNameEn : gov.alternativeName;
-    return capital ? `${name} (${capital})` : name;
+    return capital && capital !== name ? `${name} (${capital})` : name;
 }
 
 /**

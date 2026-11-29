@@ -6,7 +6,8 @@ import { render, cleanup } from "@testing-library/react";
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
 import { GovernorateOptions } from "./governorate-options";
 import { LanguageContext } from "@/components/providers/language-provider";
-import { GOVERNORATES, getGovernorateSelectOptions, getGovernoratesInPickOrder } from "@/lib/address-validator";
+import { GOVERNORATES, getGovernorateSelectOptions, getGovernoratesInPickOrder, governorateName } from "@/lib/address-validator";
+import { orderPlace, reportPlaceLabel } from "@/lib/order-report-text";
 import type { Locale } from "@/lib/i18n";
 
 afterEach(cleanup);
@@ -56,8 +57,23 @@ describe("getGovernorateSelectOptions", () => {
         const label = (code: string) => english.find((o) => o.code === code)?.label;
         expect(label("BGD")).toBe("Baghdad");
         expect(label("NAS")).toBe("Dhi Qar (Nasiriyah)");
-        expect(label("MOS")).toBe("Nineveh (Mosul)");
+        expect(label("MOS")).toBe("Ninawa (Mosul)");
+        expect(label("BBL")).toBe("Babil (Hillah)");
+        // Its shared English name already is its capital's.
+        expect(label("DWN")).toBe("Diwaniyah");
         for (const option of english) expect(option.label).toMatch(/^[A-Za-z]/);
+    });
+
+    it("names each governorate in English as the order files list an order saved from it", () => {
+        const english = { t: (key: string) => key, locale: "en" as const };
+        for (const gov of getGovernoratesInPickOrder()) {
+            const option = getGovernorateSelectOptions("en").find((o) => o.code === gov.code);
+            if (!option) throw new Error(`no option for ${gov.code}`);
+            // The export's governorate line for an order saved with this choice.
+            const exported = reportPlaceLabel(orderPlace({ city: option.value, governorate_code: gov.code }), english);
+            expect(governorateName(gov, "en")).toBe(exported);
+            expect(option.label.startsWith(exported)).toBe(true);
+        }
     });
 });
 
