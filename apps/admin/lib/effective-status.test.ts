@@ -105,6 +105,10 @@ const RAW_ON_PURPOSE: Record<string, { count: number; why: string }> = {
   "lib/merchants-stats.ts": { count: 2, why: "the ?status= asked for, and the Pipeline's raw columns, which add up to the total" },
   "app/(dashboard)/merchants/[id]/page.tsx": { count: 1, why: "free days from the trial end only for a trial that is not paused" },
   "components/support/support-today.tsx": { count: 1, why: "shop_status comes from support_tasks_due, which reads tenant_effective_status" },
+  "lib/needs-money.ts": {
+    count: 1,
+    why: "admin_shops_needing_money answers the shop's own status: a paused shop is listed only for debt, and tagged Paused",
+  },
   "lib/gift-desk.ts": { count: 1, why: "admin_gift_desk answers tenant_effective_status, and a paused shop is answered above it" },
   "components/payments/give-tab.tsx": { count: 2, why: "admin_gift_desk answers tenant_effective_status, so a paused trial still ends on its trial day" },
   "components/trials/trial-checks-panel.tsx": { count: 2, why: "the paused trial is answered first; the decisions wait for the pause to lift" },

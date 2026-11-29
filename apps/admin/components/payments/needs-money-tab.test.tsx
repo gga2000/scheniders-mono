@@ -118,6 +118,26 @@ describe("the shops that need money", () => {
     ]);
   });
 
+  it("tags a shop that is on hold, paused or cancelled, and not one that is running", async () => {
+    const owing = { ...LOW, balance_iqd: -2000, owed_iqd: 2000, short_iqd: 2000, reasons: ["debt"], debt_since: "2026-11-28T10:00:00Z" };
+    shops = [
+      { ...owing, tenant_id: "a1", business_name: "Hold Shop", status: "suspended" },
+      { ...owing, tenant_id: "a2", business_name: "Paused Shop", status: "limited" },
+      { ...owing, tenant_id: "a3", business_name: "Closed Shop", status: "cancelled" },
+      { ...owing, tenant_id: "a4", business_name: "Paying Shop", status: "active" },
+      { ...owing, tenant_id: "a5", business_name: "Trial Shop", status: "trial" },
+    ];
+    drawTab();
+    const tag = async (name: string) => within(await rowOf(name)).queryByTestId("needs-money-stopped")?.textContent ?? null;
+    expect(await tag("Hold Shop")).toBe("On hold");
+    expect(await tag("Paused Shop")).toBe("Paused");
+    expect(await tag("Closed Shop")).toBe("Cancelled");
+    expect(await tag("Paying Shop")).toBeNull();
+    expect(await tag("Trial Shop")).toBeNull();
+    // The debt chip is still there beside the tag.
+    expect(within(await rowOf("Hold Shop")).getByText("Owes 2,000 since 28 Nov")).toBeTruthy();
+  });
+
   it("says when renewal is off, since money alone does not open the shop", async () => {
     shops = [{ ...SHOP, renewal_off: true }];
     drawTab();

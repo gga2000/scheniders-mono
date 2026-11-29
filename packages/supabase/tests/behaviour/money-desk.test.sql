@@ -24,7 +24,8 @@
 --   still wait unheard, and marks them; nothing before 9, nothing twice;
 --   shops needing money: locked, in debt, renewing short (trials too), about
 --   two days from empty, most urgent first; never the demo store, a lead's
---   store, the internal plan, or a paused, suspended or cancelled shop;
+--   store or the internal plan; a paused, on-hold or cancelled shop only when
+--   its wallet is below zero, and then for the debt alone;
 --   a trial ends on its own trial date, with or without a subscription row;
 --   a locked shop with renewal off says so;
 --   money in for one Baghdad day: by how it came and by staff person, gifts,
@@ -69,7 +70,8 @@ INSERT INTO auth.users (id) VALUES
   ('e3000000-0000-4000-8000-000000000003'), ('e3000000-0000-4000-8000-000000000004'),
   ('e3000000-0000-4000-8000-0000000000a1');
 
--- A and B send receipts. 411-422 need money (or nearly); 430-435 never count.
+-- A and B send receipts. 411-422 need money (or nearly); 430-432 never count;
+-- 433-437 are paused, on hold or closed: listed only for a wallet below zero.
 INSERT INTO public.tenants (id, display_id, business_name, plan, status, trial_ends_at, contact_phone, is_demo, is_prospect, restrictions) VALUES
   ('f3000000-0000-4000-8000-000000000401', 401, 'Shop A', 'starter', 'active', now() - interval '60 days', '07701234567', false, false, '{}'),
   ('f3000000-0000-4000-8000-000000000402', 402, 'Shop B', 'growth', 'active', now() - interval '60 days', '07801234567', false, false, '{}'),
@@ -90,7 +92,9 @@ INSERT INTO public.tenants (id, display_id, business_name, plan, status, trial_e
   ('f3000000-0000-4000-8000-000000000432', 432, 'Ali''s own', 'internal', 'active', now() - interval '60 days', NULL, false, false, '{}'),
   ('f3000000-0000-4000-8000-000000000433', 433, 'Paused', 'starter', 'limited', now() - interval '60 days', NULL, false, false, '{"status_before": "active"}'),
   ('f3000000-0000-4000-8000-000000000434', 434, 'On hold', 'starter', 'suspended', now() - interval '60 days', NULL, false, false, '{}'),
-  ('f3000000-0000-4000-8000-000000000435', 435, 'Closed', 'starter', 'cancelled', now() - interval '60 days', NULL, false, false, '{}');
+  ('f3000000-0000-4000-8000-000000000435', 435, 'Closed', 'starter', 'cancelled', now() - interval '60 days', NULL, false, false, '{}'),
+  ('f3000000-0000-4000-8000-000000000436', 436, 'On hold, wallet fine', 'starter', 'suspended', now() - interval '60 days', NULL, false, false, '{}'),
+  ('f3000000-0000-4000-8000-000000000437', 437, 'Closed, wallet zero', 'starter', 'cancelled', now() - interval '60 days', NULL, false, false, '{}');
 INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end, auto_renew) VALUES
   ('f3000000-0000-4000-8000-000000000401', 'starter', 'active', now() - interval '10 days', now() + interval '20 days', true),
   ('f3000000-0000-4000-8000-000000000411', 'starter', 'trialing', now() - interval '16 days', now() - interval '2 days', true),
@@ -109,7 +113,9 @@ INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start,
   ('f3000000-0000-4000-8000-000000000431', 'starter', 'trialing', now() - interval '16 days', now() - interval '2 days', true),
   ('f3000000-0000-4000-8000-000000000433', 'starter', 'active', now() - interval '10 days', now() + interval '1 day', true),
   ('f3000000-0000-4000-8000-000000000434', 'starter', 'past_due', now() - interval '31 days', now() - interval '1 day', true),
-  ('f3000000-0000-4000-8000-000000000435', 'starter', 'active', now() - interval '28 days', now() + interval '1 day', true);
+  ('f3000000-0000-4000-8000-000000000435', 'starter', 'active', now() - interval '28 days', now() + interval '1 day', true),
+  ('f3000000-0000-4000-8000-000000000436', 'starter', 'active', now() - interval '28 days', now() + interval '1 day', true),
+  ('f3000000-0000-4000-8000-000000000437', 'starter', 'active', now() - interval '28 days', now() + interval '1 day', true);
 INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES
   ('f3000000-0000-4000-8000-000000000401', 50000), ('f3000000-0000-4000-8000-000000000402', 10000),
   ('f3000000-0000-4000-8000-000000000411', 0), ('f3000000-0000-4000-8000-000000000412', -3000),
@@ -120,7 +126,8 @@ INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES
   ('f3000000-0000-4000-8000-000000000421', 500), ('f3000000-0000-4000-8000-000000000422', 5000),
   ('f3000000-0000-4000-8000-000000000430', -900), ('f3000000-0000-4000-8000-000000000431', -900),
   ('f3000000-0000-4000-8000-000000000432', -100), ('f3000000-0000-4000-8000-000000000433', -2000),
-  ('f3000000-0000-4000-8000-000000000434', -2000), ('f3000000-0000-4000-8000-000000000435', -2000);
+  ('f3000000-0000-4000-8000-000000000434', -2000), ('f3000000-0000-4000-8000-000000000435', -2000),
+  ('f3000000-0000-4000-8000-000000000436', 0), ('f3000000-0000-4000-8000-000000000437', 0);
 
 -- ---------------------------------------------------------------------------
 -- 0. Only the service role, and the staff tables are closed to the browser.
@@ -608,8 +615,8 @@ DECLARE
   x jsonb;
 BEGIN
   SELECT array_agg((e->>'display_id')::int ORDER BY n) INTO ids FROM jsonb_array_elements(s) WITH ORDINALITY a(e, n);
-  PERFORM pg_temp.check(ids = ARRAY[411, 412, 425, 413, 414, 416, 424, 415, 423, 421, 420],
-    'locked (oldest first), in debt (deepest first), renewing short (soonest first), running low (emptiest first): ' || ids::text);
+  PERFORM pg_temp.check(ids = ARRAY[411, 412, 425, 413, 433, 434, 435, 414, 416, 424, 415, 423, 421, 420],
+    'locked (oldest first), in debt (deepest first, paused, on hold and closed shops too), renewing short (soonest first), running low (emptiest first): ' || ids::text);
   PERFORM pg_temp.check(r->>'checked_at' IS NOT NULL, 'the list says when it was made');
 
   SELECT e INTO x FROM jsonb_array_elements(s) e WHERE (e->>'display_id')::int = 411;
@@ -664,9 +671,18 @@ BEGIN
                         AND x->'short_iqd' = 'null'::jsonb AND (x->>'balance_iqd')::int = 1000,
     'about a day of fees left: ' || x::text);
 
+  -- A paused, on-hold or closed shop in debt: the debt and nothing else, even
+  -- with a month ending tomorrow (433, 435) or a subscription long past due (434).
+  FOR x IN SELECT e FROM jsonb_array_elements(s) e WHERE (e->>'display_id')::int IN (433, 434, 435) ORDER BY (e->>'display_id')::int LOOP
+    PERFORM pg_temp.check(x->'reasons' = '["debt"]'::jsonb AND (x->>'owed_iqd')::int = 2000 AND (x->>'short_iqd')::int = 2000
+                          AND (x->>'balance_iqd')::int = -2000 AND x->'lock_reason' = 'null'::jsonb AND x->'lock_since' = 'null'::jsonb
+                          AND x->>'status' = CASE (x->>'display_id')::int WHEN 433 THEN 'limited' WHEN 434 THEN 'suspended' ELSE 'cancelled' END,
+      'a shop that is not trial or active owes its debt and nothing else: ' || x::text);
+  END LOOP;
+
   PERFORM pg_temp.check(NOT EXISTS (SELECT 1 FROM jsonb_array_elements(s) e
-                                     WHERE (e->>'display_id')::int IN (401, 402, 417, 418, 419, 422, 430, 431, 432, 433, 434, 435, 100900)),
-    'not: healthy shops, renewal off, a covered or later renewal, five days left, the demo store, a lead''s store, the internal plan, paused, on hold, closed');
+                                     WHERE (e->>'display_id')::int IN (401, 402, 417, 418, 419, 422, 430, 431, 432, 436, 437, 100900)),
+    'not: healthy shops, renewal off, a covered or later renewal, five days left, the demo store, a lead''s store, the internal plan, an on-hold or closed shop with nothing owed');
 END $$;
 
 -- ---------------------------------------------------------------------------

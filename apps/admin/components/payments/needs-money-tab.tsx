@@ -12,7 +12,13 @@ import { hasPermission } from "@/lib/admin-permissions";
 import { formatIQD, formatTime, formatWhen } from "@/lib/format";
 import { keptRequestIds } from "@/lib/request-ids";
 import { shopActionKey } from "@/lib/shop-actions";
-import { NEEDS_MONEY_KEY, needsMoneyChip, type NeedsMoneyReason, type NeedsMoneyShop } from "@/lib/needs-money";
+import {
+  NEEDS_MONEY_KEY,
+  needsMoneyChip,
+  stoppedStatusWord,
+  type NeedsMoneyReason,
+  type NeedsMoneyShop,
+} from "@/lib/needs-money";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { NeedsMoneyAddMoney } from "@/components/payments/needs-money-add-money";
@@ -31,8 +37,10 @@ type Open = { tenantId: string; panel: "reminder" | "money" };
 /**
  * Needs money (money desk n1, n2, n4): customer shops that are locked, in
  * debt, renewing short or about two days from an empty wallet, most urgent
- * first. From a row, staff send the shop a WhatsApp reminder, and a super
- * admin adds money by hand with the shop page's own Add money form.
+ * first. A shop on hold, paused or cancelled is listed only while it owes
+ * money, tagged with where it stands. From a row, staff send the shop a
+ * WhatsApp reminder, and a super admin adds money by hand with the shop
+ * page's own Add money form.
  */
 export function NeedsMoneyTab() {
   const { role } = useAdminAuth();
@@ -65,8 +73,9 @@ export function NeedsMoneyTab() {
   return (
     <div data-testid="needs-money-tab" className="space-y-3">
       <p className="text-[13px] text-foreground/70 max-w-2xl">
-        Shops that are locked, below zero, renewing without enough in the wallet, or about two days from empty. The most
-        urgent come first. Send a reminder on WhatsApp from a row; it is noted on the shop&apos;s timeline.
+        Shops that are locked, below zero, renewing without enough in the wallet, or about two days from empty. A shop
+        that is on hold, paused or cancelled shows only while it owes money. The most urgent come first. Send a reminder
+        on WhatsApp from a row; it is noted on the shop&apos;s timeline.
       </p>
       <StaleLine read={read} what="the shops that need money" kept="list" />
 
@@ -141,6 +150,7 @@ interface ShopRowProps {
 
 function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowProps) {
   const at = new Date(now);
+  const stopped = stoppedStatusWord(row.status);
   return (
     <tr className="border-t border-[var(--card-border)] align-top" data-testid="needs-money-row">
       <td className="px-4 py-3">
@@ -159,6 +169,15 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
       </td>
       <td className="px-4 py-3">
         <div className="flex flex-wrap gap-1.5">
+          {stopped && (
+            <span
+              data-testid="needs-money-stopped"
+              className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-semibold text-foreground/80 whitespace-nowrap"
+              title="This shop is not running. It is listed because it owes money."
+            >
+              {stopped}
+            </span>
+          )}
           {row.reasons.map((reason) => (
             <span key={reason} className={cn("rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap", CHIP_TONE[reason])}>
               {needsMoneyChip(row, reason)}
