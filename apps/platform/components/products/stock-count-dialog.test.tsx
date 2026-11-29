@@ -4,14 +4,19 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import type { Product, ProductVariant } from "@/types/product";
+import type { StockTodayItem } from "@/lib/orders/stock-today";
 import { withSizeStock } from "@/lib/products/size-stock";
 import { countKey } from "@/lib/products/stock-count";
 
-const { mutateAsync, toastSuccess, toastError } = vi.hoisted(() => ({
+const { mutateAsync, toastSuccess, toastError, useStockTodayQuery } = vi.hoisted(() => ({
     mutateAsync: vi.fn(),
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
+    useStockTodayQuery: vi.fn(),
 }));
+
+/** What get_stock_today has said: nothing about open box anywhere, unless a test says otherwise. */
+let stockToday: { data?: StockTodayItem[]; isError: boolean } = { data: [], isError: false };
 
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({
@@ -24,6 +29,8 @@ vi.mock("@/hooks/use-language", () => ({
 vi.mock("@/hooks/use-products-query", () => ({
     useSetCountedStockMutation: () => ({ mutateAsync }),
 }));
+
+vi.mock("@/hooks/use-stock-today-query", () => ({ useStockTodayQuery }));
 
 vi.mock("@/hooks/use-toast", () => ({
     toast: Object.assign(vi.fn(), { success: toastSuccess, error: toastError }),
@@ -58,11 +65,30 @@ const bagShop = () => [
 
 const ok = (n: number) => ({ saved: n, failed: new Map<string, unknown>() });
 
+/** The backpack's line in stock today: open box 0 left, `held` held by confirmed orders. */
+const backpackOpenBoxHeld = (held: number): StockTodayItem => ({
+    key: "bag",
+    productId: "bag",
+    name: "حقيبة ظهر جلد",
+    shortName: "حقيبة ظهر جلد",
+    variantName: null,
+    sku: null,
+    imageUrl: null,
+    lowAt: 5,
+    fresh: { onHand: 6, reserved: 0, left: 6, today: 0, waiting: 0 },
+    openBox: { onHand: held, reserved: held, left: 0, today: 0, waiting: 0 },
+    state: "out",
+});
+
+useStockTodayQuery.mockImplementation(() => stockToday);
+
 afterEach(() => {
     cleanup();
     mutateAsync.mockReset();
     toastSuccess.mockReset();
     toastError.mockReset();
+    useStockTodayQuery.mockClear();
+    stockToday = { data: [], isError: false };
 });
 
 describe("StockCountDialog", () => {
@@ -86,6 +112,56 @@ describe("StockCountDialog", () => {
         expect(screen.queryByText(/products\.count\.openBoxLeft/)).toBeNull();
         expect(screen.getByText("products.count.description")).toBeTruthy();
         expect(screen.getAllByPlaceholderText("products.count.counted")).toHaveLength(5);
+        // Read once for this count, not refreshed under the merchant's hands.
+        expect(useStockTodayQuery).toHaveBeenLastCalledWith(true, { live: false });
+    });
+
+    it("counts open box when a confirmed order holds the shop's only opened bag", async () => {
+        // open_box_quantity is 0 on every product: confirming the order took the unit off it,
+        // but the opened bag is still on the shelf until the order ships.
+        stockToday = { data: [backpackOpenBoxHeld(1)], isError: false };
+        mutateAsync.mockResolvedValue(ok(2));
+        render(<StockCountDialog open onOpenChange={vi.fn()} products={bagShop()} />);
+
+        expect(screen.getByText("products.count.descriptionOpenBox")).toBeTruthy();
+        expect(screen.getAllByPlaceholderText("products.count.new")).toHaveLength(5);
+        expect(screen.getAllByPlaceholderText("products.count.openBox")).toHaveLength(5);
+        expect(screen.queryByText("products.count.addOpenBox")).toBeNull();
+
+        fireEvent.change(screen.getByLabelText("products.count.counted products.count.new: حقيبة ظهر جلد"), { target: { value: "6" } });
+        fireEvent.change(screen.getByLabelText("products.count.counted products.count.openBox: حقيبة ظهر جلد"), {
+            target: { value: "1" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: /products\.count\.save 2/ }));
+
+        await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+        expect(mutateAsync.mock.calls[0][0]).toEqual([
+            { productId: "bag", variantId: null, pile: "new", counted: 6, notes: "Stock count" },
+            { productId: "bag", variantId: null, pile: "open_box", counted: 1, notes: "Stock count" },
+        ]);
+    });
+
+    it("asks for open box when it can't tell whether the shop keeps any", () => {
+        stockToday = { data: undefined, isError: true };
+        render(<StockCountDialog open onOpenChange={vi.fn()} products={bagShop()} />);
+
+        expect(screen.getAllByPlaceholderText("products.count.openBox")).toHaveLength(5);
+    });
+
+    it("shows one number per line while the open-box read is under way", () => {
+        stockToday = { data: undefined, isError: false };
+        render(<StockCountDialog open onOpenChange={vi.fn()} products={bagShop()} />);
+
+        expect(screen.queryByPlaceholderText("products.count.openBox")).toBeNull();
+        expect(screen.getByText("products.count.addOpenBox")).toBeTruthy();
+    });
+
+    it("does not read stock today while closed or with nothing to count", () => {
+        const { rerender } = render(<StockCountDialog open={false} onOpenChange={vi.fn()} products={bagShop()} />);
+        expect(useStockTodayQuery).toHaveBeenLastCalledWith(false, { live: false });
+
+        rerender(<StockCountDialog open onOpenChange={vi.fn()} products={[]} />);
+        expect(useStockTodayQuery).toHaveBeenLastCalledWith(false, { live: false });
     });
 
     it("saves a size's count to that size and a bag's count to the bag", async () => {

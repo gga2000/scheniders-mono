@@ -1,5 +1,6 @@
 import { normalizeArabic, searchTokens } from "@scheniders/shared";
 import type { Product } from "@/types/product";
+import type { StockTodayItem } from "@/lib/orders/stock-today";
 import { sizesOnSale } from "./size-stock";
 
 /**
@@ -113,14 +114,43 @@ export function buildCountGroups(products: readonly Product[]): CountGroup[] {
 }
 
 /**
- * Whether this shop keeps open-box stock: some line it counts holds open-box
- * units (a return put back as open box, an earlier count) or is short of them
- * (open box sold past what was counted). Only then does the count ask for an
- * open-box number on every line; a shop that never had an opened box is not
- * asked about one.
+ * Some line the count lists has open box left to sell (a return put back as
+ * open box, an earlier count) or is short of it (open box sold past what was
+ * counted). The products show this at once; it is not the whole answer to
+ * whether the shop keeps open box (asksOpenBox).
  */
 export function usesOpenBox(groups: readonly CountGroup[]): boolean {
     return groups.some((g) => g.lines.some((l) => l.openBox !== 0));
+}
+
+/** What the stock-today read (get_stock_today) has told the count about open box. */
+export interface OpenBoxActivity {
+    /** Its lines, once read. */
+    lines?: readonly Pick<StockTodayItem, "openBox">[];
+    /** The read failed. */
+    failed: boolean;
+}
+
+/**
+ * Whether the count asks for new and open box on every line: when the shop
+ * keeps open box. A shop that never had an opened box is asked for one
+ * number per line.
+ *
+ * The products' own numbers miss open box that confirmed orders hold.
+ * Confirming an open-box order takes its unit off open_box_quantity at once,
+ * but the unit stays on the shelf until the order ships, and shipping it
+ * never moves the new pile. A shop whose open box is all held reads 0 on
+ * every product; asked for one number, the merchant counts the opened unit as
+ * new, and it stays in stock after its order ships. So the count also asks
+ * wherever the stock-today view shows an open-box lane
+ * (lib/orders/stock-today.ts): open box left or held by confirmed orders, or
+ * open-box orders waiting or placed today. Until that read answers the
+ * products decide; when it fails the count asks, as it always did before.
+ */
+export function asksOpenBox(groups: readonly CountGroup[], activity: OpenBoxActivity): boolean {
+    if (usesOpenBox(groups)) return true;
+    if (activity.lines) return activity.lines.some((line) => line.openBox !== null);
+    return activity.failed;
 }
 
 /**

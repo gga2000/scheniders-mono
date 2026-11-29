@@ -14,12 +14,13 @@ import { cn, parseWholeNumber } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { useSetCountedStockMutation } from "@/hooks/use-products-query";
+import { useStockTodayQuery } from "@/hooks/use-stock-today-query";
 import { productWriteErrorKey } from "@/lib/product-write-error";
 import {
+    asksOpenBox,
     buildCountGroups,
     countKey,
     filterCountGroups,
-    usesOpenBox,
     type CountLine,
     type StockFigures,
     type StockPile,
@@ -46,9 +47,10 @@ const NEW_ONLY: readonly StockPile[] = ["new"];
  * the product, each written to its size (lib/products/stock-count.ts).
  *
  * Open box is a second pile only some shops keep (opened testers, opened
- * returns). A shop that holds open-box units counts new and open box on every
- * line; any other shop counts one number per line and can still add the
- * open-box column for this count, e.g. to record its first testers.
+ * returns). A shop that keeps open box (open box left, held by confirmed
+ * orders, or on open-box orders: asksOpenBox) counts new and open box on
+ * every line; any other shop counts one number per line and can still add
+ * the open-box column for this count, e.g. to record its first testers.
  */
 export function StockCountDialog({ open, onOpenChange, products }: StockCountDialogProps) {
     const { t } = useLanguage();
@@ -61,7 +63,12 @@ export function StockCountDialog({ open, onOpenChange, products }: StockCountDia
     const [openBoxKept, setOpenBoxKept] = useState(false);
 
     const groups = useMemo(() => buildCountGroups(products), [products]);
-    const showOpenBox = openBoxKept || usesOpenBox(groups);
+    // Open box held by confirmed orders is not in the products' numbers; the
+    // stock-today read has it. Read once per open, so the columns don't
+    // change while the merchant types.
+    const openBoxActivity = useStockTodayQuery(open && groups.length > 0, { live: false });
+    const showOpenBox =
+        openBoxKept || asksOpenBox(groups, { lines: openBoxActivity.data, failed: openBoxActivity.isError });
     const piles = showOpenBox ? BOTH_PILES : NEW_ONLY;
     const shown = useMemo(() => filterCountGroups(groups, query), [groups, query]);
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Product, ProductVariant } from "@/types/product";
 import { translations } from "@/lib/i18n";
+import { buildStockToday, type StockTodayRow } from "@/lib/orders/stock-today";
 import { withSizeStock } from "./size-stock";
-import { buildCountGroups, countKey, filterCountGroups, needsCount, usesOpenBox } from "./stock-count";
+import { asksOpenBox, buildCountGroups, countKey, filterCountGroups, needsCount, usesOpenBox } from "./stock-count";
 
 let seq = 0;
 const product = (over: Partial<Product> = {}, sizes: Partial<ProductVariant>[] = []): Product => {
@@ -133,6 +134,58 @@ describe("usesOpenBox", () => {
         expect(
             usesOpenBox(buildCountGroups([product({}, [{ name: "S" }, { name: "M", is_enabled: false, open_box_quantity: 2 }])])),
         ).toBe(false);
+    });
+});
+
+describe("asksOpenBox", () => {
+    /** One size as get_stock_today returns it: the T-shirt's M, no open box anywhere. */
+    const stockTodayRow = (over: Partial<StockTodayRow> = {}): StockTodayRow => ({
+        product_id: "shirt",
+        variant_id: "m",
+        name: "تيشيرت قطن أسود",
+        short_name: null,
+        variant_name: "M",
+        sku: "TS-BLK-M",
+        image_url: "",
+        is_filler: false,
+        low_stock_threshold: 5,
+        on_hand: 8,
+        reserved: 0,
+        ob_left: 0,
+        ob_reserved: 0,
+        today_new: 0,
+        today_ob: 0,
+        waiting_new: 0,
+        waiting_ob: 0,
+        ...over,
+    });
+    const nothingOpen = buildCountGroups(bagShop());
+    const read = (...rows: StockTodayRow[]) => ({ lines: buildStockToday(rows), failed: false });
+
+    it("asks when confirmed orders hold the shop's only open box, though every product reads 0", () => {
+        // The opened unit is still on the shelf; counted as new it would stay in stock after its order ships.
+        expect(usesOpenBox(nothingOpen)).toBe(false);
+        expect(asksOpenBox(nothingOpen, read(stockTodayRow({ ob_reserved: 1 })))).toBe(true);
+    });
+
+    it("asks when open-box orders wait to be confirmed or were placed today", () => {
+        expect(asksOpenBox(nothingOpen, read(stockTodayRow({ waiting_ob: 1 })))).toBe(true);
+        expect(asksOpenBox(nothingOpen, read(stockTodayRow({ today_ob: 1 })))).toBe(true);
+    });
+
+    it("asks one number of a shop with no open box anywhere", () => {
+        expect(asksOpenBox(nothingOpen, read(stockTodayRow(), stockTodayRow({ variant_id: "s", variant_name: "S" })))).toBe(false);
+        // A filler is not held in stock: an open-box order on it says nothing about the shelf.
+        expect(asksOpenBox(nothingOpen, read(stockTodayRow({ is_filler: true, ob_reserved: 1 })))).toBe(false);
+    });
+
+    it("the products answer at once; until the read answers they decide, and a failed read asks", () => {
+        const holding = buildCountGroups([...bagShop(), product({ name: "عطر", open_box_quantity: 2 })]);
+        expect(asksOpenBox(holding, { failed: false })).toBe(true);
+        expect(asksOpenBox(nothingOpen, { failed: false })).toBe(false);
+        expect(asksOpenBox(nothingOpen, { failed: true })).toBe(true);
+        // A refresh that failed after a good read keeps the good read's answer.
+        expect(asksOpenBox(nothingOpen, { ...read(stockTodayRow()), failed: true })).toBe(false);
     });
 });
 
