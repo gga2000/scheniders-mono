@@ -34,11 +34,20 @@
 -- recovery, get_order_duplicate_flags, merge_orders_atomic, process_return,
 -- search_orders_v2, undo_return) had drifted from their newest repo copy, so
 -- their live text is what is stated here. Before anything changes, the first
--- block checks each live body by md5(prosrc): it must be the body this file
--- was written from, or already the body it writes. If any differs, it raises
--- and, as the migration runs as one transaction, nothing changes; a function
--- changed since is never overwritten blind. CREATE OR REPLACE keeps each
--- owner and comment; the grants are stated again as live has them.
+-- block checks each function's whole definition, md5(pg_get_functiondef):
+-- body, arguments and defaults, SECURITY DEFINER or INVOKER, search_path,
+-- volatility, STRICT and COST. It must be the definition this file was written
+-- from, or already the one it writes, and the grants must be the ones live had
+-- (29 Nov). If any differs, it raises and, as the migration runs as one
+-- transaction, nothing changes; a function changed or re-granted since is
+-- never overwritten blind. CREATE OR REPLACE keeps each owner and comment;
+-- the grants are stated again as live has them.
+--
+-- A database built from scratch from these migrations (a branch, a local
+-- reset) stops at that first block: its six drifted functions are their
+-- older repo text, not live's, and its grants may differ. That is the safe
+-- way to fail; such a database needs those functions loaded from live (or
+-- the values in the block changed) before this file runs.
 --
 -- Not changed here:
 --   create_storefront_order, link_prime_request  other security-week
@@ -56,68 +65,72 @@
 DO $before$
 DECLARE
     _want record;
-    _have text;
+    _def text;
+    _acl text;
     _wrong text[] := '{}';
 BEGIN
     FOR _want IN
         SELECT * FROM (VALUES
-        ('public.accept_team_invite(uuid,uuid,text,text)', '53d6ab089720a3ab3e8c172a14ff796a', 'b1c54197c901def714842940d355761c'),
-        ('public.activity_logs_stamp_time()', '0e3db4d978376ffcc21daccec6e4e33f', 'e509788139779242b1ebb00cdfafb5bb'),
-        ('public.admin_add_lock_orders(uuid,integer,text,uuid,text,boolean)', '4e9bec2dc03fe78a0ed92dcdfb4828a6', '66fb8f0bdea8eed785f157e9f3dc7316'),
-        ('public.admin_add_lock_orders_once(uuid,uuid,integer,text,uuid,text,boolean)', '946a0760f74263c2bd3b63f8c0d52629', '715c1f7058af102c1b331bbb202db575'),
-        ('public.admin_build_prospect_store(uuid,text,text,jsonb,uuid,text,text,text,uuid,text)', '2b8d12c09370f485f28199b82bc136f2', '68461a6e1d99987c944e1162d90c013f'),
-        ('public.admin_change_leads(uuid[],lead_status,boolean,uuid,boolean,uuid,text,boolean)', '226996593c6c524624bd1ca986dd8348', '81af7908f8a31d174ab431bee8dabf2f'),
-        ('public.admin_convert_trial(uuid,integer,text,uuid,text)', '5443e82c57c818a2a9fbc2033a70f113', '9ea4d4085a4bbc55c0292851265a96ba'),
-        ('public.admin_convert_trial_once(uuid,uuid,integer,text,uuid,text)', '5c05c82527402dd90243ec87a9cea8e8', 'a8c4b5f0e8bed0adda174c478fe6d4fb'),
-        ('public.admin_custom_whatsapp_template_step(uuid,text,uuid,text,text)', '63420f9459531f0432310ff60120c38d', 'c6fdb403d9c1e80d35654fb45580ef53'),
-        ('public.admin_edit_lead(uuid,jsonb,uuid,text,jsonb)', '5a7d9dbf46c5783619bbe36ab9531c79', '55649b417f2be083c8b4e29760cea9fa'),
-        ('public.admin_extend_subscription(uuid,integer,text,uuid,text)', '11bc410537bdf8536a47447b22c27e74', 'c4f66119f009a08d684aede69d92c61a'),
-        ('public.admin_extend_subscription_once(uuid,uuid,integer,text,uuid,text)', '4f62ecbc03f80eef7df9369786714848', '50c50ad4e01836a1dfcc44225828e49c'),
-        ('public.admin_extend_trial(uuid,integer,text,uuid,text,text)', '27ef04f9249ec345de525f8c3ad7d601', '4b8c1ee7517293303112d0caa79fee24'),
-        ('public.admin_extend_trial_once(uuid,uuid,integer,text,uuid,text,text)', 'c4af0222be1759c423cd846f15205618', '0269f790491e8dadbf78e6108f8d4019'),
-        ('public.admin_force_unlock(uuid,integer,text,uuid,text)', '9f6ccfac6312836bc535ed328a0d1228', '3255e679e90161214e499db3ff35c865'),
-        ('public.admin_force_unlock_once(uuid,uuid,integer,text,uuid,text)', '68eeb193066edc23fe912698ec1f5c5e', '5819662de86322026b69d31d7826746b'),
-        ('public.admin_money_check(timestamp with time zone)', '85aae78fdd2c0ea5bd5287bfa85044ad', 'de5acf29b7c4c5110fb42ac19eeeda4a'),
-        ('public.admin_save_lead(uuid,lead_status,boolean,uuid,jsonb,jsonb,uuid,text)', '79e456e8b08d635d99ce90be7eb94d09', '27961cc2e88aac83eb89d745b74ad861'),
-        ('public.admin_topup_queue()', 'ba331e6a615e270dfdece05351c48bb2', '4bcae37819077cce24040099a109575e'),
-        ('public.admin_topup_wallet(uuid,numeric,text,uuid,text,text)', 'f7cb540674b0f6a324dcdbcf855d2cf7', '346354adb8b16862b59d2071b4a5b4c0'),
-        ('public.admin_trial_check_decide(uuid,text,text,integer,uuid,text)', '80964c7ec01809162f58f629ee95f554', 'ac12c5b9a25cdf982d2a860407b54f5b'),
-        ('public.admin_trial_check_decide_once(uuid,uuid,text,text,integer,uuid,text,timestamp with time zone)', '02a46bc050dd4ebed42e2cb7ee3a6968', '7512b4e1ba56c28460f2b9c7ae78c8c3'),
-        ('public.admin_whatsapp_pause(uuid,boolean,uuid)', '884baaa8629b9b19e3770a2416b0cdd7', '2dc85bd77062cf2472779968a6cf944d'),
-        ('public.admin_whatsapp_report(date)', '0579ec76bd1a226d43c0ceb24b40aca9', '64b8477043534a5410bf80c11223da11'),
-        ('public.charge_wallet_atomic(uuid,numeric,text,text)', '00f61c3d9c447d2230471adaf558c7fa', '0f070ffe3df225902273abbc576ebfab'),
-        ('public.close_unopened_qi_payment(uuid,text)', '957150621f907ca1b5cb75288970540a', '59ea50565ba239ba46edb956175b00ec'),
-        ('public.create_after_sale_order(uuid,uuid,text,jsonb,jsonb,integer,boolean,text,text,text,uuid)', '9e7b00ea1d940fb26cec60a7ac79bed3', '13e9dc7e2e73aa197c36c7c548ad001f'),
-        ('public.decide_wallet_topup_request(uuid,boolean,uuid,integer,text,boolean)', '677645ccb0bd4fb0f44472423760d008', '6d434616527b1d9ad584bb1f8b5cb080'),
-        ('public.get_customer_order_counts(uuid,text[])', '2fb6143b6b5ea91a418919a28a6f8c9c', '554610f944b24c10776551e9f635ea70'),
-        ('public.get_order_duplicate_flags(uuid,uuid[])', 'f315426e56b32787788ac12dc19876fd', '49e99260a33b422643d63d61b6637c9e'),
-        ('public.get_orders_aggregates(uuid,date,date,text,text,text,text,boolean,text)', '7412b86b6220ee6047ba1587d05eae85', 'e64c69b06023b66f23da7602b0b1968a'),
-        ('public.merge_orders_atomic(uuid,uuid,uuid,text)', '1dd94533163eaff5d205b22db7ae8772', '8c1e8eccc0a569a6f248d39b7f99683a'),
-        ('public.process_return(uuid,uuid,text,text,text,jsonb)', 'c9ee7daf4fbd7e2ff9683f802ebe7737', '162e3b28f15894fb01e879dfe53f4898'),
-        ('public.receive_after_sale_item(uuid,uuid,text,text,text)', '05056163d1e5bd3d8344405cdff47b2c', 'c2ffa06b36ed81fc11233c51052daa4c'),
-        ('public.renew_subscription_atomic(uuid,timestamp with time zone)', '6edcdceaf53cc23c988534a54da616dc', '7e011fffa04cef9b5dde4da512557348'),
-        ('public.search_orders_v2(uuid,text,integer)', 'bc1d7336f18700b3704d63b5829b16e5', '8ca745d815d31c6156d3d8e221d42018'),
-        ('public.send_renewal_reminders()', '326ba8a090f5a592599ceb0882865cc5', '0b7ba474890dd5b938b2ec48971552e7'),
-        ('public.settle_qi_payment(uuid,text,text,numeric,numeric,boolean,text,jsonb)', 'a02a6d2063fc17380fe859dedb0eca59', '750ee55ba9341ced117381806e653347'),
-        ('public.split_order_atomic(uuid,jsonb,jsonb,uuid)', '62ac8b127c510bb0ec757a0efb07d129', '99dadf0f90fd0239f124f1657fe5c62d'),
-        ('public.start_qi_auto_refill(uuid)', '616844a07fe65d037bd742f116b38883', '83a82e58b7506840804fc593344fe303'),
-        ('public.team_seats(uuid)', 'f7b0082f3539c95e6a0297115caffd1f', 'b8ea5136fde1e132bf7d4e045cf941ab'),
-        ('public.tenants_is_demo_guard()', '13060ba592fa12ee4aad5303d4fd8c29', '7859796077c853735889de6c3327bbb6'),
-        ('public.undo_return(uuid,uuid)', '47c5d4dfc3ab672ee620f2aeea85b47f', '6c56ff809da3c252cd0eeae934cc78c3'),
-        ('public.unmerge_orders_atomic(uuid,uuid)', '4d223757402bf5f4b8eaaf8af211a9ed', '925bbc9688c51bd5482d2c09c2391e2e'),
-        ('public.unsplit_order_atomic(uuid,uuid)', 'cfd6f5734c305e08988e7403ba90d47e', '1834ccdc134e1d138bded10a8f507071'),
-        ('public.whatsapp_send_check(uuid,boolean)', '868b2dcd3970543e069f75b1abd46b53', '11f1d1c82ac185f522ccefd4b19917b4'),
-        ('public.whatsapp_watch()', '05d38079f7767e017930c4e9b2e90bb8', 'cf9444ad6ad78d60e5e3c0f6a7fab284'),
-        ('public.get_abandoned_cart_recovery(uuid,integer)', '8c0dd81f48a1d3325a7edc13cb8f15c2', 'd00b373f04119bf40ef8e17db730bfd3')
-        ) AS w(fn, live_md5, strict_md5)
+        ('public.accept_team_invite(uuid,uuid,text,text)', '06011ff912e070fdccf0e34034410622', '77e6dbd9b54f28973c764a9fa4741e04', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.activity_logs_stamp_time()', '0e130414aeb144e3a97eba53c1c12d37', 'c1c490ddec074f6e4a4d49e034761688', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_add_lock_orders(uuid,integer,text,uuid,text,boolean)', '226f21e1bbde79f2213acfa8ae72fa74', 'd7d26758d9e333208506dc39f9b1bbe3', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_add_lock_orders_once(uuid,uuid,integer,text,uuid,text,boolean)', 'cfc91a7aafa84e5b3ef67fc2af8a1a8f', '9be3f952e8c00e5b41424f2703190356', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_build_prospect_store(uuid,text,text,jsonb,uuid,text,text,text,uuid,text)', '55916e0c296ab92eb17a23618b53bf6e', 'ec8a84234dfd8d723bbb5330c2ae3133', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_change_leads(uuid[],lead_status,boolean,uuid,boolean,uuid,text,boolean)', '4fcc66f655d600645aa5b460e12f8f6d', '44e32339ff67019c844a88a7b4d926bd', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_convert_trial(uuid,integer,text,uuid,text)', '488d17a0f6d2434c5d84d24ac6b337d5', '9ba479f8ed04f4fce2254c66572eabb1', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_convert_trial_once(uuid,uuid,integer,text,uuid,text)', 'd94f9c6b2c9751c321993a58c470d5b4', 'ce8649f34aab34cca2a6b3f07b8959a3', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_custom_whatsapp_template_step(uuid,text,uuid,text,text)', '97b47d33748b21a5d10c62a122ba1bd4', '28203ffbcc88994fd973573986637fe8', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_edit_lead(uuid,jsonb,uuid,text,jsonb)', '7ecd7c65293b04acea765116665fdc47', 'a3abfdae33c25759511b386290efd972', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_extend_subscription(uuid,integer,text,uuid,text)', '6b654519ed342bb81370b640a821e129', 'f805183752464fbef2dbf8911246ca9f', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_extend_subscription_once(uuid,uuid,integer,text,uuid,text)', 'bdc517c0549977b8b0731782623a229c', 'e09e001719f62bf3708fd928adfd7edb', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_extend_trial(uuid,integer,text,uuid,text,text)', '62401d9c371c7d1df6205d18f23f3d5c', '2698dfcf67c5b5856ba049b0a9da48be', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_extend_trial_once(uuid,uuid,integer,text,uuid,text,text)', '5b681632977e5b861f1d44d9796ebe50', '0449209382475954c30fb8c9001d2da8', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_force_unlock(uuid,integer,text,uuid,text)', 'aab319d49f5bb83c6a70b6fa297ea6ab', '05367131d96e3fe4d7ac387ee2c98764', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_force_unlock_once(uuid,uuid,integer,text,uuid,text)', '975a4c2a281c40e22c0bc1d159767e20', '4bfe087359cf752a8a7a90d8112f254e', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_money_check(timestamp with time zone)', '9836d37d07954944d816cb236803ce2b', '1890299462ddcd82e3573af8a9f9e6f9', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_save_lead(uuid,lead_status,boolean,uuid,jsonb,jsonb,uuid,text)', '51b42d357f89c1d7a6c1a74ed3244fe8', '8bdb558ef85da8f4c7daf776c3506e35', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_topup_queue()', '043ddb4ccf555000faeaf12122cdaf26', '5bdf68e002a2fde545ee5ead007d3c16', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_topup_wallet(uuid,numeric,text,uuid,text,text)', '7ced63c935b7147f74c59502a27ec2af', '4bee942593f2af1d3071618c459d4500', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_trial_check_decide(uuid,text,text,integer,uuid,text)', '0a057ef18ba2d2df1de03347e1e5e45e', 'a4144f41d01bd938a7e3c546ebb0f269', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_trial_check_decide_once(uuid,uuid,text,text,integer,uuid,text,timestamp with time zone)', '2602b5e1971afc55dd0b89e2e3aee7e7', '41a758a999e3ae8f90cb527e4fdd42d7', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_whatsapp_pause(uuid,boolean,uuid)', 'c671377b7d269aca8e083da86ecdbaec', 'd4024bf5e75d0667118c5fb238eaf4db', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.admin_whatsapp_report(date)', '6f431d70bfd40e5ddf2373740c9fb791', 'fe2ab014d33c7311dd7cddc08e29b16e', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.charge_wallet_atomic(uuid,numeric,text,text)', '54e856d4ecedb489047a6520b696e127', '837679640199a903da5ffc06ff0578b1', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.close_unopened_qi_payment(uuid,text)', '6d968a158552c91494f7006b19c28400', 'adf87120f276026c35bd70b5f0028b91', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.create_after_sale_order(uuid,uuid,text,jsonb,jsonb,integer,boolean,text,text,text,uuid)', '6725c1ca08bd54ad02ebf2d327f6797d', '4d603c67b9603008635e7e491dee9833', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.decide_wallet_topup_request(uuid,boolean,uuid,integer,text,boolean)', '70dda00a13713403566e22b10661aa08', '4cda4617fe3c9a53eef8f348f924d8c4', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.get_customer_order_counts(uuid,text[])', '5e2db70d6185ec9409d872599adb9706', 'a53e20ee49d1c6f4c997f5f92b3db55c', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.get_order_duplicate_flags(uuid,uuid[])', 'a73d3572404646b0b7b967eded5ebe7a', '1b86a41ab0f2988e42182acf61150c89', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.get_orders_aggregates(uuid,date,date,text,text,text,text,boolean,text)', '697bce6455197ee210c7542a2c7cace6', '8d366c56f215c0a1d0f3ecfdc74afa4e', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.merge_orders_atomic(uuid,uuid,uuid,text)', '591145a1ceb76e73ea7efffc705c3b3a', '958caa262f5568a14596a46a8a5664fa', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.process_return(uuid,uuid,text,text,text,jsonb)', 'd4ce9c1a0b8c5783bac69d4df0368ee3', 'b90424bab607f0e19d6a9b84630fcbbd', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.receive_after_sale_item(uuid,uuid,text,text,text)', '179e2eb54b462aa2f838d87772078f1e', '24c6ba7cf2e94fafa88d5c4ff4b91658', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.renew_subscription_atomic(uuid,timestamp with time zone)', 'af99546f26b71964c7bab818724ee65d', '99c3a51576c6f3b4a5ba3b4da2c723af', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.search_orders_v2(uuid,text,integer)', '66755ffedf05993179579d8e8b8168d6', 'b948a8194fd788c48af5e74ddc166eaf', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.send_renewal_reminders()', 'e81267850bbc56cfa530fd8d5b1a82bf', '82e7ecec6b3a94655799dcdd06371f39', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.settle_qi_payment(uuid,text,text,numeric,numeric,boolean,text,jsonb)', '5fe979ee7c9b269221114b07fcd03c0e', 'efd2c33dbfa6bdb2b59f89fe16f02425', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.split_order_atomic(uuid,jsonb,jsonb,uuid)', '8f419c28411c5b738e812eda8870d18d', 'ab004ca2336f40ce0bbd73999c40528b', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.start_qi_auto_refill(uuid)', 'ea73fccadd83cbaced3e903d6e178b14', 'f1690af9bca2ceb1d18a3ab5041327c4', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.team_seats(uuid)', 'c610680bbdf520e0c07b5fe97faaa9f0', '6d9ff53d221e028dcf20afaa44218682', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.tenants_is_demo_guard()', '0030d86979770d979c5fc0e7e5e0a04a', 'f67345079adfa2082f28f5c43adfc461', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.undo_return(uuid,uuid)', 'b39469a2f9e1b144350e63cf049d7d44', '6c856f966ab853e458fc99a26857f392', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.unmerge_orders_atomic(uuid,uuid)', '31a197074c4c26e56e4bda7380f61938', 'a9f2bd8863b316ab85ba3ac9403f7057', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.unsplit_order_atomic(uuid,uuid)', '87bc990d221eae6b150d5772005a2bfb', '23810b2ebaa60d3cdc7bfe2d2939446d', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
+        ('public.whatsapp_send_check(uuid,boolean)', 'f9f144fc568e8a75e12c5f75ac35d4ca', '305e3d4afd33bb8fcfffde63ea4ea678', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.whatsapp_watch()', 'd331fa623f09131c41f7ea78bbde3e93', '185ce73467a4388acdcb84ab20ba152a', '{postgres=X/postgres,service_role=X/postgres}'),
+        ('public.get_abandoned_cart_recovery(uuid,integer)', 'd4b7845e8c35b6da57b04dbd4dd97c8f', 'c9ac8b8c8afc2599c1db59904d98a79d', '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}')
+        ) AS w(fn, live_md5, strict_md5, acl)
     LOOP
-        SELECT md5(p.prosrc) INTO _have FROM pg_proc p WHERE p.oid = to_regprocedure(_want.fn);
-        IF _have IS NULL OR _have NOT IN (_want.live_md5, _want.strict_md5) THEN
-            _wrong := _wrong || format('%s (%s)', _want.fn, coalesce(_have, 'missing'));
+        SELECT md5(pg_get_functiondef(p.oid)),
+               (SELECT array_agg(a::text ORDER BY a::text COLLATE "C") FROM unnest(p.proacl) a)::text
+          INTO _def, _acl
+          FROM pg_proc p WHERE p.oid = to_regprocedure(_want.fn);
+        IF _def IS NULL OR _def NOT IN (_want.live_md5, _want.strict_md5) OR _acl IS DISTINCT FROM _want.acl THEN
+            _wrong := _wrong || format('%s (definition %s, grants %s)', _want.fn, coalesce(_def, 'missing'), coalesce(_acl, 'default'));
         END IF;
     END LOOP;
     IF cardinality(_wrong) > 0 THEN
-        RAISE EXCEPTION 'B-03: % function(s) are not the bodies this migration was written from, so nothing was changed: %',
+        RAISE EXCEPTION 'B-03: % function(s) do not match what this migration was written from, so nothing was changed: %',
             cardinality(_wrong), array_to_string(_wrong, ', ');
     END IF;
 END;

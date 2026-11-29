@@ -5,10 +5,10 @@
 -- letters, an invisible character inside it, an Arabic or other look-alike
 -- dot, "(.)" or " dot ", or Cyrillic look-alike letters passed the link
 -- check. The check now runs on a folded copy of the text (see the comment in
--- the function); a spoken or spaced dot counts only before a domain ending,
--- so plain words around " dot " or a spaced full stop are not refused. The
--- shared TypeScript check folds the same way. Texts already requested are
--- not checked again.
+-- the function); a spoken or spaced dot counts only before a domain ending
+-- or a path, so plain words around " dot " or a spaced full stop are not
+-- refused. The shared TypeScript check folds the same way. Texts already
+-- requested are not checked again.
 --
 -- B-01 custom_whatsapp_template_price, refund_custom_whatsapp_template:
 -- SECURITY DEFINER with no caller check. The price answers our server or
@@ -55,6 +55,11 @@ DECLARE
                              'address', 'phone', 'total', 'store_whatsapp'];
     _key text;
     _folded text;
+    -- Domain endings a spoken or spaced dot joins before (see below).
+    _endings text := 'com|net|org|info|biz|io|co|me|ai|xyz|ly|gl|gg|cc|ws|tk|ml|ga|cf|gq|tv|ee|gy|gd|iq|sa|ae|kw|qa|bh|om|jo|lb|sy|eg|tr|ir|uk|de|fr|ru|su';
+    -- Endings that are everyday words: joined only before "/" or the end.
+    _word_endings text := 'app|site|link|page|dev|live|store|shop|online|be|at|to';
+    _known text;
 BEGIN
     IF _purpose = 'discount' THEN
         _allowed := _allowed || ARRAY['discount', 'discounted_price'];
@@ -78,31 +83,45 @@ BEGIN
     IF position('{store_name}' IN _text) = 0 THEN
         RETURN 'no_store_name';
     END IF;
-    -- A link dressed up to slip past the check is still a link (B-07): the
-    -- text is checked after NFKC (fullwidth letters and dots become plain),
-    -- with invisible characters taken out, look-alike dots made "." and
-    -- Cyrillic and Greek look-alike letters made Latin. A bracketed dot
-    -- ("(.)", "[dot]") closes up with the spaces around it. A spoken dot
-    -- (" dot ") or a spaced dot (" .com", " . com") closes up only when a
-    -- domain ending follows (com, me as in wa.me, ly as in bit.ly, iq and the
-    -- others listed), so "polka dot dress" and "IQD . Thanks" stay text.
-    -- Endings that are everyday English words (shop, store, online, top) are
-    -- left out of that list for the same reason; a link written that way
-    -- still reaches staff review. Greek and Cyrillic letters count as
-    -- letters, so a look-alike domain is caught too. Only the check sees the
-    -- folded text; the body is kept as written.
+    -- A link dressed up to slip past the check is still a link (B-07). The
+    -- check reads a folded copy; the body is kept as written.
     -- packages/shared/src/whatsapp-custom-templates.ts folds the same way.
+    --   1. NFKC: fullwidth letters and dots become plain.
+    --   2. Invisible characters go (soft hyphen, joiners, direction marks,
+    --      variation selector, next line).
+    --   3. Look-alike dots (Arabic full stop and zero, middle dots, bullet and
+    --      dot operators, ideographic dots) become ".".
+    --   4. Cyrillic and Greek look-alike letters become Latin.
+    --   5. The Arabic words for dot (نقطة, دوت) become "dot" and كوم "com".
+    --   6. A bracketed dot ("(.)", "[dot]") closes up with the spaces round it.
+    --   7. A spoken dot (" dot ", "-dot-") or a spaced dot (" .com", " . com")
+    --      closes up before a domain ending, or before any word of two or more
+    --      letters followed by "/" (a path makes it a link). Endings that are
+    --      everyday words (shop, store, online, be, to ...) count only before
+    --      "/" or the end of the text, and an ending followed by a letter, a
+    --      digit or "-" is a word ("company", "co-ord"); so "polka dot dress",
+    --      "IQD . Thanks", "S . M . L" and "IQD . To order" stay text.
+    --   8. A dot then a space ("wa. me/", "example. com") closes up before an
+    --      ending followed by "/" or the end of the text.
+    -- Then a link start, a domain, or a field written as a domain
+    -- ("{store_name}.com") is a link. Greek and Cyrillic letters count as
+    -- letters, so a look-alike domain is caught too. A link written some
+    -- other way still reaches staff review.
+    _known := '((' || _endings || ')([^a-z0-9_-]|$)|(' || _word_endings || ')(/|$))';
     _folded := normalize(_text, NFKC);
-    _folded := regexp_replace(_folded, '[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]', '', 'g');
-    _folded := translate(_folded, U&'\06D4\3002\00B7\2027\30FB', '.....');
+    _folded := regexp_replace(_folded, '[\u0085\u00AD\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFE0F\uFEFF]', '', 'g');
+    _folded := translate(_folded, U&'\00B7\0660\06D4\06F0\2027\2219\22C5\3002\30FB', '.........');
     _folded := translate(_folded,
         U&'\0430\0435\043E\0440\0441\0443\0445\0456\0458\0455\04BB\051B\051D\043A\0410\0412\0415\041A\041C\041D\041E\0420\0421\0422\0425\0423\0406\0408\0405\03B1\03BF\03BD\03C1\03C5\03B9\03BA\0391\0392\0395\0396\0397\0399\039A\039C\039D\039F\03A1\03A4\03A5\03A7',
         'aeopcyxijshqwkABEKMHOPCTXYIJSaovpuikABEZHIKMNOPTYX');
+    _folded := regexp_replace(_folded, '(?<![\u0600-\u06FF])(نقطة|دوت)(?![\u0600-\u06FF])', 'dot', 'g');
+    _folded := regexp_replace(_folded, '(?<![\u0600-\u06FF])كوم(?![\u0600-\u06FF])', 'com', 'g');
     _folded := regexp_replace(_folded, '\s*[(\[]\s*(\.|dot)\s*[)\]]\s*', '.', 'gi');
-    _folded := regexp_replace(_folded,
-        '\s+(dot\s+|\.\s*)(?=(com|net|org|info|biz|io|co|me|ai|xyz|ly|gl|gg|cc|ws|tk|ml|ga|cf|gq|tv|iq|sa|ae|kw|qa|bh|om|jo|lb|sy|eg|tr|ir|uk|de|fr|ru|su)([^a-z0-9_]|$))', '.', 'gi');
+    _folded := regexp_replace(_folded, '([\s-]+dot[\s-]+|\s+\.\s*)(?=' || _known || '|[a-z]{2,}/)', '.', 'gi');
+    _folded := regexp_replace(_folded, '\.\s+(?=(' || _endings || '|' || _word_endings || ')(/|$))', '.', 'gi');
     IF _folded ~* '(https?://|www\.)'
-       OR _folded ~* '[a-z0-9_\u0370-\u03ff\u0400-\u04ff-]+\.[a-z\u0370-\u03ff\u0400-\u04ff]{2,}' THEN
+       OR _folded ~* '[a-z0-9_\u0370-\u03ff\u0400-\u04ff-]+\.[a-z\u0370-\u03ff\u0400-\u04ff]{2,}'
+       OR _folded ~* ('\}\.' || _known) THEN
         RETURN 'link';
     END IF;
     IF _text ~ '^\{[a-z_]+\}' OR _text ~ '\{[a-z_]+\}$' THEN
