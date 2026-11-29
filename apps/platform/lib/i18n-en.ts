@@ -2871,6 +2871,7 @@ export const en: Record<string, string> = {
     "finances.refundsTab.status.pending": "Pending",
     "finances.refundsTab.status.return": "Return",
     "finances.payouts.unreachable": "Could not reach Al-Waseet. Check connection or try again.",
+    "finances.payouts.ownerOnly": "Only the store owner can see Al-Waseet invoices.",
     "finances.payouts.loadFailed": "Failed to load invoices",
     "finances.payouts.tile.upcoming": "Upcoming payouts",
     "finances.payouts.tile.upcomingSub": "{count} pending invoices",
@@ -5753,6 +5754,7 @@ export const en: Record<string, string> = {
     "settings.overview.label.noOpenOff": "No-opening line off",
     "settings.overview.waseet.syncOn": "Auto sync on",
     "settings.overview.waseet.syncOff": "Auto sync off",
+    "settings.overview.waseet.notEnabled": "Not switched on for your store yet",
     "settings.overview.team.count": "{count} people",
     "settings.overview.team.count.zero": "No one yet",
     "settings.overview.team.count.one": "1 person",
@@ -6057,6 +6059,12 @@ export const en: Record<string, string> = {
     "waseet.savedFailed": "Failed: {error}",
     "waseet.defaultPackageSize": "Default Package Size",
     "waseet.selectSize": "-- Select --",
+    "waseet.loading": "Checking Al-Waseet…",
+    "waseet.notEnabled.title": "Al-Waseet is not switched on for your store yet",
+    "waseet.notEnabled.body": "The Al-Waseet link works only for stores we have switched it on for. Message support and we will switch it on for yours.",
+    "waseet.notEnabled.manual": "Until then, enter deliveries by hand: export your orders in Al-Waseet's file from the Orders page, and update their statuses yourself.",
+    "waseet.notEnabled.orders": "Open orders",
+    "waseet.notEnabled.payouts": "Al-Waseet invoices show here once it is on.",
 
     // ── Common ──
     "common.search": "Search",

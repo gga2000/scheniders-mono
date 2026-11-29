@@ -3255,6 +3255,7 @@ export const ar: Record<string, string> = {
     "finances.refundsTab.status.pending": "قيد الاستلام",
     "finances.refundsTab.status.return": "إرجاع",
     "finances.payouts.unreachable": "ما كدرنا نوصل للوسيط. تأكد من الإنترنت أو جرّب مرة ثانية.",
+    "finances.payouts.ownerOnly": "بس صاحب المتجر يشوف فواتير الوسيط.",
     "finances.payouts.loadFailed": "فشل تحميل الفواتير",
     "finances.payouts.tile.upcoming": "الدفعات القادمة",
     "finances.payouts.tile.upcomingSub": "{count} فاتورة معلّقة",
@@ -6483,6 +6484,7 @@ export const ar: Record<string, string> = {
     "settings.overview.label.noOpenOff": "سطر منع الفتح طافي",
     "settings.overview.waseet.syncOn": "المزامنة التلقائية شغّالة",
     "settings.overview.waseet.syncOff": "المزامنة التلقائية طافية",
+    "settings.overview.waseet.notEnabled": "مو مشغّل لمتجرك بعد",
     "settings.overview.team.count": "{count} شخص",
     "settings.overview.team.count.zero": "ماكو أحد",
     "settings.overview.team.count.one": "شخص واحد",
@@ -6803,6 +6805,12 @@ export const ar: Record<string, string> = {
     "waseet.savedFailed": "فشل: {error}",
     "waseet.defaultPackageSize": "حجم الطلب الافتراضي",
     "waseet.selectSize": "-- اختار --",
+    "waseet.loading": "دا نتأكد من الوسيط…",
+    "waseet.notEnabled.title": "الوسيط مو مشغّل لمتجرك بعد",
+    "waseet.notEnabled.body": "ربط الوسيط يشتغل بس للمتاجر اللي شغّلناه إلها. راسل الدعم حتى نشغّله لمتجرك.",
+    "waseet.notEnabled.manual": "لحد ما يتشغّل، دخّل التوصيلات بإيدك: صدّر طلباتك بملف الوسيط من صفحة الطلبات، وحدّث حالاتها بنفسك.",
+    "waseet.notEnabled.orders": "افتح الطلبات",
+    "waseet.notEnabled.payouts": "فواتير الوسيط تطلع هنا من يتشغّل.",
 
     // ── Common ──
     "common.search": "بحث",
