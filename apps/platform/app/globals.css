@@ -35,14 +35,14 @@ body {
 }
 
 /* The sidebar's brand colour: the logo mark and the open page's highlight.
-   Fermi red unless the merchant picks Neon in the top bar's «المظهر» menu
-   (Ali, 2026-11-28), which brings back the original yellow there only.
+   Neon yellow by default (Ali, 2026-11-29); Fermi red if the merchant picks
+   «فيرمي الأبيض» in the top bar's «المظهر» menu. The rest of the app stays red.
    lib/nav-accent.ts sets data-accent before the first paint. */
 :root {
-  --nav-accent: #E5243B;
-}
-:root[data-accent='neon'] {
   --nav-accent: #EFFF00;
+}
+:root[data-accent='fermi'] {
+  --nav-accent: #E5243B;
 }
 
 /* ---- Static design-system tokens (NOT per-tenant) ----

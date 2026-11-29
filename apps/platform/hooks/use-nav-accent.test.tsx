@@ -5,8 +5,8 @@ import { setNavAccent, useNavAccent } from "./use-nav-accent";
 import { NAV_ACCENT_SCRIPT, parseNavAccent } from "@/lib/nav-accent";
 
 /**
- * The sidebar's logo mark and open-page highlight follow --nav-accent, which
- * the `data-accent` attribute on <html> switches between Fermi red and Neon.
+ * The sidebar's logo mark and open-page highlight follow --nav-accent: neon
+ * yellow by default, Fermi red when `data-accent="fermi"` is on <html>.
  */
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -33,34 +33,36 @@ afterEach(() => {
 });
 
 describe("sidebar accent", () => {
-    it("is Fermi red until the merchant picks Neon", () => {
+    it("is Neon until the merchant picks Fermi white", () => {
         act(() => root.render(<Picked />));
-        expect(container.textContent).toBe("fermi");
-        expect(html.hasAttribute("data-accent")).toBe(false);
-    });
-
-    it("picking Neon marks <html>, saves it and updates the picker; Fermi takes it back off", () => {
-        act(() => root.render(<Picked />));
-        act(() => setNavAccent("neon"));
-        expect(html.getAttribute("data-accent")).toBe("neon");
-        expect(localStorage.getItem("navAccent")).toBe("neon");
         expect(container.textContent).toBe("neon");
+        expect(html.hasAttribute("data-accent")).toBe(false);
+    });
 
+    it("picking Fermi white marks <html>, saves it and updates the picker; Neon takes it back off", () => {
+        act(() => root.render(<Picked />));
         act(() => setNavAccent("fermi"));
-        expect(html.hasAttribute("data-accent")).toBe(false);
+        expect(html.getAttribute("data-accent")).toBe("fermi");
+        expect(localStorage.getItem("navAccent")).toBe("fermi");
         expect(container.textContent).toBe("fermi");
-    });
 
-    it("the head script puts a saved Neon on <html> before React runs", () => {
-        localStorage.setItem("navAccent", "neon");
-        new Function(NAV_ACCENT_SCRIPT)();
-        expect(html.getAttribute("data-accent")).toBe("neon");
-    });
-
-    it("the head script leaves the default alone", () => {
-        localStorage.setItem("navAccent", "something-old");
-        new Function(NAV_ACCENT_SCRIPT)();
+        act(() => setNavAccent("neon"));
         expect(html.hasAttribute("data-accent")).toBe(false);
-        expect(parseNavAccent("something-old")).toBe("fermi");
+        expect(container.textContent).toBe("neon");
+    });
+
+    it("the head script puts a saved Fermi white on <html> before React runs", () => {
+        localStorage.setItem("navAccent", "fermi");
+        new Function(NAV_ACCENT_SCRIPT)();
+        expect(html.getAttribute("data-accent")).toBe("fermi");
+    });
+
+    it("the head script leaves the default alone, saved or unknown", () => {
+        for (const saved of ["neon", "something-old"]) {
+            localStorage.setItem("navAccent", saved);
+            new Function(NAV_ACCENT_SCRIPT)();
+            expect(html.hasAttribute("data-accent")).toBe(false);
+        }
+        expect(parseNavAccent("something-old")).toBe("neon");
     });
 });

@@ -7,8 +7,8 @@ import { parseNavAccent, type NavAccent } from "@/lib/nav-accent";
 
 // Each choice shows its colour on the sidebar's dark ground, as it will look there.
 const OPTIONS: ReadonlyArray<{ value: NavAccent; labelKey: string; swatch: string }> = [
-    { value: "fermi", labelKey: "header.more.accent.fermi", swatch: "bg-[#E5243B]" },
     { value: "neon", labelKey: "header.more.accent.neon", swatch: "bg-[#EFFF00]" },
+    { value: "fermi", labelKey: "header.more.accent.fermi", swatch: "bg-[#E5243B]" },
 ];
 
 /** The sidebar accent, picked under the light/dark switch in the top bar's «المظهر» menu. */
