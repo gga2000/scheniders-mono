@@ -4,7 +4,8 @@
 // MerchantGuide — the setup guide that runs on the app's own pages
 // =====================================================================
 // Phase 1 ("the basics") walks a new shop owner through three real steps:
-// shop name and logo, a first product, and publishing. Delivery prices wait
+// shop name and logo (typed right on the card, guide-shop-step.tsx), a first
+// product, and publishing. Delivery prices wait
 // for the follow-up delivery tour (Ali, 28 Nov).
 // Each step lights up the real field, says one line (Ali's recorded voice,
 // or a caption), and ticks only when the shop itself shows it is done
@@ -45,12 +46,13 @@ import {
     type BasicsCard,
     type FoundationStep,
 } from "@/lib/merchant-guide/foundation";
-import { FOUNDATION_PLACES, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
+import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { GuideDone } from "./guide-done";
 import { GuideAfterBasics } from "./guide-after-basics";
 import { GuideFindProduct } from "./guide-find-product";
 import { GuideFoundationStep } from "./guide-foundation-step";
+import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
 import { GuideWelcome } from "./guide-welcome";
 import { useGuideSetup } from "./guide-setup-store";
@@ -282,7 +284,7 @@ export function MerchantGuide() {
         labels: true,
         steps: FOUNDATION_STEPS.map((step) => ({
             key: step,
-            label: t(FOUNDATION_PLACES[step].labelKey),
+            label: t(FOUNDATION_LABELS[step].labelKey),
             state: step === shown ? "now" : status[step] ? "done" : "todo",
             onOpen:
                 step !== shown && (canRevisit(step, next, status) || (step === next && viewing !== null)) ? () => showStep(step) : undefined,
@@ -313,19 +315,39 @@ export function MerchantGuide() {
         persist({ phases: { ...phases, logo_later_at: new Date().toISOString() } });
     };
 
+    if (stepShown === "shop") {
+        return (
+            <GuideShopStep
+                key={stepShown}
+                tenantId={tenantId}
+                done={status.shop}
+                revisit={stepShown !== next}
+                logoLater={logoLater}
+                onLater={putLogoOff}
+                onBack={backFrom(stepShown)}
+                onReturn={() => setViewing(null)}
+                track={track(stepShown)}
+                status={status}
+                working={shop.working}
+                businessName={shop.businessName}
+                locale={locale}
+                soundOn={soundOn}
+                onToggleSound={toggleSound}
+                pillLeft={pillLeft}
+            />
+        );
+    }
+
     return (
         <GuideFoundationStep
             key={stepShown}
             step={stepShown}
             done={status[stepShown]}
             revisit={stepShown !== next}
-            logoLater={logoLater}
-            onLater={putLogoOff}
             onBack={backFrom(stepShown)}
             onReturn={() => setViewing(null)}
             track={track(stepShown)}
             status={status}
-            working={shopQ.data.working}
             locale={locale}
             soundOn={soundOn}
             onToggleSound={toggleSound}

@@ -5,8 +5,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { GUIDE_LINES } from "@/lib/merchant-guide/script";
-import type { StoreConfigV2 } from "@scheniders/shared";
-import type { FoundationStatus, FoundationStep } from "@/lib/merchant-guide/foundation";
+import type { FoundationStatus } from "@/lib/merchant-guide/foundation";
+import type { PagedFoundationStep } from "@/lib/merchant-guide/steps";
 import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
 import { GuideFoundationStep } from "./guide-foundation-step";
 import { useGuideSetup } from "./guide-setup-store";
@@ -42,14 +42,11 @@ const OPEN: FoundationStatus = { shop: false, product: false, open: false };
 interface More {
     done?: boolean;
     revisit?: boolean;
-    logoLater?: boolean;
-    onLater?: () => void;
-    working?: StoreConfigV2 | null;
     onBack?: (() => void) | null;
     onReturn?: () => void;
 }
 
-function renderStep(step: FoundationStep, page: ReactNode, more: More = {}) {
+function renderStep(step: PagedFoundationStep, page: ReactNode, more: More = {}) {
     return render(
         <>
             {page}
@@ -57,10 +54,7 @@ function renderStep(step: FoundationStep, page: ReactNode, more: More = {}) {
                 step={step}
                 done={more.done ?? false}
                 revisit={more.revisit ?? more.done ?? false}
-                logoLater={more.logoLater ?? false}
-                onLater={more.onLater ?? (() => {})}
                 status={OPEN}
-                working={more.working ?? null}
                 locale="en"
                 soundOn={false}
                 onToggleSound={() => {}}
@@ -110,20 +104,17 @@ describe("GuideFoundationStep: the way to a step", () => {
 
     it("on a phone lights the menu button until the menu is open", async () => {
         layout.phone = true;
-        const { rerender } = renderStep("shop", <button data-guide="nav-menu" />);
+        const { rerender } = renderStep("open", <button data-guide="nav-menu" />);
         await waitFor(() => expect(caption()).toBe(line("route.menuPhone")));
         rerender(
             <>
                 <button data-guide="nav-menu" />
                 <a data-guide="nav-store" />
                 <GuideFoundationStep
-                    step="shop"
+                    step="open"
                     done={false}
                     revisit={false}
-                    logoLater={false}
-                    onLater={() => {}}
                     status={OPEN}
-                    working={null}
                     locale="en"
                     soundOn={false}
                     onToggleSound={() => {}}
@@ -147,13 +138,10 @@ describe("GuideFoundationStep: going back", () => {
         render(
             <LanguageProvider>
                 <GuideFoundationStep
-                    step="shop"
+                    step="product"
                     done={false}
                     revisit={false}
-                    logoLater={false}
-                    onLater={() => {}}
                     status={OPEN}
-                    working={null}
                     locale="en"
                     soundOn={false}
                     onToggleSound={() => {}}
@@ -166,7 +154,7 @@ describe("GuideFoundationStep: going back", () => {
         expect(screen.getByTestId("merchant-guide-back").textContent).toBe("Back");
         expect((screen.getByTestId("merchant-guide-back") as HTMLButtonElement).disabled).toBe(false);
         cleanup();
-        renderStep("shop", null, { onBack: null });
+        renderStep("product", null, { onBack: null });
         expect((screen.getByTestId("merchant-guide-back") as HTMLButtonElement).disabled).toBe(true);
     });
 
@@ -178,10 +166,7 @@ describe("GuideFoundationStep: going back", () => {
                     step="product"
                     done={false}
                     revisit={false}
-                    logoLater={false}
-                    onLater={() => {}}
                     status={{ shop: true, product: false, open: false }}
-                    working={null}
                     locale="en"
                     soundOn={false}
                     onToggleSound={() => {}}
@@ -228,7 +213,7 @@ describe("GuideFoundationStep: going back", () => {
 
     it("a finished step says so, and Next returns to where the merchant stopped", async () => {
         const onReturn = vi.fn();
-        renderStep("shop", <a data-guide="nav-store" />, { done: true, onReturn });
+        renderStep("open", <a data-guide="nav-store" />, { done: true, onReturn });
         await waitFor(() => expect(caption()).toBe(line("route.store")));
         expect(screen.getByTestId("merchant-guide-step-done")).toBeTruthy();
         fireEvent.click(screen.getByTestId("merchant-guide-next"));
@@ -266,41 +251,3 @@ describe("GuideFoundationStep: the first product walks itself", () => {
     });
 });
 
-describe("GuideFoundationStep: no logo yet", () => {
-    const named = { brand_kit: { identity: { name: "Perfume House" } } } as unknown as StoreConfigV2;
-    const logoPage = <div data-guide="identity-logo" />;
-
-    it("offers «Later» on the logo, and it puts the logo off", async () => {
-        nav.pathname = "/store/edit";
-        const onLater = vi.fn();
-        renderStep("shop", logoPage, { working: named, onLater });
-        await waitFor(() => expect(caption()).toBe(line("shop.logo")));
-        fireEvent.click(screen.getByTestId("merchant-guide-later"));
-        expect(onLater).toHaveBeenCalledTimes(1);
-    });
-
-    it("doesn't offer it before the shop has a name", async () => {
-        nav.pathname = "/store/edit";
-        renderStep("shop", <div data-guide="identity-name" />);
-        await waitFor(() => expect(caption()).toBe(line("shop.name")));
-        expect(screen.queryByTestId("merchant-guide-later")).toBeNull();
-    });
-
-    it("the back arrow brings the put-off logo back, and Next returns to where the merchant stopped", async () => {
-        nav.pathname = "/store/edit";
-        const onReturn = vi.fn();
-        renderStep("shop", logoPage, { working: named, revisit: true, logoLater: true, onReturn });
-        await waitFor(() => expect(caption()).toBe(line("shop.logo")));
-        expect(screen.queryByTestId("merchant-guide-later")).toBeNull();
-        expect(screen.queryByTestId("merchant-guide-step-done")).toBeNull();
-        fireEvent.click(screen.getByTestId("merchant-guide-next"));
-        expect(onReturn).toHaveBeenCalledTimes(1);
-    });
-
-    it("comes back by itself as the last thing before opening", async () => {
-        nav.pathname = "/store/edit";
-        renderStep("shop", logoPage, { working: named, logoLater: true });
-        await waitFor(() => expect(caption()).toBe(line("shop.logoLast")));
-        expect(screen.queryByTestId("merchant-guide-later")).toBeNull();
-    });
-});

@@ -203,6 +203,39 @@ export function useGuideShop(tenantId: string | null, enabled: boolean, watching
     });
 }
 
+/** What the guide card changes on the shop: its name, its logo, or both. */
+export interface ShopDetailsChange {
+    name?: string;
+    logoUrl?: string;
+}
+
+/**
+ * Saves the shop's name and logo from the guide card into the store draft,
+ * the same place the store editor saves them, so the shop step reads them
+ * the same way and publishing takes them live. Each field is its own small
+ * patch, so nothing else in the draft is written over. The patch route
+ * checks the signed-in member may edit this store.
+ */
+export async function saveShopDetails(tenantId: string, working: StoreConfigV2 | null, change: ShopDetailsChange): Promise<void> {
+    const fields: Record<string, string> = {};
+    if (change.name !== undefined) fields.name = change.name;
+    if (change.logoUrl !== undefined) fields.logo_url = change.logoUrl;
+    const keys = Object.keys(fields);
+    if (keys.length === 0) return;
+    // A leaf can only be set under an identity that exists; a store without one gets it whole.
+    const patches: { path: string[]; value: unknown }[] = working?.brand_kit?.identity
+        ? keys.map((key) => ({ path: ["brand_kit", "identity", key], value: fields[key] }))
+        : [{ path: ["brand_kit", "identity"], value: fields }];
+    for (const { path, value } of patches) {
+        const res = await fetch("/api/store-config-v2/patch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tenant_id: tenantId, is_draft: true, path, value }),
+        });
+        if (!res.ok) throw new Error(`merchant guide: shop details not saved (${res.status})`);
+    }
+}
+
 export type GuidePatch = Partial<{
     answers: GuideAnswers;
     sound_on: boolean;
