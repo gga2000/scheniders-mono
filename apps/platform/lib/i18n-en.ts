@@ -1923,6 +1923,7 @@ export const en: Record<string, string> = {
     "orderDetail.deliveryFee": "Delivery Fee",
     "orderDetail.discount": "Discount",
     "orderDetail.returnFee": "Return fee",
+    "orderDetail.returnFeeOver": "Nothing goes back to the customer: the return fee is {amount} more than the items.",
     "orderDetail.grandTotal": "Grand Total",
     "orderDetail.itemsAfterDiscount": "Items after discount",
     "orderDetail.openBox": "Open box",

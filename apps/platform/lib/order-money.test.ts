@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeCodAmount, computeRefundPayout, courierAmount, orderReceipt, toWholeIqd } from "./order-money";
+import { computeCodAmount, computeRefundPayout, courierAmount, orderReceipt, refundFeeOverItems, toWholeIqd } from "./order-money";
 
 // Canonical convention, established from live data (2026-08-22):
 //   orders.price = line-item subtotal MINUS discount  (delivery NOT included)
@@ -57,6 +57,24 @@ describe("computeRefundPayout", () => {
 
     it("never goes below zero", () => {
         expect(computeRefundPayout({ price: -3000, delivery_fee: 5000 })).toBe(0);
+    });
+});
+
+describe("refundFeeOverItems", () => {
+    it("is what the kept fee is over the items when the payout stops at 0 (E-09)", () => {
+        expect(refundFeeOverItems({ price: -3000, delivery_fee: 5000 })).toBe(2000);
+        expect(computeRefundPayout({ price: -3000, delivery_fee: 5000 })).toBe(0);
+    });
+
+    it("is 0 whenever the items cover the fee", () => {
+        expect(refundFeeOverItems({ price: -18375, delivery_fee: 5000 })).toBe(0);
+        expect(refundFeeOverItems({ price: -5000, delivery_fee: 5000 })).toBe(0);
+        expect(refundFeeOverItems({ price: -36750, delivery_fee: 0 })).toBe(0);
+    });
+
+    it("rounds to whole dinars and reads missing fields as zero", () => {
+        expect(refundFeeOverItems({ price: -2999.6, delivery_fee: 5000 })).toBe(2000);
+        expect(refundFeeOverItems({})).toBe(0);
     });
 });
 

@@ -89,6 +89,18 @@ export function computeRefundPayout(order: OrderMoneyFields): number {
 }
 
 /**
+ * On a refund whose kept pickup fee is more than the items refunded, what the
+ * fee is over them, in whole IQD: the payout is then 0 (computeRefundPayout
+ * stops there), and this is the part of the fee the refund could not take off.
+ * 0 when the items cover the fee. Display only; it changes no amount.
+ */
+export function refundFeeOverItems(order: OrderMoneyFields): number {
+    const price = Number(order.price) || 0;
+    const deliveryFee = Number(order.delivery_fee) || 0;
+    return Math.max(0, Math.round(price + deliveryFee));
+}
+
+/**
  * Cash that changes hands at the door on a replacement, in whole IQD, signed:
  * positive when the courier collects it, negative when the courier hands it
  * to the customer (the new item is cheaper than the credit for the old one).

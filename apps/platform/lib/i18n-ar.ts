@@ -2230,6 +2230,7 @@ export const ar: Record<string, string> = {
     "orderDetail.deliveryFee": "رسوم التوصيل",
     "orderDetail.discount": "خصم",
     "orderDetail.returnFee": "رسوم الاسترجاع",
+    "orderDetail.returnFeeOver": "ماكو فلوس ترجع للزبون، لأن رسوم الاسترجاع أكثر من المنتجات بـ {amount}",
     "orderDetail.grandTotal": "المجموع الكلي",
     "orderDetail.itemsAfterDiscount": "المنتجات بعد الخصم",
     "orderDetail.openBox": "علبة مفتوحة",

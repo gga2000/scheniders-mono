@@ -9,8 +9,8 @@ afterEach(cleanup);
 
 const noop = () => {};
 
-function view(order: Partial<Order>) {
-    localStorage.setItem("schneiders_language", "ar");
+function view(order: Partial<Order>, language: "ar" | "en" = "ar") {
+    localStorage.setItem("schneiders_language", language);
     const full = { id: "o1", order_id: "4261106014", items: [{ name: "بيرسيفيرون", price: 44_750, quantity: 1 }], discount_amount: 0, ...order } as Order;
     return render(
         <LanguageProvider>
@@ -44,9 +44,33 @@ describe("OrderItemsEditor totals", () => {
         expect(container.textContent).toContain(formatIQD(-44_750));
     });
 
+    it("a refund whose kept fee is more than its items says why its total is 0, and by how much (E-09)", () => {
+        // Items 3,000 refunded, 5,000 pickup fee kept: the payout stops at 0.
+        const { container } = view({ is_return: true, price: -3_000, delivery_fee: 5_000, items: [{ name: "قلم", price: 3_000, quantity: 1 }] });
+        expect(container.querySelector("[data-refund-fee-row]")?.textContent).toContain(formatIQD(5_000));
+        const note = container.querySelector("[data-refund-fee-over]");
+        expect(note?.textContent).toContain("ماكو فلوس ترجع للزبون");
+        expect(note?.textContent).toContain(formatIQD(2_000));
+        // The total and the money behind it are unchanged.
+        expect(container.textContent).toContain(formatIQD(0));
+    });
+
+    it("a refund whose total is 0 says so in English too, without a minus on the 0", () => {
+        const { container } = view({ is_return: true, price: -3_000, delivery_fee: 5_000, items: [{ name: "Pen", price: 3_000, quantity: 1 }] }, "en");
+        expect(container.querySelector("[data-refund-fee-over]")?.textContent).toContain("the return fee is");
+        expect(container.textContent).toContain(formatIQD(0, "en"));
+        expect(container.textContent).not.toContain(formatIQD(-0, "en"));
+    });
+
+    it("a refund the items cover has no such note", () => {
+        const { container } = view({ is_return: true, price: -44_750, delivery_fee: 5_000 });
+        expect(container.querySelector("[data-refund-fee-over]")).toBeNull();
+    });
+
     it("a sale is unchanged: no fee line, the total is its price", () => {
         const { container } = view({ is_return: false, price: 44_750, delivery_fee: 5_000 });
         expect(container.querySelector("[data-refund-fee-row]")).toBeNull();
+        expect(container.querySelector("[data-refund-fee-over]")).toBeNull();
         expect(container.textContent).toContain(formatIQD(44_750));
     });
 });

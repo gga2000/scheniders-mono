@@ -9,7 +9,7 @@ import { DiscountBadge } from "./discount-badge";
 import { DiscountPresetSelector } from "./discount-preset-selector";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
-import { computeRefundPayout, orderReceipt } from "@/lib/order-money";
+import { computeRefundPayout, orderReceipt, refundFeeOverItems } from "@/lib/order-money";
 
 interface OrderItemsEditorProps {
     isEditing: boolean;
@@ -54,6 +54,11 @@ export function OrderItemsEditor({
 
     /** The pickup fee a refund keeps (its delivery_fee), shown as its own line; 0 on other orders. */
     const refundFeeKept = order.is_return ? Math.max(0, Math.round(Number(order.delivery_fee) || 0)) : 0;
+    /**
+     * A refund whose kept fee is more than its items totals 0 (the payout cannot
+     * go below it), under lines that read −3,000 and 5,000: say why, and by how much.
+     */
+    const refundFeeOver = order.is_return ? refundFeeOverItems(order) : 0;
 
     /**
      * What the customer pays: `price` holds the items after discount WITHOUT
@@ -246,10 +251,16 @@ export function OrderItemsEditor({
                         </div>
                     ) : (
                         <span className="text-lg font-bold text-foreground font-mono">
-                            {formatIQD(order.is_return ? -computeRefundPayout(order) : receipt.total)}
+                            {/* 0 − payout, not −payout: a payout of 0 would print as "-IQD 0". */}
+                            {formatIQD(order.is_return ? 0 - computeRefundPayout(order) : receipt.total)}
                         </span>
                     )}
                 </div>
+                {!isEditing && refundFeeOver > 0 && (
+                    <p className="px-4 pb-3 -mt-1.5 bg-[var(--background)] text-xs text-muted" data-refund-fee-over>
+                        {t("orderDetail.returnFeeOver", { amount: formatIQD(refundFeeOver) })}
+                    </p>
+                )}
             </div>
         </div>
     );
