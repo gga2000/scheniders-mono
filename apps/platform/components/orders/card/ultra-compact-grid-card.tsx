@@ -1,6 +1,5 @@
 "use client";
 
-import { computeRefundPayout } from "@/lib/order-money";
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import { AbandonedCartBadge } from "@/components/orders/abandoned-cart-badge";
 import { AbandonedCartAccent } from "@/components/orders/abandoned-cart-accent";
@@ -15,11 +14,12 @@ import { CardStatusMenu } from "./status-menu";
 import { OrderIdChip } from "./order-id-chip";
 
 import { useOrderCardModel, type OrderCardProps } from "./use-order-card-model";
+import { deliveryNoteText } from "./delivery-note-line";
 import { orderItemLabel } from "@/lib/orders/item-label";
 
 /** Compact level 2 in grid mode: a stacked mini-card. */
 export function UltraCompactGridCard(props: OrderCardProps) {
-    const { editable, governorateCode, isBlacklisted, isHighPriority, isReturn, isUrgent, items, localSearchQuery, onCancelWithReason, onRejectWithReason, onStatusUpdate, onViewDetails, order, orderStatusLabel, t } = useOrderCardModel(props);
+    const { delivery, editable, governorateCode, isBlacklisted, isHighPriority, isReturn, isUrgent, items, listTotal, localSearchQuery, onCancelWithReason, onRejectWithReason, onStatusUpdate, onViewDetails, order, orderStatusLabel, t } = useOrderCardModel(props);
     const itemsText = items.length > 0
         ? items.map(i => `${orderItemLabel(i)}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')
         : t("orders.card.noProducts");
@@ -91,11 +91,14 @@ export function UltraCompactGridCard(props: OrderCardProps) {
                         {(order.payment_status === "paid" || order.payment_status === "prepaid") ? (
                             <span className="text-sm font-bold text-emerald-600">{t("orders.card.paid")}</span>
                         ) : (
-                            <span className={cn(
-                                "text-sm font-bold tabular-nums",
-                                isReturn ? "text-red-600" : "text-foreground"
-                            )}>
-                                {formatIQD(isReturn ? -computeRefundPayout(order) : Math.abs(Number(order.price)))}
+                            <span
+                                className={cn(
+                                    "text-sm font-bold tabular-nums",
+                                    isReturn ? "text-red-600" : "text-foreground"
+                                )}
+                                title={deliveryNoteText(delivery, t)}
+                            >
+                                {formatIQD(listTotal)}
                             </span>
                         )}
                     </div>

@@ -70,3 +70,11 @@ INSERT INTO public.support_cases (id, tenant_id, opened_by, opened_by_name, stat
      '00000000-0000-4000-8000-0000000000b1', 'Merchant', 'waiting_us', '00000000-0000-4000-8000-0000000000a1', 'Noor'),
     ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c1',
      '00000000-0000-4000-8000-0000000000b1', 'Merchant', 'solved', NULL, NULL);
+
+-- support_request_begin and support_request_finish check their caller
+-- (20261129213721): the service role unless a test sets test.role.
+CREATE SCHEMA IF NOT EXISTS auth;
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
+$$;

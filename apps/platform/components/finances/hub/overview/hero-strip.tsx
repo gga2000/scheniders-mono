@@ -13,7 +13,7 @@ import type { FinanceOverviewResult } from "@/hooks/use-finance-overview";
 
 interface HeroStripProps {
     data: FinanceOverviewResult;
-    /** Confirmed and in-transit cash of every open order now, from the same rows as the cash card. */
+    /** The cash still to collect on the shop's parcels on the road now (get_cash_on_the_road), as on the cash card and the Finances strip. */
     onTheRoad: number;
     onTileClick?: (tile: HeroTileId) => void;
     activeTile?: HeroTileId | null;

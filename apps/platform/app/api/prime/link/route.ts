@@ -7,10 +7,21 @@ import { getPrimeClient } from "@/lib/prime/client";
 import { loadPrimeLink } from "@/lib/prime/connection";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
 import { withFailureReport } from "@/lib/job-monitor";
-import { checkPrimeLinkRequest, linkPrimeRequest, type PrimeShopChoice } from "@/lib/prime/self-link";
+import { reportOrderError } from "@/lib/order-telemetry";
+import { checkPrimeLinkRequest, linkPrimeRequest, primeAccountProven, type PrimeLinkRequestRow, type PrimeShopChoice } from "@/lib/prime/self-link";
+import {
+    alertPrimeLinkCodes,
+    checkPrimeLinkCode,
+    markPrimeLinkCodeLocked,
+    primeLinkCodeLocked,
+    primeLinkCodeState,
+    sendPrimeLinkCode,
+    type PrimeCodeRequest,
+} from "@/lib/prime/link-code";
 import { PRIME_LINK_OUTCOMES, type PrimeLinkOutcome } from "@/lib/prime/link-outcomes";
 import { primeLoginKeyFromEnv, sealPrimePassword } from "@/lib/prime/login-seal";
-import { IRAQ_GOVERNORATES } from "@scheniders/shared";
+import { SIGNUP_CODE_PATTERN } from "@/lib/signup-phone-code";
+import { IRAQ_GOVERNORATES, maskIraqiMobile } from "@scheniders/shared";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -19,6 +30,25 @@ const IRAQI_MOBILE = /^07\d{9}$/;
 /** Checks a store may start: each one is two Prime calls. */
 const CHECK_LIMIT = 6;
 const CHECK_WINDOW_SECONDS = 60;
+
+/**
+ * Each code is a paid WhatsApp message from Fermi's own number to a phone the
+ * store does not show it owns: a few per store and per phone an hour, and a
+ * few per phone a day across all stores. One store gets only half of a
+ * phone's day, so a store typing someone else's account cannot use up the
+ * owner's codes alone. These limits refuse when the limiter cannot count (a
+ * code check is a guess at a secret; a send costs money and reaches someone
+ * else's phone).
+ */
+const CODE_SEND_TENANT_LIMIT = 5;
+const CODE_SEND_PHONE_LIMIT = 3;
+const CODE_SEND_WINDOW_SECONDS = 60 * 60;
+const CODE_SEND_STORE_PHONE_DAY_LIMIT = 3;
+const CODE_SEND_PHONE_DAY_LIMIT = 6;
+const CODE_SEND_DAY_SECONDS = 24 * 60 * 60;
+/** Five wrong tries lock each code; this bounds a store across resent codes. */
+const CODE_CHECK_LIMIT = 10;
+const CODE_CHECK_WINDOW_SECONDS = 10 * 60;
 
 /** A Prime login: letters, digits and . _ - @, or a phone number. */
 const PRIME_LOGIN = /^[A-Za-z0-9._@-]{3,40}$/;
@@ -38,24 +68,40 @@ const bodySchema = z.union([
     z.object({ phone: z.string().min(1).max(32) }),
     z.object({ shopId: z.number().int().positive() }),
     z.object({ recheck: z.literal(true) }),
+    z.object({ sendCode: z.literal(true) }),
+    z.object({ code: z.string().max(12) }),
 ]);
 
 const shopsSchema = z.array(z.object({ id: z.number().int().positive(), name: z.string() }));
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
-type OpenRequest = {
-    id: string;
-    tenant_id: string;
-    prime_phone: string;
-    created_at: string;
-    checked_at: string | null;
-    outcome: PrimeLinkOutcome | null;
-    prime_shops: unknown;
-    kind: "existing" | "new";
-    new_login_id: string | null;
-    approved_at: string | null;
-};
+/** A changed request starts with no code proof and no staff reason. */
+const NO_PROOF = { code_phone: null, code_verified_login: null, code_verified_at: null, approval_reason: null };
+
+/** The store's open request as the database keeps it; an outcome this code does not know reads as none. */
+const openRequestSchema = z.object({
+    id: z.string(),
+    tenant_id: z.string(),
+    prime_phone: z.string(),
+    created_at: z.string(),
+    checked_at: z.string().nullable(),
+    outcome: z.string().nullable().transform((o) => PRIME_LINK_OUTCOMES.find((known) => known === o) ?? null),
+    prime_shops: z.unknown(),
+    kind: z.enum(["existing", "new"]),
+    new_login_id: z.string().nullable(),
+    approved_at: z.string().nullable(),
+    /** The account the check found, the phone on it the code goes to, and the account a code proved. */
+    prime_login_id: z.string().nullable(),
+    code_phone: z.string().nullable(),
+    code_verified_login: z.string().nullable(),
+});
+type OpenRequest = z.infer<typeof openRequestSchema>;
+
+/** The open request as the check takes an existing account. */
+function existingRow(open: OpenRequest, codeVerifiedLogin: string | null = open.code_verified_login): PrimeLinkRequestRow {
+    return { id: open.id, tenant_id: open.tenant_id, prime_phone: open.prime_phone, kind: "existing", code_verified_login: codeVerifiedLogin };
+}
 
 /** What the Prime page shows: the link, or the store's open request and why it waits. */
 type LinkState = {
@@ -69,20 +115,32 @@ type LinkState = {
         /** 'new': the store asked us to create its Prime account under `loginId`. */
         kind: "existing" | "new";
         loginId: string | null;
+        /** needs_code: the phone on the Prime account, masked, and where its code stands. */
+        code?: { phone: string; sent: boolean; resendIn: number; sentAt: string | null };
     } | null;
 };
+
+/** The request as a code is sent or checked for it: only once the check found the account and its phone. */
+function codeRequest(open: OpenRequest | null): PrimeCodeRequest | null {
+    if (!open || open.kind !== "existing" || open.outcome !== "needs_code" || !open.prime_login_id || !open.code_phone) return null;
+    return { id: open.id, tenant_id: open.tenant_id, prime_login_id: open.prime_login_id, code_phone: open.code_phone };
+}
+
+function refuse(status: number, code: string, headers?: Record<string, string>): NextResponse {
+    return NextResponse.json({ success: false, code }, { status, headers });
+}
 
 async function openRequest(db: ServiceDb, tenantId: string): Promise<OpenRequest | null> {
     const { data, error } = await db
         .from("prime_link_requests")
-        .select("id, tenant_id, prime_phone, created_at, checked_at, outcome, prime_shops, kind, new_login_id, approved_at")
+        .select(
+            "id, tenant_id, prime_phone, created_at, checked_at, outcome, prime_shops, kind, new_login_id, approved_at, prime_login_id, code_phone, code_verified_login",
+        )
         .eq("tenant_id", tenantId)
         .is("linked_at", null)
         .maybeSingle();
     if (error) throw new Error(`prime_link_requests read failed: ${error.message}`);
-    if (!data) return null;
-    const outcome = PRIME_LINK_OUTCOMES.find((o) => o === data.outcome) ?? null;
-    return { ...(data as Omit<OpenRequest, "outcome" | "kind">), outcome, kind: data.kind === "new" ? "new" : "existing" };
+    return data ? openRequestSchema.parse(data) : null;
 }
 
 async function stateOf(db: ServiceDb, tenantId: string): Promise<LinkState> {
@@ -91,6 +149,8 @@ async function stateOf(db: ServiceDb, tenantId: string): Promise<LinkState> {
     if (!open) return { success: true, connected: false, request: null };
     // The shops of an account are shown only while the store is choosing one of its own.
     const shops = open.outcome === "choose_shop" ? shopsSchema.safeParse(open.prime_shops) : null;
+    const forCode = codeRequest(open);
+    const code = forCode ? { phone: maskIraqiMobile(forCode.code_phone) ?? "", ...(await primeLinkCodeState(db, forCode)) } : null;
     return {
         success: true,
         connected: false,
@@ -101,8 +161,58 @@ async function stateOf(db: ServiceDb, tenantId: string): Promise<LinkState> {
             ...(shops?.success ? { shops: shops.data } : {}),
             kind: open.kind,
             loginId: open.new_login_id ?? null,
+            ...(code ? { code } : {}),
         },
     };
+}
+
+type CodeSent = { ok: true } | { ok: false; code: string; response: NextResponse };
+
+function notSent(status: number, code: string, headers?: Record<string, string>): CodeSent {
+    return { ok: false, code, response: refuse(status, code, headers) };
+}
+
+/**
+ * Sends the request's code within the limits: one a minute per request, a few
+ * an hour per store and per phone, a few a day per store and phone and per
+ * phone. The store's own limits come first: one it is over never counts
+ * against the phone, so a store cannot spend the owner's share by asking
+ * again and again. Refuses when the limiter cannot count. An account whose
+ * codes are locked (ten wrong in a day) gets no more: the request waits as
+ * code_locked for a super admin. Staff hear of a lock and of a phone that
+ * had all its codes for the day.
+ */
+async function sendCode(db: ServiceDb, request: PrimeCodeRequest): Promise<CodeSent> {
+    if (await primeLinkCodeLocked(db, request.prime_login_id)) {
+        await markPrimeLinkCodeLocked(db, request);
+        await alertPrimeLinkCodes(db, "account_locked", request);
+        return notSent(429, "code_account_locked");
+    }
+    const { resendIn } = await primeLinkCodeState(db, request);
+    if (resendIn > 0) return notSent(429, "code_wait", { "Retry-After": String(resendIn) });
+    const limits: { key: string; max: number; seconds: number; phoneDay?: true }[] = [
+        { key: `prime-link-code:tenant:${request.tenant_id}`, max: CODE_SEND_TENANT_LIMIT, seconds: CODE_SEND_WINDOW_SECONDS },
+        { key: `prime-link-code:store-phone-day:${request.tenant_id}:${request.code_phone}`, max: CODE_SEND_STORE_PHONE_DAY_LIMIT, seconds: CODE_SEND_DAY_SECONDS },
+        { key: `prime-link-code:phone:${request.code_phone}`, max: CODE_SEND_PHONE_LIMIT, seconds: CODE_SEND_WINDOW_SECONDS },
+        { key: `prime-link-code:phone-day:${request.code_phone}`, max: CODE_SEND_PHONE_DAY_LIMIT, seconds: CODE_SEND_DAY_SECONDS, phoneDay: true },
+    ];
+    for (const { key, max, seconds, phoneDay } of limits) {
+        const limit = await consumeRateLimit(key, max, seconds);
+        if (limit.error) {
+            reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "prime-link-code-rate-limit", tenantId: request.tenant_id });
+            return notSent(503, "code_unavailable");
+        }
+        if (!limit.allowed) {
+            if (phoneDay) await alertPrimeLinkCodes(db, "phone_day_cap", request);
+            return notSent(429, "code_too_many", rateLimitHeaders(limit, max));
+        }
+    }
+    const sent = await sendPrimeLinkCode(db, request);
+    if (!sent.ok) {
+        reportOrderError(new Error(`Prime link code not sent: ${sent.error}`), { operation: "prime-link-code-send", tenantId: request.tenant_id });
+        return notSent(502, "code_send_failed");
+    }
+    return { ok: true };
 }
 
 /**
@@ -119,8 +229,15 @@ async function handleGET(request: NextRequest) {
  * POST /api/prime/link — a store links its own Prime account (Fermi A3).
  *
  * - `{ phone }`: the phone of the store's Prime account. Saved as the store's
- *   request (one open request per store; a new number replaces the old one),
- *   then checked with Prime at once.
+ *   request (one open request per store; a new number replaces the old one,
+ *   and any code proof with it), then checked with Prime at once. When Prime
+ *   lists the account, the store proves it is theirs (D-01): the code goes on
+ *   WhatsApp to the phone ON the account right away (needs_code), or the
+ *   request waits for our team when no code can go (needs_review) or the
+ *   account's codes are locked by wrong tries (code_locked).
+ * - `{ sendCode: true }`: send the code again (after the resend wait).
+ * - `{ code }`: the code the store got. A right one keeps the proof and the
+ *   check runs again, now linking (or asking which shop).
  * - `{ shopId }`: the shop the store picked when Prime listed several.
  * - `{ recheck: true }`: look at Prime again now.
  *
@@ -169,8 +286,47 @@ async function handlePOST(request: NextRequest) {
         if (!open || open.outcome !== "choose_shop") {
             return NextResponse.json({ success: false, error: "No shop to choose" }, { status: 409 });
         }
+        // A shop list from before codes, or for an account the store did not prove: check again (it asks for the code).
+        if (open.kind === "existing" && !(open.prime_login_id && primeAccountProven(open.code_verified_login, open.prime_login_id))) {
+            const client = getPrimeClient();
+            if (client) await checkPrimeLinkRequest(db, client, existingRow(open));
+            return NextResponse.json(await stateOf(db, caller.tenantId));
+        }
         const linked = await linkPrimeRequest(db, open.id, body.shopId);
         if (linked === "unknown_shop") return NextResponse.json({ success: false, error: "Unknown shop" }, { status: 400 });
+        return NextResponse.json(await stateOf(db, caller.tenantId));
+    }
+
+    if ("sendCode" in body) {
+        const forCode = codeRequest(open);
+        if (!forCode) return refuse(409, "no_code");
+        const sent = await sendCode(db, forCode);
+        if (!sent.ok) return sent.response;
+        return NextResponse.json(await stateOf(db, caller.tenantId));
+    }
+
+    if ("code" in body) {
+        const forCode = codeRequest(open);
+        if (!open || !forCode) return refuse(409, "no_code");
+        const limit = await consumeRateLimit(`prime-link-code-check:${caller.tenantId}`, CODE_CHECK_LIMIT, CODE_CHECK_WINDOW_SECONDS);
+        if (limit.error) {
+            reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "prime-link-code-rate-limit", tenantId: caller.tenantId });
+            return refuse(503, "code_unavailable");
+        }
+        if (!limit.allowed) return refuse(429, "code_too_many", rateLimitHeaders(limit, CODE_CHECK_LIMIT));
+        const typed = body.code.trim();
+        if (!SIGNUP_CODE_PATTERN.test(typed)) return refuse(422, "code_wrong");
+        const check = await checkPrimeLinkCode(db, forCode, typed);
+        if (check === "wrong") return refuse(422, "code_wrong");
+        if (check === "locked") return refuse(429, "code_locked");
+        if (check === "account_locked") {
+            await alertPrimeLinkCodes(db, "account_locked", forCode);
+            return refuse(429, "code_account_locked");
+        }
+        if (check !== "ok") return refuse(410, "code_expired");
+        // Proved: look at Prime again with the proof, which links (or asks which shop).
+        const client = getPrimeClient();
+        if (client) await checkPrimeLinkRequest(db, client, existingRow(open, forCode.prime_login_id));
         return NextResponse.json(await stateOf(db, caller.tenantId));
     }
 
@@ -218,6 +374,7 @@ async function handlePOST(request: NextRequest) {
             prime_name: null,
             prime_shop_id: null,
             prime_shops: null,
+            ...NO_PROOF,
         };
         const write = open
             ? db.from("prime_link_requests").update(fresh).eq("id", open.id).is("linked_at", null)
@@ -245,6 +402,7 @@ async function handlePOST(request: NextRequest) {
             prime_name: null,
             prime_shop_id: null,
             prime_shops: null,
+            ...NO_PROOF,
         };
         const write = open
             ? db.from("prime_link_requests").update(fresh).eq("id", open.id).is("linked_at", null)
@@ -259,7 +417,16 @@ async function handlePOST(request: NextRequest) {
     if (open.kind === "new") return NextResponse.json(await stateOf(db, caller.tenantId));
 
     const client = getPrimeClient();
-    if (client) await checkPrimeLinkRequest(db, client, open);
+    const checked = client ? await checkPrimeLinkRequest(db, client, existingRow(open)) : null;
+    // A number the store just typed: the code goes out now, while the store waits for it.
+    // A code sent a moment ago for the same account is still the one to type.
+    if (phone && checked?.outcome === "needs_code") {
+        const forCode = codeRequest(await openRequest(db, caller.tenantId));
+        if (forCode) {
+            const sent = await sendCode(db, forCode);
+            if (!sent.ok && sent.code !== "code_wait") return sent.response;
+        }
+    }
     return NextResponse.json(await stateOf(db, caller.tenantId));
 }
 

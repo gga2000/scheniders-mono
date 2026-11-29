@@ -2,13 +2,28 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
+import { hasPermission } from "@/lib/admin-permissions";
 import { logAdminAction } from "@/lib/activity-logger";
 import { notAnId } from "@/lib/route-id";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const bodySchema = z.object({ shopId: z.number().int().positive().optional() }).nullable();
-const answerSchema = z.object({ success: z.boolean(), error: z.string().optional() });
+const bodySchema = z
+  .object({
+    shopId: z.number().int().positive().optional(),
+    /** Why staff link without the shop's code proof, or to an account another shop holds (F-01). */
+    reason: z.string().trim().min(3).max(500).optional(),
+  })
+  .nullable();
+const answerSchema = z.object({
+  success: z.boolean(),
+  error: z.string().optional(),
+  shared: z.boolean().optional(),
+  proven: z.boolean().optional(),
+  /** Wrong codes typed ten times for the account within a day (or the request says so), and how many there are now. */
+  code_locked: z.boolean().optional(),
+  wrong_tries: z.number().int().nonnegative().optional(),
+});
 
 /** Why an approval could not link, as the bell shows it. */
 const REFUSALS: Record<string, { status: number; error: string }> = {
@@ -17,15 +32,43 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
   not_resolved: { status: 409, error: "Prime has not linked this account to our system yet. Ask Prime first." },
   no_shop: { status: 409, error: "Pick the Prime shop first." },
   unknown_shop: { status: 400, error: "That shop is not on this Prime account." },
+  not_existing: { status: 409, error: "This request is for a new Prime account." },
+  shared_account: {
+    status: 403,
+    error: "Another shop already holds this Prime account. Only a super admin can link a second shop to it, with a reason.",
+  },
+  needs_code: {
+    status: 403,
+    error: "The shop can still prove this account with the WhatsApp code we send. Only a super admin can link it without the code, with a reason.",
+  },
+  code_locked: {
+    status: 403,
+    error:
+      "Someone typed wrong codes for this Prime account 10 times. Only a super admin can link it, after phoning the number on the Prime account, with a reason.",
+  },
+  reason_required: {
+    status: 400,
+    error: "Write why: the shop did not prove this account with a WhatsApp code, or another shop holds it.",
+  },
+  reason_too_long: { status: 400, error: "Keep the reason under 500 characters." },
 };
 
 /**
  * POST /api/prime-link-requests/:id — approve a shop's Prime link (Fermi A3),
  * or a shop's request for a new Prime account (see the branch below).
- * Makes the link with the Prime account the merchant app found for it, even
- * when another shop uses that account; `shopId` picks the Prime shop when the
- * account has several. link_prime_request writes the link, closes the request
- * and tells the shop, in one transaction.
+ * Makes the link with the Prime account the merchant app found for it;
+ * `shopId` picks the Prime shop when the account has several.
+ *
+ * approve_prime_link_request decides, under one lock on the account (F-01):
+ * an account another shop already holds links only for a super admin
+ * (`override_prime_link`) and only with a written `reason`. An account the
+ * shop did not prove with its WhatsApp code (D-01) links only with a
+ * `reason`, and only for a super admin while a code can still reach its
+ * owner, or while its codes are locked because someone typed wrong codes
+ * ten times in a day (code_locked, whatever the outcome says): any staff
+ * member may link one no code can reach (needs_review) and not locked.
+ * The link, the closed request, the reason and the shop's notice are one
+ * transaction; the staff log keeps the reason.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminPermission(request, "link_prime");
@@ -69,17 +112,28 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ ok: true });
     }
 
-    const { data, error } = await supabase.rpc("link_prime_request", {
+    const reason = body.data?.reason ?? null;
+    const { data, error } = await supabase.rpc("approve_prime_link_request", {
       _request_id: id,
       _shop_id: body.data?.shopId ?? null,
       _approved_by: auth.user.id,
+      _may_override: hasPermission(auth.role, "override_prime_link"),
+      _reason: reason,
     });
     if (error) throw error;
     const answer = answerSchema.parse(data);
     if (answer.success) {
       await logAdminAction(auth, "link_prime", {
         tenantId: asked?.tenant_id ?? null,
-        details: { request_id: id, picked_shop_id: body.data?.shopId ?? null },
+        details: {
+          request_id: id,
+          picked_shop_id: body.data?.shopId ?? null,
+          shared: answer.shared ?? false,
+          proven: answer.proven ?? false,
+          code_locked: answer.code_locked ?? false,
+          wrong_tries: answer.wrong_tries ?? 0,
+          reason,
+        },
       });
       return NextResponse.json({ ok: true });
     }

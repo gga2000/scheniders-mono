@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 /*
  * The trial ends after its days OR its order cap, whichever comes first. The
@@ -14,13 +14,14 @@ const state = vi.hoisted(() => ({
     lock: undefined as undefined | Record<string, unknown>,
     pathname: "/orders",
     section: null as string | null,
+    push: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (k: string, vars?: Record<string, unknown>) => (vars ? `${k}:${JSON.stringify(vars)}` : k) }),
 }));
 vi.mock("next/navigation", () => ({
-    useRouter: () => ({ push: vi.fn() }),
+    useRouter: () => ({ push: state.push }),
     usePathname: () => state.pathname,
     useSearchParams: () => new URLSearchParams(state.section ? { section: state.section } : {}),
 }));
@@ -46,6 +47,7 @@ beforeEach(() => {
     state.lock = { locked: false, reason: null, since: null, orders_left: null, allowance: 50, plan: "starter", price_iqd: 9000, balance_iqd: 0, daily_spend_iqd: null, can_pay: true };
     state.pathname = "/orders";
     state.section = null;
+    state.push.mockClear();
 });
 
 const locked = (over: Record<string, unknown> = {}) => ({
@@ -64,6 +66,18 @@ describe("TrialBanner", () => {
         state.used = 45;
         render(<TrialBanner />);
         expect(screen.getByText('billing.trialOrdersLeft:{"count":5,"cap":50}')).toBeTruthy();
+    });
+
+    it("opens Plan & wallet, not the settings overview, from the warning and from a stopped account", () => {
+        state.used = 45;
+        render(<TrialBanner />);
+        fireEvent.click(screen.getByRole("button", { name: "billing.viewPlans" }));
+        expect(state.push).toHaveBeenLastCalledWith("/settings?section=billing");
+        cleanup();
+        state.tenant = { status: "suspended", plan: "starter", trial_ends_at: null };
+        render(<TrialBanner />);
+        fireEvent.click(screen.getByRole("button", { name: "billing.goToBilling" }));
+        expect(state.push).toHaveBeenLastCalledWith("/settings?section=billing");
     });
 
     it("warns on days in the last three days", () => {

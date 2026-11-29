@@ -15,8 +15,14 @@ const answerSchema = customWaItemSchema.omit({ tenant: true });
  *                                       the shop's sends use it from now on
  *   { step: "rejected", reason }        Meta refused it: the shop is refunded
  *   { step: "declined", reason }        we will not submit it: refunded too
+ *   { step: "withdrawn", reason, refund } take a live message down: the shop's
+ *                                       sends go back to Fermi's message, and
+ *                                       the shop is refunded only when refund
+ *                                       is true
  * The reason is shown to the shop as written. A step the request is no longer
- * at (a double click, a colleague got there first) is answered 409.
+ * at (a double click, a colleague got there first) is answered 409. The
+ * database checks the staff member against admin_users itself; one it does
+ * not find active is answered 403.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminPermission(request, "review_whatsapp_templates");
@@ -29,7 +35,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const parsed = customWaStepSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'Send { step: "at_meta" }, { step: "live", category }, or { step: "rejected" | "declined", reason }' },
+      {
+        error:
+          'Send { step: "at_meta" }, { step: "live", category }, { step: "rejected" | "declined", reason }, or { step: "withdrawn", reason, refund }',
+      },
       { status: 400 },
     );
   }
@@ -41,12 +50,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       p_step: step.step,
       p_admin_id: auth.user.id,
       p_category: step.step === "live" ? step.category : undefined,
-      p_reason: step.step === "rejected" || step.step === "declined" ? step.reason : undefined,
+      p_reason: step.step === "rejected" || step.step === "declined" || step.step === "withdrawn" ? step.reason : undefined,
+      p_refund: step.step === "withdrawn" ? step.refund : undefined,
     });
     if (error) {
       if (error.code === "P0002") return NextResponse.json({ error: "Request not found" }, { status: 404 });
       // The request is no longer at the step this one follows.
       if (error.code === "22023") return NextResponse.json({ error: error.message }, { status: 409 });
+      // admin_users has this staff member inactive, or in no role that may do it.
+      if (error.code === "42501") return NextResponse.json({ error: "Your staff account may not do this" }, { status: 403 });
       throw error;
     }
     const row = answerSchema.parse(data);

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { checkBilling, type MissedBilling } from "@/lib/billing-check";
 import { requireCronAuth } from "@/lib/cron-auth";
+import { checkCustomWhatsappAge, type WaitingCustomWa } from "@/lib/custom-whatsapp-age";
 import { checkHourlyJobs } from "@/lib/hourly-check";
 import type { JobProblem } from "@/lib/hourly-jobs";
 import { checkMoney, moneyFaultsByKind, MONEY_PROBLEM_WORDS } from "@/lib/money-check";
@@ -27,7 +28,9 @@ const PROBLEM_WORDS: Record<JobProblem["problem"], string> = {
  * the daily renewal job missed (lib/billing-check.ts; round 20: the renewal
  * runs on the platform and its Sentry monitor has never checked in, so a
  * missed run reached no one), and each kind of mismatch the money check finds
- * (lib/money-check.ts; fee audit round 1: nothing re-checked the money). Round 15: the bell sends only failed runs, and
+ * (lib/money-check.ts; fee audit round 1: nothing re-checked the money), and
+ * paid custom WhatsApp messages left waiting over three days on us or on Meta
+ * (lib/custom-whatsapp-age.ts; security week E-05). Round 15: the bell sends only failed runs, and
  * only while someone has a console open; it no longer sends at all.
  * Vercel calls it at minute 40 of each hour (vercel.json `crons`, with the
  * project's CRON_SECRET as its bearer token).
@@ -42,10 +45,11 @@ export async function GET(request: Request) {
   try {
     const supabase = createAdminClient();
     const nowMs = Date.now();
-    const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }, moneyIssues] = await Promise.all([
+    const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }, moneyIssues, customWaWaiting] = await Promise.all([
       checkHourlyJobs(supabase, nowMs),
       checkBilling(supabase, nowMs),
       checkMoney(supabase),
+      checkCustomWhatsappAge(supabase, nowMs),
     ]);
     const moneyGroups = moneyFaultsByKind(moneyIssues);
     for (const { job, problem, last_run, message } of jobs) {
@@ -72,6 +76,8 @@ export async function GET(request: Request) {
         },
       });
     }
+    sendWaiting("Custom WhatsApp messages waiting over 3 days for us to submit them", "review", customWaWaiting);
+    sendWaiting("Custom WhatsApp messages waiting over 3 days for Meta's answer", "at_meta", customWaWaiting);
     // The function may stop once it answers: send the events first.
     await Sentry.flush(2000);
     return NextResponse.json({
@@ -80,6 +86,7 @@ export async function GET(request: Request) {
       trialsNotBilled: trialsNotBilled.length,
       renewalsMissed: renewalsMissed.length,
       moneyIssues: moneyGroups.reduce((sum, group) => sum + group.issues.length, 0),
+      customWaWaiting: customWaWaiting.length,
     });
   } catch (error) {
     console.error("Scheduled hourly jobs check failed:", error);
@@ -94,5 +101,20 @@ function sendMissed(title: string, kind: "trial" | "month", shops: MissedBilling
   Sentry.captureException(new Error(title), {
     fingerprint: ["daily-renewal-missed", kind],
     extra: { shops: shops.length, tenant_ids: shops.map((shop) => shop.tenant_id), oldest_end: shops.map((shop) => shop.due).sort()[0] },
+  });
+}
+
+/** One issue per wait (on us, on Meta) while requests are past it, by id only, with the oldest wait. */
+function sendWaiting(title: string, status: WaitingCustomWa["status"], waiting: WaitingCustomWa[]) {
+  const these = waiting.filter((request) => request.status === status);
+  if (these.length === 0) return;
+  Sentry.captureException(new Error(title), {
+    fingerprint: ["custom-whatsapp-waiting", status],
+    extra: {
+      requests: these.length,
+      request_ids: these.map((request) => request.id),
+      tenant_ids: [...new Set(these.map((request) => request.tenant_id))],
+      oldest_since: these[0].since,
+    },
   });
 }

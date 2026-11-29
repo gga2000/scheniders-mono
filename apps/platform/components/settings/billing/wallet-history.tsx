@@ -1,21 +1,45 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, CreditCard } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CreditCard, Gift } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { WalletTransaction } from "@/hooks/use-billing";
 import { planName } from "@scheniders/shared/plans";
+import { arabicDay } from "@scheniders/shared/trial-report";
+import { baghdadDayKey } from "@/lib/order-window";
 import { formatBillingDate } from "./billing-format";
 
 type Translate = ReturnType<typeof useLanguage>["t"];
 type Locale = ReturnType<typeof useLanguage>["language"];
 
+/** A gift's end as its Baghdad day: «9 كانون الأول», "9 Dec", the day the console's preview names. */
+function giftEnd(iso: string, locale: Locale): string {
+    const day = baghdadDayKey(new Date(iso));
+    if (locale === "ar") return arabicDay(day);
+    return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/**
+ * Free days from Fermi staff (a gift row, money desk g4): the days, what they
+ * were worth and when they end. The staff reason stays in the staff log and
+ * never reaches the shop.
+ */
+function giftLabel(tx: Pick<WalletTransaction, "gift_days" | "gift_worth_iqd" | "gift_until">, t: Translate, locale: Locale): string {
+    if (!tx.gift_days || !tx.gift_until) return t("billing.tx.giftPlain");
+    const days = t("billing.tx.giftDays", { count: tx.gift_days });
+    const until = giftEnd(tx.gift_until, locale);
+    return tx.gift_worth_iqd
+        ? t("billing.tx.gift", { days, worth: formatIQD(tx.gift_worth_iqd), until })
+        : t("billing.tx.giftNoWorth", { days, until });
+}
+
 /** A wallet movement in the shop's words. The database stores English notes. */
 export function transactionLabel(
-    tx: Pick<WalletTransaction, "type" | "description" | "payment_method">,
+    tx: Pick<WalletTransaction, "type" | "description" | "payment_method" | "gift_days" | "gift_worth_iqd" | "gift_until">,
     t: Translate,
     locale: Locale,
 ): string {
+    if (tx.type === "gift") return giftLabel(tx, t, locale);
     if (tx.type === "topup") {
         return tx.payment_method
             ? `${t("billing.tx.topup")} · ${t(`billing.method.${tx.payment_method}`, tx.payment_method)}`
@@ -60,31 +84,37 @@ export function WalletHistory({ transactions }: { transactions: WalletTransactio
             ) : (
                 <div className="divide-y divide-(--card-border)">
                     {transactions.map((tx) => {
+                        // Free days move no money: no amount, no balance, never the charge's red arrow.
+                        const gift = tx.type === "gift";
                         const credit = tx.amount_iqd > 0;
                         return (
-                            <div key={tx.id} className="flex items-center justify-between py-3">
+                            <div key={tx.id} className="flex items-center justify-between py-3" data-testid={gift ? "wallet-gift" : undefined}>
                                 <div className="flex min-w-0 items-center gap-3">
                                     <div className={cn(
                                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-                                        credit ? "bg-green-100 dark:bg-green-950/40" : "bg-red-100 dark:bg-red-950/40",
+                                        gift || credit ? "bg-green-100 dark:bg-green-950/40" : "bg-red-100 dark:bg-red-950/40",
                                     )}>
-                                        {credit
-                                            ? <ArrowUpRight className="h-4 w-4 text-green-600" />
-                                            : <ArrowDownRight className="h-4 w-4 text-red-500" />}
+                                        {gift
+                                            ? <Gift className="h-4 w-4 text-green-600" />
+                                            : credit
+                                                ? <ArrowUpRight className="h-4 w-4 text-green-600" />
+                                                : <ArrowDownRight className="h-4 w-4 text-red-500" />}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="truncate text-sm font-medium text-foreground">{transactionLabel(tx, t, language)}</p>
+                                        <p className={cn("text-sm font-medium text-foreground", !gift && "truncate")}>
+                                            <bdi>{transactionLabel(tx, t, language)}</bdi>
+                                        </p>
                                         <p className="text-xs text-muted-foreground"><bdi>{formatBillingDate(tx.created_at, language)}</bdi></p>
                                     </div>
                                 </div>
-                                <div className="ms-3 shrink-0 text-end">
+                                {!gift && <div className="ms-3 shrink-0 text-end">
                                     <p className={cn("text-sm font-semibold tabular-nums", credit ? "text-green-600" : "text-red-500")}>
                                         {credit ? "+" : ""}{formatIQD(tx.amount_iqd)}
                                     </p>
                                     <p className="text-xs tabular-nums text-muted-foreground">
                                         {t("billing.tx.balanceAfter", { amount: formatIQD(tx.balance_after_iqd) })}
                                     </p>
-                                </div>
+                                </div>}
                             </div>
                         );
                     })}

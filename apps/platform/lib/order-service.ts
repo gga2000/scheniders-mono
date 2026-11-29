@@ -5,7 +5,7 @@ import { Order } from "@/lib/supabase";
 import { canCreateOrder, type OrderLimitCode } from "@/lib/tenant";
 import { assertNotBlocked, TenantBlockedError } from "@/lib/restrictions";
 import { reportOrderError } from "@/lib/order-telemetry";
-import { findForeignCatalogRefs, hasNegativeQuantity } from "@/lib/order-items-tenant";
+import { findForeignCatalogRefs, hasQuantityBelowOne } from "@/lib/order-items-tenant";
 import { toOmsGovernorateCode } from "@scheniders/shared";
 
 /**
@@ -70,8 +70,8 @@ export async function createOrderForTenant(
 
         // ── 1b. Every line's product / variant must be this tenant's (F-001) ──
         const items = Array.isArray(orderData.items) ? orderData.items : [];
-        if (hasNegativeQuantity(items)) {
-            return { success: false, error: "Item quantity cannot be negative." };
+        if (hasQuantityBelowOne(items)) {
+            return { success: false, error: "Item quantity must be at least 1." };
         }
         const foreign = await findForeignCatalogRefs(
             async (table, ids) => {

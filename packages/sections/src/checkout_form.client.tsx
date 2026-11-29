@@ -41,7 +41,7 @@ import {
   stackDiscounts,
 } from "@scheniders/shared";
 import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
-import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
+import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
   clearCustomerMemory,
@@ -146,6 +146,19 @@ const STRINGS = {
     en: "Your cart was updated. Please review it and confirm again.",
     ar: "تم تحديث سلتك. راجعها ثم أكّد الطلب مرة أخرى.",
     ku: "سەبەتەکەت نوێکرایەوە. تکایە پێداچوونەوەی بۆ بکە و دووبارە پشتڕاستی بکەرەوە.",
+  },
+  /** The store's database refused the applied discount code (once per phone,
+   *  or its total cap is reached): the form takes the code off the cart, so
+   *  the next tap places the order at full price. */
+  errCouponUsedByPhone: {
+    en: "This discount code was already used with this phone number, so we removed it from your cart. Confirm again to place the order without the discount.",
+    ar: "سبق استخدام كود الخصم هذا بهذا الرقم، لذا أزلناه من السلة. أكّد الطلب مرة أخرى لإكماله بدون خصم.",
+    ku: "ئەم کۆدی داشکاندنە پێشتر بەم ژمارەیە بەکارهاتووە، بۆیە لە سەبەتەکەت لامانبرد. دووبارە پشتڕاستی بکەرەوە بۆ تەواوکردنی داواکارییەکە بەبێ داشکاندن.",
+  },
+  errCouponUsedUp: {
+    en: "This discount code has no uses left, so we removed it from your cart. Confirm again to place the order without the discount.",
+    ar: "انتهت مرات استخدام كود الخصم هذا، لذا أزلناه من السلة. أكّد الطلب مرة أخرى لإكماله بدون خصم.",
+    ku: "ئەم کۆدی داشکاندنە هیچ جارێکی بەکارهێنانی نەماوە، بۆیە لە سەبەتەکەت لامانبرد. دووبارە پشتڕاستی بکەرەوە بۆ تەواوکردنی داواکارییەکە بەبێ داشکاندن.",
   },
   /** errReview for a store that names its submit (`submit_label_i18n`):
    *  the message quotes the button the shopper will tap again. */
@@ -253,6 +266,7 @@ export function CheckoutFormRender({
   const setGovernorate = useCart((st) => st.setGovernorate);
   const couponCode = useCart((st) => st.couponCode);
   const coupon = useCart((st) => st.coupon);
+  const setCoupon = useCart((st) => st.setCoupon);
   const base = useStoreBase();
   const phoneErrorId = useId();
   const submitErrorId = useId();
@@ -421,6 +435,10 @@ export function CheckoutFormRender({
   useEffect(() => {
     if (initiateCheckoutFired.current || items.length === 0) return;
     initiateCheckoutFired.current = true;
+    // A cart on the checkout form is an order on the way: load the order
+    // route now, while the shopper fills the form, not when they press the
+    // button.
+    warmOrderRoute(ORDER_ENDPOINT);
     trackPixel("InitiateCheckout", pixelContentsFromItems(items));
   }, [items]);
 
@@ -552,7 +570,7 @@ export function CheckoutFormRender({
     // fetch here had no deadline: on a stalled connection the spinner ran
     // until the shopper gave up. The spinner stays up through the resend.
     const outcome = await postOrderWithResubmit(
-      "/api/checkout/orders",
+      ORDER_ENDPOINT,
       JSON.stringify({
         tenant_id: ctx.tenant.id,
         ...form,
@@ -594,7 +612,20 @@ export function CheckoutFormRender({
       const data = outcome.data as {
         error?: string;
         issues?: CheckoutIssue[];
+        couponRefused?: unknown;
       } | null;
+      // The discount code was refused (submitCheckout's couponRefused): take
+      // it off the cart, keep everything else, and let the next tap place the
+      // order without it. Nothing was placed, so the corrected cart is a fresh
+      // order with a new idempotency key.
+      const couponRefused = data?.couponRefused;
+      if (couponRefused === "used_by_phone" || couponRefused === "used_up") {
+        setCoupon(null);
+        idempotencyKeyRef.current = null;
+        setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
+        setStatus("error");
+        return;
+      }
       const reported = data?.issues;
       const issues = Array.isArray(reported) ? reported : [];
       // Describe before mutating: once a line is removed its name is gone.

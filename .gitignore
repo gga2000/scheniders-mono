@@ -9,8 +9,9 @@ out/
 # turbo
 .turbo
 
-# env files
-.env*.local
+# env files: real values never go in git, in any folder; the example files do
+.env*
+!.env.example
 
 # misc
 .DS_Store

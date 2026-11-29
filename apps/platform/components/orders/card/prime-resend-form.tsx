@@ -6,14 +6,14 @@ import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeResend, type PrimeResendAnswer } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { primePhone } from "@/lib/prime/phone";
 import type { Order } from "@/types/order";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
 
 export type PrimeResendOrder = Pick<
     Order,
-    "id" | "phone" | "city" | "address_details" | "price" | "delivery_fee" | "discount_amount" | "payment_status"
+    "id" | "phone" | "city" | "address_details" | "price" | "delivery_fee" | "discount_amount" | "payment_status" | "is_return" | "is_replacement"
 >;
 
 /** Our reasons a resend could not even be asked (the order, not Prime). */
@@ -40,7 +40,7 @@ export function PrimeResendForm({ order, autoFocus }: { order: PrimeResendOrder;
     const resend = usePrimeResend();
     const ids = { phone: useId(), amount: useId(), address: useId(), note: useId() };
 
-    const collect = computeCodAmount(order);
+    const collect = doorCashAmounts(order).collect;
     const prepaid = collect === 0;
     const price = Math.round(Number(order.price) || 0);
     const discount = Math.max(0, Math.round(Number(order.discount_amount) || 0));

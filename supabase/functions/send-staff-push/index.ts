@@ -1,13 +1,17 @@
 // supabase/functions/send-staff-push/index.ts
 //
-// Web-push sender for the staff console. Three messages:
+// Web-push sender for the staff console. Four messages (worded in payload.ts):
 //   - "a merchant wrote to support": from the `trg_support_notify_staff`
 //     trigger on `public.support_messages` (merchant messages only);
 //   - "a merchant has waited past 5 minutes" (kind "late"): from
 //     `public.support_alert_late()`, run every minute by pg_cron, to the
 //     supervisor;
 //   - the week in numbers (kind "weekly"): from
-//     `public.support_weekly_report()`, Sundays 10 AM Baghdad, to super admins.
+//     `public.support_weekly_report()`, Sundays 10 AM Baghdad, to super admins;
+//   - a transfer receipt to check on Payments (kind "receipt", money desk q6):
+//     from `trg_topup_notify_staff` on `public.wallet_topup_requests`, and from
+//     `public.topup_alert_waiting()` every 5 minutes for receipts no phone
+//     heard about, inside support hours.
 // All call with an `Authorization: Bearer <EDGE_PUSH_SECRET>` header and have
 // already picked the recipients (staff with at least one device in
 // `admin_push_subscriptions`); this function only builds the message, delivers
@@ -17,6 +21,7 @@
 
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { compose, deliveryOptions, parse, type Payload } from "./payload.ts";
 
 const EDGE_PUSH_SECRET = Deno.env.get("EDGE_PUSH_SECRET");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -29,110 +34,11 @@ if (VAPID_PUBLIC && VAPID_PRIVATE) {
     webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 const json = (body: unknown, status = 200): Response =>
     new Response(JSON.stringify(body), {
         status,
         headers: { "Content-Type": "application/json" },
     });
-
-interface StaffPushPayload {
-    kind: "new" | "late";
-    caseId: string;
-    shop: string;
-    sender: string;
-    preview: string;
-    waitedMin: number;
-    recipients: string[];
-}
-
-interface WeeklyPayload {
-    kind: "weekly";
-    opened: number;
-    firstReplyMedianS: number | null;
-    solved: number;
-    ratedNo: number;
-    recipients: string[];
-}
-
-type Payload = StaffPushPayload | WeeklyPayload;
-
-const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
-
-const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
-
-function parse(raw: unknown): Payload | null {
-    if (!raw || typeof raw !== "object") return null;
-    const r = raw as Record<string, unknown>;
-    const recipients = Array.isArray(r.recipients)
-        ? r.recipients.filter((id): id is string => typeof id === "string" && UUID_RE.test(id))
-        : [];
-    if (r.kind === "weekly") {
-        return {
-            kind: "weekly",
-            opened: count(r.opened),
-            firstReplyMedianS:
-                typeof r.first_reply_median_s === "number" && Number.isFinite(r.first_reply_median_s)
-                    ? Math.max(0, r.first_reply_median_s)
-                    : null,
-            solved: count(r.solved),
-            ratedNo: count(r.rated_no),
-            recipients,
-        };
-    }
-    const caseId = str(r.case_id);
-    if (!UUID_RE.test(caseId)) return null;
-    const waited = typeof r.waited_min === "number" && Number.isFinite(r.waited_min) ? Math.max(0, Math.floor(r.waited_min)) : 0;
-    return {
-        kind: r.kind === "late" ? "late" : "new",
-        caseId,
-        shop: str(r.shop),
-        sender: str(r.sender),
-        preview: str(r.preview),
-        waitedMin: waited,
-        recipients,
-    };
-}
-
-/** "45 s", "3 min", "1 h 20 min" for the weekly first-reply time. */
-function duration(seconds: number): string {
-    const whole = Math.round(seconds);
-    if (whole < 60) return `${whole} s`;
-    const minutes = Math.round(whole / 60);
-    if (minutes < 60) return `${minutes} min`;
-    const rest = minutes % 60;
-    return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
-}
-
-/** Staff console copy is English, like the rest of the console. */
-function compose(p: Payload): string {
-    if (p.kind === "weekly") {
-        const reply = p.firstReplyMedianS === null ? "no replies yet" : `first reply ${duration(p.firstReplyMedianS)}`;
-        return JSON.stringify({
-            title: "Support this week",
-            body: `${p.opened} questions · ${reply} · ${p.solved} solved · ${p.ratedNo} said not solved`,
-            url: "/support?view=scoreboard",
-            tag: "support-weekly",
-        });
-    }
-    if (p.kind === "late") {
-        return JSON.stringify({
-            title: `No reply for ${p.waitedMin} min${p.shop ? ` · ${p.shop}` : ""}`,
-            body: [p.sender, p.preview].filter(Boolean).join(": ") || "A merchant is still waiting for a reply.",
-            url: `/support?case=${p.caseId}`,
-            tag: `support-late:${p.caseId}`,
-        });
-    }
-    return JSON.stringify({
-        title: p.shop ? `Support · ${p.shop}` : "Support · new message",
-        body: [p.sender, p.preview].filter(Boolean).join(": ") || "A merchant is waiting for a reply.",
-        url: `/support?case=${p.caseId}`,
-        // One notification per conversation: a second message replaces the
-        // first instead of stacking, and still rings (renotify in the worker).
-        tag: `support:${p.caseId}`,
-    });
-}
 
 Deno.serve(async (req: Request): Promise<Response> => {
     if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -159,7 +65,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (error) return json({ error: "load_failed", detail: error.message }, 500);
     if (!subs || subs.length === 0) return json({ sent: 0 });
 
-    const message = compose(payload);
+    const message = JSON.stringify(compose(payload));
     let sent = 0;
     let pruned = 0;
     const failures: string[] = [];
@@ -168,8 +74,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             await webpush.sendNotification(
                 { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
                 message,
-                // The weekly report waits for a phone that is off at 10 AM; alerts go stale in an hour.
-                payload.kind === "weekly" ? { TTL: 12 * 60 * 60, urgency: "normal" } : { TTL: 60 * 60, urgency: "high" },
+                deliveryOptions(payload),
             );
             sent++;
         } catch (e) {

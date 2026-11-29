@@ -2,10 +2,9 @@
 
 import { CountWithWord } from "./count-with-word";
 import { motion } from "framer-motion";
-import { AlertTriangle, CircleHelp, Megaphone, RefreshCw } from "lucide-react";
+import { CircleHelp, Megaphone } from "lucide-react";
 import { formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
-import { useLoadFailureHint } from "@/hooks/use-load-failure-hint";
 import { AdChannelBadge } from "@/components/orders/ad-channel-badge";
 import { resolveChannel } from "@/lib/ad-attribution";
 import type { ChannelPerformanceRow, ChannelPerformanceSummary } from "@/lib/analytics/channel-metrics";
@@ -21,10 +20,8 @@ import type { ChannelPerformanceRow, ChannelPerformanceSummary } from "@/lib/ana
  */
 
 interface ChannelPerformanceProps {
-    data: ChannelPerformanceSummary | undefined;
-    loading: boolean;
-    error: Error | null;
-    onRetry: () => void;
+    /** Worked out from the report's own orders, so it counts exactly the orders the rest of the page counts. */
+    data: ChannelPerformanceSummary;
 }
 
 const cardMotion = { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 } };
@@ -74,33 +71,10 @@ function Headline({ row }: { row: ChannelPerformanceRow }) {
     );
 }
 
-export function ChannelPerformance({ data, loading, error, onRetry }: ChannelPerformanceProps) {
+export function ChannelPerformance({ data }: ChannelPerformanceProps) {
     const { t } = useLanguage();
-    const failureHint = useLoadFailureHint();
 
-    if (loading && !data) {
-        return <div className="h-64 animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" />;
-    }
-
-    if (error && !data) {
-        return (
-            <motion.div {...cardMotion} className="pastel-card p-8 text-center">
-                <AlertTriangle className="w-8 h-8 text-rose-500 mx-auto mb-3" />
-                <h3 className="text-base font-bold text-foreground">{t("reports.channels.error")}</h3>
-                <p className="text-xs text-muted mt-1">{failureHint(error).hint}</p>
-                <button
-                    type="button"
-                    onClick={onRetry}
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[var(--card-border)] px-4 py-2 text-sm font-medium text-foreground hover:shadow-md transition-all"
-                >
-                    <RefreshCw className="w-4 h-4" />
-                    {t("reports.channels.retry")}
-                </button>
-            </motion.div>
-        );
-    }
-
-    if (!data || data.totalOrders === 0) {
+    if (data.totalOrders === 0) {
         return <EmptyState title={t("reports.channels.emptyTitle")} description={t("reports.channels.emptyDesc")} />;
     }
 

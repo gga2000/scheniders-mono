@@ -22,7 +22,6 @@ const meta: Meta<typeof ChannelPerformance> = {
             </LanguageProvider>
         ),
     ],
-    args: { loading: false, error: null, onRetry: () => {} },
 };
 export default meta;
 
@@ -76,12 +75,4 @@ export const NoAttributionInPeriod: Story = {
 /** No orders at all in the range. */
 export const EmptyPeriod: Story = {
     args: { data: calculateChannelPerformance([], true) },
-};
-
-export const Loading: Story = {
-    args: { data: undefined, loading: true },
-};
-
-export const LoadFailed: Story = {
-    args: { data: undefined, error: new Error("FetchError: network request failed") },
 };

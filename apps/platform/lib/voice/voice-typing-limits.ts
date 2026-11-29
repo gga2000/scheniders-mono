@@ -12,3 +12,9 @@ export const VOICE_TYPING_MAX_BYTES = 1_048_576;
 
 /** Each store's daily allowance. Every one is a paid Gemini call. */
 export const VOICE_TYPING_DAILY_LIMIT = 300;
+
+/**
+ * Each member's own share of the store's day, so one member (any role may
+ * type by voice) cannot use up the whole store's allowance.
+ */
+export const VOICE_TYPING_DAILY_LIMIT_PER_MEMBER = 100;

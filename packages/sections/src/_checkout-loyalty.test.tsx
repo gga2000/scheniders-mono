@@ -123,7 +123,10 @@ describe("checkout_form loyalty", () => {
       fireEvent.submit(document.querySelector("form") as HTMLFormElement);
       await Promise.resolve();
     });
-    const order = vi.mocked(fetch).mock.calls.find(([url]) => String(url) === "/api/checkout/orders") as
+    // The order POST, not the GET that warms the route when the form opens.
+    const order = vi.mocked(fetch).mock.calls.find(
+      ([url, init]) => String(url) === "/api/checkout/orders" && init?.method === "POST",
+    ) as
       | [string, RequestInit]
       | undefined;
     expect(order).toBeDefined();

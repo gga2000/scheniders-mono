@@ -15,7 +15,7 @@ import type { Order } from "@/types/order";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { SHOP_DAILY_CAP_REACHED, SHOP_DEMO_NOT_SENT, takeDailySendSlot, whatsappSendRefusal } from "@/lib/whatsapp-wallet";
-import { normalizeIraqiMobile } from "@scheniders/shared";
+import { normalizeIraqiMobile, resolveShopIdentity } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { ORDER_TEMPLATES, WHATSAPP_TEMPLATES, type PlatformWhatsAppTemplate, type WhatsAppCategory, type WhatsAppTemplate } from "@scheniders/shared/whatsapp-templates";
 import { CUSTOM_TEMPLATE_LANGUAGE, customTemplateVariables, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
@@ -147,14 +147,15 @@ export const STORE_WHATSAPP_MISSING = "Add the store's WhatsApp number in Settin
 
 /**
  * The store's name and WhatsApp number as the templates print them. The name
- * is typed by whoever signs up, so it gets the same link-stripping as a
- * shopper's name. The number is the one in Settings (store contact), else the
- * account's contact phone; with neither, the store cannot send.
+ * is the one the live store shows, else the sign-up name (packages/shared
+ * shop-identity); the merchant types it, so it gets the same link-stripping
+ * as a shopper's name. The number is the one in Settings (store contact),
+ * else the account's contact phone; with neither, the store cannot send.
  */
 export async function loadStoreContact(tenantId: string): Promise<StoreContact | null> {
     const { data, error } = await createSupabaseServiceClient()
         .from("tenants")
-        .select("business_name, contact_phone, store_config")
+        .select("business_name, contact_phone, store_config, identity_name:store_config_v2->brand_kit->identity->>name")
         .eq("id", tenantId)
         .maybeSingle();
     if (error) throw error;
@@ -166,13 +167,15 @@ export function storeContactFrom(row: {
     business_name: string | null;
     contact_phone: string | null;
     store_config: unknown;
+    /** The live store's `brand_kit.identity.name`. */
+    identity_name?: string | null;
 }): StoreContact | null {
     const config = row.store_config as { contact?: { whatsapp_number?: string | null } | null } | null;
     // The store types both, and both go to its customers from the shared
     // number: a short plain name (no links, no line breaks) and a real Iraqi
     // mobile, or the store is not ready to send.
     const whatsapp = normalizeIraqiMobile(config?.contact?.whatsapp_number?.trim() || row.contact_phone?.trim() || "");
-    const name = shopperText(row.business_name ?? "", STORE_NAME_MAX);
+    const name = shopperText(resolveShopIdentity({ identityName: row.identity_name, businessName: row.business_name }).name, STORE_NAME_MAX);
     if (!whatsapp || !name) return null;
     return { name, whatsapp };
 }

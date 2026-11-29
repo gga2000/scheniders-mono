@@ -4,6 +4,8 @@ import { cookies, headers } from "next/headers";
 import {
   computeDeliveryFee,
   computeDiscount,
+  findActiveDiscount,
+  discountRedemption,
   stackDiscounts,
   computeBundleDiscounts,
   computePointsRedemption,
@@ -39,6 +41,7 @@ import { checkoutIsBot } from "@/lib/checkout-bot-check";
 import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/checkout-payload";
 import { clientIp } from "@/lib/rate-limit";
 import { verifyLoyaltyProof } from "@/lib/loyalty-proof";
+import { couponLimitRefusal, type CouponRefusalReason } from "@/lib/coupon-limits";
 
 type CheckoutItem = SubmitCheckoutPayload["items"][number];
 
@@ -70,6 +73,10 @@ interface SubmitCheckoutResult {
   discount?: { code: string; amount: number };
   /** The store paused new orders for billing: retrying will not help. */
   paused?: boolean;
+  /** The coupon's use limit refused the order (lib/coupon-limits) and nothing
+   *  was placed: this phone already used the code, or the code has no uses
+   *  left. The shopper removes the code to order without the discount. */
+  couponRefused?: CouponRefusalReason;
   /** EC24: populated on a validation failure so the client can self-heal. */
   issues?: CheckoutIssue[];
   /** Proof that the receiving browser placed this order, for the thank-you
@@ -205,14 +212,31 @@ export async function submitCheckout(
 
   const supabase = createSupabaseServiceClient();
 
-  // Verify tenant status before creating. We pull `restrictions` too, but
-  // cast loosely because the shared DB types haven't been regenerated since
-  // the column / 'limited' enum value were added.
-  const { data: tenantRaw, error: tenantErr } = await supabase
-    .from("tenants")
-    .select("id, status, is_prospect, restrictions, store_config, store_config_v2")
-    .eq("id", payload.tenantId)
-    .maybeSingle();
+  // The three gate reads (the store, an earlier order with this key, the
+  // bot verdict) do not depend on each other, so they go out together: one
+  // wait instead of three in a row while the shopper watches the button
+  // spin. Each answer is still CHECKED in the order below, so every refusal
+  // and every replay is exactly what it was when they ran one by one.
+  // We pull `restrictions` too, but cast loosely because the shared DB types
+  // haven't been regenerated since the column / 'limited' enum value were added.
+  const idempotencyKey = payload.idempotencyKey;
+  const [tenantRead, existingRead, isBot] = await Promise.all([
+    supabase
+      .from("tenants")
+      .select("id, status, is_prospect, restrictions, store_config, store_config_v2")
+      .eq("id", payload.tenantId)
+      .maybeSingle(),
+    idempotencyKey
+      ? supabase
+          .from("orders")
+          .select("id, order_id, price, delivery_fee")
+          .eq("tenant_id", payload.tenantId)
+          .eq("idempotency_key", idempotencyKey)
+          .maybeSingle()
+      : null,
+    checkoutIsBot(payload.tenantId),
+  ]);
+  const { data: tenantRaw, error: tenantErr } = tenantRead;
 
   if (tenantErr) {
     console.error("[checkout] tenant lookup failed:", tenantErr);
@@ -240,13 +264,8 @@ export async function submitCheckout(
   // points redeemed or earned a second time, no new post-purchase proof, no
   // second CAPI purchase. create_order_atomic would return the existing row
   // too, but only after the redemption below had already run.
-  if (payload.idempotencyKey) {
-    const { data: existing, error: existingErr } = await supabase
-      .from("orders")
-      .select("id, order_id, price, delivery_fee")
-      .eq("tenant_id", payload.tenantId)
-      .eq("idempotency_key", payload.idempotencyKey)
-      .maybeSingle();
+  if (existingRead) {
+    const { data: existing, error: existingErr } = existingRead;
     if (existingErr) {
       console.error("[checkout] idempotency lookup failed:", existingErr);
       return { success: false, error: "فشل إنشاء الطلب. حاول مرة أخرى.", retryable: isTransientDbError(existingErr) };
@@ -256,7 +275,7 @@ export async function submitCheckout(
 
   // Invisible bot check (Vercel BotID): scripted fake orders are refused
   // before they reach the rate limits, stock, WhatsApp or the courier.
-  if (await checkoutIsBot(payload.tenantId)) {
+  if (isBot) {
     return { success: false, error: "تعذر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى." };
   }
 
@@ -274,11 +293,42 @@ export async function submitCheckout(
 
   // Re-fetch canonical prices from the DB — never trust client-supplied amounts.
   const productIds = Array.from(new Set(payload.items.map((i) => i.product_id)));
-  const { data: products, error: productsErr } = await supabase
-    .from("products")
-    .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color")
-    .in("id", productIds)
-    .eq("tenant_id", payload.tenantId);
+  const variantIds = payload.items
+    .map((i) => i.variant_id)
+    .filter((v): v is string => !!v);
+  // The catalogue reads below (products, which ones sell by variant, the
+  // variants, price breaks, bumps) only need the order's own ids, so they go
+  // out together: one wait instead of five. Each result is checked in the
+  // order it always was, so a failed read answers the shopper exactly as before.
+  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color")
+      .in("id", productIds)
+      .eq("tenant_id", payload.tenantId),
+    productsSoldByVariant(supabase, payload.tenantId, productIds).then(
+      (ids) => ({ ids, failure: null }),
+      (failure: unknown) => ({ ids: null, failure }),
+    ),
+    variantIds.length > 0
+      ? supabase
+          .from("product_variants")
+          .select("id, product_id, name, price, tenant_id, is_enabled")
+          .in("id", variantIds)
+          .eq("tenant_id", payload.tenantId)
+      : null,
+    supabase
+      .from("product_tiered_pricing")
+      .select("product_id, min_quantity, max_quantity, price")
+      .in("product_id", productIds)
+      .eq("tenant_id", payload.tenantId),
+    supabase
+      .from("product_order_bumps")
+      .select("product_id, bump_product_id, discount_percentage, is_active")
+      .in("product_id", productIds)
+      .eq("tenant_id", payload.tenantId),
+  ]);
+  const { data: products, error: productsErr } = productsRead;
 
   if (productsErr || !products) {
     console.error("[checkout] product lookup failed:", productsErr);
@@ -292,9 +342,6 @@ export async function submitCheckout(
   );
   const productMap = new Map(products.map((p) => [p.id as string, p]));
 
-  const variantIds = payload.items
-    .map((i) => i.variant_id)
-    .filter((v): v is string => !!v);
   type VariantRow = {
     id: string;
     product_id: string;
@@ -306,22 +353,17 @@ export async function submitCheckout(
   const variantMap = new Map<string, VariantRow>();
   // Products sold by variant: a line for one of them must name an enabled
   // variant (see lib/variant-products).
-  let soldByVariant: Set<string>;
-  try {
-    soldByVariant = await productsSoldByVariant(supabase, payload.tenantId, productIds);
-  } catch (e) {
+  if (soldByVariantRead.ids === null) {
+    const e = soldByVariantRead.failure;
     if (!(e instanceof VariantReadError)) throw e;
     console.error("[checkout]", e.message);
     // Classified from the failed read's own code (carried by VariantReadError)
     // like every other read here — never assumed transient.
     return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(e) };
   }
-  if (variantIds.length > 0) {
-    const { data: variants, error: variantsErr } = await supabase
-      .from("product_variants")
-      .select("id, product_id, name, price, tenant_id, is_enabled")
-      .in("id", variantIds)
-      .eq("tenant_id", payload.tenantId);
+  const soldByVariant = soldByVariantRead.ids;
+  if (variantsRead) {
+    const { data: variants, error: variantsErr } = variantsRead;
     if (variantsErr || !variants) {
       console.error("[checkout] variant lookup failed:", variantsErr);
       return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(variantsErr) };
@@ -329,18 +371,14 @@ export async function submitCheckout(
     for (const v of variants as VariantRow[]) variantMap.set(v.id, v);
   }
 
-  // Quantity price breaks. Fetched here so the server derives the SAME unit
+  // Quantity price breaks. Read above so the server derives the SAME unit
   // price the product page showed — the price check below rejects any
   // mismatch, so a client-only ladder would bounce every tiered order.
   // Tenant-scoped like everything else; a merchant with no tiers pays for an
   // empty read and nothing changes.
   const tiersByProduct = new Map<string, PriceTier[]>();
   {
-    const { data: tierRows, error: tiersErr } = await supabase
-      .from("product_tiered_pricing")
-      .select("product_id, min_quantity, max_quantity, price")
-      .in("product_id", productIds)
-      .eq("tenant_id", payload.tenantId);
+    const { data: tierRows, error: tiersErr } = tiersRead;
     if (tiersErr || !tierRows) {
       // Fail closed, like the product lookup above. Pricing at the base
       // instead would tell a shopper who was shown a tier price that their
@@ -366,11 +404,7 @@ export async function submitCheckout(
   // add-on on its own.
   const bumpOffers: OrderBumpOffer[] = [];
   {
-    const { data: bumpRows, error: bumpsErr } = await supabase
-      .from("product_order_bumps")
-      .select("product_id, bump_product_id, discount_percentage, is_active")
-      .in("product_id", productIds)
-      .eq("tenant_id", payload.tenantId);
+    const { data: bumpRows, error: bumpsErr } = bumpsRead;
     if (bumpsErr || !bumpRows) {
       // Fail closed, for the same reason as the tier read above.
       console.error("[checkout] bump lookup failed:", bumpsErr);
@@ -474,6 +508,18 @@ export async function submitCheckout(
     };
   }
 
+  // COD risk signals (read-only, used further down) need only the phone and
+  // address, so the read starts here and runs alongside the gift, referral
+  // and points reads below. Not before this point: an order the price check
+  // refused never looks the buyer up.
+  const riskRead = Promise.resolve(
+    supabase.rpc("cod_risk_signals", {
+      _tenant_id: payload.tenantId,
+      _phone: phone,
+      _address: payload.customer.address_details,
+    }),
+  );
+
   // Subtotal of line items (server-verified prices — never the client's).
   const subtotal = verifiedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
   // What the shopper is PAYING for, frozen before the server adds anything of
@@ -544,13 +590,17 @@ export async function submitCheckout(
   // Discount engine: re-resolve the coupon against the PUBLISHED discounts
   // server-side (never trust a client-supplied amount); records discount_amount
   // and reduces the collected total. Free-shipping threshold stays on the
-  // pre-discount subtotal.
-  const discount = computeDiscount(
-    subtotal,
+  // pre-discount subtotal. The code's use limits travel with the order to
+  // create_storefront_order, which counts and records the use (see orderData).
+  const couponNow = new Date();
+  const couponDefinition = findActiveDiscount(
     payload.couponCode,
     tenant.store_config_v2?.commerce?.discounts,
-    new Date(),
+    couponNow,
   );
+  const discount = couponDefinition
+    ? computeDiscount(subtotal, couponDefinition.code, [couponDefinition], couponNow)
+    : null;
   const couponAmount = discount?.amount_iqd ?? 0;
   // Bundle engine: re-resolve "frequently bought together" bundles against the
   // PUBLISHED config (never trust the client). Bundle savings fold into the
@@ -651,12 +701,8 @@ export async function submitCheckout(
   // computes, plus what only checkout can see (a duplicate open order, three
   // orders in an hour, a two-word address). Stamped onto the order so ops see
   // it the moment the order lands. Best-effort — a failed lookup is "no
-  // signal", never a blocked checkout.
-  const { data: riskVerdict, error: riskErr } = await supabase.rpc("cod_risk_signals", {
-    _tenant_id: payload.tenantId,
-    _phone: phone,
-    _address: payload.customer.address_details,
-  });
+  // signal", never a blocked checkout. Started right after the price check.
+  const { data: riskVerdict, error: riskErr } = await riskRead;
   if (riskErr) console.error("[checkout] cod_risk_signals failed:", riskErr);
   const risk = riskErr ? null : stampCodRisk(riskVerdict);
 
@@ -722,6 +768,11 @@ export async function submitCheckout(
       : {}),
     is_shop_order: true,
     notes: payload.customer.notes?.trim() || null,
+    // The applied coupon and its limits from the published config:
+    // create_storefront_order refuses the order when this phone already used
+    // a once-per-phone code or the code has no uses left, and records the use
+    // in the same transaction as the order (never stored on the order row).
+    ...(discount && couponDefinition ? { coupon: discountRedemption(couponDefinition) } : {}),
     // EC17: create_order_atomic returns the existing order for a repeated key
     // instead of inserting a duplicate.
     idempotency_key: payload.idempotencyKey ?? null,
@@ -758,6 +809,15 @@ export async function submitCheckout(
     // WhatsApp lets the sale go through by hand.
     await refundRedemption();
     return { success: false, paused: true, error: billingPausedMessage(tenant.store_config?.contact?.whatsapp_number) };
+  }
+
+  // The coupon's use limit refused the order. Nothing was placed: the shopper
+  // is told why, and never gets an order quietly priced without the discount
+  // the cart showed.
+  const couponRefusal = couponLimitRefusal(error);
+  if (couponRefusal) {
+    await refundRedemption();
+    return { success: false, error: couponRefusal.message, couponRefused: couponRefusal.reason };
   }
 
   if (error) {
@@ -858,65 +918,74 @@ export async function submitCheckout(
   // (live migrations 20260909225706 + 20260909225854). Redemption above
   // stays at placement because the discount is baked into the order total.
 
+  // After the order: the shopper is waiting on this answer for the
+  // thank-you page, and nothing below changes it, so it all runs after the
+  // response (next/server `after`) instead of costing the order one more
+  // database wait. A draft-view order is the merchant testing, so none of it
+  // runs for one.
+  //
   // Abandoned-cart recovery: this phone just ordered, so mark its open
   // capture recovered. The worklist then drops it and no reminder can go
   // out. Whether a reminder came first is derived in the database
   // (abandoned_carts.recovery_kind), so the split cannot drift from the
-  // timestamps. A draft-view order is the merchant testing, not a buyer
-  // coming back. Best-effort: a failure here must never fail the order,
-  // so it is logged with the order id, not thrown.
+  // timestamps. Best-effort: a failure here must never fail the order, so it
+  // is logged with the order id, not thrown.
+  //
+  // Server-side Purchase (Meta/TikTok CAPI), deduped with the browser pixel
+  // via the shared event_id. Best-effort, never blocks or fails the order;
+  // sendPurchaseCapi logs its own failures and never throws. The send keys
+  // come from the lockbox, never from the store design. The request context
+  // (ip, user agent, click ids) is read here, while the request is live.
   if (!draftView) {
-    const { error: recoverErr } = await supabase
-      .from("abandoned_carts")
-      .update({ recovered_at: new Date().toISOString() })
-      .eq("tenant_id", payload.tenantId)
-      .eq("phone", phone)
-      .is("recovered_at", null);
-    if (recoverErr) {
-      console.error(
-        `[checkout] could not mark abandoned cart recovered for order ${orderId ?? "(no id)"}:`,
-        recoverErr,
-      );
-    }
-  }
-
-  // Server-side Purchase (Meta/TikTok CAPI), deduped with the browser pixel via
-  // the shared event_id. Best-effort — never block or fail the order.
-  // A draft-view order never reaches the merchant's ad accounts (the browser
-  // pixels are not even mounted in draft view).
-  // The send keys come from the lockbox, never from the store design.
-  const pixelBase = tenant.store_config_v2?.globals?.analytics_pixels?.base as
-    | AnalyticsConfig
-    | undefined;
-  const analytics =
-    pixelBase && !draftView ? await withCapiKeys(pixelBase, payload.tenantId) : pixelBase;
-  // Sent after the response (next/server `after`): a slow ad API never
-  // delays the shopper's thank-you page. sendPurchaseCapi logs its own
-  // failures and never throws.
-  if (payload.purchaseEventId && analytics && !draftView) {
-    const capiInput = {
-      analytics,
-      tenantId: payload.tenantId,
-      eventId: payload.purchaseEventId,
-      customer: {
-        phone,
-        name: payload.customer.customer_name,
-        governorate: payload.customer.governorate_code,
-      },
-      value: grandTotal,
-      contents: verifiedItems.map((i) => ({
-        id: i.product_id,
-        quantity: i.quantity,
-        item_price: i.price,
-      })),
-      context: await capiRequestContext(payload.tenantId),
-    };
-    after(() => sendPurchaseCapi(capiInput));
-  } else if (!draftView && (analytics?.meta_capi_token || analytics?.tiktok_capi_token)) {
-    // A CAPI token is set but this order sends nothing server-side: say why.
-    console.warn(
-      `[capi] order ${orderId ?? "(no id)"} skipped: no purchase event_id from the client`,
-    );
+    const pixelBase = tenant.store_config_v2?.globals?.analytics_pixels?.base as
+      | AnalyticsConfig
+      | undefined;
+    const purchase =
+      payload.purchaseEventId && pixelBase
+        ? {
+            tenantId: payload.tenantId,
+            eventId: payload.purchaseEventId,
+            customer: {
+              phone,
+              name: payload.customer.customer_name,
+              governorate: payload.customer.governorate_code,
+            },
+            value: grandTotal,
+            contents: verifiedItems.map((i) => ({
+              id: i.product_id,
+              quantity: i.quantity,
+              item_price: i.price,
+            })),
+            context: await capiRequestContext(payload.tenantId),
+          }
+        : null;
+    const tenantId = payload.tenantId;
+    after(async () => {
+      const [recoverRead, analytics] = await Promise.all([
+        supabase
+          .from("abandoned_carts")
+          .update({ recovered_at: new Date().toISOString() })
+          .eq("tenant_id", tenantId)
+          .eq("phone", phone)
+          .is("recovered_at", null),
+        pixelBase ? withCapiKeys(pixelBase, tenantId) : null,
+      ]);
+      if (recoverRead.error) {
+        console.error(
+          `[checkout] could not mark abandoned cart recovered for order ${orderId ?? "(no id)"}:`,
+          recoverRead.error,
+        );
+      }
+      if (!analytics) return;
+      if (purchase) {
+        await sendPurchaseCapi({ analytics, ...purchase });
+      } else if (analytics.meta_capi_token || analytics.tiktok_capi_token) {
+        // A CAPI token is set but this order sends nothing server-side: say why.
+        console.warn(
+          `[capi] order ${orderId ?? "(no id)"} skipped: no purchase event_id from the client`,
+        );
+      }
+    });
   }
 
   // Post-purchase offer: hand THIS browser — and only this one — the proof

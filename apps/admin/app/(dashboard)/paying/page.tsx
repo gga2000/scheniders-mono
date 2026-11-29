@@ -27,6 +27,8 @@ const payingResponseSchema = payingMerchantsSchema.extend({ count: z.number().in
 
 const staffPayResponseSchema = z.object({
   people: z.array(z.object({ id: z.string(), name: z.string().nullable() })),
+  /** Switched off since, still paid for the months they were on the team (audit E-02). */
+  left: z.array(z.object({ id: z.string(), name: z.string().nullable(), lastMonth: z.string() })),
   months: z.array(
     z.object({
       month: z.string(),
@@ -109,6 +111,12 @@ function StaffPay({ read }: { read: StaffPayRead }) {
               <span className="text-foreground/70">: {data.people.map((p) => p.name ?? "Unnamed").join(", ")}</span>
             )}
           </p>
+          {data.left.length > 0 && (
+            <p className="text-[13px] text-foreground/70" data-testid="staff-pay-left">
+              Left the team, still paid for the months they were on it:{" "}
+              {data.left.map((p) => `${p.name ?? "Unnamed"} (to ${formatMonth(p.lastMonth)})`).join(", ")}
+            </p>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -136,7 +144,7 @@ function StaffPay({ read }: { read: StaffPayRead }) {
             </table>
           </div>
           <p className="text-xs text-foreground/70">
-            Whole team: each month counts the people above who had joined by its end.
+            Whole team: each month counts the people on the team at its end: joined by then, and not switched off before it ended.
           </p>
         </>
       )}

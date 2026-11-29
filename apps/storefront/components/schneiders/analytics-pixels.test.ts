@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pendingPurchaseKey } from "@scheniders/shared";
-import { metaAdvancedMatchingJs } from "./analytics-pixels";
+import { isPlausiblePixelId, metaAdvancedMatchingJs } from "./analytics-pixels";
 
 const HASH = "a".repeat(64);
 
@@ -34,5 +34,33 @@ describe("metaAdvancedMatchingJs", () => {
     expect(runInit(metaAdvancedMatchingJs(HASH, TENANT), stored, pendingPurchaseKey("other-store"))).toEqual({ country: "iq", external_id: HASH });
     const old = JSON.stringify({ ph: "b".repeat(64), ts: Date.now() - 2 * 60 * 60 * 1000 });
     expect(runInit(metaAdvancedMatchingJs(HASH, TENANT), old, pendingPurchaseKey(TENANT))).toEqual({ country: "iq", external_id: HASH });
+  });
+});
+
+describe("isPlausiblePixelId", () => {
+  it("takes a real Snap pixel id", () => {
+    expect(isPlausiblePixelId("snap", "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d")).toBe(true);
+  });
+
+  // The id is written into an inline <script>: only a closed character set
+  // may pass, whatever the length.
+  it.each([
+    "abc');alert(document.cookie);//",
+    "1a2b3c4d-5e6f</script><script>alert(1)</script>",
+    "1a2b3c4d 5e6f 4a7b 8c9d",
+    "1a2b3c4d\\5e6f-4a7b-8c9d",
+    'abcdefgh"ijklmnop',
+  ])("refuses a Snap id with characters outside [A-Za-z0-9-]: %s", (id) => {
+    expect(isPlausiblePixelId("snap", id)).toBe(false);
+  });
+
+  it.each([
+    ["meta", "123456789012345", "1234567890');x('"],
+    ["tiktok", "C4ABCDEFGH1234567890", "C4ABCDEFGH12');x('"],
+    ["ga", "G-ABC123XYZ", "G-ABC123');x('"],
+    ["gtm", "GTM-ABC123", "GTM-ABC12');x('"],
+  ] as const)("keeps %s ids to their own closed format", (provider, good, bad) => {
+    expect(isPlausiblePixelId(provider, good)).toBe(true);
+    expect(isPlausiblePixelId(provider, bad)).toBe(false);
   });
 });

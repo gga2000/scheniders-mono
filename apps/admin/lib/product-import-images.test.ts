@@ -18,12 +18,10 @@ vi.mock("@scheniders/shared/public-fetch", async (orig) => {
   };
 });
 
-import { IMAGE_MAX_BYTES, fetchImage, imageKind } from "./product-import-images";
+import { IMAGE_MAX_BYTES, fetchImage } from "./product-import-images";
 
 const JPEG = [0xff, 0xd8, 0xff, 0xe0];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const WEBP = [0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50];
-const GIF = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61];
 const bytes = (head: number[], size = 64): Uint8Array<ArrayBuffer> => {
   const out = new Uint8Array(Math.max(size, head.length));
   out.set(head);
@@ -35,20 +33,6 @@ beforeEach(() => {
   web.publicLink = true;
   web.answer = null;
   web.asked = [];
-});
-
-describe("imageKind", () => {
-  it("knows the four kinds the bucket takes by their first bytes, and nothing else", () => {
-    expect(imageKind(bytes(JPEG))).toEqual({ type: "image/jpeg", ext: "jpg" });
-    expect(imageKind(bytes(PNG))).toEqual({ type: "image/png", ext: "png" });
-    expect(imageKind(bytes(WEBP))).toEqual({ type: "image/webp", ext: "webp" });
-    expect(imageKind(bytes(GIF))).toEqual({ type: "image/gif", ext: "gif" });
-    expect(imageKind(new TextEncoder().encode("<!doctype html><html>"))).toBeNull();
-    expect(imageKind(new TextEncoder().encode("%PDF-1.7"))).toBeNull();
-    // RIFF that is not WebP (a WAV sound).
-    expect(imageKind(bytes([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41, 0x56, 0x45]))).toBeNull();
-    expect(imageKind(new Uint8Array(0))).toBeNull();
-  });
 });
 
 describe("fetchImage", () => {

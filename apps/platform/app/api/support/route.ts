@@ -4,7 +4,7 @@ import { requireRequestCaller, type RequestCaller } from "@/lib/auth/require-req
 import { withFailureReport } from "@/lib/job-monitor";
 import { askWhy, seenMark } from "@/lib/support/seen";
 import { supportWhatsAppLink } from "@/lib/support/whatsapp";
-import { normalizeIraqiMobile } from "@scheniders/shared";
+import { normalizeIraqiMobile, SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import {
     SUPPORT_SHOT_BUCKET,
     SUPPORT_VOICE_BUCKET,
@@ -91,11 +91,14 @@ async function openCallBack(db: ServiceDb, tenantId: string): Promise<SupportCal
     return row?.phone ? { phone: row.phone, due_at: row.due_at, topic: row.topic === "setup" ? "setup" : null } : null;
 }
 
-type ShopRow = { contact_phone: string | null; business_name: string | null; display_id: number | null };
+type ShopRow = ShopIdentityRow & { contact_phone: string | null; display_id: number | null };
 
-/** The shop's name, number and contact mobile, as the chat shows them. */
+/**
+ * The shop's name, number and contact mobile, as the chat shows them: the
+ * name its storefront shows (packages/shared shop-identity).
+ */
 async function shopRow(db: ServiceDb, tenantId: string): Promise<ShopRow | null> {
-    const { data, error } = await db.from("tenants").select("contact_phone, business_name, display_id").eq("id", tenantId).maybeSingle();
+    const { data, error } = await db.from("tenants").select(`contact_phone, display_id, ${SHOP_IDENTITY_COLUMNS}`).eq("id", tenantId).maybeSingle();
     if (error) throw new Error(`Shop read failed: ${error.message}`);
     return (data as ShopRow | null) ?? null;
 }
@@ -128,7 +131,7 @@ async function shopSide(db: ServiceDb, tenantId: string) {
     const shop = await shopRow(db, tenantId);
     const notice = await liveNotice(db);
     const whatsapp = supportWhatsAppLink(await supportWhatsAppNumber(db), {
-        name: shop?.business_name ?? null,
+        name: shop ? shopIdentityFromRow(shop).name : null,
         displayId: shop?.display_id ?? null,
     });
     return { owner, callBack, contactPhone: normalizeIraqiMobile(shop?.contact_phone), notice, whatsapp };

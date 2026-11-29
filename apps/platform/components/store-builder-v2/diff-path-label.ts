@@ -145,6 +145,8 @@ const CONFIG_KEYS: Record<string, EditorString> = {
     value: STRINGS.version_history.key_value,
     min_subtotal_iqd: STRINGS.version_history.key_min_subtotal_iqd,
     max_discount_iqd: STRINGS.version_history.key_max_discount_iqd,
+    once_per_phone: STRINGS.version_history.key_once_per_phone,
+    max_uses: STRINGS.version_history.key_max_uses,
     meta_pixel_id: STRINGS.pixels.meta_pixel,
     tiktok_pixel_id: STRINGS.pixels.tiktok_pixel,
     google_analytics_id: STRINGS.pixels.ga_id,

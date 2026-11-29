@@ -22,6 +22,12 @@ interface DispatchRunOptions {
     prime: Pick<ReturnType<typeof usePrimeLink>, "connected" | "send">;
     /** What this shop's labels carry beyond the order (see useLabelBrand). */
     labelBrand: LabelBrand;
+    /**
+     * False for a shop on another delivery company without the Prime link
+     * (hooks/use-dispatch-courier.ts): a run is the labels PDF alone, with no
+     * Prime file, and is saved as a label run.
+     */
+    withPrime: boolean;
 }
 
 /**
@@ -30,7 +36,7 @@ interface DispatchRunOptions {
  * order; only the hand-off does. Each run is recorded so a printed order never
  * looks unprinted and an old run can be printed again.
  */
-export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand }: DispatchRunOptions) {
+export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, withPrime }: DispatchRunOptions) {
     const { t } = useLanguage();
     const [pdfLoading, setPdfLoading] = useState(false);
     const [shipping, setShipping] = useState(false);
@@ -162,8 +168,9 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand }
 
     /**
      * Ship the run the ship dialog settled on: the labels PDF, then the hand-off
-     * to Prime (API and/or Excel file), then (unless `moveToTransit` is off) the
-     * orders move to in transit, and last the run is saved. The PDF goes first
+     * to Prime (API and/or Excel file; none for a shop on another company),
+     * then (unless `moveToTransit` is off) the orders move to in transit, and
+     * last the run is saved. The PDF goes first
      * because it is the step that can fail on the server; if it does, nothing has
      * left the app and nothing moves. The API hand-off writes no order row, so
      * the move's version check still holds. The run is saved after the move
@@ -182,17 +189,21 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand }
             // Test orders (the guide's practice orders) are printed only: they
             // never reach the courier and never move to in transit.
             const real = orders.filter((o) => !o.is_test);
-            const handedOff = real.length > 0 ? await handOff(real, names.prime, moveToTransit) : { ok: true, excel: false };
+            const handedOff = real.length > 0 && withPrime ? await handOff(real, names.prime, moveToTransit) : { ok: true, excel: false };
             if (!handedOff.ok) {
                 toast.error(t("printing.exportFailedTitle"), t("printing.exportFailedAfterPdf"));
                 return false;
             }
             const moved = moveToTransit && real.length > 0 ? (await bulkUpdateStatus(real.map((o) => o.id), "in_transit")).count : 0;
-            const recorded = await printing.recordPrimeRun(orders);
-            if (!recorded) toast.warning(t("printing.exportNotRecordedTitle"), t("printing.exportNotRecordedBody"));
-            const downloads = t(handedOff.excel ? "printing.handedOffBody" : "printing.handedOffPdfOnlyBody");
+            if (withPrime) {
+                const recorded = await printing.recordPrimeRun(orders);
+                if (!recorded) toast.warning(t("printing.exportNotRecordedTitle"), t("printing.exportNotRecordedBody"));
+            } else {
+                await recordRun(orders);
+            }
+            const downloads = t(handedOff.excel ? "printing.handedOffBody" : withPrime ? "printing.handedOffPdfOnlyBody" : "printing.handedOffLabelsBody");
             if (!moveToTransit) toast.success(t("printing.filesOnlyTitle", { count: orders.length }), downloads);
-            else if (moved > 0) toast.success(t("printing.handedOffTitle", { count: moved }), downloads);
+            else if (moved > 0) toast.success(t(withPrime ? "printing.handedOffTitle" : "printing.movedOutTitle", { count: moved }), downloads);
             else if (real.length === 0) toast.success(t("printing.practiceOnlyTitle", { count: orders.length }), t("printing.practiceOnlyBody"));
             return true;
         } finally {

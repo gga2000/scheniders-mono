@@ -135,7 +135,8 @@ describe("POST /api/team/invite — link and phone invites (Fermi A2)", () => {
             return { data: { id: "caller", current_tenant_id: TENANT, is_active: true } };
         }
         if (call.table === "tenant_members" && call.op === "select") return { data: { role: "admin" } };
-        if (call.table === "tenants") return { data: { business_name: "متجر سارة" } };
+        // Sign-up named the shop "lm"; its storefront shows «متجر سارة».
+        if (call.table === "tenants") return { data: { business_name: "lm", identity_name: "متجر سارة" } };
         if (call.table === "team_invites" && call.op === "insert") return insertResult;
         if (call.table === "team_invites" && call.op === "select") return { data: pendingRow };
         if (call.table === "team_invites" && call.op === "update") return { data: INVITE_ROW };
@@ -167,6 +168,7 @@ describe("POST /api/team/invite — link and phone invites (Fermi A2)", () => {
         expect(body.whatsappUrl.startsWith("https://wa.me/9647701234567?text=")).toBe(true);
         expect(decodeURIComponent(body.whatsappUrl.split("text=")[1] ?? "")).toContain(body.link);
         expect(decodeURIComponent(body.whatsappUrl)).toContain("متجر سارة");
+        expect(decodeURIComponent(body.whatsappUrl)).not.toContain("متجر lm");
 
         // Only the token's hash is stored; the link itself is never written.
         const insert = fake.calls.find((c) => c.table === "team_invites" && c.op === "insert");

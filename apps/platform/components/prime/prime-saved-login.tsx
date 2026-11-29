@@ -11,24 +11,29 @@ import { authedFetch } from "@/lib/authed-fetch";
 const savedSchema = z.object({
     success: z.literal(true),
     saved: z.object({ loginId: z.string(), password: z.string().optional() }).nullable(),
+    /** The owner, or whoever asked for the account, may open the password (C-04). */
+    canReveal: z.boolean().optional(),
 });
 
 async function readSaved(reveal: boolean) {
     const res = await authedFetch(`/api/prime/saved-login${reveal ? "?reveal=1" : ""}`);
     if (!res.ok) throw new Error(`Prime saved login failed: ${res.status}`);
-    return savedSchema.parse(await res.json()).saved;
+    const body = savedSchema.parse(await res.json());
+    return body.saved ? { ...body.saved, canReveal: body.canReveal === true } : null;
 }
 
 /**
  * «حساب دخولك لتطبيق برايم»: the Prime app login and password the store picked
  * when it asked us for its Prime account, kept so the owner can look them up.
- * The password is fetched only when the owner presses Show, and dropped from
- * the page when they press Hide. Nothing shows for a store that has none.
+ * The password row shows only to whom the server lets open it (the owner, or
+ * whoever asked for the account); it is fetched only when they press Show,
+ * and dropped from the page when they press Hide. Nothing shows for a store
+ * that has none.
  */
 export function PrimeSavedLogin() {
     const { t } = useLanguage();
     const dir = useTextDir();
-    const { tenantId, role } = useAuth();
+    const { tenantId } = useAuth();
     const [shown, setShown] = useState(false);
     const [copied, setCopied] = useState<"login" | "password" | null>(null);
 
@@ -46,7 +51,7 @@ export function PrimeSavedLogin() {
     });
 
     if (!saved.data) return null;
-    const owner = role === "admin";
+    const owner = saved.data.canReveal;
     const password = shown ? revealed.data?.password : undefined;
 
     const copy = async (what: "login" | "password", text: string) => {

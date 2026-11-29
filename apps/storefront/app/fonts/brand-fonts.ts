@@ -1,5 +1,10 @@
 import localFont from "next/font/local";
-import { subsetFontStack, type FontVariables } from "@scheniders/shared/font-stack";
+import {
+  fallbackFontStack,
+  subsetFontStack,
+  type FontVariables,
+  type SelfHostedFontFace,
+} from "@scheniders/shared/font-stack";
 
 // The storefront's self-hosted brand faces. The woff2 files beside this
 // module are the exact subset files Google Fonts serves for these families
@@ -324,37 +329,45 @@ const readexProArabic = localFont({
 // The size-adjusted Arial for Bricolage, declared in globals.css.
 const bricolageFallback = { style: { fontFamily: "'Bricolage Grotesque Fallback'" } };
 
-/**
- * The brand font variables, set on the root `<html>`. The names are the ones
- * `SELF_HOSTED_FONT_VARS` (@scheniders/shared brand-kit-vars), globals.css
- * and tailwind.config.ts read.
- */
-export const brandFontVars: FontVariables = {
-  "--font-bricolage": subsetFontStack([
-    bricolageLatin,
-    bricolageLatinExt,
-    bricolageVietnamese,
-    bricolageFallback,
-  ]),
-  "--font-dm-sans": subsetFontStack([dmSansLatin, dmSansLatinExt]),
-  "--font-cairo": subsetFontStack([cairoLatin, cairoLatinExt, cairoArabic]),
-  "--font-noto-arabic": subsetFontStack([
+/** Each brand family's faces, in stack order, by the CSS variable that holds its stack. */
+const brandFamilies: Record<`--${string}`, readonly SelfHostedFontFace[]> = {
+  "--font-bricolage": [bricolageLatin, bricolageLatinExt, bricolageVietnamese, bricolageFallback],
+  "--font-dm-sans": [dmSansLatin, dmSansLatinExt],
+  "--font-cairo": [cairoLatin, cairoLatinExt, cairoArabic],
+  "--font-noto-arabic": [
     notoSansArabicLatin,
     notoSansArabicLatinExt,
     notoSansArabicSymbols,
     notoSansArabicMath,
     notoSansArabicArabic,
-  ]),
-  "--font-plex-arabic": subsetFontStack([
-    plexArabicLatin,
-    plexArabicLatinExt,
-    plexArabicCyrillicExt,
-    plexArabicArabic,
-  ]),
-  "--font-readex-pro": subsetFontStack([
-    readexProLatin,
-    readexProLatinExt,
-    readexProVietnamese,
-    readexProArabic,
-  ]),
+  ],
+  "--font-plex-arabic": [plexArabicLatin, plexArabicLatinExt, plexArabicCyrillicExt, plexArabicArabic],
+  "--font-readex-pro": [readexProLatin, readexProLatinExt, readexProVietnamese, readexProArabic],
+};
+
+const mapFamilies = (stack: (faces: readonly SelfHostedFontFace[]) => string): FontVariables =>
+  Object.fromEntries(Object.entries(brandFamilies).map(([name, faces]) => [name, stack(faces)]));
+
+/**
+ * The brand font variables with every face: what text is set in once the
+ * page's scripts are in (see lib/brand-font-release.ts). The names are the
+ * ones `SELF_HOSTED_FONT_VARS` (@scheniders/shared brand-kit-vars),
+ * globals.css and tailwind.config.ts read.
+ */
+export const brandFontVars: FontVariables = mapFamilies(subsetFontStack);
+
+/**
+ * The same variables with no face named, only each family's size-adjusted
+ * fallback: set on the root `<html>`, so the first paint is in the fallback
+ * and no font file is requested. The font files used to be fetched as soon
+ * as the first layout used them, at a higher priority than the page's
+ * scripts, so on a slow phone link 283 KB of fonts went ahead of 380 KB of
+ * scripts and the order form took 4.3 s to answer a tap; with the fonts
+ * after the scripts it takes 2.8 s and the fonts finish sooner too.
+ */
+export const brandFontFirstPaintVars: FontVariables = {
+  ...mapFamilies(fallbackFontStack),
+  // Bricolage's fallback is declared by hand (see bricolageFallback), so it
+  // sits among the faces above rather than after them.
+  "--font-bricolage": bricolageFallback.style.fontFamily,
 };
