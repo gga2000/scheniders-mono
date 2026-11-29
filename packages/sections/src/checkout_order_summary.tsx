@@ -11,6 +11,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CheckoutOrderSummaryRender } from "./checkout_order_summary.client";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -47,7 +48,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout"],
   schema,
   defaultProps,
-  render: CheckoutOrderSummaryRender,
+  render: withClientContext(CheckoutOrderSummaryRender),
 };
 
 registerSection(definition);

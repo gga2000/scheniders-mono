@@ -11,6 +11,7 @@ import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CartLineItemsRender } from "./cart_line_items.client";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   show_thumbnails: z.boolean(),
@@ -44,7 +45,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["cart"],
   schema,
   defaultProps,
-  render: CartLineItemsRender,
+  render: withClientContext(CartLineItemsRender),
 };
 
 registerSection(definition);

@@ -19,6 +19,7 @@ import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CountdownAnnouncement } from "./countdown_announcement.client";
+import { withClientContext } from "./helpers/client-context";
 import { COUNTDOWN_MODES } from "./helpers/countdown";
 
 export const barBg = z.enum(["secondary", "ink"]);
@@ -63,7 +64,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "product", "cart", "checkout", "about", "faq"],
   schema,
   defaultProps,
-  render: CountdownAnnouncement,
+  render: withClientContext(CountdownAnnouncement),
 };
 
 registerSection(definition);

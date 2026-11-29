@@ -34,7 +34,7 @@ import { cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTenantPhone, whatsappDigits } from "./helpers/whatsapp";
 import { fs } from "./faq_contact_split.strings";
 import { displayNameOf } from "./pdp_express/identity-label";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./sticky_cta_bar";
 import { handOffToForm, stickyPrimary, stickyWhatsappHref } from "./sticky_cta_bar.form-aware";
 import { SoftPrice, SoftPrimary, SoftSecondary, IconSecondary } from "./sticky_cta_bar.soft";
@@ -110,7 +110,7 @@ export function StickyCtaBarRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const base = useStoreBase();

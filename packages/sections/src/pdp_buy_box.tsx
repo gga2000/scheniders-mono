@@ -19,6 +19,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { PdpBuyBoxRender } from "./pdp_buy_box.client";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   add_to_cart_label_i18n: i18nStringSchema,
@@ -66,7 +67,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
-  render: PdpBuyBoxRender,
+  render: withClientContext(PdpBuyBoxRender),
 };
 
 registerSection(definition);

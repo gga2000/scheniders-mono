@@ -42,7 +42,7 @@ import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { firstName } from "./pdp_express/text";
 import { CallCard, STRINGS as CALL_CARD_STRINGS } from "./order_confirmation_call_card.client";
 import { CARD_STYLE, INK_BORDER, LABEL_CLS } from "./order_confirmation.styles";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_confirmation";
 
 /* ─── Session stash (written by checkout_form / pdp_direct_order) ───── */
@@ -339,7 +339,7 @@ export function OrderConfirmationRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const stepsId = useId();

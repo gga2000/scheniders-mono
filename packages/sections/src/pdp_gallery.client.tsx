@@ -35,7 +35,7 @@ import type { CountForms } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { chromeString } from "./helpers/chrome-strings";
 import { cn } from "./helpers/utils";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext, SectionRenderContext } from "./_types";
 import type { Props } from "./pdp_gallery";
 
 /** Tiles shown before the grid collapses the rest behind "+N". */
@@ -270,7 +270,7 @@ export function PdpGalleryRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const images = useMemo(() => gatherImages(ctx.product), [ctx.product]);
   const [active, setActive] = useState(0);
