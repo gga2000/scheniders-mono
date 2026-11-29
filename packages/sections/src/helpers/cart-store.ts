@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { CartItem, DiscountCode } from "@scheniders/shared";
-import { priceOrderLines } from "@scheniders/shared";
+import { GIFT_WRAP_LINE_KEY, priceOrderLines } from "@scheniders/shared";
 
 interface CartState {
   items: CartItem[];
@@ -26,6 +26,9 @@ interface CartState {
   /** Drop every line of one product, whatever its variant. */
   removeProduct: (productId: string) => void;
   updateQuantity: (productId: string, variantId: string | null, qty: number, lineKey?: string) => void;
+  /** Wrap or unwrap one line (`wrapPrice` null unwraps). A wrapped line
+   *  joins an already wrapped line of the same product and variant. */
+  setGiftWrap: (productId: string, variantId: string | null, lineKey: string | undefined, wrapPrice: number | null) => void;
   /** EC24: correct a line's unit price after the server reports a reprice. */
   updatePrice: (productId: string, variantId: string | null, price: number, lineKey?: string) => void;
   clearCart: () => void;
@@ -49,7 +52,7 @@ function repriced(item: CartItem, quantity: number): CartItem {
   return {
     ...item,
     quantity,
-    price: priceOrderLines(
+    price: wrapOf(item) + priceOrderLines(
       [
         {
           productId: item.product_id,
@@ -62,6 +65,19 @@ function repriced(item: CartItem, quantity: number): CartItem {
       null,
     )[0],
   };
+}
+
+/** The wrap price per unit already in a line's price. */
+function wrapOf(item: CartItem): number {
+  return item.gift_wrap === true ? Math.max(0, item.gift_wrap_price ?? 0) : 0;
+}
+
+/** The line as wrapped (`wrapPrice` a number) or unwrapped (null). */
+export function withGiftWrap(item: CartItem, wrapPrice: number | null): CartItem {
+  const unwrappedPrice = item.price - wrapOf(item);
+  const { gift_wrap: _wrap, gift_wrap_price: _wrapPrice, line_key: _key, ...rest } = item;
+  if (wrapPrice === null) return { ...rest, price: unwrappedPrice };
+  return { ...rest, gift_wrap: true, gift_wrap_price: wrapPrice, line_key: GIFT_WRAP_LINE_KEY, price: unwrappedPrice + wrapPrice };
 }
 
 /** One cart line: product, variant and, for a box, its contents key. */
@@ -162,6 +178,22 @@ export const useCart = create<CartState>()(
             .map((i) => (sameLine(i, productId, variantId, lineKey) ? repriced(i, Math.max(0, qty)) : i))
             .filter((i) => i.quantity > 0),
         })),
+      setGiftWrap: (productId, variantId, lineKey, wrapPrice) =>
+        set((state) => {
+          const line = state.items.find((i) => sameLine(i, productId, variantId, lineKey));
+          // A box line has its own key; wrapping is for plain lines only.
+          if (!line || line.box_pieces) return state;
+          const next = withGiftWrap(line, wrapPrice);
+          const twin = state.items.find((i) => i !== line && sameLine(i, productId, variantId, next.line_key));
+          if (twin) {
+            return {
+              items: state.items
+                .filter((i) => i !== line)
+                .map((i) => (i === twin ? repriced(i, i.quantity + line.quantity) : i)),
+            };
+          }
+          return { items: state.items.map((i) => (i === line ? next : i)) };
+        }),
       updatePrice: (productId, variantId, price, lineKey) =>
         set((state) => ({
           items: state.items.map((i) =>

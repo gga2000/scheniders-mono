@@ -5,6 +5,7 @@ import { souqTemplate } from "@/lib/store-templates/souq";
 import { beautyTemplate } from "@/lib/store-templates/beauty";
 import { showroomTemplate } from "@/lib/store-templates/showroom";
 import { giftsTemplate } from "@/lib/store-templates/gifts";
+import { kidsTemplate } from "@/lib/store-templates/kids";
 import {
     humanizeFieldKey,
     resolveEnumValueLabel,
@@ -63,7 +64,7 @@ function collect(schema: unknown, fields: Set<string>, options: Set<string>): vo
 
 function templateSectionTypes(): string[] {
     const types = new Set<string>();
-    for (const tpl of [schenidersSignatureTemplate, souqTemplate, beautyTemplate, showroomTemplate, giftsTemplate]) {
+    for (const tpl of [schenidersSignatureTemplate, souqTemplate, beautyTemplate, showroomTemplate, giftsTemplate, kidsTemplate]) {
         for (const sections of Object.values(tpl.pages)) {
             for (const s of sections ?? []) types.add(s.type);
         }

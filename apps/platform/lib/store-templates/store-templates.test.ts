@@ -27,7 +27,7 @@ describe("store templates", () => {
         // Eleventh: Menu (T6), one scrolling menu for food sellers.
         // Twelfth: Showroom (T5), furniture shown in a room and to size.
         // Thirteenth: Gifts (T8), a card written for someone else.
-        expect(STORE_TEMPLATES).toHaveLength(13);
+        expect(STORE_TEMPLATES).toHaveLength(14);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -133,9 +133,10 @@ describe("store templates", () => {
             // A menu home lists every dish with its own quick add, so the
             // menu is the grid and the hero only jumps down to it. A gifts
             // home does the same with its row of gifts under the occasions,
-            // each with «أهديها».
+            // each with «أهديها», and a kids home with its grid by age, each
+            // card with its own quick add.
             if (home[0]?.type === "hero_menu") {
-                expect(home.some((s) => s.type === "menu_list" || s.type === "occasion_picker"), `${tpl.id} menu`).toBe(true);
+                expect(home.some((s) => s.type === "menu_list" || s.type === "occasion_picker" || s.type === "age_grid"), `${tpl.id} menu`).toBe(true);
                 continue;
             }
             expect(home.some((s) => s.type === "product_grid")).toBe(true);

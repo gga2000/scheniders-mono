@@ -13,12 +13,15 @@ import { foodPack } from "./food";
 import { servicesPack } from "./services";
 import { furniturePack } from "./furniture";
 import { giftsPack } from "./gifts";
+import { kidsPack } from "./kids";
 import { resolvePackContact, resolvePackHeadings } from "./headings";
 
 export type { ContentPack, PackAttribute, PackCategory, PackContact, PackHeadings } from "./types";
 export { NEUTRAL_CONTACT, NEUTRAL_HEADINGS, resolvePackContact, resolvePackHeadings } from "./headings";
 
 export const CONTENT_PACKS: ContentPack[] = [
+    // First: "kids clothes" and «ألعاب بنات» are a kids store, not fashion or coffee.
+    kidsPack,
     perfumePack,
     coffeePack,
     fashionPack,

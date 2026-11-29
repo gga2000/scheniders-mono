@@ -78,6 +78,9 @@ export interface ProductEditorFormData {
     /** Gift occasions this product fits, and whether it is a gift extra. */
     occasions: string[];
     gift_addon: boolean;
+    /** Kids: the ages it suits, whole years. */
+    age_min_years: number | null;
+    age_max_years: number | null;
 
     // Variant options & variants
     variant_options: ProductOptionFormData[];
@@ -278,6 +281,8 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     lead_days_max: null,
     occasions: [],
     gift_addon: false,
+    age_min_years: null,
+    age_max_years: null,
     variant_options: [],
     variants: [],
     product_type: "physical",
@@ -487,6 +492,8 @@ function productToFormData(product: Product): ProductEditorFormData {
         lead_days_max: product.lead_days_max ?? null,
         occasions: cleanOccasions(product.occasions),
         gift_addon: product.gift_addon ?? false,
+        age_min_years: product.age_min_years ?? null,
+        age_max_years: product.age_max_years ?? null,
         variant_options: [], // loaded separately from product_options table
         variants: (product.variants || []).map((v) => ({
             id: v.id,
@@ -565,6 +572,22 @@ export function madeToOrderColumns(f: Pick<ProductEditorFormData, "made_to_order
 /** The gift columns as saved: known occasion ids only, once each. */
 export function giftColumns(f: Pick<ProductEditorFormData, "occasions" | "gift_addon">): { occasions: string[]; gift_addon: boolean } {
     return { occasions: cleanOccasions(f.occasions), gift_addon: f.gift_addon };
+}
+
+/**
+ * The age columns as saved: a real range of whole years (0–18, from ≤ to;
+ * one age alone is both), else neither, so the store never shows half a
+ * range.
+ */
+export function ageColumns(f: Pick<ProductEditorFormData, "age_min_years" | "age_max_years">): {
+    age_min_years: number | null;
+    age_max_years: number | null;
+} {
+    const year = (n: number | null) => (typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 18 ? n : null);
+    const lo = year(f.age_min_years) ?? year(f.age_max_years);
+    const hi = year(f.age_max_years) ?? lo;
+    const ok = lo !== null && hi !== null && lo <= hi;
+    return { age_min_years: ok ? lo : null, age_max_years: ok ? hi : null };
 }
 
 /** Variant writes inside one editor save: the row is re-read once when the save ends. */
@@ -1157,6 +1180,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     ...boxColumns(formData),
                     ...madeToOrderColumns(formData),
                     ...giftColumns(formData),
+                    ...ageColumns(formData),
                     short_description: formData.short_description || undefined,
                     status: formData.status,
                     product_type: formData.product_type,
@@ -1270,6 +1294,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     ...boxColumns(formData),
                     ...madeToOrderColumns(formData),
                     ...giftColumns(formData),
+                    ...ageColumns(formData),
                     short_description: formData.short_description,
                     status: formData.status,
                     product_type: formData.product_type,
@@ -1436,6 +1461,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 ...boxColumns(formData),
                 ...madeToOrderColumns(formData),
                 ...giftColumns(formData),
+                ...ageColumns(formData),
                 short_description: formData.short_description || undefined,
                 status: "draft" as const,
                 product_type: formData.product_type,

@@ -74,6 +74,10 @@ export interface OrderItem {
     is_ai_extracted?: boolean;
     /** Build-your-own box from the store: what the shopper put in, slot by slot. */
     box_pieces?: Array<{ product_id: string; name: string }>;
+    /** Wrapped as a gift (Kids template); `price` already includes the
+     *  wrap, `gift_wrap_price` per unit. */
+    gift_wrap?: boolean;
+    gift_wrap_price?: number;
 }
 
 /** One line the picker hands back: a product, or one size or colour of it. */

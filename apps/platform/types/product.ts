@@ -75,6 +75,9 @@ export interface Product {
     lead_days_max?: number | null;
     /** Gift occasions this product fits (occasion_picker ids). */
     occasions?: string[];
+    /** Kids: the ages it suits, whole years (both or neither). */
+    age_min_years?: number | null;
+    age_max_years?: number | null;
     /** Offered as an extra in the gift flow. */
     gift_addon?: boolean;
     short_description?: string | null;

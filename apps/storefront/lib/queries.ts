@@ -151,7 +151,7 @@ async function withVariantFlags(
   const [variantsRes, optionsRes] = await Promise.all([
     supabase
       .from("product_variants")
-      .select("product_id, option_values, stock_quantity, reserved_quantity, image_url")
+      .select("id, name, price, product_id, option_values, stock_quantity, reserved_quantity, image_url")
       .eq("tenant_id", tenantId)
       .in("product_id", ids)
       .not("is_enabled", "is", false)
@@ -170,10 +170,15 @@ async function withVariantFlags(
   if (optionsRes.error) console.error("[queries.withVariantFlags] options", optionsRes.error);
 
   const summaries = new Map<string, VariantSummary[]>();
+  const productPrice = new Map(products.map((p) => [p.id, p.price]));
   for (const v of variantsRes.data ?? []) {
     const row = withKeepSellingVariant(v);
     const list = summaries.get(v.product_id) ?? [];
     list.push({
+      id: v.id,
+      name: v.name ?? null,
+      // The checkout's own rule (catalogueUnitPrice): the variant's price, else the product's.
+      price: Number(v.price ?? productPrice.get(v.product_id)) || 0,
       option_values: parseOptionValues(v.option_values),
       available: Math.max(0, (row.stock_quantity ?? 0) - (row.reserved_quantity ?? 0)),
       image_url: v.image_url ?? null,
@@ -229,7 +234,7 @@ export function parseOption(o: {
  *  20260817125055_anon_products_column_lockdown.sql and later grants) —
  *  an ungranted column fails the whole anon select. */
 export const PRODUCT_COLUMNS =
-  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max, occasions, gift_addon";
+  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max, occasions, gift_addon, age_min_years, age_max_years";
 
 /**
  * Add-on offers attached to one product. PDP only, like tiers — and like

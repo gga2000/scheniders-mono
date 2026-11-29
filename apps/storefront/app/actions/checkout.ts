@@ -19,7 +19,7 @@ import {
   toOmsGovernorateCode,
 } from "@scheniders/shared";
 import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
-import { boxLineKey, checkBoxLine, findDeliveryOption, normalizeGiftMessage, parseDeliverySchedule } from "@scheniders/shared";
+import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
@@ -56,8 +56,15 @@ export interface CheckoutIssue {
   reason: CheckoutIssueReason;
   /** For `price_changed`: the new server price (IQD). */
   new_price?: number;
-  /** A box line: which of the product's boxes (its contents key). */
+  /** A box line: which of the product's boxes (its contents key); a
+   *  wrapped line: `GIFT_WRAP_LINE_KEY`. */
   line_key?: string;
+}
+
+/** The cart's key for a line: a box's contents, or wrapped. */
+function clientLineKey(i: { product_id: string; box_pieces?: string[]; gift_wrap?: boolean }): string | undefined {
+  if (i.box_pieces) return boxLineKey(i.product_id, i.box_pieces);
+  return i.gift_wrap === true ? GIFT_WRAP_LINE_KEY : undefined;
 }
 
 interface SubmitCheckoutResult {
@@ -487,8 +494,13 @@ export async function submitCheckout(
   // a duplicate only comes from a hand-built request — the shape of the
   // "N copies of a one-unit bump line" trick — and is refused, not merged.
   const seenLines = new Set<string>();
+  // Gift wrap: the store's own price per unit, or null when it does not
+  // wrap (then a wrapped line is priced, and saved, unwrapped).
+  const wrapPrice = giftWrapPrice(tenant.store_config_v2?.commerce?.gift_wrap);
+  const wrapped = (i: CheckoutItem): boolean => i.gift_wrap === true && !i.box_pieces && wrapPrice !== null;
+  const wrapFor = (i: CheckoutItem): number => (wrapped(i) ? (wrapPrice ?? 0) : 0);
   for (const i of payload.items) {
-    const boxKey = i.box_pieces ? boxLineKey(i.product_id, i.box_pieces) : undefined;
+    const boxKey = clientLineKey(i);
     const issue = (reason: CheckoutIssueReason, new_price?: number): void => {
       issues.push({
         product_id: i.product_id,
@@ -549,14 +561,16 @@ export async function submitCheckout(
       productId: item.product_id,
       basePrice,
       quantity: item.quantity,
-      shownPrice: item.price,
+      // The bump check compares the goods price, so the wrap comes off first.
+      shownPrice: item.price - wrapFor(item),
       tiers: tiersByProduct.get(item.product_id),
     })),
     bumpOffers,
   );
   const verifiedItems: CheckoutItem[] = [];
   candidates.forEach(({ item }, idx) => {
-    const unitPrice = serverPrices[idx];
+    const wrap = wrapFor(item);
+    const unitPrice = serverPrices[idx] + wrap;
     // Price moved since add-to-cart (or was tampered with) — surface it, don't
     // silently charge a different amount than the shopper saw; they
     // re-confirm at the server's price.
@@ -566,11 +580,12 @@ export async function submitCheckout(
         variant_id: item.variant_id,
         reason: "price_changed",
         new_price: unitPrice,
-        ...(item.box_pieces ? { line_key: boxLineKey(item.product_id, item.box_pieces) } : {}),
+        ...(clientLineKey(item) ? { line_key: clientLineKey(item) } : {}),
       });
       return;
     }
-    verifiedItems.push({ ...item, price: unitPrice });
+    // Only a line the store really wraps stays marked wrapped.
+    verifiedItems.push({ ...item, price: unitPrice, gift_wrap: wrapped(item) });
   });
 
   if (issues.length > 0) {
@@ -819,6 +834,8 @@ export async function submitCheckout(
               box_pieces: i.box_pieces.map((id) => ({ product_id: id, name: pieceRows.get(id)?.name ?? "" })),
             }
           : {}),
+        // Wrapped as a gift: the line's price already includes the wrap.
+        ...(i.gift_wrap === true ? { gift_wrap: true, gift_wrap_price: wrapPrice ?? 0 } : {}),
       };
     }),
     price: subtotal - discountAmount,

@@ -28,6 +28,7 @@ import { BOUTIQUE_ID } from "./store-templates/boutique";
 import { MENU_ID } from "./store-templates/menu";
 import { SHOWROOM_ID } from "./store-templates/showroom";
 import { GIFTS_ID } from "./store-templates/gifts";
+import { KIDS_ID } from "./store-templates/kids";
 import { applyContentPack, packCategoryRows, resolveContentPack } from "./store-templates/content-packs";
 import type { ContentPack, PackAttribute } from "./store-templates/content-packs";
 import { applyStoreCopy, type StoreCopy } from "./store-copy";
@@ -55,6 +56,7 @@ export const STARTER_VERTICALS: StarterVertical[] = [
     { id: "food", label: "Food & grocery", recommendedTemplateId: MENU_ID },
     { id: "home_goods", label: "Home & furniture", recommendedTemplateId: SHOWROOM_ID },
     { id: "gifts", label: "Flowers & gifts", recommendedTemplateId: GIFTS_ID },
+    { id: "kids", label: "Toys & kids", recommendedTemplateId: KIDS_ID },
     { id: "general", label: "Something else", recommendedTemplateId: SOUQ_ID },
 ];
 
@@ -227,6 +229,14 @@ export function buildStarterStoreConfigV2(
     const basePack = resolveContentPack(input.packId ?? input.industryId);
     const pack = input.copy ? applyStoreCopy(basePack, input.copy) : basePack;
     applyContentPack(cfg, pack);
+    // A pack's starting size chart lands unreviewed: the store suggests no
+    // size from it until the merchant checks it and turns it on.
+    if (pack.size_charts && !cfg.commerce?.size_charts) {
+        cfg.commerce = {
+            ...(cfg.commerce ?? {}),
+            size_charts: { reviewed: false, charts: pack.size_charts.map((c) => ({ kind: c.kind, rows: c.rows.map((r) => ({ ...r })) })) },
+        };
+    }
     // Stamped with the direction's OWN version, so a store seeded today is
     // never told it is behind. No stamp for an unknown direction: there is
     // nothing to upgrade it from.
