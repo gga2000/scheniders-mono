@@ -91,21 +91,29 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
     const firstShown = monthStart(wide ? left : right);
 
     // Counts are fetched only for the expanded picker: the last year for the
-    // picks, and any older months on screen.
+    // picks, any older months on screen, and the days after today on screen,
+    // whose lists hold the orders postponed to them.
     const yearAgo = presetRange("pastYear", today, weekStart)[0];
     const recent = useOrderListDays(yearAgo, today, wide);
     const olderTo = monthEnd(right) < yearAgo ? monthEnd(right) : addDaysToDayKey(yearAgo, -1);
     const olderNeeded = wide && firstShown < yearAgo;
     const older = useOrderListDays(firstShown, olderTo, olderNeeded);
+    const lastShown = monthEnd(right);
+    const laterNeeded = wide && lastShown > today;
+    const later = useOrderListDays(addDaysToDayKey(today, 1), lastShown, laterNeeded);
     // The list's own rule (get_orders_list_days): a day counts what its list
     // shows, and a range counts a postponed order once, not on each of its days.
     const listDays = useMemo(
-        () => (wide && recent.data ? mergeListDays(olderNeeded ? older.data : undefined, recent.data) : null),
-        [wide, recent.data, older.data, olderNeeded],
+        () => (wide && recent.data
+            ? mergeListDays(olderNeeded ? older.data : undefined, laterNeeded ? later.data : undefined, recent.data)
+            : null),
+        [wide, recent.data, older.data, olderNeeded, later.data, laterNeeded],
     );
     const counts = useMemo(() => (listDays ? listDayCounts(listDays) : null), [listDays]);
     const countsFrom = olderNeeded && older.data ? firstShown : yearAgo;
-    const countsFailed = recent.isError || (olderNeeded && older.isError);
+    /** The last day the counts are whole for: today, or the last day on screen once its days are read. */
+    const countsTo = laterNeeded && later.data ? lastShown : today;
+    const countsFailed = recent.isError || (olderNeeded && older.isError) || (laterNeeded && later.isError);
 
     const fmtWeekday = useMemo(() => new Intl.DateTimeFormat(LOCALE[language], { weekday: "long", timeZone: "UTC" }), [language]);
     const weekdays = useMemo(() => {
@@ -137,11 +145,14 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
     const choosingEnd = from !== null && (to === null || editing === "to");
     const active = from && to ? presetFor([from, to], today, weekStart, preset) : null;
 
+    // The busiest day on screen that the counts cover: a day before countsFrom
+    // holds only the orders postponed into the window, so it never sets the scale.
     const max = (() => {
         if (!counts) return 1;
         const first = monthStart(wide ? left : right);
-        const last = monthEnd(right);
-        return Math.max(1, ...Object.entries(counts).filter(([day]) => day >= first && day <= last).map(([, n]) => n));
+        const from = first > countsFrom ? first : countsFrom;
+        const last = lastShown < countsTo ? lastShown : countsTo;
+        return Math.max(1, ...Object.entries(counts).filter(([day]) => day >= from && day <= last).map(([, n]) => n));
     })();
 
     const pick = (day: string) => {
@@ -261,6 +272,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
                 preview={shown.preview}
                 counts={counts}
                 countsFrom={countsFrom}
+                countsTo={countsTo}
                 max={max}
                 onPick={pick}
                 onApplyDay={(day) => apply([day, day])}
@@ -270,7 +282,9 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
     );
 
     const [a, b] = shown.range ?? [null, null];
-    const rangeOrders = listDays && a && b && a >= countsFrom ? listOrdersIn(listDays, [a, b < today ? b : today]) : null;
+    // A range into the days ahead counts the orders postponed to them too, once
+    // those days are read; it is not cut at today.
+    const rangeOrders = listDays && a && b && a >= countsFrom && b <= countsTo ? listOrdersIn(listDays, [a, b]) : null;
 
     return (
         <div
@@ -396,7 +410,9 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
                         <>
                             {" · "}
                             <b className="font-semibold">
-                                {tip.day > today ? t("orders.datePicker.notYet") : t("orders.datePicker.orders", { count: counts[tip.day] ?? 0 })}
+                                {tip.day > today && !(tip.day <= countsTo && (counts[tip.day] ?? 0) > 0)
+                                    ? t("orders.datePicker.notYet")
+                                    : t("orders.datePicker.orders", { count: counts[tip.day] ?? 0 })}
                             </b>
                         </>
                     )}
