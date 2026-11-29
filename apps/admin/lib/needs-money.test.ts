@@ -5,6 +5,7 @@ import {
   moneyReminderText,
   needsMoneyAnswerSchema,
   needsMoneyChip,
+  stoppedStatusWord,
   type NeedsMoneyShop,
 } from "./needs-money";
 
@@ -64,6 +65,18 @@ describe("why a shop needs money, as its chips say it", () => {
     expect(needsMoneyChip({ ...low, balance_iqd: 150 }, "running_low")).toBe("Runs out in about 1 day");
     expect(needsMoneyChip({ ...low, balance_iqd: 0 }, "running_low")).toBe("Wallet empty");
     expect(daysLeft({ balance_iqd: 500, daily_spend_iqd: 0 })).toBe(0);
+  });
+});
+
+describe("the tag on a shop that is not running", () => {
+  it("names a shop on hold, paused or cancelled, and says nothing for one on trial or paying", () => {
+    expect(stoppedStatusWord("suspended")).toBe("On hold");
+    expect(stoppedStatusWord("limited")).toBe("Paused");
+    expect(stoppedStatusWord("cancelled")).toBe("Cancelled");
+    expect(stoppedStatusWord("trial")).toBeNull();
+    expect(stoppedStatusWord("active")).toBeNull();
+    // A status the console has no word for still shows, never blank.
+    expect(stoppedStatusWord("pending_review")).toBe("pending review");
   });
 });
 

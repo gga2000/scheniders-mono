@@ -9,7 +9,8 @@ import { staffRequestIdSchema } from "@/lib/staff-reason";
  * Needs money on the money desk (Ali's yes 29 Nov, n1, n2): shops that are
  * locked, in debt, renewing short or about two days from an empty wallet,
  * most urgent first (admin_shops_needing_money, 20261129230113), and the
- * Iraqi Arabic WhatsApp reminder staff send from a row.
+ * Iraqi Arabic WhatsApp reminder staff send from a row. A shop on hold,
+ * paused or cancelled is listed only for debt it still owes (20261129235112).
  */
 
 export const NEEDS_MONEY_KEY = ["admin", "money-desk", "needs-money"] as const;
@@ -79,6 +80,23 @@ export const moneyReminderSchema = z.object({
   reason: z.enum(NEEDS_MONEY_REASONS),
   request_id: staffRequestIdSchema,
 });
+
+const STOPPED_STATUS_WORDS: Record<string, string> = {
+  suspended: "On hold",
+  limited: "Paused",
+  cancelled: "Cancelled",
+};
+
+/**
+ * The tag a row carries when its shop is not on trial or paying: "On hold",
+ * "Paused" or "Cancelled". Such a shop is listed only because it owes money,
+ * and staff should see at once that it is not running. Null for a shop that
+ * is on trial or paying.
+ */
+export function stoppedStatusWord(status: string): string | null {
+  if (status === "trial" || status === "active") return null;
+  return STOPPED_STATUS_WORDS[status] ?? status.replace(/_/g, " ");
+}
 
 /** "27 Nov", the Baghdad day of a time. */
 function shortDay(at: string): string {
