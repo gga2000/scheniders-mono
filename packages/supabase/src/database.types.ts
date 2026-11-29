@@ -9801,6 +9801,10 @@ export type Database = {
         }
         Returns: Json
       }
+      get_orders_per_day: {
+        Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: Json
+      }
       get_store_overview: {
         Args: { _days?: number; _tenant_id: string }
         Returns: Json

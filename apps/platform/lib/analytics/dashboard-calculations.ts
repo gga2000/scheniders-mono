@@ -166,7 +166,7 @@ export function periodOrderWindow(range: DateRangeKey, now: Date = new Date(), b
     return range === 'all' ? null : daysOrderWindow(PERIOD_DAYS[range], now, back);
 }
 
-/** The Orders date picker preset (packages/ui DateRangePicker) covering each dashboard period. */
+/** The Orders date picker preset (lib/orders/date-presets) covering each dashboard period. */
 const ORDERS_DATE_PRESET: Record<Exclude<DateRangeKey, 'all'>, string> = { today: 'today', '7d': 'last7', '30d': 'last30' };
 
 /**
