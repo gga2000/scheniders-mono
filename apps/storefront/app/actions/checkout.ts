@@ -4,6 +4,8 @@ import { cookies, headers } from "next/headers";
 import {
   computeDeliveryFee,
   computeDiscount,
+  findActiveDiscount,
+  discountRedemption,
   stackDiscounts,
   computeBundleDiscounts,
   computePointsRedemption,
@@ -39,6 +41,7 @@ import { checkoutIsBot } from "@/lib/checkout-bot-check";
 import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/checkout-payload";
 import { clientIp } from "@/lib/rate-limit";
 import { verifyLoyaltyProof } from "@/lib/loyalty-proof";
+import { couponLimitRefusal, type CouponRefusalReason } from "@/lib/coupon-limits";
 
 type CheckoutItem = SubmitCheckoutPayload["items"][number];
 
@@ -70,6 +73,10 @@ interface SubmitCheckoutResult {
   discount?: { code: string; amount: number };
   /** The store paused new orders for billing: retrying will not help. */
   paused?: boolean;
+  /** The coupon's use limit refused the order (lib/coupon-limits) and nothing
+   *  was placed: this phone already used the code, or the code has no uses
+   *  left. The shopper removes the code to order without the discount. */
+  couponRefused?: CouponRefusalReason;
   /** EC24: populated on a validation failure so the client can self-heal. */
   issues?: CheckoutIssue[];
   /** Proof that the receiving browser placed this order, for the thank-you
@@ -583,13 +590,17 @@ export async function submitCheckout(
   // Discount engine: re-resolve the coupon against the PUBLISHED discounts
   // server-side (never trust a client-supplied amount); records discount_amount
   // and reduces the collected total. Free-shipping threshold stays on the
-  // pre-discount subtotal.
-  const discount = computeDiscount(
-    subtotal,
+  // pre-discount subtotal. The code's use limits travel with the order to
+  // create_storefront_order, which counts and records the use (see orderData).
+  const couponNow = new Date();
+  const couponDefinition = findActiveDiscount(
     payload.couponCode,
     tenant.store_config_v2?.commerce?.discounts,
-    new Date(),
+    couponNow,
   );
+  const discount = couponDefinition
+    ? computeDiscount(subtotal, couponDefinition.code, [couponDefinition], couponNow)
+    : null;
   const couponAmount = discount?.amount_iqd ?? 0;
   // Bundle engine: re-resolve "frequently bought together" bundles against the
   // PUBLISHED config (never trust the client). Bundle savings fold into the
@@ -757,6 +768,11 @@ export async function submitCheckout(
       : {}),
     is_shop_order: true,
     notes: payload.customer.notes?.trim() || null,
+    // The applied coupon and its limits from the published config:
+    // create_storefront_order refuses the order when this phone already used
+    // a once-per-phone code or the code has no uses left, and records the use
+    // in the same transaction as the order (never stored on the order row).
+    ...(discount && couponDefinition ? { coupon: discountRedemption(couponDefinition) } : {}),
     // EC17: create_order_atomic returns the existing order for a repeated key
     // instead of inserting a duplicate.
     idempotency_key: payload.idempotencyKey ?? null,
@@ -793,6 +809,15 @@ export async function submitCheckout(
     // WhatsApp lets the sale go through by hand.
     await refundRedemption();
     return { success: false, paused: true, error: billingPausedMessage(tenant.store_config?.contact?.whatsapp_number) };
+  }
+
+  // The coupon's use limit refused the order. Nothing was placed: the shopper
+  // is told why, and never gets an order quietly priced without the discount
+  // the cart showed.
+  const couponRefusal = couponLimitRefusal(error);
+  if (couponRefusal) {
+    await refundRedemption();
+    return { success: false, error: couponRefusal.message, couponRefused: couponRefusal.reason };
   }
 
   if (error) {

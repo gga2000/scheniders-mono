@@ -92,7 +92,7 @@ export function SystemScreenRouter({
             ) : screen === "shipping" ? (
                 <ShippingScreen builder={builder} onClose={onClose} />
             ) : screen === "discounts" ? (
-                <DiscountsScreen builder={builder} onClose={onClose} />
+                <DiscountsScreen builder={builder} tenantId={tenantId} onClose={onClose} />
             ) : screen === "cart_recovery" ? (
                 <CartRecoveryScreen builder={builder} onClose={onClose} />
             ) : screen === "bundles" ? (
