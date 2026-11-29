@@ -79,6 +79,8 @@ describe("every screen that shows the courier's cash reads it from doorCashAmoun
         "components/orders/card/prime-resend-button.tsx",
         "components/orders/card/prime-call-band.tsx",
         "hooks/use-prime-board.ts",
+        "components/orders/card/prime-parcel-panel.tsx",
+        "components/orders/prime-transit-row.tsx",
     ];
 
     it.each(readers)("%s", (file) => {
