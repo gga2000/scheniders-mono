@@ -1,10 +1,11 @@
 "use client";
 
 import { Order } from "@/lib/supabase";
-import { csvCell, tsvCell } from "@/lib/customer-csv";
+import { csvCell } from "@/lib/customer-csv";
 import { cleanPhoneForExport } from "@/lib/export-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderListTotal } from "@/lib/order-money";
+import { baghdadDayKey } from "@/lib/order-window";
 import {
     orderPlace,
     reportItemsText,
@@ -17,9 +18,11 @@ import {
 
 /**
  * Order Export Utilities
- * 
- * Functions for exporting orders to various formats (CSV, Excel).
- * Extracted from use-orders.ts for better organization.
+ *
+ * The orders CSV and the download plumbing the exports share. The orders
+ * page's Excel and PDF reports are lib/excel-report-generator.ts and
+ * lib/pdf-report-generator.ts; the old tab-separated ".xls" copy of the CSV,
+ * which no screen offered, is gone.
  */
 
 // =============================================
@@ -75,8 +78,8 @@ export function formatOrderRow(order: Order, language: ReportLanguage): (string 
 }
 
 /** A number is data, never a formula: a refund's «-40000» must not gain the text guard's quote. */
-function cellText(value: string | number, quote: (text: string) => string): string {
-    return typeof value === "number" ? String(value) : quote(value);
+function csvField(value: string | number): string {
+    return typeof value === "number" ? String(value) : csvCell(value);
 }
 
 // =============================================
@@ -103,14 +106,16 @@ export function downloadFile(
 }
 
 /**
- * Generate filename with date suffix
+ * "orders_export_2026-11-30.csv": the Baghdad day the file was made, like the
+ * reports' file names (lib/order-report-text reportFileName). The UTC date
+ * named a file made at 01:30 on the 30th after the 29th.
  */
 export function generateExportFilename(
     prefix: string,
-    extension: string
+    extension: string,
+    now: number = Date.now()
 ): string {
-    const dateSuffix = new Date().toISOString().split("T")[0];
-    return `${prefix}_${dateSuffix}.${extension}`;
+    return `${prefix}_${baghdadDayKey(now)}.${extension}`;
 }
 
 // =============================================
@@ -138,7 +143,7 @@ export function exportOrdersToCSV(orders: Order[], language: ReportLanguage): {
 
     const csvContent = [
         orderExportHeaders(language.t).map(csvCell).join(","),
-        ...rows.map((row) => row.map((cell) => cellText(cell, csvCell)).join(",")),
+        ...rows.map((row) => row.map(csvField).join(",")),
     ].join("\n");
 
     // The byte-order mark makes Excel read the file as UTF-8; without it
@@ -150,43 +155,6 @@ export function exportOrdersToCSV(orders: Order[], language: ReportLanguage): {
     );
 
     return { success: true, count: orders.length };
-}
-
-/**
- * Export orders to Excel-compatible TSV format
- */
-export function exportOrdersToExcel(orders: Order[], language: ReportLanguage): {
-    success: boolean;
-    count: number;
-} {
-    const rows = orders.map((order) => formatOrderRow(order, language));
-
-    const tsvContent = [
-        orderExportHeaders(language.t).map(tsvCell).join("\t"),
-        ...rows.map((row) => row.map((cell) => cellText(cell, tsvCell)).join("\t")),
-    ].join("\n");
-
-    downloadFile(
-        tsvContent,
-        generateExportFilename("orders_export", "xls"),
-        "application/vnd.ms-excel"
-    );
-
-    return { success: true, count: orders.length };
-}
-
-/**
- * Export orders in specified format
- */
-export function exportOrders(
-    orders: Order[],
-    language: ReportLanguage,
-    format: "csv" | "xlsx" = "csv"
-): { success: boolean; count: number } {
-    if (format === "csv") {
-        return exportOrdersToCSV(orders, language);
-    }
-    return exportOrdersToExcel(orders, language);
 }
 
 // =============================================

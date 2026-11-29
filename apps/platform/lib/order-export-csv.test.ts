@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import type { Order } from "@/types/order";
-import { exportOrdersToCSV, formatOrderRow, orderExportHeaders } from "./order-export-utils";
+import { exportOrdersToCSV, formatOrderRow, generateExportFilename, orderExportHeaders } from "./order-export-utils";
 import { csvCell, tsvCell } from "./customer-csv";
 import { translations, type Locale } from "./i18n";
 import type { ReportTranslate } from "./order-report-text";
@@ -121,23 +121,37 @@ describe("orders CSV in the app's language (new-merchant test, 29 Nov 2026)", ()
         expect(formatOrderRow(order({ created_at: "2026-11-29T22:30:00.000Z" }), ar)[10]).toBe("30/11/2026");
     });
 
+    it("names a file after the Baghdad day it was made", () => {
+        // 01:30 on 30 Nov in Baghdad is still the 29th in UTC.
+        expect(generateExportFilename("orders_export", "csv", Date.parse("2026-11-29T22:30:00Z"))).toBe("orders_export_2026-11-30.csv");
+        expect(generateExportFilename("orders_export", "csv", Date.parse("2026-11-30T20:59:59Z"))).toBe("orders_export_2026-11-30.csv");
+        expect(generateExportFilename("operational_report", "xls", Date.parse("2026-11-30T21:00:00Z"))).toBe("operational_report_2026-12-01.xls");
+    });
+
     it("downloads UTF-8 with a byte-order mark, so Excel opens Arabic as Arabic, and keeps a refund a number", async () => {
         // jsdom has no object URLs: catch the file the export hands the browser.
         const files: Blob[] = [];
+        const names: string[] = [];
         const { createObjectURL, revokeObjectURL } = URL;
         URL.createObjectURL = (file: Blob | MediaSource) => {
             if (file instanceof Blob) files.push(file);
             return "blob:orders";
         };
         URL.revokeObjectURL = () => {};
-        vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+        vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+            names.push(this.download);
+        });
+        // Made at 01:30 on 30 Nov, Baghdad time.
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-29T22:30:00Z") });
         try {
             exportOrdersToCSV([order({ is_return: true, price: -30000, delivery_fee: 5000, status: "refund_delivered" })], ar);
         } finally {
+            vi.useRealTimers();
             URL.createObjectURL = createObjectURL;
             URL.revokeObjectURL = revokeObjectURL;
         }
 
+        expect(names).toEqual(["orders_export_2026-11-30.csv"]);
         expect(files).toHaveLength(1);
         const bytes = new Uint8Array(await files[0].arrayBuffer());
         expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
