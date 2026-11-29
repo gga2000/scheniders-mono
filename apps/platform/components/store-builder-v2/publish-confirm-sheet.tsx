@@ -56,12 +56,12 @@ import { checkCopyFixLabel, checkCopyMessage } from "@/lib/health-check-copy";
 // Localized check copy is shared with the Health screen (UX2-02) —
 // single source in lib/health-check-copy.ts.
 function checkMessage(check: HealthCheck & CheckResult, locale: LocaleCode): string {
-    return checkCopyMessage(check.id, check.message ?? check.id, locale, check.status);
+    return checkCopyMessage(check.id, check.message ?? check.id, locale, check.status, check.reason);
 }
 
 function checkFixLabel(check: HealthCheck & CheckResult, locale: LocaleCode): string | null {
     if (!check.fix_action) return null;
-    return checkCopyFixLabel(check.id, check.fix_action.label, locale, check.status) ?? null;
+    return checkCopyFixLabel(check.id, check.fix_action.label, locale, check.status, check.reason) ?? null;
 }
 
 const CATEGORY_LABELS: Record<string, EditorString> = {

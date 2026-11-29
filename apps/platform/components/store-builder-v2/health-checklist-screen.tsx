@@ -14,6 +14,7 @@
 import { useMemo, useState, type ReactElement } from "react";
 import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
 import type {
+    CheckReason,
     FixAction,
     HealthCategory,
     HealthCheck,
@@ -807,6 +808,7 @@ function HealthCheckRow({
         message?: string;
         fix_action?: FixAction;
         blocks_publish?: boolean;
+        reason?: CheckReason;
     };
     onFix: (action: FixAction, checkId?: string) => void;
     locale: LocaleCode;
@@ -820,7 +822,7 @@ function HealthCheckRow({
     const title = passed
         ? t(passed, locale)
         : copy
-          ? checkCopyMessage(check.id, check.message, locale, check.status)
+          ? checkCopyMessage(check.id, check.message, locale, check.status, check.reason)
           : humanize(check.id);
     // Section-level fixes can live on any page; name it so the merchant
     // doesn't look at Home when the About cover is the one missing a photo.
@@ -866,7 +868,7 @@ function HealthCheckRow({
                         onClick={() => onFix(fix, check.id)}
                         className="mt-2 inline-flex items-center gap-1 rounded-lg border border-(--card-border) bg-(--background-soft) px-3 py-1.5 text-xs font-medium transition-colors hover:border-(--border-hover) hover:text-foreground"
                     >
-                        {checkCopyFixLabel(check.id, fix.label, locale, check.status)}
+                        {checkCopyFixLabel(check.id, fix.label, locale, check.status, check.reason)}
                         {fix.go_to.kind === "external" ? (
                             <ExternalLink className="h-3 w-3" />
                         ) : null}

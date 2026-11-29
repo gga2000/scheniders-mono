@@ -169,7 +169,7 @@ describe("HealthChecklistScreen", () => {
         expect(onSelectPage).toHaveBeenCalledWith("home", undefined);
     });
 
-    it("an empty policy page asks for a review of the built policy, opening the page's section picker", () => {
+    it("an empty policy page asks for the policy section, opening the page's section picker", () => {
         const cfg = freshEmpty();
         const onSelectPage = vi.fn();
         render(
@@ -181,9 +181,12 @@ describe("HealthChecklistScreen", () => {
             />,
         );
         // The store shows the policy built from the shop's settings there,
-        // so the page is unread, not empty.
+        // so the page is unread, not empty. The merchant reviews it in its
+        // section, so the row names the section to add from the picker.
+        const row = screen.getByTestId("health-check-row-privacy_policy_has_content");
+        expect(row.textContent).toContain("has no «Policy content» section");
         const btn = screen.getByTestId("health-fix-privacy_policy_has_content");
-        expect(btn.textContent).toContain("Review privacy policy");
+        expect(btn.textContent).toContain("Add policy section");
         fireEvent.click(btn);
         expect(onSelectPage).toHaveBeenCalledWith("policy_privacy", {
             tab: undefined,

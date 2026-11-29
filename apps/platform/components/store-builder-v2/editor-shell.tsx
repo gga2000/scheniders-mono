@@ -1471,7 +1471,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         // Health screen and publish sheet via lib/health-check-copy.
         const messages = healthBlocking
             .slice(0, 3)
-            .map((c) => checkCopyMessage(c.id, c.message ?? c.id, builder.active_locale, c.status));
+            .map((c) => checkCopyMessage(c.id, c.message ?? c.id, builder.active_locale, c.status, c.reason));
         const more =
             healthBlocking.length > 3
                 ? tFormat(STRINGS.publish.blocked_tooltip_more, builder.active_locale, {

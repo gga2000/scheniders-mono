@@ -192,6 +192,7 @@ describe("runHealthChecks — a policy page counts once the merchant owns its te
             expect(check?.status).toBe("warn");
             expect(check?.blocks_publish).toBeFalsy();
             expect(check?.fix_action?.go_to).toEqual({ kind: "section", page_id: "policy_shipping", section_id: policy.id });
+            expect(check?.reason).toBeUndefined();
         }
     });
 
@@ -214,8 +215,10 @@ describe("runHealthChecks — a policy page counts once the merchant owns its te
             expect(check?.status).toBe("warn");
             expect(check?.blocks_publish).toBeFalsy();
             // The merchant reviews a policy in its section, so the fix lands
-            // on the page with the section picker open.
+            // on the page with the section picker open, and the copy asks
+            // for that section (reason) instead of a review.
             expect(check?.fix_action?.go_to).toEqual({ kind: "page", page_id: "policy_shipping", open: "add_section" });
+            expect(check?.reason).toBe("no_section");
         }
     });
 

@@ -56,6 +56,11 @@ export interface FixAction {
         | { kind: "external"; href: string };
 }
 
+/** Why a check is in its state, when one status covers cases the merchant
+ *  fixes differently. `no_section`: a policy page with no section, where the
+ *  merchant first adds the policy section to review the built policy. */
+export type CheckReason = "no_section";
+
 export interface CheckResult {
     status: RuleStatus;
     /** Short message (English; can localize later). */
@@ -64,6 +69,8 @@ export interface CheckResult {
     fix_action?: FixAction;
     /** Hard block on publish (only allowed when status === "fail"). */
     blocks_publish?: boolean;
+    /** Set when the localized copy must say which case this is. */
+    reason?: CheckReason;
 }
 
 /**
@@ -384,9 +391,10 @@ function check(
  * (policy-pages): honest, but nobody has read it yet — a warning that
  * opens the section, where the merchant accepts it or writes their own.
  * A page with no sections at all shows that same built policy on the store
- * and in the preview (withBuiltPolicy), so it warns the same way; its fix
- * lands on the page with the section picker open, since the merchant
- * reviews a policy in its section. Hidden sections show the shopper
+ * and in the preview (withBuiltPolicy), so it warns too; the merchant
+ * reviews a policy in its section, so this warning (reason `no_section`)
+ * asks for the policy section and lands on the page with the section
+ * picker open. Hidden sections show the shopper
  * nothing, so they never count: a page whose sections are all hidden is
  * blank on the store and fails.
  */
@@ -395,7 +403,8 @@ function policyHasContent(cfg: StoreConfigV2, page_id: PageId, label: string): C
         return {
             status: "warn",
             message: `${label} page shows the policy written from your settings — add the policy section to read it, then accept it or write your own.`,
-            fix_action: fixAddSection(page_id, `Review ${label}`),
+            fix_action: fixAddSection(page_id, "Add policy section"),
+            reason: "no_section",
         };
     }
     const sections = livePageSections(cfg, page_id);

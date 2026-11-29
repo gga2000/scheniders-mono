@@ -11,7 +11,12 @@
 // =====================================================================
 
 import type { EditorString } from "@/lib/editor-i18n";
-import type { LocaleCode, RuleStatus } from "@scheniders/shared";
+import type { CheckReason, LocaleCode, RuleStatus } from "@scheniders/shared";
+
+interface CheckWords {
+    message: EditorString;
+    fix?: EditorString;
+}
 
 export interface CheckCopy {
     message: EditorString;
@@ -19,8 +24,17 @@ export interface CheckCopy {
     /** The words for a check that warns where it can also fail, when the
      *  two mean different things: a policy page that is empty fails, one
      *  written from the shop's settings that nobody read yet warns. */
-    warn?: { message: EditorString; fix?: EditorString };
+    warn?: CheckWords;
+    /** The words for a case the engine names (CheckResult.reason), ahead of
+     *  `warn`: a policy page with no section asks for the section first. */
+    reasons?: Partial<Record<CheckReason, CheckWords>>;
 }
+
+/** A policy page with no section: the store shows the built policy, which
+ *  the merchant reviews in the «Policy content» section the picker lists. */
+const NO_POLICY_SECTION = {
+    fix: { en: "Add policy section", ar: "ضيف قسم السياسة", ku: "بەشی سیاسەت زیاد بکە" },
+} as const;
 
 export const CHECK_COPY: Record<string, CheckCopy> = {
     /* ── Policies ─────────────────────────────────────────────────── */
@@ -39,6 +53,16 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             },
             fix: { en: "Review privacy policy", ar: "راجع سياسة الخصوصية", ku: "سیاسەتی تایبەتمەندێتی بپشکنە" },
         },
+        reasons: {
+            no_section: {
+                message: {
+                    en: "Privacy policy page has no «Policy content» section. Add it to read the policy written from your shop's settings and accept it.",
+                    ar: "صفحة سياسة الخصوصية ما بيها قسم «محتوى السياسة». ضيفه حتى تقرا السياسة المكتوبة من إعدادات متجرك وتعتمدها.",
+                    ku: "پەڕەی سیاسەتی تایبەتمەندێتی بەشی «Policy content»ی تێدا نییە. زیادی بکە تا ئەو سیاسەتەی لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە بخوێنیتەوە و پەسەندی بکەیت.",
+                },
+                ...NO_POLICY_SECTION,
+            },
+        },
     },
     shipping_policy_has_content: {
         message: {
@@ -54,6 +78,16 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
                 ku: "سیاسەتی گەیاندن لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە و هێشتا نەتخوێندۆتەوە.",
             },
             fix: { en: "Review shipping policy", ar: "راجع سياسة الشحن", ku: "سیاسەتی گەیاندن بپشکنە" },
+        },
+        reasons: {
+            no_section: {
+                message: {
+                    en: "Shipping policy page has no «Policy content» section. Add it to read the policy written from your shop's settings and accept it.",
+                    ar: "صفحة سياسة الشحن ما بيها قسم «محتوى السياسة». ضيفه حتى تقرا السياسة المكتوبة من إعدادات متجرك وتعتمدها.",
+                    ku: "پەڕەی سیاسەتی گەیاندن بەشی «Policy content»ی تێدا نییە. زیادی بکە تا ئەو سیاسەتەی لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە بخوێنیتەوە و پەسەندی بکەیت.",
+                },
+                ...NO_POLICY_SECTION,
+            },
         },
     },
     returns_policy_has_content: {
@@ -71,6 +105,16 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             },
             fix: { en: "Review returns policy", ar: "راجع سياسة الإرجاع", ku: "سیاسەتی گەڕاندنەوە بپشکنە" },
         },
+        reasons: {
+            no_section: {
+                message: {
+                    en: "Returns policy page has no «Policy content» section. Add it to read the policy written from your shop's settings and accept it.",
+                    ar: "صفحة سياسة الإرجاع ما بيها قسم «محتوى السياسة». ضيفه حتى تقرا السياسة المكتوبة من إعدادات متجرك وتعتمدها.",
+                    ku: "پەڕەی سیاسەتی گەڕاندنەوە بەشی «Policy content»ی تێدا نییە. زیادی بکە تا ئەو سیاسەتەی لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە بخوێنیتەوە و پەسەندی بکەیت.",
+                },
+                ...NO_POLICY_SECTION,
+            },
+        },
     },
     terms_has_content: {
         message: {
@@ -86,6 +130,16 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
                 ku: "مەرج و ڕێساکان لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراون و هێشتا نەتخوێندوونەتەوە.",
             },
             fix: { en: "Review terms", ar: "راجع الشروط", ku: "مەرجەکان بپشکنە" },
+        },
+        reasons: {
+            no_section: {
+                message: {
+                    en: "Terms & conditions page has no «Policy content» section. Add it to read the terms written from your shop's settings and accept them.",
+                    ar: "صفحة الشروط والأحكام ما بيها قسم «محتوى السياسة». ضيفه حتى تقرا الشروط المكتوبة من إعدادات متجرك وتعتمدها.",
+                    ku: "پەڕەی مەرج و ڕێساکان بەشی «Policy content»ی تێدا نییە. زیادی بکە تا ئەو مەرجانەی لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراون بخوێنیتەوە و پەسەندیان بکەیت.",
+                },
+                ...NO_POLICY_SECTION,
+            },
         },
     },
 
@@ -364,23 +418,27 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     },
 };
 
-/** The copy for a check in the state it is in (see CheckCopy.warn). */
-function copyFor(checkId: string, status: RuleStatus | undefined): CheckCopy | undefined {
+/** The copy for a check in the state it is in (see CheckCopy.warn and
+ *  CheckCopy.reasons). */
+function copyFor(checkId: string, status: RuleStatus | undefined, reason: CheckReason | undefined): CheckCopy | undefined {
     const copy = CHECK_COPY[checkId];
-    if (!copy || status !== "warn" || !copy.warn) return copy;
-    return { message: copy.warn.message, fix: copy.warn.fix ?? copy.fix };
+    if (!copy) return undefined;
+    const words = (reason ? copy.reasons?.[reason] : undefined) ?? (status === "warn" ? copy.warn : undefined);
+    if (!words) return copy;
+    return { message: words.message, fix: words.fix ?? copy.fix };
 }
 
 /** Localized message for a check, falling back to the engine's English.
- *  Pass the check's status: some checks say different things when they
- *  warn and when they fail. */
+ *  Pass the check's status and reason: some checks say different things
+ *  when they warn and when they fail, or for the case the engine names. */
 export function checkCopyMessage(
     checkId: string,
     engineMessage: string | undefined,
     locale: LocaleCode,
     status?: RuleStatus,
+    reason?: CheckReason,
 ): string {
-    const copy = copyFor(checkId, status);
+    const copy = copyFor(checkId, status, reason);
     if (!copy) return engineMessage ?? "";
     return copy.message[locale] ?? copy.message.en;
 }
@@ -391,8 +449,9 @@ export function checkCopyFixLabel(
     engineLabel: string | undefined,
     locale: LocaleCode,
     status?: RuleStatus,
+    reason?: CheckReason,
 ): string | undefined {
-    const copy = copyFor(checkId, status)?.fix;
+    const copy = copyFor(checkId, status, reason)?.fix;
     if (!copy) return engineLabel;
     return copy[locale] ?? copy.en;
 }
