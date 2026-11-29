@@ -160,7 +160,7 @@ async function handlePOST(request: Request): Promise<NextResponse> {
     const locked = await billingLockRefusal(tenant_id);
     if (locked) return locked;
 
-    const { error } = await supabase.rpc("apply_store_config_v2_patch", {
+    const { data: rev, error } = await supabase.rpc("apply_store_config_v2_patch", {
         p_tenant_id: tenant_id,
         p_is_draft: is_draft,
         p_path: path.map(String),
@@ -179,7 +179,9 @@ async function handlePOST(request: Request): Promise<NextResponse> {
         );
     }
 
-    return NextResponse.json({ ok: true, applied: { path, value } });
+    // `rev` is the shop's store config revision after this patch: the editor
+    // uses it to tell its own writes from another writer's.
+    return NextResponse.json({ ok: true, applied: { path, value }, rev });
 }
 
 export const POST = withFailureReport("api/store-config-v2/patch POST", handlePOST);

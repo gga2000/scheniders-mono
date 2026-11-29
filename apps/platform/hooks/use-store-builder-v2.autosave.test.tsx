@@ -10,17 +10,17 @@ import { useStoreBuilderV2 } from "./use-store-builder-v2";
 
 const update = vi.fn();
 // Set to hold the next save open (resolve it to land the write).
-let holdNextSave: Promise<{ error: null }> | null = null;
+let holdNextSave: Promise<{ data: { saved: boolean; rev: number }; error: null }> | null = null;
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+    rpc: vi.fn((fn: string, args: { p_config?: unknown }) => {
+      if (fn !== "save_store_config_v2_draft") return Promise.resolve({ data: null, error: null });
+      update({ store_config_v2_draft: args.p_config });
+      const held = holdNextSave;
+      holdNextSave = null;
+      return held ?? Promise.resolve({ data: { saved: true, rev: 1 }, error: null });
+    }),
     from: () => ({
-      update: (row: unknown) => {
-        update(row);
-        const held = holdNextSave;
-        holdNextSave = null;
-        return { eq: () => held ?? Promise.resolve({ error: null }) };
-      },
       select: () => ({
         eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }),
       }),
@@ -40,7 +40,7 @@ const config = (): StoreConfigV2 =>
 beforeEach(() => {
   vi.useFakeTimers();
   update.mockClear();
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200 }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) }));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -115,7 +115,7 @@ describe("builder autosave", () => {
 
   it("an undo made while the edit's save is still in flight is saved too", async () => {
     const { result } = render();
-    let landSave: (v: { error: null }) => void = () => undefined;
+    let landSave: (v: { data: { saved: boolean; rev: number }; error: null }) => void = () => undefined;
     holdNextSave = new Promise((resolve) => {
       landSave = resolve;
     });
@@ -133,7 +133,7 @@ describe("builder autosave", () => {
       result.current.undo();
     });
     await act(async () => {
-      landSave({ error: null });
+      landSave({ data: { saved: true, rev: 1 }, error: null });
       await vi.advanceTimersByTimeAsync(3000);
     });
 

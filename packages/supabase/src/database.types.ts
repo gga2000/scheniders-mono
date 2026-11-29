@@ -8245,6 +8245,7 @@ export type Database = {
           store_config: Json | null
           store_config_draft: Json | null
           store_config_rev: number
+          store_config_sync_rev: number
           store_config_v2: Json | null
           store_config_v2_draft: Json | null
           trial_ends_at: string | null
@@ -8275,6 +8276,7 @@ export type Database = {
           store_config?: Json | null
           store_config_draft?: Json | null
           store_config_rev?: number
+          store_config_sync_rev?: number
           store_config_v2?: Json | null
           store_config_v2_draft?: Json | null
           trial_ends_at?: string | null
@@ -8305,6 +8307,7 @@ export type Database = {
           store_config?: Json | null
           store_config_draft?: Json | null
           store_config_rev?: number
+          store_config_sync_rev?: number
           store_config_v2?: Json | null
           store_config_v2_draft?: Json | null
           trial_ends_at?: string | null
@@ -9255,7 +9258,7 @@ export type Database = {
           p_tenant_id: string
           p_value: Json
         }
-        Returns: undefined
+        Returns: number
       }
       calculate_customer_trust: {
         Args: { target_phone: string }
@@ -9999,6 +10002,7 @@ export type Database = {
           p_config: Json
           p_diff_summary?: Json
           p_expected_rev?: number
+          p_expected_sync_rev?: number
           p_tenant_id: string
         }
         Returns: {
@@ -10196,6 +10200,14 @@ export type Database = {
           price: number
           status: string
         }[]
+      }
+      save_store_config_v2_draft: {
+        Args: {
+          p_config: Json
+          p_expected_sync_rev?: number
+          p_tenant_id: string
+        }
+        Returns: Json
       }
       seed_demo_store: {
         Args: { _owner_id: string; _storefront: Json; _tenant_id: string }
