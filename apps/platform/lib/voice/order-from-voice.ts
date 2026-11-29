@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
-import { generateGeminiText } from "@/lib/gemini-order-extractor";
+import { generateGeminiText, LISTENING_MODELS } from "@/lib/gemini-order-extractor";
 import { findExactGovernorate } from "@/lib/address-validator";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
 
@@ -71,6 +71,6 @@ export function isEmptyVoiceOrder(order: VoiceOrder): boolean {
 }
 
 export async function extractOrderFromVoice(audio: Buffer, mimeType: string): Promise<VoiceOrder> {
-    const reply = await generateGeminiText([PROMPT, { inlineData: { data: audio.toString("base64"), mimeType } }]);
+    const reply = await generateGeminiText([PROMPT, { inlineData: { data: audio.toString("base64"), mimeType } }], LISTENING_MODELS);
     return parseVoiceOrder(reply);
 }

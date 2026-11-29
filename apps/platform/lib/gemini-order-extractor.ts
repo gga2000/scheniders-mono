@@ -46,29 +46,45 @@ interface GeminiGenerationConfig extends GenerationConfig {
     thinkingConfig?: { thinkingLevel: "low" };
 }
 
-interface GeminiModel {
+export interface GeminiModel {
     name: string;
     generationConfig?: GeminiGenerationConfig;
 }
 
-/**
- * Tried in order; the next one answers when one fails or runs out of time.
- * - gemini-flash-latest follows Google's current Flash, which thinks at
- *   "medium" by default. Reading an order off a voice note or a screenshot is
- *   copying, not reasoning, so "low" (Google: "minimizes latency and cost")
- *   keeps the merchant's wait short.
- * - gemini-3.5-flash-lite is Google's fastest current model and thinks
- *   minimally by default. (2.0 Flash is shut down; 2.5 Flash routes to 3.5
- *   Flash-Lite from 1 Dec 2026.)
+const LOW_THINKING: GeminiGenerationConfig = { thinkingConfig: { thinkingLevel: "low" } };
+
+/*
+ * Each list is tried in order; the next model answers when one fails or runs
+ * out of time. Models are pinned: on 29 Nov the gemini-flash-latest alias
+ * (Google's newest Flash) answered "high demand" or hung past 30 s on 4 of 4
+ * reads, while gemini-3.5-flash-lite read the same voice order, every field
+ * right, in 0.8 to 1.4 s. (2.0 Flash is shut down; 2.5 Flash routes to 3.5
+ * Flash-Lite from 1 Dec 2026.)
  */
-const MODELS: GeminiModel[] = [
-    { name: "gemini-flash-latest", generationConfig: { thinkingConfig: { thinkingLevel: "low" } } },
+
+/**
+ * Writing down what was said («احجي الطلب», the text-box mic): copying, not
+ * reasoning, so Flash-Lite (Google's fastest) goes first, with 3.6 Flash
+ * behind it.
+ */
+export const LISTENING_MODELS: GeminiModel[] = [
+    { name: "gemini-3.5-flash-lite" },
+    { name: "gemini-3.6-flash", generationConfig: LOW_THINKING },
+];
+
+/**
+ * Reading a chat screenshot: Flash-Lite misread «البصرة» as «البصري» in a
+ * test chat, so 3.6 Flash goes first, thinking "low" (Google: "minimizes
+ * latency and cost"; its default is "medium").
+ */
+const READING_MODELS: GeminiModel[] = [
+    { name: "gemini-3.6-flash", generationConfig: LOW_THINKING },
     { name: "gemini-3.5-flash-lite" },
 ];
 
 /**
  * How long one model may take before we move to the next. A normal read is
- * 5 to 10 seconds; on 28 Nov the first call after a billing top-up hung for
+ * 1 to 10 seconds; on 28 Nov the first call after a billing top-up hung for
  * 3 minutes, and without a limit the merchant watches a spinner that long.
  */
 export const GEMINI_MODEL_TIMEOUT_MS = 30_000;
@@ -77,11 +93,11 @@ export const GEMINI_MODEL_TIMEOUT_MS = 30_000;
 export type GeminiPart = string | { inlineData: { data: string; mimeType: string } };
 
 /**
- * Sends one request, falling back through MODELS, and returns the reply with
+ * Sends one request, falling back through `models`, and returns the reply with
  * any markdown code fence removed. Throws when the key is missing or every
  * model fails; callers log the detail and never return it to the browser.
  */
-export async function generateGeminiText(parts: GeminiPart[]): Promise<string> {
+export async function generateGeminiText(parts: GeminiPart[], models: GeminiModel[] = READING_MODELS): Promise<string> {
     if (!process.env.GEMINI_API_KEY) {
         throw new Error("GEMINI_API_KEY is not configured");
     }
@@ -90,7 +106,7 @@ export async function generateGeminiText(parts: GeminiPart[]): Promise<string> {
 
     let result;
     const errors: string[] = [];
-    for (const { name, generationConfig } of MODELS) {
+    for (const { name, generationConfig } of models) {
         const startedAt = Date.now();
         try {
             const model = genAI.getGenerativeModel(
