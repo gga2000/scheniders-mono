@@ -26,7 +26,7 @@ import { BOOT_SCRIPT } from "@/lib/boot/script";
 import { NAV_ACCENT_SCRIPT } from "@/lib/nav-accent";
 
 export const metadata: Metadata = {
-  title: "شنايدر",
+  title: "نظام فيرمي المتطور لإدارة الطلبات",
   description: "نظام إدارة الطلبات - Advanced order management dashboard for Scheniders team",
   manifest: "/manifest.json",
   appleWebApp: {

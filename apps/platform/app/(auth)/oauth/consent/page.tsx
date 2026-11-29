@@ -8,7 +8,7 @@ import { resolveActiveTenant } from "@/lib/auth/resolve-active-tenant";
 import { decideAuthorization } from "./actions";
 
 export const metadata: Metadata = {
-    title: "Connect Claude | Scheniders",
+    title: "Connect Claude | Fermi",
 };
 
 export const dynamic = "force-dynamic";
