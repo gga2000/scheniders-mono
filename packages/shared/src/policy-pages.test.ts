@@ -54,7 +54,9 @@ describe("withBuiltPolicy — a policy page is never blank", () => {
   it("gives a policy page with no sections the policy built from settings, keeping its SEO settings", () => {
     for (const page_id of POLICY_PAGES) {
       const page = withBuiltPolicy({ page_id, sections: [], meta: { noindex: true } });
-      expect(page.sections).toEqual([{ id: `${page_id}-built`, type: "policy_content", enabled: true, base: {} }]);
+      expect(page.sections).toEqual([
+        { id: `${page_id}-built`, type: "policy_content", enabled: true, base: { heading_i18n: {}, body_md_i18n: {} } },
+      ]);
       // Nothing of the merchant's and nothing accepted: it builds, unread.
       expect(policyReviewState(page.sections[0].base)).toBe("pending");
       expect(page.meta).toEqual({ noindex: true });

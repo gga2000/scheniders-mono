@@ -142,7 +142,16 @@ export function withBuiltPolicy(page: PageConfig): PageConfig {
   if (Array.isArray(page.sections) && page.sections.length > 0) return page;
   return {
     ...page,
-    sections: [{ id: `${page.page_id}-built`, type: "policy_content", enabled: true, base: {} }],
+    sections: [
+      {
+        id: `${page.page_id}-built`,
+        type: "policy_content",
+        enabled: true,
+        // The section's schema requires both text fields; empty, they hold
+        // nothing of the merchant's, so the section shows the built policy.
+        base: { heading_i18n: {}, body_md_i18n: {} },
+      },
+    ],
   };
 }
 

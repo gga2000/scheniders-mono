@@ -148,7 +148,12 @@ describe("pickPolicyPage", () => {
       const page = pickPolicyPage(v2, "policy_shipping");
       expect(page?.page_id).toBe("policy_shipping");
       expect(page?.sections).toEqual([
-        { id: "policy_shipping-built", type: "policy_content", enabled: true, base: {} },
+        {
+          id: "policy_shipping-built",
+          type: "policy_content",
+          enabled: true,
+          base: { heading_i18n: {}, body_md_i18n: {} },
+        },
       ]);
     }
     // The page's own SEO settings still apply.

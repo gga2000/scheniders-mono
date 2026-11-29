@@ -14,6 +14,8 @@ import pdp_direct_order from "./pdp_direct_order";
 import product_grid from "./product_grid";
 import policy_content from "./policy_content";
 import search_results_grid from "./search_results_grid";
+import { RenderPage } from "./RenderSection";
+import { withBuiltPolicy } from "@scheniders/shared/policy-pages";
 import type { Product } from "./types";
 
 const runtime = {
@@ -351,6 +353,29 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(own).toContain('href="/s/bag-house/products"');
     expect(own).toContain('href="//example.com"');
     expect(own).toContain('href="tel:+9647700000000"');
+  });
+
+  it("shows the built policy on a policy page with no sections, through the same validation as any section", () => {
+    // RenderPage drops a section whose props fail the schema, so the
+    // section a page with no sections shows must pass it.
+    for (const [page_id, heading] of [
+      ["policy_shipping", "Shipping &amp; delivery"],
+      ["policy_returns", "Returns policy"],
+      ["policy_privacy", "Privacy policy"],
+      ["policy_terms", "Terms &amp; conditions"],
+    ] as const) {
+      const html = renderToStaticMarkup(
+        <StoreBaseProvider base="">
+          <RenderPage
+            page={withBuiltPolicy({ page_id, sections: [] })}
+            runtime={{ ...runtime, page_id }}
+            renderCtx={{ ...renderCtx, tenant: shop } as never}
+          />
+        </StoreBaseProvider>,
+      );
+      expect(html).toContain('data-section-type="policy_content"');
+      expect(html).toMatch(new RegExp(`<h1[^>]*>${heading}</h1>`));
+    }
   });
 
   it("reads a malformed accept stamp as unset instead of dropping the section", () => {
