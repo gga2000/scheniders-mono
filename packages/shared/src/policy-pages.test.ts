@@ -154,6 +154,88 @@ describe("buildPolicyPage — the shipping page states what checkout charges", (
     ).body_md;
     expect(perRate).toContain("Your order arrives within 2 days.");
   });
+
+  it("never promises a delivery sooner than the shop set, one line per time as printed", () => {
+    const shipping: GovernorateShippingConfig = {
+      default_rate: { fee_iqd: 6_000, free_threshold_iqd: 100_000, eta_hours: 30 },
+      rates: { BG: { fee_iqd: 3_000, eta_hours: 24 }, BA: { fee_iqd: 0 } },
+    };
+    const ar = buildPolicyPage("shipping", facts({ commerce: { shipping } }), "ar").body_md;
+    // 30 hours is two days, never «يوم واحد»; Basra's own rate names no time.
+    expect(ar).toContain("- بغداد: خلال يوم واحد");
+    expect(ar.match(/خلال يوم واحد/g)).toHaveLength(1);
+    expect(ar).toMatch(/- أربيل، [^\n]*: خلال يومين/);
+    expect(ar).not.toMatch(/البصرة[^\n]*: خلال/);
+    const en = buildPolicyPage("shipping", facts({ commerce: { shipping } }), "en").body_md;
+    expect(en).toContain("- Baghdad: within 1 day");
+    expect(en).toMatch(/: within 2 days/);
+
+    // Settings that print the same share one line: 30 and 40 hours are both two days.
+    const same = buildPolicyPage(
+      "shipping",
+      facts({ commerce: { shipping: { default_rate: { fee_iqd: 5_000, eta_hours: 40 }, rates: { BG: { fee_iqd: 5_000, eta_hours: 30 } } } } }),
+      "ar",
+    ).body_md;
+    expect(same).toContain("يوصلك الطلب خلال يومين.");
+    expect(same).not.toContain("- بغداد");
+
+    // Under a day stays in hours, rounded up; the store-wide promise rounds the same way.
+    const hours = buildPolicyPage(
+      "shipping",
+      facts({ commerce: { delivery_promise: { baghdad_hours: 5.5, provinces_hours: 49 } } }),
+      "ar",
+    ).body_md;
+    expect(hours).toContain("- بغداد: خلال 6 ساعات");
+    expect(hours).toContain("- باقي المحافظات: خلال 3 أيام");
+  });
+
+  it("tells each governorate a delivery time no sooner than its own setting, for any rate table", () => {
+    const code = fc.constantFrom(...IRAQ_GOVERNORATES.map((g) => g.code));
+    const rate = fc.record(
+      { fee_iqd: fc.integer({ min: 0, max: 30_000 }), eta_hours: fc.option(fc.integer({ min: 1, max: 240 }), { nil: undefined }) },
+      { requiredKeys: ["fee_iqd"] },
+    );
+    const shipping = fc.record({ default_rate: rate, rates: fc.dictionary(code, rate, { maxKeys: 6 }) }, { requiredKeys: [] });
+    const hoursOf = (text: string): number => {
+      const m = /within (\d+)(h| days?)/.exec(text);
+      if (!m) throw new Error(`no time in «${text}»`);
+      return Number(m[1]) * (m[2] === "h" ? 1 : 24);
+    };
+    fc.assert(
+      fc.property(shipping, (cfg) => {
+        const shippingCfg = cfg as GovernorateShippingConfig;
+        const body = buildPolicyPage("shipping", facts({ commerce: { shipping: shippingCfg } }), "en").body_md;
+        const set = new Map<string, number>();
+        for (const g of IRAQ_GOVERNORATES) {
+          const eta = (shippingCfg.rates?.[g.code as GovernorateCode] ?? shippingCfg.default_rate)?.eta_hours;
+          if (typeof eta === "number") set.set(g.name_en, eta);
+        }
+        // The time each governorate is told: one line for all, or its own line,
+        // or "Other governorates".
+        const told = new Map<string, number>();
+        const all = /Your order arrives within [^.]+\./.exec(body);
+        if (all) for (const name of set.keys()) told.set(name, hoursOf(all[0]));
+        const lines = body.split("\n").filter((l) => /^- .+: within /.test(l));
+        let rest: number | null = null;
+        for (const line of lines) {
+          const names = line.slice(2, line.lastIndexOf(": within")).split(", ");
+          if (names[0] === "Other governorates") rest = hoursOf(line);
+          else for (const name of names) told.set(name, hoursOf(line));
+        }
+        if (rest !== null) for (const name of set.keys()) if (!told.has(name)) told.set(name, rest);
+        expect([...told.keys()].sort()).toEqual([...set.keys()].sort());
+        for (const [name, eta] of set) {
+          const said = told.get(name) ?? 0;
+          expect(said).toBeGreaterThanOrEqual(eta);
+          expect(said - eta).toBeLessThan(eta < 24 ? 1 : 24);
+        }
+        // Every line names a different time.
+        const times = lines.map(hoursOf);
+        expect(new Set(times).size).toBe(times.length);
+      }),
+      { numRuns: 200 },
+    );
+  });
 });
 
 describe("buildPolicyPage — no promise the shop did not make", () => {

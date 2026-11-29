@@ -579,17 +579,26 @@ function feesSection(facts: PolicyFacts, v: Voice): string {
   return section(v.fees.title, lines.join("\n"), v.fees.note);
 }
 
+/** A delivery time as the policy may promise it, never sooner than the
+ *  shop set: whole hours under a day, whole days from a day on, each
+ *  rounded up (30 hours is «يومين», not «يوم واحد»). */
+function promisedHours(hours: number): number {
+  return hours < 24 ? Math.ceil(hours) : Math.ceil(hours / 24) * 24;
+}
+
 /** Delivery times the merchant entered: per-governorate rates first, then
- *  the store-wide promise. Null when they entered none — no time is said. */
+ *  the store-wide promise. Null when they entered none — no time is said.
+ *  Governorates are grouped by the time as printed, so two settings that
+ *  read the same share one line. */
 function etaSection(facts: PolicyFacts, v: Voice, locale: LocaleCode): string | null {
   const shipping = facts.commerce?.shipping;
   const known = IRAQ_GOVERNORATES.flatMap((g) => {
     const eta = etaFor(shipping, g.code);
     return eta === null ? [] : [{ code: g.code, value: eta }];
   });
-  const time = (hours: number) => formatHours(hours, locale === "en" ? "en" : "ar");
+  const time = (hours: number) => formatHours(promisedHours(hours), locale === "en" ? "en" : "ar");
   if (known.length > 0) {
-    const groups = groupBy(known, (h) => String(Math.round(h)));
+    const groups = groupBy(known, time);
     const coversAll = known.length === IRAQ_GOVERNORATES.length;
     const only = groups.length === 1 && coversAll ? groups[0] : undefined;
     if (only) return section(v.eta.title, v.eta.all(time(only.value)));
