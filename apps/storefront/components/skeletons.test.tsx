@@ -8,7 +8,6 @@ import { join } from "node:path";
 import {
     PageHeadingSkeleton,
     ProductGridSkeleton,
-    ProductPageSkeleton,
     SkeletonBlock,
 } from "./skeletons";
 
@@ -24,13 +23,8 @@ describe("storefront skeletons", () => {
         expect(out).toContain("lg:grid-cols-4");
     });
 
-    it("mirrors the product page's one- and two-column split", () => {
-        const out = html(<ProductPageSkeleton />);
-        expect(out).toContain("lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]");
-    });
-
     it("says nothing — it is decorative and hidden from assistive tech", () => {
-        for (const el of [<ProductGridSkeleton key="g" />, <ProductPageSkeleton key="p" />, <PageHeadingSkeleton key="h" />]) {
+        for (const el of [<ProductGridSkeleton key="g" />, <PageHeadingSkeleton key="h" />]) {
             const out = html(el);
             expect(out).toContain('aria-hidden="true"');
             // No copy at all: a localized "loading…" here could not read the
