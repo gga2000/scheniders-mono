@@ -5,6 +5,8 @@ import { StickyNote, Plus, Trash2, ArrowUp, ArrowDown, Upload, X, Loader2 } from
 import { supabase } from "@/lib/supabase";
 import type { NoteCardFormData } from "@/hooks/use-product-editor";
 import { useLanguage } from "@/hooks/use-language";
+import { env } from "@/lib/env";
+import { storefrontAssetUrl } from "@/lib/storefront-url";
 
 // Re-exported so ProductCMSTabs can import the row type from its tab file.
 export type { NoteCardFormData } from "@/hooks/use-product-editor";
@@ -163,7 +165,7 @@ function NoteCardRow({
                     {card.image_url ? (
                         <div className="group relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--card-border)] bg-muted/20">
                             <img
-                                src={card.image_url}
+                                src={storefrontAssetUrl(card.image_url, env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)}
                                 alt={card.title || "Note card image"}
                                 className="w-full h-full object-cover"
                             />
