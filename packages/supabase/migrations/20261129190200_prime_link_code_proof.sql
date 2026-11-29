@@ -28,9 +28,10 @@
 --    tries on one Prime account, across its codes and stores, lock its codes
 --    (prime_link_code_locked): the request waits as code_locked and no code
 --    passes for the account. The count (prime_link_code_wrong_tries) holds
---    only codes made in the last 24 hours, after the account's last right
---    code, so a store burning the tries locks the owner out for a day at
---    most, and the owner's right code starts the count again.
+--    only codes made in the last 24 hours, so a store burning the tries
+--    locks the owner out for a day at most; the owner's right code starts
+--    the count again for the codes before it to the same phone (or the very
+--    same login), and closes those codes in every store.
 -- 4. prime_link_request_holders: the stores already on each request's Prime
 --    account, for the staff queue; prime_link_request_wrong_tries: the stores
 --    that typed the wrong codes counted now, and whether they lock it.
@@ -112,6 +113,8 @@ CREATE INDEX IF NOT EXISTS prime_link_codes_request_created ON public.prime_link
 CREATE INDEX IF NOT EXISTS idx_prime_link_codes_tenant_id_fk ON public.prime_link_codes (tenant_id);
 -- Wrong tries are counted per Prime account, across stores.
 CREATE INDEX IF NOT EXISTS prime_link_codes_account_key ON public.prime_link_codes (public.prime_merchant_key(prime_login_id));
+-- The stores that had codes sent to one phone in the last day (staff alert).
+CREATE INDEX IF NOT EXISTS prime_link_codes_phone_created ON public.prime_link_codes (phone, created_at DESC);
 COMMENT ON TABLE public.prime_link_codes IS
     'WhatsApp codes a store asked for to prove it owns the Prime account it links (D-01). Only an HMAC of the code is kept, bound to the request, the account and the phone. Server-only.';
 ALTER TABLE public.prime_link_codes ENABLE ROW LEVEL SECURITY;
@@ -119,9 +122,13 @@ REVOKE ALL ON public.prime_link_codes FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.prime_link_codes TO service_role;
 
 -- 3. Wrong tries on one Prime account, across its codes and stores, by store.
--- Only codes made in the last 24 hours count, and only those made after the
--- account's last right code: whoever burns the tries locks the account for a
--- day at most, and the owner's right code starts the count again.
+-- Only codes made in the last 24 hours count: whoever burns the tries locks
+-- the account for a day at most. A right code starts the count again for the
+-- codes made before it to the same phone, or for the very same login: a
+-- right code on another Prime login that only shares the key (another
+-- account, another phone) leaves this account's count alone. Those earlier
+-- codes are closed when the right code passes (prime_link_code_check), so no
+-- try on them can go uncounted.
 CREATE OR REPLACE FUNCTION public.prime_link_code_wrong_tries(_login text)
 RETURNS TABLE(tenant_id uuid, wrong integer)
 LANGUAGE sql
@@ -133,10 +140,12 @@ AS $function$
     WHERE public.prime_merchant_key(c.prime_login_id) = public.prime_merchant_key(_login)
       AND c.attempts > 0
       AND c.created_at > now() - interval '24 hours'
-      AND c.created_at > coalesce((
-            SELECT max(v.verified_at) FROM public.prime_link_codes v
+      AND NOT EXISTS (
+            SELECT 1 FROM public.prime_link_codes v
             WHERE public.prime_merchant_key(v.prime_login_id) = public.prime_merchant_key(_login)
-          ), '-infinity'::timestamptz)
+              AND v.verified_at > c.created_at
+              AND (v.phone = c.phone OR v.prime_login_id = c.prime_login_id)
+          )
     GROUP BY c.tenant_id
 $function$;
 
@@ -171,9 +180,15 @@ REVOKE ALL ON FUNCTION public.prime_link_code_locked(text) FROM PUBLIC, anon, au
 GRANT EXECUTE ON FUNCTION public.prime_link_code_locked(text) TO service_role;
 
 -- The store types the code. 'ok' once, for the latest unexpired code of this
--- request, sent to the phone and for the account the request names now.
+-- request, sent to the phone and for the account the request names now; it
+-- closes the account's other open codes that the right code resets (same
+-- phone, or the very same login), in every store, so a try typed on one of
+-- them later is never left out of the count.
 -- 'account_locked': the account's codes are locked (prime_link_code_locked),
 -- so the request waits as code_locked and no code passes for it.
+-- Locks: the request, then the account (every check, approval and link on
+-- the account waits there), then the code rows, so the 'ok' branch can close
+-- other stores' codes without waiting on a check that holds one.
 CREATE OR REPLACE FUNCTION public.prime_link_code_check(_request_id uuid, _tenant_id uuid, _code_hash text)
 RETURNS text
 LANGUAGE plpgsql
@@ -195,6 +210,12 @@ BEGIN
     IF NOT FOUND THEN
         RETURN 'not_open';
     END IF;
+    IF _req.prime_login_id IS NULL THEN
+        RETURN 'expired';
+    END IF;
+
+    -- One count per account: tries from every store wait on the same lock.
+    PERFORM pg_advisory_xact_lock(hashtextextended('prime_link:' || public.prime_merchant_key(_req.prime_login_id), 0));
 
     SELECT * INTO _code FROM public.prime_link_codes
     WHERE request_id = _req.id
@@ -208,14 +229,11 @@ BEGIN
         OR _code.tenant_id <> _req.tenant_id
         OR _code.verified_at IS NOT NULL
         OR _code.expires_at <= now()
-        OR _req.prime_login_id IS NULL
         OR _req.code_phone IS DISTINCT FROM _code.phone
         OR public.prime_merchant_key(_code.prime_login_id) <> public.prime_merchant_key(_req.prime_login_id) THEN
         RETURN 'expired';
     END IF;
 
-    -- One count per account: tries from every store wait on the same lock.
-    PERFORM pg_advisory_xact_lock(hashtextextended('prime_link:' || public.prime_merchant_key(_req.prime_login_id), 0));
     IF public.prime_link_code_locked(_req.prime_login_id) THEN
         UPDATE public.prime_link_requests SET outcome = 'code_locked', checked_at = now() WHERE id = _req.id;
         RETURN 'account_locked';
@@ -235,6 +253,14 @@ BEGIN
     END IF;
 
     UPDATE public.prime_link_codes SET verified_at = now() WHERE id = _code.id;
+    -- The codes this right code resets close with it, in every store.
+    UPDATE public.prime_link_codes
+    SET expires_at = now()
+    WHERE id <> _code.id
+      AND verified_at IS NULL
+      AND expires_at > now()
+      AND public.prime_merchant_key(prime_login_id) = public.prime_merchant_key(_code.prime_login_id)
+      AND (phone = _code.phone OR prime_login_id = _code.prime_login_id);
     UPDATE public.prime_link_requests
     SET code_verified_login = _code.prime_login_id, code_verified_at = now()
     WHERE id = _req.id;
