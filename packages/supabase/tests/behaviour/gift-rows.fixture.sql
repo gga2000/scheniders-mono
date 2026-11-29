@@ -20,6 +20,10 @@ ALTER TABLE public.subscriptions
     ADD COLUMN auto_renew boolean NOT NULL DEFAULT true,
     ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE public.admin_activity_logs ADD COLUMN admin_label text;
+-- As live: a ledger row's shop key takes KEY SHARE on the tenant row, which
+-- is how a fee charge's ledger row meets a staff step holding that row.
+ALTER TABLE public.wallet_transactions
+    ADD CONSTRAINT wallet_transactions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 -- A free unlock starts the month's usage, as renewal does.
 CREATE TABLE public.usage_tracking (
@@ -69,4 +73,8 @@ INSERT INTO public.admin_activity_logs (id, admin_user_id, actor_email, tenant_i
    jsonb_build_object('days', 5), '2026-11-10 10:00+00'),
   -- Not a free-days step.
   ('a1000000-0000-4000-8000-000000000006', NULL, NULL, 'f1000000-0000-4000-8000-000000000001', 'add_lock_orders',
-   jsonb_build_object('days', 5, 'orders', 50), now() - interval '9 days');
+   jsonb_build_object('days', 5, 'orders', 50), now() - interval '9 days'),
+  -- One more trial day, as the one step live had then.
+  ('a1000000-0000-4000-8000-000000000007', NULL, 'x@fermi.test', 'f1000000-0000-4000-8000-000000000001', 'extend_trial',
+   jsonb_build_object('days', 1, 'reason', 'One more day to set up', 'new_trial_ends_at', now() + interval '6 days'),
+   now() - interval '9 days');

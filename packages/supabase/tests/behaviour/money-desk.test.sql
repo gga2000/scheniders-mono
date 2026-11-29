@@ -25,8 +25,15 @@
 --   shops needing money: locked, in debt, renewing short (trials too), about
 --   two days from empty, most urgent first; never the demo store, a lead's
 --   store, the internal plan, or a paused, suspended or cancelled shop;
+--   a trial ends on its own trial date, with or without a subscription row;
+--   a locked shop with renewal off says so;
 --   money in for one Baghdad day: by how it came and by staff person, gifts,
---   refusals and credit above receipts, midnight to midnight in Baghdad.
+--   refusals and credit above receipts, midnight to midnight in Baghdad; Qi
+--   card test payments taken back are not money in;
+--   a press of Add note writes one note however often it is sent;
+--   with two staff at once, a claim or a transfer number never blocks a new
+--   note or the sweep's mark on that receipt (no deadlock), and a decision
+--   still waits for the claim.
 
 \set ON_ERROR_STOP 1
 
@@ -125,7 +132,7 @@ DECLARE
 BEGIN
   FOREACH fn IN ARRAY ARRAY[
       'public.admin_topup_claim(uuid, uuid, text, boolean)',
-      'public.admin_topup_add_note(uuid, uuid, text, text)',
+      'public.admin_topup_add_note(uuid, uuid, text, text, uuid)',
       'public.admin_topup_set_transfer_no(uuid, uuid, text)',
       'public.topup_transfer_no_clean(text)',
       'public.topup_transfer_no_repeats(uuid, text)',
@@ -163,7 +170,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   BEGIN
-    PERFORM public.admin_topup_add_note(gen_random_uuid(), 'e3000000-0000-4000-8000-000000000001', 'Ali', 'x');
+    PERFORM public.admin_topup_add_note(gen_random_uuid(), 'e3000000-0000-4000-8000-000000000001', 'Ali', 'x', gen_random_uuid());
     RAISE EXCEPTION 'FAIL a merchant wrote a staff note';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
@@ -272,33 +279,55 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- 3. Team notes.
+-- 3. Team notes. Each press of Add note sends its own browser id.
 DO $$
 DECLARE
   q1 uuid := 'd3000000-0000-4000-8000-000000000001';
+  q2 uuid := 'd3000000-0000-4000-8000-000000000002';
+  ali uuid := 'e3000000-0000-4000-8000-000000000001';
   sara uuid := 'e3000000-0000-4000-8000-000000000002';
+  press uuid := 'c3000000-0000-4000-8000-000000000001';
   res jsonb;
+  again jsonb;
 BEGIN
-  res := public.admin_topup_add_note(q1, sara, 'Sara', '  Called the shop, the photo is cut off  ');
-  PERFORM pg_temp.check(res->>'success' = 'true' AND res->'note'->>'body' = 'Called the shop, the photo is cut off'
+  res := public.admin_topup_add_note(q1, sara, 'Sara', '  Called the shop, the photo is cut off  ', press);
+  PERFORM pg_temp.check(res->>'success' = 'true' AND res->>'repeat' = 'false'
+                        AND res->'note'->>'body' = 'Called the shop, the photo is cut off'
                         AND res->'note'->>'admin_name' = 'Sara' AND res->'note'->>'id' IS NOT NULL
                         AND res->'note'->>'created_at' IS NOT NULL, 'a note: ' || res::text);
-  res := public.admin_topup_add_note(q1, sara, 'Sara', repeat('x', 500));
+  -- The same press again (a double click, a retry after a lost answer).
+  again := public.admin_topup_add_note(q1, sara, 'Sara', '  Called the shop, the photo is cut off  ', press);
+  PERFORM pg_temp.check(again->>'success' = 'true' AND again->>'repeat' = 'true' AND again->'note' = res->'note',
+    'the same press is the same note: ' || again::text);
+  -- Its id sent for another receipt, or by someone else, is not that press.
+  again := public.admin_topup_add_note(q2, sara, 'Sara', 'Called the shop, the photo is cut off', press);
+  PERFORM pg_temp.check(again->>'error' = 'request_reused', 'a press''s id on another receipt: ' || again::text);
+  again := public.admin_topup_add_note(q1, ali, 'Ali', 'Called the shop, the photo is cut off', press);
+  PERFORM pg_temp.check(again->>'error' = 'request_reused', 'a press''s id from someone else: ' || again::text);
+  BEGIN
+    PERFORM public.admin_topup_add_note(q1, sara, 'Sara', 'Hello', NULL);
+    RAISE EXCEPTION 'FAIL a note with no browser id';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
+
+  res := public.admin_topup_add_note(q1, sara, 'Sara', repeat('x', 500), gen_random_uuid());
   PERFORM pg_temp.check(res->>'success' = 'true', 'a 500-character note');
-  res := public.admin_topup_add_note(q1, sara, 'Sara', repeat('x', 501));
+  res := public.admin_topup_add_note(q1, sara, 'Sara', repeat('x', 501), gen_random_uuid());
   PERFORM pg_temp.check(res->>'error' = 'bad_note', 'a 501-character note: ' || res::text);
-  res := public.admin_topup_add_note(q1, sara, 'Sara', '   ');
+  res := public.admin_topup_add_note(q1, sara, 'Sara', '   ', gen_random_uuid());
   PERFORM pg_temp.check(res->>'error' = 'bad_note', 'an empty note: ' || res::text);
-  res := public.admin_topup_add_note(q1, sara, 'Sara', NULL);
+  res := public.admin_topup_add_note(q1, sara, 'Sara', NULL, gen_random_uuid());
   PERFORM pg_temp.check(res->>'error' = 'bad_note', 'no note: ' || res::text);
-  res := public.admin_topup_add_note('d3000000-0000-4000-8000-0000000000ff', sara, 'Sara', 'Hello');
+  res := public.admin_topup_add_note('d3000000-0000-4000-8000-0000000000ff', sara, 'Sara', 'Hello', gen_random_uuid());
   PERFORM pg_temp.check(res->>'error' = 'not_found', 'a note on an unknown receipt: ' || res::text);
   BEGIN
-    PERFORM public.admin_topup_add_note(q1, sara, '', 'Hello');
+    PERFORM public.admin_topup_add_note(q1, sara, '', 'Hello', gen_random_uuid());
     RAISE EXCEPTION 'FAIL a note with no name';
   EXCEPTION WHEN invalid_parameter_value THEN NULL;
   END;
-  PERFORM pg_temp.check((SELECT count(*) FROM public.wallet_topup_notes WHERE request_id = q1) = 2, 'only the good notes are kept');
+  PERFORM pg_temp.check((SELECT count(*) FROM public.wallet_topup_notes WHERE request_id = q1) = 2
+                        AND NOT EXISTS (SELECT 1 FROM public.wallet_topup_notes WHERE request_id = q2),
+    'only the good notes are kept, each once');
 END $$;
 
 -- ---------------------------------------------------------------------------
@@ -379,8 +408,8 @@ BEGIN
   PERFORM pg_temp.check(q2->>'contact_phone' = '07801234567' AND q2->'claimed_by' = 'null'::jsonb, 'Q2 is Shop B''s, nobody on it');
 
   res := public.admin_topup_claim('d3000000-0000-4000-8000-000000000003', 'e3000000-0000-4000-8000-000000000002', 'Sara');
-  PERFORM public.admin_topup_add_note('d3000000-0000-4000-8000-000000000003', 'e3000000-0000-4000-8000-000000000002', 'Sara', 'First');
-  PERFORM public.admin_topup_add_note('d3000000-0000-4000-8000-000000000003', 'e3000000-0000-4000-8000-000000000001', 'Ali', 'Second');
+  PERFORM public.admin_topup_add_note('d3000000-0000-4000-8000-000000000003', 'e3000000-0000-4000-8000-000000000002', 'Sara', 'First', gen_random_uuid());
+  PERFORM public.admin_topup_add_note('d3000000-0000-4000-8000-000000000003', 'e3000000-0000-4000-8000-000000000001', 'Ali', 'Second', gen_random_uuid());
   q3 := pg_temp.queued('d3000000-0000-4000-8000-000000000003');
   PERFORM pg_temp.check(q3->>'claimed_by' = 'e3000000-0000-4000-8000-000000000002' AND q3->>'claimed_name' = 'Sara'
                         AND q3->>'claimed_at' IS NOT NULL AND q3->>'transfer_no' = '1234567890',
@@ -535,7 +564,18 @@ SELECT pg_temp.check(
   'the shop''s own receipt, sent now, alerts inside support hours only');
 
 -- ---------------------------------------------------------------------------
--- 8. Shops that need money.
+-- 8. Shops that need money. A trial ends on its own date, where its lock
+--    starts: 423 has no subscription row, 424's subscription runs on past its
+--    trial. 425 is locked with renewal off.
+INSERT INTO public.tenants (id, display_id, business_name, plan, status, trial_ends_at, contact_phone, is_demo, is_prospect, restrictions) VALUES
+  ('f3000000-0000-4000-8000-000000000423', 423, 'Trial, no subscription', 'starter', 'trial', now() + interval '2 days 12 hours', '07723333333', false, false, '{}'),
+  ('f3000000-0000-4000-8000-000000000424', 424, 'Trial ends first', 'starter', 'trial', now() + interval '1 day 12 hours', NULL, false, false, '{}'),
+  ('f3000000-0000-4000-8000-000000000425', 425, 'Locked, renewal off', 'starter', 'active', now() - interval '60 days', NULL, false, false, '{}');
+INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end, auto_renew) VALUES
+  ('f3000000-0000-4000-8000-000000000424', 'starter', 'trialing', now() - interval '4 days', now() + interval '10 days', true),
+  ('f3000000-0000-4000-8000-000000000425', 'starter', 'past_due', now() - interval '30 days 12 hours', now() - interval '12 hours', false);
+INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES
+  ('f3000000-0000-4000-8000-000000000423', 0), ('f3000000-0000-4000-8000-000000000424', 0), ('f3000000-0000-4000-8000-000000000425', 0);
 INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, payment_method, reference_id, created_at) VALUES
   -- Deep debt: 2,000 in, then a 7,000 month took it below zero three days ago.
   ('f3000000-0000-4000-8000-000000000413', 'topup', 2000, 2000, 'manual', 'admin_topup:x:413', now() - interval '10 days'),
@@ -562,7 +602,7 @@ DECLARE
   x jsonb;
 BEGIN
   SELECT array_agg((e->>'display_id')::int ORDER BY n) INTO ids FROM jsonb_array_elements(s) WITH ORDINALITY a(e, n);
-  PERFORM pg_temp.check(ids = ARRAY[411, 412, 413, 414, 416, 415, 421, 420],
+  PERFORM pg_temp.check(ids = ARRAY[411, 412, 425, 413, 414, 416, 424, 415, 423, 421, 420],
     'locked (oldest first), in debt (deepest first), renewing short (soonest first), running low (emptiest first): ' || ids::text);
   PERFORM pg_temp.check(r->>'checked_at' IS NOT NULL, 'the list says when it was made');
 
@@ -571,8 +611,21 @@ BEGIN
                         AND x->>'status' = 'trial' AND (x->>'short_iqd')::int = 9000 AND (x->>'owed_iqd')::int = 0
                         AND x->>'contact_phone' = '07711111111' AND x->>'business_name' = 'Trial ended'
                         AND x->>'tenant_id' = 'f3000000-0000-4000-8000-000000000411' AND x->>'plan' = 'starter'
-                        AND (x->>'price_iqd')::int = 9000 AND x->>'lock_since' IS NOT NULL,
+                        AND (x->>'price_iqd')::int = 9000 AND x->>'lock_since' IS NOT NULL AND x->>'renewal_off' = 'false',
     'a trial that ended unpaid: ' || x::text);
+  SELECT e INTO x FROM jsonb_array_elements(s) e WHERE (e->>'display_id')::int = 425;
+  PERFORM pg_temp.check(x->'reasons' = '["locked"]'::jsonb AND x->>'lock_reason' = 'unpaid' AND x->>'renewal_off' = 'true'
+                        AND (x->>'short_iqd')::int = 9000,
+    'locked with renewal off says so: money alone does not open it, the shop''s Pay does: ' || x::text);
+  SELECT e INTO x FROM jsonb_array_elements(s) e WHERE (e->>'display_id')::int = 423;
+  PERFORM pg_temp.check(x->'reasons' = '["renewing_short"]'::jsonb AND x->>'on_trial' = 'true'
+                        AND (x->>'renews_at')::timestamptz = (SELECT trial_ends_at FROM public.tenants WHERE display_id = 423)
+                        AND (x->>'short_iqd')::int = 9000 AND x->>'renewal_off' = 'false',
+    'a trial with no subscription row ends on its trial date: ' || x::text);
+  SELECT e INTO x FROM jsonb_array_elements(s) e WHERE (e->>'display_id')::int = 424;
+  PERFORM pg_temp.check(x->'reasons' = '["renewing_short"]'::jsonb
+                        AND (x->>'renews_at')::timestamptz = (SELECT trial_ends_at FROM public.tenants WHERE display_id = 424),
+    'a trial ends on its trial date, not its subscription''s: ' || x::text);
   SELECT e INTO x FROM jsonb_array_elements(s) e WHERE (e->>'display_id')::int = 412;
   PERFORM pg_temp.check(x->'reasons' = '["locked", "debt"]'::jsonb AND x->>'lock_reason' = 'unpaid'
                         AND (x->>'owed_iqd')::int = 3000 AND (x->>'short_iqd')::int = 12000 AND (x->>'balance_iqd')::int = -3000,
@@ -646,13 +699,23 @@ INSERT INTO public.wallet_topup_requests (tenant_id, requested_by, amount_iqd, m
   ('f3000000-0000-4000-8000-000000000430', 'e3000000-0000-4000-8000-0000000000a1', 10000, 'zain_cash', 'f3000000-0000-4000-8000-000000000430/d9000000-0000-4000-8000-000000000025.jpg',
    '2025-11-20 00:00+00', '2025-11-20 12:00+00', 'e3000000-0000-4000-8000-000000000002', 'rejected', NULL, NULL, 'Demo store');
 
+-- 21 November: Qi card test payments against Qi's sandbox, credited and then
+-- taken back (as live on 14 and 16 November 2026), beside a real one.
+INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, payment_method, reference_id, created_by, created_at, description) VALUES
+  ('f3000000-0000-4000-8000-000000000401', 'topup', 25000, 0, 'qi_card', 'qi_payment:d9000000-0000-4000-8000-000000000031', 'e3000000-0000-4000-8000-0000000000a1', '2025-11-21 13:37+00', 'Top-up by Qi card'),
+  ('f3000000-0000-4000-8000-000000000401', 'topup', 1000, 0, 'qi_card', 'qi_payment:d9000000-0000-4000-8000-000000000032', 'e3000000-0000-4000-8000-0000000000a1', '2025-11-21 13:38+00', 'Top-up by Qi card'),
+  ('f3000000-0000-4000-8000-000000000401', 'charge', -26000, 0, NULL, 'qi_sandbox_reverse:2025-11-21', NULL, '2025-11-21 13:39+00', 'Reverse Qi sandbox test top-ups (not real money)'),
+  ('f3000000-0000-4000-8000-000000000402', 'topup', 5000, 0, 'qi_card', 'qi_payment:d9000000-0000-4000-8000-000000000033', 'e3000000-0000-4000-8000-0000000000a1', '2025-11-21 15:00+00', 'Top-up by Qi card'),
+  ('f3000000-0000-4000-8000-000000000430', 'charge', -5000, 0, NULL, 'qi_sandbox_reverse_b:2025-11-21', NULL, '2025-11-21 15:00+00', 'Reverse Qi sandbox test top-ups (not real money)');
+
 DO $$
 DECLARE
   r jsonb := public.admin_money_in_day('2025-11-20');
   ali jsonb;
   sara jsonb;
 BEGIN
-  PERFORM pg_temp.check(r->>'day' = '2025-11-20' AND (r->>'total_iqd')::int = 77000, 'the day''s money in: ' || r::text);
+  PERFORM pg_temp.check(r->>'day' = '2025-11-20' AND (r->>'total_iqd')::int = 77000 AND (r->>'qi_test_reversed_iqd')::int = 0,
+    'the day''s money in: ' || r::text);
   PERFORM pg_temp.check(r->'by_source' = '[{"source": "qi_card", "count": 1, "iqd": 25000},
                                            {"source": "by_hand", "count": 3, "iqd": 22000},
                                            {"source": "qi_online", "count": 1, "iqd": 15000},
@@ -682,9 +745,140 @@ BEGIN
 
   r := public.admin_money_in_day('2025-11-19');
   PERFORM pg_temp.check((r->>'total_iqd')::int = 1000 AND (r->>'refused_count')::int = 1, 'the day before: ' || r::text);
+  -- The day after: 1,000 by hand at midnight, the real 5,000 by card; the
+  -- 26,000 of test payments were never money in. The demo store's is not ours.
+  r := public.admin_money_in_day('2025-11-21');
+  PERFORM pg_temp.check((r->>'total_iqd')::int = 6000 AND (r->>'qi_test_reversed_iqd')::int = 26000
+                        AND EXISTS (SELECT 1 FROM jsonb_array_elements(r->'by_source') e
+                                     WHERE e = '{"source": "qi_online", "count": 3, "iqd": 5000}'::jsonb),
+    'Qi test payments taken back are not money in: ' || r::text);
   r := public.admin_money_in_day();
   PERFORM pg_temp.check(r->>'day' = r->>'today' AND (r->>'today')::date = (now() AT TIME ZONE 'Asia/Baghdad')::date, 'no day is today in Baghdad');
   r := public.admin_money_in_day('2025-11-25');
   PERFORM pg_temp.check((r->>'total_iqd')::int = 0 AND r->'by_source' = '[]'::jsonb AND r->'by_staff' = '[]'::jsonb
-                        AND r->'gifts' = '{"count": 0, "days": 0, "worth_iqd": 0}'::jsonb, 'an empty day: ' || r::text);
+                        AND r->'gifts' = '{"count": 0, "days": 0, "worth_iqd": 0}'::jsonb AND (r->>'qi_test_reversed_iqd')::int = 0,
+    'an empty day: ' || r::text);
 END $$;
+
+-- ---------------------------------------------------------------------------
+-- 10. Two staff at once. A claim or a transfer number holds the receipt row
+--     against a decision and another claim, but never against the key lock
+--     a new checks or notes row takes on it: the 5-minute sweep and a note
+--     go through beside an open claim, so the sweep's marks and a claim's
+--     upsert can never wait on each other in a circle (a deadlock).
+CREATE FUNCTION pg_temp.wait_for(p_pid integer, p_label text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _tries integer := 0;
+BEGIN
+  WHILE NOT EXISTS (SELECT 1 FROM pg_locks WHERE pid = p_pid AND NOT granted) LOOP
+    _tries := _tries + 1;
+    IF _tries > 200 THEN RAISE EXCEPTION 'FAIL %: the session never waited', p_label; END IF;
+    PERFORM pg_sleep(0.05);
+  END LOOP;
+END $$;
+
+CREATE EXTENSION IF NOT EXISTS dblink;
+
+-- A night receipt nobody has heard of yet, for the sweep.
+SELECT pg_temp.receipt('d3000000-0000-4000-8000-000000000031', 'f3000000-0000-4000-8000-000000000401', 31000, 'qi_card', '2026-11-22 00:00+00');
+
+DO $$
+DECLARE
+  _conn constant text := format('dbname=%s user=%s port=%s host=%s', current_database(), current_user,
+      current_setting('port'), split_part(current_setting('unix_socket_directories'), ',', 1));
+  q2 constant text := 'd3000000-0000-4000-8000-000000000002';
+  q3 constant text := 'd3000000-0000-4000-8000-000000000003';
+  r31 constant text := 'd3000000-0000-4000-8000-000000000031';
+  _other_pid integer;
+  _r jsonb;
+  _first jsonb;
+  _swept integer;
+BEGIN
+  PERFORM dblink_connect('staff', _conn);
+  PERFORM dblink_connect('other', _conn);
+  SELECT pid INTO _other_pid FROM dblink('other', 'SELECT pg_backend_pid()') AS t(pid integer);
+
+  -- Ali's claim on Q2 is open. Sara's note on Q2 does not wait for it.
+  PERFORM dblink_exec('staff', 'BEGIN');
+  SELECT r::jsonb INTO _r FROM dblink('staff', format(
+      'SELECT public.admin_topup_claim(%L, ''e3000000-0000-4000-8000-000000000001'', ''Ali'', true)::text', q2)) AS t(r text);
+  PERFORM pg_temp.check(_r->>'success' = 'true', 'Ali claims Q2: ' || _r::text);
+  PERFORM dblink_exec('other', 'SET lock_timeout = ''3s''');
+  BEGIN
+    PERFORM * FROM dblink('other', format('SELECT 1 FROM public.wallet_topup_requests WHERE id = %L FOR KEY SHARE', q2)) AS t(x integer);
+    SELECT r::jsonb INTO _r FROM dblink('other', format(
+        'SELECT public.admin_topup_add_note(%L, ''e3000000-0000-4000-8000-000000000002'', ''Sara'', ''Looking at it too'', gen_random_uuid())::text', q2))
+        AS t(r text);
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION 'FAIL a new row on a claimed receipt waited for the claim: %', SQLERRM;
+  END;
+  PERFORM pg_temp.check(_r->>'success' = 'true', 'Sara''s note beside Ali''s open claim: ' || _r::text);
+  -- A decision still waits for the claim: the two never cross.
+  PERFORM dblink_exec('other', 'RESET lock_timeout');
+  PERFORM dblink_send_query('other', format(
+      'SELECT public.decide_wallet_topup_request(%L, true, ''e3000000-0000-4000-8000-000000000002'')::text', q2));
+  PERFORM pg_temp.wait_for(_other_pid, 'a decision beside an open claim');
+  PERFORM dblink_exec('staff', 'COMMIT');
+  SELECT r::jsonb INTO _r FROM dblink_get_result('other') AS t(r text);
+  PERFORM * FROM dblink_get_result('other') AS t(r text);
+  PERFORM pg_temp.check(_r->>'success' = 'true', 'the decision goes through once the claim is in: ' || _r::text);
+
+  -- Sara's transfer number on Q3 is open. Ali's note on Q3 does not wait for it.
+  PERFORM dblink_exec('staff', 'BEGIN');
+  SELECT r::jsonb INTO _r FROM dblink('staff', format(
+      'SELECT public.admin_topup_set_transfer_no(%L, ''e3000000-0000-4000-8000-000000000002'', ''887766'')::text', q3)) AS t(r text);
+  PERFORM pg_temp.check(_r->>'success' = 'true', 'Sara types Q3''s number: ' || _r::text);
+  PERFORM dblink_exec('other', 'SET lock_timeout = ''3s''');
+  BEGIN
+    SELECT r::jsonb INTO _r FROM dblink('other', format(
+        'SELECT public.admin_topup_add_note(%L, ''e3000000-0000-4000-8000-000000000001'', ''Ali'', ''Bank app shows it'', gen_random_uuid())::text', q3))
+        AS t(r text);
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION 'FAIL a note waited for an open transfer number: %', SQLERRM;
+  END;
+  PERFORM pg_temp.check(_r->>'success' = 'true', 'Ali''s note beside Sara''s open number: ' || _r::text);
+  PERFORM dblink_exec('staff', 'COMMIT');
+  PERFORM dblink_exec('other', 'RESET lock_timeout');
+
+  -- The sweep while a claim on an unheard receipt is open: it waits for the
+  -- claim's new row, then both are kept.
+  PERFORM dblink_exec('staff', 'BEGIN');
+  SELECT r::jsonb INTO _r FROM dblink('staff', format(
+      'SELECT public.admin_topup_claim(%L, ''e3000000-0000-4000-8000-000000000001'', ''Ali'')::text', r31)) AS t(r text);
+  PERFORM pg_temp.check(_r->>'success' = 'true', 'Ali claims the night receipt: ' || _r::text);
+  PERFORM dblink_send_query('other', 'SELECT public.topup_alert_waiting(''2026-11-22 07:00+00'')');
+  PERFORM pg_temp.wait_for(_other_pid, 'the sweep beside an open claim');
+  PERFORM dblink_exec('staff', 'COMMIT');
+  SELECT n INTO _swept FROM dblink_get_result('other') AS t(n integer);
+  PERFORM * FROM dblink_get_result('other') AS t(n integer);
+  PERFORM pg_temp.check(_swept >= 1, 'the sweep went through: ' || _swept);
+
+  -- Two presses of one note at once (a double click): one note.
+  PERFORM dblink_exec('staff', 'BEGIN');
+  SELECT r::jsonb INTO _first FROM dblink('staff', format(
+      'SELECT public.admin_topup_add_note(%L, ''e3000000-0000-4000-8000-000000000002'', ''Sara'', ''Twin'', ''c3000000-0000-4000-8000-000000000002'')::text', q3))
+      AS t(r text);
+  PERFORM dblink_send_query('other', format(
+      'SELECT public.admin_topup_add_note(%L, ''e3000000-0000-4000-8000-000000000002'', ''Sara'', ''Twin'', ''c3000000-0000-4000-8000-000000000002'')::text', q3));
+  PERFORM pg_temp.wait_for(_other_pid, 'the twin press waits for the first');
+  PERFORM dblink_exec('staff', 'COMMIT');
+  SELECT r::jsonb INTO _r FROM dblink_get_result('other') AS t(r text);
+  PERFORM * FROM dblink_get_result('other') AS t(r text);
+  PERFORM pg_temp.check(_first->>'repeat' = 'false' AND _r->>'repeat' = 'true' AND _r->'note'->>'id' = _first->'note'->>'id',
+    'the twin press finds the first one''s note: ' || _first::text || ' then ' || _r::text);
+
+  PERFORM dblink_disconnect('staff');
+  PERFORM dblink_disconnect('other');
+END $$;
+
+SELECT pg_temp.check((SELECT claimed_by = 'e3000000-0000-4000-8000-000000000001' AND alerted_at = '2026-11-22 07:00+00'
+                        FROM public.wallet_topup_checks WHERE request_id = 'd3000000-0000-4000-8000-000000000031'),
+  'the night receipt keeps Ali''s claim and the sweep''s mark');
+SELECT pg_temp.check((SELECT claimed_by FROM public.wallet_topup_checks WHERE request_id = 'd3000000-0000-4000-8000-000000000002')
+                       = 'e3000000-0000-4000-8000-000000000001'
+                     AND (SELECT outcome FROM public.wallet_topup_requests WHERE id = 'd3000000-0000-4000-8000-000000000002') = 'approved'
+                     AND EXISTS (SELECT 1 FROM public.wallet_topup_notes WHERE request_id = 'd3000000-0000-4000-8000-000000000002'
+                                    AND body = 'Looking at it too'),
+  'Q2: the claim, the note and the decision all stand');
+SELECT pg_temp.check((SELECT transfer_no FROM public.wallet_topup_checks WHERE request_id = 'd3000000-0000-4000-8000-000000000003') = '887766'
+                     AND (SELECT count(*) FROM public.wallet_topup_notes WHERE client_request_id = 'c3000000-0000-4000-8000-000000000002') = 1,
+  'Q3: the number stands, and the twin press wrote one note');

@@ -3,6 +3,12 @@
 -- rows. The console's Payments page becomes the money desk: Receipts, Needs
 -- money, Give and Today.
 --
+-- APPLY ONLY AFTER, and together with 20261129183400 (see its list too):
+--   the send-staff-push edge function is deployed with the 'receipt' kind.
+--   The trigger and the sweep mark a receipt alerted as soon as the push is
+--   queued, and an older function drops a 'receipt' push (it has no case_id),
+--   so receipts that came before the deploy would never reach a phone.
+--
 -- Receipts (q1, q3, q5): who is checking a receipt, the team's notes on it and
 -- the transfer number staff read off it. wallet_topup_requests has a
 -- table-level SELECT grant to the shop's admins, so none of this may be a
@@ -52,12 +58,15 @@ REVOKE ALL ON TABLE public.wallet_topup_checks FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.wallet_topup_checks TO service_role;
 
 CREATE TABLE public.wallet_topup_notes (
-    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    request_id     uuid NOT NULL REFERENCES public.wallet_topup_requests(id) ON DELETE CASCADE,
-    admin_user_id  uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-    admin_name     text NOT NULL CHECK (char_length(admin_name) BETWEEN 1 AND 120),
-    body           text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 500),
-    created_at     timestamptz NOT NULL DEFAULT now()
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    request_id         uuid NOT NULL REFERENCES public.wallet_topup_requests(id) ON DELETE CASCADE,
+    admin_user_id      uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+    admin_name         text NOT NULL CHECK (char_length(admin_name) BETWEEN 1 AND 120),
+    body               text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 500),
+    created_at         timestamptz NOT NULL DEFAULT now(),
+    -- The browser's id for one press of Add note: a retry after a lost answer
+    -- or a double click sends it again and finds this note.
+    client_request_id  uuid NOT NULL UNIQUE
 );
 
 COMMENT ON TABLE public.wallet_topup_notes IS
@@ -100,12 +109,16 @@ BEGIN
         RAISE EXCEPTION 'staff name must be 1 to 120 characters' USING ERRCODE = '22023';
     END IF;
 
-    -- The receipt row first, as decide_wallet_topup_request locks it, so a
-    -- claim and a decision never cross.
+    -- The receipt row first, as decide_wallet_topup_request locks it (FOR
+    -- UPDATE), so a claim and a decision never cross, nor two claims. NO KEY
+    -- UPDATE, not UPDATE: a new checks or notes row for this receipt takes
+    -- KEY SHARE on it for its foreign key, and FOR UPDATE would block that.
+    -- The 5-minute sweep would then wait on this claim while this claim's
+    -- upsert waits on the sweep's new checks row: a deadlock.
     SELECT r.decided_at INTO _decided
       FROM public.wallet_topup_requests r
      WHERE r.id = _request_id
-       FOR UPDATE;
+       FOR NO KEY UPDATE;
     IF NOT FOUND THEN
         RETURN jsonb_build_object('success', false, 'error', 'not_found');
     END IF;
@@ -143,14 +156,17 @@ REVOKE ALL ON FUNCTION public.admin_topup_claim(uuid, uuid, text, boolean) FROM 
 GRANT EXECUTE ON FUNCTION public.admin_topup_claim(uuid, uuid, text, boolean) TO service_role;
 
 -- ---------------------------------------------------------------------------
--- q3: a team note on a receipt
+-- q3: a team note on a receipt. The browser sends one id per press
+-- (_client_request_id): a retry of that press returns the note it wrote,
+-- with repeat true, and writes nothing.
 -- ---------------------------------------------------------------------------
 
 CREATE FUNCTION public.admin_topup_add_note(
     _request_id uuid,
     _admin_id uuid,
     _admin_name text,
-    _body text
+    _body text,
+    _client_request_id uuid
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -161,12 +177,13 @@ DECLARE
     _name text := btrim(coalesce(_admin_name, ''));
     _text text := btrim(coalesce(_body, ''));
     _note public.wallet_topup_notes%ROWTYPE;
+    _repeat boolean;
 BEGIN
     IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
         RAISE EXCEPTION 'admin_topup_add_note is service-role only' USING ERRCODE = '42501';
     END IF;
-    IF _request_id IS NULL OR _admin_id IS NULL THEN
-        RAISE EXCEPTION 'request and staff member required' USING ERRCODE = '22023';
+    IF _request_id IS NULL OR _admin_id IS NULL OR _client_request_id IS NULL THEN
+        RAISE EXCEPTION 'request, staff member and browser request id required' USING ERRCODE = '22023';
     END IF;
     IF char_length(_name) NOT BETWEEN 1 AND 120 THEN
         RAISE EXCEPTION 'staff name must be 1 to 120 characters' USING ERRCODE = '22023';
@@ -178,19 +195,30 @@ BEGIN
         RETURN jsonb_build_object('success', false, 'error', 'not_found');
     END IF;
 
-    INSERT INTO public.wallet_topup_notes (request_id, admin_user_id, admin_name, body)
-    VALUES (_request_id, _admin_id, _name, _text)
+    INSERT INTO public.wallet_topup_notes (request_id, admin_user_id, admin_name, body, client_request_id)
+    VALUES (_request_id, _admin_id, _name, _text, _client_request_id)
+    ON CONFLICT (client_request_id) DO NOTHING
     RETURNING * INTO _note;
+    _repeat := NOT FOUND;
+
+    IF _repeat THEN
+        -- This press was written before (or by its twin a moment ago).
+        SELECT * INTO _note FROM public.wallet_topup_notes n WHERE n.client_request_id = _client_request_id;
+        IF _note.request_id <> _request_id OR _note.admin_user_id IS DISTINCT FROM _admin_id THEN
+            RETURN jsonb_build_object('success', false, 'error', 'request_reused');
+        END IF;
+    END IF;
 
     RETURN jsonb_build_object(
         'success', true,
+        'repeat', _repeat,
         'note', jsonb_build_object('id', _note.id, 'admin_name', _note.admin_name,
                                    'body', _note.body, 'created_at', _note.created_at));
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.admin_topup_add_note(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_topup_add_note(uuid, uuid, text, text) TO service_role;
+REVOKE ALL ON FUNCTION public.admin_topup_add_note(uuid, uuid, text, text, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_topup_add_note(uuid, uuid, text, text, uuid) TO service_role;
 
 -- ---------------------------------------------------------------------------
 -- q5: the transfer number, typed once, checked against every shop's receipts
@@ -269,10 +297,12 @@ BEGIN
         RETURN jsonb_build_object('success', false, 'error', 'bad_number');
     END IF;
 
+    -- As admin_topup_claim: NO KEY UPDATE, so the sweep's new checks rows
+    -- are never blocked by it.
     SELECT r.decided_at INTO _decided
       FROM public.wallet_topup_requests r
      WHERE r.id = _request_id
-       FOR UPDATE;
+       FOR NO KEY UPDATE;
     IF NOT FOUND THEN
         RETURN jsonb_build_object('success', false, 'error', 'not_found');
     END IF;
@@ -559,6 +589,12 @@ SELECT cron.schedule('topup-alert-waiting', '*/5 * * * *', 'SELECT public.topup_
 --                   less than the plan's price (send_renewal_reminders' rule,
 --                   trials included: their first month is charged at the end)
 --   running_low     about two days of spending left (wallet_daily_spend_iqd)
+-- A trial ends on tenants.trial_ends_at, where its lock starts
+-- (tenant_billing_lock), with or without a subscription row; a paid month
+-- ends on its subscription's current_period_end. renews_at is that end.
+-- renewal_off: renewal is switched off, so money alone does not open a locked
+-- shop (settle_billing_lock answers not_renewed): the shop must press Pay on
+-- its lock screen, which turns renewal back on, or staff turn it on.
 -- Customer shops only: not the demo store, not a lead's store, not the
 -- internal plan, and not on hold, paused or cancelled (renewal skips those).
 
@@ -593,7 +629,9 @@ BEGIN
                coalesce(public.wallet_daily_spend_iqd(s.id), 0) AS daily,
                l.reason AS lock_reason, l.since AS lock_since,
                sub.status AS sub_status, sub.current_period_end, sub.auto_renew,
-               coalesce(public.subscription_price_iqd(s.id, coalesce(sub.pending_plan, sub.plan, s.plan)), 0) AS price
+               coalesce(public.subscription_price_iqd(s.id, coalesce(sub.pending_plan, sub.plan, s.plan)), 0) AS price,
+               CASE WHEN s.status = 'trial' THEN coalesce(s.trial_ends_at, sub.current_period_end)
+                    ELSE sub.current_period_end END AS due_at
           FROM shops s
           LEFT JOIN public.wallet w ON w.tenant_id = s.id
           LEFT JOIN LATERAL (SELECT bl.reason, bl.since FROM public.tenant_billing_lock(s.id) bl LIMIT 1) l ON true
@@ -610,8 +648,8 @@ BEGIN
                b.balance < 0 AS in_debt,
                (    b.lock_reason IS NULL
                 AND coalesce(b.auto_renew, true)
-                AND b.sub_status IN ('active', 'trialing')
-                AND b.current_period_end <= _now + interval '3 days'
+                AND (b.status = 'trial' OR b.sub_status IN ('active', 'trialing'))
+                AND b.due_at <= _now + interval '3 days'
                 AND b.price > 0
                 AND b.balance < b.price) AS renewing_short,
                (    b.lock_reason IS NULL
@@ -640,7 +678,8 @@ BEGIN
                'short_iqd', CASE WHEN p.is_locked OR p.renewing_short THEN greatest(p.price - p.balance, 0)
                                  WHEN p.in_debt THEN -p.balance END,
                'daily_spend_iqd', p.daily,
-               'renews_at', p.current_period_end,
+               'renews_at', p.due_at,
+               'renewal_off', coalesce(NOT p.auto_renew, false),
                'on_trial', p.status = 'trial',
                'lock_reason', p.lock_reason,
                'lock_since', p.lock_since,
@@ -675,7 +714,7 @@ BEGIN
              ORDER BY p.rank,
                       CASE WHEN p.rank = 0 THEN p.lock_since END NULLS LAST,
                       CASE WHEN p.rank = 1 THEN p.balance END,
-                      CASE WHEN p.rank = 2 THEN p.current_period_end END,
+                      CASE WHEN p.rank = 2 THEN p.due_at END,
                       CASE WHEN p.rank = 3 THEN p.balance - 2 * p.daily END,
                       p.display_id), '[]'::jsonb)
       INTO _rows
@@ -695,6 +734,10 @@ GRANT EXECUTE ON FUNCTION public.admin_shops_needing_money(timestamptz) TO servi
 --           qi_online             a Qi card payment in the app (no staff)
 --           by_hand               Quick Top-Up, Add money or bulk top-up
 --           other                 anything else written as a top-up
+-- Qi card payments made against Qi's sandbox were credited and then taken
+-- back by a charge whose reference starts qi_sandbox_reverse (14 and 16 Nov
+-- 2026 in Baghdad): that was never money in. qi_online and the total are net
+-- of it, and qi_test_reversed_iqd says how much was taken back that day.
 -- Staff rows use created_by, which is the staff member for receipts and hand
 -- top-ups (a card payment's created_by is the merchant, so it has no staff).
 -- ---------------------------------------------------------------------------
@@ -723,7 +766,7 @@ BEGIN
         SELECT t.id FROM public.tenants t WHERE NOT t.is_demo AND NOT coalesce(t.is_prospect, false)
     ),
     money_in AS (
-        SELECT w.amount_iqd, w.created_by,
+        SELECT w.amount_iqd, w.created_by, false AS taken_back,
                CASE
                    WHEN w.reference_id LIKE 'topup_request:%' AND w.payment_method IN ('qi_card', 'zain_cash')
                         THEN w.payment_method
@@ -735,6 +778,13 @@ BEGIN
           JOIN shops s ON s.id = w.tenant_id
          WHERE w.type = 'topup'
            AND w.amount_iqd > 0
+           AND w.created_at >= _from AND w.created_at < _to
+        UNION ALL
+        SELECT w.amount_iqd, w.created_by, true, 'qi_online'
+          FROM public.wallet_transactions w
+          JOIN shops s ON s.id = w.tenant_id
+         WHERE w.type = 'charge'
+           AND w.reference_id LIKE 'qi_sandbox_reverse%'
            AND w.created_at >= _from AND w.created_at < _to
     ),
     gifts AS (
@@ -762,7 +812,9 @@ BEGIN
         'by_source', (
             SELECT coalesce(jsonb_agg(jsonb_build_object('source', x.source, 'count', x.n, 'iqd', x.iqd)
                                       ORDER BY x.iqd DESC, x.source), '[]'::jsonb)
-              FROM (SELECT source, count(*)::integer AS n, sum(amount_iqd) AS iqd FROM money_in GROUP BY source) x),
+              FROM (SELECT source, (count(*) FILTER (WHERE NOT taken_back))::integer AS n, sum(amount_iqd) AS iqd
+                      FROM money_in GROUP BY source) x),
+        'qi_test_reversed_iqd', (SELECT coalesce(sum(-amount_iqd), 0) FROM money_in WHERE taken_back),
         'by_staff', (
             SELECT coalesce(jsonb_agg(jsonb_build_object(
                        'admin_user_id', st.admin_user_id,

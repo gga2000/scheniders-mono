@@ -69,6 +69,8 @@ CREATE TABLE public.subscriptions (
     status public.subscription_status NOT NULL,
     current_period_start timestamptz NOT NULL,
     current_period_end timestamptz NOT NULL,
+    -- The plan renewal moves to (admin_extend_trial values trial days at it).
+    pending_plan public.plan_tier,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );

@@ -1,6 +1,15 @@
 -- Staff money desk, part 1 (fee audit thread, Ali's yes 29 Nov: g3, g4, k3,
 -- r2, r4): free days go in the ledger.
 --
+-- APPLY ONLY AFTER, and together with 20261129183500:
+--   1. the staff console build that knows the money check's three gift kinds
+--      (apps/admin/lib/money-check.ts) is live: its schema refuses a kind it
+--      does not know, so the Money check page and the hourly job would fail;
+--   2. the merchant app build that words gift rows (Billing and the wallet:
+--      "هدية من فيرمي", days, worth, end date) is live: the backfill below
+--      writes a row on a live shop at once, which an older build would show
+--      as a 0 IQD charge in English.
+--
 -- Fee audit F-03 (P1): staff gave free time (a longer trial, free days on a
 -- paid month, a free unlock, a trial turned into a paid month) and it was
 -- written only in the staff log. The wallet ledger, the shop's history and
@@ -25,7 +34,15 @@
 -- rows, and the top-up figures only 'topup' rows, so gifts sit beside them.
 --
 -- Earlier staff steps get their gift row now (created_at = the step's time),
--- so the ledger holds every free day ever given.
+-- so the ledger holds every free day these four staff steps ever gave. Other
+-- free time is not a gift row (the approved scope names these four steps):
+-- the first month of a lead's store (convert_lead_atomic, which the money
+-- check already reads as month_from_lead), free lock orders
+-- (admin_add_lock_orders) and plan changes (admin_update_shop).
+--
+-- A gift row is a staff step, not the shop at work: the Merchants list's
+-- "last active" (admin_merchant_list_stats.last_wallet_at) leaves it out
+-- (20261129183600).
 --
 -- admin_money_check gains three kinds:
 --   gift_without_step  a gift row with no matching staff step
@@ -73,6 +90,11 @@ ALTER TABLE public.wallet_transactions
 -- One gift row per staff step.
 CREATE UNIQUE INDEX uq_wallet_tx_gift ON public.wallet_transactions (reference_id) WHERE type = 'gift';
 
+-- The Give tab's latest gifts, Today's top-ups and gifts and Revenue's given
+-- away read the ledger by type and time across shops; the other indexes all
+-- lead with the shop.
+CREATE INDEX idx_wallet_tx_type_created ON public.wallet_transactions (type, created_at DESC);
+
 -- ---------------------------------------------------------------------------
 -- The one writer: called by the four staff steps after their log row
 -- ---------------------------------------------------------------------------
@@ -100,9 +122,13 @@ BEGIN
 
     _worth := greatest(round(coalesce(public.subscription_price_iqd(_tenant_id, _plan), 0) * _days / 30.0), 0)::integer;
 
-    -- The wallet last, as every billing function locks it (after the
-    -- subscription and tenant rows the caller already holds).
-    SELECT w.balance_iqd INTO _balance FROM public.wallet w WHERE w.tenant_id = _tenant_id FOR UPDATE;
+    -- The balance is read, not locked. A gift moves no money (amount 0), so
+    -- there is nothing to hold still. Locking it here would cross the fee
+    -- charge and the top-up (charge_usage_fee, admin_topup_wallet): they lock
+    -- the wallet first and then write a ledger row, whose shop key waits on
+    -- the tenant row the staff step already holds. The two would deadlock.
+    -- balance_after can only miss a fee that commits in the same instant.
+    SELECT w.balance_iqd INTO _balance FROM public.wallet w WHERE w.tenant_id = _tenant_id;
 
     INSERT INTO public.wallet_transactions
         (tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id, created_by,
@@ -110,10 +136,10 @@ BEGIN
     VALUES
         (_tenant_id, 'gift', 0, coalesce(_balance, 0),
          CASE _kind
-             WHEN 'trial_days' THEN 'Gift: ' || _days || ' free trial days'
-             WHEN 'month_days' THEN 'Gift: ' || _days || ' free days on the paid plan'
-             WHEN 'free_unlock' THEN 'Gift: unlocked free for ' || _days || ' days'
-             WHEN 'paid_month' THEN 'Gift: trial turned into ' || _days || ' free paid days'
+             WHEN 'trial_days' THEN 'Gift: ' || _days || ' free trial day' || CASE WHEN _days = 1 THEN '' ELSE 's' END
+             WHEN 'month_days' THEN 'Gift: ' || _days || ' free day' || CASE WHEN _days = 1 THEN '' ELSE 's' END || ' on the paid plan'
+             WHEN 'free_unlock' THEN 'Gift: unlocked free for ' || _days || ' day' || CASE WHEN _days = 1 THEN '' ELSE 's' END
+             WHEN 'paid_month' THEN 'Gift: trial turned into ' || _days || ' free paid day' || CASE WHEN _days = 1 THEN '' ELSE 's' END
          END,
          'gift:' || _log_id::text, _admin_user_id,
          _kind, _days, _worth, _until);
@@ -469,6 +495,7 @@ DECLARE
     _was_locked boolean;
     _subs integer;
     _plan public.plan_tier;
+    _trial_plan public.plan_tier;
     _log_id uuid;
 BEGIN
     IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
@@ -543,8 +570,17 @@ BEGIN
          ))
     RETURNING id INTO _log_id;
 
-    -- Valued at the plan the trial would become, per day.
-    PERFORM public.record_free_days_gift(_log_id, _tenant_id, 'trial_days', _days, _plan, _new_end, _admin_user_id);
+    -- Valued at the plan the trial becomes, per day: renewal charges the
+    -- trial's subscription at coalesce(pending_plan, plan) when it ends. A
+    -- trial with no subscription row is charged at the shop's plan.
+    SELECT coalesce(s.pending_plan, s.plan) INTO _trial_plan
+      FROM public.subscriptions s
+     WHERE s.tenant_id = _tenant_id
+       AND s.status IN ('trialing', 'past_due')
+     ORDER BY s.created_at DESC
+     LIMIT 1;
+    PERFORM public.record_free_days_gift(_log_id, _tenant_id, 'trial_days', _days, coalesce(_trial_plan, _plan),
+                                         _new_end, _admin_user_id);
 
     RETURN jsonb_build_object(
         'success', true,
@@ -567,10 +603,10 @@ SELECT a.tenant_id, 'gift', 0,
        coalesce((SELECT sum(x.amount_iqd) FROM public.wallet_transactions x
                   WHERE x.tenant_id = a.tenant_id AND x.created_at <= a.created_at), 0),
        CASE k.kind
-           WHEN 'trial_days' THEN 'Gift: ' || k.days || ' free trial days'
-           WHEN 'month_days' THEN 'Gift: ' || k.days || ' free days on the paid plan'
-           WHEN 'free_unlock' THEN 'Gift: unlocked free for ' || k.days || ' days'
-           WHEN 'paid_month' THEN 'Gift: trial turned into ' || k.days || ' free paid days'
+           WHEN 'trial_days' THEN 'Gift: ' || k.days || ' free trial day' || CASE WHEN k.days = 1 THEN '' ELSE 's' END
+           WHEN 'month_days' THEN 'Gift: ' || k.days || ' free day' || CASE WHEN k.days = 1 THEN '' ELSE 's' END || ' on the paid plan'
+           WHEN 'free_unlock' THEN 'Gift: unlocked free for ' || k.days || ' day' || CASE WHEN k.days = 1 THEN '' ELSE 's' END
+           WHEN 'paid_month' THEN 'Gift: trial turned into ' || k.days || ' free paid day' || CASE WHEN k.days = 1 THEN '' ELSE 's' END
        END,
        'gift:' || a.id::text,
        CASE WHEN EXISTS (SELECT 1 FROM auth.users u WHERE u.id = a.admin_user_id) THEN a.admin_user_id END,
@@ -940,6 +976,15 @@ GRANT EXECUTE ON FUNCTION public.admin_given_away_months(timestamptz) TO service
 -- The Give tab: one shop by its number (what free time it can take and its
 -- gifts so far, with the staff reason), and the latest gifts across shops.
 -- The staff reason comes from the staff log, which only staff can read.
+--
+-- price_by_kind is the monthly price each step values its days at, picked
+-- the way that step picks it, so the tab's worth (price / 30 x days, rounded)
+-- is the worth the gift row gets:
+--   trial_days   the trial's subscription, coalesce(pending_plan, plan)
+--   month_days   the latest subscription's plan
+--   free_unlock  the latest subscription's plan, else the shop's
+--   paid_month   the shop's plan
+-- price_iqd is trial_days' price for a shop on trial, month_days' otherwise.
 -- ---------------------------------------------------------------------------
 
 CREATE FUNCTION public.admin_gift_desk(_display_id bigint DEFAULT NULL, _limit integer DEFAULT 30)
@@ -972,7 +1017,13 @@ BEGIN
                    -- refuses a paused shop: say so, so the tab can.
                    'paused', t.status = 'limited',
                    'plan', t.plan::text,
-                   'price_iqd', coalesce(public.subscription_price_iqd(t.id, coalesce(sub.plan, t.plan)), 0),
+                   'price_iqd', CASE WHEN public.tenant_effective_status(t.status, t.restrictions) = 'trial'
+                                     THEN p.trial_days ELSE p.month_days END,
+                   'price_by_kind', jsonb_build_object(
+                        'trial_days', p.trial_days,
+                        'month_days', p.month_days,
+                        'free_unlock', p.month_days,
+                        'paid_month', p.paid_month),
                    'is_demo', t.is_demo,
                    'is_prospect', coalesce(t.is_prospect, false),
                    'trial_ends_at', t.trial_ends_at,
@@ -1006,6 +1057,15 @@ BEGIN
                               WHERE x.tenant_id = t.id
                               ORDER BY x.created_at DESC
                               LIMIT 1) sub ON true
+          LEFT JOIN LATERAL (SELECT coalesce(x.pending_plan, x.plan) AS plan
+                               FROM public.subscriptions x
+                              WHERE x.tenant_id = t.id
+                                AND x.status IN ('trialing', 'past_due')
+                              ORDER BY x.created_at DESC
+                              LIMIT 1) trial_sub ON true
+         CROSS JOIN LATERAL (SELECT coalesce(public.subscription_price_iqd(t.id, coalesce(trial_sub.plan, t.plan)), 0) AS trial_days,
+                                    coalesce(public.subscription_price_iqd(t.id, coalesce(sub.plan, t.plan)), 0) AS month_days,
+                                    coalesce(public.subscription_price_iqd(t.id, t.plan), 0) AS paid_month) p
          WHERE t.id = _tenant;
     END IF;
 

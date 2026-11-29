@@ -96,7 +96,7 @@ DECLARE
     -- Monday 16 November 2026, 09:00 in Baghdad. The 30 days start on Sunday 18 October.
     _now CONSTANT timestamptz := '2026-11-16 09:00:00+03';
     _busy uuid := gen_random_uuid();      -- paying, many orders
-    _quiet uuid := gen_random_uuid();     -- no orders, no wallet lines, no usage row
+    _quiet uuid := gen_random_uuid();     -- no orders, no wallet lines (only staff's free days), no usage row
     _trial uuid := gen_random_uuid();     -- trial ended yesterday, not paid
     _unpaid uuid := gen_random_uuid();    -- active, newest subscription past due
     _internal uuid := gen_random_uuid();  -- our own shop, trial date long gone
@@ -154,6 +154,14 @@ BEGIN
         -- The newest wallet line is a top-up.
         (_busy, 'topup', 50000, 50000, 'tt top-up', NULL, '2026-11-16 08:30:00+03'),
         (_other, 'charge', -9000, 0, 'tt monthly fee', 'subscription:tt-' || _other, '2026-11-16 08:00:00+03');
+    -- Free days staff gave after it are a staff step, not the shop at work
+    -- (20261129183600): they are no wallet line on the list.
+    INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id,
+                                            created_at, gift_kind, gift_days, gift_worth_iqd, gift_until) VALUES
+        (_busy, 'gift', 0, 50000, 'Gift: 3 free days on the paid plan', 'gift:' || gen_random_uuid(), '2026-11-16 09:00:00+03',
+         'month_days', 3, 900, '2026-12-19 09:00:00+03'),
+        (_quiet, 'gift', 0, 0, 'Gift: 7 free trial days', 'gift:' || gen_random_uuid(), '2026-11-16 09:10:00+03',
+         'trial_days', 7, 2100, '2026-11-28 09:10:00+03');
 
     INSERT INTO public.usage_tracking (tenant_id, year, month, orders_count, orders_charged, team_members_count) VALUES
         (_busy, 2026, 10, 400, 380, 2),
@@ -204,7 +212,7 @@ BEGIN
         _r.last_order_at = '2026-11-15 21:30:00+00');
     PERFORM pg_temp.check('busy: fees in 30 days are 9,085, got ' || _r.fees_30d, _r.fees_30d = 9085);
     PERFORM pg_temp.check('busy: fees today are 55, got ' || _r.fees_today, _r.fees_today = 55);
-    PERFORM pg_temp.check('busy: last wallet line is the top-up, got ' || _r.last_wallet_at,
+    PERFORM pg_temp.check('busy: last wallet line is the top-up, not the free days after it, got ' || _r.last_wallet_at,
         _r.last_wallet_at = '2026-11-16 08:30:00+03');
     PERFORM pg_temp.check('busy: usage is November''s row',
         _r.usage_orders_count = 1203 AND _r.usage_orders_charged = 1100 AND _r.usage_team_members_count = 3);
@@ -223,7 +231,7 @@ BEGIN
     SELECT * INTO _r FROM public.admin_merchant_list_stats(ARRAY[_busy, _quiet], _now) s
     WHERE s.tenant_id = _quiet;
     PERFORM pg_temp.check('quiet: a shop with nothing has no row', FOUND);
-    PERFORM pg_temp.check('quiet: zeros and blanks',
+    PERFORM pg_temp.check('quiet: zeros and blanks; free days from staff are not the shop at work',
         _r.orders_30d = 0 AND _r.order_sparkline = array_fill(0, ARRAY[30])
         AND _r.last_order_at IS NULL AND _r.fees_30d = 0 AND _r.fees_today = 0
         AND _r.last_wallet_at IS NULL AND _r.usage_orders_count IS NULL

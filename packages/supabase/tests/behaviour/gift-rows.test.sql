@@ -22,12 +22,18 @@
 --   with credit above receipts and fees shops owe now;
 --   the Give tab finds a shop by its number with its gifts and the staff
 --   reason, and lists the latest gifts across customer shops;
+--   the Give tab's price for each kind of gift is the one that step values
+--   its days at (trial days at the plan the trial becomes);
+--   one day reads as a day;
+--   a free-days step never waits on the wallet: beside a fee charge or a
+--   top-up that holds it, the step and the fee both go through (no deadlock);
 --   only the service role runs any of it.
 --
 -- Shops: T1 growth trial with two extra members (35,000 a month), T2 paid
 -- starter, T3 starter locked for an unpaid month, T4 starter trial; O1-O4 the
--- same for repeated requests; D the demo store, P a lead's store, Z paused.
--- B (fixture) had free days before the migration.
+-- same for repeated requests; D the demo store, P a lead's store, Z paused;
+-- C1-C4 the same four for one day each, beside a held wallet (C1's trial
+-- becomes growth). B (fixture) had free days before the migration.
 
 \set ON_ERROR_STOP 1
 
@@ -199,7 +205,7 @@ DO $$
 DECLARE
   g public.wallet_transactions%ROWTYPE;
 BEGIN
-  PERFORM pg_temp.check(pg_temp.gifts('f1000000-0000-4000-8000-000000000001') = 2,
+  PERFORM pg_temp.check(pg_temp.gifts('f1000000-0000-4000-8000-000000000001') = 3,
     'backfill: one gift row for each readable earlier step, none for the rest');
 
   SELECT * INTO g FROM public.wallet_transactions WHERE reference_id = 'gift:a1000000-0000-4000-8000-000000000001';
@@ -215,6 +221,11 @@ BEGIN
   PERFORM pg_temp.check(g.gift_kind = 'paid_month' AND g.gift_days = 30 AND g.gift_worth_iqd = 25000 AND g.created_by IS NULL
                         AND g.gift_until = (SELECT (details->>'current_period_end')::timestamptz FROM public.admin_activity_logs WHERE id = 'a1000000-0000-4000-8000-000000000002'),
     'backfill: a conversion is priced at the plan it moved to, and a login that is gone is not on the row');
+
+  SELECT * INTO g FROM public.wallet_transactions WHERE reference_id = 'gift:a1000000-0000-4000-8000-000000000007';
+  PERFORM pg_temp.check(g.gift_kind = 'trial_days' AND g.gift_days = 1 AND g.gift_worth_iqd = 300
+                        AND g.description = 'Gift: 1 free trial day',
+    'backfill: one day reads as a day: ' || to_jsonb(g)::text);
 
   PERFORM pg_temp.check(NOT EXISTS (SELECT 1 FROM public.wallet_transactions
                                      WHERE reference_id IN ('gift:a1000000-0000-4000-8000-000000000003', 'gift:a1000000-0000-4000-8000-000000000004',
@@ -528,3 +539,139 @@ END $$;
 INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id)
 VALUES ('f2000000-0000-4000-8000-000000000002', 'topup', 1000, 4000, 'spy-check');
 SELECT pg_temp.check((SELECT count(*) FROM public.settle_spy) = 1, 'the settle spy did not see a credit');
+
+-- ---------------------------------------------------------------------------
+-- 9. The Give tab's prices are the ones each step values its days at. C1's
+--    trial becomes growth (pending), though the shop and its subscription
+--    say starter.
+INSERT INTO public.tenants (id, display_id, business_name, plan, status, trial_ends_at, is_demo, is_prospect, restrictions) VALUES
+  ('f2000000-0000-4000-8000-000000000031', 331, 'C1', 'starter', 'trial', now() + interval '2 days', false, false, '{}'),
+  ('f2000000-0000-4000-8000-000000000032', 332, 'C2', 'starter', 'active', now() - interval '40 days', false, false, '{}'),
+  ('f2000000-0000-4000-8000-000000000033', 333, 'C3', 'starter', 'active', now() - interval '60 days', false, false, '{}'),
+  ('f2000000-0000-4000-8000-000000000034', 334, 'C4', 'starter', 'trial', now() + interval '1 day', false, false, '{}');
+INSERT INTO public.subscriptions (tenant_id, plan, pending_plan, status, current_period_start, current_period_end) VALUES
+  ('f2000000-0000-4000-8000-000000000031', 'starter', 'growth', 'trialing', now() - interval '12 days', now() + interval '2 days'),
+  ('f2000000-0000-4000-8000-000000000032', 'starter', NULL, 'active', now() - interval '20 days', now() + interval '10 days'),
+  ('f2000000-0000-4000-8000-000000000033', 'starter', NULL, 'past_due', now() - interval '35 days', now() - interval '5 days'),
+  ('f2000000-0000-4000-8000-000000000034', 'starter', NULL, 'trialing', now() - interval '13 days', now() + interval '1 day');
+INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES
+  ('f2000000-0000-4000-8000-000000000031', 0), ('f2000000-0000-4000-8000-000000000032', 2000),
+  ('f2000000-0000-4000-8000-000000000033', 0), ('f2000000-0000-4000-8000-000000000034', 0);
+
+DO $$
+DECLARE
+  s jsonb := public.admin_gift_desk(331)->'shop';
+BEGIN
+  PERFORM pg_temp.check(s->'price_by_kind' = '{"trial_days": 25000, "month_days": 9000, "free_unlock": 9000, "paid_month": 9000}'::jsonb
+                        AND (s->>'price_iqd')::int = 25000,
+    'C1: trial days at the plan the trial becomes, a paid month at the shop''s plan: ' || s::text);
+  s := public.admin_gift_desk(332)->'shop';
+  PERFORM pg_temp.check(s->'price_by_kind' = '{"trial_days": 9000, "month_days": 9000, "free_unlock": 9000, "paid_month": 9000}'::jsonb
+                        AND (s->>'price_iqd')::int = 9000, 'C2: a paid shop''s prices: ' || s::text);
+  s := public.admin_gift_desk(301)->'shop';
+  PERFORM pg_temp.check((s->'price_by_kind'->>'trial_days')::int = 35000 AND (s->>'price_iqd')::int = 35000,
+    'T1: add-ons count in every price: ' || s::text);
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- 10. Free days while a fee charge or a top-up holds the shop's wallet. Both
+--     lock the wallet first, then write a ledger row, whose shop key waits on
+--     the tenant row a staff step holds. A step that waited on the wallet
+--     would close the circle: a deadlock, with the fee as its victim.
+CREATE FUNCTION pg_temp.wait_for(p_pid integer, p_label text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _tries integer := 0;
+BEGIN
+  WHILE NOT EXISTS (SELECT 1 FROM pg_locks WHERE pid = p_pid AND NOT granted) LOOP
+    _tries := _tries + 1;
+    IF _tries > 200 THEN RAISE EXCEPTION 'FAIL %: the session never waited', p_label; END IF;
+    PERFORM pg_sleep(0.05);
+  END LOOP;
+END $$;
+
+CREATE EXTENSION IF NOT EXISTS dblink;
+
+DO $$
+DECLARE
+  _conn constant text := format('dbname=%s user=%s port=%s host=%s', current_database(), current_user,
+      current_setting('port'), split_part(current_setting('unix_socket_directories'), ',', 1));
+  _steps constant text[] := ARRAY[
+      'SELECT public.admin_extend_trial(''f2000000-0000-4000-8000-000000000031'', 1, ''Owner asked for one more day'', ''e1000000-0000-4000-8000-000000000001'')::text',
+      'SELECT public.admin_extend_subscription(''f2000000-0000-4000-8000-000000000032'', 1, ''Courier strike on Friday'', ''e1000000-0000-4000-8000-000000000001'')::text',
+      'SELECT public.admin_force_unlock(''f2000000-0000-4000-8000-000000000033'', 1, ''Paying tomorrow morning'', ''e1000000-0000-4000-8000-000000000001'')::text',
+      'SELECT public.admin_convert_trial(''f2000000-0000-4000-8000-000000000034'', 1, ''Paid one day in cash'', ''e1000000-0000-4000-8000-000000000001'')::text'];
+  _step text;
+  _fee_pid integer;
+  _r jsonb;
+  g public.wallet_transactions%ROWTYPE;
+BEGIN
+  PERFORM dblink_connect('fee', _conn);
+  PERFORM dblink_connect('staff', _conn);
+  SELECT pid INTO _fee_pid FROM dblink('fee', 'SELECT pg_backend_pid()') AS t(pid integer);
+  PERFORM dblink_exec('staff', 'SET lock_timeout = ''3s''');
+
+  -- The fee charge's first step on all four wallets (charge_usage_fee and
+  -- admin_topup_wallet: SELECT ... FOR UPDATE on the wallet row).
+  PERFORM dblink_exec('fee', 'BEGIN');
+  PERFORM * FROM dblink('fee', 'SELECT 1 FROM public.wallet WHERE tenant_id::text LIKE ''f2000000-0000-4000-8000-00000000003_'' FOR UPDATE')
+      AS t(x integer);
+  FOREACH _step IN ARRAY _steps LOOP
+    BEGIN
+      SELECT r::jsonb INTO _r FROM dblink('staff', _step) AS t(r text);
+    EXCEPTION WHEN OTHERS THEN
+      RAISE EXCEPTION 'FAIL a free-days step waited on the wallet a fee charge holds (%): %', SQLERRM, _step;
+    END;
+    PERFORM pg_temp.check(_r->>'success' = 'true', 'a free-days step beside a held wallet: ' || _r::text || ' ' || _step);
+  END LOOP;
+  PERFORM dblink_exec('fee', 'ROLLBACK');
+
+  -- One day is a day, not days (the shop's fallback text and the console read it).
+  SELECT * INTO g FROM public.wallet_transactions WHERE tenant_id = 'f2000000-0000-4000-8000-000000000031' AND type = 'gift';
+  PERFORM pg_temp.check(g.description = 'Gift: 1 free trial day' AND g.gift_worth_iqd = 833,
+    'C1: one trial day, worth growth''s 25,000 / 30, the plan its trial becomes: ' || to_jsonb(g)::text);
+  SELECT * INTO g FROM public.wallet_transactions WHERE tenant_id = 'f2000000-0000-4000-8000-000000000032' AND type = 'gift';
+  PERFORM pg_temp.check(g.description = 'Gift: 1 free day on the paid plan' AND g.gift_worth_iqd = 300 AND g.balance_after_iqd = 2000,
+    'C2: one free day on the paid plan: ' || to_jsonb(g)::text);
+  SELECT * INTO g FROM public.wallet_transactions WHERE tenant_id = 'f2000000-0000-4000-8000-000000000033' AND type = 'gift';
+  PERFORM pg_temp.check(g.description = 'Gift: unlocked free for 1 day' AND g.gift_worth_iqd = 300,
+    'C3: unlocked free for one day: ' || to_jsonb(g)::text);
+  SELECT * INTO g FROM public.wallet_transactions WHERE tenant_id = 'f2000000-0000-4000-8000-000000000034' AND type = 'gift';
+  PERFORM pg_temp.check(g.description = 'Gift: trial turned into 1 free paid day' AND g.gift_worth_iqd = 300,
+    'C4: a trial turned into one free paid day: ' || to_jsonb(g)::text);
+
+  -- The whole crossing on C2, in live order: the fee holds and spends the
+  -- wallet; staff give two days, holding the subscription and shop rows; the
+  -- fee's ledger row then waits for the step's shop row, and both commit.
+  PERFORM dblink_exec('fee', 'BEGIN');
+  PERFORM * FROM dblink('fee', 'SELECT 1 FROM public.wallet WHERE tenant_id = ''f2000000-0000-4000-8000-000000000032'' FOR UPDATE')
+      AS t(x integer);
+  PERFORM dblink_exec('fee', 'UPDATE public.wallet SET balance_iqd = balance_iqd - 55 WHERE tenant_id = ''f2000000-0000-4000-8000-000000000032''');
+  PERFORM dblink_exec('staff', 'BEGIN');
+  BEGIN
+    SELECT r::jsonb INTO _r FROM dblink('staff',
+        'SELECT public.admin_extend_subscription(''f2000000-0000-4000-8000-000000000032'', 2, ''Courier strike, second day'')::text') AS t(r text);
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION 'FAIL the staff step waited on the fee''s wallet: %', SQLERRM;
+  END;
+  PERFORM pg_temp.check(_r->>'success' = 'true', 'C2: two more days while the fee is open: ' || _r::text);
+  PERFORM dblink_send_query('fee', 'INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id) '
+      'VALUES (''f2000000-0000-4000-8000-000000000032'', ''charge'', -55, 1945, ''delivered:c2'')');
+  PERFORM pg_temp.wait_for(_fee_pid, 'the fee''s ledger row waits for the staff step''s shop row');
+  PERFORM dblink_exec('staff', 'COMMIT');
+  PERFORM * FROM dblink_get_result('fee') AS t(status text);
+  PERFORM * FROM dblink_get_result('fee') AS t(status text);
+  PERFORM dblink_exec('fee', 'COMMIT');
+  PERFORM dblink_disconnect('fee');
+  PERFORM dblink_disconnect('staff');
+
+  PERFORM pg_temp.check(pg_temp.gifts('f2000000-0000-4000-8000-000000000032') = 2
+                        AND EXISTS (SELECT 1 FROM public.wallet_transactions WHERE reference_id = 'delivered:c2')
+                        AND (SELECT balance_iqd FROM public.wallet WHERE tenant_id = 'f2000000-0000-4000-8000-000000000032') = 1945,
+    'C2: the gift and the fee both went through');
+  PERFORM pg_temp.check((SELECT balance_after_iqd FROM public.wallet_transactions
+                          WHERE tenant_id = 'f2000000-0000-4000-8000-000000000032' AND type = 'gift' AND gift_days = 2) = 2000,
+    'C2: the gift row shows the balance as it stood, without the fee still on its way');
+END $$;
+
+-- The ledger is read by type and time across shops (Give, Today, Revenue).
+SELECT pg_temp.check((SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_wallet_tx_type_created')
+                     LIKE '%(type, created_at DESC)', 'the ledger has an index on type and time');

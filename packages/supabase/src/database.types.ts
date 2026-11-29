@@ -8533,6 +8533,7 @@ export type Database = {
           admin_name: string
           admin_user_id: string | null
           body: string
+          client_request_id: string
           created_at: string
           id: string
           request_id: string
@@ -8541,6 +8542,7 @@ export type Database = {
           admin_name: string
           admin_user_id?: string | null
           body: string
+          client_request_id: string
           created_at?: string
           id?: string
           request_id: string
@@ -8549,6 +8551,7 @@ export type Database = {
           admin_name?: string
           admin_user_id?: string | null
           body?: string
+          client_request_id?: string
           created_at?: string
           id?: string
           request_id?: string
@@ -9318,6 +9321,7 @@ export type Database = {
           _admin_id: string
           _admin_name: string
           _body: string
+          _client_request_id: string
           _request_id: string
         }
         Returns: Json
