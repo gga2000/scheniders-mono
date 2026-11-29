@@ -62,6 +62,12 @@ describe("OrderItemsEditor totals", () => {
         expect(container.textContent).not.toContain(formatIQD(-0, "en"));
     });
 
+    it("an older refund row with a positive price shows no such note", () => {
+        const { container } = view({ is_return: true, price: 44_750, delivery_fee: 5_000 });
+        expect(container.querySelector("[data-refund-fee-over]")).toBeNull();
+        expect(container.textContent).not.toContain(formatIQD(49_750));
+    });
+
     it("a refund the items cover has no such note", () => {
         const { container } = view({ is_return: true, price: -44_750, delivery_fee: 5_000 });
         expect(container.querySelector("[data-refund-fee-over]")).toBeNull();

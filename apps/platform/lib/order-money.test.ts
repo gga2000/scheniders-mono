@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeCodAmount, computeRefundPayout, courierAmount, orderReceipt, refundFeeOverItems, toWholeIqd } from "./order-money";
+import { computeCodAmount, computeRefundPayout, courierAmount, doorCashAmounts, orderReceipt, refundFeeOverItems, toWholeIqd } from "./order-money";
 
 // Canonical convention, established from live data (2026-08-22):
 //   orders.price = line-item subtotal MINUS discount  (delivery NOT included)
@@ -76,6 +76,13 @@ describe("refundFeeOverItems", () => {
         expect(refundFeeOverItems({ price: -2999.6, delivery_fee: 5000 })).toBe(2000);
         expect(refundFeeOverItems({})).toBe(0);
     });
+
+    it("is 0 on an older refund row that stores its items as a positive price", () => {
+        // Live has such rows: 44,750 with a 5,000 fee is not a fee 49,750 over its items.
+        expect(refundFeeOverItems({ price: 44750, delivery_fee: 5000 })).toBe(0);
+        expect(refundFeeOverItems({ price: 36750, delivery_fee: 0 })).toBe(0);
+        expect(refundFeeOverItems({ price: 0, delivery_fee: 5000 })).toBe(0);
+    });
 });
 
 describe("courierAmount", () => {
@@ -147,5 +154,32 @@ describe("orderReceipt", () => {
     it("treats missing fields as zero", () => {
         expect(orderReceipt({})).toEqual({ subtotal: 0, discount: 0, delivery: 0, total: 0, collect: 0 });
         expect(orderReceipt({ price: 64000, delivery_fee: null, discount_amount: null }).total).toBe(64000);
+    });
+});
+
+describe("doorCashAmounts", () => {
+    it("collects nothing on a refund and pays the customer the items less the fee kept", () => {
+        expect(doorCashAmounts({ is_return: true, price: -34750, delivery_fee: 5000 })).toEqual({ collect: 0, pay: 29750 });
+        expect(doorCashAmounts({ is_return: true, price: -36750, delivery_fee: 0 })).toEqual({ collect: 0, pay: 36750 });
+    });
+
+    it("collects nothing when a refund's kept fee is more than its items (price + fee read 2,000 to collect)", () => {
+        expect(computeCodAmount({ price: -3000, delivery_fee: 5000 })).toBe(2000);
+        expect(doorCashAmounts({ is_return: true, price: -3000, delivery_fee: 5000 })).toEqual({ collect: 0, pay: 0 });
+    });
+
+    it("collects nothing on an older refund row with a positive price (price + fee read 49,750 to collect)", () => {
+        expect(computeCodAmount({ price: 44750, delivery_fee: 5000 })).toBe(49750);
+        expect(doorCashAmounts({ is_return: true, price: 44750, delivery_fee: 5000 })).toEqual({ collect: 0, pay: 0 });
+    });
+
+    it("collects a replacement's difference, or pays it when the new item is cheaper", () => {
+        expect(doorCashAmounts({ is_replacement: true, price: 10000, delivery_fee: 5000 })).toEqual({ collect: 15000, pay: 0 });
+        expect(doorCashAmounts({ is_replacement: true, price: -12000, delivery_fee: 5000 })).toEqual({ collect: 0, pay: 7000 });
+    });
+
+    it("is the COD amount on any other order, 0 when prepaid", () => {
+        expect(doorCashAmounts({ price: 20000, delivery_fee: 5000 })).toEqual({ collect: 25000, pay: 0 });
+        expect(doorCashAmounts({ price: 20000, delivery_fee: 5000, payment_status: "paid" })).toEqual({ collect: 0, pay: 0 });
     });
 });

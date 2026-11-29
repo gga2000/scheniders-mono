@@ -2,7 +2,7 @@ import type * as XLSXTypes from "xlsx";
 import { toLatinDigits } from "@scheniders/shared";
 import type { Order } from "@/types/order";
 import { extractGovernorate } from "@/lib/address-validator";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
 
@@ -87,7 +87,7 @@ export const productType = (order: CourierSheetOrder) =>
         .join(" + ") || "ملابس";
 
 // Prepaid orders: courier must not collect COD, so the amount is 0
-// (computeCodAmount) and a note flags it as already paid for the courier.
+// (doorCashAmounts) and a note flags it as already paid for the courier.
 export function courierNotes(order: CourierSheetOrder): string {
     const isPrepaid = order.payment_status === "prepaid" || order.payment_status === "paid";
     return isPrepaid ? [PREPAID_NOTE, order.notes].filter(Boolean).join(" - ") : order.notes || "";
@@ -168,7 +168,8 @@ export function primeSheet(orders: CourierSheetOrder[]): CourierSheet {
             "أسم المستلم": order.customer_name || "",
             // `price` excludes delivery (see lib/order-money) — the courier must
             // collect price + delivery_fee, or the merchant eats the delivery.
-            "المبلغ عراقي": computeCodAmount(order),
+            // A refund collects nothing: the label tells the driver what to pay.
+            "المبلغ عراقي": doorCashAmounts(order).collect,
             "رقم الوصل": cleanOrderId,
             "كود الشحنة": "",
             "هاتف المستلم 2": cleanPhoneForExport(order.secondary_phone || ""),
@@ -210,7 +211,8 @@ export function waseetSheet(orders: CourierSheetOrder[]): CourierSheet {
             "المنطقة": order.address_details || "",
             "نوع البضاعه": productType(order),
             "عدد القطع": totalQuantity(order),
-            "السعر مع التوصيل": computeCodAmount(order),
+            // What the courier collects; 0 on a refund, as on the label.
+            "السعر مع التوصيل": doorCashAmounts(order).collect,
             "حجم الطلب": "عادي",
             "الملاحظات": courierNotes(order),
             "نوع الطلب": "طلب جديد",

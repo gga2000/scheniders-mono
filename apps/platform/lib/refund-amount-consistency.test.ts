@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { doorCash } from "./dispatch-label";
-import { computeRefundPayout } from "./order-money";
+import { computeRefundPayout, doorCashAmounts } from "./order-money";
+import { primeReceiptAmount } from "./prime/shipment-payload";
+import { primeSheet, waseetSheet, type CourierSheetOrder } from "./shipping/courier-sheets";
+import { exportCellValue } from "./shipping/export-columns";
 import type { Order } from "@/types/order";
 
 const refund = (price: number, delivery_fee: number) =>
@@ -15,5 +18,39 @@ describe("refund order amount: card and label agree", () => {
 
     it("a fee-free refund pays the full amount", () => {
         expect(doorCash(refund(-36750, 0)).amount).toBe(36750);
+    });
+});
+
+describe("every path that tells a courier about cash agrees (lib/order-money doorCashAmounts)", () => {
+    const base = {
+        order_id: "4030", customer_name: "زبون", phone: "07702770786", secondary_phone: "", city: "بغداد",
+        governorate_code: "BGD", validated_governorate_code: undefined, address_details: "الكرادة",
+        items: [{ name: "قلم", quantity: 1, price: 3000 }], notes: "", discount_amount: 0, payment_status: "cod",
+        is_return: false, is_replacement: false, prime_district: null, is_test: false,
+    };
+    const cases: Array<[string, Partial<Order>]> = [
+        ["a signed refund", { is_return: true, price: -34750, delivery_fee: 5000 }],
+        ["a refund whose fee is more than its items", { is_return: true, price: -3000, delivery_fee: 5000 }],
+        ["an older refund row with a positive price", { is_return: true, price: 44750, delivery_fee: 5000 }],
+        ["a replacement that collects", { is_replacement: true, price: 10000, delivery_fee: 5000 }],
+        ["a replacement that pays", { is_replacement: true, price: -12000, delivery_fee: 5000 }],
+        ["a sale", { price: 20000, delivery_fee: 5000 }],
+        ["a prepaid sale", { price: 20000, delivery_fee: 5000, payment_status: "prepaid" }],
+    ];
+
+    it.each(cases)("%s", (_, over) => {
+        const order = { ...base, ...over } as unknown as Order & CourierSheetOrder;
+        const { collect, pay } = doorCashAmounts(order);
+        expect(collect === 0 || pay === 0).toBe(true);
+        // The label: pay when it pays, otherwise collect (or prepaid at 0).
+        const label = doorCash(order);
+        expect(label.amount).toBe(label.direction === "pay" ? pay : collect);
+        if (pay > 0) expect(label.direction).toBe("pay");
+        // The Prime API's signed receipt.
+        expect(primeReceiptAmount(order)).toBe(collect - pay);
+        // The Prime and Al-Waseet files and the export's COD column collect the same.
+        expect(primeSheet([order]).rows[0]["المبلغ عراقي"]).toBe(collect);
+        expect(waseetSheet([order]).rows[0]["السعر مع التوصيل"]).toBe(collect);
+        expect(exportCellValue(order, "cod_amount", { storeName: "متجر", phoneFormat: "local" })).toBe(collect);
     });
 });
