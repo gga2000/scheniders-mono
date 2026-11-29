@@ -1,5 +1,6 @@
 import type { Order } from "@/types/order";
 import { isRealizedRevenue } from "@/lib/order-revenue";
+import { orderPlace } from "@/lib/order-report-text";
 
 type StatsOrder = Pick<Order, "status" | "is_return" | "price" | "delivery_fee" | "city" | "governorate_code" | "payment_status"> & {
     is_test?: boolean | null;
@@ -26,6 +27,7 @@ export interface ExportReportStats {
     rejectionRate: number;
     /** Revenue per earned order. */
     avgOrderValue: number;
+    /** Per governorate (lib/order-report-text orderPlace: its Arabic name, "" for none), most orders first. */
     byCity: { city: string; total: number; delivered: number; rejected: number; revenue: number; deliveryRate: number }[];
     byPayment: Record<string, { count: number; revenue: number }>;
 }
@@ -56,7 +58,9 @@ export function exportReportStats(orders: readonly StatsOrder[]): ExportReportSt
             totalDeliveryFees += Number(order.delivery_fee) || 0;
         }
 
-        const city = order.city || order.governorate_code || "Unknown";
+        // One line per governorate, whether the order stored its name or its code;
+        // "" for an order that names none, which the file labels in its own language.
+        const city = orderPlace(order);
         const c = (byCityMap[city] ??= { total: 0, delivered: 0, rejected: 0, revenue: 0 });
         c.total++;
         c.revenue += earned;

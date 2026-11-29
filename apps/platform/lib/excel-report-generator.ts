@@ -2,16 +2,31 @@
 
 import type ExcelJS from "exceljs";
 import { Order } from "@/lib/supabase";
-import { formatOrderNamedDate } from "@/lib/order-format-utils";
-import { mergeOrderItems } from "@/lib/merge-order-items";
 import { exportReportStats } from "@/lib/export-report-stats";
-import { formatIQD } from "@scheniders/shared";
+import { orderListTotal } from "@/lib/order-money";
+import {
+    baghdadWallClock,
+    orderPlace,
+    reportFileName,
+    reportItemsText,
+    reportPaymentLabel,
+    reportPeriodLabel,
+    reportPlaceLabel,
+    reportSourceLabel,
+    reportStatusCounts,
+    reportStatusLabel,
+    type ReportLanguage,
+} from "@/lib/order-report-text";
 
 // ============================================
 // TYPES
 // ============================================
 
-export interface ExcelReportOptions {
+/**
+ * `t` and `locale` are the app's: the workbook is written in the language the
+ * merchant reads the app in, and an Arabic workbook opens right to left.
+ */
+export interface ExcelReportOptions extends ReportLanguage {
     title: string;
     dateRange: { from: string; to: string };
     reportType: "order_list" | "summary";
@@ -77,26 +92,32 @@ const STATUS_STYLE_MAP: Record<string, { bg: string; text: string }> = {
     pending_checkout: { bg: COLORS.statusContactedBg, text: COLORS.statusContactedText },
 };
 
-const STATUS_LABELS: Record<string, string> = {
-    new: "New",
-    contacted: "Contacted",
-    confirmed: "Confirmed",
-    in_transit: "In Transit",
-    delivered: "Delivered",
-    completed: "Completed",
-    rejected: "Rejected",
-    cancelled: "Cancelled",
-    no_response: "No Response",
-    return_pending: "Return Pending",
-    refund_delivered: "Refund Delivered",
-    refund_failed: "Refund Failed",
-    pending_checkout: "Pending Checkout",
-};
+// ============================================
+// NUMBER FORMATS
+// ============================================
+
+/**
+ * Numbers stay numbers, so the merchant can sort, filter and add them up:
+ * whole dinars with separators (the column header names the currency), rates
+ * as percentages, dates as Baghdad dates, day first as Iraq writes them.
+ */
+const WHOLE = "#,##0";
+const PERCENT = "0.0%";
+const DATE_TIME = "dd/mm/yyyy hh:mm";
+
+/** A cell's own text inside a number format: quoted, with any quote dropped. */
+function formatText(text: string): string {
+    return `"${text.replace(/"/g, "")}"`;
+}
+
+/** A KPI amount with its currency: «1,250,000 د.ع», "IQD 1,250,000". */
+function moneyFormat({ locale }: ReportLanguage): string {
+    return locale === "ar" ? `${WHOLE}${formatText(" د.ع")}` : `${formatText("IQD ")}${WHOLE}`;
+}
 
 // ============================================
 // HELPER
 // ============================================
-
 
 function applyHeaderStyle(row: ExcelJS.Row, columnCount: number) {
     row.height = 28;
@@ -137,32 +158,57 @@ function applyStatusStyle(cell: ExcelJS.Cell, status: string) {
     }
 }
 
+function applyTotalRowStyle(row: ExcelJS.Row) {
+    row.height = 26;
+    row.eachCell((cell) => {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.kpiGreenBg } };
+        cell.font = { bold: true, size: 10, name: "Segoe UI", color: { argb: COLORS.text } };
+        cell.border = { top: { style: "medium", color: { argb: COLORS.accent } } };
+    });
+}
+
+/** A column's letter, for formulas: 1 → A. The sheets here stay under 26 columns. */
+function columnLetter(column: number): string {
+    return String.fromCharCode(64 + column);
+}
+
+/** Only the share of a known whole: a rate over no orders is left empty, not 0%. */
+function shareOf(part: number, whole: number): number | null {
+    return whole > 0 ? part / whole : null;
+}
+
 // ============================================
 // EXCEL GENERATION
 // ============================================
 
-export async function generateExcelReport(options: ExcelReportOptions): Promise<void> {
+/** The report workbook, built without touching the page, so it can be checked in a test. */
+export async function buildExcelReport(options: ExcelReportOptions): Promise<ExcelJS.Workbook> {
     const { default: ExcelJSLib } = await import("exceljs");
 
-    const { title, dateRange, reportType, orders } = options;
+    const { title, dateRange, reportType, orders, t, locale } = options;
+    const language: ReportLanguage = { t, locale };
+    const rightToLeft = locale === "ar";
     const workbook = new ExcelJSLib.Workbook();
     workbook.creator = "Fermi";
     workbook.created = new Date();
+    // The totals are SUBTOTAL formulas that follow the sheet's filters; the
+    // values written with them are for viewers that do not calculate.
+    workbook.calcProperties.fullCalcOnLoad = true;
 
     const {
-        byStatus, byPayment, byCity, totalRevenue, realizedOrders, totalDeliveryFees, customersPaid,
-        delivered, rejected, deliveryRate, rejectionRate, avgOrderValue,
+        byPayment, byCity, totalRevenue, totalDeliveryFees, customersPaid,
+        delivered, rejected, avgOrderValue,
     } = exportReportStats(orders);
 
-    const fromDate = new Date(dateRange.from + "T00:00:00");
-    const toDate = new Date(dateRange.to + "T00:00:00");
-    const dateStr = `${fromDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} — ${toDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+    const period = reportPeriodLabel(dateRange, locale);
+    const money = moneyFormat(language);
 
     // ============================================
     // SHEET 1: SUMMARY
     // ============================================
-    const summarySheet = workbook.addWorksheet("Summary", {
+    const summarySheet = workbook.addWorksheet(t("orders.export.file.summary"), {
         properties: { tabColor: { argb: "FF1E1E1E" } },
+        views: [{ rightToLeft, showGridLines: false }],
     });
 
     // Title row
@@ -177,7 +223,7 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
     // Subtitle row
     summarySheet.mergeCells("A2:F2");
     const subtitleCell = summarySheet.getCell("A2");
-    subtitleCell.value = `${title} — ${dateStr}`;
+    subtitleCell.value = period ? `${title} — ${period}` : title;
     subtitleCell.font = { size: 11, color: { argb: COLORS.textMuted }, name: "Segoe UI" };
     subtitleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
     subtitleCell.alignment = { horizontal: "center", vertical: "middle" };
@@ -191,16 +237,16 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
 
     // KPI Section Header
     summarySheet.getRow(5).height = 22;
-    summarySheet.getCell("A5").value = "KEY PERFORMANCE INDICATORS";
+    summarySheet.getCell("A5").value = t("orders.export.file.keyNumbers");
     summarySheet.getCell("A5").font = { bold: true, size: 11, color: { argb: COLORS.text }, name: "Segoe UI" };
 
     // KPI Cards (using cells)
-    const kpiData = [
-        { label: "Total Orders", value: orders.length, bg: COLORS.kpiBlueBg },
-        { label: "Revenue", value: formatIQD(totalRevenue), bg: COLORS.kpiGreenBg },
-        { label: "Delivery Rate", value: `${deliveryRate.toFixed(1)}%`, bg: COLORS.kpiGreenBg },
-        { label: "Rejection Rate", value: `${rejectionRate.toFixed(1)}%`, bg: COLORS.kpiRedBg },
-        { label: "Avg Order Value", value: formatIQD(avgOrderValue), bg: COLORS.kpiPurpleBg },
+    const kpiData: { label: string; value: number | null; numFmt: string; bg: string }[] = [
+        { label: t("orders.export.file.orders"), value: orders.length, numFmt: WHOLE, bg: COLORS.kpiBlueBg },
+        { label: t("orders.export.file.revenue"), value: totalRevenue, numFmt: money, bg: COLORS.kpiGreenBg },
+        { label: t("orders.export.file.deliveryRate"), value: shareOf(delivered, delivered + rejected), numFmt: PERCENT, bg: COLORS.kpiGreenBg },
+        { label: t("orders.export.file.rejectionRate"), value: shareOf(rejected, delivered + rejected), numFmt: PERCENT, bg: COLORS.kpiRedBg },
+        { label: t("orders.export.file.avgOrder"), value: Math.round(avgOrderValue), numFmt: money, bg: COLORS.kpiPurpleBg },
     ];
 
     // KPI Labels Row
@@ -225,6 +271,7 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
     kpiData.forEach((kpi, i) => {
         const cell = valueRow.getCell(i + 1);
         cell.value = kpi.value;
+        cell.numFmt = kpi.numFmt;
         cell.font = { bold: true, size: 16, color: { argb: COLORS.text }, name: "Segoe UI" };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: kpi.bg } };
         cell.alignment = { horizontal: "center", vertical: "middle" };
@@ -235,38 +282,42 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
         };
     });
 
+    // What "revenue" means here, under the numbers that use it.
+    summarySheet.mergeCells("A8:F8");
+    const noteCell = summarySheet.getCell("A8");
+    noteCell.value = t("orders.export.file.revenueNote");
+    noteCell.font = { italic: true, size: 9, color: { argb: COLORS.textMuted }, name: "Segoe UI" };
+
     // Status Breakdown
     const statusStartRow = 10;
-    summarySheet.getCell(`A${statusStartRow}`).value = "STATUS BREAKDOWN";
+    summarySheet.getCell(`A${statusStartRow}`).value = t("orders.export.file.byStatus");
     summarySheet.getCell(`A${statusStartRow}`).font = { bold: true, size: 11, color: { argb: COLORS.text }, name: "Segoe UI" };
 
     const statusHeaderRow = summarySheet.getRow(statusStartRow + 1);
-    ["Status", "Count", "Percentage"].forEach((header, i) => {
+    [t("orders.export.file.status"), t("orders.export.file.orders"), t("orders.export.file.share")].forEach((header, i) => {
         statusHeaderRow.getCell(i + 1).value = header;
     });
     applyHeaderStyle(statusHeaderRow, 3);
 
-    const sortedStatuses = Object.entries(byStatus).sort((a, b) => b[1] - a[1]);
-    sortedStatuses.forEach(([status, count], i) => {
+    const statusCounts = reportStatusCounts(orders, locale);
+    statusCounts.forEach((line, i) => {
         const row = summarySheet.getRow(statusStartRow + 2 + i);
-        row.getCell(1).value = STATUS_LABELS[status] || status;
-        row.getCell(2).value = count;
-        row.getCell(3).value = `${((count / orders.length) * 100).toFixed(1)}%`;
+        row.getCell(1).value = line.label;
+        row.getCell(2).value = line.count;
+        row.getCell(2).numFmt = WHOLE;
+        row.getCell(3).value = shareOf(line.count, orders.length);
+        row.getCell(3).numFmt = PERCENT;
         applyDataRowStyle(row, 3, i % 2 === 1);
-        applyStatusStyle(row.getCell(1), status);
+        applyStatusStyle(row.getCell(1), line.status);
     });
 
     // Payment Breakdown
-    const paymentStartRow = statusStartRow + 2 + sortedStatuses.length + 2;
-    summarySheet.getCell(`A${paymentStartRow}`).value = "PAYMENT STATUS";
+    const paymentStartRow = statusStartRow + 2 + statusCounts.length + 2;
+    summarySheet.getCell(`A${paymentStartRow}`).value = t("orders.export.file.byPayment");
     summarySheet.getCell(`A${paymentStartRow}`).font = { bold: true, size: 11, color: { argb: COLORS.text }, name: "Segoe UI" };
 
-    const paymentLabels: Record<string, string> = {
-        pending: "Pending", cod: "Cash on Delivery", prepaid: "Prepaid", partial: "Partial", paid: "Paid",
-    };
-
     const paymentHeaderRow = summarySheet.getRow(paymentStartRow + 1);
-    ["Payment Type", "Orders", "Revenue"].forEach((header, i) => {
+    [t("orders.export.file.payment"), t("orders.export.file.orders"), t("orders.export.file.revenueIqd")].forEach((header, i) => {
         paymentHeaderRow.getCell(i + 1).value = header;
     });
     applyHeaderStyle(paymentHeaderRow, 3);
@@ -274,103 +325,129 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
     const sortedPayments = Object.entries(byPayment).sort((a, b) => b[1].count - a[1].count);
     sortedPayments.forEach(([status, data], i) => {
         const row = summarySheet.getRow(paymentStartRow + 2 + i);
-        row.getCell(1).value = paymentLabels[status] || status;
+        row.getCell(1).value = reportPaymentLabel(status, t);
         row.getCell(2).value = data.count;
-        row.getCell(3).value = formatIQD(data.revenue);
+        row.getCell(2).numFmt = WHOLE;
+        row.getCell(3).value = data.revenue;
+        row.getCell(3).numFmt = WHOLE;
         applyDataRowStyle(row, 3, i % 2 === 1);
     });
 
     // Set column widths for summary
     summarySheet.columns = [
-        { width: 22 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 22 }, { width: 22 },
+        { width: 24 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 22 }, { width: 22 },
     ];
 
     // ============================================
-    // SHEET 2: ORDER DETAILS
+    // SHEET 2: ORDERS
     // ============================================
     if (reportType === "order_list") {
-        const ordersSheet = workbook.addWorksheet("Order Details", {
+        const ordersSheet = workbook.addWorksheet(t("orders.export.file.orders"), {
             properties: { tabColor: { argb: "FF3B82F6" } },
-            views: [{ state: "frozen", ySplit: 1 }],
+            views: [{ rightToLeft, state: "frozen", ySplit: 1 }],
         });
 
-        // Headers
-        const headers = ["Order ID", "Customer", "Phone", "City", "Items", "Total (IQD)", "Status", "Payment", "Source", "Date"];
+        const columns: { header: string; width: number }[] = [
+            { header: t("orders.export.file.orderId"), width: 14 },
+            { header: t("orders.export.file.customer"), width: 22 },
+            { header: t("orders.export.file.phone"), width: 16 },
+            { header: t("orders.export.file.governorate"), width: 16 },
+            { header: t("orders.export.file.items"), width: 35 },
+            { header: t("orders.export.file.deliveryIqd"), width: 14 },
+            // What the customer pays, items after the discount plus delivery:
+            // the amount the order card shows (lib/order-money orderListTotal).
+            { header: t("orders.export.file.totalIqd"), width: 18 },
+            { header: t("orders.export.file.status"), width: 16 },
+            { header: t("orders.export.file.payment"), width: 18 },
+            { header: t("orders.export.file.source"), width: 14 },
+            { header: t("orders.export.file.date"), width: 17 },
+        ];
+        const DELIVERY_COLUMN = 6;
+        const TOTAL_COLUMN = 7;
+        const STATUS_COLUMN = 8;
+        const DATE_COLUMN = 11;
+
         const headerRowOrders = ordersSheet.getRow(1);
-        headers.forEach((header, i) => {
-            headerRowOrders.getCell(i + 1).value = header;
+        columns.forEach((column, i) => {
+            headerRowOrders.getCell(i + 1).value = column.header;
         });
-        applyHeaderStyle(headerRowOrders, headers.length);
+        applyHeaderStyle(headerRowOrders, columns.length);
 
-        // Data rows
+        let deliveryTotal = 0;
+        let listTotal = 0;
         orders.forEach((order, i) => {
             const row = ordersSheet.getRow(i + 2);
+            // Total minus delivery is the items' price on every row, refunds included
+            // (their fee is the pickup fee the shop keeps).
+            const deliveryFee = Math.round(Number(order.delivery_fee) || 0);
+            const total = orderListTotal(order);
+            deliveryTotal += deliveryFee;
+            listTotal += total;
+
             row.getCell(1).value = order.order_id || order.id.slice(0, 8);
             row.getCell(2).value = order.customer_name;
             // Phone as text to preserve format
             const phoneCell = row.getCell(3);
-            phoneCell.value = order.phone || "—";
+            phoneCell.value = order.phone || "";
             phoneCell.numFmt = "@"; // Text format
-            row.getCell(4).value = order.city || "—";
-            row.getCell(5).value = mergeOrderItems(order.items).map((item) => `${item.name} x${item.quantity}`).join(", ") || "—";
-            row.getCell(6).value = Number(order.price) || 0;
-            row.getCell(6).numFmt = "#,##0";
-            row.getCell(7).value = STATUS_LABELS[order.status] || order.status;
-            row.getCell(8).value = (order.payment_status || "pending").toUpperCase();
-            row.getCell(9).value = (order.source || "—").toUpperCase();
-            row.getCell(10).value = formatOrderNamedDate(order.created_at);
+            row.getCell(4).value = reportPlaceLabel(orderPlace(order), language);
+            row.getCell(5).value = reportItemsText(order, locale);
+            row.getCell(DELIVERY_COLUMN).value = deliveryFee;
+            row.getCell(DELIVERY_COLUMN).numFmt = WHOLE;
+            row.getCell(TOTAL_COLUMN).value = total;
+            row.getCell(TOTAL_COLUMN).numFmt = WHOLE;
+            row.getCell(STATUS_COLUMN).value = reportStatusLabel(order, locale);
+            row.getCell(9).value = reportPaymentLabel(order.payment_status, t);
+            row.getCell(10).value = reportSourceLabel(order.source, t);
+            row.getCell(DATE_COLUMN).value = baghdadWallClock(order.created_at);
+            row.getCell(DATE_COLUMN).numFmt = DATE_TIME;
 
-            applyDataRowStyle(row, headers.length, i % 2 === 1);
-            applyStatusStyle(row.getCell(7), order.status);
+            applyDataRowStyle(row, columns.length, i % 2 === 1);
+            applyStatusStyle(row.getCell(STATUS_COLUMN), order.status);
         });
 
-        // Column widths
-        ordersSheet.columns = [
-            { width: 14 }, // Order ID
-            { width: 22 }, // Customer
-            { width: 16 }, // Phone
-            { width: 16 }, // City
-            { width: 35 }, // Items
-            { width: 14 }, // Total
-            { width: 16 }, // Status
-            { width: 12 }, // Payment
-            { width: 12 }, // Source
-            { width: 14 }, // Date
-        ];
+        ordersSheet.columns = columns.map((column) => ({ width: column.width }));
 
-        // Auto-filter
-        ordersSheet.autoFilter = {
-            from: { row: 1, column: 1 },
-            to: { row: orders.length + 1, column: headers.length },
-        };
+        if (orders.length > 0) {
+            const lastRow = orders.length + 1;
+            ordersSheet.autoFilter = {
+                from: { row: 1, column: 1 },
+                to: { row: lastRow, column: columns.length },
+            };
 
-        // Totals row
-        const totalRow = ordersSheet.getRow(orders.length + 2);
-        totalRow.getCell(1).value = "TOTAL";
-        totalRow.getCell(1).font = { bold: true, size: 11, name: "Segoe UI", color: { argb: COLORS.text } };
-        totalRow.getCell(5).value = `${realizedOrders} delivered`;
-        totalRow.getCell(5).font = { bold: true, size: 10, name: "Segoe UI", color: { argb: COLORS.text } };
-        totalRow.getCell(6).value = totalRevenue;
-        totalRow.getCell(6).numFmt = "#,##0";
-        totalRow.getCell(6).font = { bold: true, size: 11, name: "Segoe UI", color: { argb: "FF166534" } };
-        totalRow.height = 26;
-        totalRow.eachCell((cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.kpiGreenBg } };
-            cell.border = { top: { style: "medium", color: { argb: COLORS.accent } } };
-        });
+            // Totals row: SUBTOTAL counts and adds up only the rows a filter
+            // leaves visible, so filtering to «تم التوصيل» totals the delivered
+            // orders. The first cell reads «المجموع (12)».
+            const totalRow = ordersSheet.getRow(lastRow + 1);
+            const sum = (column: number) => `SUBTOTAL(109,${columnLetter(column)}2:${columnLetter(column)}${lastRow})`;
+            totalRow.getCell(1).value = { formula: `SUBTOTAL(103,A2:A${lastRow})`, result: orders.length };
+            totalRow.getCell(DELIVERY_COLUMN).value = { formula: sum(DELIVERY_COLUMN), result: deliveryTotal };
+            totalRow.getCell(TOTAL_COLUMN).value = { formula: sum(TOTAL_COLUMN), result: listTotal };
+            applyTotalRowStyle(totalRow);
+            totalRow.getCell(1).numFmt = `${formatText(`${t("orders.export.file.total")} (`)}0${formatText(")")}`;
+            totalRow.getCell(DELIVERY_COLUMN).numFmt = WHOLE;
+            totalRow.getCell(TOTAL_COLUMN).numFmt = WHOLE;
+        }
     }
 
     // ============================================
-    // SHEET 3: CITY PERFORMANCE
+    // SHEET 3: GOVERNORATES
     // ============================================
 
     if (byCity.length > 0) {
-        const citySheet = workbook.addWorksheet("City Performance", {
+        const citySheet = workbook.addWorksheet(t("orders.export.file.governorates"), {
             properties: { tabColor: { argb: "FF10B981" } },
-            views: [{ state: "frozen", ySplit: 1 }],
+            views: [{ rightToLeft, state: "frozen", ySplit: 1 }],
         });
 
-        const cityHeaders = ["City", "Total Orders", "Delivered", "Rejected", "Delivery Rate", "Revenue"];
+        const cityHeaders = [
+            t("orders.export.file.governorate"),
+            t("orders.export.file.orders"),
+            t("orders.export.file.delivered"),
+            t("orders.export.file.rejected"),
+            t("orders.export.file.deliveryRate"),
+            t("orders.export.file.revenueIqd"),
+        ];
         const cityHeaderRow = citySheet.getRow(1);
         cityHeaders.forEach((header, i) => {
             cityHeaderRow.getCell(i + 1).value = header;
@@ -379,48 +456,51 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
 
         byCity.forEach((city, i) => {
             const row = citySheet.getRow(i + 2);
-            row.getCell(1).value = city.city;
+            row.getCell(1).value = reportPlaceLabel(city.city, language);
             row.getCell(2).value = city.total;
             row.getCell(3).value = city.delivered;
             row.getCell(4).value = city.rejected;
-            row.getCell(5).value = `${city.deliveryRate.toFixed(1)}%`;
+            row.getCell(5).value = shareOf(city.delivered, city.delivered + city.rejected);
+            row.getCell(5).numFmt = PERCENT;
             row.getCell(6).value = city.revenue;
-            row.getCell(6).numFmt = "#,##0";
+            row.getCell(6).numFmt = WHOLE;
 
             applyDataRowStyle(row, cityHeaders.length, i % 2 === 1);
 
-            // Color-code delivery rate
+            // Delivery rate as the PDF colors it: green from 85%, amber from 70%,
+            // red below, 0% included; no color while nothing was delivered or refused.
             const rateCell = row.getCell(5);
             rateCell.alignment = { horizontal: "center", vertical: "middle" };
             rateCell.font = { bold: true, size: 10, name: "Segoe UI" };
-            if (city.deliveryRate >= 85) {
-                rateCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.statusDeliveredBg } };
-                rateCell.font.color = { argb: COLORS.statusDeliveredText };
-            } else if (city.deliveryRate >= 70) {
-                rateCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.statusNoResponseBg } };
-                rateCell.font.color = { argb: COLORS.statusNoResponseText };
-            } else if (city.deliveryRate > 0) {
-                rateCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.statusRejectedBg } };
-                rateCell.font.color = { argb: COLORS.statusRejectedText };
+            if (city.delivered + city.rejected > 0) {
+                const rateStyle = city.deliveryRate >= 85
+                    ? { bg: COLORS.statusDeliveredBg, text: COLORS.statusDeliveredText }
+                    : city.deliveryRate >= 70
+                        ? { bg: COLORS.statusNoResponseBg, text: COLORS.statusNoResponseText }
+                        : { bg: COLORS.statusRejectedBg, text: COLORS.statusRejectedText };
+                rateCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rateStyle.bg } };
+                rateCell.font.color = { argb: rateStyle.text };
             }
         });
 
-        // Totals row
-        const cityTotalRow = citySheet.getRow(byCity.length + 2);
-        cityTotalRow.getCell(1).value = "TOTAL";
-        cityTotalRow.getCell(1).font = { bold: true, size: 11, name: "Segoe UI" };
-        cityTotalRow.getCell(2).value = orders.length;
-        cityTotalRow.getCell(3).value = delivered;
-        cityTotalRow.getCell(4).value = rejected;
-        cityTotalRow.getCell(5).value = `${deliveryRate.toFixed(1)}%`;
-        cityTotalRow.getCell(6).value = totalRevenue;
-        cityTotalRow.getCell(6).numFmt = "#,##0";
-        cityTotalRow.height = 26;
-        cityTotalRow.eachCell((cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.kpiGreenBg } };
-            cell.font = { ...cell.font, bold: true, size: 10, name: "Segoe UI" };
-            cell.border = { top: { style: "medium", color: { argb: COLORS.accent } } };
-        });
+        // Totals row, following the sheet's filter like the orders sheet's.
+        const lastCityRow = byCity.length + 1;
+        const totalRowNumber = lastCityRow + 1;
+        const sum = (column: string) => `SUBTOTAL(109,${column}2:${column}${lastCityRow})`;
+        const cityTotalRow = citySheet.getRow(totalRowNumber);
+        cityTotalRow.getCell(1).value = t("orders.export.file.total");
+        cityTotalRow.getCell(2).value = { formula: sum("B"), result: orders.length };
+        cityTotalRow.getCell(3).value = { formula: sum("C"), result: delivered };
+        cityTotalRow.getCell(4).value = { formula: sum("D"), result: rejected };
+        const shipped = delivered + rejected;
+        cityTotalRow.getCell(5).value = {
+            formula: `IF(C${totalRowNumber}+D${totalRowNumber}>0,C${totalRowNumber}/(C${totalRowNumber}+D${totalRowNumber}),"")`,
+            result: shipped > 0 ? delivered / shipped : "",
+        };
+        cityTotalRow.getCell(6).value = { formula: sum("F"), result: totalRevenue };
+        applyTotalRowStyle(cityTotalRow);
+        cityTotalRow.getCell(5).numFmt = PERCENT;
+        cityTotalRow.getCell(6).numFmt = WHOLE;
 
         citySheet.columns = [
             { width: 22 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 16 }, { width: 18 },
@@ -428,21 +508,22 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
 
         citySheet.autoFilter = {
             from: { row: 1, column: 1 },
-            to: { row: byCity.length + 1, column: cityHeaders.length },
+            to: { row: lastCityRow, column: cityHeaders.length },
         };
     }
 
     // ============================================
-    // SHEET 4: FINANCIAL
+    // SHEET 4: FINANCES
     // ============================================
-    const financeSheet = workbook.addWorksheet("Financial", {
+    const financeSheet = workbook.addWorksheet(t("orders.export.file.finances"), {
         properties: { tabColor: { argb: "FF22C55E" } },
+        views: [{ rightToLeft, showGridLines: false }],
     });
 
     // Title
     financeSheet.mergeCells("A1:C1");
     const finTitleCell = financeSheet.getCell("A1");
-    finTitleCell.value = "FINANCIAL SUMMARY";
+    finTitleCell.value = t("orders.export.file.financeTitle");
     finTitleCell.font = { bold: true, size: 14, color: { argb: COLORS.headerText }, name: "Segoe UI" };
     finTitleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
     finTitleCell.alignment = { horizontal: "center", vertical: "middle" };
@@ -450,58 +531,64 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
 
     financeSheet.mergeCells("A2:C2");
     const finSubCell = financeSheet.getCell("A2");
-    finSubCell.value = dateStr;
+    finSubCell.value = period;
     finSubCell.font = { size: 9, color: { argb: COLORS.textMuted }, name: "Segoe UI" };
     finSubCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
     finSubCell.alignment = { horizontal: "center", vertical: "middle" };
 
-    // Revenue section
-    const finItems = [
-        { label: "Total Revenue", value: formatIQD(totalRevenue), bold: true },
-        { label: "Total Orders", value: String(orders.length), bold: false },
-        { label: "Average Order Value", value: formatIQD(avgOrderValue), bold: false },
-        { label: "Delivery fees collected for couriers", value: formatIQD(totalDeliveryFees), bold: false },
-        { label: "Customers paid in total", value: formatIQD(customersPaid), bold: true },
-        { label: "", value: "", bold: false }, // Spacer
-        { label: "DELIVERY PERFORMANCE", value: "", bold: true },
-        { label: "Delivered Orders", value: String(delivered), bold: false },
-        { label: "Rejected Orders", value: String(rejected), bold: false },
-        { label: "Delivery Rate", value: `${deliveryRate.toFixed(1)}%`, bold: false },
-        { label: "Rejection Rate", value: `${rejectionRate.toFixed(1)}%`, bold: false },
+    type FinanceLine =
+        | { kind: "value"; label: string; value: number | null; numFmt: string; bold: boolean }
+        | { kind: "heading"; label: string }
+        | { kind: "gap" };
+    const finItems: FinanceLine[] = [
+        { kind: "value", label: t("orders.export.file.revenue"), value: totalRevenue, numFmt: money, bold: true },
+        { kind: "value", label: t("orders.export.file.orders"), value: orders.length, numFmt: WHOLE, bold: false },
+        { kind: "value", label: t("orders.export.file.avgOrder"), value: Math.round(avgOrderValue), numFmt: money, bold: false },
+        { kind: "value", label: t("orders.export.file.deliveryFees"), value: totalDeliveryFees, numFmt: money, bold: false },
+        { kind: "value", label: t("orders.export.file.customersPaid"), value: customersPaid, numFmt: money, bold: true },
+        { kind: "gap" },
+        { kind: "heading", label: t("orders.export.file.deliveryTitle") },
+        { kind: "value", label: t("orders.export.file.delivered"), value: delivered, numFmt: WHOLE, bold: false },
+        { kind: "value", label: t("orders.export.file.rejected"), value: rejected, numFmt: WHOLE, bold: false },
+        { kind: "value", label: t("orders.export.file.deliveryRate"), value: shareOf(delivered, delivered + rejected), numFmt: PERCENT, bold: false },
+        { kind: "value", label: t("orders.export.file.rejectionRate"), value: shareOf(rejected, delivered + rejected), numFmt: PERCENT, bold: false },
     ];
 
     finItems.forEach((item, i) => {
         const row = financeSheet.getRow(i + 4);
+        row.height = 24;
+        if (item.kind === "gap") return;
         row.getCell(1).value = item.label;
-        row.getCell(2).value = item.value;
-        row.getCell(1).font = {
-            bold: item.bold,
-            size: item.bold ? 11 : 10,
-            name: "Segoe UI",
-            color: { argb: item.label === "DELIVERY PERFORMANCE" ? COLORS.headerText : COLORS.text },
-        };
-        row.getCell(2).font = {
-            bold: item.bold,
-            size: item.bold ? 12 : 10,
-            name: "Segoe UI",
-            color: { argb: COLORS.text },
-        };
-        row.getCell(2).alignment = { horizontal: "right" };
-        if (item.label === "DELIVERY PERFORMANCE") {
-            row.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
-            row.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
-            row.getCell(3).fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
+        if (item.kind === "heading") {
+            row.getCell(1).font = { bold: true, size: 11, name: "Segoe UI", color: { argb: COLORS.headerText } };
+            for (const column of [1, 2, 3]) {
+                row.getCell(column).fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
+            }
+            return;
         }
-        if (item.bold && item.label !== "DELIVERY PERFORMANCE" && item.label !== "") {
+        row.getCell(2).value = item.value;
+        row.getCell(2).numFmt = item.numFmt;
+        row.getCell(1).font = { bold: item.bold, size: item.bold ? 11 : 10, name: "Segoe UI", color: { argb: COLORS.text } };
+        row.getCell(2).font = { bold: item.bold, size: item.bold ? 12 : 10, name: "Segoe UI", color: { argb: COLORS.text } };
+        if (item.bold) {
             row.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.kpiGreenBg } };
             row.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.kpiGreenBg } };
         }
-        row.height = 24;
     });
 
+    const financeNoteRow = financeSheet.getRow(finItems.length + 5);
+    financeNoteRow.getCell(1).value = t("orders.export.file.revenueNote");
+    financeNoteRow.getCell(1).font = { italic: true, size: 9, color: { argb: COLORS.textMuted }, name: "Segoe UI" };
+
     financeSheet.columns = [
-        { width: 30 }, { width: 25 }, { width: 15 },
+        { width: 34 }, { width: 22 }, { width: 15 },
     ];
+
+    return workbook;
+}
+
+export async function generateExcelReport(options: ExcelReportOptions): Promise<void> {
+    const workbook = await buildExcelReport(options);
 
     // ============================================
     // SAVE FILE
@@ -512,9 +599,8 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    const dateSuffix = new Date().toISOString().split("T")[0];
     link.href = url;
-    link.download = `Fermi_Report_${dateSuffix}.xlsx`;
+    link.download = reportFileName("xlsx");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

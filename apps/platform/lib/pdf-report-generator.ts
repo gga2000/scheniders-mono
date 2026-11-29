@@ -1,57 +1,194 @@
 "use client";
 
-import type { Table } from "jspdf-autotable";
+import type { jsPDF, TextOptionsLight } from "jspdf";
+import type { CellDef, CellInput, HAlignType, Styles, Table } from "jspdf-autotable";
 import { Order } from "@/lib/supabase";
-import { formatIQD } from "@/lib/utils";
-import { formatOrderNamedDayMonth } from "@/lib/order-format-utils";
-import { mergeOrderItems } from "@/lib/merge-order-items";
+import type { Locale } from "@/lib/i18n";
+import { formatCount, formatIQDText } from "@/lib/utils";
 import { exportReportStats } from "@/lib/export-report-stats";
+import { orderListTotal } from "@/lib/order-money";
+import {
+    orderPlace,
+    reportFileName,
+    reportItemsText,
+    reportMadeAt,
+    reportOrderDay,
+    reportPaymentLabel,
+    reportPeriodLabel,
+    reportPlaceLabel,
+    reportStatusCounts,
+    reportStatusLabel,
+    type ReportLanguage,
+} from "@/lib/order-report-text";
 
 // ============================================
 // TYPES
 // ============================================
 
-export interface PDFReportOptions {
+/**
+ * `t` and `locale` are the app's: the report is written in the language the
+ * merchant reads the app in, and an Arabic report reads right to left.
+ */
+export interface PDFReportOptions extends ReportLanguage {
     title: string;
     dateRange: { from: string; to: string };
     reportType: "order_list" | "summary";
     orders: Order[];
 }
 
+/** The report's two font files (TrueType), as the binary strings jsPDF's file store takes. */
+export interface ReportFonts {
+    regular: string;
+    bold: string;
+}
+
+// ============================================
+// FONT
+// ============================================
+
+/**
+ * Noto Sans Arabic (OFL, beside the files) writes Arabic and Latin. jsPDF's
+ * built-in Helvetica has no Arabic, so every customer name, item and
+ * governorate printed as broken symbols, in the English report too.
+ */
+const FONT = "NotoSansArabic";
+const FONT_FILES = {
+    regular: "/fonts/noto-sans-arabic/NotoSansArabic-Regular.ttf",
+    bold: "/fonts/noto-sans-arabic/NotoSansArabic-Bold.ttf",
+} as const;
+
+function binaryString(buffer: ArrayBuffer): string {
+    const bytes = new Uint8Array(buffer);
+    let text = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+        text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return text;
+}
+
+async function fetchFontFile(url: string): Promise<string> {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Report font ${url} answered ${response.status}`);
+    return binaryString(await response.arrayBuffer());
+}
+
+let fontsLoading: Promise<ReportFonts> | null = null;
+
+/** Fetched once per page load, when the first PDF is made; a failed fetch is tried again next time. */
+function loadReportFonts(): Promise<ReportFonts> {
+    fontsLoading ??= Promise.all([fetchFontFile(FONT_FILES.regular), fetchFontFile(FONT_FILES.bold)])
+        .then(([regular, bold]) => ({ regular, bold }))
+        .catch((error: unknown) => {
+            fontsLoading = null;
+            throw error;
+        });
+    return fontsLoading;
+}
+
+// ============================================
+// TEXT DIRECTION
+// ============================================
+
+/**
+ * Arabic and Hebrew letters, presentation forms included (jsPDF shapes Arabic
+ * into them before the direction is read). Arabic-Indic digits are numbers.
+ */
+const RTL_LETTER = /[\u0590-\u05FF\u0600-\u065F\u066A-\u06EF\u06FA-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+const LETTER = /\p{L}/u;
+
+/**
+ * A line's direction, as HTML's dir="auto" decides it: by its first letter.
+ * A line with no letter (an amount, a percentage) takes the page's.
+ */
+export function startsRightToLeft(text: string, pageRtl: boolean): boolean {
+    for (const char of text) {
+        if (RTL_LETTER.test(char)) return true;
+        if (LETTER.test(char)) return false;
+    }
+    return pageRtl;
+}
+
+interface TextEvent {
+    text: string | (string | [string, number, number])[];
+    options?: TextOptionsLight;
+}
+
+/**
+ * jsPDF draws a line in the order it is given unless told its direction, and
+ * autoTable draws every cell through doc.text without options. Without this,
+ * «تم التوصيل» printed letter-reversed and «ذي قار (الناصرية)» put its
+ * brackets backwards. Every line now runs in its own direction and brackets
+ * mirror in right-to-left text.
+ */
+function drawEveryLineInItsDirection(doc: jsPDF, pageRtl: boolean): void {
+    doc.internal.events.subscribe("preProcessText", (event: TextEvent) => {
+        const line = typeof event.text === "string"
+            ? event.text
+            : event.text.map((part) => (Array.isArray(part) ? part[0] : part)).join(" ");
+        event.options = {
+            ...event.options,
+            isInputVisual: false,
+            isOutputVisual: true,
+            isInputRtl: startsRightToLeft(line, pageRtl),
+            isOutputRtl: false,
+            isSymmetricSwapping: true,
+        };
+    });
+}
+
+/**
+ * An amount for the PDF: «40,000 د.ع», "IQD 40,000". The screen keeps «−5,000»
+ * together with a bidi isolate, which jsPDF does not have, so a right-to-left
+ * amount writes its minus after the digits: that draws it on their left,
+ * where the screen shows it.
+ */
+export function pdfMoney(amount: number, locale: Locale): string {
+    if (locale === "en") return formatIQDText(amount, "en");
+    const whole = Math.round(amount);
+    return `${formatCount(Math.abs(whole))}${whole < 0 ? "\u2212" : ""} د.ع`;
+}
+
+/** Keeps a product's count on the line of its name when a cell wraps («محفظة x1»). */
+const NO_BREAK_SPACE = "\u00A0";
+
+/** A rate as the screens print it, "—" when nothing was decided yet. */
+function percent(part: number, whole: number): string {
+    return whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "—";
+}
+
 // ============================================
 // COLOR PALETTE
 // ============================================
 
+type Rgb = [number, number, number];
+
 const COLORS = {
-    primary: [30, 30, 30] as [number, number, number],        // Near-black
-    accent: [239, 255, 0] as [number, number, number],         // Neon yellow (brand)
-    accentDark: [180, 192, 0] as [number, number, number],     // Darker accent
-    white: [255, 255, 255] as [number, number, number],
-    lightGray: [245, 245, 245] as [number, number, number],
-    mediumGray: [200, 200, 200] as [number, number, number],
-    darkGray: [100, 100, 100] as [number, number, number],
-    text: [40, 40, 40] as [number, number, number],
-    textMuted: [120, 120, 120] as [number, number, number],
+    primary: [30, 30, 30] as Rgb,        // Near-black
+    accent: [239, 255, 0] as Rgb,         // Neon yellow (brand)
+    white: [255, 255, 255] as Rgb,
+    mediumGray: [200, 200, 200] as Rgb,
+    darkGray: [100, 100, 100] as Rgb,
+    text: [40, 40, 40] as Rgb,
+    textMuted: [120, 120, 120] as Rgb,
     // Status colors
-    statusNew: [59, 130, 246] as [number, number, number],
-    statusContacted: [139, 92, 246] as [number, number, number],
-    statusConfirmed: [16, 185, 129] as [number, number, number],
-    statusInTransit: [249, 115, 22] as [number, number, number],
-    statusDelivered: [34, 197, 94] as [number, number, number],
-    statusCompleted: [20, 184, 166] as [number, number, number],
-    statusRejected: [239, 68, 68] as [number, number, number],
-    statusCancelled: [107, 114, 128] as [number, number, number],
-    statusNoResponse: [245, 158, 11] as [number, number, number],
-    statusReturn: [249, 115, 22] as [number, number, number],
+    statusNew: [59, 130, 246] as Rgb,
+    statusContacted: [139, 92, 246] as Rgb,
+    statusConfirmed: [16, 185, 129] as Rgb,
+    statusInTransit: [249, 115, 22] as Rgb,
+    statusDelivered: [34, 197, 94] as Rgb,
+    statusCompleted: [20, 184, 166] as Rgb,
+    statusRejected: [239, 68, 68] as Rgb,
+    statusCancelled: [107, 114, 128] as Rgb,
+    statusNoResponse: [245, 158, 11] as Rgb,
+    statusReturn: [249, 115, 22] as Rgb,
     // KPI card colors
-    kpiBlue: [219, 234, 254] as [number, number, number],
-    kpiGreen: [220, 252, 231] as [number, number, number],
-    kpiAmber: [254, 243, 199] as [number, number, number],
-    kpiRed: [254, 226, 226] as [number, number, number],
-    kpiPurple: [237, 233, 254] as [number, number, number],
+    kpiBlue: [219, 234, 254] as Rgb,
+    kpiGreen: [220, 252, 231] as Rgb,
+    kpiRed: [254, 226, 226] as Rgb,
+    kpiPurple: [237, 233, 254] as Rgb,
 };
 
-const STATUS_COLOR_MAP: Record<string, [number, number, number]> = {
+const STATUS_COLOR_MAP: Record<string, Rgb> = {
     new: COLORS.statusNew,
     contacted: COLORS.statusContacted,
     confirmed: COLORS.statusConfirmed,
@@ -67,53 +204,177 @@ const STATUS_COLOR_MAP: Record<string, [number, number, number]> = {
     pending_checkout: COLORS.statusContacted,
 };
 
-const STATUS_LABELS: Record<string, string> = {
-    new: "New",
-    contacted: "Contacted",
-    confirmed: "Confirmed",
-    in_transit: "In Transit",
-    delivered: "Delivered",
-    completed: "Completed",
-    rejected: "Rejected",
-    cancelled: "Cancelled",
-    no_response: "No Response",
-    return_pending: "Return Pending",
-    refund_delivered: "Refund Delivered",
-    refund_failed: "Refund Failed",
-    pending_checkout: "Pending Checkout",
-};
-
-// ============================================
-// HELPER FUNCTIONS
-// ============================================
-
-function getStatusColor(status: string): [number, number, number] {
-    return STATUS_COLOR_MAP[status] || COLORS.darkGray;
+function statusCell(label: string, status: string): CellDef {
+    return { content: label, styles: { textColor: STATUS_COLOR_MAP[status] ?? COLORS.darkGray, fontStyle: "bold" } };
 }
 
-function getStatusLabel(status: string): string {
-    return STATUS_LABELS[status] || status;
+/** Delivery rate in the governorate table: green from 85%, amber from 70%, red below. */
+function rateCell(delivered: number, rejected: number): CellDef {
+    const shipped = delivered + rejected;
+    if (shipped === 0) return { content: "—" };
+    const rate = (delivered / shipped) * 100;
+    const color: Rgb = rate >= 85 ? [22, 101, 52] : rate >= 70 ? [146, 64, 14] : [153, 27, 27];
+    return { content: percent(delivered, shipped), styles: { textColor: color, fontStyle: "bold" } };
 }
 
 // ============================================
 // PDF GENERATION
 // ============================================
 
-export async function generatePDFReport(options: PDFReportOptions): Promise<void> {
-    const [{ default: jsPDF, GState }, { default: autoTable }] = await Promise.all([
+interface ReportColumn {
+    header: string;
+    width?: number;
+    /** Numbers line up on the right in both languages. */
+    numeric?: boolean;
+}
+
+/** The report, built without touching the page, so it can be checked in a test. */
+export async function buildPdfReport(options: PDFReportOptions, fonts: ReportFonts): Promise<jsPDF> {
+    const [{ default: JsPDF, GState }, { default: autoTable }] = await Promise.all([
         import("jspdf"),
         import("jspdf-autotable"),
     ]);
 
-    const { title, dateRange, reportType, orders } = options;
+    const { title, dateRange, reportType, orders, t, locale } = options;
+    const language: ReportLanguage = { t, locale };
+    const rtl = locale === "ar";
     const stats = exportReportStats(orders);
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const doc = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    doc.setProperties({ title, creator: "Fermi" });
+    doc.addFileToVFS("NotoSansArabic-Regular.ttf", fonts.regular);
+    doc.addFont("NotoSansArabic-Regular.ttf", FONT, "normal");
+    doc.addFileToVFS("NotoSansArabic-Bold.ttf", fonts.bold);
+    doc.addFont("NotoSansArabic-Bold.ttf", FONT, "bold");
+    doc.setFont(FONT, "normal");
+    drawEveryLineInItsDirection(doc, rtl);
+    // Arabic reaches further above and below the line than Latin: at jsPDF's
+    // 1.15 a final «ي» touched the phone number under the name.
+    doc.setLineHeightFactor(1.3);
+
     // autoTable records where its last table ended on the doc, outside jsPDF's types.
     const lastTableEnd = () => (doc as unknown as { lastAutoTable: Pick<Table, "finalY"> }).lastAutoTable.finalY ?? 0;
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const margin = 15;
     const contentWidth = pageWidth - margin * 2;
+    /** Where a page's content starts, under its header band. */
+    const contentTop = 40;
+    /** Room kept free above the footer line. */
+    const footerRoom = 18;
+
+    // A line starts on the right in Arabic and on the left in English.
+    const start = rtl ? pageWidth - margin : margin;
+    const end = rtl ? margin : pageWidth - margin;
+    const startAlign = rtl ? "right" : "left";
+    const endAlign = rtl ? "left" : "right";
+    /** Left-to-right drawing order: an Arabic table's first column is its rightmost. */
+    const inReadingOrder = <T,>(cells: readonly T[]): T[] => (rtl ? [...cells].reverse() : [...cells]);
+
+    const period = reportPeriodLabel(dateRange, locale);
+    const madeAt = reportMadeAt(locale);
+
+    /** The largest size up to `size` at which `text` fits in `width`. */
+    const fitFontSize = (text: string, width: number, size: number): number => {
+        let fitted = size;
+        doc.setFontSize(fitted);
+        while (fitted > 6 && doc.getTextWidth(text) > width) {
+            fitted -= 0.5;
+            doc.setFontSize(fitted);
+        }
+        return fitted;
+    };
+
+    // --- Page header helper ---
+    const drawPageHeader = (pageTitle: string) => {
+        doc.setFillColor(...COLORS.primary);
+        doc.rect(0, 0, pageWidth, 28, "F");
+        doc.setFillColor(...COLORS.accent);
+        doc.rect(0, 28, pageWidth, 2, "F");
+        doc.setFont(FONT, "bold");
+        doc.setFontSize(14);
+        doc.setTextColor(...COLORS.accent);
+        doc.text(pageTitle, start, 18, { align: startAlign });
+        doc.setFont(FONT, "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(...COLORS.mediumGray);
+        doc.text(period, end, 18, { align: endAlign });
+        return contentTop;
+    };
+
+    const drawHeading = (text: string, y: number) => {
+        doc.setFont(FONT, "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(...COLORS.text);
+        doc.text(text, start, y, { align: startAlign });
+    };
+
+    /**
+     * jsPDF measures a cell's text for wrapping letter by letter, each Arabic
+     * letter in its unjoined form, which is up to half as wide again as the
+     * joined word it prints: «30 تشرين الثاني» measured 24.6mm and prints
+     * 16.9mm, so Arabic cells broke into lines half empty. Joined before it
+     * is measured, the text measures as it prints; jsPDF joins letters again
+     * when it draws, and leaves joined ones as they are.
+     */
+    const joined = (cell: CellInput): CellInput => {
+        if (typeof cell === "string") return doc.processArabic(cell);
+        if (cell !== null && typeof cell === "object" && !Array.isArray(cell) && typeof cell.content === "string") {
+            return { ...cell, content: doc.processArabic(cell.content) };
+        }
+        return cell;
+    };
+
+    const drawTable = (
+        startY: number,
+        columns: ReportColumn[],
+        rows: CellInput[][],
+        { fontSize, headFontSize, cellPadding, pageTitle }: {
+            fontSize: number;
+            headFontSize: number;
+            cellPadding: Styles["cellPadding"];
+            pageTitle: string;
+        },
+    ): number => {
+        const textAlign: HAlignType = rtl ? "right" : "left";
+        const columnStyles: Record<string, Partial<Styles>> = {};
+        inReadingOrder(columns).forEach((column, index) => {
+            columnStyles[index] = {
+                ...(column.width ? { cellWidth: column.width } : {}),
+                ...(column.numeric ? { halign: "right" } : {}),
+            };
+        });
+        autoTable(doc, {
+            startY,
+            head: [inReadingOrder(columns.map((column) => joined(column.header)))],
+            body: rows.map((row) => inReadingOrder(row.map(joined))),
+            theme: "grid",
+            margin: { left: margin, right: margin, top: contentTop, bottom: footerRoom },
+            styles: {
+                font: FONT,
+                fontStyle: "normal",
+                fontSize,
+                cellPadding,
+                lineColor: [230, 230, 230],
+                lineWidth: 0.3,
+                halign: textAlign,
+            },
+            headStyles: {
+                fillColor: COLORS.primary,
+                textColor: COLORS.accent,
+                fontStyle: "bold",
+                fontSize: headFontSize,
+            },
+            alternateRowStyles: {
+                fillColor: [250, 250, 250],
+            },
+            columnStyles,
+            didDrawPage(data) {
+                // A table that runs onto another page gets the page's header there too.
+                if (data.pageNumber > 1) drawPageHeader(t("orders.export.file.continued", { title: pageTitle }));
+            },
+        });
+        return lastTableEnd();
+    };
 
     // ============================================
     // PAGE 1: COVER PAGE
@@ -134,7 +395,7 @@ export async function generatePDFReport(options: PDFReportOptions): Promise<void
     doc.setGState(new GState({ opacity: 1 }));
 
     // Company name
-    doc.setFont("helvetica", "bold");
+    doc.setFont(FONT, "bold");
     doc.setFontSize(42);
     doc.setTextColor(...COLORS.accent);
     doc.text("FERMI", pageWidth / 2, 105, { align: "center" });
@@ -142,38 +403,35 @@ export async function generatePDFReport(options: PDFReportOptions): Promise<void
     // Report title
     doc.setFontSize(16);
     doc.setTextColor(...COLORS.white);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(FONT, "normal");
     doc.text(title, pageWidth / 2, 120, { align: "center" });
 
-    // Date range
+    // Period
     doc.setFontSize(12);
     doc.setTextColor(...COLORS.mediumGray);
-    const fromDate = new Date(dateRange.from + "T00:00:00");
-    const toDate = new Date(dateRange.to + "T00:00:00");
-    const dateStr = `${fromDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })} — ${toDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`;
-    doc.text(dateStr, pageWidth / 2, 132, { align: "center" });
+    doc.text(period, pageWidth / 2, 132, { align: "center" });
 
     // Stats preview on cover
     const coverStatsY = 170;
     const statBoxWidth = contentWidth / 3;
 
-    const coverStats = [
-        { label: "TOTAL ORDERS", value: String(stats.total) },
-        { label: "REVENUE", value: formatIQD(stats.totalRevenue, "en") },
-        { label: "DELIVERY RATE", value: `${stats.deliveryRate.toFixed(1)}%` },
-    ];
+    const coverStats = inReadingOrder([
+        { label: t("orders.export.file.orders"), value: formatCount(stats.total) },
+        { label: t("orders.export.file.revenue"), value: pdfMoney(stats.totalRevenue, locale) },
+        { label: t("orders.export.file.deliveryRate"), value: percent(stats.delivered, stats.delivered + stats.rejected) },
+    ]);
 
     coverStats.forEach((stat, i) => {
         const x = margin + i * statBoxWidth;
 
         // Stat value
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(28);
+        doc.setFont(FONT, "bold");
+        fitFontSize(stat.value, statBoxWidth - 6, 28);
         doc.setTextColor(...COLORS.accent);
         doc.text(stat.value, x + statBoxWidth / 2, coverStatsY, { align: "center" });
 
         // Stat label
-        doc.setFont("helvetica", "normal");
+        doc.setFont(FONT, "normal");
         doc.setFontSize(9);
         doc.setTextColor(...COLORS.mediumGray);
         doc.text(stat.label, x + statBoxWidth / 2, coverStatsY + 10, { align: "center" });
@@ -183,61 +441,26 @@ export async function generatePDFReport(options: PDFReportOptions): Promise<void
     doc.setFillColor(...COLORS.accent);
     doc.rect(0, pageHeight - 4, pageWidth, 4, "F");
 
-    // Generated timestamp
+    // When it was made
     doc.setFontSize(8);
     doc.setTextColor(...COLORS.darkGray);
-    const genDate = new Date().toLocaleString("en-US", {
-        year: "numeric", month: "short", day: "numeric",
-        hour: "2-digit", minute: "2-digit",
-    });
-    doc.text(`Generated: ${genDate}`, pageWidth / 2, pageHeight - 10, { align: "center" });
+    doc.text(t("orders.export.file.madeAt", { date: madeAt }), pageWidth / 2, pageHeight - 10, { align: "center" });
 
     // ============================================
-    // PAGE 2: EXECUTIVE SUMMARY
+    // PAGE 2: SUMMARY
     // ============================================
     doc.addPage();
-    let y = margin;
-
-    // --- Page header helper ---
-    const drawPageHeader = (pageTitle: string) => {
-        doc.setFillColor(...COLORS.primary);
-        doc.rect(0, 0, pageWidth, 28, "F");
-        doc.setFillColor(...COLORS.accent);
-        doc.rect(0, 28, pageWidth, 2, "F");
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(14);
-        doc.setTextColor(...COLORS.accent);
-        doc.text(pageTitle, margin, 18);
-        doc.setFontSize(8);
-        doc.setTextColor(...COLORS.mediumGray);
-        doc.text(dateStr, pageWidth - margin, 18, { align: "right" });
-        return 40;
-    };
-
-    // --- Footer helper ---
-    const drawPageFooter = (pageNum: number, totalPages?: number) => {
-        const footerY = pageHeight - 8;
-        doc.setDrawColor(...COLORS.mediumGray);
-        doc.setLineWidth(0.3);
-        doc.line(margin, footerY - 4, pageWidth - margin, footerY - 4);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7);
-        doc.setTextColor(...COLORS.darkGray);
-        doc.text("Fermi — Internal Report", margin, footerY);
-        doc.text(`Page ${pageNum}${totalPages ? ` of ${totalPages}` : ""}`, pageWidth - margin, footerY, { align: "right" });
-        doc.text(genDate, pageWidth / 2, footerY, { align: "center" });
-    };
-
-    y = drawPageHeader("Executive Summary");
+    const summaryTitle = t("orders.export.file.summary");
+    let y = drawPageHeader(summaryTitle);
 
     // KPI Cards Row
-    const kpiCards = [
-        { label: "Total Orders", value: String(stats.total), bg: COLORS.kpiBlue, color: [30, 64, 175] as [number, number, number] },
-        { label: "Revenue", value: formatIQD(stats.totalRevenue, "en"), bg: COLORS.kpiGreen, color: [22, 101, 52] as [number, number, number] },
-        { label: "Delivery Rate", value: `${stats.deliveryRate.toFixed(1)}%`, bg: COLORS.kpiGreen, color: [22, 101, 52] as [number, number, number] },
-        { label: "Rejection Rate", value: `${stats.rejectionRate.toFixed(1)}%`, bg: COLORS.kpiRed, color: [153, 27, 27] as [number, number, number] },
-        { label: "Avg Order Value", value: formatIQD(stats.avgOrderValue, "en"), bg: COLORS.kpiPurple, color: [88, 28, 135] as [number, number, number] },
-    ];
+    const kpiCards = inReadingOrder([
+        { label: t("orders.export.file.orders"), value: formatCount(stats.total), bg: COLORS.kpiBlue, color: [30, 64, 175] as Rgb },
+        { label: t("orders.export.file.revenue"), value: pdfMoney(stats.totalRevenue, locale), bg: COLORS.kpiGreen, color: [22, 101, 52] as Rgb },
+        { label: t("orders.export.file.deliveryRate"), value: percent(stats.delivered, stats.delivered + stats.rejected), bg: COLORS.kpiGreen, color: [22, 101, 52] as Rgb },
+        { label: t("orders.export.file.rejectionRate"), value: percent(stats.rejected, stats.delivered + stats.rejected), bg: COLORS.kpiRed, color: [153, 27, 27] as Rgb },
+        { label: t("orders.export.file.avgOrder"), value: pdfMoney(stats.avgOrderValue, locale), bg: COLORS.kpiPurple, color: [88, 28, 135] as Rgb },
+    ]);
 
     const kpiCardWidth = (contentWidth - 8) / 5; // 4 gaps of 2mm
     const kpiCardHeight = 28;
@@ -250,270 +473,170 @@ export async function generatePDFReport(options: PDFReportOptions): Promise<void
         doc.roundedRect(x, y, kpiCardWidth, kpiCardHeight, 3, 3, "F");
 
         // Value
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(11);
+        doc.setFont(FONT, "bold");
+        fitFontSize(card.value, kpiCardWidth - 4, 11);
         doc.setTextColor(...card.color);
         doc.text(card.value, x + kpiCardWidth / 2, y + 12, { align: "center" });
 
         // Label
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(6.5);
+        doc.setFont(FONT, "normal");
+        fitFontSize(card.label, kpiCardWidth - 4, 7);
         doc.setTextColor(...COLORS.darkGray);
         doc.text(card.label, x + kpiCardWidth / 2, y + 20, { align: "center" });
     });
 
-    y += kpiCardHeight + 12;
+    y += kpiCardHeight + 6;
+
+    // What "revenue" means, under the numbers that use it.
+    doc.setFont(FONT, "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...COLORS.textMuted);
+    doc.text(t("orders.export.file.revenueNote"), start, y, { align: startAlign });
+    y += 10;
 
     // Status Breakdown Table
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    doc.setTextColor(...COLORS.text);
-    doc.text("Status Breakdown", margin, y);
-    y += 6;
+    drawHeading(t("orders.export.file.byStatus"), y);
+    y += 4;
 
-    const statusRows = Object.entries(stats.byStatus)
-        .sort((a, b) => b[1] - a[1])
-        .map(([status, count]) => [
-            getStatusLabel(status),
-            String(count),
-            `${((count / stats.total) * 100).toFixed(1)}%`,
+    const statusRows: CellInput[][] = reportStatusCounts(orders, locale).map((line) => [
+        statusCell(line.label, line.status),
+        formatCount(line.count),
+        percent(line.count, stats.total),
+    ]);
+
+    y = drawTable(y, [
+        { header: t("orders.export.file.status") },
+        { header: t("orders.export.file.orders"), numeric: true },
+        { header: t("orders.export.file.share"), numeric: true },
+    ], statusRows, { fontSize: 9, headFontSize: 8, cellPadding: 3.5, pageTitle: summaryTitle }) + 12;
+
+    // Payment Breakdown: on this page when it fits, else on its own.
+    if (y > pageHeight - footerRoom - 40) {
+        doc.addPage();
+        y = drawPageHeader(t("orders.export.file.continued", { title: summaryTitle }));
+    }
+    drawHeading(t("orders.export.file.byPayment"), y);
+    y += 4;
+
+    const paymentRows: CellInput[][] = Object.entries(stats.byPayment)
+        .sort((a, b) => b[1].count - a[1].count)
+        .map(([status, data]) => [
+            reportPaymentLabel(status, t),
+            formatCount(data.count),
+            pdfMoney(data.revenue, locale),
         ]);
 
-    autoTable(doc, {
-        startY: y,
-        head: [["Status", "Count", "Percentage"]],
-        body: statusRows,
-        theme: "grid",
-        margin: { left: margin, right: margin },
-        styles: {
-            fontSize: 9,
-            cellPadding: 4,
-            lineColor: [230, 230, 230],
-            lineWidth: 0.3,
-        },
-        headStyles: {
-            fillColor: COLORS.primary,
-            textColor: COLORS.accent,
-            fontStyle: "bold",
-            fontSize: 8,
-        },
-        alternateRowStyles: {
-            fillColor: [250, 250, 250],
-        },
-        didParseCell(data) {
-            if (data.section === "body" && data.column.index === 0) {
-                const statusKey = Object.entries(STATUS_LABELS).find(
-                    ([, label]) => label === data.cell.raw
-                )?.[0];
-                if (statusKey) {
-                    const color = getStatusColor(statusKey);
-                    data.cell.styles.textColor = color;
-                    data.cell.styles.fontStyle = "bold";
-                }
-            }
-        },
-    });
-
-    y = lastTableEnd() + 12;
-
-    // Payment Status Breakdown
-    if (y < pageHeight - 80) {
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(11);
-        doc.setTextColor(...COLORS.text);
-        doc.text("Payment Status", margin, y);
-        y += 6;
-
-        const paymentLabels: Record<string, string> = {
-            pending: "Pending",
-            cod: "Cash on Delivery",
-            prepaid: "Prepaid",
-            partial: "Partial",
-            paid: "Paid",
-        };
-
-        const paymentRows = Object.entries(stats.byPayment)
-            .sort((a, b) => b[1].count - a[1].count)
-            .map(([status, data]) => [
-                paymentLabels[status] || status,
-                String(data.count),
-                formatIQD(data.revenue, "en"),
-            ]);
-
-        autoTable(doc, {
-            startY: y,
-            head: [["Payment Type", "Orders", "Revenue"]],
-            body: paymentRows,
-            theme: "grid",
-            margin: { left: margin, right: margin },
-            styles: {
-                fontSize: 9,
-                cellPadding: 4,
-                lineColor: [230, 230, 230],
-                lineWidth: 0.3,
-            },
-            headStyles: {
-                fillColor: COLORS.primary,
-                textColor: COLORS.accent,
-                fontStyle: "bold",
-                fontSize: 8,
-            },
-            alternateRowStyles: {
-                fillColor: [250, 250, 250],
-            },
-        });
-    }
-
-    drawPageFooter(2);
+    drawTable(y, [
+        { header: t("orders.export.file.payment") },
+        { header: t("orders.export.file.orders"), numeric: true },
+        { header: t("orders.export.file.revenue"), numeric: true },
+    ], paymentRows, { fontSize: 9, headFontSize: 8, cellPadding: 3.5, pageTitle: summaryTitle });
 
     // ============================================
-    // PAGE 3: ORDER DETAILS TABLE (for order_list report type)
+    // ORDER LIST (for the order_list report type)
     // ============================================
     if (reportType === "order_list") {
         doc.addPage();
-        const startPage = doc.getNumberOfPages();
-        const tableY = drawPageHeader("Order Details");
+        const listTitle = t("orders.export.orderList");
+        const tableY = drawPageHeader(listTitle);
 
-        const orderRows = orders.map((order) => [
-            order.order_id || order.id.slice(0, 8),
-            order.customer_name,
-            order.phone || "—",
-            order.city || "—",
-            mergeOrderItems(order.items).map((i) => `${i.name} x${i.quantity}`).join(", ") || "—",
-            formatIQD(Number(order.price) || 0, "en"),
-            getStatusLabel(order.status),
-            formatOrderNamedDayMonth(order.created_at),
-        ]);
-
-        autoTable(doc, {
-            startY: tableY,
-            head: [["Order ID", "Customer", "Phone", "City", "Items", "Total", "Status", "Date"]],
-            body: orderRows,
-            theme: "grid",
-            margin: { left: margin, right: margin },
-            styles: {
-                fontSize: 7.5,
-                cellPadding: 3,
-                lineColor: [230, 230, 230],
-                lineWidth: 0.3,
-                overflow: "ellipsize",
-            },
-            headStyles: {
-                fillColor: COLORS.primary,
-                textColor: COLORS.accent,
-                fontStyle: "bold",
-                fontSize: 7,
-            },
-            alternateRowStyles: {
-                fillColor: [250, 250, 250],
-            },
-            columnStyles: {
-                0: { cellWidth: 18 },   // Order ID
-                1: { cellWidth: 28 },   // Customer
-                2: { cellWidth: 22 },   // Phone
-                3: { cellWidth: 20 },   // City
-                4: { cellWidth: "auto" }, // Items
-                5: { cellWidth: 22, halign: "right" },  // Total
-                6: { cellWidth: 20 },   // Status
-                7: { cellWidth: 18 },   // Date
-            },
-            didParseCell(data) {
-                if (data.section === "body" && data.column.index === 6) {
-                    const statusKey = Object.entries(STATUS_LABELS).find(
-                        ([, label]) => label === data.cell.raw
-                    )?.[0];
-                    if (statusKey) {
-                        const color = getStatusColor(statusKey);
-                        data.cell.styles.textColor = color;
-                        data.cell.styles.fontStyle = "bold";
-                    }
-                }
-            },
-            didDrawPage(data) {
-                // Draw header on continuation pages
-                if (data.pageNumber > 1) {
-                    drawPageHeader("Order Details (continued)");
-                }
-                // Draw footer on each page
-                drawPageFooter(startPage + data.pageNumber - 1);
-            },
-        });
-    }
-
-    // ============================================
-    // CITY PERFORMANCE PAGE
-    // ============================================
-    if (stats.byCity.length > 0) {
-        doc.addPage();
-        const cityY = drawPageHeader("City Performance");
-        const pageNum = doc.getNumberOfPages();
-
-        const cityRows = stats.byCity.slice(0, 30).map((city) => {
-            const shipped = city.delivered + city.rejected;
+        const orderRows: CellInput[][] = orders.map((order) => {
+            // What the customer pays, items after the discount plus delivery,
+            // as the order card shows it, with the delivery named under it.
+            const fee = Math.round(Number(order.delivery_fee) || 0);
+            const total = pdfMoney(orderListTotal(order), locale);
             return [
-                city.city,
-                String(city.total),
-                String(city.delivered),
-                String(city.rejected),
-                shipped > 0 ? `${city.deliveryRate.toFixed(1)}%` : "—",
-                formatIQD(city.revenue, "en"),
+                order.order_id || order.id.slice(0, 8),
+                // The number to call under the name it belongs to.
+                [order.customer_name, order.phone].filter(Boolean).join("\n") || "—",
+                reportPlaceLabel(orderPlace(order), language),
+                reportItemsText(order, locale, NO_BREAK_SPACE) || "—",
+                !order.is_return && fee > 0
+                    ? `${total}\n${t("orders.card.deliveryIncluded", { amount: formatCount(fee) })}`
+                    : total,
+                statusCell(reportStatusLabel(order, locale), order.status),
+                reportOrderDay(order.created_at, locale),
             ];
         });
 
-        autoTable(doc, {
-            startY: cityY,
-            head: [["City", "Total", "Delivered", "Rejected", "Delivery Rate", "Revenue"]],
-            body: cityRows,
-            theme: "grid",
-            margin: { left: margin, right: margin },
-            styles: {
-                fontSize: 8.5,
-                cellPadding: 4,
-                lineColor: [230, 230, 230],
-                lineWidth: 0.3,
-            },
-            headStyles: {
-                fillColor: COLORS.primary,
-                textColor: COLORS.accent,
-                fontStyle: "bold",
-                fontSize: 8,
-            },
-            alternateRowStyles: {
-                fillColor: [250, 250, 250],
-            },
-            columnStyles: {
-                4: { halign: "center" },
-                5: { halign: "right" },
-            },
-            didParseCell(data) {
-                // Color delivery rate column
-                if (data.section === "body" && data.column.index === 4) {
-                    const val = parseFloat(String(data.cell.raw));
-                    if (!isNaN(val)) {
-                        if (val >= 85) data.cell.styles.textColor = [22, 101, 52]; // Green
-                        else if (val >= 70) data.cell.styles.textColor = [146, 64, 14]; // Amber
-                        else data.cell.styles.textColor = [153, 27, 27]; // Red
-                        data.cell.styles.fontStyle = "bold";
-                    }
-                }
-            },
+        // Long text wraps, nothing is cut. At 7.5pt an order number up to
+        // «RTN-1261129001», a name like «زينب علي (أم حسين)», a phone,
+        // «Sulaymaniyah», every Arabic status, «30 تشرين الثاني» and «شامل
+        // التوصيل 10,000» each fit their column on one line; the products get
+        // the rest of the width.
+        drawTable(tableY, [
+            { header: t("orders.export.file.orderId"), width: 24.5 },
+            { header: t("orders.export.file.customer"), width: 27 },
+            { header: t("orders.export.file.governorate"), width: 21 },
+            { header: t("orders.export.file.items") },
+            { header: t("orders.export.file.total"), width: 28, numeric: true },
+            { header: t("orders.export.file.status"), width: 22 },
+            { header: t("orders.export.file.date"), width: 21 },
+        ], orderRows, {
+            fontSize: 7.5,
+            headFontSize: 7,
+            cellPadding: { top: 2, bottom: 2, left: 1.5, right: 1.5 },
+            pageTitle: listTitle,
         });
-
-        // Summary row
-        const finalY = lastTableEnd() + 8;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(...COLORS.text);
-        doc.text(`Total Cities: ${stats.byCity.length}`, margin, finalY);
-        doc.text(`Total Revenue: ${formatIQD(stats.totalRevenue, "en")}`, pageWidth - margin, finalY, { align: "right" });
-
-        drawPageFooter(pageNum);
     }
 
     // ============================================
-    // SAVE PDF
+    // GOVERNORATES PAGE
     // ============================================
-    const dateSuffix = new Date().toISOString().split("T")[0];
-    const filename = `Fermi_Report_${dateSuffix}.pdf`;
-    doc.save(filename);
+    if (stats.byCity.length > 0) {
+        doc.addPage();
+        const placesTitle = t("orders.export.file.governorates");
+        const placesY = drawPageHeader(placesTitle);
+
+        const placeRows: CellInput[][] = stats.byCity.slice(0, 30).map((place) => [
+            reportPlaceLabel(place.city, language),
+            formatCount(place.total),
+            formatCount(place.delivered),
+            formatCount(place.rejected),
+            rateCell(place.delivered, place.rejected),
+            pdfMoney(place.revenue, locale),
+        ]);
+
+        const placesEnd = drawTable(placesY, [
+            { header: t("orders.export.file.governorate") },
+            { header: t("orders.export.file.orders"), numeric: true },
+            { header: t("orders.export.file.delivered"), numeric: true },
+            { header: t("orders.export.file.rejected"), numeric: true },
+            { header: t("orders.export.file.deliveryRate"), numeric: true },
+            { header: t("orders.export.file.revenue"), numeric: true },
+        ], placeRows, { fontSize: 8.5, headFontSize: 8, cellPadding: 3.5, pageTitle: placesTitle });
+
+        // Summary line
+        const finalY = placesEnd + 8;
+        doc.setFont(FONT, "bold");
+        doc.setFontSize(9);
+        doc.setTextColor(...COLORS.text);
+        doc.text(t("orders.export.file.governorateCount", { count: stats.byCity.length }), start, finalY, { align: startAlign });
+        doc.text(t("orders.export.file.revenueLine", { amount: pdfMoney(stats.totalRevenue, locale) }), end, finalY, { align: endAlign });
+    }
+
+    // ============================================
+    // FOOTERS: every page after the cover, once the page count is known
+    // ============================================
+    const pages = doc.getNumberOfPages();
+    for (let page = 2; page <= pages; page++) {
+        doc.setPage(page);
+        const footerY = pageHeight - 8;
+        doc.setDrawColor(...COLORS.mediumGray);
+        doc.setLineWidth(0.3);
+        doc.line(margin, footerY - 4, pageWidth - margin, footerY - 4);
+        doc.setFont(FONT, "normal");
+        doc.setFontSize(7);
+        doc.setTextColor(...COLORS.darkGray);
+        doc.text(t("orders.export.file.footer"), start, footerY, { align: startAlign });
+        doc.text(t("orders.export.file.page", { page, pages }), end, footerY, { align: endAlign });
+        doc.text(madeAt, pageWidth / 2, footerY, { align: "center" });
+    }
+
+    return doc;
+}
+
+export async function generatePDFReport(options: PDFReportOptions): Promise<void> {
+    const doc = await buildPdfReport(options, await loadReportFonts());
+    doc.save(reportFileName("pdf"));
 }

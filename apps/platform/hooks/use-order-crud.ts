@@ -73,7 +73,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     useLayoutEffect(() => {
         authRef.current = { user, profile, session };
     });
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const tRef = useRef(t);
     useLayoutEffect(() => {
         tRef.current = t;
@@ -881,7 +881,8 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
      */
     function exportOrders(orderIds: string[], format: "csv" | "xlsx" = "csv") {
         const ordersToExport = orders.filter((o) => orderIds.includes(o.id));
-        return exportOrdersFromUtils(ordersToExport, format);
+        // The file speaks the app's language, like the orders page's report.
+        return exportOrdersFromUtils(ordersToExport, { t, locale: language }, format);
     }
 
     // =============================================

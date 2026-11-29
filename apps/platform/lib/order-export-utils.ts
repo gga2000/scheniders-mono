@@ -4,6 +4,16 @@ import { Order } from "@/lib/supabase";
 import { csvCell, tsvCell } from "@/lib/customer-csv";
 import { cleanPhoneForExport } from "@/lib/export-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { orderListTotal } from "@/lib/order-money";
+import {
+    orderPlace,
+    reportItemsText,
+    reportPaymentLabel,
+    reportPlaceLabel,
+    reportStatusLabel,
+    type ReportLanguage,
+    type ReportTranslate,
+} from "@/lib/order-report-text";
 
 /**
  * Order Export Utilities
@@ -16,39 +26,57 @@ import { mergeOrderItems } from "@/lib/merge-order-items";
 // EXPORT HEADERS
 // =============================================
 
-export const ORDER_EXPORT_HEADERS = [
-    "Order ID",
-    "Customer Name",
-    "Phone",
-    "City",
-    "Address",
-    "Items",
-    "Total",
-    "Status",
-    "Payment Status",
-    "Created At",
-];
+/**
+ * The orders CSV's columns, in the language the merchant reads the app in
+ * (it was English, with status and payment as raw codes such as "no_response").
+ */
+export function orderExportHeaders(t: ReportTranslate): string[] {
+    return [
+        t("orders.export.file.orderId"),
+        t("orders.export.file.customer"),
+        t("orders.export.file.phone"),
+        t("orders.export.file.governorate"),
+        t("orders.export.file.address"),
+        t("orders.export.file.items"),
+        t("orders.export.file.deliveryIqd"),
+        t("orders.export.file.totalIqd"),
+        t("orders.export.file.status"),
+        t("orders.export.file.payment"),
+        t("orders.export.file.date"),
+    ];
+}
 
 // =============================================
 // ROW FORMATTING
 // =============================================
 
 /**
- * Format an order as an export row
+ * An order as a CSV row, under orderExportHeaders. The total is what the
+ * customer pays, items after the discount plus delivery, as the order card
+ * shows it (lib/order-money orderListTotal); it was the items alone. Amounts
+ * stay numbers, so a spreadsheet can add them up.
  */
-export function formatOrderRow(order: Order): (string | number)[] {
+export function formatOrderRow(order: Order, language: ReportLanguage): (string | number)[] {
+    const { t, locale } = language;
+    const place = orderPlace(order);
     return [
         order.order_id,
         order.customer_name,
         cleanPhoneForExport(order.phone),
-        order.city || "",
+        place ? reportPlaceLabel(place, language) : "",
         order.address_details || "",
-        mergeOrderItems(order.items).map((i) => `${i.name} x${i.quantity}`).join("; ") || "",
-        order.price,
-        order.status,
-        order.payment_status,
+        reportItemsText(order, locale),
+        Math.round(Number(order.delivery_fee) || 0),
+        orderListTotal(order),
+        reportStatusLabel(order, locale),
+        reportPaymentLabel(order.payment_status, t),
         new Date(order.created_at).toLocaleDateString("en-GB", { timeZone: "Asia/Baghdad" }),
     ];
+}
+
+/** A number is data, never a formula: a refund's «-40000» must not gain the text guard's quote. */
+function cellText(value: string | number, quote: (text: string) => string): string {
+    return typeof value === "number" ? String(value) : quote(value);
 }
 
 // =============================================
@@ -102,19 +130,21 @@ export function generateExportFilename(
 /**
  * Export orders to CSV format
  */
-export function exportOrdersToCSV(orders: Order[]): {
+export function exportOrdersToCSV(orders: Order[], language: ReportLanguage): {
     success: boolean;
     count: number;
 } {
-    const rows = orders.map(formatOrderRow);
+    const rows = orders.map((order) => formatOrderRow(order, language));
 
     const csvContent = [
-        ORDER_EXPORT_HEADERS.join(","),
-        ...rows.map((row) => row.map(csvCell).join(",")),
+        orderExportHeaders(language.t).map(csvCell).join(","),
+        ...rows.map((row) => row.map((cell) => cellText(cell, csvCell)).join(",")),
     ].join("\n");
 
+    // The byte-order mark makes Excel read the file as UTF-8; without it
+    // every Arabic name opened as broken characters.
     downloadFile(
-        csvContent,
+        "\uFEFF" + csvContent,
         generateExportFilename("orders_export", "csv"),
         "text/csv"
     );
@@ -125,15 +155,15 @@ export function exportOrdersToCSV(orders: Order[]): {
 /**
  * Export orders to Excel-compatible TSV format
  */
-export function exportOrdersToExcel(orders: Order[]): {
+export function exportOrdersToExcel(orders: Order[], language: ReportLanguage): {
     success: boolean;
     count: number;
 } {
-    const rows = orders.map(formatOrderRow);
+    const rows = orders.map((order) => formatOrderRow(order, language));
 
     const tsvContent = [
-        ORDER_EXPORT_HEADERS.join("\t"),
-        ...rows.map((row) => row.map(tsvCell).join("\t")),
+        orderExportHeaders(language.t).map(tsvCell).join("\t"),
+        ...rows.map((row) => row.map((cell) => cellText(cell, tsvCell)).join("\t")),
     ].join("\n");
 
     downloadFile(
@@ -150,12 +180,13 @@ export function exportOrdersToExcel(orders: Order[]): {
  */
 export function exportOrders(
     orders: Order[],
+    language: ReportLanguage,
     format: "csv" | "xlsx" = "csv"
 ): { success: boolean; count: number } {
     if (format === "csv") {
-        return exportOrdersToCSV(orders);
+        return exportOrdersToCSV(orders, language);
     }
-    return exportOrdersToExcel(orders);
+    return exportOrdersToExcel(orders, language);
 }
 
 // =============================================

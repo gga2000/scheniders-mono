@@ -46,8 +46,9 @@ function arabicIQD(amount: number, plus = false, isolate = true): string {
  * layout a reader still meets the number before «د.ع» (round 15 critic: 23
  * amounts on Reports read unit first). Element-level, so no `<html dir>`.
  * A sign belongs inside: pass a negative amount, never print "-" before it.
- * Print and export paths pass "en": the PDF has no Arabic font, and the
- * courier files and exports stay as they were.
+ * Courier files and the English exports pass "en". The orders report PDF
+ * writes its own amounts (lib/pdf-report-generator pdfMoney): its text
+ * engine has no bidi isolates.
  */
 export function formatIQD(amount: number, locale: Locale = moneyLanguage): string {
     if (locale === "en") return formatIQDFor(amount, "en-IQ");
