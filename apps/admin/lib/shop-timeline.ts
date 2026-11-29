@@ -6,12 +6,23 @@
  * table is still complete; the page groups order fees into one line per day.
  */
 
-import { formatCount } from "@/lib/format";
+import { formatCount, formatDay } from "@/lib/format";
 import { dayOf } from "@/lib/baghdad-day";
+import { giftTitle, type GiftKind } from "@/lib/gift-words";
+import { NEEDS_MONEY_REASONS, REMINDER_REASON_WORDS } from "@/lib/needs-money";
 import { planLabel } from "@/types/admin";
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, type CallOutcome } from "@/lib/support";
+import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
 
 const callOutcomeOf = (value: unknown): CallOutcome | null => CALL_OUTCOMES.find((o) => o === value) ?? null;
+
+/** What a gift row gave (wallet_transactions.gift_*, 20261129223000). */
+export interface WalletGift {
+  kind: GiftKind;
+  days: number;
+  worth_iqd: number;
+  until: string;
+}
 
 export interface WalletRow {
   id: string;
@@ -21,6 +32,10 @@ export interface WalletRow {
   description: string | null;
   created_by: string | null;
   created_at: string;
+  /** 'gift:<staff log id>' on a gift row: the staff step that gave it. */
+  reference_id?: string | null;
+  /** A gift row's days, worth and end, read apart (the route reads them only when there are gift rows). */
+  gift?: WalletGift | null;
 }
 
 export interface LogRow {
@@ -68,6 +83,8 @@ const TOP_UP_ACTIONS = new Set(["top_up_wallet", "top_up"]);
 const SKIP_ACTIONS = new Set(["add_note", "mention_in_note", "support_view_end"]);
 /** Their `reason` is a topic the system set, not words staff typed. */
 const REASON_IS_TOPIC = /^support_/;
+/** Their `reason` is a code their title already says in words. */
+const REASON_IN_TITLE = new Set(["money_reminder"]);
 
 const STATUS_WORDS: Record<string, string> = {
   suspended: "Put on hold",
@@ -148,6 +165,26 @@ export function changeTitle(action: string, details: Record<string, unknown> | n
     case "top_up":
     case "bulk_top_up":
       return "Added money";
+    case "claim_topup_request":
+      return "Started checking a payment receipt";
+    case "take_over_topup_request": {
+      const from = text(d.previous_name);
+      return from ? `Took over checking a payment receipt from ${from}` : "Took over checking a payment receipt";
+    }
+    case "set_transfer_number": {
+      const number = text(d.transfer_no);
+      return number ? `Wrote transfer number ${number} on a payment receipt` : "Cleared the transfer number on a payment receipt";
+    }
+    case "money_reminder": {
+      const reason = NEEDS_MONEY_REASONS.find((r) => r === d.reason);
+      return reason ? `Sent a payment reminder on WhatsApp: ${REMINDER_REASON_WORDS[reason]}` : "Sent a payment reminder on WhatsApp";
+    }
+    case "receipt_question": {
+      const topic = RECEIPT_QUESTION_TOPICS.find((t) => t === d.topic);
+      return topic
+        ? `Asked the shop on WhatsApp about its receipt: ${RECEIPT_QUESTION_LABELS[topic].toLowerCase()}`
+        : "Asked the shop on WhatsApp about its receipt";
+    }
     case "pause_whatsapp":
       return "WhatsApp messages paused";
     case "resume_whatsapp":
@@ -215,7 +252,7 @@ function changeDetail(action: string, details: Record<string, unknown> | null): 
     const tags = d.tags.filter((t): t is string => typeof t === "string");
     return tags.length ? tags.join(", ") : "No tags";
   }
-  if (REASON_IS_TOPIC.test(action)) return null;
+  if (REASON_IS_TOPIC.test(action) || REASON_IN_TITLE.has(action)) return null;
   return text(d.reason) ?? text(d.description);
 }
 
@@ -236,6 +273,7 @@ function walletDetail(description: string | null): string | null {
 
 function moneyTitle(row: WalletRow): string {
   const type = row.type.toLowerCase();
+  if (type === "gift") return row.gift ? giftTitle(row.gift.kind, row.gift.days, row.gift.worth_iqd) : "Gift of free days";
   if (CREDIT.has(type)) return type === "refund" ? "Refund" : "Money added";
   if (DEBIT.has(type)) return row.description === "Order charge" ? "Order fee" : "Charge";
   return type === "adjustment" ? "Wallet corrected" : capitalise(type);
@@ -268,22 +306,48 @@ export function toTimelineEntries(input: {
   names: ReadonlyMap<string, string>;
 }): TimelineEntry[] {
   const { names } = input;
-  const money: TimelineEntry[] = input.wallet.map((row) => ({
-    id: `wallet-${row.id}`,
-    kind: "money",
-    at: row.created_at,
-    title: moneyTitle(row),
-    detail: walletDetail(row.description),
-    who: (row.created_by && names.get(row.created_by)) || AUTOMATIC,
-    amount: signed(row),
-    walletAfter: row.balance_after_iqd,
-    ...(row.description === "Order charge" && DEBIT.has(row.type.toLowerCase()) ? { orderFee: true } : {}),
-  }));
+  // A gift row and the staff step that gave it are one line: the gift's
+  // title (days and worth), the step's reason and person.
+  const stepOfGift = new Map<string, LogRow>();
+  for (const row of input.logs) stepOfGift.set(`gift:${row.id}`, row);
+  const giftSteps = new Set<string>();
+
+  const money: TimelineEntry[] = input.wallet.map((row) => {
+    if (row.type.toLowerCase() === "gift") {
+      const step = row.reference_id ? stepOfGift.get(row.reference_id) : undefined;
+      if (step) giftSteps.add(step.id);
+      const until = row.gift ? `Until ${formatDay(row.gift.until)}` : null;
+      const reason = step ? changeDetail(step.action, step.details) : null;
+      return {
+        id: `wallet-${row.id}`,
+        kind: "money",
+        at: row.created_at,
+        title: moneyTitle(row),
+        detail: [until, reason].filter((part): part is string => part !== null).join(" · ") || null,
+        who: step ? logActor(step, names) : (row.created_by && names.get(row.created_by)) || AUTOMATIC,
+        // Free days are time, not money: no amount, and no wallet line.
+        amount: null,
+        walletAfter: null,
+      };
+    }
+    return {
+      id: `wallet-${row.id}`,
+      kind: "money",
+      at: row.created_at,
+      title: moneyTitle(row),
+      detail: walletDetail(row.description),
+      who: (row.created_by && names.get(row.created_by)) || AUTOMATIC,
+      amount: signed(row),
+      walletAfter: row.balance_after_iqd,
+      ...(row.description === "Order charge" && DEBIT.has(row.type.toLowerCase()) ? { orderFee: true } : {}),
+    };
+  });
 
   // A staff top-up writes a wallet row and a log row: keep the wallet row, which
   // has the wallet after, and give it the staff member from the log.
   const changes: TimelineEntry[] = [];
   for (const row of input.logs) {
+    if (giftSteps.has(row.id)) continue;
     if (TOP_UP_ACTIONS.has(row.action)) {
       const after = num(row.details?.new_balance_iqd);
       const amount = num(row.details?.amount_iqd) ?? num(row.details?.amount);

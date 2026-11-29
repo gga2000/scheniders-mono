@@ -8496,6 +8496,85 @@ export type Database = {
           },
         ]
       }
+      wallet_topup_checks: {
+        Row: {
+          alerted_at: string | null
+          claimed_at: string | null
+          claimed_by: string | null
+          claimed_name: string | null
+          request_id: string
+          transfer_no: string | null
+          transfer_no_at: string | null
+          transfer_no_by: string | null
+        }
+        Insert: {
+          alerted_at?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          claimed_name?: string | null
+          request_id: string
+          transfer_no?: string | null
+          transfer_no_at?: string | null
+          transfer_no_by?: string | null
+        }
+        Update: {
+          alerted_at?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          claimed_name?: string | null
+          request_id?: string
+          transfer_no?: string | null
+          transfer_no_at?: string | null
+          transfer_no_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_topup_checks_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "wallet_topup_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_topup_notes: {
+        Row: {
+          admin_name: string
+          admin_user_id: string | null
+          body: string
+          client_request_id: string
+          created_at: string
+          id: string
+          request_id: string
+        }
+        Insert: {
+          admin_name: string
+          admin_user_id?: string | null
+          body: string
+          client_request_id: string
+          created_at?: string
+          id?: string
+          request_id: string
+        }
+        Update: {
+          admin_name?: string
+          admin_user_id?: string | null
+          body?: string
+          client_request_id?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_topup_notes_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_topup_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_topup_requests: {
         Row: {
           amount_iqd: number
@@ -8562,6 +8641,10 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
+          gift_days: number | null
+          gift_kind: string | null
+          gift_until: string | null
+          gift_worth_iqd: number | null
           id: string
           payment_method: string | null
           reference_id: string | null
@@ -8574,6 +8657,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          gift_days?: number | null
+          gift_kind?: string | null
+          gift_until?: string | null
+          gift_worth_iqd?: number | null
           id?: string
           payment_method?: string | null
           reference_id?: string | null
@@ -8586,6 +8673,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          gift_days?: number | null
+          gift_kind?: string | null
+          gift_until?: string | null
+          gift_worth_iqd?: number | null
           id?: string
           payment_method?: string | null
           reference_id?: string | null
@@ -9228,7 +9319,37 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_gift_desk: {
+        Args: { _display_id?: number; _limit?: number }
+        Returns: Json
+      }
+      admin_given_away_months: { Args: { _now?: string }; Returns: Json }
+      admin_money_in_day: { Args: { _day?: string }; Returns: Json }
+      admin_shops_needing_money: { Args: { _now?: string }; Returns: Json }
+      admin_topup_add_note: {
+        Args: {
+          _admin_id: string
+          _admin_name: string
+          _body: string
+          _client_request_id: string
+          _request_id: string
+        }
+        Returns: Json
+      }
+      admin_topup_claim: {
+        Args: {
+          _admin_id: string
+          _admin_name: string
+          _request_id: string
+          _take_over?: boolean
+        }
+        Returns: Json
+      }
       admin_topup_queue: { Args: never; Returns: Json }
+      admin_topup_set_transfer_no: {
+        Args: { _admin_id: string; _request_id: string; _transfer_no: string }
+        Returns: Json
+      }
       admin_topup_wallet: {
         Args: {
           _amount: number
@@ -10137,6 +10258,18 @@ export type Database = {
         Args: { p_tenant_id?: string }
         Returns: undefined
       }
+      record_free_days_gift: {
+        Args: {
+          _admin_user_id: string
+          _days: number
+          _kind: string
+          _log_id: string
+          _plan: Database["public"]["Enums"]["plan_tier"]
+          _tenant_id: string
+          _until: string
+        }
+        Returns: number
+      }
       record_storefront_beacon: {
         Args: {
           _events: Json
@@ -10432,6 +10565,13 @@ export type Database = {
         Returns: boolean
       }
       toggle_seed_automation: { Args: { _active: boolean }; Returns: Json }
+      topup_alert_recipients: { Args: never; Returns: string[] }
+      topup_alert_waiting: { Args: { p_now?: string }; Returns: number }
+      topup_transfer_no_clean: { Args: { _raw: string }; Returns: string }
+      topup_transfer_no_repeats: {
+        Args: { _request_id: string; _transfer_no: string }
+        Returns: Json
+      }
       trial_order_count: { Args: { p_tenant_id: string }; Returns: number }
       undo_return: {
         Args: { _order_id: string; _tenant_id: string }

@@ -3,6 +3,8 @@
 -- wallet and its rows, subscriptions, staff log, leads, message fees,
 -- transfer requests and card payments. Columns copied from the live project
 -- (information_schema, 2026-11-29); tables carry only what the functions read.
+-- The wallet's rows are as live before 20261129223000_free_days_gift_rows,
+-- which money-check.migrations loads whole to add the gift rows.
 -- NEVER run this against Supabase: it creates roles and an auth stub.
 
 DO $roles$
@@ -17,6 +19,7 @@ CREATE SCHEMA auth;
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
 $$;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
 
 CREATE TYPE public.plan_tier AS ENUM ('starter', 'growth', 'professional', 'enterprise', 'internal');
 CREATE TYPE public.tenant_status AS ENUM ('trial', 'active', 'suspended', 'cancelled', 'limited');
@@ -70,8 +73,11 @@ CREATE TABLE public.wallet_transactions (
     description text,
     reference_id text,
     payment_method text,
-    created_by uuid,
-    created_at timestamptz NOT NULL DEFAULT now()
+    created_by uuid REFERENCES auth.users(id),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    -- As live before 20261129223000_free_days_gift_rows (money-check.migrations),
+    -- which replaces it with one that knows the gift row.
+    CONSTRAINT wallet_transactions_type_check CHECK (type IN ('topup', 'charge', 'refund', 'adjustment'))
 );
 
 CREATE TABLE public.orders (
@@ -110,6 +116,8 @@ CREATE TABLE public.subscription_plan_changes (
 
 CREATE TABLE public.admin_activity_logs (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    admin_user_id uuid,
+    actor_email text,
     tenant_id uuid,
     action text NOT NULL,
     details jsonb,
@@ -149,3 +157,9 @@ CREATE TABLE public.qi_payments (
     created_at timestamptz NOT NULL DEFAULT now(),
     settled_at timestamptz
 );
+
+-- Stand-in so 20261129223000_free_days_gift_rows (money-check.migrations) can
+-- load: its backfill prices earlier staff steps. The newest definition
+-- (money-check.functions) replaces it before the test runs.
+CREATE FUNCTION public.subscription_price_iqd(_tenant_id uuid, _plan public.plan_tier) RETURNS numeric
+LANGUAGE sql STABLE AS $$ SELECT pl.base_price_iqd::numeric FROM public.plan_limits pl WHERE pl.plan = _plan $$;

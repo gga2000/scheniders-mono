@@ -138,6 +138,88 @@ describe("toTimelineEntries", () => {
   });
 });
 
+describe("free days in the ledger and payment reminders (money desk g3, n2)", () => {
+  const giftRow = (over: Partial<WalletRow> = {}) =>
+    wallet({
+      id: "w1",
+      type: "gift",
+      amount_iqd: 0,
+      balance_after_iqd: 3000,
+      description: "Gift: 7 free trial days",
+      reference_id: "gift:l1",
+      created_by: ALI,
+      gift: { kind: "trial_days", days: 7, worth_iqd: 2100, until: "2026-12-06T05:00:00Z" },
+      created_at: "2026-11-29T09:00:00Z",
+      ...over,
+    });
+
+  it("shows free days once, as the gift with its days, worth and end, and the staff step's reason and person", () => {
+    const entries = toTimelineEntries({
+      wallet: [giftRow()],
+      logs: [
+        log({ id: "l1", action: "extend_trial", admin_user_id: NOOR, details: { days: 7, reason: "Asked on the phone" }, created_at: "2026-11-29T09:00:00Z" }),
+      ],
+      notes: [],
+      names,
+    });
+    expect(entries).toHaveLength(1);
+    // Free days are time, not money: no amount and no wallet line ("No fee" or "0 IQD" would read as money).
+    expect(entries[0]).toMatchObject({ kind: "money", title: "Gift: 7 free trial days, worth 2,100", who: "Noor", amount: null, walletAfter: null });
+    expect(entries[0]?.detail).toMatch(/^Until Sun 6 Dec( 2026)? · Asked on the phone$/);
+  });
+
+  it.each([
+    ["month_days", 30, 9000, "Gift: 30 free days this month, worth 9,000"],
+    ["free_unlock", 1, 300, "Gift: unlocked free for 1 day, worth 300"],
+    ["paid_month", 30, 9000, "Gift: trial turned into 30 free paid days, worth 9,000"],
+  ] as const)("words a %s gift", (kind, days, worth, title) => {
+    const [entry] = toTimelineEntries({
+      wallet: [giftRow({ gift: { kind, days, worth_iqd: worth, until: "2026-12-06T05:00:00Z" } })],
+      logs: [],
+      notes: [],
+      names,
+    });
+    expect(entry?.title).toBe(title);
+  });
+
+  it("names the gift's giver from its row when its staff step is on another page", () => {
+    const [entry] = toTimelineEntries({ wallet: [giftRow()], logs: [], notes: [], names });
+    expect(entry).toMatchObject({ who: "Ali", amount: null });
+    expect(entry?.detail).toMatch(/^Until Sun 6 Dec( 2026)?$/);
+  });
+
+  it("never splits a gift from its staff step across pages: both share their time, and the page cut keeps or holds back both", () => {
+    // The step writes its log row and the gift row in one transaction, so both carry its time (09:00).
+    const step = log({ id: "l1", action: "extend_trial", admin_user_id: NOOR, details: { days: 7, reason: "Asked" }, created_at: "2026-11-29T09:00:00Z" });
+    const newerLogs = Array.from({ length: 100 }, (_, i) =>
+      log({ id: `n${i}`, action: "update_tags", created_at: new Date(Date.parse("2026-11-29T10:00:00Z") + i * 1000).toISOString() }),
+    ).reverse();
+    // Page 1: a full page of 100 newer log rows, so the step is not on it. The gift is on the wallet page.
+    const cutoff = timelineCutoff([[giftRow()], newerLogs, []], 100);
+    const first = withinCutoff(toTimelineEntries({ wallet: [giftRow()], logs: newerLogs, notes: [], names }), cutoff);
+    expect(first.some((entry) => entry.id === "wallet-w1")).toBe(false);
+    // Page 2 (before the cutoff) reads both, and they are one line.
+    const second = toTimelineEntries({ wallet: [giftRow()], logs: [step], notes: [], names });
+    expect(second.map((entry) => entry.id)).toEqual(["wallet-w1"]);
+    expect(second[0]).toMatchObject({ who: "Noor" });
+  });
+
+  it("says a reminder's reason in words, never as its code", () => {
+    expect(changeTitle("money_reminder", { reason: "debt", request_id: "r1" })).toBe("Sent a payment reminder on WhatsApp: wallet below zero");
+    expect(changeTitle("money_reminder", { reason: "locked" })).toBe("Sent a payment reminder on WhatsApp: shop locked");
+    expect(changeTitle("money_reminder", { reason: "renewing_short" })).toBe("Sent a payment reminder on WhatsApp: not enough for the renewal");
+    expect(changeTitle("money_reminder", { reason: "running_low" })).toBe("Sent a payment reminder on WhatsApp: wallet about to run out");
+    expect(changeTitle("money_reminder", { reason: "other" })).toBe("Sent a payment reminder on WhatsApp");
+    const [entry] = toTimelineEntries({
+      wallet: [],
+      logs: [log({ id: "l9", action: "money_reminder", admin_user_id: NOOR, details: { reason: "debt" }, created_at: "2026-11-29T16:40:00Z" })],
+      notes: [],
+      names,
+    });
+    expect(entry).toMatchObject({ kind: "change", who: "Noor", detail: null });
+  });
+});
+
 describe("changeTitle", () => {
   it("says what each step did in plain words", () => {
     expect(changeTitle("extend_trial", { days: 1 })).toBe("Gave 1 free trial day");
@@ -171,6 +253,20 @@ describe("changeTitle", () => {
     expect(changeTitle("support_task_logged", { task_id: task, outcome: "done" })).toBe("Called the shop for a support task: Done");
     expect(changeTitle("support_task_logged", { task_id: task, outcome: "later" })).toBe("Called the shop for a support task: Later");
     expect(changeTitle("support_task_logged", { task_id: task })).toBe("Support task noted");
+  });
+
+  // Money desk (q1, q4, q5): the steps staff take on a shop's transfer receipt.
+  it("says who checked a payment receipt, its transfer number and what the shop was asked", () => {
+    expect(changeTitle("claim_topup_request", { request_id: "r1" })).toBe("Started checking a payment receipt");
+    expect(changeTitle("take_over_topup_request", { request_id: "r1", previous_name: "Sara" })).toBe(
+      "Took over checking a payment receipt from Sara",
+    );
+    expect(changeTitle("take_over_topup_request", {})).toBe("Took over checking a payment receipt");
+    expect(changeTitle("set_transfer_number", { transfer_no: "445566" })).toBe("Wrote transfer number 445566 on a payment receipt");
+    expect(changeTitle("set_transfer_number", { transfer_no: null })).toBe("Cleared the transfer number on a payment receipt");
+    expect(changeTitle("receipt_question", { topic: "unclear_photo" })).toBe("Asked the shop on WhatsApp about its receipt: unclear photo");
+    expect(changeTitle("receipt_question", { topic: "not_found" })).toBe("Asked the shop on WhatsApp about its receipt: transfer not found");
+    expect(changeTitle("receipt_question", { topic: "other" })).toBe("Asked the shop on WhatsApp about its receipt");
   });
 
   // Security week E-05: staff can take a live custom message down, with or without a refund.

@@ -640,6 +640,55 @@ describe("BillingSettings plans (Fermi B1)", () => {
         expect(applyAddon).toHaveBeenCalledWith({ kind: "extra_member", quantity: 2 }, expect.anything());
     });
 
+    it("a gift from Fermi reads in Arabic with its days, worth and end, never as a charge or the staff wording", () => {
+        state.transactions = [
+            tx({
+                id: "g1",
+                type: "gift",
+                amount_iqd: 0,
+                balance_after_iqd: 1000,
+                description: "Gift: 7 free trial days",
+                reference_id: "gift:0b6f0c3e-0000-4000-8000-000000000001",
+                // 21:00 UTC is midnight in Baghdad: the trial ends on 10 Dec there.
+                gift_kind: "trial_days",
+                gift_days: 7,
+                gift_worth_iqd: 2100,
+                gift_until: "2026-12-09T21:00:00Z",
+            }),
+            tx({ id: "g2", type: "gift", amount_iqd: 0, gift_kind: "month_days", gift_days: 2, gift_worth_iqd: 600, gift_until: "2026-12-20T10:00:00Z" }),
+            tx({ id: "g3", type: "gift", amount_iqd: 0, gift_kind: "free_unlock", gift_days: 14, gift_worth_iqd: 0, gift_until: "2026-12-20T10:00:00Z" }),
+        ];
+        show();
+        const gifts = screen.getAllByTestId("wallet-gift");
+        expect(gifts.map((row) => row.querySelector("bdi")?.textContent)).toEqual([
+            "هدية من فيرمي: 7 أيام مجاناً بقيمة ⁧2,100 د.ع⁩، لغاية 10 كانون الأول",
+            "هدية من فيرمي: يومين مجاناً بقيمة ⁧600 د.ع⁩، لغاية 20 كانون الأول",
+            "هدية من فيرمي: 14 يوم مجاناً، لغاية 20 كانون الأول",
+        ]);
+        const text = gifts.map((row) => row.textContent).join(" ");
+        expect(text).not.toContain("Gift");
+        expect(text).not.toContain("\u20670 د.ع");
+        expect(text).not.toContain("الرصيد");
+        expect(gifts[0].querySelector(".text-red-500")).toBeNull();
+    });
+
+    it("a wallet below zero says plainly what the shop owes, in red, even with no recent spend", () => {
+        state.balance = -3450;
+        state.lock = { ...LOCK, balance_iqd: -3450, daily_spend_iqd: null };
+        show();
+        const balance = screen.getByTestId("wallet-balance");
+        expect(balance.className).toMatch(/text-red-600/);
+        expect(balance.className).not.toMatch(/green/);
+        const debt = screen.getByTestId("wallet-debt").textContent ?? "";
+        expect(debt).toContain("عليك ⁧3,450 د.ع⁩");
+        expect(debt).toContain("من أجور الطلبات الواصلة ورسائل واتساب. تنقص تلقائياً من أول شحن.");
+        cleanup();
+        state.balance = 0;
+        state.lock = { ...LOCK, balance_iqd: 0 };
+        show();
+        expect(screen.queryByTestId("wallet-debt")).toBeNull();
+    });
+
     it("wallet history names plan upgrades, add-ons and fees given back", () => {
         state.transactions = [
             tx({ type: "refund", amount_iqd: 55, description: "Delivered order 4370 undone" }),
