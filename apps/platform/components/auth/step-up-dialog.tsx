@@ -8,7 +8,13 @@ import { proveWithPasskey } from "@/lib/passkey-client";
 import { loadStepUpMethods, proveWithPassword, sendStepUpEmailLink, type StepUpMethods } from "@/lib/step-up-client";
 
 /** What the owner is about to do, said at the top. */
-export type StepUpPurpose = "passkey" | "password";
+export type StepUpPurpose = "passkey" | "password" | "google";
+
+const WHY: Record<StepUpPurpose, string> = {
+    passkey: "stepup.why.passkey",
+    password: "stepup.why.password",
+    google: "stepup.why.google",
+};
 
 const PRIMARY =
     "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50";
@@ -16,11 +22,13 @@ const SECONDARY =
     "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-(--card-border) bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-(--pastel-mint) hover:text-teal-800 disabled:opacity-50";
 
 /**
- * "Confirm it's you" before adding a passkey or setting a new password from a
- * normal session (lib/auth/step-up.ts). The account proves itself with what
- * it has: its current password, else one of its passkeys, else a link to its
- * email (which opens the new-password page). Hands the step-up token to
- * `onProven`; the server checks it again when the change is made.
+ * "Confirm it's you" before adding a passkey, setting a new password or
+ * linking Google from a normal session (lib/auth/step-up.ts). The account
+ * proves itself with what it has: its current password, else one of its
+ * passkeys, else a password reset by email (which opens the new-password
+ * page, signs the other devices out and takes the passkeys off, so the
+ * dialog says so before sending it). Hands the step-up token to `onProven`;
+ * the server checks it again when the change is made.
  */
 export function StepUpDialog({
     purpose,
@@ -94,7 +102,7 @@ export function StepUpDialog({
                             <span dir={dir}>{t("stepup.title")}</span>
                         </DialogTitle>
                         <DialogDescription className="text-left" dir={dir}>
-                            {t(purpose === "passkey" ? "stepup.why.passkey" : "stepup.why.password")}
+                            {t(WHY[purpose])}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -172,15 +180,20 @@ export function StepUpDialog({
                                 {busy ? t("stepup.sending") : t("stepup.sendLink", { email: known.email })}
                             </button>
                         ) : (
-                            <button
-                                type="button"
-                                onClick={() => sendLink(known.email ?? "")}
-                                disabled={busy}
-                                dir={dir}
-                                className="text-left text-sm font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
-                            >
-                                {t("stepup.forgot")}
-                            </button>
+                            <div className="flex flex-col gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() => sendLink(known.email ?? "")}
+                                    disabled={busy}
+                                    dir={dir}
+                                    className="text-left text-sm font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+                                >
+                                    {t("stepup.forgot")}
+                                </button>
+                                <p dir={dir} className="text-left text-xs text-muted-foreground" data-testid="step-up-reset-note">
+                                    {t("stepup.resetNote")}
+                                </p>
+                            </div>
                         ))}
 
                     <button type="button" onClick={onClose} className="self-start text-sm font-medium text-muted-foreground hover:text-foreground">

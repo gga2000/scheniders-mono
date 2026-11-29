@@ -22,7 +22,7 @@ import { StepUpDialog } from "./step-up-dialog";
 const onProven = vi.fn();
 const onClose = vi.fn();
 
-function open(purpose: "passkey" | "password" = "passkey") {
+function open(purpose: "passkey" | "password" | "google" = "passkey") {
     render(<StepUpDialog purpose={purpose} onProven={onProven} onClose={onClose} />);
 }
 
@@ -80,6 +80,18 @@ describe("StepUpDialog", () => {
         open("password");
         fireEvent.click(await screen.findByText("stepup.forgot"));
         expect((await screen.findByTestId("step-up-error")).textContent).toBe("stepup.tooMany");
+    });
+
+    it("says, before it is sent, that the email link is a reset that signs the other devices out and takes the passkeys off", async () => {
+        open("passkey");
+        await screen.findByText("stepup.forgot");
+        expect(screen.getByTestId("step-up-reset-note").textContent).toBe("stepup.resetNote");
+    });
+
+    it("says why when it is Google that is about to be linked", async () => {
+        open("google");
+        expect(screen.getByText("stepup.why.google")).toBeTruthy();
+        expect(await screen.findByTestId("step-up-password")).toBeTruthy();
     });
 
     it("says it could not check, with a retry", async () => {

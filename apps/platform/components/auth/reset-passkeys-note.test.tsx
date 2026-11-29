@@ -6,6 +6,7 @@ vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (k: string) => k }),
     useTextDir: () => "ltr",
 }));
+vi.mock("@/components/auth/reset-other-sign-ins", () => ({ ResetOtherSignIns: () => <div data-testid="other-sign-ins-list" /> }));
 
 describe("ResetPasskeysNote", () => {
     afterEach(cleanup);
@@ -21,5 +22,16 @@ describe("ResetPasskeysNote", () => {
         render(<ResetPasskeysNote removed={null} />);
         expect(screen.getByText("pwreset.done.passkeysKept")).toBeTruthy();
         expect(screen.queryByText("pwreset.done.passkeysRemoved")).toBeNull();
+    });
+
+    it("with no passkeys to take off, says only that the other devices were signed out", () => {
+        render(<ResetPasskeysNote removed={0} />);
+        expect(screen.getByText("pwreset.done.othersSignedOut")).toBeTruthy();
+        expect(screen.queryByText("pwreset.done.passkeysRemoved")).toBeNull();
+    });
+
+    it("lists the other ways into the account, to remove any the owner did not add", () => {
+        render(<ResetPasskeysNote removed={1} />);
+        expect(screen.getByTestId("other-sign-ins-list")).toBeTruthy();
     });
 });

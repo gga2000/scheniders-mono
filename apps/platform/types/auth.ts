@@ -4,6 +4,7 @@
 
 import type { User, Session, AuthError } from "@supabase/supabase-js";
 import type { UserRole } from "@/lib/permissions";
+import type { GoogleLinkStart } from "@/lib/link-google-client";
 
 export interface UserProfile {
     id: string;
@@ -38,7 +39,12 @@ export interface AuthContextType {
     signOut: () => Promise<void>;
     resetPassword: (email: string, captchaToken?: string) => Promise<{ error: AuthError | null }>;
     signInWithGoogle: (returnTo?: string) => Promise<{ error: AuthError | null }>;
-    linkGoogle: () => Promise<{ error: AuthError | null }>;
+    /**
+     * Links Google to this account, once the session proved it is the owner
+     * (lib/link-google-client.ts): `step_up` asks for the "Confirm it's you"
+     * dialog, then call again with its token.
+     */
+    linkGoogle: (stepUpToken?: string) => Promise<GoogleLinkStart>;
     googleLinked: boolean;
     refreshProfile: () => Promise<void>;
     retryAuth: () => Promise<{ error: unknown }>;

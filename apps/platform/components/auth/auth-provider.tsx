@@ -9,6 +9,7 @@ import { diag } from "@/lib/diag";
 import { perfTrace } from "@/lib/perf-trace";
 import { clearPersistedBooks } from "@/lib/orders/persisted-book";
 import { reportOrderError } from "@/lib/order-telemetry";
+import { startGoogleLink } from "@/lib/link-google-client";
 import { sentryIdentityFor } from "@/lib/sentry-identity";
 import { setReportIdentity } from "@/lib/report-error";
 import type { UserRole } from "@/lib/permissions";
@@ -396,16 +397,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Link a Google identity to the CURRENT logged-in account — same auth user
     // id, so ALL existing data is preserved; Google just becomes an additional
-    // way to sign in. Requires "Manual linking" enabled in Supabase Auth.
-    const linkGoogle = useCallback(async () => {
-        const { error } = await supabase.auth.linkIdentity({
-            provider: 'google',
-            options: {
-                redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent('/settings')}`,
-            },
-        });
-        return { error };
-    }, []);
+    // way to sign in. Only once this session proved it is the owner: a stolen
+    // session must not add a way back in (lib/link-google-client.ts).
+    const linkGoogle = useCallback((stepUpToken?: string) => startGoogleLink(stepUpToken), []);
 
     const retryAuth = useCallback(async () => {
         diag.log('[Auth] MANUAL_RETRY');

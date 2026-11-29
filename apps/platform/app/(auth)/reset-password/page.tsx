@@ -94,6 +94,8 @@ export default function ResetPasswordPage() {
     const [isSuccess, setIsSuccess] = useState(false);
     /** This session did not come from the reset link: the owner confirms it is them first. */
     const [askingProof, setAskingProof] = useState(false);
+    /** The forgot-password link set it: the owner reads what was locked out and what else opens the account. */
+    const [recovered, setRecovered] = useState(false);
     /** After a forgot-password reset: the passkeys that went (null: they could not be removed). */
     const [passkeysRemoved, setPasskeysRemoved] = useState<number | null>(0);
 
@@ -146,13 +148,14 @@ export default function ResetPasswordPage() {
                 setIsLoading(false);
                 return;
             }
-            const removed = result.passkeysRemoved;
-            setPasskeysRemoved(removed);
+            setRecovered(result.recovered);
+            setPasskeysRemoved(result.passkeysRemoved);
             setIsSuccess(true);
-            // The reset link already signed them in, so go straight to work
-            // instead of a sign-in page that would bounce them anyway. Not
-            // when the passkeys went: the owner reads that first.
-            if (removed === 0) setTimeout(() => router.replace("/orders"), 1800);
+            // The link already signed them in, so go straight to work instead
+            // of a sign-in page that would bounce them anyway. Not after a
+            // forgot-password reset: the owner first reads what was locked
+            // out and removes any way in they did not add.
+            if (!result.recovered) setTimeout(() => router.replace("/orders"), 1800);
         } catch {
             setError(t("pwreset.forgot.unexpected"));
             setIsLoading(false);
@@ -302,13 +305,13 @@ export default function ResetPasswordPage() {
                         </motion.div>
                         <h2 dir={dir} className="text-[22px] font-bold tracking-tight text-[#1E1E1E] mb-2">{t("pwreset.done.title")}</h2>
                         <p dir={dir} className="text-[14px] text-[#6B6760]">{t("pwreset.done.body", { email: email ?? "" })}</p>
-                        {passkeysRemoved === 0 ? (
+                        {recovered ? (
+                            <ResetPasskeysNote removed={passkeysRemoved} />
+                        ) : (
                             <div className="mt-6 inline-flex items-center gap-2 text-[13px] text-[#8A847A]">
                                 <Loader2 className="w-4 h-4 animate-spin" />
                                 <span dir={dir}>{t("pwreset.done.opening")}</span>
                             </div>
-                        ) : (
-                            <ResetPasskeysNote removed={passkeysRemoved} />
                         )}
                     </motion.div>
                 )}

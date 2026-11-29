@@ -9,12 +9,16 @@ import { z } from "zod";
 
 const savedReply = z.object({
     success: z.literal(true),
-    /** How many passkeys a forgot-password reset took off; null when they could not be. */
-    data: z.object({ passkeys_removed: z.number().int().nullable() }),
+    data: z.object({
+        /** The forgot-password link set it: the page then shows what else can open the account. */
+        recovered: z.boolean(),
+        /** How many passkeys a forgot-password reset took off; null when they could not be. */
+        passkeys_removed: z.number().int().nullable(),
+    }),
 });
 const refusedReply = z.object({ success: z.literal(false), code: z.string(), reasons: z.unknown().optional() });
 
-export type PasswordSave = { ok: true; passkeysRemoved: number | null } | { ok: false; code: string; reasons: unknown };
+export type PasswordSave = { ok: true; recovered: boolean; passkeysRemoved: number | null } | { ok: false; code: string; reasons: unknown };
 
 export async function saveNewPassword(password: string, stepUpToken?: string): Promise<PasswordSave> {
     const res = await fetch("/api/auth/password", {
@@ -26,7 +30,9 @@ export async function saveNewPassword(password: string, stepUpToken?: string): P
     if (res.ok) {
         // The password is set either way; an answer it cannot read says nothing was removed.
         const saved = savedReply.safeParse(body);
-        return { ok: true, passkeysRemoved: saved.success ? saved.data.data.passkeys_removed : 0 };
+        return saved.success
+            ? { ok: true, recovered: saved.data.data.recovered, passkeysRemoved: saved.data.data.passkeys_removed }
+            : { ok: true, recovered: false, passkeysRemoved: 0 };
     }
     const refused = refusedReply.safeParse(body);
     return refused.success ? { ok: false, code: refused.data.code, reasons: refused.data.reasons } : { ok: false, code: "failed", reasons: undefined };
