@@ -22,7 +22,7 @@ import { ShieldDangerToggle } from "@/components/orders/shield/shield-danger-tog
 import { ShieldDangerPanel } from "@/components/orders/shield/shield-danger-panel";
 import { notificationService } from "@/lib/notification-service";
 import { toast } from "@/hooks/use-toast";
-import { DateRangePicker, SavedViewsTabs, StickyFilterBar } from "@/components/orders/page/lazy";
+import { OrdersDatePicker, SavedViewsTabs, StickyFilterBar } from "@/components/orders/page/lazy";
 import type { OrdersPageModel } from "./use-orders-page-model";
 
 /** One section of the orders page; see app/orders/page.tsx. */
@@ -306,11 +306,10 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                         className="fixed z-[9999] orders-date-popover"
                                                         style={{ top: datePickerPos.top, left: datePickerPos.left }}
                                                     >
-                                                        <DateRangePicker
-                                                            inline
-                                                            language={language}
+                                                        <OrdersDatePicker
                                                             dateFrom={filters.dateFrom}
                                                             dateTo={filters.dateTo}
+                                                            preset={datePreset}
                                                             onDateChange={(from, to, presetId) => {
                                                                 setFilters({ ...filters, dateFrom: from, dateTo: to });
                                                                 useOrderStore.getState().setDatePreset(presetId || null);

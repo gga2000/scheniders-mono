@@ -40,9 +40,15 @@ body {
    lib/nav-accent.ts sets data-accent before the first paint. */
 :root {
   --nav-accent: #EFFF00;
+  /* Text on an accent fill, and the accent deep enough to read as a thin mark
+     on white (the orders date picker's day bars). */
+  --nav-accent-fg: #111111;
+  --nav-accent-deep: #9AAD00;
 }
 :root[data-accent='fermi'] {
   --nav-accent: #E5243B;
+  --nav-accent-fg: #FFFFFF;
+  --nav-accent-deep: #E5243B;
 }
 
 /* ---- Static design-system tokens (NOT per-tenant) ----
