@@ -20,6 +20,8 @@ import { primeDistrictOfOrder, type PrimeDistrict } from "@/lib/prime/district";
 import { authedFetch } from "@/lib/authed-fetch";
 import { appendSpoken } from "@/lib/voice/speech-text";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
+import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
+import { VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
 import { filledFields, NO_FILL, type AutoFill } from "./fill-effect";
 
 // TikTok icon component
@@ -221,6 +223,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setEditingPriceIndex(null);
         setCustomCreatedAt(new Date().toISOString());
         setDateTouched(false);
+        setAutoFill(NO_FILL);
     };
 
     const handleClose = () => {
@@ -460,6 +463,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             setIsAnalyzingVoice(false);
         }
     };
+
+    /** One recorder for «احجي الطلب», shared by its strip and the floating copy shown while scrolling. */
+    const voiceRecorder = useVoiceRecorder({
+        maxSeconds: VOICE_ORDER_MAX_SECONDS,
+        onDone: handleVoiceOrder,
+        onFailure: (failure) => toast.error(t(failure === "blocked" ? "voice.blocked" : "voice.failed")),
+    });
 
     const handleCreate = async () => {
         // Normalize phones before validation
@@ -716,6 +726,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         isAnalyzingVoice,
         voiceFilled,
         handleVoiceOrder,
+        voiceRecorder,
         autoFill,
         showBulkUpload,
         setShowBulkUpload,
