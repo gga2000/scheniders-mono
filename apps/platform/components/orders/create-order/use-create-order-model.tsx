@@ -20,6 +20,7 @@ import { primeDistrictOfOrder, type PrimeDistrict } from "@/lib/prime/district";
 import { authedFetch } from "@/lib/authed-fetch";
 import { appendSpoken } from "@/lib/voice/speech-text";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
+import { filledFields, NO_FILL, type AutoFill } from "./fill-effect";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -102,6 +103,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [isAnalyzingVoice, setIsAnalyzingVoice] = useState(false);
     const [voiceFilled, setVoiceFilled] = useState(false);
+    /** The latest voice or screenshot fill, for the fields' fill animation (fill-effect.tsx). */
+    const [autoFill, setAutoFill] = useState<AutoFill>(NO_FILL);
     const [showBulkUpload, setShowBulkUpload] = useState(false);
     const [customCreatedAt, setCustomCreatedAt] = useState<string>(new Date().toISOString());
     // The picker opens on "now" so it has something to show, but only a date
@@ -374,6 +377,17 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                         address_details: result.data.address || prev.address_details,
                         prime_district: result.data.city && result.data.city !== prev.city ? null : prev.prime_district,
                     }));
+                    setAutoFill((prev) => ({
+                        run: prev.run + 1,
+                        source: "image",
+                        fields: filledFields({
+                            customer_name: result.data.customer_name,
+                            phone: result.data.phone,
+                            secondary_phone: result.data.secondary_phone,
+                            city: result.data.city,
+                            address_details: result.data.address,
+                        }),
+                    }));
 
                 } else {
                     toast.warning(t("orders.create.noDataInImage"));
@@ -424,6 +438,18 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 address_details: heard.address || prev.address_details,
                 notes: appendSpoken(prev.notes ?? "", heard.notes),
                 prime_district: heard.city && heard.city !== prev.city ? null : prev.prime_district,
+            }));
+            setAutoFill((prev) => ({
+                run: prev.run + 1,
+                source: "voice",
+                fields: filledFields({
+                    customer_name: heard.customer_name,
+                    phone: heard.phone,
+                    secondary_phone: heard.secondary_phone,
+                    city: heard.city,
+                    address_details: heard.address,
+                    notes: heard.notes,
+                }),
             }));
             setVoiceFilled(true);
             toast.success(t("voice.order.filled"));
@@ -690,6 +716,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         isAnalyzingVoice,
         voiceFilled,
         handleVoiceOrder,
+        autoFill,
         showBulkUpload,
         setShowBulkUpload,
         customCreatedAt,
