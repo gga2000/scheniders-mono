@@ -238,7 +238,7 @@ SET search_path TO 'public', 'pg_temp'
 AS $function$
     SELECT upper(regexp_replace(
                translate(coalesce(_raw, ''), '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'),
-               '[\s\u00a0\u061c\u2000-\u200f\u2028-\u202f\u205f\u2066-\u2069\u3000\ufeff.\-/_#]', '', 'g'));
+               '[\s ؜ -‏ -  ⁦-⁩　﻿.\-/_#]', '', 'g'));
 $function$;
 
 REVOKE ALL ON FUNCTION public.topup_transfer_no_clean(text) FROM PUBLIC, anon, authenticated;

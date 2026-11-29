@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
         .from("wallet_transactions")
         .select("*, tenants!inner(business_name)")
         .match(CUSTOMER_SHOP_EMBEDDED)
-        // Free days (gift rows, 20261129223000) move no money: Wallets lists money
+        // Free days (gift rows, 20261129225951) move no money: Wallets lists money
         // as it always has, and the money desk's Give and Today tabs list the gifts.
         .neq("type", "gift")
         .order("created_at", { ascending: false })

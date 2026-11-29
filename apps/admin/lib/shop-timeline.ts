@@ -16,7 +16,7 @@ import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-
 
 const callOutcomeOf = (value: unknown): CallOutcome | null => CALL_OUTCOMES.find((o) => o === value) ?? null;
 
-/** What a gift row gave (wallet_transactions.gift_*, 20261129223000). */
+/** What a gift row gave (wallet_transactions.gift_*, 20261129225951). */
 export interface WalletGift {
   kind: GiftKind;
   days: number;

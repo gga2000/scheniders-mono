@@ -4,7 +4,7 @@ import { dayOf } from "@/lib/baghdad-day";
 /**
  * The money desk's Today tab (Ali's yes 29 Nov, r1): money in for one Baghdad
  * day by how it came and by staff person, receipts refused, credit above
- * receipts and free days given (admin_money_in_day, 20261129223100), to close
+ * receipts and free days given (admin_money_in_day, 20261129230113), to close
  * the day against the Qi and Zain apps.
  */
 

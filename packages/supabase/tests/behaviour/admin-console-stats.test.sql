@@ -191,7 +191,7 @@ BEGIN
         -- A delivered order's fee, given back when the order came back.
         (_a, 'charge', -55, 0, 'tt delivered order', 'delivered:tt-back-' || _a, '2026-11-05 12:00:00+03'),
         (_a, 'refund', 55, 0, 'tt delivered order undone', 'delivered:tt-back-' || _a || '#1', '2026-11-06 12:00:00+03');
-    -- Free days staff gave (a gift row, 20261129223000) on the same Monday as
+    -- Free days staff gave (a gift row, 20261129225951) on the same Monday as
     -- the top-up: time, not money. No fee, no other charge and no top-up, so
     -- every fee and top-up number below stays as it is (Revenue r3).
     INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id, created_at,

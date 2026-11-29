@@ -1,5 +1,5 @@
 -- Behaviour test for the staff money desk (q1-q6, n1, n2, r1:
--- 20261129223100_money_desk_receipts_and_needs_money), run against the newest
+-- 20261129230113_money_desk_receipts_and_needs_money), run against the newest
 -- definitions in packages/supabase/migrations (see run.sh). Every check raises
 -- on a wrong result, so psql -v ON_ERROR_STOP=1 fails.
 --

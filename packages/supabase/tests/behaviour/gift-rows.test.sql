@@ -1,5 +1,5 @@
 -- Behaviour test for free days as gift rows (money desk g3, g4, r2, r4:
--- 20261129223000_free_days_gift_rows), run against the newest definitions in
+-- 20261129225951_free_days_gift_rows), run against the newest definitions in
 -- packages/supabase/migrations (see run.sh). Every check raises on a wrong
 -- result, so psql -v ON_ERROR_STOP=1 fails.
 --

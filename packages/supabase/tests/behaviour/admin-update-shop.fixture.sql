@@ -28,7 +28,7 @@ $$;
 -- public.admin_activity_logs (the staff log) comes from admin-merchant-list.fixture.sql.
 
 -- Free days on a paid month write a gift row worth the month's price
--- (20261129223000_free_days_gift_rows): the price list and add-ons
+-- (20261129225951_free_days_gift_rows): the price list and add-ons
 -- subscription_price_iqd reads. The wallet comes from
 -- staff-list-filters.fixture.sql and the ledger from
 -- admin-console-stats.fixture.sql.
