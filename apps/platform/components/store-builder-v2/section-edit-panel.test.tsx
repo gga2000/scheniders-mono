@@ -35,6 +35,8 @@ vi.mock("@/hooks/use-toast", () => ({
 
 import { SectionEditPanel } from "./section-edit-panel";
 import { EditorPolicyProvider } from "@/lib/editor-policy-context";
+import { getManifestEntry } from "@/lib/sections-manifest";
+import { SEEDED_CHECKOUT_COPY, SEEDED_THANK_YOU_COPY } from "@/lib/__fixtures__/seeded-copy";
 
 function heroInstance(overrides: Partial<SectionInstance> = {}): SectionInstance {
     return {
@@ -329,5 +331,68 @@ describe("SectionEditPanel — policy page review card", () => {
         renderOn("about", policy({ heading_i18n: {}, body_md_i18n: { en: "Our story" } }));
         expect(screen.queryByTestId("policy-review-card")).toBeNull();
         expect(screen.getByTestId("auto-form-essential.body_md_i18n-root")).toBeTruthy();
+    });
+});
+
+describe("SectionEditPanel — copy a store was seeded with", () => {
+    /** A section as a store created before the copy rewrite still holds
+     *  it: today's defaults with the old seeded copy laid over them. */
+    function seededBefore(type: string, copy: Record<string, unknown>): SectionInstance {
+        const defaults = getManifestEntry(type)?.defaultProps;
+        if (!defaults || typeof defaults !== "object") throw new Error(`no defaults for ${type}`);
+        return {
+            id: `sec-${type}`,
+            type,
+            enabled: true,
+            base: { ...structuredClone(defaults), ...structuredClone(copy) },
+        };
+    }
+
+    function renderSeeded(instance: SectionInstance, onChange = vi.fn()) {
+        render(<SectionEditPanel instance={instance} onChange={onChange} onClose={() => {}} activeLocale="ar" />);
+        return onChange;
+    }
+
+    it("the thank-you fields show the words shoppers see, and an edit saves those, not the old copy", () => {
+        const onChange = renderSeeded(seededBefore("order_confirmation", SEEDED_THANK_YOU_COPY));
+        expect(screen.queryByDisplayValue(SEEDED_THANK_YOU_COPY.call_promise_i18n.ar)).toBeNull();
+        const promise = screen.getByDisplayValue("راح نتصل بيك حتى نأكد الطلب والعنوان قبل ما يطلع.");
+        fireEvent.change(promise, { target: { value: "راح نتصل بيك اليوم حتى نأكد الطلب." } });
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(next.base.call_promise_i18n).toEqual({
+            ar: "راح نتصل بيك اليوم حتى نأكد الطلب.",
+            en: SEEDED_THANK_YOU_COPY.call_promise_i18n.en,
+        });
+        // Every other field saves today's words: no old formal line and no
+        // "inspect, then pay" step comes back with the edit.
+        expect(next.base.eyebrow_i18n).toEqual({ ar: "طلبك وصلنا", en: "We have your order" });
+        const saved = JSON.stringify(next.base);
+        for (const old of ["تم استلام طلبك", "ماذا يحدث الآن", "افحص طلبك", "تواصل معنا عبر واتساب", "متابعة التسوّق"]) {
+            expect(saved).not.toContain(old);
+        }
+        expect(saved).toContain("تدفع نقداً للمندوب، وما تدفع شي قبلها.");
+    });
+
+    it("the checkout shows no free-inspection line, and an edit cannot bring it back", () => {
+        const onChange = renderSeeded(seededBefore("checkout_form", SEEDED_CHECKOUT_COPY));
+        expect(screen.queryByDisplayValue(SEEDED_CHECKOUT_COPY.reassurance_text_i18n.ar)).toBeNull();
+        expect(screen.queryByDisplayValue(SEEDED_CHECKOUT_COPY.call_promise_i18n.ar)).toBeNull();
+        const note = screen.getByDisplayValue("ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.");
+        fireEvent.change(note, { target: { value: "ما تدفع شي هسه." } });
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(next.base.call_promise_note_i18n).toEqual({
+            ar: "ما تدفع شي هسه.",
+            en: "Nothing to pay now. You pay the courier when your order arrives.",
+        });
+        expect(next.base.call_promise_i18n).toEqual({ ar: "راح نتصل بيك حتى نأكد طلبك", en: "We'll call you to confirm your order" });
+        expect(JSON.stringify(next.base)).not.toMatch(/فحص مجاني|Free inspection/);
+    });
+
+    it("text the merchant wrote shows and saves as they wrote it", () => {
+        const own = { ar: "نتصل بيك خلال ساعة", en: "We call within the hour" };
+        const onChange = renderSeeded(seededBefore("order_confirmation", { ...SEEDED_THANK_YOU_COPY, call_promise_i18n: own }));
+        fireEvent.change(screen.getByDisplayValue(own.ar), { target: { value: `${own.ar}!` } });
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(next.base.call_promise_i18n).toEqual({ ar: `${own.ar}!`, en: own.en });
     });
 });

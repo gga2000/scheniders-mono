@@ -13,7 +13,7 @@
 // =====================================================================
 
 import type { I18nString } from "@scheniders/shared";
-import { currentCopy } from "./helpers/shipped-copy";
+import { withShippedCopy, type ShippedCopy } from "./helpers/shipped-copy";
 import type { Props } from "./checkout_order_summary";
 
 /** Today's words, the section's default. */
@@ -30,13 +30,16 @@ export const RETIRED_CHECKOUT_SUMMARY_COPY = {
   },
 } satisfies Record<"cod_note_i18n", I18nString>;
 
+const SHIPPED: ShippedCopy = {
+  fields: {
+    cod_note_i18n: [{ was: RETIRED_CHECKOUT_SUMMARY_COPY.cod_note_i18n, now: CHECKOUT_SUMMARY_COPY.cod_note_i18n }],
+  },
+};
+
 /** The props as the checkout shows them: a note still holding the copy the
- *  store was seeded with reads as today's words, matched per language. */
+ *  store was seeded with reads as today's words, matched per language. The
+ *  section's `withCurrentCopy`, so the editor and the template planner
+ *  read a stored base the same way. */
 export function withCurrentCheckoutSummaryCopy(props: Props): Props {
-  return {
-    ...props,
-    cod_note_i18n: currentCopy(props.cod_note_i18n, [
-      { was: RETIRED_CHECKOUT_SUMMARY_COPY.cod_note_i18n, now: CHECKOUT_SUMMARY_COPY.cod_note_i18n },
-    ]),
-  };
+  return withShippedCopy(props, SHIPPED);
 }

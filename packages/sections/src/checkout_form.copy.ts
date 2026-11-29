@@ -15,7 +15,7 @@
 // =====================================================================
 
 import type { I18nString } from "@scheniders/shared";
-import { currentCopy } from "./helpers/shipped-copy";
+import { withShippedCopy, type ShippedCopy } from "./helpers/shipped-copy";
 import type { Props } from "./checkout_form";
 
 /** Today's words for the callout above the form, the section's defaults. */
@@ -38,20 +38,20 @@ export const RETIRED_CHECKOUT_COPY = {
   call_promise_note_i18n: { en: "No upfront payment needed.", ar: "لا حاجة لأي دفع مسبق." },
 } satisfies Record<"reassurance_text_i18n" | "call_promise_i18n" | "call_promise_note_i18n", I18nString>;
 
+const SHIPPED: ShippedCopy = {
+  fields: {
+    reassurance_text_i18n: [{ was: RETIRED_CHECKOUT_COPY.reassurance_text_i18n, now: undefined }],
+    call_promise_i18n: [{ was: RETIRED_CHECKOUT_COPY.call_promise_i18n, now: CHECKOUT_CALLOUT_COPY.call_promise_i18n }],
+    call_promise_note_i18n: [
+      { was: RETIRED_CHECKOUT_COPY.call_promise_note_i18n, now: CHECKOUT_CALLOUT_COPY.call_promise_note_i18n },
+    ],
+  },
+};
+
 /** The props as the checkout shows them: lines still holding the copy the
  *  store was seeded with read as today's words (the old reassurance as
- *  unset), matched per language. */
+ *  unset), matched per language. The section's `withCurrentCopy`, so the
+ *  editor and the template planner read a stored base the same way. */
 export function withCurrentCheckoutCopy(props: Props): Props {
-  return {
-    ...props,
-    reassurance_text_i18n: currentCopy(props.reassurance_text_i18n, [
-      { was: RETIRED_CHECKOUT_COPY.reassurance_text_i18n, now: undefined },
-    ]),
-    call_promise_i18n: currentCopy(props.call_promise_i18n, [
-      { was: RETIRED_CHECKOUT_COPY.call_promise_i18n, now: CHECKOUT_CALLOUT_COPY.call_promise_i18n },
-    ]),
-    call_promise_note_i18n: currentCopy(props.call_promise_note_i18n, [
-      { was: RETIRED_CHECKOUT_COPY.call_promise_note_i18n, now: CHECKOUT_CALLOUT_COPY.call_promise_note_i18n },
-    ]),
-  };
+  return withShippedCopy(props, SHIPPED);
 }

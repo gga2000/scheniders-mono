@@ -34,7 +34,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { OrderConfirmationRender } from "./order_confirmation.lazy";
 import { withClientContext } from "./helpers/client-context";
-import { THANK_YOU_COPY, THANK_YOU_STEPS } from "./order_confirmation.copy";
+import { THANK_YOU_COPY, THANK_YOU_STEPS, withCurrentThankYouCopy } from "./order_confirmation.copy";
 
 /* ─── Props ─────────────────────────────────────────────────────────── */
 
@@ -143,6 +143,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: withClientContext(OrderConfirmationRender),
+  withCurrentCopy: withCurrentThankYouCopy,
 };
 
 registerSection(definition);

@@ -22,6 +22,7 @@ import { resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import {
   buildPolicyPage,
+  isShippedPolicyText,
   merchantPolicyText,
   policyKindForPage,
   type PolicyFacts,
@@ -59,6 +60,32 @@ const defaultProps: Props = {
   body_md_i18n: {},
   last_updated_label_i18n: { en: "Last updated", ar: "آخر تحديث" },
 };
+
+const POLICY_TEXT_FIELDS = ["heading_i18n", "body_md_i18n"] as const;
+const POLICY_LOCALES = ["ar", "en", "ku"] as const;
+
+/**
+ * The props as the section reads them (its `withCurrentCopy`): a heading
+ * or body language holding no text of the merchant's (empty, or the
+ * «سياستنا» copy every store was once seeded with) is left out, the way
+ * merchantPolicyText reads it. So the editor shows no seeded text in the
+ * fields, and the template planner does not take a page nobody touched
+ * for one the merchant wrote. Returns `props` itself when nothing changes.
+ */
+function withCurrentPolicyCopy(props: Props): Props {
+  if (typeof props !== "object" || props === null) return props;
+  let next: Props | null = null;
+  for (const field of POLICY_TEXT_FIELDS) {
+    const stored = props[field];
+    if (typeof stored !== "object" || stored === null || Array.isArray(stored)) continue;
+    const shipped = POLICY_LOCALES.filter((locale) => locale in stored && isShippedPolicyText(stored[locale]));
+    if (shipped.length === 0) continue;
+    const kept = { ...stored };
+    for (const locale of shipped) delete kept[locale];
+    next = { ...(next ?? props), [field]: kept };
+  }
+  return next ?? props;
+}
 
 /** What the policy written from the shop's settings may say, read from the
  *  tenant the way the rest of the storefront reads it: the shop name the
@@ -299,6 +326,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: PolicyContentRender,
+  withCurrentCopy: withCurrentPolicyCopy,
 };
 
 registerSection(definition);

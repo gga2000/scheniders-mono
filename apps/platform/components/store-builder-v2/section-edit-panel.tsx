@@ -36,6 +36,7 @@ import { policyKindForPage, policyReviewState } from "@scheniders/shared/policy-
 import { cn } from "@/lib/utils";
 import { useEditorPolicyContext } from "@/lib/editor-policy-context";
 import {
+    baseAsShown,
     getManifestEntry,
     sectionDisplayName,
     type SectionCategory,
@@ -209,6 +210,14 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
     const policyBuilt = policyKind !== null && policyReviewState(instance.base) !== "own";
 
     const manifest = useMemo(() => getManifestEntry(instance.type), [instance.type]);
+    // The form edits the words shoppers see: a field still holding copy the
+    // platform once shipped reads as today's words (the section's
+    // withCurrentCopy), so the old seeded text never shows here, and an
+    // edit saves today's words, not the old ones back.
+    const shown = useMemo<SectionInstance>(() => {
+        const base = baseAsShown(instance.type, instance.base);
+        return base === instance.base ? instance : { ...instance, base };
+    }, [instance]);
     const sectionName = manifest ? sectionDisplayName(manifest, locale) : instance.type;
     const category: SectionCategory | "unknown" = manifest?.category ?? "unknown";
 
@@ -374,12 +383,12 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                     {manifest ? (
                         <AutoForm
                             schema={manifest.schema}
-                            value={instance.base}
+                            value={shown.base}
                             onChange={handleBaseChange}
                             tenantId={tenantId}
                             activeLocale={activeLocale}
                             sectionType={instance.type}
-                            sectionInstance={instance}
+                            sectionInstance={shown}
                             onInstanceChange={onChange}
                             activeBreakpoint={activeBreakpoint}
                             hiddenFields={policyBuilt ? POLICY_TEXT_FIELDS : undefined}

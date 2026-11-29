@@ -22,7 +22,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CheckoutFormRender } from "./checkout_form.lazy";
 import { withClientContext } from "./helpers/client-context";
-import { CHECKOUT_CALLOUT_COPY } from "./checkout_form.copy";
+import { CHECKOUT_CALLOUT_COPY, withCurrentCheckoutCopy } from "./checkout_form.copy";
 
 // "card" / "fastpay" stay in the enum so stored configs parse; the form
 // never renders them — a COD store has one payment method, and a disabled
@@ -95,6 +95,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: withClientContext(CheckoutFormRender),
+  withCurrentCopy: withCurrentCheckoutCopy,
 };
 
 registerSection(definition);

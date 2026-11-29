@@ -7,7 +7,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
-import { currentCopy } from "./helpers/shipped-copy";
+import { RETIRED_POLICY_BODIES, RETIRED_POLICY_HEADINGS } from "@scheniders/shared/policy-pages";
+import { currentCopy, withShippedCopy } from "./helpers/shipped-copy";
+import policy_content from "./policy_content";
+import { getSection } from "./_registry";
 import checkout_form, { type Props as CheckoutFormProps } from "./checkout_form";
 import checkout_order_summary from "./checkout_order_summary";
 import order_confirmation, { type Props as ThankYouProps } from "./order_confirmation";
@@ -64,6 +67,64 @@ describe("currentCopy", () => {
   it("reads a line retired to nothing as unset, and an absent field as absent", () => {
     expect(currentCopy({ ar: "قديم", en: "Old" }, [{ was: CHANGE.was, now: undefined }])).toEqual({});
     expect(currentCopy(undefined, [CHANGE])).toBeUndefined();
+  });
+});
+
+describe("withShippedCopy", () => {
+  const COPY = { fields: { title_i18n: [CHANGE] }, items: { steps: { label_i18n: [CHANGE] } } };
+
+  it("reads shipped copy as today's words in fields and in a list's items", () => {
+    const stored = { title_i18n: { ar: "قديم" }, steps: [{ label_i18n: { en: "Old" } }, { label_i18n: { ar: "كلامي" } }], size: 3 };
+    expect(withShippedCopy(stored, COPY)).toEqual({
+      title_i18n: { ar: "جديد" },
+      steps: [{ label_i18n: { en: "New" } }, { label_i18n: { ar: "كلامي" } }],
+      size: 3,
+    });
+  });
+
+  it("hands back a base with nothing to rewrite as the very object stored", () => {
+    const stored = { title_i18n: { ar: "كلامي" }, steps: [{ label_i18n: { ar: "كلامي" } }] };
+    expect(withShippedCopy(stored, COPY)).toBe(stored);
+  });
+
+  it("is safe on stored data of any shape: the editor hands over a base not yet validated", () => {
+    for (const odd of [null, undefined, "text", 7, [], {}, { title_i18n: "قديم", steps: "none" }, { title_i18n: { ar: 5 }, steps: [null, 3] }]) {
+      expect(withShippedCopy(odd, COPY)).toBe(odd);
+    }
+  });
+});
+
+describe("the section definitions read stored props the way their renders do", () => {
+  it("each rewritten section carries its withCurrentCopy", () => {
+    expect(order_confirmation.withCurrentCopy).toBe(withCurrentThankYouCopy);
+    expect(checkout_form.withCurrentCopy).toBe(withCurrentCheckoutCopy);
+    expect(checkout_order_summary.withCurrentCopy).toBe(withCurrentCheckoutSummaryCopy);
+    expect(policy_content.withCurrentCopy).toBeTypeOf("function");
+  });
+
+  it("a thank-you base missing its steps, as an old store may hold it, still reads", () => {
+    // Through the registry, as the editor calls it: on a stored base whose
+    // shape nothing has checked yet.
+    const read = getSection("order_confirmation")?.withCurrentCopy;
+    const partial = Object.fromEntries(
+      Object.entries({ ...order_confirmation.defaultProps, ...RETIRED_THANK_YOU_COPY }).filter(([key]) => key !== "steps"),
+    );
+    const shown = read?.(partial);
+    expect(shown).toMatchObject({ eyebrow_i18n: THANK_YOU_COPY.eyebrow_i18n });
+    expect(shown).not.toHaveProperty("steps");
+  });
+
+  it("a policy page reads the «سياستنا» copy every store was seeded with as no text, and keeps the merchant's", () => {
+    const read = policy_content.withCurrentCopy;
+    if (!read) throw new Error("policy_content has no withCurrentCopy");
+    const seeded = {
+      ...policy_content.defaultProps,
+      heading_i18n: { ar: RETIRED_POLICY_HEADINGS[0], en: RETIRED_POLICY_HEADINGS[1] },
+      body_md_i18n: { ar: RETIRED_POLICY_BODIES[0], en: "نرجع المبلغ خلال 3 أيام." },
+    };
+    expect(read(seeded)).toEqual({ ...seeded, heading_i18n: {}, body_md_i18n: { en: "نرجع المبلغ خلال 3 أيام." } });
+    const own = { ...policy_content.defaultProps, heading_i18n: { ar: "الإرجاع" }, body_md_i18n: { ar: "خلال 3 أيام." } };
+    expect(read(own)).toBe(own);
   });
 });
 

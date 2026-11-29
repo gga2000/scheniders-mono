@@ -147,6 +147,19 @@ export interface SectionDefinition<Props> {
    * whose unset meaning never changes belong in `defaultProps` instead.
    */
   unsetReads?: (props: Props) => Partial<Props>;
+  /**
+   * The props as the section shows them, read from what a store stored.
+   * Templates bake defaultProps into every store's config, so a store keeps
+   * the copy it was created with: a field still holding copy the platform
+   * once shipped reads as today's words (helpers/shipped-copy), and text
+   * the merchant wrote comes back as stored. The editor's form reads a
+   * stored base through it, so the merchant sees and edits the words
+   * shoppers see, and so does the template upgrade planner, so a section
+   * nobody touched is not listed as edited. It is handed stored data as it
+   * is, not yet validated: it rewrites only text it recognises and returns
+   * anything else untouched.
+   */
+  withCurrentCopy?: (props: Props) => Props;
 }
 
 /** Convenience alias for the registry — props are erased to `unknown`. */

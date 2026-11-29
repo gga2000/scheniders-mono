@@ -16,7 +16,7 @@
 // =====================================================================
 
 import type { I18nString } from "@scheniders/shared";
-import { currentCopy, type CopyChange } from "./helpers/shipped-copy";
+import { withShippedCopy, type CopyChange, type ShippedCopy } from "./helpers/shipped-copy";
 import type { Props } from "./order_confirmation";
 
 type Step = Props["steps"][number];
@@ -123,22 +123,21 @@ const STEP_BODIES: CopyChange[] = RETIRED_THANK_YOU_STEPS.flatMap((s, i) =>
   s.body_i18n ? [{ was: s.body_i18n, now: THANK_YOU_STEPS[i]?.body_i18n }] : [],
 );
 
+const SHIPPED: ShippedCopy = {
+  fields: Object.fromEntries(
+    FIELDS.map((field) => [field, [{ was: RETIRED_THANK_YOU_COPY[field], now: THANK_YOU_COPY[field] }]]),
+  ),
+  items: { steps: { title_i18n: STEP_TITLES, body_i18n: STEP_BODIES } },
+};
+
 /**
  * The props as the thank-you page shows them: every field and step that
  * still holds the copy the store was seeded with reads as today's words,
  * matched per language. A step is matched by its own text, so a merchant
- * who removed or reordered steps keeps their order.
+ * who removed or reordered steps keeps their order. The section's
+ * `withCurrentCopy`, so the editor and the template planner read a stored
+ * base the same way (safe on a base of any shape).
  */
 export function withCurrentThankYouCopy(props: Props): Props {
-  const next: Props = { ...props };
-  for (const field of FIELDS) {
-    const stored = props[field];
-    next[field] = currentCopy(stored, [{ was: RETIRED_THANK_YOU_COPY[field], now: THANK_YOU_COPY[field] }]) ?? stored;
-  }
-  next.steps = props.steps.map((step) => ({
-    ...step,
-    title_i18n: currentCopy(step.title_i18n, STEP_TITLES) ?? step.title_i18n,
-    body_i18n: currentCopy(step.body_i18n, STEP_BODIES),
-  }));
-  return next;
+  return withShippedCopy(props, SHIPPED);
 }

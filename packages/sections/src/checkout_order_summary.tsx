@@ -12,7 +12,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CheckoutOrderSummaryRender } from "./checkout_order_summary.lazy";
 import { withClientContext } from "./helpers/client-context";
-import { CHECKOUT_SUMMARY_COPY } from "./checkout_order_summary.copy";
+import { CHECKOUT_SUMMARY_COPY, withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -49,6 +49,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: withClientContext(CheckoutOrderSummaryRender),
+  withCurrentCopy: withCurrentCheckoutSummaryCopy,
 };
 
 registerSection(definition);
