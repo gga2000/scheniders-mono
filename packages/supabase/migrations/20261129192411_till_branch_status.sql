@@ -48,7 +48,10 @@ BEGIN
     IF auth.uid() IS NULL THEN
         RAISE EXCEPTION 'not authenticated' USING ERRCODE = '42501';
     END IF;
-    IF p_tenant_id IS NULL OR p_tenant_id NOT IN (SELECT public.get_user_tenant_ids()) THEN
+    -- NOT EXISTS, not NOT IN: a NULL among the ids would make NOT IN unknown
+    -- and let any store through.
+    IF p_tenant_id IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.get_user_tenant_ids() AS m(tenant_id) WHERE m.tenant_id = p_tenant_id) THEN
         RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
     END IF;
 
