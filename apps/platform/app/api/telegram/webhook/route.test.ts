@@ -11,13 +11,17 @@ type Row = Record<string, unknown>;
 const state = vi.hoisted(() => ({
     tables: {} as Record<string, Row[]>,
     upserts: [] as { table: string; row: Row }[],
+    updates: [] as { table: string; patch: Row; filters: [string, unknown][] }[],
     sent: [] as string[],
+    edited: [] as string[],
     createOrder: vi.fn(),
+    extract: vi.fn(),
 }));
 
 class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
     private filters: [string, unknown][] = [];
     private within: [string, unknown[]][] = [];
+    private patch: Row | null = null;
     constructor(private readonly table: string) {}
     select() {
         return this;
@@ -39,7 +43,9 @@ class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
     limit() {
         return this;
     }
-    update() {
+    /** Applied to the matching rows when the query is awaited, and recorded. */
+    update(patch: Row) {
+        this.patch = patch;
         return this;
     }
     insert(row: Row) {
@@ -57,14 +63,22 @@ class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
                 this.within.every(([c, values]) => values.includes(r[c])),
         );
     }
+    private settle(): Row[] {
+        const rows = this.rows();
+        if (this.patch) {
+            state.updates.push({ table: this.table, patch: this.patch, filters: [...this.filters] });
+            for (const row of rows) Object.assign(row, this.patch);
+        }
+        return rows;
+    }
     async maybeSingle() {
-        return { data: this.rows()[0] ?? null, error: null };
+        return { data: this.settle()[0] ?? null, error: null };
     }
     then<T1 = { data: Row[] | null; error: null }, T2 = never>(
         onfulfilled?: ((value: { data: Row[] | null; error: null }) => T1 | PromiseLike<T1>) | null,
         onrejected?: ((reason: unknown) => T2 | PromiseLike<T2>) | null,
     ): PromiseLike<T1 | T2> {
-        return Promise.resolve({ data: this.rows(), error: null as null }).then(onfulfilled, onrejected);
+        return Promise.resolve({ data: this.settle(), error: null as null }).then(onfulfilled, onrejected);
     }
 }
 
@@ -77,13 +91,16 @@ vi.mock("@/lib/telegram", () => ({
         state.sent.push(text);
         return { message_id: 1 };
     },
-    editMessageText: async () => ({ message_id: 1 }),
+    editMessageText: async (_chatId: number, _messageId: number, text: string) => {
+        state.edited.push(text);
+        return { message_id: 1 };
+    },
     answerCallbackQuery: async () => undefined,
     downloadFile: async () => ({ buffer: Buffer.from(""), mimeType: "image/png" }),
 }));
 
 vi.mock("@/lib/gemini-order-extractor", () => ({
-    extractOrderFromImage: async () => ({}),
+    extractOrderFromImage: state.extract,
 }));
 
 vi.mock("@/lib/order-service", () => ({
@@ -139,6 +156,37 @@ function linkTelegramUser() {
 
 const SECRET = "tg-secret";
 
+/** A chat screenshot sent to the bot. */
+function photo() {
+    return new NextRequest("http://x/api/telegram/webhook", {
+        method: "POST",
+        headers: { "x-telegram-bot-api-secret-token": SECRET },
+        body: JSON.stringify({
+            update_id: 1,
+            message: {
+                message_id: 10,
+                from: { id: TG_USER },
+                chat: { id: 1 },
+                photo: [{ file_id: "f1", file_unique_id: "u1", width: 800, height: 1600 }],
+            },
+        }),
+    });
+}
+
+/** What the reader got off the photo. */
+function readOff(customer: { customer_name: string; phone: string }) {
+    return {
+        secondary_phone: "", city: "بغداد", address: "الكرادة", notes: "", payment: "", delivery: "", source: "", items: [],
+        ...customer,
+    };
+}
+
+/** The phone of the order the employee is making. */
+function pendingPhone(phone: string) {
+    const [pending] = state.tables.telegram_pending_orders;
+    pending.extracted = { ...(pending.extracted as Row), phone };
+}
+
 function update(text: string, token: string | null = SECRET) {
     return new NextRequest("http://x/api/telegram/webhook", {
         method: "POST",
@@ -153,7 +201,10 @@ function update(text: string, token: string | null = SECRET) {
 beforeEach(() => {
     vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", SECRET);
     state.upserts = [];
+    state.updates = [];
     state.sent = [];
+    state.edited = [];
+    state.extract.mockReset();
     state.createOrder.mockReset();
     state.createOrder.mockResolvedValue({ success: true, data: { id: "o1", order_id: "A-1" } });
 });
@@ -249,5 +300,73 @@ describe("telegram webhook: orders.create", () => {
         );
         expect(state.createOrder).not.toHaveBeenCalled();
         expect(state.sent.at(-1)).toContain("🚫");
+    });
+});
+
+/**
+ * A3b: the bot reads the photo with the same reader as New Order. A phone
+ * that is not an Iraqi mobile (07700000003 read as 0770000003) is shown with
+ * what is wrong with it, and no order is made with it until the employee
+ * sends the right number.
+ */
+describe("telegram webhook: the customer's phone", () => {
+    it("shows what is wrong with a phone read off the photo and asks for the right one", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "0770000003" }));
+        await POST(photo());
+        const summary = state.edited.at(-1) ?? "";
+        expect(summary).toContain("<b>الهاتف:</b> 0770000003");
+        expect(summary).toContain("⚠️ الرقم ناقص رقم واحد، تأكد منه وصلّحه");
+        expect(summary).toContain("دز رقم الزبون الصحيح، مثل <code>07701234567</code>، وبعدين اختار المنتج.");
+    });
+
+    it("says nothing more for a phone read off the photo that is a mobile", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "07700000003" }));
+        await POST(photo());
+        const summary = state.edited.at(-1) ?? "";
+        expect(summary).toContain("<b>الهاتف:</b> 07700000003");
+        expect(summary).not.toContain("⚠️");
+        expect(summary).not.toContain("دز رقم الزبون الصحيح");
+    });
+
+    it("makes no order while the phone is not a mobile, and says why", async () => {
+        seed(true);
+        linkTelegramUser();
+        pendingPhone("0770000003");
+        await POST(update("1"));
+        expect(state.createOrder).not.toHaveBeenCalled();
+        expect(state.sent.at(-1)).toContain("الرقم ناقص رقم واحد، تأكد منه وصلّحه");
+        expect(state.sent.at(-1)).toContain("<code>07701234567</code>");
+    });
+
+    it("makes no order without a phone", async () => {
+        seed(true);
+        linkTelegramUser();
+        pendingPhone("");
+        await POST(update("1"));
+        expect(state.createOrder).not.toHaveBeenCalled();
+        expect(state.sent.at(-1)).toContain("ما لكينا رقم الزبون بالصورة");
+    });
+
+    it("takes a reply that is a mobile as the customer's number, then makes the order with it", async () => {
+        seed(true);
+        linkTelegramUser();
+        pendingPhone("0770000003");
+        await POST(update("٠٧٧٠ ٠٠٠ ٠٠٠٣"));
+        expect(state.createOrder).not.toHaveBeenCalled();
+        const saved = state.updates.find((u) => u.table === "telegram_pending_orders");
+        expect(saved?.patch).toEqual({ extracted: expect.objectContaining({ customer_name: "C", phone: "07700000003" }) });
+        // Only this store's row of this order.
+        expect(saved?.filters).toEqual([["id", 7], ["tenant_id", TENANT]]);
+        expect(state.sent.at(-1)).toContain("✅ انحفظ رقم الزبون.");
+        expect(state.sent.at(-1)).toContain("<b>الهاتف:</b> 07700000003");
+        expect(state.sent.at(-1)).not.toContain("⚠️");
+
+        await POST(update("1"));
+        expect(state.createOrder).toHaveBeenCalledTimes(1);
+        expect(state.createOrder.mock.calls[0][0]).toMatchObject({ phone: "07700000003", customer_name: "C" });
     });
 });

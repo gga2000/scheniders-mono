@@ -1590,6 +1590,11 @@ export const ar: Record<string, string> = {
     "orders.create.fillPhoneCheck": "عبّينا الطلب، بس بيه رقم هاتف مو صحيح. صلّحه قبل الحفظ",
     "orders.create.fillSecondPhoneCheck": "عبّينا الطلب، بس الرقم الثاني مو رقم موبايل عراقي. تأكد منه",
     "orders.create.fillPhoneKept": "ما بدّلنا الرقم اللي عندك، لأن {phone} مو رقم موبايل عراقي",
+    // The Telegram order bot (app/api/telegram/webhook), which speaks Arabic only.
+    "telegram.bot.phoneMissing": "ما لكينا رقم الزبون بالصورة",
+    "telegram.bot.phoneSend": "دز رقم الزبون الصحيح، مثل {example}، وبعدين اختار المنتج.",
+    "telegram.bot.phoneSaved": "انحفظ رقم الزبون.",
+    "telegram.bot.phoneSaveFailed": "ما كدرنا نحفظ الرقم، جرّب مرة ثانية.",
     "orders.create.createdNumbered": "انضاف الطلب #{id}",
     "orders.create.created": "انضاف الطلب",
     "orders.create.viewOrder": "عرض الطلب",

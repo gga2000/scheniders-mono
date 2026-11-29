@@ -1384,6 +1384,11 @@ export const en: Record<string, string> = {
     "orders.create.fillPhoneCheck": "Filled, but a phone number isn't right. Fix it before saving",
     "orders.create.fillSecondPhoneCheck": "Filled, but the second number isn't an Iraqi mobile. Check it",
     "orders.create.fillPhoneKept": "Kept the number you had: {phone} isn't an Iraqi mobile number",
+    // The Telegram order bot (app/api/telegram/webhook), which speaks Arabic only.
+    "telegram.bot.phoneMissing": "No customer number in the photo",
+    "telegram.bot.phoneSend": "Send the customer's right number, like {example}, then pick the product.",
+    "telegram.bot.phoneSaved": "Customer number saved.",
+    "telegram.bot.phoneSaveFailed": "Couldn't save the number. Try again.",
     "orders.create.createdNumbered": "Order #{id} created",
     "orders.create.created": "Order created",
     "orders.create.viewOrder": "View order",
