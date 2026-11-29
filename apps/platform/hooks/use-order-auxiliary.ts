@@ -163,10 +163,16 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
         ).length;
     }, [archivedOrders]);
 
-    function getCustomerHistory(phone: string): Order[] {
-        const normalizedPhone = normalizePhoneForSearch(phone);
+    // Test orders (the guide's practice, the merchant's own store tests) carry
+    // made-up numbers like 0770 000 0001 that a merchant's hand-typed tries
+    // reuse, so a test order never stands for a real customer's earlier order,
+    // nor the other way round (new-merchant test, 29 Nov: a real order showed
+    // «طلب سابق #TEST-…»).
+    function getCustomerHistory(order: Pick<Order, "phone" | "is_test">): Order[] {
+        const normalizedPhone = normalizePhoneForSearch(order.phone);
+        const isTest = order.is_test === true;
         return orders
-            .filter((order) => normalizePhoneForSearch(order.phone) === normalizedPhone && !order.is_return)
+            .filter((o) => normalizePhoneForSearch(o.phone) === normalizedPhone && !o.is_return && (o.is_test === true) === isTest)
             .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     }
 

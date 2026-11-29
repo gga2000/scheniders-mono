@@ -23,26 +23,28 @@ import { ErrorBoundary } from "@scheniders/ui/error-boundary";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
 import { BOOT_SCRIPT } from "@/lib/boot/script";
+import { NAV_ACCENT_SCRIPT } from "@/lib/nav-accent";
 
 export const metadata: Metadata = {
-  title: "شنايدر",
-  description: "نظام إدارة الطلبات - Advanced order management dashboard for Scheniders team",
+  title: "نظام فيرمي المتطور لإدارة الطلبات",
+  description: "نظام فيرمي المتطور لإدارة الطلبات",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Scheniders",
+    title: "Fermi",
   },
   formatDetection: {
     telephone: false,
   },
   icons: {
+    // The browser tab icon: the Fermi mark in red on a white tile (Ali, 2026-11-29).
+    // The 192/512 app icons stay in manifest.json for installing the app;
+    // listed here they could win the tab on high-density screens.
     icon: [
       { url: "/favicon.ico", sizes: "any" },
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [
       { url: "/icons/icon-152.png", sizes: "152x152", type: "image/png" },
@@ -75,6 +77,8 @@ export default function RootLayout({
         {/* Starts the first-load read (lib/boot) while the page's code downloads:
             the server reads who the user is and the page's first figures. */}
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        {/* A saved Neon sidebar accent lands on <html> before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: NAV_ACCENT_SCRIPT }} />
         {/* Preconnect to the Supabase origin so DNS + TLS overlap with JS parse
             on cold loads — the first request (auth/orders/metrics) fires immediately. */}
         <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
@@ -83,7 +87,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Scheniders" />
+        <meta name="apple-mobile-web-app-title" content="Fermi" />
         <link rel="apple-touch-icon" href="/icons/icon-180.png" />
         <link rel="apple-touch-startup-image" href="/icons/splash.png" />
       </head>

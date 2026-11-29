@@ -17,8 +17,10 @@
 import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
-import type { SectionDefinition } from "./_types";
+import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteHeaderRender } from "./site_header.client";
+import { buildDrawerCategories } from "./site_header.drawer-data";
+import { toClientContext } from "./helpers/client-context";
 
 const navLinkSchema = z.object({
   label_i18n: i18nStringSchema,
@@ -71,6 +73,19 @@ const defaultProps: Props = {
   sticky: true,
 };
 
+/** Server half of the render: the overlay header's drawer lists categories
+ *  with a photo and a count, read off the catalogue here so that only those
+ *  few rows (never the product records) reach the browser. */
+function SiteHeader({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  const overlay = (props.layout ?? "bento") === "floating_pill" && props.surface === "overlay";
+  const drawerCategories = overlay
+    ? buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids)
+    : [];
+  return (
+    <SiteHeaderRender props={props} ctx={toClientContext(ctx)} drawerCategories={drawerCategories} />
+  );
+}
+
 const definition: SectionDefinition<Props> = {
   type: "site_header",
   category: "page",
@@ -88,7 +103,7 @@ const definition: SectionDefinition<Props> = {
   // element cannot travel outside its parent's box, and that box is exactly
   // the header's own height.
   stickyWrapper: (props) => props.sticky === true,
-  render: SiteHeaderRender,
+  render: SiteHeader,
 };
 
 registerSection(definition);

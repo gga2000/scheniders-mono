@@ -7,6 +7,7 @@ import { secretTicketMatches } from "@/lib/secret-ticket";
 import { SIGN_IN_COLLECT_MS, computerSignInState } from "@/lib/computer-sign-in";
 import { COMPUTER_SIGN_INS, NO_STORE, readComputerSignIn, spendLimits } from "@/lib/computer-sign-in-server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
+import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,8 @@ const answer = (state: string) => NextResponse.json({ success: true, data: { sta
  * about a request without its secret.
  */
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
+    const crossSite = refuseCrossSiteWrite(request);
+    if (crossSite) return crossSite;
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ success: false, code: "invalid" }, { status: 400 });
     const { id, secret } = parsed.data;

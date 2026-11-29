@@ -131,7 +131,7 @@ export async function V2Page({
   // request. `toSectionTenant` keeps exactly the fields sections read.
   const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
     ...renderCtx,
-    tenant: toSectionTenant(renderCtx.tenant),
+    tenant: toSectionTenant(renderCtx.tenant, v2.brand_kit?.identity),
     // Published guides, resolved once here rather than at each of the ~19
     // routes. Summaries only, for the same reason the tenant is pruned: a
     // guides list must not serialise the section tree of every guide it

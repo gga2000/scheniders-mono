@@ -40,7 +40,7 @@ export function GuideTiles<T extends string>({
                         className={cn(
                             "grid gap-1.5 rounded-xl border-[1.5px] p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
                             on
-                                ? "border-neutral-900 bg-[#FBFFD1] text-neutral-900 shadow-[inset_0_0_0_2px_#EFFF00]"
+                                ? "border-neutral-900 bg-[#FDE8EA] text-neutral-900 shadow-[inset_0_0_0_2px_#E5243B]"
                                 : "border-[var(--card-border)] bg-[var(--background)] text-foreground hover:border-neutral-400",
                         )}
                     >

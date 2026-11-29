@@ -208,7 +208,7 @@ function row(label: string, value: string, cls = ""): string {
 }
 
 /** Who issues our invoices and receipts when the legal name is not set yet. */
-export const ISSUER_FALLBACK = "شنايدر";
+export const ISSUER_FALLBACK = "فيرمي";
 
 /**
  * A full A4 HTML document for one monthly invoice. `legalName` is the name our

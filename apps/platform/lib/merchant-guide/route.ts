@@ -9,12 +9,13 @@
 //
 // A stop lists what may be on screen, in order, and the first one found
 // gets the light. That covers states the guide can't read directly (the
-// phone menu open or shut, the editor's pages sheet, a settings screen open
-// on a phone) without the pages having to report them.
+// phone menu open or shut, a settings screen open on a phone) without the
+// pages having to report them.
+//
+// The shop step has no way here: its name and logo go on the guide card.
 // =====================================================================
 
-import { FOUNDATION_PLACES, STORE_EDITOR_PATH } from "./steps";
-import type { FoundationStep } from "./foundation";
+import { FOUNDATION_PLACES, STORE_EDITOR_PATH, type PagedFoundationStep } from "./steps";
 import type { GuideLineId } from "./script";
 
 export interface RouteTarget {
@@ -34,7 +35,7 @@ export interface RouteStop {
 }
 
 /** Where a step's way leads. A finished first product leads to the list, never to a second new one. */
-export type RouteGoal = FoundationStep | "products-list";
+export type RouteGoal = PagedFoundationStep | "products-list";
 
 export interface RouteWhere {
     pathname: string;
@@ -50,24 +51,27 @@ const SIDEBAR_TOGGLE: RouteTarget = { selector: '[data-guide="nav-toggle"]', lin
 const PHONE_MENU: RouteTarget = { selector: '[data-guide="nav-menu"]', line: "route.menuPhone", raised: true };
 /** A settings screen's own back arrow in the store editor. */
 const SCREEN_BACK: RouteTarget = { selector: '[data-guide="screen-back"]', line: "route.screenBack" };
-const EDITOR_MENU: RouteTarget = { selector: '[data-testid="mobile-editor-menu"]', line: "route.editorMenu" };
 
-const NAV_LINES = { store: "route.store", products: "route.products" } as const satisfies Record<string, GuideLineId>;
+const NAV_LINES = {
+    store: "route.store",
+    products: "route.products",
+    orders: "route.orders",
+    printing: "route.printing",
+} as const satisfies Record<string, GuideLineId>;
 
-/** The app's menu, to one of its pages. Collapsed on a computer, it opens first so the names show. */
-function menuStop(page: keyof typeof NAV_LINES, at: RouteWhere): RouteStop {
+/** A menu page the guide can walk to: "/printing" is "printing" (the sidebar's data-guide="nav-printing"). */
+export type MenuPage = keyof typeof NAV_LINES;
+
+/**
+ * The app's menu, to one of its pages. Collapsed on a computer, it opens
+ * first so the names show. The «أول طلب» stops walk to Orders and the
+ * dispatch desk this way too, never jump there (new-merchant test, 29 Nov).
+ */
+export function menuStop(page: MenuPage, at: RouteWhere): RouteStop {
     const item: RouteTarget = { selector: `[data-guide="nav-${page}"]`, line: NAV_LINES[page], raised: true };
     if (at.phone) return { id: `menu-${page}`, targets: [item, PHONE_MENU], idle: PHONE_MENU.line };
     if (at.sidebarCollapsed) return { id: "menu-open", targets: [SIDEBAR_TOGGLE], idle: SIDEBAR_TOGGLE.line };
     return { id: `menu-${page}`, targets: [item], idle: item.line };
-}
-
-/** Inside the store editor, to its shop-details screen. */
-function brandKitStop(): RouteStop {
-    const item: RouteTarget = { selector: '[data-testid="page-tree-setting-brand_kit"]', line: "route.brandKit", raised: true };
-    // Phones keep the editor's settings in a sheet behind the menu button,
-    // and an open settings screen hides both: its back arrow comes first.
-    return { id: "editor-brand_kit", targets: [item, EDITOR_MENU, SCREEN_BACK], idle: item.line };
 }
 
 const LEAVE_EDITOR: RouteStop = {
@@ -102,19 +106,16 @@ export function atGoalPage(goal: RouteGoal, pathname: string): boolean {
 /**
  * The next thing to click on the way to `goal`, from where the merchant is.
  *
- * In the store editor this is asked only once the step's own field is
- * missing (a settings screen not open yet, or the publish button hidden by
- * one on a phone), so it always answers there. On any other page it
- * answers null once the merchant is on the goal's page.
+ * In the store editor this is asked only once the publish button is
+ * missing (hidden by a settings screen on a phone), so it always answers
+ * there. On any other page it answers null once the merchant is on the
+ * goal's page.
  */
 export function routeStop(goal: RouteGoal, at: RouteWhere): RouteStop | null {
     const { pathname } = at;
-    if (goal === "shop" || goal === "open") {
-        if (inStoreEditor(pathname)) {
-            if (goal === "shop") return brandKitStop();
-            // Publish sits in the editor's top bar; on a phone a settings screen covers it.
-            return { id: "editor-canvas", targets: [SCREEN_BACK], idle: SCREEN_BACK.line };
-        }
+    if (goal === "open") {
+        // Publish sits in the editor's top bar; on a phone a settings screen covers it.
+        if (inStoreEditor(pathname)) return { id: "editor-canvas", targets: [SCREEN_BACK], idle: SCREEN_BACK.line };
         if (pathname === "/store") return STORE_CUSTOMIZE;
         return menuStop("store", at);
     }

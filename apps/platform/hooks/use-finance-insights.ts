@@ -98,7 +98,7 @@ export function buildFinanceInsights(data: FinanceOverviewResult, onTheRoad: num
     }
 
     // 4. Delivery rate, only on enough volume to mean something.
-    if (data.orders_count >= 20) {
+    if (data.orders_count >= 20 && data.delivery_rate !== null) {
         const rate = data.delivery_rate.toFixed(1);
         const metric = { labelKey: "finances.insight.metric.delivery", value: `${rate}%` };
         if (data.delivery_rate < 70) {

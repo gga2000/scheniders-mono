@@ -11,6 +11,7 @@ import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-gui
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
 import { GuideSpotlight } from "./guide-spotlight";
+import type { GuideTrackStep } from "./guide-track";
 import type { GuideTourRecord } from "./use-merchant-guide-data";
 import { useGuideVoice } from "./use-guide-voice";
 import { useMissingAfterGrace } from "./use-missing-after-grace";
@@ -40,6 +41,7 @@ export function GuideFindProduct({
     saving,
     onRecord,
     onBack,
+    track,
     hintAfterMs = PRACTICE_HINT_MS,
 }: {
     record: GuideTourRecord | undefined;
@@ -50,8 +52,10 @@ export function GuideFindProduct({
     pillLeft: number;
     saving: boolean;
     onRecord: (record: GuideTourRecord) => void;
-    /** To the finished product step; null when it can't be shown. */
+    /** To the finished product step. */
     onBack: (() => void) | null;
+    /** The basics' steps across the card's top. */
+    track?: { steps: readonly GuideTrackStep[]; labels: boolean };
     hintAfterMs?: number;
 }) {
     const { t } = useLanguage();
@@ -124,6 +128,7 @@ export function GuideFindProduct({
                 box={box}
                 dockLeft={pillLeft}
                 onBack={onBack}
+                track={track}
                 next={next}
                 waitingFor="click"
                 onLost={lost ? () => router.push(PRODUCTS_LIST) : undefined}

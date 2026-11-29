@@ -10,6 +10,7 @@ import { ConversationMenu } from "./conversation-menu";
 import { ConversationSettingsDialog } from "./conversation-settings-dialog";
 import { CreateChannelDialog } from "./create-channel-dialog";
 import { CreateGroupDialog } from "./create-group-dialog";
+import { OnlineTeammatesStrip } from "./online-teammates-strip";
 import { usePresenceStore } from "@/store/use-presence-store";
 import { channelIcon } from "@/lib/chat/channel-icons";
 import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
@@ -621,6 +622,9 @@ export function ConversationList() {
                         </Popover>
                     </div>
                 </div>
+
+                {/* Who is online now: the old top-bar live-team button, folded in here */}
+                <OnlineTeammatesStrip onMessage={startConversation} busyId={startingId} />
 
                 {/* Filter chips */}
                 <div className="flex gap-1 overflow-x-auto px-3 pb-2 scrollbar-hide">

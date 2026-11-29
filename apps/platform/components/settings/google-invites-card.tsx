@@ -27,8 +27,10 @@ interface Seats {
     used: number;
 }
 
-/** The link the last invite or resend produced, shown until the next one. */
+/** The link the last invite or resend produced, shown until the next one or until that invite is cancelled. */
 interface Share {
+    /** The invite the link belongs to: cancelling it takes the link off screen. */
+    inviteId: string;
     who: string;
     link: string;
     whatsappUrl: string | null;
@@ -93,10 +95,10 @@ export function GoogleInvitesCard({
 
     const full = seats !== null && seats.limit !== null && seats.used >= seats.limit;
 
-    const showShare = (who: string, json: { link?: string; whatsappUrl?: string | null }) => {
+    const showShare = (inviteId: string, who: string, json: { link?: string; whatsappUrl?: string | null }) => {
         if (!json.link) return;
         setCopied(false);
-        setShare({ who, link: json.link, whatsappUrl: json.whatsappUrl ?? null });
+        setShare({ inviteId, who, link: json.link, whatsappUrl: json.whatsappUrl ?? null });
     };
 
     const handleInvite = async (e: React.FormEvent) => {
@@ -117,11 +119,11 @@ export function GoogleInvitesCard({
                 setContact("");
                 onMembersChanged?.();
             } else {
-                const phone = (json.invite as Invite | undefined)?.phone;
-                const who = phone ? formatPhone(phone) : contact;
+                const invite = json.invite as Invite | undefined;
+                const who = invite?.phone ? formatPhone(invite.phone) : contact;
                 if (channel === "phone") toast.success(t("team.invite.createdPhone"), t("team.invite.createdPhoneDesc", { phone: who }));
                 else toast.success(t("team.invite.created"), t("team.invite.createdDesc", { email: contact }));
-                showShare(who, json);
+                if (invite) showShare(invite.id, who, json);
                 setContact("");
                 load();
             }
@@ -140,7 +142,7 @@ export function GoogleInvitesCard({
                 return;
             }
             toast.success(t("team.invite.resent"), t("team.invite.resentDesc"));
-            showShare(invite.phone ? formatPhone(invite.phone) : invite.email ?? "", json);
+            showShare(invite.id, invite.phone ? formatPhone(invite.phone) : invite.email ?? "", json);
             load();
         } finally {
             setBusyId(null);
@@ -151,8 +153,12 @@ export function GoogleInvitesCard({
         setBusyId(id);
         try {
             const res = await authedFetch(`/api/team/invite?id=${id}`, { method: "DELETE" });
-            if (res.ok) { toast.success(t("team.invite.revoked")); load(); }
-            else toast.error(t("team.invite.revokeFailed"));
+            if (res.ok) {
+                toast.success(t("team.invite.revoked"));
+                // The cancelled invite's link no longer opens anything: stop offering it.
+                setShare((current) => (current?.inviteId === id ? null : current));
+                load();
+            } else toast.error(t("team.invite.revokeFailed"));
         } finally {
             setBusyId(null);
         }

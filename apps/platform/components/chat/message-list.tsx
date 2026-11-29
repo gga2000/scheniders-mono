@@ -100,7 +100,7 @@ export function MessageList({
 
     // Authoritative sender identity: tenant_members covers offline users too,
     // so names/avatars resolve regardless of online status. The live tenant
-    // presence channel is owned by LivePresenceStack in the top bar — opening a
+    // presence channel is owned by ChatRuntime (useTenantPresence) — opening a
     // second channel on the same topic/key here caused presence-leave flicker.
     const { data: members } = useTenantMembers();
 

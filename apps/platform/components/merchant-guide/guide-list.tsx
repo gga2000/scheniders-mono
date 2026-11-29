@@ -76,12 +76,12 @@ export function GuideList({
                                 setOpen(false);
                                 onPick(item.id);
                             }}
-                            className="flex items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                            className="flex items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                         >
                             <span
                                 className={cn(
                                     "grid h-6 w-6 shrink-0 place-items-center rounded-full border",
-                                    item.done ? "border-[#EFFF00] bg-[#EFFF00] text-neutral-900" : "border-white/25",
+                                    item.done ? "border-[#E5243B] bg-[#E5243B] text-white" : "border-white/25",
                                 )}
                             >
                                 {item.done && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -107,7 +107,7 @@ export function GuideList({
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
-                className="inline-flex h-11 items-center gap-2.5 rounded-full bg-neutral-900 px-4 text-sm text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                className="inline-flex h-11 items-center gap-2.5 rounded-full bg-neutral-900 px-4 text-sm text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
             >
                 <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 -rotate-90" aria-hidden="true">
                     <circle cx="12" cy="12" r={R} fill="none" stroke="rgb(255 255 255 / 0.25)" strokeWidth="3" />
@@ -116,7 +116,7 @@ export function GuideList({
                         cy="12"
                         r={R}
                         fill="none"
-                        stroke="#EFFF00"
+                        stroke="#E5243B"
                         strokeWidth="3"
                         strokeLinecap="round"
                         strokeDasharray={`${items.length ? (C * done) / items.length : 0} ${C}`}
@@ -125,7 +125,7 @@ export function GuideList({
                 <span dir={dir}>
                     {t("guide.name")} · {t("guide.progressDone", { done, total: items.length })}
                 </span>
-                <Compass className="h-4 w-4 text-[#EFFF00]" aria-hidden="true" />
+                <Compass className="h-4 w-4 text-[var(--nav-accent)]" aria-hidden="true" />
             </button>
         </div>
     );

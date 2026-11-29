@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import type { CustomerLink } from "@/types/customer";
+import { postgrestQuoted } from "@/lib/order-server-search";
 
 export function useCustomerLinks(phone: string | undefined) {
     // Links belong to a store: a phone linked in two stores shows only this one's.
@@ -16,7 +17,7 @@ export function useCustomerLinks(phone: string | undefined) {
                 .from("customer_links")
                 .select("*")
                 .eq("tenant_id", tenantId)
-                .or(`phone_a.eq.${phone},phone_b.eq.${phone}`)
+                .or(`phone_a.eq.${postgrestQuoted(phone)},phone_b.eq.${postgrestQuoted(phone)}`)
                 .order("created_at", { ascending: false });
             if (error) throw error;
             return (data || []) as CustomerLink[];

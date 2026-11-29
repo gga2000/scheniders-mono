@@ -150,7 +150,7 @@ function EventBody({ e, order, isReturn }: { e: ActivityEvent; order: OrderActiv
                 <>
                     <div className="flex flex-wrap items-center gap-2">
                         {title(t("orders.history.created"))}
-                        <StatusPill status={isReturn ? "return_pending" : "new"} isReturn={isReturn} />
+                        <StatusPill status={e.status} isReturn={isReturn} />
                         {facts.map((f) => <Chip key={f} className="bg-[var(--card-bg)] text-[var(--foreground-muted)] ring-1 ring-[var(--card-border)]"><bdi>{f}</bdi></Chip>)}
                     </div>
                     {(order.items || order.price !== null) && sub(

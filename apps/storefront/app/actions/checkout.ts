@@ -63,6 +63,9 @@ interface SubmitCheckoutResult {
   orderNumber?: string;
   error?: string;
   total?: number;
+  /** The delivery fee recorded on the order (IQD), part of `total`, so the
+   *  thank-you receipt can show it on its own line. */
+  deliveryFee?: number;
   /** Discount engine: the applied coupon, so the client can confirm/recap it. */
   discount?: { code: string; amount: number };
   /** The store paused new orders for billing: retrying will not help. */
@@ -104,6 +107,7 @@ function replayResult(row: {
     orderId: row.id,
     orderNumber: row.order_id ?? undefined,
     total: (Number(row.price) || 0) + (Number(row.delivery_fee) || 0),
+    deliveryFee: Number(row.delivery_fee) || 0,
     replayed: true,
   };
 }
@@ -928,6 +932,7 @@ export async function submitCheckout(
     orderId: orderId ?? undefined,
     orderNumber: (orderRow?.order_id as string) ?? undefined,
     total: grandTotal,
+    deliveryFee,
     ...(discount
       ? { discount: { code: discount.code, amount: couponApplied } }
       : referral

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GUIDE_LINES, RECORDED_LINES, guideVoiceSrc, type GuideLineId } from "./script";
-import { FOUNDATION_PLACES, guideHiddenOn } from "./steps";
+import { FOUNDATION_LABELS, FOUNDATION_PLACES, guideHiddenOn } from "./steps";
 import { translations } from "@/lib/i18n";
 
 describe("guide script", () => {
@@ -22,15 +22,17 @@ describe("guide script", () => {
     });
 
     it("clips live in public/guide-voice by line id", () => {
-        expect(guideVoiceSrc("shop.name")).toBe("/guide-voice/shop.name.mp3");
+        expect(guideVoiceSrc("shop.card")).toBe("/guide-voice/shop.card.mp3");
     });
 
     it("every step speaks a real line and has its labels translated", () => {
         const lines = new Set(Object.keys(GUIDE_LINES) as GuideLineId[]);
         for (const place of Object.values(FOUNDATION_PLACES)) {
             for (const target of place.targets) expect(lines.has(target.line)).toBe(true);
-            expect(translations.ar).toHaveProperty(place.labelKey);
-            expect(translations.ar).toHaveProperty(place.checkKey);
+        }
+        for (const labels of Object.values(FOUNDATION_LABELS)) {
+            expect(translations.ar).toHaveProperty(labels.labelKey);
+            expect(translations.ar).toHaveProperty(labels.checkKey);
         }
     });
 

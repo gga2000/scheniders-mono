@@ -5,9 +5,9 @@ import dynamic from "next/dynamic";
 // Heavy orders-page pieces, loaded on the client only. The card list and the
 // table are not here: they are the page's content, imported directly (see
 // orders-page-list.tsx).
-export const DateRangePicker = dynamic(
-    () => import("@scheniders/ui/date-range-picker").then(mod => ({ default: mod.DateRangePicker })),
-    { ssr: false, loading: () => <div className="w-full h-10 animate-pulse bg-muted/20 rounded-xl" /> }
+export const OrdersDatePicker = dynamic(
+    () => import("@/components/orders/date-picker/orders-date-picker").then(mod => ({ default: mod.OrdersDatePicker })),
+    { ssr: false, loading: () => <div className="h-[470px] w-[560px] animate-pulse rounded-[22px] bg-muted/20" /> }
 );
 export const SavedViewsTabs = dynamic(
     () => import("@/components/orders/saved-views-tabs").then(mod => ({ default: mod.SavedViewsTabs })),

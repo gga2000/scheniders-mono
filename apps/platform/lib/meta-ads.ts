@@ -223,3 +223,57 @@ export async function fetchAccountBilling(params: { adAccountId: string; accessT
     if (!parsed.success) throw new MetaAdsError("Unexpected response from Meta API");
     return { currency: parsed.data.currency, balance: Number(parsed.data.balance ?? 0) / 100 };
 }
+
+const adAccountsPageSchema = z.object({
+    data: z.array(
+        z.object({
+            account_id: z.string().regex(/^\d+$/),
+            name: z.string(),
+            currency: z.string(),
+            account_status: z.number(),
+            business: z.object({ name: z.string() }).optional(),
+        }),
+    ),
+    paging: z.object({ next: z.string().url().optional() }).optional(),
+});
+
+export interface AdAccountChoice {
+    /** Digits only, without the act_ prefix. */
+    id: string;
+    name: string;
+    currency: string;
+    /** Meta's account_status: 1 active, 2 disabled, 101 closed; the rest need the owner's attention in Meta. */
+    status: number;
+    businessName: string | null;
+}
+
+/** At most this many pages of 100 accounts: an agency token can see thousands. */
+const MAX_ACCOUNT_PAGES = 5;
+
+/** The ad accounts a token can read (read-only, `/me/adaccounts`), so the merchant picks one instead of typing its id. */
+export async function fetchAdAccounts(accessToken: string): Promise<AdAccountChoice[]> {
+    const query = new URLSearchParams({ fields: "account_id,name,currency,account_status,business{name}", limit: "100" });
+    let url: string | null = `${GRAPH_HOST}/${GRAPH_VERSION}/me/adaccounts?${query}`;
+    const accounts: AdAccountChoice[] = [];
+    for (let page = 0; url && page < MAX_ACCOUNT_PAGES; page++) {
+        const res: Response = await fetch(url, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            cache: "no-store",
+            signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        });
+        const body: unknown = await res.json().catch(() => null);
+        if (!res.ok) {
+            const parsed = graphErrorSchema.safeParse(body);
+            throw new MetaAdsError(parsed.success ? parsed.data.error.message : `Meta API HTTP ${res.status}`);
+        }
+        const parsed = adAccountsPageSchema.safeParse(body);
+        if (!parsed.success) throw new MetaAdsError("Unexpected response from Meta API");
+        for (const a of parsed.data.data) {
+            accounts.push({ id: a.account_id, name: a.name, currency: a.currency, status: a.account_status, businessName: a.business?.name ?? null });
+        }
+        const next: string | undefined = parsed.data.paging?.next;
+        if (next && new URL(next).origin !== GRAPH_HOST) throw new MetaAdsError("Refusing off-host paging URL");
+        url = next ?? null;
+    }
+    return accounts;
+}

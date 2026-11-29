@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Skeleton } from "@scheniders/ui/skeletons";
 import { useLanguage } from "@/hooks/use-language";
@@ -149,7 +149,7 @@ export function EmployeeDrawerPanel({
                                 {employee.isOnline
                                     ? t("team.drawer.online")
                                     : employee.lastLoginAt
-                                        ? `${t("team.drawer.lastLogin")} ${formatDistanceToNow(new Date(employee.lastLoginAt), { addSuffix: true, locale: language === "ar" ? ar : undefined })}`
+                                        ? `${t("team.drawer.lastLogin")} ${formatDistanceToNow(new Date(employee.lastLoginAt), { addSuffix: true, locale: language === "ar" ? arIQ : undefined })}`
                                         : t("team.roster.never")}
                             </p>
                         </div>

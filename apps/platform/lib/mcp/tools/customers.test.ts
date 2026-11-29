@@ -96,8 +96,8 @@ describe("shield_overview", () => {
     it("lists orders to call first, red first, with what Shield stopped and the delivery rate", async () => {
         const res = await call("shield_overview", { days: 30 });
         expect(res.text).toContain("2 open order(s) to call before confirming:");
-        expect(res.text).toContain("#1003 Ahmed | new | HIGH RISK | trust 30/100, worst: refused in another store");
-        expect(res.text).toContain("#1004 Noor | contacted | call first | trust 75/100, worst: no answer here");
+        expect(res.text).toContain('#1003 "Ahmed" | new | HIGH RISK | trust 30/100, worst: refused in another store');
+        expect(res.text).toContain('#1004 "Noor" | contacted | call first | trust 75/100, worst: no answer here');
         expect(res.text).toContain("3 stopped before shipping (90,000 IQD of goods kept back)");
         expect(res.text).toContain("Delivery rate 75% (160 of 213); other stores' average shows once 3 stores take part.");
     });
@@ -112,7 +112,7 @@ describe("shield_overview", () => {
 describe("add_customer_note", () => {
     it("stores the note under the store and the national number, signed", async () => {
         const res = await call("add_customer_note", { phone: "0770 123 4567", note: "Prefers evening delivery" });
-        expect(res.text).toBe("Note added to Zahraa (07701234567).");
+        expect(res.text).toBe('Note added to "Zahraa" (07701234567).');
         expect(env.tables.customer_notes).toEqual([
             expect.objectContaining({ tenant_id: STORE, customer_phone: "7701234567", note: "Prefers evening delivery — Ali (via Claude)" }),
         ]);
@@ -135,7 +135,7 @@ describe("add_customer_note", () => {
 describe("tag_customer", () => {
     it("applies an existing tag of this store once", async () => {
         const first = await call("tag_customer", { phone: "07701234567", tag: "vip", create_tag: false });
-        expect(first.text).toBe('Tagged Zahraa (07701234567) "VIP".');
+        expect(first.text).toBe('Tagged "Zahraa" (07701234567) "VIP".');
         expect(env.tables.customer_tag_assignments).toEqual([
             expect.objectContaining({ tenant_id: STORE, customer_phone: "7701234567", tag_id: "tag-vip" }),
         ]);
