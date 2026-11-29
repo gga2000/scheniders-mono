@@ -16,6 +16,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { CheckCheck, ExternalLink, FlaskConical, Loader2, MessageCircle, Truck } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAutoSend } from "@/hooks/use-auto-send";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -31,6 +33,7 @@ import {
     type FirstOrderRecord,
     type FirstOrderStop,
 } from "@/lib/merchant-guide/first-order";
+import { menuStop } from "@/lib/merchant-guide/route";
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
 import { cn } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
@@ -40,7 +43,7 @@ import { GuidePill } from "./guide-pill";
 import { GuideSpotlight } from "./guide-spotlight";
 import { useGuideVoice } from "./use-guide-voice";
 import { usePracticeOrderActions, usePracticeOrders, useStoreOrderLink } from "./use-merchant-guide-data";
-import { useTargetBox } from "./use-target-rect";
+import { useFirstTargetBox, useTargetBox } from "./use-target-rect";
 import { useMissingAfterGrace } from "./use-missing-after-grace";
 
 type Patch = (patch: FirstOrderRecord) => void;
@@ -202,6 +205,8 @@ function FirstOrderStopCard({
     const pathname = usePathname() ?? "/";
     const router = useRouter();
     const autoSend = useAutoSend();
+    const phone = useIsMobile();
+    const sidebarCollapsed = useSidebarCollapsed();
     const [minimized, setMinimized] = useState(false);
     const place = FIRST_ORDER_PLACES[stop];
     const target = stop === "dispatch" ? dispatchPlace(courier) : { selector: place.selector, line: place.line };
@@ -210,8 +215,18 @@ function FirstOrderStopCard({
     const onPage = target.selector === null || pathname.startsWith(place.path);
     const box = useTargetBox(onPage && !minimized ? target.selector : null);
     const missing = useMissingAfterGrace(target.selector, box !== null);
+
+    // Off the stop's page, the light walks there through the menu, the way
+    // the basics do: the merchant clicks it and learns where it lives
+    // (new-merchant test, 29 Nov: the desk stop jumped there). A plain link
+    // shows only when the menu can't be found.
+    const way = !onPage && !review ? menuStop(place.menu, { pathname, phone, sidebarCollapsed, emptyRead: false }) : null;
+    const wayHit = useFirstTargetBox(way && !minimized ? way.targets.map((w) => w.selector) : null);
+    const wayTarget = way && wayHit && wayHit.index >= 0 ? (way.targets[wayHit.index] ?? null) : null;
+    const lostWay = useMissingAfterGrace(way ? way.id : null, wayHit !== null);
+
     const autoOff = !review && stop === "whatsapp" && !autoSend.isLoading && !autoSend.enabled;
-    const line: GuideLineId = autoOff ? "fo.whatsappOff" : target.line;
+    const line: GuideLineId = way ? (wayTarget?.line ?? way.idle) : autoOff ? "fo.whatsappOff" : target.line;
 
     // The desk ticks only practice orders while this stop practises there.
     const setPracticeDesk = useGuideSetup((s) => s.setPracticeDesk);
@@ -241,19 +256,24 @@ function FirstOrderStopCard({
                 ? { label: t("guide.fo.switchOn"), onClick: autoSend.toggle, busy: autoSend.isToggling || autoSend.isLoading }
                 : undefined;
 
+    const lit = way ? (wayHit?.box ?? null) : box;
+    const raised = lit !== null && !!wayTarget?.raised;
+
     return (
         <>
-            {box && <GuideSpotlight box={box} />}
+            {lit && <GuideSpotlight box={lit} raised={raised} />}
             <GuideCoachCard
                 heading={heading}
                 voice={voice}
                 soundOn={soundOn}
                 onToggleSound={onToggleSound}
                 checkText={t(place.checkKey)}
-                box={box}
+                box={lit}
                 dockLeft={pillLeft}
                 onBack={onBack}
-                onGo={!onPage && !review ? () => router.push(place.path) : undefined}
+                waitingFor={way ? "click" : undefined}
+                onLost={lostWay ? () => router.push(place.path) : undefined}
+                raised={raised}
                 next={next}
                 later={stop === "whatsapp" && onPage && !review ? { label: t("guide.fo.notNow"), onClick: () => onSeen("whatsapp") } : undefined}
                 done={review}

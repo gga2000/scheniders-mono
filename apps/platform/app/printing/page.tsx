@@ -103,7 +103,10 @@ export default function PrintingPage() {
 
     const selectable = visible.filter(canPrint);
     const allSelected = selectable.length > 0 && selectable.every(isTicked);
-    const focused = visible.find((o) => o.id === focusId) ?? visible[0] ?? null;
+    // Until the merchant steps through, the preview shows the first label the
+    // run will print (new-merchant test, 29 Nov: with only the practice order
+    // ticked, it opened on an unticked real order).
+    const focused = visible.find((o) => o.id === focusId) ?? visible.find(isTicked) ?? visible[0] ?? null;
     const focusIndex = focused ? visible.indexOf(focused) : -1;
 
     const setTick = (ids: readonly string[], value: boolean) =>

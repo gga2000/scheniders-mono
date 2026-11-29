@@ -18,6 +18,7 @@
 // WhatsApp can be put off the same way.
 // =====================================================================
 
+import type { MenuPage } from "./route";
 import type { GuideLineId } from "./script";
 
 export const FIRST_ORDER_STOPS = ["statuses", "store_order", "confirm", "whatsapp", "courier", "dispatch"] as const;
@@ -63,9 +64,21 @@ const CONFIRMED_OR_PAST = new Set(["confirmed", "in_transit", "delivered", "comp
 /** The status walk on the statuses stop, left to right as the tabs read. */
 export const STATUS_WALK = ["new", "contacted", "confirmed", "in_transit", "delivered", "completed"] as const;
 
-export const FIRST_ORDER_PLACES: Record<FirstOrderStop, { path: string; selector: string | null; line: GuideLineId; labelKey: string; checkKey: string }> = {
+export const FIRST_ORDER_PLACES: Record<
+    FirstOrderStop,
+    {
+        path: string;
+        /** The menu item that opens `path`: off the page, the guide walks there through the menu. */
+        menu: MenuPage;
+        selector: string | null;
+        line: GuideLineId;
+        labelKey: string;
+        checkKey: string;
+    }
+> = {
     statuses: {
         path: "/orders",
+        menu: "orders",
         selector: '[data-guide="order-status-tabs"]',
         line: "fo.statuses",
         labelKey: "guide.fo.step.statuses",
@@ -74,6 +87,7 @@ export const FIRST_ORDER_PLACES: Record<FirstOrderStop, { path: string; selector
     // Happens on the store, in its own tab; the card waits on Orders.
     store_order: {
         path: "/orders",
+        menu: "orders",
         selector: null,
         line: "fo.storeOrder",
         labelKey: "guide.fo.step.storeOrder",
@@ -81,6 +95,7 @@ export const FIRST_ORDER_PLACES: Record<FirstOrderStop, { path: string; selector
     },
     confirm: {
         path: "/orders",
+        menu: "orders",
         selector: '[data-guide="practice-confirm"]',
         line: "fo.confirm",
         labelKey: "guide.fo.step.confirm",
@@ -88,6 +103,7 @@ export const FIRST_ORDER_PLACES: Record<FirstOrderStop, { path: string; selector
     },
     whatsapp: {
         path: "/orders",
+        menu: "orders",
         selector: '[data-guide="auto-send"]',
         line: "fo.whatsapp",
         labelKey: "guide.fo.step.whatsapp",
@@ -96,6 +112,7 @@ export const FIRST_ORDER_PLACES: Record<FirstOrderStop, { path: string; selector
     // A choice made on the card, wherever the merchant is.
     courier: {
         path: "/orders",
+        menu: "orders",
         selector: null,
         line: "fo.courier",
         labelKey: "guide.fo.step.courier",
@@ -103,6 +120,7 @@ export const FIRST_ORDER_PLACES: Record<FirstOrderStop, { path: string; selector
     },
     dispatch: {
         path: "/printing",
+        menu: "printing",
         selector: '[data-guide="desk-print"]',
         line: "fo.dispatch",
         labelKey: "guide.fo.step.dispatch",
