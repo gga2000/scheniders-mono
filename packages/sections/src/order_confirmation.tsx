@@ -2,8 +2,8 @@
 // Section — order_confirmation
 // =====================================================================
 // The thank-you page lead (P0-4): "order received" eyebrow, thanks
-// heading, the order number in a copyable <code>, the honest "we'll call
-// you to confirm" line (no invented minutes), three what-happens-next
+// heading, the order number in a copyable <code>, the honest "we'll
+// contact you to confirm" line (no invented minutes, no channel), three what-happens-next
 // steps, an optional delivery ETA (merchant-authored — never a computed
 // date), a WhatsApp button prefilled with the order number, a track link
 // and a continue-shopping link. Everything is --bk-* token driven. The

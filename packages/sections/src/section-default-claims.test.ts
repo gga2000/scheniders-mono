@@ -24,6 +24,9 @@ import checkout_form from "./checkout_form";
 import checkout_order_summary from "./checkout_order_summary";
 import order_confirmation from "./order_confirmation";
 import pdp_buy_box from "./pdp_buy_box";
+import { CHECKOUT_CALLOUT_COPY, RETIRED_CHECKOUT_COPY } from "./checkout_form.copy";
+import { RETIRED_THANK_YOU_COPY, RETIRED_THANK_YOU_STEPS, THANK_YOU_COPY } from "./order_confirmation.copy";
+import type { SectionDefinition } from "./_types";
 import type { Product, Tenant } from "./types";
 
 const SECTIONS = [
@@ -87,6 +90,44 @@ describe("checkout and thank-you defaults promise no door check", () => {
       }
     });
   }
+});
+
+/** How the shop confirms is not the same everywhere: a shop with WhatsApp
+ *  auto-send confirms by a WhatsApp message, the others mostly call. The
+ *  checkout and thank-you defaults, and what they show a store still
+ *  holding the old seeded copy («سنتصل بك…»), promise a confirmation on
+ *  the shopper's number without naming a channel. */
+const CALL_PROMISE: RegExp[] = [/نتصل بيك|نتصل بك|سنتصل/, /we(?:'ll)? call/i];
+
+/** A section's props as shoppers read them (its withCurrentCopy). */
+function asShown<P>(definition: SectionDefinition<P>, props: P): P {
+  return definition.withCurrentCopy ? definition.withCurrentCopy(props) : props;
+}
+
+function expectNoCallPromise<P>(definition: SectionDefinition<P>): void {
+  for (const text of [JSON.stringify(definition.defaultProps), JSON.stringify(asShown(definition, definition.defaultProps))]) {
+    for (const pattern of CALL_PROMISE) {
+      expect(pattern.test(text), `${definition.type} matches ${pattern}`).toBe(false);
+    }
+  }
+}
+
+describe("checkout and thank-you defaults name no confirmation channel", () => {
+  it("checkout_form promises a confirmation, not a call", () => expectNoCallPromise(checkout_form));
+  it("order_confirmation promises a confirmation, not a call", () => expectNoCallPromise(order_confirmation));
+
+  it("reads the old seeded call promise as today's words", () => {
+    const seeded = {
+      ...order_confirmation.defaultProps,
+      call_promise_i18n: RETIRED_THANK_YOU_COPY.call_promise_i18n,
+      steps: RETIRED_THANK_YOU_STEPS,
+    };
+    const shown = asShown(order_confirmation, seeded);
+    for (const pattern of CALL_PROMISE) expect(pattern.test(JSON.stringify(shown))).toBe(false);
+    expect(shown.call_promise_i18n).toEqual(THANK_YOU_COPY.call_promise_i18n);
+    const checkout = { ...checkout_form.defaultProps, call_promise_i18n: RETIRED_CHECKOUT_COPY.call_promise_i18n };
+    expect(asShown(checkout_form, checkout).call_promise_i18n).toEqual(CHECKOUT_CALLOUT_COPY.call_promise_i18n);
+  });
 });
 
 /** The product page's buy box carries the door check in its COD card, not

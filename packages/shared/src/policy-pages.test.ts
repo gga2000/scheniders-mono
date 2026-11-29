@@ -277,6 +277,17 @@ describe("buildPolicyPage — no promise the shop did not make", () => {
     }
   });
 
+  it("promises a confirmation on the shopper's number, never a call the shop may not make", () => {
+    // Shops with WhatsApp auto-send confirm by WhatsApp; the shopper calling
+    // the shop («اتصل بينا», "call us") is not this promise.
+    for (const text of allText(facts({ whatsapp: "07802301677", phone: "07711112222" }))) {
+      expect(text).not.toMatch(/نتصل بيك|we call you|we'll call/i);
+    }
+    expect(buildPolicyPage("shipping", facts(), "ar").body_md).toContain("راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان");
+    expect(buildPolicyPage("terms", facts(), "ar").body_md).toContain("بعد ما تطلب، نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.");
+    expect(buildPolicyPage("terms", facts(), "en").body_md).toContain("After you order, we contact you on your number to confirm your order and address before it leaves.");
+  });
+
   it("states a return window and the door check only when the shop set them", () => {
     const plain = buildPolicyPage("returns", facts(), "ar").body_md;
     expect(plain).not.toContain("مدة الإرجاع");

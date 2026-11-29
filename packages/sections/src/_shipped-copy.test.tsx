@@ -263,7 +263,7 @@ describe("the checkout a shopper sees", () => {
       },
       withDoorCheck(undefined),
     );
-    expect(text).toContain("راح نتصل بيك حتى نأكد طلبك");
+    expect(text).toContain("راح نتواصل وياك حتى نأكد طلبك");
     expect(text).toContain("ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.");
     expect(text).not.toContain("سنتصل بك");
   });
@@ -291,7 +291,7 @@ describe("the thank-you page a shopper sees", () => {
       />,
     );
     const text = container.textContent ?? "";
-    for (const words of ["طلبك وصلنا", "شكراً على طلبك", "راح نتصل بيك حتى نأكد الطلب والعنوان قبل ما يطلع.", "شنو يصير هسه؟", "تدفع نقداً للمندوب، وما تدفع شي قبلها.", "راسلنا واتساب"]) {
+    for (const words of ["طلبك وصلنا", "شكراً على طلبك", "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.", "شنو يصير هسه؟", "تدفع نقداً للمندوب، وما تدفع شي قبلها.", "راسلنا واتساب"]) {
       expect(text).toContain(words);
     }
     for (const old of ["تم استلام طلبك", "سنتصل بك", "ماذا يحدث الآن", "افحص طلبك", "تواصل معنا عبر واتساب"]) {

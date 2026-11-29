@@ -3,8 +3,8 @@
 // =====================================================================
 // Cash-on-delivery checkout:
 //   • Cart › Details › Confirm step indicator
-//   • "we'll call to confirm" callout (copy is a prop — no hardcoded
-//     minutes the merchant can't keep)
+//   • "we'll contact you to confirm" callout (copy is a prop — no
+//     hardcoded minutes the merchant can't keep)
 //   • delivery-details form (name, +964 phone, governorate, area, address,
 //     notes) with autocomplete + Iraqi-mobile validation
 //   • COD payment block — the only method a COD store has; no "coming

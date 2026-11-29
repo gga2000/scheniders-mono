@@ -12,6 +12,8 @@
 // («فحص مجاني عند الاستلام — لا تدفع إلا إذا أعجبتك القطعة»), a door check
 // only the merchant can allow. It now reads as unset; the form says the
 // door check only when the shop switched it on (commerce.returns_policy).
+// The old callout promised a call; a shop that sends automatic WhatsApp
+// confirmations confirms by WhatsApp, so today's words name no channel.
 // =====================================================================
 
 import type { I18nString } from "@scheniders/shared";
@@ -20,7 +22,7 @@ import type { Props } from "./checkout_form";
 
 /** Today's words for the callout above the form, the section's defaults. */
 export const CHECKOUT_CALLOUT_COPY = {
-  call_promise_i18n: { ar: "راح نتصل بيك حتى نأكد طلبك", en: "We'll call you to confirm your order" },
+  call_promise_i18n: { ar: "راح نتواصل وياك حتى نأكد طلبك", en: "We'll contact you to confirm your order" },
   call_promise_note_i18n: {
     ar: "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
     en: "Nothing to pay now. You pay the courier when your order arrives.",

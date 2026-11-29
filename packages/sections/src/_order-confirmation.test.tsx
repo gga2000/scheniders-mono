@@ -69,8 +69,9 @@ describe("order_confirmation", () => {
     expect(html).toContain("رقم الطلب");
     expect(html).toContain("<h1");
     expect(html).toContain("طلبك وصلنا");
-    // Neutral promise — no invented minutes.
-    expect(html).toContain("راح نتصل بيك حتى نأكد الطلب والعنوان قبل ما يطلع.");
+    // Neutral promise — no invented minutes, and no channel the shop may
+    // not use (a shop with WhatsApp auto-send confirms by WhatsApp).
+    expect(html).toContain("راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.");
     expect(html).not.toMatch(/دقيقة/);
     // Three default steps.
     expect((html.match(/<li\b/g) ?? []).length).toBe(3);

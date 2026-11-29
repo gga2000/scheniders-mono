@@ -1216,8 +1216,8 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "call_promise_i18n": {
-              "ar": "راح نتصل بيك حتى نأكد طلبك",
-              "en": "We'll call you to confirm your order",
+              "ar": "راح نتواصل وياك حتى نأكد طلبك",
+              "en": "We'll contact you to confirm your order",
             },
             "call_promise_note_i18n": {
               "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
@@ -1299,8 +1299,8 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "call_promise_i18n": {
-              "ar": "راح نتصل بيك حتى نأكد الطلب والعنوان قبل ما يطلع.",
-              "en": "We'll call you to confirm your order and address before shipping.",
+              "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
+              "en": "We'll contact you on your number to confirm your order and address before it ships.",
             },
             "continue_label_i18n": {
               "ar": "كمّل التسوّق",
@@ -1362,8 +1362,8 @@ You may keep and test the perfume for a full week from delivery; if the experien
                   "en": "We double-check your order and address with you.",
                 },
                 "title_i18n": {
-                  "ar": "نتصل بيك حتى نأكد",
-                  "en": "We call to confirm",
+                  "ar": "نتواصل وياك حتى نأكد",
+                  "en": "We contact you to confirm",
                 },
               },
               {

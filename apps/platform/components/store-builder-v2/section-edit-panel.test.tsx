@@ -356,12 +356,14 @@ describe("SectionEditPanel — copy a store was seeded with", () => {
     it("the thank-you fields show the words shoppers see, and an edit saves those, not the old copy", () => {
         const onChange = renderSeeded(seededBefore("order_confirmation", SEEDED_THANK_YOU_COPY));
         expect(screen.queryByDisplayValue(SEEDED_THANK_YOU_COPY.call_promise_i18n.ar)).toBeNull();
-        const promise = screen.getByDisplayValue("راح نتصل بيك حتى نأكد الطلب والعنوان قبل ما يطلع.");
-        fireEvent.change(promise, { target: { value: "راح نتصل بيك اليوم حتى نأكد الطلب." } });
+        const promise = screen.getByDisplayValue("راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.");
+        fireEvent.change(promise, { target: { value: "راح نتواصل وياك اليوم حتى نأكد الطلب." } });
         const next = onChange.mock.calls[0][0] as SectionInstance;
+        // The English the store was seeded with promised a call; it saves as
+        // today's words too.
         expect(next.base.call_promise_i18n).toEqual({
-            ar: "راح نتصل بيك اليوم حتى نأكد الطلب.",
-            en: SEEDED_THANK_YOU_COPY.call_promise_i18n.en,
+            ar: "راح نتواصل وياك اليوم حتى نأكد الطلب.",
+            en: "We'll contact you on your number to confirm your order and address before it ships.",
         });
         // Every other field saves today's words: no old formal line and no
         // "inspect, then pay" step comes back with the edit.
@@ -384,7 +386,7 @@ describe("SectionEditPanel — copy a store was seeded with", () => {
             ar: "ما تدفع شي هسه.",
             en: "Nothing to pay now. You pay the courier when your order arrives.",
         });
-        expect(next.base.call_promise_i18n).toEqual({ ar: "راح نتصل بيك حتى نأكد طلبك", en: "We'll call you to confirm your order" });
+        expect(next.base.call_promise_i18n).toEqual({ ar: "راح نتواصل وياك حتى نأكد طلبك", en: "We'll contact you to confirm your order" });
         expect(JSON.stringify(next.base)).not.toMatch(/فحص مجاني|Free inspection/);
     });
 

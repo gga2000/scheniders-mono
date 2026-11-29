@@ -3,8 +3,8 @@
 // =====================================================================
 // Cash-on-delivery checkout:
 //   • Cart › Details › Confirm step indicator
-//   • "we'll call to confirm" reassurance callout (copy is a prop — no
-//     hardcoded minutes the merchant can't keep)
+//   • "we'll contact you to confirm" reassurance callout (copy is a prop
+//     — no hardcoded minutes the merchant can't keep)
 //   • delivery-details form (name, +964 phone, governorate, area, address,
 //     notes) with autocomplete + Iraqi-mobile validation
 //   • COD payment block — the only method a COD store has; no "coming
@@ -806,7 +806,7 @@ export function CheckoutFormRender({
         </ol>
         )}
 
-        {/* "We'll call to confirm" reassurance callout */}
+        {/* "We'll contact you to confirm" reassurance callout */}
         {callPromise && (
           <div
             className={soft ? cn(SOFT_CARD, "flex items-start gap-3 p-bk-md", rtl && "flex-row-reverse text-right") : "flex items-start gap-3 p-bk-md"}

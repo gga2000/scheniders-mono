@@ -9,10 +9,14 @@
 // as stored.
 //
 // The voice is the shop talking to the shopper in Iraqi Arabic, and it
-// promises what every store does: the shop calls to confirm (as the track
-// page says), and the shopper pays the courier in cash. The old third step
-// told every shopper to inspect the order before paying, a door check
-// only the merchant can allow.
+// promises what every store does: the shop gets in touch on the shopper's
+// number to confirm, and the shopper pays the courier in cash. It names no
+// channel: a shop that sends automatic WhatsApp confirmations confirms by
+// WhatsApp (the track page then says so), the others mostly call, and a
+// shop that set its call number says so on its own contact line. The old
+// copy promised every shopper a call, and its third step told them to
+// inspect the order before paying, a door check only the merchant can
+// allow.
 // =====================================================================
 
 import type { I18nString } from "@scheniders/shared";
@@ -38,8 +42,8 @@ export const THANK_YOU_COPY = {
   eyebrow_i18n: { ar: "طلبك وصلنا", en: "We have your order" },
   heading_i18n: { ar: "شكراً على طلبك", en: "Thank you for your order" },
   call_promise_i18n: {
-    ar: "راح نتصل بيك حتى نأكد الطلب والعنوان قبل ما يطلع.",
-    en: "We'll call you to confirm your order and address before shipping.",
+    ar: "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
+    en: "We'll contact you on your number to confirm your order and address before it ships.",
   },
   copy_label_i18n: { ar: "انسخ", en: "Copy" },
   copied_label_i18n: { ar: "انتسخ", en: "Copied" },
@@ -55,7 +59,7 @@ export const THANK_YOU_COPY = {
 
 export const THANK_YOU_STEPS: Step[] = [
   {
-    title_i18n: { ar: "نتصل بيك حتى نأكد", en: "We call to confirm" },
+    title_i18n: { ar: "نتواصل وياك حتى نأكد", en: "We contact you to confirm" },
     body_i18n: {
       ar: "نراجع وياك الطلب والعنوان.",
       en: "We double-check your order and address with you.",
