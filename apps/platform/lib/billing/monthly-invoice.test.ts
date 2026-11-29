@@ -155,7 +155,7 @@ describe("monthlyInvoiceDocument", () => {
         expect(html).toContain("16,000 د.ع");
         expect(html).toContain("لا توجد ضريبة");
         // Until our team sets the legal name, the brand heads the page.
-        expect(html).toContain('<div class="brand">شنايدر</div>');
+        expect(html).toContain('<div class="brand">فيرمي</div>');
     });
 
     it("is headed by the legal name our team set", () => {

@@ -88,29 +88,26 @@ See also [Use these skills](#use-these-skills-dont-reinvent) for the coding/DB/U
 
 ## Knowledge Graph RAG (graphify-out)
 
-A pre-built knowledge graph of this codebase lives at [graphify-out/](graphify-out/). Use it as a RAG system for discovery and reasoning about code structure before falling back to Glob/Grep sweeps.
+A code map of this repo (graphify, code only, no AI) lives in `graphify-out/`. Use it for discovery before broad Glob/Grep sweeps.
+
+**Where it comes from:** `graphify-out/` is gitignored. In Claude Code cloud sessions the SessionStart hook ([.claude/hooks/session-start.sh](.claude/hooks/session-start.sh)) builds it in the background in about 80 s, and skips the build when the map already matches HEAD. The map is ready when `graphify-out/.built-head` exists (it holds the commit it was built from); until then, or if `graphify-out/build.log` shows an error, use plain search. Locally, build it with `pip install "graphifyy[sql]==0.9.123" && python3 .claude/hooks/build-code-map.py`.
+
+**What it covers:** every tracked code file (`.ts`, `.tsx`, `.sql`, configs): about 33k nodes and 100k edges in about 1,000 groups. Nodes are files and symbols; edges are imports, calls and references. On top of graphify, the build script adds database links: one node per table (`table: orders`) and per database function (`db function: create_order_atomic()`), linked to the code that calls `.from('…')` / `.rpc('…')` and to every SQL file that defines or changes it. Not covered: docs, images, test bodies (tests show up only as files), and tables reached by a name built at runtime.
 
 **When to use it:**
-- Locating where a concept lives ("where is lead conversion handled?")
-- Understanding relationships between modules, components, or API routes
-- Finding all files in a functional cluster (e.g. "admin leads", "storefront checkout")
-- Getting a high-level map of a subsystem before editing
+- Where a concept lives ("where is lead conversion handled?")
+- Which code touches a table or database function (tenant isolation and data checks)
+- What a change can break (callers of a function, importers of a file)
+- All files in one area before editing it
 
-**Files and how to query them:**
-- [graphify-out/GRAPH_REPORT.md](graphify-out/GRAPH_REPORT.md) — start here. Human-readable overview with 79 community hubs (e.g. "Admin Leads & Phone Normalization", "Storefront + Store Builder", "Admin API Routes"). Read relevant sections with Read.
-- [graphify-out/graph.json](graphify-out/graph.json) — full graph: 4211 nodes, 19223 edges. Use Grep on it to find node names, edges, or symbol relationships. Nodes represent files/symbols; edges represent imports/calls/references.
-- [graphify-out/manifest.json](graphify-out/manifest.json) — indexed file inventory with timestamps. Grep to confirm a file is covered.
-- [graphify-out/index.scip](graphify-out/index.scip) — SCIP code index (binary). For symbol-level precision; only query if needed via scip CLI.
-- [graphify-out/graph.html](graphify-out/graph.html) — visual graph (for the user, not for you).
-- [graphify-out/cache/](graphify-out/cache/) — internal cache, ignore.
-- `apps/platform/graphify-out/` — **stale leftover cache only** (no graph artifacts). Ignore it; it is not a second graph.
+**How to query it (prefer the CLI to reading graph.json, which is about 45 MB):**
+- `graphify query "abandoned cart recovery"`: the nodes around a topic.
+- `graphify affected "table: customer_metadata"`: code that uses a table, and what calls that code.
+- `graphify explain "apps/platform/lib/order-service.ts::createOrderForTenant()"`: one node and its links, with file:line (use `path::symbol` when a name exists in several files).
+- `graphify path "A" "B"`: shortest path between two nodes.
+- `graphify-out/GRAPH_REPORT.md`: built-at header, group list, hubs and import cycles. Read only the section you need (`grep -n '^## '`).
 
-**Query workflow:**
-1. Read GRAPH_REPORT.md communities to identify the relevant cluster.
-2. Grep graph.json for specific node names / edge types to get exact file paths and relationships.
-3. Read the resulting source files directly.
-
-**Caveat — freshness:** the graph is a snapshot (dated 2026-04-14 in the report) and drifts as the repo evolves. Always trust live code over the graph when they conflict, and verify referenced files/symbols still exist. If the graph clearly predates recent work, re-run `/graphify` to refresh it.
+**Freshness:** a cloud map matches the commit in `.built-head`; work done since then is not in it. Always trust live code over the map, and open the file before acting on a result.
 
 ## Docs & CI
 

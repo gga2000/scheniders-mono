@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { pixelContentsFromItems, type LocaleCode } from "@scheniders/shared";
+import { BOX_BUILDER_ANCHOR } from "./helpers/box";
 import { useCart } from "./helpers/cart-store";
 import { formatPriceParts } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -31,9 +32,6 @@ export interface MenuGroup {
   description: string;
   rows: MenuRow[];
 }
-
-/** The box builder's anchor (box_builder.client). */
-const BOX_ANCHOR = "box-builder";
 
 function calm(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -191,9 +189,9 @@ export function MenuListClient({
   // The box tab shows only when a box builder is on the page with it.
   const [hasBuilder, setHasBuilder] = useState(false);
   useEffect(() => {
-    setHasBuilder(boxTab !== "" && document.getElementById(BOX_ANCHOR) !== null);
+    setHasBuilder(boxTab !== "" && document.getElementById(BOX_BUILDER_ANCHOR) !== null);
   }, [boxTab]);
-  const tabs = [...(hasBuilder ? [{ id: BOX_ANCHOR, name: boxTab }] : []), ...groups.map((g) => ({ id: `menu-${g.id}`, name: g.name }))];
+  const tabs = [...(hasBuilder ? [{ id: BOX_BUILDER_ANCHOR, name: boxTab }] : []), ...groups.map((g) => ({ id: `menu-${g.id}`, name: g.name }))];
   const [active, setActive] = useState(tabs[0]?.id ?? "");
   const tabIds = tabs.map((t) => t.id).join(" ");
 
@@ -217,13 +215,17 @@ export function MenuListClient({
     return () => observer.disconnect();
   }, [tabIds, headerOffset]);
 
-  // Keep the lit tab in view inside the bar.
+  // Keep the lit tab in the middle of the bar. Measured on screen and
+  // scrolled by the difference, which holds in either reading direction
+  // (a right-to-left bar counts its scroll position the other way).
   useEffect(() => {
     const bar = tabsRef.current;
     const tab = bar?.querySelector<HTMLElement>(`[data-menu-tab="${active}"]`);
     if (!bar || !tab) return;
-    const left = tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
-    bar.scrollTo({ left, behavior: calm() ? "auto" : "smooth" });
+    const barBox = bar.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    const delta = tabBox.left + tabBox.width / 2 - (barBox.left + barBox.width / 2);
+    bar.scrollBy({ left: delta, behavior: calm() ? "auto" : "smooth" });
   }, [active]);
 
   const jump = (id: string) => {
@@ -242,8 +244,13 @@ export function MenuListClient({
           aria-label={menuString("sections", locale)}
           data-menu-tabs
           className={cn(
-            "sticky z-20 mx-3.5 mt-bk-md flex gap-1.5 overflow-x-auto rounded-full bg-bk-surface/80 p-1.5 shadow-bk-card backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-            readsRtl(locale) && "flex-row-reverse",
+            // As wide as the menu under it on a wide screen, not the page.
+            "sticky z-20 mx-3.5 mt-bk-md flex gap-1.5 overflow-x-auto rounded-full bg-bk-surface/80 p-1.5 shadow-bk-card backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-auto md:max-w-3xl",
+            // The reader's direction, so the first tab sits on the right in
+            // Arabic and the rest scroll in from the left. A reversed row
+            // would push its overflow past the start of the scroll, where
+            // no swipe can reach it.
+            readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]",
           )}
           style={{ top: headerOffset + 8 }}
         >
@@ -257,7 +264,9 @@ export function MenuListClient({
                 aria-pressed={on}
                 onClick={() => jump(t.id)}
                 className={cn(
-                  "h-[38px] flex-[1_0_auto] whitespace-nowrap rounded-full px-3.5 font-bk-body text-[13.5px] font-semibold transition-colors duration-300",
+                  // Shared out across a phone's bar; their own width on a
+                  // wide one, so two tabs are not each half the menu.
+                  "h-[38px] flex-[1_0_auto] whitespace-nowrap rounded-full px-3.5 font-bk-body text-[13.5px] font-semibold transition-colors duration-300 md:flex-none md:px-5",
                   on ? "bg-bk-primary text-bk-on-primary" : "text-bk-ink",
                 )}
               >

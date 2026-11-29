@@ -48,6 +48,10 @@ const schema = z.object({
    *  the alt surface, ink icon and text, no outline, no tint (D4), labels
    *  wrapping instead of scrolling. A bad stored value falls back. */
   style: z.enum(["chunky", "soft"]).optional().catch(undefined),
+  /** With "soft": "row" puts every tile on one row from the small
+   *  breakpoint up, inside the page's content box, instead of two a row
+   *  stretched across a wide screen. Absent: unchanged. */
+  wide: z.enum(["row"]).optional().catch(undefined),
 });
 
 type Props = z.infer<typeof schema>;
@@ -101,18 +105,26 @@ function TrustStripRender({
   const locale = ctx.runtime.locale;
   if (props.style === "soft") {
     const rtl = readsRtl(locale);
+    const row = props.wide === "row";
     return (
       <Section density="dense" className="text-bk-ink" data-trust-style="soft">
         {/* Two tiles a row, the first at the reading start (a flex row
             flips with a class; a grid cannot without `dir`). A tile that is
             alone on its row grows to the full width. */}
-        <ul className={cn("flex flex-wrap gap-2", rtl && "flex-row-reverse")}>
+        <ul
+          className={cn(
+            "flex flex-wrap gap-2",
+            rtl && "flex-row-reverse",
+            row && "mx-auto max-w-6xl sm:flex-nowrap",
+          )}
+        >
           {props.pills.map((pill, i) => (
             <li
               key={`${i}-${resolveI18n(pill.label_i18n, "en")}`}
               className={cn(
                 "flex min-h-11 grow basis-[calc(50%-0.25rem)] items-center gap-2 rounded-bk-input bg-bk-surface-alt px-3 py-2",
                 rtl && "flex-row-reverse",
+                row && "sm:basis-0",
               )}
             >
               {pill.icon ? <MaterialIcon name={pill.icon} className="shrink-0 text-lg text-bk-ink" /> : null}
@@ -173,7 +185,7 @@ const def: SectionDefinition<Props> = {
     ar: "شريط أفقي قابل للتمرير من شارات الثقة.",
   },
   thumbnail: "/sections/trust_strip.svg",
-  valid_on: ["home", "category", "product", "cart", "checkout"],
+  valid_on: ["home", "category", "product", "cart", "checkout", "about"],
   schema,
   defaultProps,
   render: TrustStripRender,

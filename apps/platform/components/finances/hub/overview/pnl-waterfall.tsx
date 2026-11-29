@@ -119,7 +119,11 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
             </div>
 
             <div className="mt-5 pt-4 border-t border-[var(--card-border)] grid grid-cols-3 gap-3 text-center">
-                <Stat label={t("finances.pnl.netMargin")} value={`${data.margin_pct.toFixed(1)}%`} good={data.margin_pct >= 10} />
+                <Stat
+                    label={t("finances.pnl.netMargin")}
+                    value={data.delivered_revenue > 0 ? `${data.margin_pct.toFixed(1)}%` : "—"}
+                    good={data.delivered_revenue > 0 ? data.margin_pct >= 10 : undefined}
+                />
                 <Stat label={t("finances.pnl.cogsRatio")} value={data.delivered_revenue > 0 ? `${((data.product_cost / data.delivered_revenue) * 100).toFixed(0)}%` : "—"} />
                 <Stat label={t("finances.pnl.refundRatio")} value={data.delivered_revenue > 0 ? `${((data.refund_value / data.delivered_revenue) * 100).toFixed(1)}%` : "—"} />
             </div>

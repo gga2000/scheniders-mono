@@ -89,6 +89,8 @@ const EXPECTED_TYPES = [
   "post_purchase_offer",
   "product_attributes",
   "product_finder",
+  "hero_color_block",
+  "scroll_story",
   "search_bar_live",
   "cart_bar",
   "hero_color_field",
@@ -106,9 +108,9 @@ const EXPECTED_TYPES = [
 ];
 
 describe("section registry", () => {
-  it("registers exactly 79 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(79);
-    expect(listSections()).toHaveLength(79);
+  it("registers exactly 81 built-in sections", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(81);
+    expect(listSections()).toHaveLength(81);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
@@ -133,7 +135,7 @@ describe("section registry", () => {
     expect(getSection("about_block")).toBeTruthy();
   });
 
-  it("listSections({ category: 'hero' }) returns 8 hero sections", () => {
+  it("listSections({ category: 'hero' }) returns 9 hero sections", () => {
     const hero = listSections({ category: "hero" });
     const types = hero.map((s) => s.type).sort();
     expect(types).toEqual(
@@ -144,11 +146,12 @@ describe("section registry", () => {
         "hero_video",
         "hero_card_float",
         "hero_color_field",
+        "hero_color_block",
         "hero_stories",
         "hero_menu",
       ].sort(),
     );
-    expect(hero).toHaveLength(8);
+    expect(hero).toHaveLength(9);
   });
 
   it("listSections({ for_page: 'about' }) returns at least 5 sections", () => {
@@ -176,7 +179,7 @@ describe("section registry", () => {
     expect(getSection("nonexistent_section")).toBeUndefined();
   });
 
-  it("listSections({ category: 'story' }) returns 5 story sections", () => {
+  it("listSections({ category: 'story' }) returns 6 story sections", () => {
     const story = listSections({ category: "story" });
     const types = story.map((s) => s.type).sort();
     expect(types).toEqual(
@@ -186,6 +189,7 @@ describe("section registry", () => {
         "brand_story",
         "founder_note",
         "press_quotes",
+        "scroll_story",
       ].sort(),
     );
   });

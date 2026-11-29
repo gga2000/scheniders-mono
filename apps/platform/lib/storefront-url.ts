@@ -82,3 +82,17 @@ export function pickPrimaryDomain(domains: readonly VerifiedDomain[]): string | 
   });
   return sorted[0].domain;
 }
+
+/**
+ * Where the merchant app can show an image that lives in the storefront's
+ * own public folder. Product data stores those as a root-relative path
+ * ("/scent-notes/mint.webp"), which every store host serves itself, so a
+ * shopper's browser fetches it from the page's own origin. That path means
+ * nothing on the merchant app's host, so its previews read it from the
+ * storefront root domain instead. Any other URL is returned unchanged.
+ */
+export function storefrontAssetUrl(src: string, rootDomain: string): string {
+  if (!src.startsWith("/") || src.startsWith("//")) return src;
+  const scheme = isLocal(rootDomain) ? "http" : "https";
+  return `${scheme}://${rootDomain}${src}`;
+}

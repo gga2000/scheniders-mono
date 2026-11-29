@@ -17,6 +17,11 @@ describe("parseVoiceOrder", () => {
             city: "بغداد",
             address: "الكرادة قرب جامع الأورفلي",
             notes: "قطعتين، اتصلوا بعد العصر",
+            internal_notes: "",
+            payment: "",
+            delivery: "",
+            source: "",
+            items: [],
         });
     });
 
@@ -32,10 +37,30 @@ describe("parseVoiceOrder", () => {
     });
 
     it("empties missing and wrong-typed fields", () => {
-        expect(parseVoiceOrder(JSON.stringify({ customer_name: 7, notes: null }))).toEqual({
+        expect(parseVoiceOrder(JSON.stringify({ customer_name: 7, notes: null, items: "two shirts" }))).toEqual({
             customer_name: "", phone: "", secondary_phone: "", city: "", address: "", notes: "",
+            internal_notes: "", payment: "", delivery: "", source: "", items: [],
         });
         expect(isEmptyVoiceOrder(parseVoiceOrder("[]"))).toBe(true);
+    });
+
+    it("keeps payment, delivery time and source only as the form offers them", () => {
+        const said = (reply: object) => parseVoiceOrder(JSON.stringify(reply));
+        expect(said({ payment: "prepaid", delivery: "evening", source: "tiktok" })).toMatchObject({ payment: "prepaid", delivery: "evening", source: "tiktok" });
+        expect(said({ delivery: "6:30" }).delivery).toBe("06:30");
+        expect(said({ delivery: "18:00" }).delivery).toBe("18:00");
+        expect(said({ payment: "card", delivery: "tomorrow", source: "telegram" })).toMatchObject({ payment: "", delivery: "", source: "" });
+    });
+
+    it("keeps products that are lines of the list sent, once each, 1 to 99 pieces", () => {
+        const items = parseVoiceOrder(JSON.stringify({
+            items: [{ ref: 2, quantity: 2 }, { ref: 2, quantity: 1 }, { ref: 3, quantity: 0 }, { ref: 9, quantity: 1 }, { ref: 1, quantity: 500 }, { ref: "1" }],
+        }), 3).items;
+        expect(items).toEqual([{ ref: 2, quantity: 3 }, { ref: 3, quantity: 1 }, { ref: 1, quantity: 99 }]);
+    });
+
+    it("takes no products when no list was sent", () => {
+        expect(parseVoiceOrder(JSON.stringify({ items: [{ ref: 1, quantity: 1 }] })).items).toEqual([]);
     });
 
     it("throws on a reply that is not JSON", () => {

@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { refreshProductRows } from "@/hooks/use-products-query";
+import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
 import { isCanonicalSlug, slugify } from "@scheniders/shared";
@@ -1200,6 +1201,11 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 if (newProduct) {
                     // The edit page finds the product in the list: put the row there first.
                     await refreshProductRows(queryClient, tenantId, [newProduct.id]);
+                    // A new shop's setup guide ticks its first product from the shop
+                    // itself: read it now, so the guide moves on with the page instead
+                    // of walking to «المنتجات» again until its next look (new-merchant
+                    // test, 29 Nov).
+                    if (tenantId) await queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) });
                     refreshRowOf = null;
                     router.push(`/products/${newProduct.id}/edit`);
                 }

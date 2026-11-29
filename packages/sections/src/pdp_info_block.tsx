@@ -30,6 +30,11 @@ const schema = z.object({
    *  time beside it when the product is made to order. Absent = the
    *  original block, byte-identical. */
   layout: z.enum(["calm"]).optional().catch(undefined),
+  /** "plain": the calm catalogue header (Souq). The name as a plain title,
+   *  a flat sale tag, the price with the old one struck beside it and the
+   *  saving, the stock words, in one column that starts on the reader's
+   *  side. Absent: the Candy Bento header, unchanged. */
+  look: z.enum(["plain"]).optional().catch(undefined),
 });
 
 type Props = z.infer<typeof schema>;
@@ -100,6 +105,66 @@ function PdpInfoBlockRender({
           </p>
         )}
       </section>
+    );
+  }
+  if (props.look === "plain") {
+    const rtl = readsRtl(locale);
+    const saving = onSale
+      ? formatSavings(product.compare_at_price ?? 0, product.price, locale)
+      : null;
+    // The document is LTR in every locale: the column takes the reader's
+    // direction, so the price starts on the right in Arabic. The title is
+    // aligned by the page's language, not its own words, so an English
+    // product name still lines up with the Arabic price under it.
+    return (
+      <Section density="dense">
+        <div
+          data-pdp-info-plain
+          className={cn("mx-auto flex max-w-xl flex-col gap-bk-xs", rtl ? "[direction:rtl]" : "[direction:ltr]")}
+        >
+          {onSale && saleLabel && (
+            <span
+              className="self-start rounded-full px-2.5 py-1 font-bk-body text-xs font-bold"
+              style={{ backgroundColor: "var(--bk-primary-soft, #e6edff)", color: "var(--bk-primary, #1f5bff)" }}
+            >
+              {saleLabel}
+            </span>
+          )}
+          <h1
+            className={cn(
+              "font-bk-display text-2xl font-black leading-tight text-bk-ink text-balance sm:text-3xl",
+              rtl ? "text-right" : "text-left",
+            )}
+          >
+            {product.name}
+          </h1>
+          <div className="flex flex-wrap items-baseline gap-x-bk-sm gap-y-1">
+            <bdi className="font-bk-display text-3xl font-black tabular-nums text-bk-ink">
+              {formatPrice(product.price, locale)}
+            </bdi>
+            {onSale && product.compare_at_price != null && (
+              <s className="font-bk-body text-base tabular-nums text-bk-ink-soft">
+                <bdi>{formatPrice(product.compare_at_price, locale)}</bdi>
+              </s>
+            )}
+            {saving && (
+              <span className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-success, #14804a)" }}>
+                {locale !== "en" ? `وفّر ${saving}` : `Save ${saving}`}
+              </span>
+            )}
+          </div>
+          {props.show_stock_urgency && lowStock != null && (
+            <p className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger, #b54708)" }}>
+              {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
+            </p>
+          )}
+          {props.show_sku && product.sku && (
+            <p className="font-bk-body text-xs text-bk-ink-soft">
+              {locale !== "en" ? "الرمز" : "SKU"}: <bdi>{product.sku}</bdi>
+            </p>
+          )}
+        </div>
+      </Section>
     );
   }
 

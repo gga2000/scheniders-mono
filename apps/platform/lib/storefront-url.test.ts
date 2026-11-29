@@ -3,6 +3,7 @@ import {
   buildStorefrontUrl,
   DEFAULT_DEV_STOREFRONT_PORT,
   pickPrimaryDomain,
+  storefrontAssetUrl,
 } from "./storefront-url";
 
 describe("buildStorefrontUrl", () => {
@@ -93,5 +94,28 @@ describe("pickPrimaryDomain", () => {
         { domain: "a.example.com", created_at: "2026-01-01" },
       ]),
     ).toBe("a.example.com");
+  });
+});
+
+describe("storefrontAssetUrl", () => {
+  it("reads a storefront public file from the storefront root domain", () => {
+    expect(storefrontAssetUrl("/scent-notes/mint.webp", "usefermi.com")).toBe(
+      "https://usefermi.com/scent-notes/mint.webp",
+    );
+  });
+
+  it("uses http for a local storefront", () => {
+    expect(storefrontAssetUrl("/scent-notes/mint.webp", "localhost:3001")).toBe(
+      "http://localhost:3001/scent-notes/mint.webp",
+    );
+  });
+
+  it("leaves uploaded images and protocol-relative URLs alone", () => {
+    const uploaded =
+      "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/product-images/a.webp";
+    expect(storefrontAssetUrl(uploaded, "usefermi.com")).toBe(uploaded);
+    expect(storefrontAssetUrl("//cdn.example.com/a.webp", "usefermi.com")).toBe(
+      "//cdn.example.com/a.webp",
+    );
   });
 });

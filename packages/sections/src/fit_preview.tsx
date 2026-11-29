@@ -20,7 +20,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { shownSize } from "./helpers/fit-scale";
 import { cardName } from "./helpers/product-name";
-import { FitPreviewClient } from "./fit_preview.client";
+import { FitPreviewClient } from "./fit_preview.lazy";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,

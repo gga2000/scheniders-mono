@@ -20,7 +20,8 @@ import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { readsRtl } from "./helpers/reading";
-import { OrderTimelineClient, type TimelineStep } from "./order_timeline.client";
+import type { TimelineStep } from "./order_timeline.client";
+import { OrderTimelineClient } from "./order_timeline.lazy";
 
 const schema = z.object({
   kicker_i18n: i18nStringOptional,

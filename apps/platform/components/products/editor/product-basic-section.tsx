@@ -23,8 +23,9 @@ export function ProductBasicSection({ formData, updateField }: ProductBasicSecti
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* The setup guide lights this field alone, not the whole box. */}
-                <div data-guide="product-name">
+                {/* The setup guide lights this field alone, not the whole box; self-start
+                    keeps the light as tall as the field, not the grid row (new-merchant test, 29 Nov). */}
+                <div data-guide="product-name" className="self-start">
                     <label htmlFor="product-name" className="block text-sm font-medium text-foreground mb-2">
                         {t("products.ed.name")} <span className="text-rose-500">*</span>
                     </label>

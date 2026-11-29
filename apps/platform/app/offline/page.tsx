@@ -23,12 +23,12 @@ export default function OfflinePage() {
 
                 {/* Title */}
                 <h1 className="text-2xl font-bold text-foreground mb-2">
-                    أنت غير متصل بالإنترنت
+                    ماكو انترنت
                 </h1>
 
                 {/* Description */}
                 <p className="text-muted-foreground mb-8">
-                    يبدو أنك غير متصل بالإنترنت. سيتم مزامنة البيانات تلقائياً عند استعادة الاتصال.
+                    يبيّن ما عندك انترنت. البيانات تتزامن وحدها لما يرجع الاتصال.
                 </p>
 
                 {/* Retry Button */}
@@ -54,7 +54,7 @@ export default function OfflinePage() {
 
                 {/* Info */}
                 <p className="text-sm text-muted-foreground mt-6">
-                    يمكنك الاطلاع على البيانات المخزنة مؤقتاً في وضع عدم الاتصال
+                    تكدر تشوف البيانات المحفوظة حتى بدون انترنت
                 </p>
             </div>
         </div>

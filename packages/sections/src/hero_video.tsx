@@ -18,7 +18,7 @@ import {
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { HeroVideoMedia } from "./hero_video.client";
+import { HeroVideoMedia } from "./hero_video.lazy";
 
 const schema = z.object({
   video_url: z.string().describe("video"),

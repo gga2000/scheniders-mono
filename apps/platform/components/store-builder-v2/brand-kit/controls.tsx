@@ -28,7 +28,7 @@ import {
     RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { supabase } from "@/lib/supabase";
+import { uploadTenantAsset } from "@/lib/tenant-asset-upload";
 import { toast } from "@/hooks/use-toast";
 import { STRINGS, t as tChrome, tFormat as tChromeFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
@@ -201,18 +201,9 @@ export function ImageField({
                 toast.error(tChrome(STRINGS.brand_kit_body.upload_missing_tenant, chromeLocale));
                 return;
             }
-            const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-            const path = `${tenantId}/brand-${testIdPrefix}-${Date.now()}.${ext}`;
             setUploading(true);
             try {
-                const { error } = await supabase.storage
-                    .from("tenant-assets")
-                    .upload(path, file, { upsert: true });
-                if (error) throw error;
-                const {
-                    data: { publicUrl },
-                } = supabase.storage.from("tenant-assets").getPublicUrl(path);
-                onChange(publicUrl);
+                onChange(await uploadTenantAsset(tenantId, file, `brand-${testIdPrefix}`));
                 toast.success(
                     tChromeFormat(STRINGS.brand_kit_body.upload_success, chromeLocale, { label }),
                 );

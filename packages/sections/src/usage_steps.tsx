@@ -14,7 +14,7 @@ import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Product } from "./types";
-import { UsageStepsClient } from "./usage_steps.client";
+import { UsageStepsClient } from "./usage_steps.lazy";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,

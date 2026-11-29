@@ -65,15 +65,20 @@ interface VariantOptionsBuilderProps {
 const MAX_OPTION_GROUPS = 5;
 const COMBINATION_WARNING_THRESHOLD = 100;
 
+/**
+ * `labelKey` names the type in the merchant's language. Picking a named type
+ * on an unnamed option also uses that label as the option name (the name the
+ * shopper sees), so it is never a hardcoded English word.
+ */
 const OPTION_TYPE_CONFIG: Record<
     VariantOptionType,
-    { icon: typeof Palette; defaultName: string }
+    { icon: typeof Palette; labelKey: string; namesOption: boolean }
 > = {
-    color: { icon: Palette, defaultName: "Color" },
-    size: { icon: Ruler, defaultName: "Size" },
-    material: { icon: Layers, defaultName: "Material" },
-    style: { icon: Sparkles, defaultName: "Style" },
-    custom: { icon: SquareAsterisk, defaultName: "" },
+    color: { icon: Palette, labelKey: "products.variants.typeColor", namesOption: true },
+    size: { icon: Ruler, labelKey: "products.variants.typeSize", namesOption: true },
+    material: { icon: Layers, labelKey: "products.variants.typeMaterial", namesOption: true },
+    style: { icon: Sparkles, labelKey: "products.variants.typeStyle", namesOption: true },
+    custom: { icon: SquareAsterisk, labelKey: "products.variants.typeCustom", namesOption: false },
 };
 
 // ---------------------------------------------------------------------------
@@ -418,8 +423,8 @@ function SortableOptionGroup({
     const handleTypeSelect = (type: VariantOptionType) => {
         onUpdateType(type);
         const config = OPTION_TYPE_CONFIG[type];
-        if (config.defaultName && !option.name) {
-            onUpdateName(config.defaultName);
+        if (config.namesOption && !option.name) {
+            onUpdateName(t(config.labelKey));
         }
         setTypeDropdownOpen(false);
     };
@@ -456,8 +461,8 @@ function SortableOptionGroup({
                                 className="flex items-center gap-1.5 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground hover:bg-[var(--background)] transition-colors"
                             >
                                 <TypeIcon className="w-4 h-4 text-muted" />
-                                <span className="capitalize text-xs">
-                                    {t(`products.variants.type.${optionType}`) || optionType}
+                                <span className="text-xs">
+                                    {t(OPTION_TYPE_CONFIG[optionType].labelKey)}
                                 </span>
                                 <ChevronDown className="w-3 h-3 text-muted" />
                             </button>
@@ -480,9 +485,7 @@ function SortableOptionGroup({
                                                     }`}
                                                 >
                                                     <Icon className="w-4 h-4" />
-                                                    <span className="capitalize">
-                                                        {t(`products.variants.type.${type}`) || type}
-                                                    </span>
+                                                    <span>{t(config.labelKey)}</span>
                                                 </button>
                                             );
                                         }

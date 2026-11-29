@@ -28,7 +28,7 @@ import { readsRtl } from "./helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
 import { cs } from "./cart_checkout.strings";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./checkout_order_summary";
 
 const INK_BORDER =
@@ -41,7 +41,7 @@ export function CheckoutOrderSummaryRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const t = locale !== "en";

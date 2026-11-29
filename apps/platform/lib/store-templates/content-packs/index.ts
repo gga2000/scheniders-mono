@@ -77,6 +77,7 @@ export function trustIcon(label: I18nString): string {
     if (/cash|pay after|pay on/.test(en)) return "payments";
     if (/deliver|same.day/.test(en)) return "local_shipping";
     if (/whatsapp|reply|answer/.test(en)) return "chat";
+    if (/track/.test(en)) return "location_on";
     if (/check|try|open|inspect/.test(en)) return "fact_check";
     return "verified";
 }
@@ -173,9 +174,24 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                 });
                 break;
             case "accordion_richtext":
-                if (pageId === "product") b.items = pack.pdp_policies.map((p) => ({ ...p }));
+                // Only an accordion the direction seeded with policies takes the
+                // pack's: one left empty on purpose (Souq's warranty card, which
+                // waits for the merchant's own terms) stays empty, so it never
+                // shows delivery and payment under a «الضمان» heading.
+                if (pageId === "product" && Array.isArray(b.items) && b.items.length > 0) {
+                    b.items = pack.pdp_policies.map((p) => ({ ...p }));
+                }
                 break;
             case "product_grid":
+                // A grid in a direction's own card (the catalogue, the
+                // editorial pieces) is the whole catalogue, the new pieces or
+                // the product page's row, not a best-sellers shelf: its
+                // heading is the direction's. "Best sellers" over the newest
+                // pieces would be untrue, and "what our customers came back
+                // for" a claim no new store can make. The best-sellers copy
+                // stays with the older directions' shelves (standard and
+                // price-pill cards).
+                if (b.card_style !== undefined && b.card_style !== "standard" && b.card_style !== "price_pill") break;
                 if (pageId === "home" || pageId === "product") {
                     const copy = pageId === "product" ? (pack.bestsellers_pdp ?? pack.bestsellers) : pack.bestsellers;
                     Object.assign(b, { eyebrow_i18n: copy.eyebrow_i18n, heading_i18n: copy.heading_i18n, subheading_i18n: copy.sub_i18n });

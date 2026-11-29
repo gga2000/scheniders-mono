@@ -30,7 +30,8 @@ import { z } from "zod";
 import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { OrderConfirmationRender } from "./order_confirmation.client";
+import { OrderConfirmationRender } from "./order_confirmation.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 /* ─── Props ─────────────────────────────────────────────────────────── */
 
@@ -179,7 +180,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout_success"],
   schema,
   defaultProps,
-  render: OrderConfirmationRender,
+  render: withClientContext(OrderConfirmationRender),
 };
 
 registerSection(definition);

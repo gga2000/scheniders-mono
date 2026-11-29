@@ -144,19 +144,29 @@ interface RenderPageProps {
   renderCtx: Omit<SectionRenderContext, "runtime">;
 }
 
+/** The runtime a page's sections render with: the types of the sections
+ *  shown on the page added (`RuntimeContext.page_section_types`), so a
+ *  section can tell on the server what sits beside it. The editor's live
+ *  preview renders its sections with the same. */
+export function pageRuntime(runtime: RuntimeContext, sections: readonly SectionInstance[]): RuntimeContext {
+  return { ...runtime, page_section_types: [...new Set(sections.map((s) => s.type))] };
+}
+
 export function RenderPage({ page, runtime, renderCtx }: RenderPageProps) {
   // Honour both `enabled` flag and `visibility` rules — sections
   // hidden by either are skipped before render. EC7: tolerate a malformed
   // `sections` (non-array) rather than throwing the whole page.
   const sections = Array.isArray(page?.sections) ? page.sections : [];
   const visible = sections.filter((s) => isSectionEnabled(s, runtime));
+  // Each section learns what else is on the page (see RuntimeContext).
+  const sectionRuntime = pageRuntime(runtime, visible);
   return (
     <>
       {visible.map((s, idx) => {
         const node = (
           <RenderSection
             instance={s}
-            runtime={runtime}
+            runtime={sectionRuntime}
             renderCtx={renderCtx}
           />
         );

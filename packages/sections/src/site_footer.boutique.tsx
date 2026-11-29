@@ -26,7 +26,7 @@ import {
   resolveTenantWhatsapp,
   whatsappDigits,
 } from "./helpers/whatsapp";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./site_footer";
 import {
   InfoPanelNewsletterForm,
@@ -62,7 +62,7 @@ export function BoutiqueFooter({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const rtl = locale !== "en";

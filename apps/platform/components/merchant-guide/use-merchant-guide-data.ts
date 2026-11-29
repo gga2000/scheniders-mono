@@ -83,6 +83,8 @@ export interface GuideFirstProduct {
 export interface GuideShopState {
     status: FoundationStatus;
     slug: string;
+    /** The name the shop signed up with, which signup also gave the owner. */
+    businessName: string;
     working: StoreConfigV2 | null;
     firstProduct: GuideFirstProduct | null;
 }
@@ -133,7 +135,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
     const [tenantRes, plainRes, sizedRes] = await Promise.all([
         supabase
             .from("tenants")
-            .select("slug, store_config_v2, store_config_v2_draft")
+            .select("slug, business_name, store_config_v2, store_config_v2_draft")
             .eq("id", tenantId)
             .single(),
         // The count says whether a ready product exists; the oldest one is
@@ -157,6 +159,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
     if (sizedRes.error) throw sizedRes.error;
     const tenant = tenantRes.data as {
         slug: string;
+        business_name: string | null;
         store_config_v2: StoreConfigV2 | null;
         store_config_v2_draft: StoreConfigV2 | null;
     };
@@ -165,6 +168,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
         .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
     return {
         slug: tenant.slug,
+        businessName: tenant.business_name ?? "",
         working,
         firstProduct: first ? { name: first.name, imageUrl: first.image_url ?? "", price: first.price } : null,
         status: foundationStatus({
@@ -197,6 +201,60 @@ export function useGuideShop(tenantId: string | null, enabled: boolean, watching
         refetchInterval: watching ? SHOP_REFRESH_MS : false,
         refetchOnWindowFocus: true,
     });
+}
+
+/** What the guide card changes on the shop: its name, its logo, or both. */
+export interface ShopDetailsChange {
+    /** The name the storefront shows (the store config's brand name). */
+    name?: string;
+    logoUrl?: string;
+    /** The shop's own name, which Settings, the store editor's header and the Store page show. */
+    businessName?: string;
+}
+
+/** Everything on screen that shows the shop's own name, to read again once it changes. */
+export function shopNameKeys(tenantId: string): readonly (readonly unknown[])[] {
+    return [["tenant", tenantId], ["tenant-store", tenantId], ["auth-store-name", tenantId]];
+}
+
+/**
+ * Saves the shop's name and logo from the guide card into the store draft,
+ * the same place the store editor saves them, so the shop step reads them
+ * the same way and publishing takes them live. Each field is its own small
+ * patch, so nothing else in the draft is written over. The patch route
+ * checks the signed-in member may edit this store.
+ *
+ * The name is the shop's own name too, as in Settings: without it the
+ * editor's header and the Store page kept the sign-up name after the shop
+ * opened (new-merchant test, 29 Nov).
+ */
+export async function saveShopDetails(tenantId: string, working: StoreConfigV2 | null, change: ShopDetailsChange): Promise<void> {
+    await saveDraftShopDetails(tenantId, working, change);
+    if (change.businessName !== undefined) {
+        // Only a store admin may rename the shop; the database refuses anyone else.
+        const { error } = await supabase.from("tenants").update({ business_name: change.businessName }).eq("id", tenantId);
+        if (error) throw error;
+    }
+}
+
+async function saveDraftShopDetails(tenantId: string, working: StoreConfigV2 | null, change: ShopDetailsChange): Promise<void> {
+    const fields: Record<string, string> = {};
+    if (change.name !== undefined) fields.name = change.name;
+    if (change.logoUrl !== undefined) fields.logo_url = change.logoUrl;
+    const keys = Object.keys(fields);
+    if (keys.length === 0) return;
+    // A leaf can only be set under an identity that exists; a store without one gets it whole.
+    const patches: { path: string[]; value: unknown }[] = working?.brand_kit?.identity
+        ? keys.map((key) => ({ path: ["brand_kit", "identity", key], value: fields[key] }))
+        : [{ path: ["brand_kit", "identity"], value: fields }];
+    for (const { path, value } of patches) {
+        const res = await fetch("/api/store-config-v2/patch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tenant_id: tenantId, is_draft: true, path, value }),
+        });
+        if (!res.ok) throw new Error(`merchant guide: shop details not saved (${res.status})`);
+    }
 }
 
 export type GuidePatch = Partial<{
@@ -343,4 +401,17 @@ export function usePracticeOrderActions(tenantId: string | null) {
         end: end.mutateAsync,
         ending: end.isPending,
     };
+}
+
+/**
+ * Saves the owner's own name on their profile, which the whole app greets
+ * them by. Signup filled in the shop's name there; the welcome asks for the
+ * real one (Ali, 29 Nov). A person may write only their own row.
+ */
+export async function saveOwnerName(userId: string, name: string): Promise<void> {
+    const { error } = await supabase
+        .from("user_profiles")
+        .update({ display_name: name, updated_at: new Date().toISOString() })
+        .eq("id", userId);
+    if (error) throw error;
 }

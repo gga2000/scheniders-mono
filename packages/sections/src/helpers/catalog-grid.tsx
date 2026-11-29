@@ -28,6 +28,7 @@ import { cn, PRESSABLE } from "./utils";
 import { MaterialIcon } from "./primitives";
 import { useCatalogQuery } from "./catalog-query";
 import { StoreLink } from "./store-context";
+import { readsRtl } from "./reading";
 
 const SORT_LABELS: Record<CatalogSort, Record<"ar" | "en", string>> = {
   bestsellers: { ar: "الأكثر مبيعاً", en: "Best selling" },
@@ -444,7 +445,10 @@ export function CatalogGrid({
   const page = visible.slice(0, shown);
 
   return (
-    <div data-catalog-grid>
+    // The document is LTR in every locale: in Arabic the whole catalogue
+    // reads right to left by its own direction (count and chips start on
+    // the right, the rail scrolls from there, the first card is top right).
+    <div data-catalog-grid className={readsRtl(locale) ? "[direction:rtl]" : undefined}>
       {/* Controls. Quiet by design — the grid below is the content. */}
       {toolbar && (
       <div className="mb-bk-md flex flex-col gap-3">

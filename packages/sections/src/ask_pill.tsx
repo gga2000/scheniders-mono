@@ -14,7 +14,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { askLink, showroomString } from "./helpers/showroom-strings";
 import { resolveTenantWhatsapp } from "./helpers/whatsapp";
-import { AskPillClient } from "./ask_pill.client";
+import { AskPillClient } from "./ask_pill.lazy";
 
 const schema = z.object({
   label_i18n: i18nStringSchema,

@@ -16,6 +16,8 @@ import type { PlanTier } from "@/lib/tenant";
  */
 export interface TenantSummary {
     id: string;
+    /** Storefront subdomain (`{slug}.usefermi.com`). */
+    slug: string;
     status: string;
     trial_ends_at: string | null;
     plan: PlanTier | null;
@@ -45,7 +47,7 @@ export function useTenant() {
         queryFn: async () => {
             const { data, error } = await supabase
                 .from("tenants")
-                .select("id, status, trial_ends_at, plan, restrictions, display_id, is_demo, created_at, business_types")
+                .select("id, slug, status, trial_ends_at, plan, restrictions, display_id, is_demo, created_at, business_types")
                 .eq("id", tenantId!)
                 .maybeSingle();
             if (error) throw error;

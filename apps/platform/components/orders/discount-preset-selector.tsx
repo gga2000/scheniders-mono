@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Percent, Tag, Sparkles } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
 import type { OrderItem } from "@/lib/supabase";
+import { useLanguage } from "@/hooks/use-language";
 
 interface DiscountPresetSelectorProps {
     items: OrderItem[];
@@ -44,6 +45,7 @@ export function DiscountPresetSelector({
     currentDiscount,
     onDiscountChange,
 }: DiscountPresetSelectorProps) {
+    const { t } = useLanguage();
     const tieredDiscount = useMemo(() => calculateTieredDiscount(items), [items]);
     const totalUnits = useMemo(() => items.reduce((sum, item) => sum + (item.quantity || 1), 0), [items]);
 
@@ -75,7 +77,7 @@ export function DiscountPresetSelector({
         <div className="space-y-2">
             <label className="text-xs text-muted flex items-center gap-1.5">
                 <Sparkles className="h-3 w-3" />
-                خصومات سريعة
+                {t("orders.discountPreset.title")}
             </label>
 
             <div className="flex gap-2">
@@ -91,7 +93,7 @@ export function DiscountPresetSelector({
                     )}
                 >
                     <Tag className="h-3 w-3" />
-                    بدون خصم
+                    {t("orders.discountPreset.none")}
                 </button>
 
                 {/* Tiered Discount (5%/15%) */}
@@ -117,9 +119,8 @@ export function DiscountPresetSelector({
                 <div className="flex items-center justify-between px-3 py-2 bg-green-50 border border-green-100 rounded-lg">
                     <span className="text-xs text-green-700">
                         {totalUnits > 1
-                            ? `5% على أول قطعة، 15% على ${totalUnits - 1} قطع إضافية`
-                            : "5% على القطعة الأولى"
-                        }
+                            ? t("orders.discountPreset.tiered", { count: totalUnits - 1 })
+                            : t("orders.discountPreset.firstOnly")}
                     </span>
                     <span className="text-sm font-bold text-green-700 font-mono">
                         {formatIQD(-tieredDiscount)}

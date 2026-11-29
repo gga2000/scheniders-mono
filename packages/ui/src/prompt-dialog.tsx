@@ -11,6 +11,9 @@ interface PromptDialogProps {
   description?: string;
   placeholder?: string;
   defaultValue?: string;
+  /** Button words. A dismiss that reads «إلغاء» on a cancel-order prompt is ambiguous, so callers can name both. */
+  confirmLabel?: string;
+  cancelLabel?: string;
   onConfirm: (value: string) => void;
   onCancel: () => void;
 }
@@ -21,6 +24,8 @@ export function PromptDialog({
   description,
   placeholder,
   defaultValue = "",
+  confirmLabel = "تأكيد",
+  cancelLabel = "إلغاء",
   onConfirm,
   onCancel,
 }: PromptDialogProps) {
@@ -64,10 +69,10 @@ export function PromptDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onCancel}>
-            إلغاء
+            {cancelLabel}
           </Button>
           <Button onClick={handleConfirm}>
-            تأكيد
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -82,6 +87,8 @@ export function usePrompt() {
     description?: string;
     placeholder?: string;
     defaultValue?: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
     resolve: ((value: string | null) => void) | null;
   }>({
     isOpen: false,
@@ -89,7 +96,7 @@ export function usePrompt() {
     resolve: null,
   });
 
-  const promptUser = (options: { title: string; description?: string; placeholder?: string; defaultValue?: string }) => {
+  const promptUser = (options: { title: string; description?: string; placeholder?: string; defaultValue?: string; confirmLabel?: string; cancelLabel?: string }) => {
     return new Promise<string | null>((resolve) => {
       setPromptState({
         isOpen: true,
@@ -106,6 +113,8 @@ export function usePrompt() {
       description={promptState.description}
       placeholder={promptState.placeholder}
       defaultValue={promptState.defaultValue}
+      confirmLabel={promptState.confirmLabel}
+      cancelLabel={promptState.cancelLabel}
       onConfirm={(value) => {
         setPromptState((prev) => ({ ...prev, isOpen: false }));
         if (promptState.resolve) promptState.resolve(value);

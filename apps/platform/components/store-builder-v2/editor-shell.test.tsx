@@ -134,6 +134,7 @@ function getBridgeSpies(): MockBridgeSpies {
 }
 
 import { EditorShell } from "./editor-shell";
+import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Mock builder factory                                                 */
@@ -230,6 +231,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    useGuideSetup.setState({ step: null, openRequest: null });
 });
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -385,6 +387,54 @@ describe("EditorShell", () => {
         fireEvent.click(btn);
         expect(onPublish).not.toHaveBeenCalled();
         expect(screen.getByTestId("publish-confirm-sheet")).toBeTruthy();
+    });
+
+    it("on the setup guide's last step, Publish hands the shop to the guide's card instead of the sheet", async () => {
+        const onPublish = vi.fn().mockResolvedValue(true);
+        const cfg = emptyStoreConfigV2();
+        cfg.brand_kit.identity = { ...cfg.brand_kit.identity, name: " Perfume House ", logo_url: "https://cdn.example/logo.png" };
+        const builder = makeBuilder({ has_unpublished_changes: true, publish: onPublish, config: cfg });
+        useGuideSetup.setState({ step: "open" });
+        render(
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={cfg}
+                hasPublished
+                builderOverride={builder}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+                initialSystemScreen={null}
+            />,
+        );
+        fireEvent.click(screen.getByTestId("publish-button"));
+        expect(screen.queryByTestId("publish-confirm-sheet")).toBeNull();
+        const request = useGuideSetup.getState().openRequest;
+        expect(request).toMatchObject({ name: "Perfume House", logoUrl: "https://cdn.example/logo.png" });
+        expect(onPublish).not.toHaveBeenCalled();
+        await act(async () => {
+            expect(await request?.publish()).toBe(true);
+        });
+        expect(onPublish).toHaveBeenCalledTimes(1);
+        // The guide's finish card is the one celebration: the editor's stays shut.
+        expect(screen.queryByTestId("publish-success-dialog")).toBeNull();
+    });
+
+    it("drops a pending guide publish when the editor closes", () => {
+        useGuideSetup.setState({ step: "open" });
+        const builder = makeBuilder({ has_unpublished_changes: true });
+        const { unmount } = render(
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={emptyStoreConfigV2()}
+                hasPublished
+                builderOverride={builder}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+                initialSystemScreen={null}
+            />,
+        );
+        fireEvent.click(screen.getByTestId("publish-button"));
+        expect(useGuideSetup.getState().openRequest).not.toBeNull();
+        unmount();
+        expect(useGuideSetup.getState().openRequest).toBeNull();
     });
 
     /* ── Live preview postMessage plumbing ──────────────────────── */

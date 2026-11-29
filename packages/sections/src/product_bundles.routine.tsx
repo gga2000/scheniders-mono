@@ -29,6 +29,7 @@ import { trackPixel } from "./helpers/pixels";
 import { MaterialIcon } from "./helpers/primitives";
 import { cardName } from "./helpers/product-name";
 import { productTint } from "./helpers/product-tint";
+import { readsRtl } from "./helpers/reading";
 import { unitsLeft } from "./helpers/stock";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -55,11 +56,14 @@ export function RoutineBundle({
   products,
   heading,
   locale,
+  column = false,
 }: {
   bundle: Bundle;
   products: Product[];
   heading: string;
   locale: LocaleCode;
+  /** Keep to the product page's buy column instead of the wider card. */
+  column?: boolean;
 }) {
   const addItem = useCart((s) => s.addItem);
   const [on, setOn] = useState<ReadonlySet<string>>(
@@ -103,8 +107,11 @@ export function RoutineBundle({
 
   return (
     <section data-routine-bundle={bundle.id} className="px-bk-md py-bk-lg">
+      {/* The document is LTR in every locale; in Arabic the card reads right
+          to left by its own direction: the tick, then the step's words, then
+          its photo, and the total on the right with the button at the far end. */}
       <div
-        className="mx-auto max-w-3xl p-bk-md"
+        className={cn("mx-auto p-bk-md", column ? "max-w-xl" : "max-w-3xl", readsRtl(locale) && "[direction:rtl]")}
         style={{
           backgroundColor: "var(--bk-surface-alt, #f7efe9)",
           borderRadius: "var(--bk-radius-card, 1.75rem)",
