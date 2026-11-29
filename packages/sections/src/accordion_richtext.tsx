@@ -36,6 +36,7 @@ import {
 } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { whatsappDigits } from "./helpers/whatsapp";
+import { narrowColumnClass } from "./helpers/buy-column";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -219,7 +220,7 @@ function AccordionRichtextRender({
     return (
       <AccordionRichtextQuiet
         heading={heading}
-        column={props.column === true}
+        column={props.column === true ? narrowColumnClass(ctx.runtime) : undefined}
         chapterLocale={props.heading_style === "chapter" ? locale : undefined}
         items={props.items.map((it) => ({
           title: resolveI18n(it.title_i18n, locale),

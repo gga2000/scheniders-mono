@@ -27,6 +27,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { displayNameOf } from "./pdp_express/identity-label";
 import { FaqContactCompact } from "./faq_contact_split.compact";
+import { narrowColumnClass } from "./helpers/buy-column";
 import { FaqProductView, resolveProductFaq, type ContactRowData } from "./faq_contact_split.product";
 import { fs } from "./faq_contact_split.strings";
 
@@ -264,7 +265,7 @@ function FaqContactSplit({
       <FaqContactCompact
         title={title}
         sub={sub}
-        column={props.column === true}
+        column={props.column === true ? narrowColumnClass(ctx.runtime) : undefined}
         headingAs={headingAs}
         groupName={groupName}
         rows={rows}

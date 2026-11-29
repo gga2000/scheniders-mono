@@ -16,7 +16,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { DeliveryWhenClient } from "./delivery_when.client";
+import { DeliveryWhenClient } from "./delivery_when.lazy";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,

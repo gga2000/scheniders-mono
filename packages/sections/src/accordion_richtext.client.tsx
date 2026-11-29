@@ -58,14 +58,15 @@ export function AccordionRichtextQuiet({
   rtl,
   call,
   chapterLocale,
-  column = false,
+  column,
 }: {
   heading: string;
   items: readonly QuietItem[];
   exclusive: boolean;
   rtl: boolean;
-  /** Keep to the buy box's centred column on a wide screen. */
-  column?: boolean;
+  /** The centred column's class on a wide screen (helpers/buy-column);
+   *  absent = the page's full width. */
+  column?: string;
   /** Null = no row (the default). */
   call: QuietCallRow | null;
   /** Set (`heading_style: "chapter"`) = the heading is a ChapterHeading in
@@ -77,7 +78,7 @@ export function AccordionRichtextQuiet({
   const textSide = rtl ? "text-right" : "text-left";
 
   return (
-    <Section density="dense" className={column ? "mx-auto max-w-2xl" : undefined}>
+    <Section density="dense" className={column}>
       {heading &&
         (chapterLocale ? (
           <ChapterHeading title={heading} locale={chapterLocale} titleField="heading_i18n" />

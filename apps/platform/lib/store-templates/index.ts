@@ -28,6 +28,7 @@ import { menuTemplate } from "./menu";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
+export { packForTemplate } from "./types";
 
 /** First is the default: sign-up publishes it and the wizard starts on it. */
 export const STORE_TEMPLATES: StoreTemplate[] = [

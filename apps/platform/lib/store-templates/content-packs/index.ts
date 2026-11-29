@@ -75,6 +75,7 @@ export function trustIcon(label: I18nString): string {
     if (/cash|pay after|pay on/.test(en)) return "payments";
     if (/deliver|same.day/.test(en)) return "local_shipping";
     if (/whatsapp|reply|answer/.test(en)) return "chat";
+    if (/track/.test(en)) return "location_on";
     if (/check|try|open|inspect/.test(en)) return "fact_check";
     return "verified";
 }

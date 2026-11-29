@@ -41,7 +41,7 @@ export function FaqContactCompact({
   contact,
   locale,
   chapter = false,
-  column = false,
+  column,
 }: {
   title: string;
   /** Drawn only under a page-leading title. */
@@ -54,14 +54,15 @@ export function FaqContactCompact({
   locale: LocaleCode;
   /** `heading_style: "chapter"`: a section heading at the chapter scale. */
   chapter?: boolean;
-  /** Keep to the buy box's centred column on a wide screen. */
-  column?: boolean;
+  /** The centred column's class on a wide screen (helpers/buy-column);
+   *  absent = the page's full width. */
+  column?: string;
 }) {
   const rtl = readsRtl(locale);
   const textSide = rtl ? "text-right" : "text-left";
   const leadsPage = Heading === "h1";
   return (
-    <Section density="dense" className={column ? "mx-auto max-w-2xl" : undefined}>
+    <Section density="dense" className={column}>
       {title && leadsPage && (
         <ChapterHeading
           as="h1"

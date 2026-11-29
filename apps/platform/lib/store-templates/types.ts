@@ -16,6 +16,7 @@ import type {
     SectionInstance,
 } from "@scheniders/shared";
 import { getManifestEntry } from "@/lib/sections-manifest";
+import type { ContentPack } from "./content-packs/types";
 
 /**
  * Brand kit minus `identity` — the merchant's name, logo and favicon come
@@ -55,6 +56,21 @@ export interface StoreTemplate {
         footer: SectionInstance;
         promo_bar?: SectionInstance;
     };
+    /**
+     * The content pack as this template's pages can truthfully use it. A
+     * new store's pack is laid over its sections (`applyContentPack`), so a
+     * template whose own features make some of a pack's words untrue
+     * replaces those words here, before the merchant's own voice goes over
+     * the pack (`applyStoreCopy`). Menu's delivery is the merchant's own
+     * times, so a pack's "same-day in Baghdad" beside those times would
+     * contradict them. Absent: the pack as it is.
+     */
+    adaptPack?: (pack: ContentPack) => ContentPack;
+}
+
+/** The pack a store built on `template` is given (see `adaptPack`). */
+export function packForTemplate(template: StoreTemplate | null | undefined, pack: ContentPack): ContentPack {
+    return template?.adaptPack ? template.adaptPack(pack) : pack;
 }
 
 /**

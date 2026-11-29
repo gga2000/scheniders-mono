@@ -10,6 +10,7 @@ import { cn } from "./utils";
 import { formatPrice } from "./format";
 import { Sticker, MaterialIcon, WhatsAppIcon } from "./primitives";
 import { whatsappOrderLink } from "./whatsapp";
+import { isBoxProduct } from "./box";
 import { cardName } from "./product-name";
 import { useCart } from "./cart-store";
 
@@ -212,9 +213,10 @@ export function SchneidersProductCard({
           {t ? "اشترِ الآن" : "Buy Now"}
         </StoreLink>
         {/* Quick-add sends one variant-less unit, which a product sold by
-            variant cannot be bought as (the checkout refuses it). Such a
-            product is chosen on its page — the Buy Now link above. */}
-        {!product.sold_by_variant && (
+            variant cannot be bought as (the checkout refuses it), nor a box
+            bought empty. Such a product is chosen on its page — the Buy Now
+            link above. */}
+        {!product.sold_by_variant && !isBoxProduct(product) && (
         <button
           type="button"
           onClick={quickAdd}
