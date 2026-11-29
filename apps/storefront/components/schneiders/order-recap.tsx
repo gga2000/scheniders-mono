@@ -8,6 +8,8 @@ interface StashedOrder {
   number: string;
   items: { name: string; variant: string | null; qty: number; price: number }[];
   subtotal: number;
+  /** The delivery fee the server recorded; absent from older stashes. */
+  delivery_fee?: number | null;
   total: number;
   ts: number;
 }
@@ -69,6 +71,14 @@ export function OrderRecap({ locale = "ar" }: { locale?: "ar" | "en" | "ku" }) {
             </span>
           </li>
         ))}
+        {typeof order.delivery_fee === "number" && (
+          <li className="flex items-start justify-between gap-3 text-sm">
+            <span className="font-body text-bk-ink/60">{t ? "التوصيل" : "Delivery"}</span>
+            <span className="font-display font-black whitespace-nowrap">
+              {order.delivery_fee > 0 ? formatIQD(order.delivery_fee) : t ? "مجاني" : "Free"}
+            </span>
+          </li>
+        )}
       </ul>
       <div className="mt-3 pt-3 border-t-[3px] border-dashed border-bk-ink/20 flex items-center justify-between">
         <span className="font-display font-black uppercase">

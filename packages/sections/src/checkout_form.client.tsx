@@ -41,6 +41,7 @@ import {
   stackDiscounts,
 } from "@scheniders/shared";
 import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
+import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
   clearCustomerMemory,
@@ -68,7 +69,7 @@ import { useStoreBase } from "./helpers/store-context";
 import { isPlausiblePhone, whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
 import { formatCount, formatPrice } from "./helpers/format";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./checkout_form";
 
 /** Chrome strings. Every entry carries Sorani — _kurdish-coverage.test.ts fails the build otherwise. */
@@ -231,7 +232,7 @@ export function CheckoutFormRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale: LocaleCode = ctx.runtime.locale;
   const t = locale !== "en";
@@ -546,175 +547,169 @@ export function CheckoutFormRender({
     if (!purchaseEventIdRef.current) {
       purchaseEventIdRef.current = newPixelEventId();
     }
-    try {
-      const res = await fetch("/api/checkout/orders", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          tenant_id: ctx.tenant.id,
-          ...form,
-          // The server's `email` is `z.string().email().optional()` — an
-          // empty string fails the format check (zod 4), so the field must
-          // be ABSENT when the shopper leaves it blank.
-          ...(form.email.trim() === "" ? { email: undefined } : {}),
-          items,
-          subtotal,
-          locale,
-          idempotency_key: idempotencyKeyRef.current,
-          ...(couponCode ? { coupon_code: couponCode } : {}),
-          ...(purchaseEventIdRef.current
-            ? { event_id: purchaseEventIdRef.current }
-            : {}),
-          // The server re-checks the proving order number before it spends.
-          ...(redeemPoints > 0
-            ? { redeem_points: redeemPoints, loyalty_order_number: pointsOrderNumber.trim() }
-            : {}),
-          ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
-            ? { referral_code: normalizeReferralCode(referralCode) }
-            : {}),
-          ab_test_arms: ctx.runtime.ab_test_arms,
-        }),
-      });
-      if (res.ok) {
-        const data = (await res.json().catch(() => null)) as {
-          orderNumber?: string;
-          /** The order's id — which order the post-purchase offer grows. */
-          orderId?: string;
-          /** Proof this browser placed it (server-minted, short-lived). */
-          upsellToken?: string;
-          total?: number;
-          /** The soft duplicate guard answered: this phone ordered these
-           *  products minutes ago, and no new order was created. */
-          duplicate?: boolean;
-        } | null;
-        if (data?.duplicate === true) {
-          // That order was counted when it was placed, so no Purchase fires
-          // and there is no new order for the thank-you page; the cart stays
-          // as it is because nothing new was placed.
-          idempotencyKeyRef.current = null;
-          purchaseEventIdRef.current = null;
-          setStatus("duplicate");
-          return;
-        }
-        const orderNumber = data?.orderNumber ?? "";
-        if (referralState.kind === "valid") clearCapturedReferral(tenantId);
-        // Remember the shopper for next time — in their browser only.
-        writeCustomerMemory(tenantId, {
-          customer_name: form.customer_name.trim(),
-          phone: form.phone.trim(),
-          governorate_code: form.governorate_code,
-          city: form.city.trim() || undefined,
-          address_details: form.address_details.trim(),
-        });
-        // Stash the just-placed order for the thank-you recap. This is the
-        // privacy-safe path (only the buyer's browser holds it) — never fetch
-        // an order by number on the public success page (enumeration risk).
-        try {
-          sessionStorage.setItem(
-            "schn:last-order",
-            JSON.stringify({
-              number: orderNumber,
-              // The order id and the server's proof let the thank-you page's
-              // post-purchase offer act on THIS order and no other. Session
-              // storage only, like the rest of the stash; additive, so older
-              // readers ignore them.
-              order_id: data?.orderId ?? null,
-              upsell_token: data?.upsellToken ?? null,
-              // Lets the thank-you page greet the buyer by name; optional so
-              // older readers of the stash keep working unchanged.
-              customer_name: form.customer_name.trim(),
-              items: items.map((i) => ({
-                name: i.name,
-                variant: i.variant_name ?? null,
-                qty: i.quantity,
-                price: i.price,
-              })),
-              subtotal,
-              total: data?.total ?? subtotal,
-              ts: Date.now(),
-            }),
-          );
-        } catch {
-          /* sessionStorage unavailable — the recap just won't render */
-        }
-        // The order is placed: settle the cart and keys now, before anything
-        // async, so nothing later (a slow hash below) can leave them half-done.
-        const purchaseEventId = purchaseEventIdRef.current;
-        clearCart();
-        // EC17: order placed — retire the key so a future order isn't deduped
-        // against this one.
-        idempotencyKeyRef.current = null;
-        purchaseEventIdRef.current = null;
-        // Pixel Purchase — same event_id the server sent to CAPI (dedup),
-        // handed to the thank-you page so the navigation below cannot cancel
-        // it (helpers/pixels handOffPurchase).
-        if (purchaseEventId) {
-          await handOffPurchase({
-            tenantId,
-            phone: form.phone,
-            data: pixelContentsFromItems(items),
-            eventId: purchaseEventId,
-          });
-        }
-        setStatus("ok");
-        // Navigate to the celebratory thank-you page (full nav keeps the stash).
-        window.location.href = `${base}/checkout/success${
-          orderNumber ? `?order=${encodeURIComponent(orderNumber)}` : ""
-        }`;
-      } else {
-        // EC24: the server reports WHICH lines failed and why — self-heal the
-        // cart (remove unavailable lines, re-price changed ones) so the shopper
-        // can review + re-confirm instead of looping on a generic error. A new
-        // idempotency key marks the corrected cart as a fresh order.
-        const data = (await res.json().catch(() => null)) as {
-          error?: string;
-          issues?: CheckoutIssue[];
-        } | null;
-        const reported = data?.issues;
-        const issues = Array.isArray(reported) ? reported : [];
-        // Describe before mutating: once a line is removed its name is gone.
-        const lines = issues.map((it) =>
-          describeIssue(
-            it,
-            items.find(
-              (i) =>
-                i.product_id === it.product_id &&
-                (i.variant_id ?? null) === (it.variant_id ?? null),
-            ),
-            locale,
-          ),
-        );
-        for (const it of issues) {
-          if (
-            it.reason === "price_changed" &&
-            typeof it.new_price === "number"
-          ) {
-            updatePrice(it.product_id, it.variant_id, it.new_price);
-          } else {
-            removeItem(it.product_id, it.variant_id);
-          }
-        }
-        if (issues.length > 0) {
-          idempotencyKeyRef.current = null;
-          setErrorLines([
-            namedSubmit ? s("errReviewAction").replace("{action}", () => namedSubmit) : s("errReview"),
-            ...lines,
-          ]);
-        } else {
-          // The server's own messages are Arabic; show them to Arabic-script
-          // locales and the localised generic line to English readers.
-          setErrorLines([(t && data?.error) || s("errGeneric")]);
-        }
-        setStatus("error");
-      }
-    } catch {
-      // fetch() throws when no answer arrived (the network dropped). The
-      // request may still have reached the server and placed the order, so
-      // the idempotency key is kept: the shopper's next tap replays that
-      // order instead of placing a second one.
+    // A deadline per attempt and one resend of this same body, so the same
+    // key, when an attempt is not answered (helpers/submit-order). A bare
+    // fetch here had no deadline: on a stalled connection the spinner ran
+    // until the shopper gave up. The spinner stays up through the resend.
+    const outcome = await postOrderWithResubmit(
+      "/api/checkout/orders",
+      JSON.stringify({
+        tenant_id: ctx.tenant.id,
+        ...form,
+        // The server's `email` is `z.string().email().optional()` — an
+        // empty string fails the format check (zod 4), so the field must
+        // be ABSENT when the shopper leaves it blank.
+        ...(form.email.trim() === "" ? { email: undefined } : {}),
+        items,
+        subtotal,
+        locale,
+        idempotency_key: idempotencyKeyRef.current,
+        ...(couponCode ? { coupon_code: couponCode } : {}),
+        ...(purchaseEventIdRef.current
+          ? { event_id: purchaseEventIdRef.current }
+          : {}),
+        // The server re-checks the proving order number before it spends.
+        ...(redeemPoints > 0
+          ? { redeem_points: redeemPoints, loyalty_order_number: pointsOrderNumber.trim() }
+          : {}),
+        ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
+          ? { referral_code: normalizeReferralCode(referralCode) }
+          : {}),
+        ab_test_arms: ctx.runtime.ab_test_arms,
+      }),
+    );
+    if (outcome.kind === "unconfirmed") {
+      // Neither attempt was answered. The request may still have reached the
+      // server and placed the order, so the idempotency key is kept: the
+      // shopper's next tap replays that order instead of placing a second one.
       setErrorLines([s("errNetwork")]);
       setStatus("error");
+      return;
     }
+    if (!outcome.ok) {
+      // EC24: the server reports WHICH lines failed and why — self-heal the
+      // cart (remove unavailable lines, re-price changed ones) so the shopper
+      // can review + re-confirm instead of looping on a generic error. A new
+      // idempotency key marks the corrected cart as a fresh order.
+      const data = outcome.data as {
+        error?: string;
+        issues?: CheckoutIssue[];
+      } | null;
+      const reported = data?.issues;
+      const issues = Array.isArray(reported) ? reported : [];
+      // Describe before mutating: once a line is removed its name is gone.
+      const lines = issues.map((it) =>
+        describeIssue(
+          it,
+          items.find(
+            (i) =>
+              i.product_id === it.product_id &&
+              (i.variant_id ?? null) === (it.variant_id ?? null),
+          ),
+          locale,
+        ),
+      );
+      for (const it of issues) {
+        if (
+          it.reason === "price_changed" &&
+          typeof it.new_price === "number"
+        ) {
+          updatePrice(it.product_id, it.variant_id, it.new_price);
+        } else {
+          removeItem(it.product_id, it.variant_id);
+        }
+      }
+      if (issues.length > 0) {
+        idempotencyKeyRef.current = null;
+        setErrorLines([
+          namedSubmit ? s("errReviewAction").replace("{action}", () => namedSubmit) : s("errReview"),
+          ...lines,
+        ]);
+      } else {
+        // The server's own messages are Arabic; show them to Arabic-script
+        // locales and the localised generic line to English readers.
+        setErrorLines([(t && data?.error) || s("errGeneric")]);
+      }
+      setStatus("error");
+      return;
+    }
+    const data = readPlacedOrder(outcome.data);
+    if (data.duplicate === true) {
+      // That order was counted when it was placed, so no Purchase fires
+      // and there is no new order for the thank-you page; the cart stays
+      // as it is because nothing new was placed.
+      idempotencyKeyRef.current = null;
+      purchaseEventIdRef.current = null;
+      setStatus("duplicate");
+      return;
+    }
+    const orderNumber = data.orderNumber ?? "";
+    if (referralState.kind === "valid") clearCapturedReferral(tenantId);
+    // Remember the shopper for next time — in their browser only.
+    writeCustomerMemory(tenantId, {
+      customer_name: form.customer_name.trim(),
+      phone: form.phone.trim(),
+      governorate_code: form.governorate_code,
+      city: form.city.trim() || undefined,
+      address_details: form.address_details.trim(),
+    });
+    // Stash the just-placed order for the thank-you recap. This is the
+    // privacy-safe path (only the buyer's browser holds it) — never fetch
+    // an order by number on the public success page (enumeration risk).
+    try {
+      sessionStorage.setItem(
+        "schn:last-order",
+        JSON.stringify({
+          number: orderNumber,
+          // The order id and the server's proof let the thank-you page's
+          // post-purchase offer act on THIS order and no other. Session
+          // storage only, like the rest of the stash; additive, so older
+          // readers ignore them.
+          order_id: data.orderId ?? null,
+          upsell_token: data.upsellToken ?? null,
+          // Lets the thank-you page greet the buyer by name; optional so
+          // older readers of the stash keep working unchanged.
+          customer_name: form.customer_name.trim(),
+          items: items.map((i) => ({
+            name: i.name,
+            variant: i.variant_name ?? null,
+            qty: i.quantity,
+            price: i.price,
+          })),
+          subtotal,
+          // The receipt's delivery line, as the server recorded it.
+          delivery_fee: data.deliveryFee ?? null,
+          total: data.total ?? subtotal,
+          ts: Date.now(),
+        }),
+      );
+    } catch {
+      /* sessionStorage unavailable — the recap just won't render */
+    }
+    // The order is placed: settle the cart and keys now, before anything
+    // async, so nothing later (a slow hash below) can leave them half-done.
+    const purchaseEventId = purchaseEventIdRef.current;
+    clearCart();
+    // EC17: order placed — retire the key so a future order isn't deduped
+    // against this one.
+    idempotencyKeyRef.current = null;
+    purchaseEventIdRef.current = null;
+    // Pixel Purchase — same event_id the server sent to CAPI (dedup),
+    // handed to the thank-you page so the navigation below cannot cancel
+    // it (helpers/pixels handOffPurchase).
+    if (purchaseEventId) {
+      await handOffPurchase({
+        tenantId,
+        phone: form.phone,
+        data: pixelContentsFromItems(items),
+        eventId: purchaseEventId,
+      });
+    }
+    setStatus("ok");
+    // Navigate to the celebratory thank-you page (full nav keeps the stash).
+    window.location.href = `${base}/checkout/success${
+      orderNumber ? `?order=${encodeURIComponent(orderNumber)}` : ""
+    }`;
   }
 
   // Soft fields read from the reading edge, as the express form's do.

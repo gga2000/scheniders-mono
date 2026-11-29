@@ -21,7 +21,7 @@ import { useCart } from "./helpers/cart-store";
 import { VariantSelect } from "./helpers/variant-select";
 import { formatPrice } from "./helpers/format";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
 
 export function PdpAddToCartRender({
@@ -29,7 +29,7 @@ export function PdpAddToCartRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const product = ctx.product;
   const locale = ctx.runtime.locale;

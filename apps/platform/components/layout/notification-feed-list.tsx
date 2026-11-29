@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { format, formatDistanceToNowStrict } from "date-fns";
-import { ar as arLocale, enUS as enLocale } from "date-fns/locale";
+import { enUS as enLocale } from "date-fns/locale";
+import { arIQ as arLocale } from "@/lib/date-fns-iraqi";
 import type { FeedNotification } from "@/hooks/use-notification-feed";
 import type { FeedGroup, FeedSection } from "@/lib/notification-feed-sections";
 import { formatBillingDate } from "@/components/settings/billing/billing-format";

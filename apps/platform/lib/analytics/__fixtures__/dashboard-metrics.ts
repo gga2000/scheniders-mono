@@ -42,7 +42,7 @@ export const livePayloadShape = (): z.input<typeof dashboardMetricsSchema> => ({
         { delta: 204250, label: "Revenue", current: 239000, deltaPct: 588, previous: 34750, isFinancial: true },
     ],
     monthForecast: {
-        daysElapsed: 7, daysInMonth: 30, ordersPerDay: 5.14,
+        daysElapsed: 7, daysOfData: 7, daysInMonth: 30, ordersPerDay: 5.14,
         ordersThisMonth: 36, projectedOrders: 154,
         projectedRevenue: 1024286, revenueThisMonth: 239000,
     },

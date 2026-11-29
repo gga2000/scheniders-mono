@@ -108,7 +108,7 @@ export function PairAnswer({ id }: { id: string }) {
         return (
             <div className="flex flex-col items-center gap-4 py-8 text-center" data-testid={opened ? "pair-opened" : "pair-closed"}>
                 <span className="grid h-16 w-16 place-items-center rounded-full bg-[#1E1E1E]">
-                    {opened ? <Check className="h-8 w-8 text-[#EFFF00]" aria-hidden /> : <X className="h-8 w-8 text-[#EFFF00]" aria-hidden />}
+                    {opened ? <Check className="h-8 w-8 text-[#E5243B]" aria-hidden /> : <X className="h-8 w-8 text-[#E5243B]" aria-hidden />}
                 </span>
                 <h1 dir={dir} className="text-[24px] font-bold leading-snug text-[#1E1E1E]">{title}</h1>
                 <p dir={dir} className="max-w-xs text-[15px] leading-relaxed text-[#8A847A]">{body}</p>
@@ -149,7 +149,7 @@ export function PairAnswer({ id }: { id: string }) {
 
             <div className="flex items-center gap-3 rounded-2xl border border-[#E2DCCF] bg-white px-4 py-3.5">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#1E1E1E]">
-                    <Laptop className="h-5 w-5 text-[#EFFF00]" aria-hidden />
+                    <Laptop className="h-5 w-5 text-[#E5243B]" aria-hidden />
                 </span>
                 <div dir={dir} className="min-w-0 flex-1 text-left">
                     <p className="text-[15px] font-semibold text-[#1E1E1E]" data-testid="pair-device">{device}</p>
@@ -181,7 +181,7 @@ export function PairAnswer({ id }: { id: string }) {
                     data-testid="pair-yes"
                     className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1E1E1E] text-[15.5px] font-semibold text-white hover:bg-black active:scale-[0.99] disabled:opacity-60 transition"
                 >
-                    {busy && answer.variables === "yes" ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Check className="h-5 w-5 text-[#EFFF00]" aria-hidden />}
+                    {busy && answer.variables === "yes" ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Check className="h-5 w-5 text-[#E5243B]" aria-hidden />}
                     {t("pair.yes")}
                 </button>
                 <button

@@ -9,7 +9,7 @@ import { DiscountBadge } from "./discount-badge";
 import { DiscountPresetSelector } from "./discount-preset-selector";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
-import { computeRefundPayout } from "@/lib/order-money";
+import { computeRefundPayout, orderReceipt } from "@/lib/order-money";
 
 interface OrderItemsEditorProps {
     isEditing: boolean;
@@ -54,6 +54,14 @@ export function OrderItemsEditor({
 
     /** The pickup fee a refund keeps (its delivery_fee), shown as its own line; 0 on other orders. */
     const refundFeeKept = order.is_return ? Math.max(0, Math.round(Number(order.delivery_fee) || 0)) : 0;
+
+    /**
+     * What the customer pays: `price` holds the items after discount WITHOUT
+     * delivery (lib/order-money), so a total of `price` alone told the merchant
+     * 35,000 for an order the courier collects 40,000 on. Delivery gets its own
+     * line and the total adds it, the same sum the card's courier collects.
+     */
+    const receipt = orderReceipt(order);
 
     const toggleOpenBox = (index: number) => {
         const items = [...currentItems()];
@@ -104,11 +112,11 @@ export function OrderItemsEditor({
                                                     : "bg-gray-100 text-gray-400 hover:bg-gray-200"
                                             )}
                                         >
-                                            {item.is_open_box ? "علبة مفتوحة" : "جديد"}
+                                            {item.is_open_box ? t("orderDetail.openBox") : t("orderDetail.newBox")}
                                         </button>
                                     ) : item.is_open_box ? (
                                         <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">
-                                            علبة مفتوحة
+                                            {t("orderDetail.openBox")}
                                         </span>
                                     ) : null}
                                 </div>
@@ -210,9 +218,15 @@ export function OrderItemsEditor({
                         <span className="font-mono text-sm text-foreground">{formatIQD(refundFeeKept)}</span>
                     </div>
                 )}
+                {!order.is_return && receipt.delivery > 0 && (
+                    <div className="flex items-center justify-between px-4 py-2" data-delivery-fee-row>
+                        <span className="text-sm text-muted">{t("orderDetail.deliveryFee")}</span>
+                        <span className="font-mono text-sm text-foreground">{formatIQD(receipt.delivery)}</span>
+                    </div>
+                )}
                 {/* Total */}
                 <div className="flex items-center justify-between px-4 py-3 bg-[var(--background)]">
-                    <span className="font-semibold text-foreground">{t("orderDetail.grandTotal")}</span>
+                    <span className="font-semibold text-foreground">{isEditing ? t("orderDetail.itemsAfterDiscount") : t("orderDetail.grandTotal")}</span>
                     {isEditing ? (
                         <div className="flex items-center gap-2">
                             <input
@@ -228,11 +242,11 @@ export function OrderItemsEditor({
                                 className="w-28 px-3 py-1.5 text-right bg-white border border-[var(--card-border)] rounded-lg text-foreground font-mono font-bold focus:outline-none focus:ring-2 focus:ring-amber-200"
                                 placeholder="0"
                             />
-                            <span className="text-xs text-muted">IQD</span>
+                            <span className="text-xs text-muted">{t("common.iqd")}</span>
                         </div>
                     ) : (
                         <span className="text-lg font-bold text-foreground font-mono">
-                            {formatIQD(order.is_return ? -computeRefundPayout(order) : Number(order.price))}
+                            {formatIQD(order.is_return ? -computeRefundPayout(order) : receipt.total)}
                         </span>
                     )}
                 </div>

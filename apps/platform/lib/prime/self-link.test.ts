@@ -33,7 +33,8 @@ function db(options: { taken?: boolean; link?: FakeResult; respond?: (call: Fake
     return { ...fake, db: fake.client as unknown as ServiceDb };
 }
 
-const saved = (calls: FakeCall[]) => calls.find((c) => c.table === "prime_link_requests" && c.op === "update")?.payload as Record<string, unknown>;
+// The last write to the request: what the check left on it.
+const saved = (calls: FakeCall[]) => [...calls].reverse().find((c) => c.table === "prime_link_requests" && c.op === "update")?.payload as Record<string, unknown>;
 
 describe("primeMerchantKey", () => {
     it.each([
@@ -181,13 +182,19 @@ describe("recheckPrimeLinkRequests", () => {
 
 describe("createPrimeMerchantForRequest", () => {
     const KEY = randomBytes(32);
-    const NEW = { ...REQUEST, new_name: "متجر سارة", new_state: "BGD", new_login_id: "sara_shop", new_shop_name: "متجر سارة" };
+    const NEW = { ...REQUEST, new_name: "متجر سارة", new_state: "BGD", new_login_id: "sara_shop", new_shop_name: "متجر سارة", create_sent_at: null };
+    const RESENT = { ...NEW, create_sent_at: "2026-11-29T10:00:00.000Z" };
     const savedLogin = { login_id: "sara_shop", password_sealed: sealPrimePassword("pass-1234", TENANT, KEY) };
 
-    function newPrime(options: { listedAfter?: boolean; create?: Error } = {}) {
+    function newPrime(options: { listedAfter?: boolean; listedOnRetry?: boolean; create?: Error } = {}) {
         let created = false;
+        let reads = 0;
         const client = {
-            merchants: vi.fn(async () => (created || options.listedAfter ? [{ loginId: "sara_shop", active: true }] : [])),
+            merchants: vi.fn(async () => {
+                reads += 1;
+                const listed = created || options.listedAfter || (options.listedOnRetry && reads > 1);
+                return listed ? [{ loginId: "sara_shop", active: true }] : [];
+            }),
             merchantShops: vi.fn(async () => [{ id: 7001, name: "متجر سارة", active: true }]),
             createMerchant: vi.fn(async () => {
                 if (options.create) throw options.create;
@@ -214,10 +221,43 @@ describe("createPrimeMerchantForRequest", () => {
         expect(d.rpcCalls.map((c) => c.name)).toContain("link_prime_request");
     });
 
-    it("an account Prime already lists (an earlier try) is linked, not created twice", async () => {
+    it("marks the create as sent before calling Prime", async () => {
+        const p = newPrime();
+        const d = newDb();
+        await createPrimeMerchantForRequest(d.db, p.client, NEW, KEY);
+        const mark = d.calls.find((c) => c.table === "prime_link_requests" && c.op === "update");
+        expect(mark?.payload).toEqual({ create_sent_at: expect.any(String) });
+        expect(mark?.filters).toEqual(expect.arrayContaining([{ method: "is", args: ["linked_at", null] }]));
+    });
+
+    it("an account Prime lists after our create was sent (answer lost) is linked, not created twice", async () => {
         const p = newPrime({ listedAfter: true });
-        expect(await createPrimeMerchantForRequest(newDb().db, p.client, NEW, KEY)).toEqual({ outcome: "connected" });
+        expect(await createPrimeMerchantForRequest(newDb().db, p.client, RESENT, KEY)).toEqual({ outcome: "connected" });
         expect(p.createMerchant).not.toHaveBeenCalled();
+    });
+
+    it("a login Prime already lists before we sent anything is someone else's: waits on the store, never linked", async () => {
+        const p = newPrime({ listedAfter: true });
+        const d = newDb();
+        expect(await createPrimeMerchantForRequest(d.db, p.client, NEW, KEY)).toEqual({ outcome: "login_taken" });
+        expect(saved(d.calls)).toMatchObject({ outcome: "login_taken" });
+        expect(p.createMerchant).not.toHaveBeenCalled();
+        expect(p.merchantShops).not.toHaveBeenCalled();
+        expect(d.rpcCalls.map((c) => c.name)).not.toContain("link_prime_request");
+    });
+
+    it("Prime refusing a login someone took a moment ago is login_taken, even though Prime now lists it", async () => {
+        const p = newPrime({ listedOnRetry: true, create: new PrimeApiError("Login id already used", 422, 1006) });
+        const d = newDb();
+        expect(await createPrimeMerchantForRequest(d.db, p.client, NEW, KEY)).toEqual({ outcome: "login_taken" });
+        expect(d.rpcCalls.map((c) => c.name)).not.toContain("link_prime_request");
+    });
+
+    it("Prime refusing the login after our earlier lost create links our account", async () => {
+        const p = newPrime({ listedOnRetry: true, create: new PrimeApiError("Login id already used", 422, 1006) });
+        const d = newDb();
+        expect(await createPrimeMerchantForRequest(d.db, p.client, RESENT, KEY)).toEqual({ outcome: "connected" });
+        expect(d.rpcCalls.map((c) => c.name)).toContain("link_prime_request");
     });
 
     it("a login Prime refuses as taken waits on the store", async () => {

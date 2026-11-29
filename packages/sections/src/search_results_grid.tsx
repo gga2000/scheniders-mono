@@ -15,7 +15,7 @@ import { z } from "zod";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { SearchResultsGridRender } from "./search_results_grid.client";
+import { SearchResultsGridRender } from "./search_results_grid.lazy";
 
 const schema = z.object({
   empty_state_message_i18n: i18nStringSchema,

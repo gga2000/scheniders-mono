@@ -60,7 +60,7 @@ export default function GlobalError({
             >
                 <div style={{ textAlign: "center", maxWidth: "28rem" }}>
                     <h1 style={{ fontSize: "1.75rem", fontWeight: 700, margin: "0 0 0.5rem" }}>
-                        حدث خطأ غير متوقع
+                        صار خطأ مو متوقع
                     </h1>
                     <p style={{ color: "#57534e", margin: "0 0 1.5rem", lineHeight: 1.6 }}>
                         صار خلل ومنعدر نكمل. جرّب مرة ثانية، وإذا تكرر راجعنا.
@@ -92,7 +92,7 @@ export default function GlobalError({
                             cursor: "pointer",
                         }}
                     >
-                        حاول مرة ثانية
+                        جرّب مرة ثانية
                     </button>
                 </div>
             </body>

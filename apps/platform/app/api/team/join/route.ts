@@ -82,7 +82,7 @@ async function handlePOST(request: Request) {
     if (isTeamLimitError(acceptError)) return teamLimitResponse();
     if (acceptError) {
         console.error("[team-join] accept failed:", acceptError.message);
-        return NextResponse.json({ error: "تعذر الانضمام للمتجر. حاول مرة أخرى." }, { status: 500 });
+        return NextResponse.json({ error: "ما كدرنا ندخلك للمتجر. جرّب مرة ثانية." }, { status: 500 });
     }
     const result = data as { success?: boolean; error?: unknown; tenant_id?: string } | null;
     if (!result?.success) {

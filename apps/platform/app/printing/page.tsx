@@ -15,7 +15,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useLoadFailureHint } from "@/hooks/use-load-failure-hint";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { getQueueFlags, groupForPacking, hasBlockingFlag, type PackGroup } from "@/lib/dispatch-queue";
+import { getQueueFlags, groupForPacking, hasBlockingFlag, tickedOnDesk, type PackGroup } from "@/lib/dispatch-queue";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { doorCash } from "@/lib/dispatch-label";
 import { primeDeskCounts, primeDeskState, primeRunMoney } from "@/lib/prime/desk-state";
@@ -31,6 +31,7 @@ import { ReprintWarningModal } from "@/components/printing/reprint-warning-modal
 import { ShipRunDialog } from "@/components/printing/ship-run-dialog";
 import { PrimeDeskStrip } from "@/components/printing/prime-desk-strip";
 import { PrimeConnectedPill } from "@/components/printing/prime-connected-pill";
+import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 
 type View = "today" | "history";
 
@@ -48,12 +49,6 @@ const GROUP_LABEL_KEY = {
 
 const canPrint = (o: Order) => !hasBlockingFlag(getQueueFlags(o));
 
-/** Ticked unless it can't print or is postponed to a later day. */
-const tickedByDefault = (o: Order) => {
-    const flags = getQueueFlags(o);
-    return !hasBlockingFlag(flags) && !flags.scheduledLater;
-};
-
 export default function PrintingPage() {
     const { bulkUpdateStatus } = useOrdersContext();
     const queue = useDispatchQueue();
@@ -66,7 +61,7 @@ export default function PrintingPage() {
     const [query, setQuery] = useState("");
     const [group, setGroup] = useState<string | null>(null);
     const [issue, setIssue] = useState<DeskIssue | null>(null);
-    // Ticks the user changed by hand; every other order follows tickedByDefault.
+    // Ticks the user changed by hand; every other order follows tickedOnDesk.
     const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(new Map());
     const [focusId, setFocusId] = useState<string | null>(null);
     const [reprintOpen, setReprintOpen] = useState(false);
@@ -76,7 +71,9 @@ export default function PrintingPage() {
     // The queue in packing order: each group's labels come off the printer together.
     const groups = useMemo(() => groupForPacking(queue.data ?? []), [queue.data]);
     const orders = useMemo(() => groups.flatMap((g) => g.orders), [groups]);
-    const isTicked = (o: Order) => canPrint(o) && (ticks.get(o.id) ?? tickedByDefault(o));
+    // While the setup guide practises here, only its practice orders start ticked.
+    const practiceDesk = useGuideSetup((s) => s.practiceDesk);
+    const isTicked = (o: Order) => canPrint(o) && (ticks.get(o.id) ?? tickedOnDesk(o, practiceDesk));
     const selected = orders.filter(isTicked);
 
     const groupLabel = (g: PackGroup<Order>) =>
@@ -106,7 +103,10 @@ export default function PrintingPage() {
 
     const selectable = visible.filter(canPrint);
     const allSelected = selectable.length > 0 && selectable.every(isTicked);
-    const focused = visible.find((o) => o.id === focusId) ?? visible[0] ?? null;
+    // Until the merchant steps through, the preview shows the first label the
+    // run will print (new-merchant test, 29 Nov: with only the practice order
+    // ticked, it opened on an unticked real order).
+    const focused = visible.find((o) => o.id === focusId) ?? visible.find(isTicked) ?? visible[0] ?? null;
     const focusIndex = focused ? visible.indexOf(focused) : -1;
 
     const setTick = (ids: readonly string[], value: boolean) =>

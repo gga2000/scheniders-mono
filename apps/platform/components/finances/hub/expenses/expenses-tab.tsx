@@ -308,7 +308,8 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                         <RecurringRadar groups={recurringGroups} />
                     )}
 
-                    {totals.topCategory && totals.topShare > 50 && (
+                    {/* One category is always 100% of the spend: the warning needs a mix to compare. */}
+                    {totals.topCategory && totals.sortedCategories.filter((c) => c.amount > 0).length > 1 && totals.topShare > 50 && (
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}

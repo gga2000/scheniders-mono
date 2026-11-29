@@ -160,7 +160,7 @@ export function ComputerSignInCard({ tone }: { tone: "dark" | "light" }) {
                         data-testid="computer-sign-in-refresh"
                         className="grid h-full w-full place-items-center content-center gap-1.5 rounded-lg text-[12px] font-semibold text-[#1E1E1E] hover:bg-[#F5F0E8]"
                     >
-                        <span className="grid h-10 w-10 place-items-center rounded-full bg-[#1E1E1E] text-[#EFFF00]">
+                        <span className="grid h-10 w-10 place-items-center rounded-full bg-[#1E1E1E] text-[#E5243B]">
                             <RotateCw className="h-[18px] w-[18px]" aria-hidden />
                         </span>
                         {t("computerSignIn.refresh")}
@@ -169,7 +169,7 @@ export function ComputerSignInCard({ tone }: { tone: "dark" | "light" }) {
             </div>
             <div dir={dir} className="min-w-0 flex-1 text-left">
                 <p id="computer-sign-in-title" className={cn("flex items-center gap-1.5 text-[15px] font-semibold", dark ? "text-white" : "text-[#1E1E1E]")}>
-                    <Smartphone className={cn("h-4 w-4 shrink-0", dark ? "text-[#EFFF00]" : "text-[#1E1E1E]")} aria-hidden />
+                    <Smartphone className={cn("h-4 w-4 shrink-0", dark ? "text-[#E5243B]" : "text-[#1E1E1E]")} aria-hidden />
                     {t("computerSignIn.title")}
                 </p>
                 <p role="status" className={cn("mt-1.5 text-[13px] leading-relaxed", dark ? "text-[#C9C4B8]" : "text-[#8A847A]")}>

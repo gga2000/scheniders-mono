@@ -282,7 +282,12 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                     {/* Edit Button */}
                     {!isEditing && (
                         <button
-                            onClick={handleEdit}
+                            onClick={() => {
+                                // Editing happens on the details tab: pressed from «السجل», it
+                                // used to enter edit mode on the timeline with nothing to edit.
+                                setActiveTab("details");
+                                handleEdit();
+                            }}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[var(--card-border)] text-foreground hover:bg-gray-50 transition-all text-xs font-medium"
                         >
                             <Edit2 className="h-3.5 w-3.5" />

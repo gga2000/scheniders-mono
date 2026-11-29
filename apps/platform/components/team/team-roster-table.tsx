@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
@@ -227,7 +227,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                                         ))}
                                         <td className="hidden sm:table-cell px-3 py-3 text-right text-xs text-[#6B6B6B] dark:text-gray-400 whitespace-nowrap">
                                             {m.last_login_at
-                                                ? formatDistanceToNow(new Date(m.last_login_at), { addSuffix: true, locale: language === "ar" ? ar : undefined })
+                                                ? formatDistanceToNow(new Date(m.last_login_at), { addSuffix: true, locale: language === "ar" ? arIQ : undefined })
                                                 : t("team.roster.never")}
                                         </td>
                                         <td className="pr-3 py-3 text-[#C9C3B8] group-hover:text-[#1E1E1E] dark:group-hover:text-white transition-colors">

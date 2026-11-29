@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ORDER_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { formatPhoneToStandard } from "@/lib/order-utils";
+import { postgrestQuoted } from "@/lib/order-server-search";
 import { env } from "@/lib/env";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import {
@@ -134,7 +135,7 @@ async function handlePost(
             const { data } = await supabaseAdmin()
                 .from("orders").select("id, order_id, status")
                 .eq("status", "contacted").eq("tenant_id", tenantId)
-                .or(`phone.eq.${standardPhone},phone.eq.${phone}`)
+                .or(`phone.eq.${postgrestQuoted(standardPhone)},phone.eq.${postgrestQuoted(phone)}`)
                 .order("created_at", { ascending: false }).limit(1).single();
             order = data;
             if (order) matchedBy = "phone";

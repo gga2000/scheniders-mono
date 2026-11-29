@@ -28,6 +28,7 @@ import {
 } from "@scheniders/ui/dropdown-menu";
 import { RefundOrderChip, OriginalRefundChip } from "@/components/orders/refund-chips";
 import { CourierNameChip } from "@/components/orders/card/courier-name-chip";
+import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 
 interface MobileOrderCardProps {
     order: Order;
@@ -290,7 +291,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                 <DropdownMenuTrigger asChild>
                                     <div
                                         // The setup guide lights this on a practice order still to confirm.
-                                        data-guide={order.guide_practice && (order.status === "new" || order.status === "contacted") ? "practice-confirm" : undefined}
+                                        data-guide={guideConfirmTarget(order) ? "practice-confirm" : undefined}
                                         className={cn(
                                             "cursor-pointer hover:opacity-80 active:scale-95 transition-all outline-none inline-flex items-center justify-center w-full px-3 py-1.5 text-[11px] font-bold rounded-lg tracking-wider text-center",
                                             getStatusBadgeStyle(order.status),

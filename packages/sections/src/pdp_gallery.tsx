@@ -23,7 +23,8 @@
 import { z } from "zod";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpGalleryRender } from "./pdp_gallery.client";
+import { PdpGalleryRender } from "./pdp_gallery.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const aspectSchema = z.enum(["square", "portrait", "auto"]);
 
@@ -61,7 +62,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
-  render: PdpGalleryRender,
+  render: withClientContext(PdpGalleryRender),
 };
 
 registerSection(definition);

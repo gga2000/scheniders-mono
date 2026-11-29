@@ -48,7 +48,7 @@ import { formatCount } from "./helpers/format";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_tracker";
 
 /** Timeline labels + icons per happy-path stage. Copy for the CURRENT
@@ -310,7 +310,7 @@ export function OrderTrackerRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale: LocaleCode = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);
