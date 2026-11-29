@@ -12,7 +12,8 @@ interface Call {
 
 const gemini = vi.hoisted(() => ({ calls: [] as Call[] }));
 
-vi.mock("@google/generative-ai", () => ({
+vi.mock("@google/generative-ai", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@google/generative-ai")>()),
     GoogleGenerativeAI: class {
         getGenerativeModel(params: { model: string; generationConfig?: unknown }, options?: { timeout?: number }) {
             return {
@@ -34,9 +35,18 @@ vi.mock("@google/generative-ai", () => ({
     },
 }));
 
-import { generateGeminiText, GEMINI_MODEL_TIMEOUT_MS, GEMINI_SECOND_MODEL_AFTER_MS } from "./gemini-order-extractor";
+import {
+    askGemini,
+    geminiTextFields,
+    parseImageOrder,
+    GEMINI_MODEL_TIMEOUT_MS,
+    GEMINI_SECOND_MODEL_AFTER_MS,
+} from "./gemini-order-extractor";
 
 const LOW = { thinkingConfig: { thinkingLevel: "low" } };
+
+/** A plain-text ask, as the text-box mic makes. */
+const generateGeminiText = (parts: string[]) => askGemini(parts, { read: (reply) => reply });
 
 /** Lets the helper's promise callbacks run. */
 const settle = () => vi.advanceTimersByTimeAsync(0);
@@ -55,7 +65,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("generateGeminiText", () => {
+describe("askGemini", () => {
     it("asks 3.6 Flash first, thinking low, with a time limit", async () => {
         const reply = generateGeminiText(["prompt"]);
         await settle();
@@ -66,12 +76,27 @@ describe("generateGeminiText", () => {
         await expect(reply).resolves.toBe("قرب جامع");
     });
 
-    it("asks for a JSON reply when the caller needs one", async () => {
-        const reply = generateGeminiText(["prompt"], { json: true });
+    it("asks for a JSON reply in the caller's shape, and reads it without a code fence", async () => {
+        const responseSchema = geminiTextFields(["phone"]);
+        const reply = askGemini(["prompt"], { read: (text) => JSON.parse(text) as unknown, responseSchema });
         await settle();
-        expect(gemini.calls[0].generationConfig).toEqual({ ...LOW, responseMimeType: "application/json" });
+        expect(gemini.calls[0].generationConfig).toEqual({ ...LOW, responseMimeType: "application/json", responseSchema });
         gemini.calls[0].answer('```json\n{"phone":"07701234567"}\n```');
-        await expect(reply).resolves.toBe('{"phone":"07701234567"}');
+        await expect(reply).resolves.toEqual({ phone: "07701234567" });
+    });
+
+    it("asks Flash-Lite at once when 3.6 Flash's reply can't be read, and logs its shape without the words", async () => {
+        const reply = askGemini(["prompt"], { read: (text) => JSON.parse(text) as unknown });
+        await settle();
+        gemini.calls[0].answer('{}{"customer_name":"حيدر","phone":"0770"}');
+        await settle();
+        expect(gemini.calls.map((c) => c.model)).toEqual(["gemini-3.6-flash", "gemini-3.5-flash-lite"]);
+        const warning = String(vi.mocked(console.warn).mock.calls[0]?.[0]);
+        expect(warning).toContain("gemini-3.6-flash failed");
+        expect(warning).toContain('{}{\\"x_x\\":\\"x\\",\\"x\\":\\"x\\"}');
+        expect(warning).not.toMatch(/حيدر|0770/);
+        gemini.calls[1].answer('{"phone":"07701234567"}');
+        await expect(reply).resolves.toEqual({ phone: "07701234567" });
     });
 
     it("starts Flash-Lite at once when 3.6 Flash fails", async () => {
@@ -119,5 +144,32 @@ describe("generateGeminiText", () => {
     it("refuses without a key", async () => {
         vi.stubEnv("GEMINI_API_KEY", "");
         await expect(generateGeminiText(["prompt"])).rejects.toThrow("GEMINI_API_KEY is not configured");
+    });
+});
+
+describe("geminiTextFields", () => {
+    it("is an object whose text fields are all required", () => {
+        expect(geminiTextFields(["phone", "city"])).toEqual({
+            type: "object",
+            properties: { phone: { type: "string" }, city: { type: "string" } },
+            required: ["phone", "city"],
+        });
+    });
+});
+
+describe("parseImageOrder", () => {
+    it("reads the fields and empties missing or wrong-typed ones", () => {
+        expect(parseImageOrder('{"customer_name":"علي","phone":"07701234567","city":7}')).toEqual({
+            customer_name: "علي",
+            phone: "07701234567",
+            secondary_phone: "",
+            city: "",
+            address: "",
+        });
+    });
+
+    it("refuses a reply that is not an order object", () => {
+        expect(() => parseImageOrder("[]")).toThrow();
+        expect(() => parseImageOrder("the customer is Ali")).toThrow();
     });
 });

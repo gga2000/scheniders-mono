@@ -1,13 +1,6 @@
-import { GoogleGenerativeAI, type GenerationConfig } from "@google/generative-ai";
+import { GoogleGenerativeAI, SchemaType, type GenerationConfig, type ResponseSchema } from "@google/generative-ai";
+import { z } from "zod";
 import { providerBaseUrls } from "./env";
-
-export interface ExtractedOrder {
-    customer_name: string;
-    phone: string;
-    secondary_phone: string;
-    city: string;
-    address: string;
-}
 
 const PROMPT = `
 You are analyzing a customer chat screenshot from Instagram or TikTok in Arabic.
@@ -87,16 +80,49 @@ export const GEMINI_MODEL_TIMEOUT_MS = 30_000;
 /** One piece of a Gemini request: the prompt, or an inline file. */
 export type GeminiPart = string | { inlineData: { data: string; mimeType: string } };
 
+/** A JSON object of plain text fields, all of them always present. */
+export function geminiTextFields(names: readonly string[]): ResponseSchema {
+    return {
+        type: SchemaType.OBJECT,
+        properties: Object.fromEntries(names.map((name) => [name, { type: SchemaType.STRING }])),
+        required: [...names],
+    };
+}
+
+export interface GeminiAsk<T> {
+    /**
+     * Turns the reply into the caller's value. A throw counts as that model
+     * failing, so the other model is asked: on 29 Nov 3.6 Flash in JSON mode
+     * once sent a reply JSON.parse refused, and the merchant got an error
+     * though the other model would have read the order.
+     */
+    read: (reply: string) => T;
+    /**
+     * The JSON shape Google must reply in; leave out for plain text. JSON mode
+     * alone (responseMimeType) did not stop that bad reply; a schema makes
+     * Google keep to the shape.
+     */
+    responseSchema?: ResponseSchema;
+}
+
 /**
- * Sends one request and returns the reply with any markdown code fence
- * removed. The first model is asked at once; the second when the first fails
- * or has not answered within GEMINI_SECOND_MODEL_AFTER_MS. The first good
- * answer wins and the other request is cancelled. `json` asks Google for a
- * JSON reply: on 29 Nov 3.6 Flash answered an order prompt in prose without it.
+ * The reply's layout without its words (letters and digits become x), so a
+ * reply that could not be read can be logged without the customer's details.
+ */
+function replyShape(reply: string): string {
+    return JSON.stringify(reply.slice(0, 80).replace(/[\p{L}\p{N}]+/gu, "x"));
+}
+
+/**
+ * Sends one request and returns the first reply `read` accepts. The first
+ * model is asked at once; the second when the first fails (an error, or a
+ * reply `read` refuses) or has not answered within
+ * GEMINI_SECOND_MODEL_AFTER_MS. The other request is then cancelled. Any
+ * markdown code fence is removed before `read` sees the reply.
  * Throws when the key is missing or every model fails; callers log the detail
  * and never return it to the browser.
  */
-export async function generateGeminiText(parts: GeminiPart[], { json = false }: { json?: boolean } = {}): Promise<string> {
+export async function askGemini<T>(parts: GeminiPart[], { read, responseSchema }: GeminiAsk<T>): Promise<T> {
     if (!process.env.GEMINI_API_KEY) {
         throw new Error("GEMINI_API_KEY is not configured");
     }
@@ -105,17 +131,28 @@ export async function generateGeminiText(parts: GeminiPart[], { json = false }: 
     const errors: string[] = [];
     const cancels: AbortController[] = [];
 
-    const ask = async ({ name, generationConfig }: GeminiModel, cancel: AbortController): Promise<string> => {
+    const ask = async ({ name, generationConfig }: GeminiModel, cancel: AbortController): Promise<T> => {
         const startedAt = Date.now();
         try {
             const model = genAI.getGenerativeModel(
-                { model: name, generationConfig: json ? { ...generationConfig, responseMimeType: "application/json" } : generationConfig },
+                {
+                    model: name,
+                    generationConfig: responseSchema
+                        ? { ...generationConfig, responseMimeType: "application/json", responseSchema }
+                        : generationConfig,
+                },
                 { baseUrl: providerBaseUrls.GEMINI_API_BASE_URL, timeout: GEMINI_MODEL_TIMEOUT_MS },
             );
             const result = await model.generateContent(parts, { signal: cancel.signal });
-            const text = result.response.text();
+            const reply = result.response.text().replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+            let value: T;
+            try {
+                value = read(reply);
+            } catch (error) {
+                throw new Error(`reply could not be read (${(error as Error).message}); shape ${replyShape(reply)}`);
+            }
             console.log(`[gemini] used ${name} in ${Date.now() - startedAt} ms`);
-            return text;
+            return value;
         } catch (error) {
             // A request we cancelled because the other model answered first
             // is not a failure.
@@ -128,7 +165,7 @@ export async function generateGeminiText(parts: GeminiPart[], { json = false }: 
         }
     };
 
-    const text = await new Promise<string>((resolve, reject) => {
+    return new Promise<T>((resolve, reject) => {
         let next = 0;
         let running = 0;
         let settled = false;
@@ -151,8 +188,8 @@ export async function generateGeminiText(parts: GeminiPart[], { json = false }: 
             const cancel = new AbortController();
             cancels.push(cancel);
             ask(choice, cancel).then(
-                (reply) => {
-                    if (!settled) finish(() => resolve(reply));
+                (value) => {
+                    if (!settled) finish(() => resolve(value));
                 },
                 () => {
                     running -= 1;
@@ -165,17 +202,35 @@ export async function generateGeminiText(parts: GeminiPart[], { json = false }: 
 
         startNext();
     });
+}
 
-    return text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+const field = z.string().catch("");
+
+const ImageOrderReply = z.object({
+    customer_name: field,
+    phone: field,
+    secondary_phone: field,
+    city: field,
+    address: field,
+});
+
+export type ExtractedOrder = z.infer<typeof ImageOrderReply>;
+
+const IMAGE_ORDER_SCHEMA = geminiTextFields(Object.keys(ImageOrderReply.shape));
+
+/** Gemini's reply to a screenshot; a reply that is not a JSON object is an error. */
+export function parseImageOrder(reply: string): ExtractedOrder {
+    const parsed = ImageOrderReply.safeParse(JSON.parse(reply));
+    if (!parsed.success) throw new Error("reply is not an order object");
+    return parsed.data;
 }
 
 export async function extractOrderFromImage(
     buffer: Buffer,
     mimeType: string
 ): Promise<ExtractedOrder> {
-    const text = await generateGeminiText(
-        [PROMPT, { inlineData: { data: buffer.toString("base64"), mimeType } }],
-        { json: true },
-    );
-    return JSON.parse(text) as ExtractedOrder;
+    return askGemini([PROMPT, { inlineData: { data: buffer.toString("base64"), mimeType } }], {
+        read: parseImageOrder,
+        responseSchema: IMAGE_ORDER_SCHEMA,
+    });
 }
