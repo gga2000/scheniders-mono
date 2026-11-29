@@ -156,3 +156,18 @@ CREATE TABLE public.admin_activity_logs (
     actor_email text,
     admin_label text
 );
+
+-- Staff (live columns, information_schema 2026-11-29). staff_actor_email
+-- (20261129190802) checks the staff member and takes the email from here.
+-- Noor: support staff. Sara: super admin. Ali left the team.
+CREATE TABLE public.admin_users (
+    user_id uuid PRIMARY KEY,
+    admin_role text NOT NULL,
+    is_active boolean NOT NULL DEFAULT true,
+    display_name text,
+    email text
+);
+INSERT INTO public.admin_users (user_id, admin_role, is_active, email) VALUES
+    ('6f000000-0000-4000-8000-000000000001', 'support_staff', true, 'noor@fermi.test'),
+    ('6f000000-0000-4000-8000-0000000000aa', 'super_admin', true, 'sara@fermi.test'),
+    ('6f000000-0000-4000-8000-0000000000bb', 'support_staff', false, 'ali@fermi.test');
