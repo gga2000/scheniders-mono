@@ -296,7 +296,7 @@ BEGIN
 END;
 $phones$;
 
--- 20261129190405: a store login promoted to staff keeps only its email way in.
+-- 20261129190405: a store login promoted to staff keeps only its email way in, and no session.
 INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at) VALUES
   ('a0000000-0000-4000-8000-000000000041', 'promoted@shop.iq', '$2a$10$promotedpromotedpromoO', now()),
   ('a0000000-0000-4000-8000-000000000042', 'bystander@shop.iq', NULL, now());
@@ -309,6 +309,14 @@ INSERT INTO public.user_passkeys (user_id, credential_id) VALUES
   ('a0000000-0000-4000-8000-000000000041', 'cred-1'),
   ('a0000000-0000-4000-8000-000000000041', 'cred-2'),
   ('a0000000-0000-4000-8000-000000000042', 'cred-3');
+-- A sign-in with the old passkey or Google in the moment after the reset's sign-out, and the bystander's own.
+INSERT INTO auth.sessions (id, user_id) VALUES
+  ('b0000000-0000-4000-8000-0000000041a0', 'a0000000-0000-4000-8000-000000000041'),
+  ('b0000000-0000-4000-8000-0000000041b0', 'a0000000-0000-4000-8000-000000000041'),
+  ('b0000000-0000-4000-8000-0000000042a0', 'a0000000-0000-4000-8000-000000000042');
+INSERT INTO auth.refresh_tokens (token, user_id, session_id) VALUES
+  ('rt-promoted', 'a0000000-0000-4000-8000-000000000041', 'b0000000-0000-4000-8000-0000000041a0'),
+  ('rt-bystander', 'a0000000-0000-4000-8000-000000000042', 'b0000000-0000-4000-8000-0000000042a0');
 
 DO $promotion$
 DECLARE
@@ -324,7 +332,11 @@ BEGIN
     SET LOCAL ROLE service_role;
     removed := public.admin_clear_other_sign_ins(promoted);
     RESET ROLE;
-    IF removed IS DISTINCT FROM '{"passkeys": 2, "identities": 1}'::jsonb THEN RAISE EXCEPTION 'removed %', removed; END IF;
+    IF removed IS DISTINCT FROM '{"passkeys": 2, "identities": 1, "sessions": 2}'::jsonb THEN RAISE EXCEPTION 'removed %', removed; END IF;
+    SELECT count(*) INTO n FROM auth.sessions WHERE user_id = promoted;
+    IF n <> 0 THEN RAISE EXCEPTION 'a session opened after the reset stayed signed in'; END IF;
+    SELECT count(*) INTO n FROM auth.refresh_tokens WHERE token = 'rt-promoted';
+    IF n <> 0 THEN RAISE EXCEPTION 'a refresh token outlived its session'; END IF;
     SELECT count(*) INTO n FROM auth.identities WHERE user_id = promoted AND provider = 'email';
     IF n <> 1 THEN RAISE EXCEPTION 'the email identity went'; END IF;
     SELECT count(*) INTO n FROM auth.identities WHERE user_id = promoted;
@@ -336,5 +348,7 @@ BEGIN
     IF n <> 2 THEN RAISE EXCEPTION 'another account lost an identity'; END IF;
     SELECT count(*) INTO n FROM public.user_passkeys WHERE user_id = 'a0000000-0000-4000-8000-000000000042';
     IF n <> 1 THEN RAISE EXCEPTION 'another account lost a passkey'; END IF;
+    SELECT count(*) INTO n FROM auth.sessions s JOIN auth.refresh_tokens r ON r.session_id = s.id WHERE s.user_id = 'a0000000-0000-4000-8000-000000000042';
+    IF n <> 1 THEN RAISE EXCEPTION 'another account was signed out'; END IF;
 END;
 $promotion$;

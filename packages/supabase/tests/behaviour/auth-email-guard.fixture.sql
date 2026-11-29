@@ -2,7 +2,8 @@
 -- 20261129190400_auth_step_up.sql and
 -- 20261129190420_auth_email_identity_guard.sql touch: auth.users with the
 -- columns they read (email, phone), auth.identities with its generated email column (as
--- live, 2026-11-29), the auth server's role, and passkey_challenges as live.
+-- live, 2026-11-29), auth.sessions and auth.refresh_tokens (for
+-- 20261129190405), the auth server's role, and passkey_challenges as live.
 -- NEVER run this against Supabase: it creates roles and an auth schema.
 
 DO $roles$
@@ -37,8 +38,19 @@ CREATE TABLE auth.identities (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     UNIQUE (provider_id, provider)
 );
+-- Sessions and their refresh tokens, which go with them (ON DELETE CASCADE, as live).
+CREATE TABLE auth.sessions (
+    id uuid PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE
+);
+CREATE TABLE auth.refresh_tokens (
+    id bigserial PRIMARY KEY,
+    token character varying(255),
+    user_id character varying(255),
+    session_id uuid REFERENCES auth.sessions (id) ON DELETE CASCADE
+);
 GRANT USAGE ON SCHEMA auth TO supabase_auth_admin;
-GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users, auth.identities TO supabase_auth_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users, auth.identities, auth.sessions, auth.refresh_tokens TO supabase_auth_admin;
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
 CREATE TABLE public.passkey_challenges (

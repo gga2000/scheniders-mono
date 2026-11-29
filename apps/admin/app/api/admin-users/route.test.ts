@@ -97,7 +97,7 @@ const client = {
   from,
   rpc: async (name: string, args: unknown) => {
     steps.push(`${name} ${JSON.stringify(args)}`);
-    return clearSignInsError ? { data: null, error: clearSignInsError } : { data: { passkeys: 2, identities: 1 }, error: null };
+    return clearSignInsError ? { data: null, error: clearSignInsError } : { data: { passkeys: 2, identities: 1, sessions: 1 }, error: null };
   },
   auth: {
     admin: {

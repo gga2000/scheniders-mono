@@ -38,7 +38,12 @@
 --
 -- Whose row a change may spend, checked at COMMIT by a deferred constraint
 -- trigger (a BEFORE trigger only checks that a live row exists, so a change
--- with none is refused at once):
+-- with none is refused at once). Always a row written before the changing
+-- transaction began (created_at < now(), now() being that transaction's
+-- start): the app writes its row, in a transaction of its own, before it
+-- calls the auth server, so the request's own row always is. A row the app
+-- writes for a session that signs in while a thief's change is still open
+-- is not, so the thief's change cannot spend it. Then:
 --   a row with a session: that session is still signed in at COMMIT. The
 --   auth server stores the hash and signs out every other session in one
 --   transaction (internal/models/user.go UpdatePassword:
@@ -144,10 +149,11 @@ $$;
 
 revoke all on function public.auth_users_guard_password_write() from public, anon, authenticated;
 
--- At COMMIT: spends the row of the request that made this change, the one
--- whose session is still signed in, or (no session: the staff reset) the one
--- the account's app_metadata names with every session gone. None: the change
--- was not the one the app allowed, and all of it rolls back. A second writer
+-- At COMMIT: spends the row of the request that made this change, written
+-- before this transaction began (now() is its start), the one whose session
+-- is still signed in, or (no session: the staff reset) the one the account's
+-- app_metadata names with every session gone. None: the change was not the
+-- one the app allowed, and all of it rolls back. A second writer
 -- waits for the first to commit or roll back; it never passes over a locked row.
 create or replace function public.auth_users_check_password_write_session()
 returns trigger
@@ -173,6 +179,7 @@ begin
         select a.id
           from public.auth_password_writes a
          where a.user_id = new.id
+           and a.created_at < now()
            and a.expires_at > now()
            and case
                  when a.session_id is not null then

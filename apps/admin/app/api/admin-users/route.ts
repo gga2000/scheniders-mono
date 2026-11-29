@@ -34,13 +34,14 @@ const addStaffSchema = z.object({
     .refine((v) => v === null || v.length >= 8, { error: "Password must be at least 8 characters" }),
 });
 
-const clearedSignIns = z.object({ passkeys: z.number(), identities: z.number() });
+const clearedSignIns = z.object({ passkeys: z.number(), identities: z.number(), sessions: z.number() });
 
 /**
  * A store login promoted to staff keeps no way in that someone else may have
  * set up: its passkeys and every identity but its email one go (Google, a
- * phone), as a forgot-password reset removes the passkeys. Runs after the new
- * password is stored, before access is granted.
+ * phone), as a forgot-password reset removes the passkeys, and so does any
+ * session opened with them since the reset signed everyone out. Runs after
+ * the new password is stored, before access is granted.
  */
 async function clearOtherSignIns(supabase: SupabaseClient, userId: string): Promise<{ error: string | null }> {
   const { data, error } = await supabase.rpc("admin_clear_other_sign_ins", { p_user_id: userId });
