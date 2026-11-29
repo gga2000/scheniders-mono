@@ -24,7 +24,8 @@ const product = (over: Partial<Product> = {}, sizes: Partial<ProductVariant>[] =
         variants: sizes.map((s, i) => ({
             id: `${id}-v${i}`,
             product_id: id,
-            created_at: "2026-11-29T10:00:00Z",
+            // The product page adds sizes one after another, in the order it lists them.
+            created_at: new Date(Date.UTC(2026, 10, 29, 10, 0, i)).toISOString(),
             name: `S${i}`,
             stock_quantity: 0,
             reserved_quantity: 0,

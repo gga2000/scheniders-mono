@@ -1,14 +1,42 @@
 import type { Product, ProductVariant } from "@/types/product";
 
+/** Text as written, not by locale: ISO times and ids sort as they read. */
+function compareText(a: string | null | undefined, b: string | null | undefined): number {
+    if (a === b) return 0;
+    return (a ?? "") < (b ?? "") ? -1 : 1;
+}
+
+/** What putting sizes in order reads: the product page's ProductVariant and a server row both fit. */
+export interface SizeOrderFields {
+    id: string;
+    display_order?: number | null;
+    created_at?: string | null;
+}
+
+/**
+ * The merchant's order of a product's sizes (or colours), the same on the
+ * product page, in the order picker and in the stock count: display_order,
+ * then the order they were added in, then id. The product page adds sizes
+ * one by one in the order it lists them and leaves display_order at 0, so
+ * most sizes tie on it. The database returns a product's sizes in no set
+ * order (a stock change can move a row), so without the tiebreak S, M, L
+ * could come back as M, L, S.
+ */
+export function bySizeOrder(a: SizeOrderFields, b: SizeOrderFields): number {
+    return (
+        (a.display_order ?? 0) - (b.display_order ?? 0) ||
+        compareText(a.created_at, b.created_at) ||
+        compareText(a.id, b.id)
+    );
+}
+
 /**
  * The sizes (or colours) a product is sold in: every one not switched off,
- * in the merchant's order. Only an explicit `is_enabled: false` takes a size
- * off sale, as on the storefront and in the order picker.
+ * in the merchant's order (bySizeOrder). Only an explicit `is_enabled: false`
+ * takes a size off sale, as on the storefront.
  */
 export function sizesOnSale(product: Pick<Product, "variants">): ProductVariant[] {
-    return (product.variants ?? [])
-        .filter((v) => v.is_enabled !== false)
-        .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+    return (product.variants ?? []).filter((v) => v.is_enabled !== false).sort(bySizeOrder);
 }
 
 /**

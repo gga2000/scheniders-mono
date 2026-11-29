@@ -12,6 +12,7 @@ const VariantRow = z.object({
     image_url: z.string().nullable().optional(),
     is_enabled: z.boolean().nullable().optional(),
     display_order: z.number().nullable().optional(),
+    created_at: z.string().nullable().optional(),
 });
 
 const ProductRow = z.object({
@@ -32,7 +33,7 @@ const ProductRow = z.object({
  * (lib/repositories/product-columns.ts), and a reader never needs them.
  */
 const CATALOGUE_COLUMNS =
-    "id, name, short_name, price, image_url, tag_color, is_archived, is_supply, is_filler, variants:product_variants(id, name, price, image_url, is_enabled, display_order)";
+    "id, name, short_name, price, image_url, tag_color, is_archived, is_supply, is_filler, variants:product_variants(id, name, price, image_url, is_enabled, display_order, created_at)";
 
 /**
  * The store's products for a chat screenshot read, as New Order's picker

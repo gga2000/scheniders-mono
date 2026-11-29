@@ -49,7 +49,15 @@ const product = (over: Partial<Product>, sizes: Partial<ProductVariant>[] = []):
         is_supply: false,
         is_filler: false,
         ...over,
-        variants: sizes.map((s) => ({ product_id: over.id, stock_quantity: 0, reserved_quantity: 0, open_box_quantity: 0, ...s })),
+        variants: sizes.map((s, i) => ({
+            product_id: over.id,
+            // Added one after another on the product page, in the order it lists them.
+            created_at: new Date(Date.UTC(2026, 10, 29, 10, 0, i)).toISOString(),
+            stock_quantity: 0,
+            reserved_quantity: 0,
+            open_box_quantity: 0,
+            ...s,
+        })),
     } as Product);
 
 /** Test shop #100167: two bags and a T-shirt in S, M and L; no open box anywhere. */
@@ -103,6 +111,19 @@ describe("StockCountDialog", () => {
         expect(within(shirt).getByLabelText("products.count.counted: تيشيرت قطن أسود · L")).toBeTruthy();
         // Bags and sizes: one box per line, and the shirt's own row is never offered.
         expect(screen.getAllByRole("textbox")).toHaveLength(5);
+    });
+
+    it("lists the sizes in the order the product page added them, whatever order they arrive in", () => {
+        const [bag, shirt, red] = bagShop();
+        const shuffled = withSizeStock({ ...shirt, variants: [...(shirt.variants ?? [])].reverse() });
+        render(<StockCountDialog open onOpenChange={vi.fn()} products={[bag, shuffled, red]} />);
+
+        const sizes = within(screen.getByTestId("count-sized-product")).getAllByRole("textbox");
+        expect(sizes.map((box) => box.getAttribute("aria-label"))).toEqual([
+            "products.count.counted: تيشيرت قطن أسود · S",
+            "products.count.counted: تيشيرت قطن أسود · M",
+            "products.count.counted: تيشيرت قطن أسود · L",
+        ]);
     });
 
     it("asks no open-box number in a shop that has none", () => {

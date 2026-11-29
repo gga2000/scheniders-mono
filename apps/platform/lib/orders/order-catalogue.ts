@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { OrderItem, PickedOrderLine } from "@/types/order";
+import { bySizeOrder } from "@/lib/products/size-stock";
 
 /**
  * The shop's products as the two order readers show them to Gemini:
@@ -27,6 +28,7 @@ export interface CatalogueVariant {
     image_url?: string | null;
     is_enabled?: boolean | null;
     display_order?: number | null;
+    created_at?: string | null;
 }
 
 /** A product as the catalogue needs it: the picker's Product and a server row both fit. */
@@ -50,9 +52,8 @@ export interface CatalogueProduct {
  * for the packer to pick and moves stock on the wrong row.
  */
 export function sellableVariants<V extends CatalogueVariant>(product: { variants?: readonly V[] | null }): V[] {
-    return (product.variants ?? [])
-        .filter((variant) => variant.is_enabled !== false)
-        .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+    // The stock count and the product page list them in this order too (lib/products/size-stock.ts).
+    return (product.variants ?? []).filter((variant) => variant.is_enabled !== false).sort(bySizeOrder);
 }
 
 /** The order line for a product, or one size or colour of it: the picker, voice and the screenshot all build lines with this. */

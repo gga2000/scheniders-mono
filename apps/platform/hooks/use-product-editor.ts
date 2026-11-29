@@ -1,6 +1,7 @@
 "use client";
 
 import { variantChanges } from "@/lib/variant-changes";
+import { bySizeOrder } from "@/lib/products/size-stock";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -436,7 +437,8 @@ function calculateVariantDiff(
     };
 }
 
-function productToFormData(product: Product): ProductEditorFormData {
+/** A saved product as the editor's form holds it. Sizes come in the merchant's order (bySizeOrder), as in the stock count and the order picker. */
+export function productToFormData(product: Product): ProductEditorFormData {
     return {
         name: product.name,
         short_name: product.short_name || "",
@@ -464,7 +466,7 @@ function productToFormData(product: Product): ProductEditorFormData {
         storefront_stock: product.storefront_stock ?? null,
         storefront_sold_out: product.storefront_sold_out ?? false,
         variant_options: [], // loaded separately from product_options table
-        variants: (product.variants || []).map((v) => ({
+        variants: [...(product.variants ?? [])].sort(bySizeOrder).map((v) => ({
             id: v.id,
             name: v.name,
             // A variant without its own price sells at the product price.

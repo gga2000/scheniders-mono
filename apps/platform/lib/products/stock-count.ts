@@ -73,7 +73,8 @@ function countLine(target: CountTarget, name: string, figures: StockFigures, sea
  * The products a shelf count lists, worst first: a product whose stock can't
  * be right comes before the rest, then by name. Archived products, internal
  * supplies (counted on their own page) and catalogue fillers (not held in
- * stock) are left out. Sizes keep the merchant's order.
+ * stock) are left out. Sizes come in the merchant's order, the same as on the
+ * product page and in the order picker (bySizeOrder).
  */
 export function buildCountGroups(products: readonly Product[]): CountGroup[] {
     const groups: CountGroup[] = [];
