@@ -19,6 +19,8 @@ interface MobileOrdersListProps {
     /** 48h money-at-risk duplicate for an order, if it has one. */
     getDuplicateWindowAlert?: (orderId: string) => DuplicateWindowAlert | undefined;
     onOpenTemplatePanel?: (order: Order) => void;
+    /** The shop normally charges delivery: an order without a fee says «توصيل مجاني». */
+    shopChargesDelivery?: boolean;
 }
 
 export const MobileOrdersList = memo(function MobileOrdersList({
@@ -31,6 +33,7 @@ export const MobileOrdersList = memo(function MobileOrdersList({
     hasDuplicates,
     getDuplicateWindowAlert,
     onOpenTemplatePanel,
+    shopChargesDelivery = false,
 }: MobileOrdersListProps) {
     const listRef = useRef<HTMLDivElement>(null);
 
@@ -169,6 +172,7 @@ export const MobileOrdersList = memo(function MobileOrdersList({
                                     hasDuplicates={hasDuplicates(order.id)}
                                     duplicateAlert={getDuplicateWindowAlert?.(order.id)}
                                     onOpenTemplatePanel={onOpenTemplatePanel}
+                                    shopChargesDelivery={shopChargesDelivery}
                                 />
                             </div>
                         );

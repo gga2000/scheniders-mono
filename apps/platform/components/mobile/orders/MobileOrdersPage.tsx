@@ -29,6 +29,7 @@ import { useStockShortfallGuard } from "@/hooks/use-stock-shortfall-guard";
 import { StockShortfallDialog } from "@/components/orders/stock-shortfall-dialog";
 import { StockTodayDialog } from "@/components/orders/stock-today-dialog";
 import { useProductsCrud } from "@/hooks/use-products-crud";
+import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
 
 export function MobileOrdersPage() {
     const {
@@ -70,6 +71,8 @@ export function MobileOrdersPage() {
             if (!stockGuard.holdStatusChange(id, status, proceed)) proceed();
         }) || stockGuard.holdStatusChange(id, status, proceed);
     const [isStockTodayOpen, setIsStockTodayOpen] = useState(false);
+    // Whether an order without a fee is worth a «توصيل مجاني» line (lib/orders/delivery-note).
+    const shopChargesDelivery = useShopChargesDelivery();
 
     // Selected through `useShallow`; a bare `useOrderStore()` subscribes to the
     // whole store and re-renders this screen on every unrelated store change.
@@ -386,6 +389,7 @@ export function MobileOrdersPage() {
                                 setOrderForTemplate(o);
                                 setTemplatePanelOpen(true);
                             }}
+                            shopChargesDelivery={shopChargesDelivery}
                         />
                     </div>
                 )}

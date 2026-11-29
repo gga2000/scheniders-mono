@@ -26,7 +26,7 @@ async function sessionTenantId(supabase: SessionClient): Promise<string | null> 
 
 export type DeletedOrderRow = Pick<
     Order,
-    "id" | "order_id" | "sequence_number" | "customer_name" | "phone" | "price" | "status" | "created_at" | "deleted_at" | "items"
+    "id" | "order_id" | "sequence_number" | "customer_name" | "phone" | "price" | "delivery_fee" | "is_return" | "status" | "created_at" | "deleted_at" | "items"
 >;
 
 export async function getDeletedOrders(): Promise<{ success: boolean; data?: DeletedOrderRow[]; error?: string }> {
@@ -37,7 +37,7 @@ export async function getDeletedOrders(): Promise<{ success: boolean; data?: Del
     // Fetch directly from orders table where deleted_at is not null
     const { data, error } = await supabase
         .from("orders")
-        .select("id, order_id, sequence_number, customer_name, phone, price, status, created_at, deleted_at, items")
+        .select("id, order_id, sequence_number, customer_name, phone, price, delivery_fee, is_return, status, created_at, deleted_at, items")
         .eq("tenant_id", tenantId)
         .not("deleted_at", "is", null)
         .order("deleted_at", { ascending: false });

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { formatCount, formatIQD, formatIQDChange, formatIQDText, formatShare, formatSigned, parseWholeNumber, setMoneyLanguage } from "./utils";
+import { describe, expect, it, vi } from "vitest";
+import { copyOrderToClipboard, formatCount, formatIQD, formatIQDChange, formatIQDText, formatShare, formatSigned, parseWholeNumber, setMoneyLanguage } from "./utils";
 
 describe("parseWholeNumber", () => {
     it("reads Latin, Arabic-Indic and Persian digits", () => {
@@ -64,5 +64,30 @@ describe("formatIQD", () => {
     it("keeps English for print and export paths that ask for it", () => {
         setMoneyLanguage("ar");
         expect(formatIQD(27000, "en")).toMatch(/^IQD\s27,000$/);
+    });
+});
+
+describe("copyOrderToClipboard", () => {
+    async function copied(order: Parameters<typeof copyOrderToClipboard>[0]): Promise<string> {
+        const writeText = vi.fn(async () => {});
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+        try {
+            expect(await copyOrderToClipboard(order)).toBe(true);
+            return String(writeText.mock.calls[0]?.[0] ?? "");
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    }
+    const order = { order_id: "1261129001", customer_name: "Test", phone: "07700000000", items: [], price: 35000 };
+
+    it("totals what the courier collects, delivery included, and names the delivery", async () => {
+        const text = await copied({ ...order, delivery_fee: 5000 });
+        expect(text).toContain("المجموع: 40,000 د.ع (شامل التوصيل 5,000 د.ع)");
+    });
+
+    it("totals the items alone when the order carries no delivery fee", async () => {
+        const text = await copied({ ...order, delivery_fee: 0 });
+        expect(text).toContain("المجموع: 35,000 د.ع\n");
+        expect(text).not.toContain("التوصيل");
     });
 });
