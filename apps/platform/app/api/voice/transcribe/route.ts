@@ -4,7 +4,8 @@ import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { withFailureReport } from "@/lib/job-monitor";
 import { voiceKind } from "@/lib/support/voice";
 import { transcribeVoice } from "@/lib/voice/transcribe-voice";
-import { VOICE_TYPING_DAILY_LIMIT, VOICE_TYPING_MAX_BYTES } from "@/lib/voice/voice-typing-limits";
+import { recordingLength, tooLong } from "@/lib/voice/recording-length";
+import { VOICE_TYPING_DAILY_LIMIT, VOICE_TYPING_MAX_BYTES, VOICE_TYPING_MAX_SECONDS } from "@/lib/voice/voice-typing-limits";
 
 const DAY_SECONDS = 24 * 60 * 60;
 
@@ -44,6 +45,18 @@ async function handlePOST(request: NextRequest) {
     const kind = voiceKind(bytes);
     if (!kind) {
         return NextResponse.json({ error: "Not a recording" }, { status: 415 });
+    }
+    // Gemini bills a listen by its length, not its size: a file at a very
+    // low bit rate fits hours into the size cap. Measure before paying.
+    let seconds: number;
+    try {
+        seconds = await recordingLength(bytes, kind);
+    } catch (err) {
+        console.error("[voice-transcribe] could not measure the recording:", err);
+        return NextResponse.json({ error: "Failed to read the recording" }, { status: 502 });
+    }
+    if (tooLong(seconds, VOICE_TYPING_MAX_SECONDS)) {
+        return NextResponse.json({ error: "Recording too long" }, { status: 413 });
     }
 
     try {
