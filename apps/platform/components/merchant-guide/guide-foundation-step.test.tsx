@@ -1,12 +1,13 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { GUIDE_LINES } from "@/lib/merchant-guide/script";
 import type { StoreConfigV2 } from "@scheniders/shared";
 import type { FoundationStatus, FoundationStep } from "@/lib/merchant-guide/foundation";
+import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
 import { GuideFoundationStep } from "./guide-foundation-step";
 import { useGuideSetup } from "./guide-setup-store";
 
@@ -137,9 +138,71 @@ describe("GuideFoundationStep: the way to a step", () => {
 });
 
 describe("GuideFoundationStep: going back", () => {
-    it("switches the arrow off on the first step", () => {
+    beforeAll(async () => {
+        await loadEnglish();
+        localStorage.setItem("schneiders_language", "en");
+    });
+
+    it("says «Back» on the button, and switches it off only when there is nowhere to go", () => {
+        render(
+            <LanguageProvider>
+                <GuideFoundationStep
+                    step="shop"
+                    done={false}
+                    revisit={false}
+                    logoLater={false}
+                    onLater={() => {}}
+                    status={OPEN}
+                    working={null}
+                    locale="en"
+                    soundOn={false}
+                    onToggleSound={() => {}}
+                    pillLeft={16}
+                    onBack={() => {}}
+                    onReturn={() => {}}
+                />
+            </LanguageProvider>,
+        );
+        expect(screen.getByTestId("merchant-guide-back").textContent).toBe("Back");
+        expect((screen.getByTestId("merchant-guide-back") as HTMLButtonElement).disabled).toBe(false);
+        cleanup();
         renderStep("shop", null, { onBack: null });
         expect((screen.getByTestId("merchant-guide-back") as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("shows the basics across the card's top, and a finished step opens on a tap", () => {
+        const openShop = vi.fn();
+        render(
+            <LanguageProvider>
+                <GuideFoundationStep
+                    step="product"
+                    done={false}
+                    revisit={false}
+                    logoLater={false}
+                    onLater={() => {}}
+                    status={{ shop: true, product: false, open: false }}
+                    working={null}
+                    locale="en"
+                    soundOn={false}
+                    onToggleSound={() => {}}
+                    pillLeft={16}
+                    onBack={() => {}}
+                    onReturn={() => {}}
+                    track={{
+                        labels: true,
+                        steps: [
+                            { key: "shop", label: "Shop name and logo", state: "done", onOpen: openShop },
+                            { key: "product", label: "First product", state: "now" },
+                            { key: "open", label: "Open the shop", state: "todo" },
+                        ],
+                    }}
+                />
+            </LanguageProvider>,
+        );
+        expect(screen.getByTestId("merchant-guide-track-product").dataset.state).toBe("now");
+        expect(screen.getByTestId("merchant-guide-track-open").querySelector("button")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Back to: Shop name and logo" }));
+        expect(openShop).toHaveBeenCalledTimes(1);
     });
 
     it("walks the product's fields back, then the step before", async () => {

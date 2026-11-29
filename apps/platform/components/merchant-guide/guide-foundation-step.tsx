@@ -16,6 +16,7 @@ import { GuidePill } from "./guide-pill";
 import { GuideProductWalk } from "./guide-product-walk";
 import { useGuideSetup } from "./guide-setup-store";
 import { GuideSpotlight } from "./guide-spotlight";
+import type { GuideTrackStep } from "./guide-track";
 import { useGuideVoice } from "./use-guide-voice";
 import { useFirstTargetBox, useTargetBox } from "./use-target-rect";
 import { useMissingAfterGrace } from "./use-missing-after-grace";
@@ -55,6 +56,7 @@ export function GuideFoundationStep({
     pillLeft,
     onBack,
     onReturn,
+    track,
 }: {
     step: FoundationStep;
     /** The step is finished. */
@@ -71,10 +73,12 @@ export function GuideFoundationStep({
     soundOn: boolean;
     onToggleSound: () => void;
     pillLeft: number;
-    /** To the step before; null on the first one. */
+    /** To the card before: the step before, or the welcome questions from the first. */
     onBack: (() => void) | null;
     /** From a finished step, back to the step the merchant stopped at. */
     onReturn: () => void;
+    /** The basics' steps across the card's top. */
+    track?: { steps: readonly GuideTrackStep[]; labels: boolean };
 }) {
     const { t } = useLanguage();
     const pathname = usePathname() ?? "/";
@@ -136,7 +140,9 @@ export function GuideFoundationStep({
         return <GuidePill left={pillLeft} label={label} done={doneCount} total={FOUNDATION_STEPS.length} onOpen={() => setMinimized(false)} />;
     }
 
-    const heading = `${label} · ${t(place.labelKey)} · ${t("guide.progress", { done: FOUNDATION_STEPS.indexOf(step) + 1, total: FOUNDATION_STEPS.length })}`;
+    // The track under the heading names the step.
+    const progress = t("guide.progress", { done: FOUNDATION_STEPS.indexOf(step) + 1, total: FOUNDATION_STEPS.length });
+    const heading = track ? `${label} · ${progress}` : `${label} · ${t(place.labelKey)} · ${progress}`;
 
     // The last resort when the thing to click never shows: go there directly.
     const go = (): void => {
@@ -184,6 +190,7 @@ export function GuideFoundationStep({
                 dockLeft={pillLeft}
                 part={walk}
                 onBack={back}
+                track={track}
                 next={next}
                 later={later}
                 waitingFor={route ? "click" : "step"}
