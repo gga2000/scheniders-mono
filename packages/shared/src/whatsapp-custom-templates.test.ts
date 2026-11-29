@@ -37,7 +37,8 @@ describe("customTemplateProblem (same rules as custom_whatsapp_template_problem)
         expect(customTemplateProblem(purpose, body)).toBe(problem);
     });
 
-    // Security week B-07: the same cases as custom-whatsapp.test.sql.
+    // Security week B-07: the same cases as custom-whatsapp.test.sql. A spoken
+    // or spaced dot counts only before a domain ending, so plain words stay text.
     it.each([
         ["شوف {store_name} على ｓｈｏｐ．ｃｏｍ هنا", "link"],
         ["شوف {store_name} على sh\u200Bop.com هنا", "link"],
@@ -49,6 +50,16 @@ describe("customTemplateProblem (same rules as custom_whatsapp_template_problem)
         ["شوف {store_name} على shop .com هنا", "link"],
         ["شوف {store_name} على \u0435x\u0430mple.\u0441\u043Em هنا", "link"],
         ["شوف {store_name} على ＷＷＷ.x هنا", "link"],
+        ["شوف {store_name} على shop (.) mystore هنا", "link"],
+        ["راسل {store_name} على wa dot me/9647701234567 هنا", "link"],
+        ["شوف {store_name} على bit . ly/abc هنا", "link"],
+        ["شوف {store_name} على shop dot co dot uk هنا", "link"],
+        ["شوف {store_name} على shop . \u0441\u043Em هنا", "link"],
+        ["شوف {store_name} على shop dot iq هنا", "link"],
+        ["عدنا polka dot dress من {store_name} هسه", null],
+        ["المجموع 25000 IQD . Thanks من {store_name} هسه", null],
+        ["شوف {store_name} shop dot company هنا", null],
+        ["هلا {customer_name} . هذا {store_name} يسلم عليك", null],
         ["شكراً لطلبك من {store_name}. نوصلك باجر", null],
         ["طلبك من {store_name} رقم {order_number}. شكراً", null],
         ["هلا {customer_name}. هذا {store_name} يسلم عليك", null],

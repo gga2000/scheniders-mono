@@ -7,7 +7,9 @@
 --   B-07: a link dressed up to slip past the check is still a link
 --         (fullwidth letters and dots, invisible characters, look-alike dots,
 --         "(.)", "[dot]", " dot ", a space before the dot, Cyrillic letters);
---         plain Arabic sentences are not links; the same cases are in
+--         plain Arabic sentences are not links, nor plain words around
+--         " dot " or a spaced full stop ("polka dot dress", "IQD . Thanks");
+--         the same cases are in
 --         packages/shared/src/whatsapp-custom-templates.test.ts;
 --   B-01: the price answers only our server or someone in the shop; the
 --         refund only our server or the shop's admin, whatever the grants;
@@ -64,6 +66,16 @@ BEGIN
     ('شوف {store_name} على shop .com هنا', 'link'),
     ('شوف {store_name} على ' || chr(1077) || 'x' || chr(1072) || 'mple.' || chr(1089) || chr(1086) || 'm هنا', 'link'),
     ('شوف {store_name} على ＷＷＷ.x هنا', 'link'),
+    ('شوف {store_name} على shop (.) mystore هنا', 'link'),
+    ('راسل {store_name} على wa dot me/9647701234567 هنا', 'link'),
+    ('شوف {store_name} على bit . ly/abc هنا', 'link'),
+    ('شوف {store_name} على shop dot co dot uk هنا', 'link'),
+    ('شوف {store_name} على shop . ' || chr(1089) || chr(1086) || 'm هنا', 'link'),
+    ('شوف {store_name} على shop dot iq هنا', 'link'),
+    ('عدنا polka dot dress من {store_name} هسه', NULL),
+    ('المجموع 25000 IQD . Thanks من {store_name} هسه', NULL),
+    ('شوف {store_name} shop dot company هنا', NULL),
+    ('هلا {customer_name} . هذا {store_name} يسلم عليك', NULL),
     ('شكراً لطلبك من {store_name}. نوصلك باجر', NULL),
     ('طلبك من {store_name} رقم {order_number}. شكراً', NULL),
     ('هلا {customer_name}. هذا {store_name} يسلم عليك', NULL)) AS x(body, want)

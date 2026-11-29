@@ -51,7 +51,8 @@ const buttonClass =
  * and the step it is at. Steps follow Interakt: submit it there, then come
  * back for Meta's answer. A refusal's reason is what the shop reads. A live
  * message can be taken down (Meta paused it, or it breaks a rule found
- * later); staff choose whether the shop gets its money back.
+ * later); staff choose whether the shop gets its money back, and that choice
+ * is final.
  */
 export function CustomMessageCard({
   item,
@@ -65,7 +66,10 @@ export function CustomMessageCard({
   const queryClient = useQueryClient();
   const [refusing, setRefusing] = useState(false);
   const [takingDown, setTakingDown] = useState(false);
-  const [reason, setReason] = useState("");
+  // Each form keeps its own reason, so a refusal typed before the message
+  // went live never fills the take-down form.
+  const [refuseReason, setRefuseReason] = useState("");
+  const [takeDownReason, setTakeDownReason] = useState("");
   const step = useMutation({
     mutationFn: (body: CustomWaStep) =>
       sendStep<unknown>(
@@ -78,7 +82,8 @@ export function CustomMessageCard({
     onSuccess: () => {
       setRefusing(false);
       setTakingDown(false);
-      setReason("");
+      setRefuseReason("");
+      setTakeDownReason("");
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: CUSTOM_WA_QUEUE_KEY });
@@ -167,15 +172,15 @@ export function CustomMessageCard({
           {refusing ? (
             <>
               <StaffReasonInput
-                value={reason}
-                onChange={setReason}
+                value={refuseReason}
+                onChange={setRefuseReason}
                 placeholder="Why, in words the shop reads (Arabic is fine)"
                 className="min-w-[16rem] flex-1"
               />
               <button
                 type="button"
-                onClick={() => step.mutate({ step: refusal, reason: reason.trim() })}
-                disabled={step.isPending || !isStaffReason(reason)}
+                onClick={() => step.mutate({ step: refusal, reason: refuseReason.trim() })}
+                disabled={step.isPending || !isStaffReason(refuseReason)}
                 className={`${buttonClass} bg-[var(--ink-red)] text-white`}
               >
                 {step.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -204,15 +209,15 @@ export function CustomMessageCard({
           {takingDown ? (
             <>
               <StaffReasonInput
-                value={reason}
-                onChange={setReason}
+                value={takeDownReason}
+                onChange={setTakeDownReason}
                 placeholder="Why it is taken down, in words the shop reads (Arabic is fine)"
                 className="min-w-[16rem] flex-1"
               />
               <button
                 type="button"
-                onClick={() => step.mutate({ step: "withdrawn", reason: reason.trim(), refund: true })}
-                disabled={step.isPending || !isStaffReason(reason)}
+                onClick={() => step.mutate({ step: "withdrawn", reason: takeDownReason.trim(), refund: true })}
+                disabled={step.isPending || !isStaffReason(takeDownReason)}
                 className={`${buttonClass} bg-[var(--ink-red)] text-white`}
               >
                 {step.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -220,8 +225,8 @@ export function CustomMessageCard({
               </button>
               <button
                 type="button"
-                onClick={() => step.mutate({ step: "withdrawn", reason: reason.trim(), refund: false })}
-                disabled={step.isPending || !isStaffReason(reason)}
+                onClick={() => step.mutate({ step: "withdrawn", reason: takeDownReason.trim(), refund: false })}
+                disabled={step.isPending || !isStaffReason(takeDownReason)}
                 className={`${buttonClass} border border-[var(--card-border)] text-foreground hover:bg-foreground/5`}
               >
                 Take down, no refund
@@ -230,7 +235,8 @@ export function CustomMessageCard({
                 Cancel
               </button>
               <p className="w-full text-xs text-foreground/70">
-                The shop&apos;s sends go back to Fermi&apos;s message, and the shop reads this reason.
+                The shop&apos;s sends go back to Fermi&apos;s message, and the shop reads this reason. The refund
+                choice is final: it cannot be changed after the take-down.
               </p>
             </>
           ) : (
