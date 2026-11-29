@@ -293,6 +293,8 @@ interface Voice {
     collectTitle: string;
     collect: (shop: string | null) => string;
     items: readonly string[];
+    unfinishedTitle: string;
+    unfinished: string;
     whyTitle: string;
     why: string;
     whoTitle: string;
@@ -384,15 +386,18 @@ const AR: Voice = {
     collectTitle: "شنو المعلومات اللي ناخذها",
     collect: (shop) => `لما تطلب من ${shop ?? "متجرنا"}، ناخذ بس اللي نحتاجه حتى يوصلك طلبك:`,
     items: ["اسمك ورقم موبايلك", "محافظتك وعنوانك", "ملاحظاتك على الطلب، إذا كتبت شي"],
+    unfinishedTitle: "إذا ما كمّلت طلبك",
+    unfinished:
+      "لما تكتب رقمك بصفحة الطلب، نحفظه ويا الاسم والعنوان اللي كتبتهم والمنتجات اللي بسلتك، حتى إذا ما كمّلت الطلب نكدر نتواصل وياك ونساعدك تكمّله.",
     whyTitle: "ليش نحتاجها",
     why: "حتى نأكد طلبك وياك، ونوصّله لباب بيتك، ونتواصل وياك بخصوصه.",
     whoTitle: "منو يشوفها",
     who: (shop) =>
-      `يشوفها فريق ${shop ?? "المتجر"}، وشركة التوصيل تشوف بس اللي تحتاجه حتى توصّل طلبك. ومعلوماتك محفوظة على المنصة اللي يشتغل بيها متجرنا.`,
+      `يشوفها فريق ${shop ?? "المتجر"}، وشركة التوصيل تشوف بس اللي تحتاجه حتى توصّل طلبك. وإذا راسلناك على واتساب بخصوص طلبك، اسمك ورقمك وتفاصيل طلبك تمر من خلال واتساب وخدمة الرسايل اللي نستعملها. ومعلوماتك محفوظة على المنصة اللي يشتغل بيها متجرنا.`,
     deviceTitle: "على جهازك",
     device: "بعد ما تطلب، متصفحك يحفظ اسمك ورقمك وعنوانك على هذا الجهاز لمدة 6 شهور، حتى تنعبى وحدها بطلبك الجاي. تكدر تمسحها من صفحة الطلب وكت ما تريد.",
     adsTitle: "الإعلانات",
-    ads: "ممكن نستعمل أدوات قياس من منصات الإعلانات، مثل ميتا وتيك توك، حتى نعرف شلون توصل إعلاناتنا.",
+    ads: "ممكن نستعمل أدوات من منصات الإعلانات، مثل ميتا وتيك توك. وإذا نستعملها، هاي الأدوات تشوف الصفحات اللي تفتحها بمتجرنا، ولما تطلب ندزّلها تفاصيل طلبك ويا معلومات تواصلك ومحافظتك مشفّرة، ومعلومات جهازك ومتصفحك، حتى تقيس إعلاناتنا وتعرضها للناس اللي ممكن يهمهم متجرنا.",
     rightsTitle: "تريد تعرف أو تمسح معلوماتك؟",
     rights: "بس احجي ويانا.",
   },
@@ -475,15 +480,18 @@ const EN: Voice = {
     collectTitle: "What we collect",
     collect: (shop) => `When you order from ${shop ?? "our store"}, we take only what we need to deliver it:`,
     items: ["Your name and mobile number", "Your governorate and address", "Any notes you add to your order"],
+    unfinishedTitle: "If you don't finish your order",
+    unfinished:
+      "When you type your number on the order page, we keep it with the name and address you typed and what is in your cart, so if you don't finish your order we can contact you and help you finish it.",
     whyTitle: "Why we need it",
     why: "To confirm your order with you, deliver it to your door, and contact you about it.",
     whoTitle: "Who sees it",
     who: (shop) =>
-      `The ${shop ?? "store"} team sees it, and the delivery company sees only what it needs to deliver your order. Your details are kept on the platform our store runs on.`,
+      `The ${shop ?? "store"} team sees it, and the delivery company sees only what it needs to deliver your order. If we message you on WhatsApp about your order, your name, number and order details pass through WhatsApp and the messaging service we use. Your details are kept on the platform our store runs on.`,
     deviceTitle: "On your device",
     device: "After you order, your browser keeps your name, number and address on this device for 6 months so your next order fills in by itself. You can clear them on the order page at any time.",
     adsTitle: "Ads",
-    ads: "We may use measurement tools from ad platforms, such as Meta and TikTok, to see how our ads perform.",
+    ads: "We may use tools from ad platforms, such as Meta and TikTok. If we do, these tools see the pages you open on our store, and when you order we send them your order details, your contact details and governorate in hashed (scrambled) form, and your device and browser details, so they can measure our ads and show them to people who may like our store.",
     rightsTitle: "Want to see or delete your details?",
     rights: "Just tell us.",
   },
@@ -686,10 +694,22 @@ function returnsBody(facts: PolicyFacts, v: Voice, locale: LocaleCode): string {
   ].join("\n\n");
 }
 
+/**
+ * What happens to a shopper's details on every store of the platform, so
+ * the page never says less than the store does:
+ * - the checkout keeps a half-filled order's number, name, address and
+ *   cart before any order (api/cart/abandoned) for the shop to follow up;
+ * - order messages may go out on WhatsApp, through the messaging service
+ *   the platform sends with;
+ * - a shop that runs ad pixels sends the order, hashed contact details and
+ *   browser details to the ad platforms (pixels and the Conversions API).
+ * The last two depend on the shop, so they are said as what may happen.
+ */
 function privacyBody(facts: PolicyFacts, v: Voice): string {
   const shop = shopNameOf(facts);
   return [
     section(v.privacy.collectTitle, v.privacy.collect(shop), v.privacy.items.map((item) => `- ${item}`).join("\n")),
+    section(v.privacy.unfinishedTitle, v.privacy.unfinished),
     section(v.privacy.whyTitle, v.privacy.why),
     section(v.privacy.whoTitle, v.privacy.who(shop)),
     section(v.privacy.deviceTitle, v.privacy.device),

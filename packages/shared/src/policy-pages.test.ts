@@ -310,6 +310,29 @@ describe("buildPolicyPage — no promise the shop did not make", () => {
   });
 });
 
+describe("buildPolicyPage — the privacy page says what every store does with a shopper's details", () => {
+  const ar = buildPolicyPage("privacy", facts(), "ar").body_md;
+  const en = buildPolicyPage("privacy", facts(), "en").body_md;
+
+  it("says the checkout keeps a half-filled order's details before any order (api/cart/abandoned)", () => {
+    expect(ar).toContain("## إذا ما كمّلت طلبك");
+    expect(ar).toContain("لما تكتب رقمك بصفحة الطلب، نحفظه ويا الاسم والعنوان اللي كتبتهم والمنتجات اللي بسلتك");
+    expect(en).toContain("## If you don't finish your order");
+    expect(en).toContain("When you type your number on the order page, we keep it with the name and address you typed and what is in your cart");
+  });
+
+  it("names WhatsApp and the messaging service among who sees them", () => {
+    expect(ar).toContain("تمر من خلال واتساب وخدمة الرسايل اللي نستعملها");
+    expect(en).toContain("pass through WhatsApp and the messaging service we use");
+  });
+
+  it("says ad tools get the order with hashed contact details and the browser's details, not only a measurement", () => {
+    expect(ar).toContain("ندزّلها تفاصيل طلبك ويا معلومات تواصلك ومحافظتك مشفّرة، ومعلومات جهازك ومتصفحك");
+    expect(en).toContain("we send them your order details, your contact details and governorate in hashed (scrambled) form, and your device and browser details");
+    expect(en).not.toContain("measurement tools");
+  });
+});
+
 describe("buildPolicyPage — how to reach the shop", () => {
   it("links one number for WhatsApp and calls, in display form", () => {
     const body = buildPolicyPage("shipping", facts({ whatsapp: "07802301677", phone: "07802301677" }), "ar").body_md;
