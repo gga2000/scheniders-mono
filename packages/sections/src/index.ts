@@ -97,6 +97,9 @@ import product_attributes from "./product_attributes";
 import product_finder from "./product_finder";
 import search_bar_live from "./search_bar_live";
 import cart_bar from "./cart_bar";
+import hero_color_field from "./hero_color_field";
+import need_tiles from "./need_tiles";
+import usage_steps from "./usage_steps";
 
 export {
   getSection,
@@ -190,6 +193,9 @@ export const BUILTIN_SECTIONS = [
   product_finder,
   search_bar_live,
   cart_bar,
+  hero_color_field,
+  need_tiles,
+  usage_steps,
 ];
 
 export { RenderSection, RenderPage } from "./RenderSection";

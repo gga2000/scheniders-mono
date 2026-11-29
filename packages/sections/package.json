@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./helpers/icon-names": "./src/helpers/icon-names.ts",
     "./helpers/format": "./src/helpers/format.ts",
+    "./helpers/product-tint": "./src/helpers/product-tint.ts",
     "./helpers/primitives": "./src/helpers/primitives.tsx",
     "./helpers/product-card": "./src/helpers/product-card.tsx",
     "./helpers/store-context": "./src/helpers/store-context.tsx",

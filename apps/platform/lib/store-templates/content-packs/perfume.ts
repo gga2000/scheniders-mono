@@ -7,6 +7,7 @@
 // the merchant has real ones. Scheniders' own words live in
 // ../scheniders-words.ts and only reach Scheniders' store.
 import type { ContentPack } from "./types";
+import { BEAUTY_SHOWCASE_ATTRIBUTES } from "./beauty-showcase";
 
 const SLA = {
     ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام",
@@ -255,5 +256,6 @@ export const perfumePack: ContentPack = {
             ],
         },
         { key: "size_ml", name_i18n: { ar: "الحجم (مل)", en: "Size (ml)" }, kind: "range", range_min: 5, range_max: 200, unit_i18n: { ar: "مل", en: "ml" }, display_order: 7 },
+        ...BEAUTY_SHOWCASE_ATTRIBUTES,
     ],
 };

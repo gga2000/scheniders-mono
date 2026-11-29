@@ -540,12 +540,19 @@ function ImageGallery({
             id={trackId}
             className="flex gap-bk-md overflow-x-auto pb-2 snap-x snap-mandatory scroll-px-4 scroll-smooth motion-reduce:scroll-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4"
           >
+            {/* One picture is not a row to swipe: it takes the full width. */}
             {images.map((img, i) => (
-              <div key={i} className="w-[220px] shrink-0 sm:w-[280px] snap-start">
+              <div
+                key={i}
+                className={cn(
+                  "shrink-0 snap-start",
+                  images.length === 1 ? "w-full max-w-xl" : "w-[220px] sm:w-[280px]",
+                )}
+              >
                 <ImgCard
                   img={img}
-                  aspect="aspect-[3/4]"
-                  sizes={sizes}
+                  aspect={images.length === 1 ? "aspect-[4/5]" : "aspect-[3/4]"}
+                  sizes={images.length === 1 ? "(max-width: 640px) 100vw, 576px" : sizes}
                   locale={locale}
                 />
               </div>

@@ -21,6 +21,7 @@ import { sunbleachTemplate } from "./sunbleach";
 import { signatureDirection } from "./scheniders-signature";
 import { softLightTemplate } from "./soft-light";
 import { souqTemplate } from "./souq";
+import { beautyTemplate } from "./beauty";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
@@ -29,6 +30,7 @@ export type { StoreTemplate, BrandKitPreset } from "./types";
 export const STORE_TEMPLATES: StoreTemplate[] = [
     softLightTemplate,
     souqTemplate,
+    beautyTemplate,
     kineticInkTemplate,
     auroraGlassTemplate,
     cobaltBroadsheetTemplate,

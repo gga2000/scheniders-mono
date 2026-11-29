@@ -2,6 +2,7 @@
 // attributes shoppers filter by. No invented reviews: testimonials stay
 // empty until the merchant has real ones (the section then renders nothing).
 import type { ContentPack } from "./types";
+import { BEAUTY_SHOWCASE_ATTRIBUTES } from "./beauty-showcase";
 
 export const beautyPack: ContentPack = {
     id: "beauty",
@@ -499,5 +500,6 @@ export const beautyPack: ContentPack = {
             kind: "boolean",
             display_order: 5,
         },
+        ...BEAUTY_SHOWCASE_ATTRIBUTES,
     ],
 };

@@ -5,6 +5,12 @@
 // combined price, the bundle saving, and an "add all to cart" button. Pricing
 // uses the shared bundle engine; the server re-resolves + records the saving at
 // checkout, so this is a faithful preview, never the source of truth.
+//
+// `layout: "routine"` shows ONE bundle as steps (step 1 cleanse, step 2
+// treat, ...), on the home page or a product page. Each step can be
+// switched off; the total follows. The bundle price and «توفّرين» show
+// only with every step on, because that is the only cart the server
+// discounts (the bundle applies when ALL its products are in the order).
 // =====================================================================
 
 import { z } from "zod";
@@ -13,7 +19,15 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { ProductBundlesRender } from "./product_bundles.client";
 
-const schema = z.object({ heading_i18n: i18nStringOptional });
+const schema = z.object({
+  heading_i18n: i18nStringOptional,
+  /** "cards" (default): every bundle with this product, as cards. "routine":
+   *  one bundle as numbered steps the shopper can switch off, with the
+   *  running total (the Beauty «روتين الصبح»). */
+  layout: z.enum(["cards", "routine"]).optional().catch(undefined),
+  /** Which bundle a routine shows. Empty = the first one the store has. */
+  bundle_id: z.string().optional(),
+});
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
@@ -29,7 +43,8 @@ const definition: SectionDefinition<Props> = {
     ar: "اجمع المنتج الحالي مع غيره بسعر مخفّض؛ أضف الكل إلى السلة.",
   },
   thumbnail: "/sections/product_bundles.svg",
-  valid_on: ["product"],
+  // On the home page only the routine layout has a bundle to show.
+  valid_on: ["product", "home"],
   schema,
   defaultProps,
   render: ProductBundlesRender,

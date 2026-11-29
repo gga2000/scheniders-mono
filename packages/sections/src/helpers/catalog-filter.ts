@@ -9,6 +9,7 @@
 
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
+import type { CatalogNeed } from "./catalog-query";
 import { filterByQuery } from "./product-search";
 
 export const SORTS = ["bestsellers", "price_asc", "price_desc", "newest"] as const;
@@ -27,6 +28,36 @@ export interface CatalogOpts {
   locale?: LocaleCode;
   /** Only products a shopper can order right now (real stock). */
   inStockOnly?: boolean;
+  /** The need tile the shopper picked, if any. */
+  need?: CatalogNeed | null;
+}
+
+/**
+ * Does a product answer a need? A category need is real membership; an
+ * attribute need is the product's own value: the option for a choice, true
+ * for a yes/no, a listed item for a grouped list. A need with neither
+ * answers nothing, so a half-set tile cannot pretend to filter.
+ */
+export function matchesNeed(
+  p: Product,
+  need: CatalogNeed,
+  categoryProductIds?: Record<string, string[]>,
+): boolean {
+  if (need.category_id) return (categoryProductIds?.[need.category_id] ?? []).includes(p.id);
+  if (!need.attribute_key || !need.attribute_value) return false;
+  const want = need.attribute_value;
+  const a = p.attributes?.find((x) => x.def.key === need.attribute_key);
+  if (!a) return false;
+  switch (a.kind) {
+    case "enum":
+      return a.value === want;
+    case "boolean":
+      return String(a.value) === want;
+    case "group_list":
+      return Object.values(a.value).flat().includes(want);
+    default:
+      return false;
+  }
 }
 
 /** Buyable now — drives the unbuyable-last rule, not visibility. */
@@ -74,6 +105,11 @@ export function applyCatalog(products: Product[], opts: CatalogOpts): Product[] 
   }
 
   if (opts.inStockOnly) out = out.filter(inStock);
+
+  if (opts.need) {
+    const need = opts.need;
+    out = out.filter((p) => matchesNeed(p, need, opts.categoryProductIds));
+  }
 
   // Search before the price split, so the "under / over" counts describe the
   // searched set rather than the whole catalogue.

@@ -20,9 +20,10 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly eight directions with unique ids", () => {
+    it("ships exactly nine directions with unique ids", () => {
         // Eighth: Souq (T4), search-first for shops with many products.
-        expect(STORE_TEMPLATES).toHaveLength(8);
+        // Ninth: Beauty (T3), each product on its own colour.
+        expect(STORE_TEMPLATES).toHaveLength(9);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -127,8 +128,9 @@ describe("store templates", () => {
             const home = tpl.pages.home ?? [];
             expect(home.some((s) => s.type === "product_grid")).toBe(true);
             // A search-first home opens on the search and the catalogue,
-            // where every card adds straight to the cart: no hero to wire.
-            if (home[0]?.type === "search_bar_live") {
+            // and a colour-field hero opens on the products themselves; in
+            // both every card adds straight to the cart: no hero to wire.
+            if (home[0]?.type === "search_bar_live" || home[0]?.type === "hero_color_field") {
                 const grid = home.find((s) => s.type === "product_grid");
                 expect((grid?.base as Record<string, unknown>).card_style, `${tpl.id} grid`).toBe("catalog");
                 continue;

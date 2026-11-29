@@ -13,14 +13,30 @@
 
 import { create } from "zustand";
 
+/**
+ * A shopper's need, picked from a tile above the grid (`need_tiles`):
+ * a category, or one value of one of the merchant's attributes.
+ */
+export interface CatalogNeed {
+  id: string;
+  label: string;
+  category_id?: string;
+  attribute_key?: string;
+  attribute_value?: string;
+}
+
 interface CatalogQueryState {
   query: string;
   setQuery: (query: string) => void;
+  need: CatalogNeed | null;
+  setNeed: (need: CatalogNeed | null) => void;
 }
 
 export const useCatalogQuery = create<CatalogQueryState>()((set) => ({
   query: "",
   setQuery: (query) => set({ query }),
+  need: null,
+  setNeed: (need) => set({ need }),
 }));
 
 /** The element a page-level catalogue grid marks itself with, so the bar

@@ -84,6 +84,8 @@ const schema = z.object({
   /** "catalog" cards: the attribute (by key) whose value shows under the
    *  product name, e.g. battery life. Empty = no spec line. */
   key_spec_attribute: z.string().optional(),
+  /** Catalog cards: each photo on the product's own tint (Beauty). */
+  card_tint: z.boolean().optional(),
   /**
    * "row" = a compact horizontal snap row (maker / audience tags, orderable
    * first when paired with `query.sold_out_last`), built for the foot of a
@@ -392,6 +394,7 @@ function ProductGridRender({
           keySpecKey={props.key_spec_attribute}
           lowStockThreshold={props.low_stock_threshold}
           priority={cardPriority(i)}
+          tinted={props.card_tint === true}
         />
       ) : (
       <PricePillCard
@@ -707,8 +710,10 @@ const def: SectionDefinition<Props> = {
   // Only a catalog card with a key spec line reads attributes; every other
   // grid keeps the home page free of the extra query.
   needsProductAttributes: (raw) => {
-    const p = raw as { card_style?: unknown; key_spec_attribute?: unknown } | null;
-    return p?.card_style === "catalog" && typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "";
+    const p = raw as { card_style?: unknown; key_spec_attribute?: unknown; card_tint?: unknown } | null;
+    if (p?.card_style !== "catalog") return false;
+    // A merchant-picked tint, like a key spec, lives on an attribute.
+    return p.card_tint === true || (typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "");
   },
 };
 

@@ -23,6 +23,7 @@ import { useCart } from "./helpers/cart-store";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
 import type { Props } from "./product_bundles";
+import { RoutineBundle } from "./product_bundles.routine";
 
 interface AddItem {
   product_id: string;
@@ -154,18 +155,34 @@ export function ProductBundlesRender({
     ctx.tenant as { store_config_v2?: { commerce?: { bundles?: Bundle[] } } | null } | undefined
   )?.store_config_v2?.commerce;
 
-  if (!product) return null;
   const productMap = new Map(ctx.products.map((p) => [p.id, p]));
+  const buyable = (b: Bundle) =>
+    b.enabled !== false &&
+    b.product_ids.length >= 2 &&
+    // "Add all" adds one variant-less unit of each product, which a
+    // product sold by variant cannot be bought as.
+    b.product_ids.every((id) => {
+      const p = productMap.get(id);
+      return p !== undefined && !p.sold_by_variant;
+    });
+
+  if (props.layout === "routine" || !product) {
+    const bundles = (commerce?.bundles ?? []).filter(buyable);
+    const routine = props.bundle_id
+      ? bundles.find((b) => b.id === props.bundle_id)
+      : bundles.find((b) => !product || b.product_ids.includes(product.id));
+    if (!routine) return null;
+    return (
+      <RoutineBundle
+        bundle={routine}
+        products={routine.product_ids.map((id) => productMap.get(id)).filter((p): p is Product => p !== undefined)}
+        heading={resolveI18n(props.heading_i18n, locale)}
+        locale={locale}
+      />
+    );
+  }
   const relevant = (commerce?.bundles ?? []).filter(
-    (b) =>
-      b.enabled !== false &&
-      b.product_ids.includes(product.id) &&
-      // "Add all" adds one variant-less unit of each product, which a
-      // product sold by variant cannot be bought as.
-      b.product_ids.every((id) => {
-        const p = productMap.get(id);
-        return p !== undefined && !p.sold_by_variant;
-      }),
+    (b) => buyable(b) && b.product_ids.includes(product.id),
   );
   if (relevant.length === 0) return null;
 
