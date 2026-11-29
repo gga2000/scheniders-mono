@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { buildMonthlyInvoice, monthRange, type InvoiceTransaction, type MonthlyInvoice } from "./monthly-invoice";
 
 const PAGE = 1000;
@@ -17,7 +18,7 @@ export async function fetchMonthlyInvoice(
     const { start, end } = monthRange(month);
 
     const [{ data: store, error: storeError }, { data: before, error: beforeError }] = await Promise.all([
-        client.from("tenants").select("business_name").eq("id", tenant.id).single(),
+        client.from("tenants").select(SHOP_IDENTITY_COLUMNS).eq("id", tenant.id).single(),
         client
             .from("wallet_transactions")
             .select("balance_after_iqd")
@@ -49,7 +50,8 @@ export async function fetchMonthlyInvoice(
 
     return buildMonthlyInvoice({
         month,
-        storeName: (store as { business_name: string | null }).business_name ?? "",
+        // The name the live store shows, else the sign-up one (packages/shared shop-identity).
+        storeName: shopIdentityFromRow(store as ShopIdentityRow).name,
         displayId: tenant.displayId,
         transactions,
         openingBalance: before ? Number((before as { balance_after_iqd: number }).balance_after_iqd) : 0,

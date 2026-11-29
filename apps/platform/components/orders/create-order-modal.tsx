@@ -2,7 +2,6 @@
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { formatIQD } from "@/lib/utils";
-import { toast } from "@/hooks/use-toast";
 import { Package, Save, X, FileText, AlertTriangle, RefreshCw, Ban } from "lucide-react";
 import { ProductPicker } from "./product-picker";
 import { BulkUploadModal } from "./bulk-upload-modal";
@@ -230,66 +229,11 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                 onSelect={handleProductSelect}
             />
 
-            {/* Bulk Upload Modal */}
+            {/* Bulk Upload Modal: each ready row is created like a New Order. */}
             <BulkUploadModal
                 open={showBulkUpload}
                 onClose={() => setShowBulkUpload(false)}
-                onCreate={async (orders) => {
-                    let successCount = 0;
-                    let failCount = 0;
-
-                    // Create all orders with per-order error handling
-                    for (const orderData of orders) {
-                        try {
-                            const result = await onCreate({
-                                customer_name: orderData.customer_name,
-                                phone: orderData.phone,
-                                secondary_phone: orderData.secondary_phone || undefined,
-                                city: orderData.city,
-                                address_details: orderData.address,
-                                items: [],
-                                notes: '',
-                                internal_notes: `[AI رفع مجمع] تم استخراج البيانات تلقائياً`,
-                                price: 0,
-                                discount_amount: 0,
-                                delivery_fee: 0,
-                                is_shop_order: false,
-                                // ARCH-3: this was 'pending', which is not an
-                                // OrderStatus. OrderSchema validates status against
-                                // the enum, so every order this path created was
-                                // rejected with a validation error — the bulk image
-                                // upload could not create anything. Surfaced only
-                                // once `onCreate` stopped being typed `any`.
-                                status: 'new',
-                                source: 'whatsapp',
-                                priority: 'normal',
-                                payment_status: 'cod',
-                                is_return: false,
-                                is_replacement: false,
-                                is_archived: false,
-                                order_id: '',
-                            });
-                            
-                            if (result?.success) {
-                                successCount++;
-                            } else {
-                                failCount++;
-                                console.error(`Failed to create order for ${orderData.customer_name}:`, result?.error);
-                            }
-                        } catch (err) {
-                            failCount++;
-                            console.error(`Error creating order for ${orderData.customer_name}:`, err);
-                        }
-                    }
-                    
-                    if (failCount === 0) {
-                        toast.success(t("orders.create.bulkDone", { count: successCount }));
-                    } else if (successCount > 0) {
-                        toast.warning(t("orders.create.bulkPartial", { ok: successCount, failed: failCount }));
-                    } else {
-                        toast.error(t("orders.create.bulkFailed", { count: failCount }));
-                    }
-                }}
+                onCreate={onCreate}
             />
         </>
     );

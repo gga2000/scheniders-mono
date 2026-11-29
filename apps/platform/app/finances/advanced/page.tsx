@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/hooks/use-language";
+import { WaseetGate } from "@/components/waseet/waseet-gate";
 import { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -370,7 +371,12 @@ function FinancesContent() {
                         />
                     )}
 
-                    {activeTab === "payouts" && <PayoutsTab />}
+                    {activeTab === "payouts" && (
+                        // Al-Waseet invoices: only for a store switched on for the account, and its owner.
+                        <WaseetGate note={t("waseet.notEnabled.payouts")} needs="money">
+                            <PayoutsTab />
+                        </WaseetGate>
+                    )}
 
                     {activeTab === "refunds" && (
                         <RefundsTab orders={orders} period={period} compareRange={compareRange} />

@@ -24,6 +24,8 @@ vi.mock("@/hooks/use-recent-order-lines", () => ({
 }));
 
 import { Dialog, DialogContent, DialogTitle } from "@scheniders/ui/dialog";
+import { sellableVariants } from "@/lib/orders/order-catalogue";
+import { sizesOnSale } from "@/lib/products/size-stock";
 import { ProductPicker } from "./product-picker";
 
 function makeProduct(over: Partial<Product> & { id: string; name: string }): Product {
@@ -312,5 +314,20 @@ describe("ProductPicker sizes and colours", () => {
         fireEvent.click(screen.getByText("قميص قطن"));
 
         expect((screen.getByRole("button", { name: /orders\.productPicker\.add/ }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("offers sizes in the order the stock count lists them, also when none has a display order", () => {
+        // Sizes made on the product page all have display_order 0 and come back from the database in no set order.
+        const tied = makeProduct({
+            id: "tee", name: "تيشيرت قطن أسود",
+            variants: [
+                variant("t-m", "M", { created_at: "2026-11-20T09:15:02.5+00:00" }),
+                variant("t-l", "L", { created_at: "2026-11-20T09:15:03+00:00" }),
+                variant("t-s", "S", { created_at: "2026-11-20T09:15:02.123456+00:00" }),
+            ],
+        });
+        expect(sellableVariants(tied).map((v) => v.name)).toEqual(["S", "M", "L"]);
+        expect(sellableVariants(tied)).toEqual(sizesOnSale(tied));
+        expect(sellableVariants(SHIRT).map((v) => v.id)).toEqual(sizesOnSale(SHIRT).map((v) => v.id));
     });
 });

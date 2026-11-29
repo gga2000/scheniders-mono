@@ -1,5 +1,5 @@
 /**
- * Web Crypto API utilities for the Scheniders Data Vault.
+ * Web Crypto API utilities for the Data Vault.
  * Uses AES-GCM for encryption and PBKDF2 for key derivation.
  */
 
@@ -40,7 +40,8 @@ async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey>
 }
 
 /**
- * Encrypts an object into a secure Blob (.scheniders format).
+ * Encrypts an object into a secure Blob (a `.fermi` file; `.scheniders` files from
+ * before the Fermi name are the same format).
  * The resulting blob structure: [16 bytes salt] + [12 bytes IV] + [encrypted data]
  */
 export async function encryptVaultData(data: object, password: string): Promise<Blob> {
@@ -74,7 +75,7 @@ export async function encryptVaultData(data: object, password: string): Promise<
 }
 
 /**
- * Decrypts a secure Blob (.scheniders format) back into the original object.
+ * Decrypts a secure Blob (a `.fermi` or older `.scheniders` file) back into the original object.
  * Throws an error if the password is wrong or data is corrupted.
  */
 export async function decryptVaultData(blob: Blob, password: string): Promise<unknown> {

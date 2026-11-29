@@ -10,7 +10,7 @@ describe("autoBackupFoldersToPrune", () => {
     });
 
     it("never touches manual syncs or unknown names", () => {
-        const names = ["sync_2026-10-01T00-00-00-000Z.scheniders", "notes", folder(1), folder(2)];
+        const names = ["sync_2026-10-01T00-00-00-000Z.scheniders", "sync_2026-11-29T00-00-00-000Z.fermi", "notes", folder(1), folder(2)];
         expect(autoBackupFoldersToPrune(names, 1)).toEqual([folder(1)]);
     });
 

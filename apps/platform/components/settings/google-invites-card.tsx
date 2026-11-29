@@ -56,10 +56,16 @@ function formatPhone(phone: string): string {
 export function GoogleInvitesCard({
     onMembersChanged,
     memberCount,
+    inDialog = false,
 }: {
     onMembersChanged?: () => void;
     /** Active members on the page; when it changes the seat count is read again. */
     memberCount?: number;
+    /**
+     * Inside a dialog that already shows the title and the explanation (the
+     * invite on /team): no card frame and no heading of its own.
+     */
+    inDialog?: boolean;
 }) {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
@@ -178,29 +184,33 @@ export function GoogleInvitesCard({
     };
 
     return (
-        <div className="rounded-2xl border border-border bg-(--card-bg) shadow-(--card-shadow) p-6">
-            <div className="flex items-center justify-between gap-3 mb-1">
-                <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--pastel-mint)] flex items-center justify-center">
-                        <UserPlus className="h-4 w-4 text-teal-700" />
-                    </div>
-                    <h3 className="text-base font-semibold text-foreground">{t("team.invite.cardTitle")}</h3>
+        <div className={inDialog ? undefined : "rounded-2xl border border-border bg-(--card-bg) shadow-(--card-shadow) p-6"}>
+            {(!inDialog || seats) && (
+                <div className={cn("flex items-center gap-3", inDialog ? "mb-4" : "justify-between mb-1")}>
+                    {!inDialog && (
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-[var(--pastel-mint)] flex items-center justify-center">
+                                <UserPlus className="h-4 w-4 text-teal-700" />
+                            </div>
+                            <h3 className="text-base font-semibold text-foreground">{t("team.invite.cardTitle")}</h3>
+                        </div>
+                    )}
+                    {seats && (
+                        <span
+                            className={cn(
+                                "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full shrink-0",
+                                full ? "bg-amber-50 text-amber-800" : "bg-(--pastel-mint) text-teal-800",
+                            )}
+                        >
+                            <Users className="w-3.5 h-3.5" />
+                            {seats.limit === null
+                                ? t("team.invite.seatsNoLimit", { used: seats.used })
+                                : t("team.invite.seats", { used: seats.used, limit: seats.limit })}
+                        </span>
+                    )}
                 </div>
-                {seats && (
-                    <span
-                        className={cn(
-                            "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full shrink-0",
-                            full ? "bg-amber-50 text-amber-800" : "bg-(--pastel-mint) text-teal-800",
-                        )}
-                    >
-                        <Users className="w-3.5 h-3.5" />
-                        {seats.limit === null
-                            ? t("team.invite.seatsNoLimit", { used: seats.used })
-                            : t("team.invite.seats", { used: seats.used, limit: seats.limit })}
-                    </span>
-                )}
-            </div>
-            <p className="text-sm text-muted-foreground mb-5">{t("team.invite.cardDesc")}</p>
+            )}
+            {!inDialog && <p className="text-sm text-muted-foreground mb-5">{t("team.invite.cardDesc")}</p>}
 
             {full && (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
