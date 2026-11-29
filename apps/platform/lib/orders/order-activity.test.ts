@@ -25,6 +25,9 @@ const raw: RawActivityEvent[] = [
     { id: "s2", type: "status", at: at("17:12"), actor: "Mohammed", from: "confirmed", to: "in_transit", notes: null },
 ];
 
+/** «طلب جديد» saves a hand-made order straight into confirmed. */
+const bornConfirmed: RawActivityEvent = { id: "b", type: "status", at: at("16:02"), actor: "علي", from: null, to: "confirmed", notes: "Order Created" };
+
 describe("parseLegacyEditNote", () => {
     it("maps the English labels back to fields and drops None → None", () => {
         expect(parseLegacyEditNote("Updated: Name: راندي → زبون - البصرة, Secondary Phone: None → None, Internal Notes: None → None"))
@@ -110,6 +113,16 @@ describe("buildJourney", () => {
         const steps = buildJourney("completed", false, [], at("16:02"));
         expect(steps[steps.length - 1].state).toBe("done");
     });
+
+    it("gives a hand-made order born confirmed its confirm time", () => {
+        const born = buildActivityFeed([bornConfirmed]);
+        expect(born[0]).toMatchObject({ kind: "created", status: "confirmed" });
+        const steps = buildJourney("confirmed", false, born, at("16:02"));
+        expect(steps.slice(0, 2).map((s) => [s.status, s.state, s.at])).toEqual([
+            ["new", "done", at("16:02")],
+            ["confirmed", "current", at("16:02")],
+        ]);
+    });
 });
 
 describe("buildSummary", () => {
@@ -121,6 +134,11 @@ describe("buildSummary", () => {
         expect(s.deliveryMs).toBe(28 * 60_000);
         expect(s.deliveryOpen).toBe(true);
         expect(s.topActor).toEqual({ name: "Mohammed", count: 3 });
+    });
+
+    it("counts an order born confirmed as confirmed at creation", () => {
+        const s = buildSummary("confirmed", at("16:02"), buildActivityFeed([bornConfirmed]), Date.parse(at("16:30")));
+        expect(s.toConfirmMs).toBe(0);
     });
 });
 

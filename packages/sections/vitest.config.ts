@@ -1,11 +1,13 @@
 import { defineConfig } from "vitest/config";
 import path from "node:path";
+import { sectionsLazyAlias } from "./vitest.lazy-alias";
 
 export default defineConfig({
   resolve: {
-    alias: {
-      "@scheniders/shared": path.resolve(__dirname, "../shared/src"),
-    },
+    alias: [
+      sectionsLazyAlias,
+      { find: "@scheniders/shared", replacement: path.resolve(__dirname, "../shared/src") },
+    ],
   },
   esbuild: {
     jsx: "automatic",

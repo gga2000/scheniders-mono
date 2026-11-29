@@ -15,13 +15,15 @@
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n, MAX_BOX_SLOTS } from "@scheniders/shared";
+import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Product } from "./types";
+import { isBoxProduct } from "./helpers/box";
 import { cardName } from "./helpers/product-name";
-import { BoxBuilderClient, type BoxSize } from "./box_builder.client";
+import type { BoxSize } from "./box_builder.client";
+import { BoxBuilderClient } from "./box_builder.lazy";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -38,10 +40,6 @@ const defaultProps: Props = {
   show_finish: true,
 };
 
-function isBox(p: Product): boolean {
-  return typeof p.box_slots === "number" && p.box_slots >= 1 && p.box_slots <= MAX_BOX_SLOTS && !!p.box_category_id;
-}
-
 function soldOut(p: Product): boolean {
   return p.stock_quantity - p.reserved_quantity <= 0;
 }
@@ -50,7 +48,7 @@ function soldOut(p: Product): boolean {
 export function resolveBoxes(ctx: SectionRenderContext): BoxSize[] {
   const live = ctx.products.filter((p) => !p.is_archived && p.is_visible !== false);
   // Every box the store sells, smallest first.
-  const boxes = live.filter(isBox).sort((a, b) => (a.box_slots ?? 0) - (b.box_slots ?? 0));
+  const boxes = live.filter(isBoxProduct).sort((a, b) => (a.box_slots ?? 0) - (b.box_slots ?? 0));
   const sizes: BoxSize[] = [];
   for (const box of boxes) {
     const category = box.box_category_id;
@@ -59,7 +57,7 @@ export function resolveBoxes(ctx: SectionRenderContext): BoxSize[] {
     // category as well, in the store's own order.
     const members = new Set(ctx.category_product_ids?.[category] ?? []);
     const pieces = live
-      .filter((p) => !isBox(p) && (members.has(p.id) || p.category_id === category))
+      .filter((p) => !isBoxProduct(p) && (members.has(p.id) || p.category_id === category))
       .map((p) => ({ id: p.id, name: cardName(p), image: p.image_url ?? null, soldOut: soldOut(p) }));
     if (!pieces.some((p) => !p.soldOut)) continue;
     sizes.push({

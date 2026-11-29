@@ -22,9 +22,17 @@ interface SpeechService {
 
 type SpeechServiceClass = new () => SpeechService;
 
+/**
+ * Brave ships the service but blocks the Google backend behind it on purpose,
+ * so every attempt ends in a "network" error. There the Gemini mic stands in.
+ */
+function isBrave(): boolean {
+    return "brave" in navigator;
+}
+
 /** Chrome, Edge and Samsung Internet still name it with the webkit prefix. */
 function speechServiceClass(): SpeechServiceClass | null {
-    if (typeof window === "undefined") return null;
+    if (typeof window === "undefined" || isBrave()) return null;
     const scope = window as Window & {
         SpeechRecognition?: SpeechServiceClass;
         webkitSpeechRecognition?: SpeechServiceClass;
@@ -44,7 +52,7 @@ function piecesOf(results: SpeechRecognitionResultList): HeardPiece[] {
 }
 
 export interface SpeechToText {
-    /** False on the server and in browsers without a speech service (Firefox). */
+    /** False on the server and in browsers without a working speech service (Firefox, Brave). */
     supported: boolean;
     listening: boolean;
     start: () => void;

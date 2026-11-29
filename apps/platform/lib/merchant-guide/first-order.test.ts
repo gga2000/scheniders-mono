@@ -5,8 +5,10 @@ import {
     FIRST_ORDER_LATER_MS,
     FIRST_ORDER_PLACES,
     STATUS_WALK,
+    dispatchPlace,
     firstOrderDoneCount,
     firstOrderView,
+    guideConfirmTarget,
     nextFirstOrderStop,
     storeOrderPlaced,
     type FirstOrderFacts,
@@ -55,6 +57,34 @@ describe("nextFirstOrderStop", () => {
     });
 });
 
+describe("guideConfirmTarget: the order the confirm stop lights", () => {
+    it("lights the test order from the merchant's own store, which the stop talks about", () => {
+        expect(guideConfirmTarget({ status: "new", is_test: true, source: "storefront" })).toBe(true);
+    });
+
+    it("lights a practice order too, and only while it still needs confirming", () => {
+        expect(guideConfirmTarget({ status: "contacted", guide_practice: true, is_test: true, source: "manual" })).toBe(true);
+        expect(guideConfirmTarget({ status: "confirmed", guide_practice: true, is_test: true, source: "manual" })).toBe(false);
+    });
+
+    it("never lights a real order, from the store or not", () => {
+        expect(guideConfirmTarget({ status: "new", is_test: false, source: "storefront" })).toBe(false);
+        expect(guideConfirmTarget({ status: "new", source: "manual" })).toBe(false);
+    });
+});
+
+describe("dispatchPlace: where the last stop points", () => {
+    it("points at the ship button for Prime, or when no courier was picked", () => {
+        expect(dispatchPlace("prime")).toEqual({ selector: '[data-guide="desk-print"]', line: "fo.dispatch" });
+        expect(dispatchPlace(undefined)).toEqual({ selector: '[data-guide="desk-print"]', line: "fo.dispatch" });
+    });
+
+    it("points at the printer button for another company, which has no use for a Prime file", () => {
+        expect(dispatchPlace("other")).toEqual({ selector: '[data-guide="desk-print-only"]', line: "fo.dispatchOther" });
+        expect(GUIDE_LINES["fo.dispatchOther"].ar).not.toMatch(/برايم|Prime/);
+    });
+});
+
 describe("firstOrderView", () => {
     it("offers only on the Orders page, and a Later waits a day", () => {
         expect(firstOrderView(undefined, null, null, true, NOW)).toEqual({ kind: "offer" });
@@ -90,6 +120,8 @@ describe("phase 2 words", () => {
                 expect(translations[locale]).toHaveProperty(place.checkKey);
             }
         }
+        // The menu walk to a stop's page lights the sidebar item that opens it.
+        for (const place of Object.values(FIRST_ORDER_PLACES)) expect(place.path).toBe(`/${place.menu}`);
         for (const status of STATUS_WALK) {
             expect(translations.ar).toHaveProperty(`guide.fo.status.${status}`);
             expect(translations.ar).toHaveProperty(`orders.status.${status}`);

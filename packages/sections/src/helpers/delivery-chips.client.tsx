@@ -19,6 +19,7 @@ import {
   type LocaleCode,
 } from "@scheniders/shared";
 import { choiceFor, deliveryDayLabel, deliveryTimeLabel, useDeliveryChoice } from "./delivery-choice";
+import { readsRtl } from "./reading";
 import { cn, PRESSABLE } from "./utils";
 
 /** The open options at "now", resolved on the client and kept current. */
@@ -70,11 +71,17 @@ export function DeliveryChips({
 }) {
   const choose = useDeliveryChoice((s) => s.choose);
   return (
+    // The document is LTR in every locale: in Arabic the row takes a
+    // right-to-left direction, so the soonest day sits on the right, the
+    // later ones scroll in from the left, and each chip reads from its right.
     <div
       role="group"
       aria-labelledby={labelledBy}
       data-delivery-chips
-      className="-mx-bk-md flex gap-bk-xs overflow-x-auto px-bk-md pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={cn(
+        "-mx-bk-md flex gap-bk-xs overflow-x-auto px-bk-md pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        readsRtl(locale) && "[direction:rtl]",
+      )}
     >
       {options.map((o) => {
         const on = selected !== null && selected.date === o.date && selected.window_id === o.window_id;

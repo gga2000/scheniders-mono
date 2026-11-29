@@ -21,8 +21,9 @@ import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Product } from "./types";
 import { formatPrice } from "./helpers/format";
 import { cardName } from "./helpers/product-name";
-import { ShopTheLookClient, type LookSpot } from "./shop_the_look.client";
-import { RoomHero } from "./shop_the_look.hero";
+import type { LookSpot } from "./shop_the_look.client";
+import { ShopTheLookClient } from "./shop_the_look.lazy";
+import { RoomHero } from "./shop_the_look.hero.lazy";
 
 const schema = z.object({
   /** "card" (default): the look as a framed photo with its heading and

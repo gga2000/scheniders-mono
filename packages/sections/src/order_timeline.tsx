@@ -9,9 +9,13 @@
 // يوم») joins as the second step.
 //
 // Real only: the default steps say what every store on the platform does
-// (you order, you follow it on the tracking page, you see it before you
-// pay); a making time, workshop photos or assembly appear only from what
-// the merchant sets. No steps left, nothing rendered.
+// (you order, you follow it on the tracking page, you pay the courier in
+// cash); a making time, workshop photos or assembly appear only from what
+// the merchant sets, and a check at the door is never promised (that is
+// the merchant's own switch). No steps left, nothing rendered.
+//
+// The light block keeps to the product page's column; the dark band to
+// the page's content box, its words beside the steps on a wide screen.
 // =====================================================================
 
 import { z } from "zod";
@@ -20,7 +24,8 @@ import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { readsRtl } from "./helpers/reading";
-import { OrderTimelineClient, type TimelineStep } from "./order_timeline.client";
+import type { TimelineStep } from "./order_timeline.client";
+import { OrderTimelineClient } from "./order_timeline.lazy";
 
 const schema = z.object({
   kicker_i18n: i18nStringOptional,
@@ -48,7 +53,7 @@ const defaultProps: Props = {
   steps: [
     {
       title_i18n: { ar: "تختار وتطلب", en: "You choose and order", ku: "هەڵدەبژێریت و داوا دەکەیت" },
-      body_i18n: { ar: "تختار القياس واللون وتكتب عنوانك. ما تدفع شي هسه.", en: "Pick the size and colour and add your address. Nothing to pay now.", ku: "قەبارە و ڕەنگ هەڵبژێرە و ناونیشانەکەت بنووسە. ئێستا هیچ نادەیت." },
+      body_i18n: { ar: "تكتب عنوانك وتأكد طلبك. ما تدفع شي هسه.", en: "Add your address and confirm. Nothing to pay now.", ku: "ناونیشانەکەت بنووسە و داواکارییەکەت پشتڕاست بکەرەوە. ئێستا هیچ نادەیت." },
     },
     {
       title_i18n: { ar: "نجهّز طلبك", en: "We get it ready", ku: "داواکارییەکەت ئامادە دەکەین" },
@@ -56,7 +61,7 @@ const defaultProps: Props = {
     },
     {
       title_i18n: { ar: "يوصلك لباب البيت", en: "It comes to your door", ku: "دەگاتە بەردەم ماڵەکەت" },
-      body_i18n: { ar: "تشوفه قبل ما تدفع، والدفع عند الاستلام.", en: "See it before you pay; you pay on delivery.", ku: "پێش پارەدان دەیبینیت، پارەدان لە کاتی وەرگرتن." },
+      body_i18n: { ar: "وتدفع كاش للمندوب وقت الاستلام.", en: "You pay the courier in cash when it arrives.", ku: "لە کاتی وەرگرتن بە کاش پارە بە نێردەرەکە دەدەیت." },
     },
   ],
   lead_step: false,

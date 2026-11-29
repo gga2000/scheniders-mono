@@ -19,15 +19,16 @@ export function GuideProductWalk({ draft, stage }: { draft: ProductWalkDraft | n
 
     return (
         <div className="grid gap-3">
-            <ol dir={dir} className="flex flex-wrap gap-1.5" aria-label={t("guide.step.product")}>
+            {/* One row on the 360px card even with four ticks: «حفظ» dropped to a line of its own (new-merchant test, 29 Nov). */}
+            <ol dir={dir} className="flex flex-wrap gap-1" aria-label={t("guide.step.product")}>
                 {PRODUCT_WALK.map((stop, i) => (
                     <li
                         key={stop}
                         aria-current={i === stage ? "step" : undefined}
                         className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
+                            "inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-xs font-semibold",
                             i === stage
-                                ? "bg-[#EFFF00] text-neutral-900"
+                                ? "bg-[#E5243B] text-white"
                                 : filled[stop]
                                   ? "bg-emerald-500/15 text-emerald-300"
                                   : "bg-white/10 text-neutral-400",

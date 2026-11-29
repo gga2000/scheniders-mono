@@ -23,7 +23,7 @@ import {
   Section,
   Sticker,
 } from "./helpers/primitives";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./newsletter_inline";
 
 export function NewsletterInlineRender({
@@ -31,7 +31,7 @@ export function NewsletterInlineRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);

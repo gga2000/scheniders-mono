@@ -1,57 +1,18 @@
 /**
- * The label on the orders toolbar's date button: a preset name when the range
- * is one ("Today", "Last 7 Days"…), else the date or the date range.
+ * The label on the orders toolbar's date button: a quick pick's name when the
+ * range is one («اليوم», «آخر 7 أيام»…), else the days as numbers («23/11 –
+ * 29/11»; English keeps "Oct 3 — Oct 5").
  *
- * The preset the merchant picked wins; without one, the range is matched
- * against the presets. The two disagree on the rolling ranges (the picker's
- * "Last 7 Days" starts 6 days back, the fallback 7) and both are kept, so a
- * saved range keeps the label it always had. Dates read in the page's
- * language, with Latin digits as elsewhere in the app.
+ * The picks and their ranges are the picker's own (lib/orders/date-presets),
+ * on the same Baghdad day and week start, so the button names exactly what the
+ * picker lit. The pick the merchant chose wins when two share a range. Two older
+ * ranges are still recognised: "last 7" and "last 30" saved from a day further
+ * back, before the picker counted today in.
  */
+import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
+import { formatDayNumbers, presetFor, weekStartFor } from "@/lib/orders/date-presets";
+
 type Translate = (key: string) => string;
-
-const ymd = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-const daysBack = (now: Date, n: number) => {
-    const d = new Date(now);
-    d.setDate(now.getDate() - n);
-    return ymd(d);
-};
-
-const yearBack = (now: Date) => {
-    const d = new Date(now);
-    d.setFullYear(now.getFullYear() - 1);
-    return ymd(d);
-};
-
-const weekStart = (now: Date) => daysBack(now, now.getDay());
-const monthStart = (now: Date) => ymd(new Date(now.getFullYear(), now.getMonth(), 1));
-const yearStart = (now: Date) => ymd(new Date(now.getFullYear(), 0, 1));
-
-/** What each picker preset covers, as [from, to]. */
-const PRESET_RANGES: Record<string, (now: Date) => [string, string]> = {
-    today: (now) => [ymd(now), ymd(now)],
-    yesterday: (now) => [daysBack(now, 1), daysBack(now, 1)],
-    thisWeek: (now) => [weekStart(now), ymd(now)],
-    thisMonth: (now) => [monthStart(now), ymd(now)],
-    thisYear: (now) => [yearStart(now), ymd(now)],
-    last7: (now) => [daysBack(now, 6), ymd(now)],
-    last30: (now) => [daysBack(now, 29), ymd(now)],
-    pastYear: (now) => [yearBack(now), ymd(now)],
-};
-
-/** Ranges recognised without a preset, in priority order. */
-const GUESSED: Array<[string, (now: Date) => [string, string]]> = [
-    ["today", PRESET_RANGES.today],
-    ["yesterday", PRESET_RANGES.yesterday],
-    ["thisWeek", PRESET_RANGES.thisWeek],
-    ["thisMonth", PRESET_RANGES.thisMonth],
-    ["thisYear", PRESET_RANGES.thisYear],
-    ["last7", (now) => [daysBack(now, 7), ymd(now)]],
-    ["last30", (now) => [daysBack(now, 30), ymd(now)]],
-    ["pastYear", PRESET_RANGES.pastYear],
-];
 
 export function ordersDateLabel(
     dateFrom: string | null | undefined,
@@ -63,20 +24,19 @@ export function ordersDateLabel(
 ): string {
     if (!dateFrom) return t("orders.dateLabel.all");
     const to = dateTo || dateFrom;
-    const matches = ([f, tt]: [string, string]) => dateFrom === f && to === tt;
+    const today = baghdadDayKey(now);
 
-    if (preset && PRESET_RANGES[preset] && matches(PRESET_RANGES[preset](now))) {
-        return t(`orders.dateLabel.${preset}`);
-    }
-    for (const [key, range] of GUESSED) {
-        if (matches(range(now))) return t(`orders.dateLabel.${key}`);
-    }
-    const locale = language === "ar" ? "ar-IQ-u-nu-latn" : "en-US";
-    const show = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(locale, { month: "short", day: "numeric" });
+    const named = presetFor([dateFrom, to], today, weekStartFor(language), preset);
+    if (named) return t(`orders.dateLabel.${named}`);
+    if (to === today && dateFrom === addDaysToDayKey(today, -7)) return t("orders.dateLabel.last7");
+    if (to === today && dateFrom === addDaysToDayKey(today, -30)) return t("orders.dateLabel.last30");
+
+    if (language === "ar") return formatDayNumbers([dateFrom, to], today);
+    const show = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
     return dateFrom === to ? show(dateFrom) : `${show(dateFrom)} — ${show(to)}`;
 }
 
-/** Picker presets a dashboard link may name (packages/ui DateRangePicker ids). */
+/** Picker presets a dashboard link may name (lib/orders/date-presets ids). */
 const DRILL_PRESETS: ReadonlySet<string> = new Set(["today", "last7", "last30"]);
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 

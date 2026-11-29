@@ -14,7 +14,7 @@
 
 "use client";
 
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./html_embed";
 
 /**
@@ -34,7 +34,7 @@ export function HtmlEmbedRender({
   props,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }): React.ReactElement {
   // Interpolating the class name (`bg-candy-${props.bg}`) meant Tailwind
   // never saw it: the utilities only existed because other sections happened

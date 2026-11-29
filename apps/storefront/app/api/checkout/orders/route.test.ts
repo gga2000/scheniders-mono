@@ -23,6 +23,24 @@ vi.mock("@/app/actions/checkout", () => ({
 }));
 
 // ---------------------------------------------------------------------------
+// next/server `after`: the route writes its analytics rows after the response.
+// Each callback is kept so a test can run them and see what they write.
+// ---------------------------------------------------------------------------
+const afterCallbacks = vi.hoisted(() => [] as Array<() => unknown>);
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (cb: () => unknown) => {
+    afterCallbacks.push(cb);
+  },
+}));
+
+/** Run what the route deferred with `after`, as the platform does once the response is sent. */
+async function runAfter(): Promise<void> {
+  const pending = afterCallbacks.splice(0);
+  for (const cb of pending) await cb();
+}
+
+// ---------------------------------------------------------------------------
 // Imports AFTER mocks are declared (hoisted above these by Vitest)
 // ---------------------------------------------------------------------------
 import { POST } from "./route";
@@ -159,6 +177,7 @@ describe("POST /api/checkout/orders", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    afterCallbacks.length = 0;
 
     // Default: successful order with total
     vi.mocked(submitCheckout).mockResolvedValue({
@@ -177,7 +196,7 @@ describe("POST /api/checkout/orders", () => {
     // store config carrying one running experiment.
     mockInsert.mockResolvedValue({ error: null });
     mockSingle.mockResolvedValue({
-      data: { store_config_v2: { experiments: [RUNNING_EXP] } },
+      data: { experiments: [RUNNING_EXP] },
       error: null,
     });
     mockFrom.mockImplementation((table: string) =>
@@ -192,6 +211,7 @@ describe("POST /api/checkout/orders", () => {
 
   it("(g) returns 200 on a successful order (no ab_test_arms)", async () => {
     const res = await POST(makeRequest(validBody));
+    await runAfter();
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);
@@ -203,6 +223,7 @@ describe("POST /api/checkout/orders", () => {
       error: "بعض المنتجات غير متوفرة",
     });
     const res = await POST(makeRequest(validBody));
+    await runAfter();
     expect(res.status).toBe(422);
     const json = await res.json();
     expect(json.success).toBe(false);
@@ -215,12 +236,14 @@ describe("POST /api/checkout/orders", () => {
       retryAfterSeconds: 240,
     });
     const res = await POST(makeRequest(validBody));
+    await runAfter();
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("240");
   });
 
   it("(i) returns 400 for an invalid body", async () => {
     const res = await POST(makeRequest({ tenant_id: "not-a-uuid" }));
+    await runAfter();
     expect(res.status).toBe(400);
   });
 
@@ -230,6 +253,8 @@ describe("POST /api/checkout/orders", () => {
     } as never);
 
     const res = await POST(makeRequest(validBody));
+
+    await runAfter();
     expect(res.status).toBe(200);
 
     expect(mockFrom).toHaveBeenCalledWith("store_config_experiment_events");
@@ -268,6 +293,7 @@ describe("POST /api/checkout/orders", () => {
 
   it("(k3) rejects a too-short idempotency_key (400)", async () => {
     const res = await POST(makeRequest({ ...validBody, idempotency_key: "short" }));
+    await runAfter();
     expect(res.status).toBe(400);
   });
 
@@ -285,6 +311,7 @@ describe("POST /api/checkout/orders", () => {
 
   it("(k5) forwards alt_phone: null when the body has none", async () => {
     const res = await POST(makeRequest(validBody));
+    await runAfter();
     expect(res.status).toBe(200);
     expect(submitCheckout).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -295,10 +322,26 @@ describe("POST /api/checkout/orders", () => {
 
   it("(k6) rejects an undialable alt_phone with 422 and never submits", async () => {
     const res = await POST(makeRequest({ ...validBody, alt_phone: "0000000000" }));
+    await runAfter();
     expect(res.status).toBe(422);
     const json = await res.json();
     expect(json.success).toBe(false);
     expect(submitCheckout).not.toHaveBeenCalled();
+  });
+
+  it("(j2) answers the shopper before any analytics row is written", async () => {
+    vi.mocked(cookies).mockResolvedValue({
+      get: vi.fn().mockReturnValue({ value: "visitor-abc" }),
+    } as never);
+
+    const res = await POST(makeRequest(validBody));
+    expect(res.status).toBe(200);
+    // Nothing touched the database on the way to the answer…
+    expect(mockFrom).not.toHaveBeenCalled();
+    // …the rows are written once the response is out.
+    await runAfter();
+    expect(mockFrom).toHaveBeenCalledWith("storefront_events");
+    expect(mockFrom).toHaveBeenCalledWith("store_config_experiment_events");
   });
 
   it("(k) does NOT record events when sb_vid cookie is absent", async () => {
@@ -311,6 +354,7 @@ describe("POST /api/checkout/orders", () => {
       ab_test_arms: { exp1: "arm_a" },
     };
     const res = await POST(makeRequest(bodyWithArms));
+    await runAfter();
     expect(res.status).toBe(200);
     expect(mockFrom).not.toHaveBeenCalled();
   });
@@ -326,6 +370,7 @@ describe("POST /api/checkout/orders", () => {
       ab_test_arms: { exp_real: "forged_arm", ghost_exp: "ghost_arm" },
     };
     const res = await POST(makeRequest(forged));
+    await runAfter();
     expect(res.status).toBe(200);
 
     // Only the store's real experiment + its re-derived arm are recorded.
@@ -345,11 +390,13 @@ describe("POST /api/checkout/orders", () => {
       get: vi.fn().mockReturnValue({ value: "visitor-abc" }),
     } as never);
     mockSingle.mockResolvedValue({
-      data: { store_config_v2: { experiments: [] } },
+      data: { experiments: [] },
       error: null,
     });
 
     const res = await POST(makeRequest(validBody));
+
+    await runAfter();
     expect(res.status).toBe(200);
     // One insert: the funnel's purchase rows (one per line, server total on
     // the first) — and no experiment attribution rows at all.
@@ -374,11 +421,13 @@ describe("POST /api/checkout/orders", () => {
       get: vi.fn().mockReturnValue({ value: "visitor-abc" }),
     } as never);
     mockSingle.mockResolvedValue({
-      data: { store_config_v2: { experiments: [] } },
+      data: { experiments: [] },
       error: null,
     });
 
     const res = await POST(makeRequest(validBody));
+
+    await runAfter();
     expect(res.status).toBe(200);
     expect(mockInsert).not.toHaveBeenCalled();
   });
@@ -394,6 +443,7 @@ describe("POST /api/checkout/orders", () => {
 
     const bodyWithArms = { ...validBody, ab_test_arms: { exp1: "arm_a" } };
     const res = await POST(makeRequest(bodyWithArms));
+    await runAfter();
     expect(res.status).toBe(422);
     expect(mockFrom).not.toHaveBeenCalled();
   });
@@ -407,6 +457,7 @@ describe("POST /api/checkout/orders", () => {
 
     const bodyWithArms = { ...validBody, ab_test_arms: { exp1: "arm_a" } };
     const res = await POST(makeRequest(bodyWithArms));
+    await runAfter();
     // The order still succeeds — event write failure is logged, not swallowed into the response
     expect(res.status).toBe(200);
     const json = await res.json();
@@ -425,6 +476,7 @@ describe("POST /api/checkout/orders", () => {
 
     const bodyWithArms = { ...validBody, ab_test_arms: { exp1: "arm_a" } };
     const res = await POST(makeRequest(bodyWithArms));
+    await runAfter();
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);
@@ -437,6 +489,7 @@ describe("POST /api/checkout/orders", () => {
       retryable: true,
     });
     const res = await POST(makeRequest(validBody));
+    await runAfter();
     expect(res.status).toBe(503);
     expect(await res.json()).toMatchObject({ success: false, retryable: true });
   });
@@ -448,6 +501,7 @@ describe("POST /api/checkout/orders", () => {
       issues: [{ product_id: VALID_PRODUCT_ID, variant_id: null, reason: "price_changed", new_price: 6000 }],
     });
     const res = await POST(makeRequest(validBody));
+    await runAfter();
     expect(res.status).toBe(422);
     const json = (await res.json()) as { issues: Array<{ new_price: number }> };
     expect(json.issues[0]?.new_price).toBe(6000);
@@ -467,6 +521,7 @@ describe("POST /api/checkout/orders", () => {
       get: vi.fn().mockReturnValue({ value: "visitor-abc" }),
     } as never);
     const res = await POST(makeRequest(validBody));
+    await runAfter();
     expect(res.status).toBe(200);
     expect(mockFrom).not.toHaveBeenCalledWith("store_config_experiment_events");
     expect(mockInsert).not.toHaveBeenCalled();
@@ -478,6 +533,7 @@ describe("POST /api/checkout/orders", () => {
       get: vi.fn().mockReturnValue({ value: "visitor-abc" }),
     } as never);
     const res = await POST(makeRequest(validBody));
+    await runAfter();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, replayed: true, duplicate: true });
     expect(mockInsert).not.toHaveBeenCalled();

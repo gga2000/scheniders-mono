@@ -408,7 +408,7 @@ export function WhatsAppTemplatePanel({
                                                 <div className="flex flex-row-reverse items-center gap-1.5 mt-0.5 text-right">
                                                     <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                                                     <p className="text-sm text-gray-500 font-medium truncate">
-                                                        يرسل إلى {targetOrders.length} عملاء
+                                                        يندز لـ {targetOrders.length} زبون
                                                     </p>
                                                 </div>
                                             )}

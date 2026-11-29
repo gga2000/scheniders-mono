@@ -1,5 +1,10 @@
 "use client";
 
+// Client half of `occasion_picker`. The document is LTR in every locale:
+// in Arabic the tiles, the row and each card take a right-to-left
+// direction, so the first gift sits on the right and the rest of the row
+// scrolls in from the left (a reversed row would hide them).
+
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { GiftOccasionId, LocaleCode } from "@scheniders/shared";
@@ -36,6 +41,14 @@ function HeartIcon() {
   );
 }
 
+function ArrowIcon({ rtl }: { rtl: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className={cn("size-[17px] flex-none", rtl && "rotate-180")} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
 function Price({ amount, locale }: { amount: number; locale: LocaleCode }) {
   const p = formatPriceParts(amount, locale);
   return (
@@ -65,7 +78,6 @@ function GiftCard({
   const label = giftString("give_it", locale);
   const buttonClass = cn(
     "inline-flex h-[42px] flex-none items-center gap-1.5 rounded-full px-4 font-bk-body text-sm font-semibold",
-    rtl && "flex-row-reverse",
     PRESSABLE,
   );
   const buttonStyle = { backgroundColor: "var(--bk-ink, #2b2233)", color: "var(--bk-surface, #fcf8f5)" };
@@ -75,7 +87,12 @@ function GiftCard({
       data-gift-card={item.id}
       data-sold-out={item.soldOut ? "true" : undefined}
       data-gift-enter={entering ? "" : undefined}
-      className={cn("w-[236px] flex-none snap-start p-3.5", item.soldOut && "opacity-60")}
+      // A phone swipes a row of cards; a wide screen lays them out in a grid.
+      className={cn(
+        "w-[236px] flex-none snap-start p-3.5 md:w-auto",
+        rtl ? "text-right [direction:rtl]" : "text-left",
+        item.soldOut && "opacity-60",
+      )}
       style={{
         // Every other card on the blush tint, as the concept alternates them.
         backgroundColor: index % 2 === 0 ? "var(--bk-surface-alt, #f1e9f5)" : "var(--bk-primary-soft, #f9e4e6)",
@@ -105,7 +122,7 @@ function GiftCard({
           {item.line}
         </span>
       )}
-      <span className={cn("mt-2.5 flex items-center justify-between gap-2", rtl && "flex-row-reverse")}>
+      <span className="mt-2.5 flex items-center justify-between gap-2">
         <Price amount={item.price} locale={locale} />
         {item.soldOut ? (
           <span className="font-bk-body text-sm font-semibold text-bk-ink-soft">{giftString("sold_out", locale)}</span>
@@ -142,11 +159,18 @@ export function OccasionPickerClient({
   heading,
   tiles,
   items,
+  limit,
+  more,
   locale,
 }: {
   heading: string;
   tiles: OccasionTile[];
+  /** Every gift the row can show, in stock first. */
   items: GiftItem[];
+  /** How many show before a tile is tapped. */
+  limit: number;
+  /** The store has more gifts than that: a way on to all of them. */
+  more: boolean;
   locale: LocaleCode;
 }) {
   const [picked, setPicked] = useState<GiftOccasionId | null>(null);
@@ -156,14 +180,17 @@ export function OccasionPickerClient({
   const rtl = readsRtl(locale);
 
   const tile = tiles.find((t) => t.id === picked) ?? null;
-  const shown = tile ? items.filter((i) => i.occasions.includes(tile.id)) : items;
+  // A tapped occasion shows every gift that fits it, so the count above
+  // the row is the row; untapped, the first `limit`.
+  const shown = tile ? items.filter((i) => i.occasions.includes(tile.id)) : items.slice(0, limit);
 
   useEffect(() => {
-    // A narrowed row starts at its first card, on the reading edge.
+    // A narrowed row starts at its first card, on the reading edge: the
+    // row reads in the page's direction, where 0 is that edge.
     const rail = railRef.current;
     if (!rail || round === 0) return;
-    rail.scrollLeft = rtl ? rail.scrollWidth : 0;
-  }, [round, rtl]);
+    rail.scrollLeft = 0;
+  }, [round]);
 
   const pick = (id: GiftOccasionId) => {
     setPicked((cur) => (cur === id ? null : id));
@@ -177,16 +204,17 @@ export function OccasionPickerClient({
     : giftString("all_gifts", locale);
 
   return (
-    <section id="occasion" data-occasion-picker className="scroll-mt-24 px-[18px] pt-9">
-      <style>{CSS}</style>
-      <div className="mx-auto max-w-3xl">
+    // The content box on a wide screen: the heading, the tiles and the
+    // gifts share one edge.
+    <section id="occasion" data-occasion-picker className={cn("scroll-mt-24 px-[18px] pt-9", rtl && "[direction:rtl]")}>
+      <style href="bk-occasion-picker" precedence="bk-sections">
+        {CSS}
+      </style>
+      <div className="mx-auto max-w-6xl">
         {heading && <h2 className="font-bk-display text-[28px] font-bold leading-normal text-bk-ink text-balance">{heading}</h2>}
         {tiles.length > 0 && (
-          <div
-            data-occasion-tiles
-            // A wrapped row that reads from the right starts at the right edge.
-            className={cn("mt-3.5 flex flex-wrap gap-2 sm:gap-4", rtl && "flex-row-reverse")}
-          >
+          // Top-aligned: a name on two lines must not lift its photo above the others.
+          <div data-occasion-tiles className="mt-3.5 flex flex-wrap items-start gap-2 sm:gap-4">
             {tiles.map((t) => {
               const on = picked === t.id;
               return (
@@ -224,18 +252,28 @@ export function OccasionPickerClient({
         <p data-occasion-count aria-live="polite" className="mt-1 font-bk-body text-[12.5px] text-bk-ink-soft">
           {count}
         </p>
-      </div>
-      <div
-        ref={railRef}
-        data-gift-rail
-        className={cn(
-          "-mx-[18px] mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[18px] pb-2.5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          rtl && "flex-row-reverse",
+        <div
+          ref={railRef}
+          data-gift-rail
+          className="-mx-[18px] mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[18px] pb-2.5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 lg:grid-cols-4"
+        >
+          {shown.map((item, i) => (
+            <GiftCard key={`${round}-${item.id}`} item={item} index={i} entering={round > 0} occasion={picked} locale={locale} />
+          ))}
+        </div>
+        {!tile && more && (
+          <div className="mt-3 flex justify-center">
+            <StoreLink
+              href="/products"
+              data-gift-see-all
+              className={cn("inline-flex min-h-11 items-center gap-2 rounded-full px-5 font-bk-body text-sm font-semibold text-bk-ink", PRESSABLE)}
+              style={{ backgroundColor: "var(--bk-surface-alt, #f1e9f5)" }}
+            >
+              {giftString("see_all", locale)}
+              <ArrowIcon rtl={rtl} />
+            </StoreLink>
+          </div>
         )}
-      >
-        {shown.map((item, i) => (
-          <GiftCard key={`${round}-${item.id}`} item={item} index={i} entering={round > 0} occasion={picked} locale={locale} />
-        ))}
       </div>
     </section>
   );

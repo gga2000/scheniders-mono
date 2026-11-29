@@ -33,6 +33,7 @@ import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { readsRtl } from "./helpers/reading";
 import type { Product } from "./types";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
@@ -94,6 +95,10 @@ const schema = z.object({
   key_spec_attribute: z.string().optional(),
   /** Catalog cards: each photo on the product's own tint (Beauty). */
   card_tint: z.boolean().optional(),
+  /** Catalog cards: "gift" = the corner says «أهديها» and opens the
+   *  product's page, where the gift is written and sent (Gifts); nothing
+   *  goes to a cart. Unset = the add button, unchanged. */
+  card_action: z.enum(["gift"]).optional().catch(undefined),
   /** Editorial cards: every second card sits lower, like a magazine page. */
   card_stagger: z.boolean().optional(),
   /**
@@ -305,6 +310,19 @@ function productCountLabel(count: number, locale: LocaleCode): string {
 
 /* ---- render ----------------------------------------------------------- */
 
+
+/** Column counts and widths for a short row of catalogue cards, so each
+ *  card stays about the width it has in the full catalogue. */
+const SHORT_ROW: Record<number, { grid: string; width: string } | undefined> = {
+  1: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md", width: "max-w-xl" },
+  2: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md", width: "max-w-xl" },
+  3: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3", width: "max-w-4xl" },
+  4: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-4", width: "max-w-6xl" },
+};
+/** Showroom's short row: one piece is not left in half of a two-column row. */
+const SHOWROOM_SHORT_ROW: Record<number, { grid: string; width: string } | undefined> = {
+  1: { grid: "grid grid-cols-1 gap-3.5", width: "max-w-xl" },
+};
 function ProductGridRender({
   props,
   ctx,
@@ -408,10 +426,31 @@ function ProductGridRender({
     // `query.limit` caps the first paint; the rest reveals on "show more".
     const pillItems = category ? ctx.products : items;
     const pageSize = props.query?.limit;
-    // Showroom: one big piece per row on a phone (two side by side on a wide screen).
-    const gridCls = showroomCards
+    // The directions' own cards (catalogue, editorial, showroom) are laid
+    // out by this grid; price_pill grids keep their frozen markup.
+    const ownCards = catalogCards || editorialCards || showroomCards;
+    // Editorial cards are tall photos: four across at most, so a shelf of
+    // eight fills two rows. Showroom: one big piece per row on a phone, two
+    // side by side on a wide screen.
+    const pillGridCls = showroomCards
       ? "grid grid-cols-1 gap-3.5 md:grid-cols-2"
-      : "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+      : editorialCards
+        ? "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4"
+        : "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    // A short row of cards (the product page's "goes with it", the thank-you
+    // page) keeps its cards at card size on a wide screen instead of leaving
+    // empty columns beside them: two sit in the buy column, three or four
+    // fill a box of their own width. A lone showroom piece sits in the
+    // middle, the width of the buy column.
+    const shortRow =
+      ownCards && !category ? (showroomCards ? SHOWROOM_SHORT_ROW[pillItems.length] : SHORT_ROW[pillItems.length]) : undefined;
+    // The directions' cards fill from the reading side in Arabic, and their
+    // "see all" points the reading way (price_pill keeps its frozen markup).
+    const seeAllRtl = ownCards && readsRtl(locale);
+    const gridCls = cn(
+      shortRow ? shortRow.grid : pillGridCls,
+      ownCards && readsRtl(locale) && "[direction:rtl]",
+    );
 
     // Category shortcuts. A shelf of six is a sample of the shop; without
     // these the only way onward is one "see all" link under the fold.
@@ -450,6 +489,7 @@ function ProductGridRender({
           lowStockThreshold={props.low_stock_threshold}
           priority={cardPriority(i)}
           tinted={props.card_tint === true}
+          action={props.card_action === "gift" ? "gift" : "add"}
         />
       ) : (
       <PricePillCard
@@ -464,8 +504,8 @@ function ProductGridRender({
       ),
     );
 
-    return (
-      <Section>
+    const content = (
+      <>
         {category ? (
           <div className="mb-bk-lg">
             <p className="font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-sm">
@@ -606,6 +646,7 @@ function ProductGridRender({
               stickyRail={props.catalog_sticky_rail === true}
               partial={!category && ctx.products_partial === true}
               toolbar={props.catalog_toolbar !== false}
+              gridClassName={showroomCards ? pillGridCls : undefined}
             />
           </div>
         ) : props.enable_filters ? (
@@ -651,6 +692,9 @@ function ProductGridRender({
               className={cn(
                 "inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold",
                 PRESSABLE,
+                // The directions' own grids point onward the reading way:
+                // the arrow after the words, pointing left in Arabic.
+                seeAllRtl && "[direction:rtl]",
               )}
               style={{
                 backgroundColor: "var(--bk-surface, #ffffff)",
@@ -663,9 +707,24 @@ function ProductGridRender({
               <span className="underline underline-offset-4">
                 {seeAllLabel ?? chromeString("see_all", locale)}
               </span>
-              <MaterialIcon name="arrow_forward" className="text-base" />
+              <MaterialIcon name={seeAllRtl ? "arrow_back" : "arrow_forward"} className="text-base" />
             </StoreLink>
           </div>
+        )}
+      </>
+    );
+
+    return (
+      <Section>
+        {ownCards ? (
+          // On a wide screen the catalogue keeps to the page's content box,
+          // the same one as the search bar, the category tiles and the
+          // footer, instead of running to the screen's edges.
+          <div data-catalog-width className={cn("mx-auto", shortRow ? shortRow.width : "max-w-6xl")}>
+            {content}
+          </div>
+        ) : (
+          content
         )}
       </Section>
     );

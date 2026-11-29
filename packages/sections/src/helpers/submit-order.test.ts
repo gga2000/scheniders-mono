@@ -107,6 +107,46 @@ describe("postOrderWithResubmit", () => {
     expect(out).toEqual({ kind: "unconfirmed" });
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
+
+  describe("when the phone lost its connection", () => {
+    const dropped = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    let win: EventTarget;
+    beforeEach(() => {
+      win = new EventTarget();
+      vi.stubGlobal("window", win);
+      vi.stubGlobal("navigator", { onLine: false });
+    });
+
+    it("holds the resend until the connection is back, then sends it", async () => {
+      vi.useFakeTimers();
+      const fetchFn = stubFetch(dropped, async () => json(200, { success: true, replayed: true }));
+      const onResubmit = vi.fn();
+      const pending = postOrderWithResubmit(ENDPOINT, BODY, { onResubmit });
+      await vi.advanceTimersByTimeAsync(3000);
+      // "Checking" shows at once; nothing is sent into a dead network.
+      expect(onResubmit).toHaveBeenCalledTimes(1);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      vi.stubGlobal("navigator", { onLine: true });
+      win.dispatchEvent(new Event("online"));
+      const out = await pending;
+      expect(out).toMatchObject({ kind: "answered", ok: true, data: { replayed: true } });
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+      expect(fetchFn.mock.calls[1]?.[1]?.body).toBe(BODY);
+    });
+
+    it("still resends after one deadline without a connection, and is unconfirmed if that fails", async () => {
+      vi.useFakeTimers();
+      const fetchFn = stubFetch(dropped, dropped);
+      const pending = postOrderWithResubmit(ENDPOINT, BODY, { onResubmit: vi.fn() });
+      await vi.advanceTimersByTimeAsync(ORDER_SUBMIT_TIMEOUT_MS - 1);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toEqual({ kind: "unconfirmed" });
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+  });
 });
 
 describe("readPlacedOrder", () => {

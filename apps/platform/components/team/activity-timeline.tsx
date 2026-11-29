@@ -17,7 +17,7 @@ import {
     Bot,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { cn } from "@/lib/utils";
 import { ActivityLogEntry } from "@/lib/activity-logger";
 import { useLanguage } from "@/hooks/use-language";
@@ -171,7 +171,7 @@ function TimelineItem({
                     <time dateTime={activity.created_at} className="text-[11px] text-[#9A9A9A] dark:text-gray-500 shrink-0 pt-0.5 whitespace-nowrap">
                         {formatDistanceToNow(new Date(activity.created_at), {
                             addSuffix: true,
-                            locale: language === "ar" ? ar : undefined,
+                            locale: language === "ar" ? arIQ : undefined,
                         })}
                     </time>
                 </div>

@@ -80,8 +80,11 @@ function titleWords(title: string, highlight: string): Array<{ word: string; on:
   return words.map((word) => ({ word, on: mark.has(word) }));
 }
 
+// Across the photo on a phone; a button's width in the middle on a wide
+// screen (left and right at 0 with auto margins, since the rise animation
+// owns the transform).
 const BUTTON_CLS =
-  "absolute inset-x-[18px] bottom-[22px] flex h-[58px] items-center justify-between rounded-full bg-bk-surface/75 font-bk-display text-lg font-bold text-bk-ink shadow-bk-card backdrop-blur-xl";
+  "absolute inset-x-[18px] bottom-[22px] flex h-[58px] items-center justify-between rounded-full bg-bk-surface/75 font-bk-display text-lg font-bold text-bk-ink shadow-bk-card backdrop-blur-xl md:inset-x-0 md:mx-auto md:w-full md:max-w-md";
 
 /** A jump down the page stays a plain anchor; a page path goes through the store's base. */
 function HeroButton({ href, label, delay, rtl }: { href: string; label: string; delay: number; rtl: boolean }) {
@@ -138,7 +141,8 @@ function HeroMenuRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
             alt=""
             fill
             priority
-            sizes="(max-width: 768px) 100vw, 768px"
+            // The photo runs the full width of the page at every size.
+            sizes="100vw"
             unoptimized={!isOptimizableImageHost(image)}
             className="object-cover object-bottom"
           />
@@ -159,9 +163,10 @@ function HeroMenuRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
             so the headline is a wrapping row of words that flips with a
             class for Arabic: inline-block words are bidi-neutral and would
             otherwise fall back to left-to-right order. */}
+        {/* Centred on a wide screen, over the button in the middle. */}
         <h1
           className={cn(
-            "flex flex-wrap gap-x-[0.27em] font-bk-display text-[42px] font-black leading-[1.3] text-bk-ink",
+            "flex flex-wrap gap-x-[0.27em] font-bk-display text-[42px] font-black leading-[1.3] text-bk-ink md:justify-center md:text-[54px]",
             readsRtl(locale) && "flex-row-reverse",
           )}
         >
@@ -172,7 +177,7 @@ function HeroMenuRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
           ))}
         </h1>
         {sub && (
-          <p data-rise style={{ "--i": n + 1 } as CSSProperties} className="mt-2 max-w-md font-bk-body text-[15px] font-medium leading-[1.7] text-bk-ink">
+          <p data-rise style={{ "--i": n + 1 } as CSSProperties} className="mt-2 max-w-md font-bk-body text-[15px] font-medium leading-[1.7] text-bk-ink md:mx-auto md:text-center md:text-base">
             {sub}
           </p>
         )}

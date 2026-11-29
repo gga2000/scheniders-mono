@@ -428,6 +428,13 @@ export interface StoreCommerceConfig {
   /** Booking template (T10): opening hours and booking rules. No hours, no
    *  times offered. */
   booking?: StoreBookingConfig;
+  /**
+   * One-product store: the store's home address renders this product's page
+   * (the product page stack, same URL, no redirect), so an ad that links to
+   * the domain lands on the offer. Absent, or a product that is no longer
+   * visible, = the normal home page.
+   */
+  single_product_id?: string;
 }
 
 /** One delivery window: the weekdays it runs and its hours, 24-hour. */
@@ -639,7 +646,8 @@ export interface StoreTemplateStamp {
   /**
    * "signup": the default look every new store is published with, so its
    * address is never blank. The merchant has not run onboarding yet; the
-   * wizard may still seed over it (seed_store_config_v2_draft).
+   * wizard may still seed over it (seed_store_config_v2_draft). The
+   * merchant's own publish drops it (publish_store_config_v2).
    */
   source?: "signup";
 }
@@ -741,6 +749,13 @@ export interface RuntimeContext {
    * after hydration.
    */
   search_query?: string;
+  /**
+   * The types of the sections shown on this page, set by the page renderer,
+   * so a section can tell what sits beside it before the browser runs: the
+   * add-to-cart button leaves out its own option list when a variant
+   * picker is on the page, instead of drawing it until the picker loads.
+   */
+  page_section_types?: string[];
   /** Current server time — used for time_window matching. */
   now: Date;
 }

@@ -203,7 +203,7 @@ async function handlePOST(request: Request) {
                 .from("team_invites")
                 .update({ status: "revoked", updated_at: new Date().toISOString() })
                 .eq("id", invite.id);
-            return NextResponse.json({ error: "تعذر إرسال بريد الدعوة. حاول مرة أخرى." }, { status: 502 });
+            return NextResponse.json({ error: "ما كدرنا ندز إيميل الدعوة. جرّب مرة ثانية." }, { status: 502 });
         }
 
         return NextResponse.json({ success: true, invite, ...share, email_kind: mail.kind });
@@ -253,7 +253,7 @@ async function handlePATCH(request: Request) {
         const mail = await sendTeamInviteEmail(admin, invite.email);
         if (!mail.sent) {
             console.error("[team-invite] resend email failed:", mail.error);
-            return NextResponse.json({ error: "تعذر إرسال بريد الدعوة. حاول مرة أخرى." }, { status: 502 });
+            return NextResponse.json({ error: "ما كدرنا ندز إيميل الدعوة. جرّب مرة ثانية." }, { status: 502 });
         }
         return NextResponse.json({ success: true, ...share, email_kind: mail.kind });
     } catch {

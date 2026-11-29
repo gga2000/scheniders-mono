@@ -14,7 +14,8 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { StickyCtaBarRender } from "./sticky_cta_bar.client";
+import { StickyCtaBarRender } from "./sticky_cta_bar.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   primary_label_i18n: i18nStringSchema,
@@ -47,6 +48,11 @@ const schema = z.object({
    *  layouts whose form sits on the first screen, where the bar would
    *  otherwise cover the fields it points to. */
   hide_while: z.enum(["submit", "form"]).optional().catch(undefined),
+  /** With show_product_price: "hero_button" also hides the bar while the
+   *  page's opening order button (the colour-block hero's, marked with
+   *  STICKY_TWIN_ATTR) is on screen, hidden from first paint, so the
+   *  shopper never sees two copies of one button. Absent = unchanged. */
+  hide_with: z.enum(["hero_button"]).optional().catch(undefined),
   /** "chunky" (default): today's outlined, hard-shadow buttons. "soft": the
    *  express form's own button look — token radius and shadow, no ink
    *  outline — on a plain surface bar (issue I14). */
@@ -84,7 +90,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product", "cart", "checkout"],
   schema,
   defaultProps,
-  render: StickyCtaBarRender,
+  render: withClientContext(StickyCtaBarRender),
 };
 
 registerSection(definition);

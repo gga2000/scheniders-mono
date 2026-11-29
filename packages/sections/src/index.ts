@@ -122,6 +122,10 @@ import booking_info from "./booking_info";
 import booking_bar from "./booking_bar";
 import booking_service from "./booking_service";
 
+// One Product family (single-product funnel: colour block, pinned story)
+import hero_color_block from "./hero_color_block";
+import scroll_story from "./scroll_story";
+
 export {
   getSection,
   listSections,
@@ -215,6 +219,8 @@ export const BUILTIN_SECTIONS = [
   post_purchase_offer,
   product_attributes,
   product_finder,
+  hero_color_block,
+  scroll_story,
   search_bar_live,
   cart_bar,
   hero_color_field,
@@ -243,5 +249,5 @@ export const BUILTIN_SECTIONS = [
   booking_service,
 ];
 
-export { RenderSection, RenderPage } from "./RenderSection";
+export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";
 export { setFunnelSink, type FunnelEvent, type FunnelEventType } from "./helpers/pixels";

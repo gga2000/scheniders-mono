@@ -53,7 +53,7 @@ const GENERIC_FIELD_LABELS: Record<string, EditorString> = {
     pills: { en: "Pills", ar: "الشارات", ku: "پیلەکان" },
     stats: { en: "Numbers", ar: "الأرقام", ku: "ژمارەکان" },
     features: { en: "Features", ar: "المزايا", ku: "تایبەتمەندییەکان" },
-    testimonials: { en: "Customer reviews", ar: "آراء الزبائن", ku: "ڕای کڕیاران" },
+    testimonials: { en: "Customer reviews", ar: "آراء الزباين", ku: "ڕای کڕیاران" },
     faqs: { en: "Questions & answers", ar: "الأسئلة والأجوبة", ku: "پرسیار و وەڵامەکان" },
     slides: { en: "Slides", ar: "الشرائح", ku: "سلایدەکان" },
 
@@ -117,9 +117,9 @@ const GENERIC_FIELD_LABELS: Record<string, EditorString> = {
 
 const GENERIC_FIELD_HELP: Record<string, EditorString> = {
     // Keys are normalized (lower-case, `_i18n` dropped) before lookup.
-    badge: { en: "Write {pct} where the discount should appear, e.g. “Up to {pct} off”. It shows your biggest real discount when “Offer badge” below is set to “Biggest discount”.", ar: "اكتب {pct} حيث تريد أن يظهر الخصم، مثل «خصم لحد {pct}». تظهر فيه أكبر نسبة خصم حقيقية عندما تختار «أكبر خصم» في «شارة العرض» بالأسفل.", ku: "{pct} بنووسە لەو شوێنەی داشکاندنەکە دەردەکەوێت، وەک «تا {pct} داشکاندن». گەورەترین داشکاندنی ڕاستەقینە پیشان دەدات کاتێک «گەورەترین داشکاندن» لە «نیشانەی ئۆفەر» لە خوارەوە هەڵدەبژێریت." },
+    badge: { en: "Write {pct} where the discount should appear, e.g. “Up to {pct} off”. It shows your biggest real discount when “Offer badge” below is set to “Biggest discount”.", ar: "اكتب {pct} وين تريد يطلع الخصم، مثل «خصم لحد {pct}». يطلع بيه أكبر خصم حقيقي لما تختار «أكبر خصم» بـ«شارة العرض» جوّه.", ku: "{pct} بنووسە لەو شوێنەی داشکاندنەکە دەردەکەوێت، وەک «تا {pct} داشکاندن». گەورەترین داشکاندنی ڕاستەقینە پیشان دەدات کاتێک «گەورەترین داشکاندن» لە «نیشانەی ئۆفەر» لە خوارەوە هەڵدەبژێریت." },
     eyebrow: { en: "Optional — e.g. your store name or “New”.", ar: "اختياري — مثلاً اسم متجرك أو «جديد».", ku: "ئارەزوومەندانە — بۆ نموونە ناوی فرۆشگاکەت یان «نوێ»." },
-    cta_href: { en: "The page the button opens.", ar: "الصفحة التي يفتحها الزر.", ku: "ئەو پەڕەیەی دوگمەکە دەیکاتەوە." },
+    cta_href: { en: "The page the button opens.", ar: "الصفحة اللي يفتحها الزر.", ku: "ئەو پەڕەیەی دوگمەکە دەیکاتەوە." },
     image_alt: { en: "Describe the image in a few words — helps Google find you.", ar: "صف الصورة بكلمات قليلة — يساعد غوغل على إيجادك.", ku: "بە چەند وشەیەک وێنەکە وەسف بکە — یارمەتی گووگڵ دەدات بتدۆزێتەوە." },
     manual_skus: { en: "Comma-separated product codes from your Products page.", ar: "أكواد منتجات مفصولة بفواصل من صفحة المنتجات.", ku: "کۆدی بەرهەمەکان بە کۆما جیاکراوە لە پەڕەی بەرهەمەکان." },
     analytics_tag: { en: "Optional — a name for tracking clicks on this section.", ar: "اختياري — اسم لتتبّع النقرات على هذا القسم.", ku: "ئارەزوومەندانە — ناوێک بۆ شوێنکەوتنی کلیکەکان لەم بەشە." },
@@ -127,7 +127,7 @@ const GENERIC_FIELD_HELP: Record<string, EditorString> = {
     overlay_opacity: { en: "Higher = darker image, easier-to-read text.", ar: "أعلى = صورة أغمق ونص أوضح.", ku: "بەرزتر = وێنەی تاریکتر و دەقی ڕوونتر." },
     countdown_to_iso: { en: "Date and time the countdown reaches zero.", ar: "تاريخ ووقت وصول العدّاد إلى الصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
     target_iso: { en: "Date and time the countdown reaches zero.", ar: "تاريخ ووقت وصول العدّاد إلى الصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
-    discount_code: { en: "The code your customer types at checkout.", ar: "الكود الذي يكتبه زبونك عند الدفع.", ku: "ئەو کۆدەی کڕیارەکەت لە کاتی پارەداندا دەینووسێت." },
+    discount_code: { en: "The code your customer types at checkout.", ar: "الكود اللي يكتبه زبونك وقت الدفع.", ku: "ئەو کۆدەی کڕیارەکەت لە کاتی پارەداندا دەینووسێت." },
     threshold_iqd: { en: "Offer applies from this order total.", ar: "يسري العرض ابتداءً من هذا المجموع.", ku: "ئۆفەرەکە لەم کۆیەوە دەستپێدەکات." },
     secondary_cta_value: { en: "Phone number, or category link — depends on the type above.", ar: "رقم هاتف أو رابط فئة — حسب النوع أعلاه.", ku: "ژمارەی تەلەفۆن یان بەستەری پۆل — بەپێی جۆرەکەی سەرەوە." },
 };

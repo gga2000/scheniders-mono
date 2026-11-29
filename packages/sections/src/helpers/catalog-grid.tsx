@@ -28,6 +28,7 @@ import { cn, PRESSABLE } from "./utils";
 import { MaterialIcon } from "./primitives";
 import { useCatalogQuery } from "./catalog-query";
 import { StoreLink } from "./store-context";
+import { readsRtl } from "./reading";
 
 const SORT_LABELS: Record<CatalogSort, Record<"ar" | "en", string>> = {
   bestsellers: { ar: "الأكثر مبيعاً", en: "Best selling" },
@@ -171,6 +172,7 @@ export function CatalogGrid({
   stickyRail = false,
   partial = false,
   toolbar = true,
+  gridClassName = "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
 }: {
   items: CatalogItem[];
   categories: Category[];
@@ -204,6 +206,9 @@ export function CatalogGrid({
   /** Draw the chips, sort and filter controls. Off, the grid still answers
    *  the page's search and need tiles (Beauty), with nothing of its own. */
   toolbar?: boolean;
+  /** The cards' grid. By default two across on a phone, up to five on a
+   *  wide screen; Showroom's big pieces take one, then two. */
+  gridClassName?: string;
 }) {
   const allProducts = useMemo(() => items.map((i) => i.product), [items]);
   const cardById = useMemo(
@@ -444,7 +449,10 @@ export function CatalogGrid({
   const page = visible.slice(0, shown);
 
   return (
-    <div data-catalog-grid>
+    // The document is LTR in every locale: in Arabic the whole catalogue
+    // reads right to left by its own direction (count and chips start on
+    // the right, the rail scrolls from there, the first card is top right).
+    <div data-catalog-grid className={readsRtl(locale) ? "[direction:rtl]" : undefined}>
       {/* Controls. Quiet by design — the grid below is the content. */}
       {toolbar && (
       <div className="mb-bk-md flex flex-col gap-3">
@@ -797,7 +805,7 @@ export function CatalogGrid({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className={gridClassName}>
           {page.map((product) => (
             <Fragment key={product.id}>{cardById.get(product.id)}</Fragment>
           ))}

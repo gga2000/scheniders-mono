@@ -5,7 +5,7 @@
 // size for the age marked and pre-picked from the store's reviewed chart,
 // and gift wrap on the sheet and the cart lines.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { cleanup, fireEvent } from "@testing-library/react";
 import type { SizeChart } from "@scheniders/shared";
 import { useCart } from "./helpers/cart-store";
@@ -116,6 +116,51 @@ describe("age_grid", () => {
     const badge = view.querySelector('[data-kids-card="blocks"] [data-kids-age-badge]');
     expect(badge?.querySelector('bdi[dir="ltr"]')?.textContent).toBe("2–8");
     expect(badge?.textContent).toContain("سنين");
+  });
+});
+
+describe("Arabic reading order", () => {
+  // jsdom has no modal dialogs; the sheet only needs `open` to flip.
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close() {
+      this.open = false;
+    };
+  });
+
+  it("lays every row out from the reader's side with a right-to-left box, never a reversed row", () => {
+    const Grid = age_grid.render;
+    const grid = mountInStore(<Grid props={age_grid.defaultProps} ctx={ctxWith()} />).container;
+    expect(grid.querySelector("[data-kids-chips]")?.className).toContain("[direction:rtl]");
+    fireEvent.click(grid.querySelector<HTMLButtonElement>('[data-kids-card="blocks"] button[aria-label]') as HTMLButtonElement);
+    const Picker = age_picker.render;
+    const picker = mountInStore(<Picker props={age_picker.defaultProps} ctx={ctxWith()} />).container;
+    const panel = mountInStore(<KidsPanel item={toKidsItem(shoes)} age={4} charts={CHARTS} wrapPrice={null} locale="ar" />).container;
+    for (const view of [grid, picker, panel, document.body]) expect(view.innerHTML).not.toContain("flex-row-reverse");
+    expect(panel.querySelector("[data-kids-panel] .flex-wrap")?.className).toContain("[direction:rtl]");
+    // English keeps the plain row.
+    const en = mountInStore(<KidsPanel item={toKidsItem(shoes)} age={4} charts={CHARTS} wrapPrice={null} locale="en" />).container;
+    expect(en.querySelector("[data-kids-panel] .flex-wrap")?.className).not.toContain("[direction:rtl]");
+  });
+
+  it("keeps the sheet's title and close button in view while it scrolls", () => {
+    const Grid = age_grid.render;
+    const view = mountInStore(<Grid props={age_grid.defaultProps} ctx={ctxWith()} />).container;
+    fireEvent.click(view.querySelector<HTMLButtonElement>('[data-kids-card="blocks"] button[aria-label]') as HTMLButtonElement);
+    const head = view.querySelector("[data-kids-sheet-head]");
+    expect(head?.className).toContain("sticky");
+    expect(head?.querySelector("h2")?.textContent).toBe("لعبة blocks");
+  });
+
+  it("staggers at most eight cards, so a long grid is not still popping in seconds later", () => {
+    const many = Array.from({ length: 20 }, (_, i) => product(`p${i}`, { age_min_years: 1, age_max_years: 5 }));
+    const Grid = age_grid.render;
+    const view = mountInStore(<Grid props={age_grid.defaultProps} ctx={ctxWith({ products: many })} />).container;
+    const delays = [...view.querySelectorAll<HTMLElement>("[data-kids-card]")].map((c) => c.style.getPropertyValue("--bk-kids-delay"));
+    expect(delays[19]).toBe("480ms");
+    expect(delays[8]).toBe(delays[19]);
   });
 });
 

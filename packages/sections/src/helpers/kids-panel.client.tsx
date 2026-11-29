@@ -141,7 +141,7 @@ export function KidsPanel({
         const suggestedHere = o.isSize && suggestion ? suggestion.size : null;
         return (
           <div key={o.name} role="group" aria-label={kidsString("pick_option", locale, { name: o.name })}>
-            <p className={cn("mx-1 mb-2 mt-3 flex items-baseline justify-between gap-3 font-bk-body text-[13px] font-semibold text-bk-ink", rtl && "flex-row-reverse")}>
+            <p className={cn("mx-1 mb-2 mt-3 flex items-baseline justify-between gap-3 font-bk-body text-[13px] font-semibold text-bk-ink", rtl && "[direction:rtl]")}>
               <span data-i18n-field>{o.name}</span>
               {suggestedHere && age !== null && (
                 <small data-kids-suggested className="font-medium text-bk-ink-soft">
@@ -149,7 +149,7 @@ export function KidsPanel({
                 </small>
               )}
             </p>
-            <div className={cn("flex flex-wrap gap-1.5 pt-2", rtl && "flex-row-reverse")}>
+            <div className={cn("flex flex-wrap gap-1.5 pt-2", rtl && "[direction:rtl]")}>
               {o.values.map((v) => {
                 const on = choice[o.name] === v;
                 const ok = valueAvailable(item, choice, o.name, v);
@@ -196,7 +196,7 @@ export function KidsPanel({
         aria-label={kidsString("add_name", locale, { name: item.name })}
         className={cn(
           "mt-3.5 flex h-[58px] w-full items-center justify-between rounded-full px-6 font-bk-display text-lg font-bold disabled:cursor-not-allowed disabled:opacity-50",
-          rtl && "flex-row-reverse",
+          rtl && "[direction:rtl]",
           PRESSABLE,
         )}
         style={{ backgroundColor: "var(--bk-primary, #ff7a3d)", color: "var(--bk-on-primary, #23201f)" }}

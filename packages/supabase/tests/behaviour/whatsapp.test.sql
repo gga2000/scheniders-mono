@@ -3,7 +3,7 @@
 --
 -- Shops: T on its free trial; P paying, 1,000 IQD in the wallet; E paying,
 -- 50 IQD (a utility message, not a marketing one); Z paying, empty wallet;
--- N paying, at the wallet's floor; I Ali's own store. Section 7 (protecting
+-- N paying, at the wallet's old floor (its fees still post); I Ali's own store. Section 7 (protecting
 -- the shared number) adds G, whose messages mostly fail, H, whose mostly
 -- arrive, and S, too few to judge.
 
@@ -137,9 +137,11 @@ SELECT pg_temp.check((SELECT paid_by = 'internal' AND charged_iqd = 0 FROM publi
                      'Ali''s store: recorded, not charged');
 SELECT pg_temp.sent('50000000-0000-4000-8000-00000000000e', 'n1', 'cod_order_confirm_v3');
 SELECT pg_temp.receipt('50000000-0000-4000-8000-00000000000e', 'n1', 'delivered', 'UTILITY');
-SELECT pg_temp.check(pg_temp.balance('50000000-0000-4000-8000-00000000000e') = -9990, 'past the floor: the wallet refuses');
-SELECT pg_temp.check((SELECT paid_by = 'unpaid' AND charged_iqd = 0 FROM public.whatsapp_message_charges WHERE interakt_message_id = 'n1'),
-                     'and the message is recorded as unpaid');
+-- Fee audit F-01: a delivered message is always charged, past the floor too;
+-- the shop owes it and the next credit pays it first.
+SELECT pg_temp.check(pg_temp.balance('50000000-0000-4000-8000-00000000000e') = -10020, 'past the floor: the fee is still charged');
+SELECT pg_temp.check((SELECT paid_by = 'shop' AND charged_iqd = 30 FROM public.whatsapp_message_charges WHERE interakt_message_id = 'n1'),
+                     'and the message is recorded as paid by the shop');
 
 -- 6. The shop's own numbers.
 SELECT pg_temp.check(pg_temp.raised($$SELECT public.whatsapp_send_check('20000000-0000-4000-8000-00000000000b', false)$$) IS NULL, 'service role may check');
@@ -272,8 +274,9 @@ SELECT pg_temp.check((SELECT (shop->>'messages')::int = 2 AND (shop->>'shop_paid
                         FROM report WHERE shop->>'tenant_id' = '20000000-0000-4000-8000-00000000000b'), 'P: 2 messages, paid 110');
 SELECT pg_temp.check((SELECT (shop->>'trial_utility')::int = 1 AND (shop->>'shop_paid_iqd')::int = 0
                         FROM report WHERE shop->>'tenant_id' = '10000000-0000-4000-8000-00000000000a'), 'T: one message on Fermi');
-SELECT pg_temp.check((SELECT (shop->>'unpaid')::int = 1 FROM report WHERE shop->>'tenant_id' = '50000000-0000-4000-8000-00000000000e'),
-                     'N: one message nobody paid');
+SELECT pg_temp.check((SELECT (shop->>'unpaid')::int = 0 AND (shop->>'shop_paid_iqd')::int = 30
+                        FROM report WHERE shop->>'tenant_id' = '50000000-0000-4000-8000-00000000000e'),
+                     'N: its message is charged, none left unpaid');
 SELECT pg_temp.check((SELECT (shop->>'internal')::int = 1 FROM report WHERE shop->>'tenant_id' = '60000000-0000-4000-8000-00000000000f'),
                      'Ali''s store: its own');
 SELECT pg_temp.check((SELECT (shop->>'reached_24h')::int = 19 AND (shop->>'bad_24h')::int = 19 AND NOT (shop->>'paused')::boolean

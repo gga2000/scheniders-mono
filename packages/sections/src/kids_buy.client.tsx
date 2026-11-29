@@ -23,7 +23,7 @@ export function KidsBuyClient({
   useKidsAgeHydrated();
   const age = useKidsAge((s) => s.age);
   return (
-    <section data-kids-buy className="px-[18px] pb-6 pt-2">
+    <section data-kids-buy className="mx-auto max-w-xl px-[18px] pb-6 pt-2">
       <KidsPanel item={item} age={age} charts={charts} wrapPrice={wrapPrice} locale={locale} showAges={showAges} />
     </section>
   );

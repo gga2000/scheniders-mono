@@ -1,43 +1,46 @@
 // Flowers and gifts content pack: copy, starter categories, the ready card
 // messages per occasion, and what shoppers filter by. For any seller whose
-// buyer is not the person who receives the order: flowers, gift boxes,
-// chocolates, balloons.
+// buyer is often not the person who receives the order: flowers, gift
+// boxes, chocolates, balloons.
 //
-// Honesty: no "same-day" or "fresh flowers" promise (the merchant turns
-// those on from real settings), no reviews, no delivery hours. The only
-// promises are what the gift flow itself does: the card is printed in the
-// sender's words, the shop confirms with the sender, and the receiver
-// hears nothing before the gift arrives.
+// A gift seller may pick any template, and only the Gifts template has the
+// card writer and the sender-and-receiver order. So the words here hold
+// for every template: cash on delivery, delivery to the door, tracking by
+// order number, a question before ordering. The Gifts template lays its
+// own promises over these (`adaptGiftsPack`). No "same-day" or "fresh
+// flowers" promise (the merchant turns those on from real settings), no
+// reviews, no delivery hours; a check at the door is the merchant's own
+// switch, never assumed.
 import type { ContentPack } from "./types";
 
 export const giftsPack: ContentPack = {
     id: "gifts",
     name_i18n: { ar: "ورد وهدايا", en: "Flowers and gifts" },
     description_i18n: {
-        ar: "باقات وعلب هدايا ويّا كارت بكلام اللي يرسلها.",
-        en: "Bouquets and gift boxes, with a card in the sender's own words.",
+        ar: "باقات وعلب هدايا لكل مناسبة.",
+        en: "Bouquets and gift boxes for every occasion.",
     },
     match: [/flower|florist|gift|bouquet|balloon|ورد|زهور|هدايا|هدية|باقات|بالون/i],
     hero: {
         headline_i18n: { ar: "خلّي الهدية تحچي عنك", en: "Let the gift speak for you" },
         sub_i18n: {
-            ar: "اختار المناسبة والهدية، واكتب الكارت بكلامك، ونوصلها للي تحبه.",
-            en: "Pick the occasion and the gift, write the card in your words, and we take it to them.",
+            ar: "اختار المناسبة والهدية، ونوصلها لباب البيت.",
+            en: "Pick the occasion and the gift, and we bring it to the door.",
         },
-        cta_label_i18n: { ar: "شنو المناسبة؟", en: "What's the occasion?" },
+        cta_label_i18n: { ar: "اختار هديتك", en: "Choose a gift" },
     },
     story: {
         title_i18n: { ar: "منو احنا؟", en: "Who we are" },
         body_i18n: {
-            ar: "متجر ورد وهدايا عراقي. نجهّز كل هدية بإيدينا، نطبع الكارت بكلامك، ونتصل بيك إنت للتأكيد حتى تبقى مفاجأة.",
-            en: "An Iraqi flower and gift shop. We make every gift by hand, print the card in your words, and confirm with you so it stays a surprise.",
+            ar: "متجر ورد وهدايا عراقي. نجهّز هديتك للمناسبة اللي تختارها ونوصلها لباب البيت، والدفع كاش لما توصل.",
+            en: "An Iraqi flower and gift shop. We prepare your gift for the occasion you choose and bring it to the door, and you pay in cash when it arrives.",
         },
     },
     about: {
-        title_i18n: { ar: "هدية بكلامك", en: "A gift in your words" },
+        title_i18n: { ar: "هدية لكل مناسبة", en: "A gift for every occasion" },
         body_i18n: {
-            ar: "تكتب الكارت، ونطبعه ونحطه ويّا الهدية، وإنت تختار منو يدفع.",
-            en: "You write the card, we print it and put it with the gift, and you choose who pays.",
+            ar: "ميلاد، مولود، تخرج، أو بس حتى تفرّح أحد: اختار الهدية ونوصلها.",
+            en: "A birthday, a new baby, a graduation, or just to make someone smile: pick the gift and we bring it.",
         },
     },
     founder: {
@@ -49,71 +52,57 @@ export const giftsPack: ContentPack = {
     },
     pillars: [
         {
-            title_i18n: { ar: "كارت بكلامك", en: "A card in your words" },
+            title_i18n: { ar: "لكل مناسبة", en: "For every occasion" },
             body_i18n: {
-                ar: "تكتب الرسالة أو تختار وحدة جاهزة، ونطبعها ونحطها ويّا الهدية.",
-                en: "Write the message or pick a ready one; we print it and put it with the gift.",
+                ar: "ميلاد، مولود، تخرج، أو بس حتى تفرّح أحد.",
+                en: "A birthday, a new baby, a graduation, or just to make someone smile.",
             },
         },
         {
-            title_i18n: { ar: "مفاجأة مضمونة", en: "A real surprise" },
+            title_i18n: { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
             body_i18n: {
-                ar: "نتصل بيك إنت للتأكيد، وما نرسل شي للمستلم قبل ما توصله الهدية.",
-                en: "We confirm with you, and send nothing to the receiver before the gift arrives.",
+                ar: "تدفع كاش لما توصل الهدية. ما تدفع شي مقدماً.",
+                en: "You pay in cash when the gift arrives. Nothing up front.",
             },
         },
         {
-            title_i18n: { ar: "إنت تختار منو يدفع", en: "You choose who pays" },
+            title_i18n: { ar: "اسألنا قبل ما تطلب", en: "Ask us before you order" },
             body_i18n: {
-                ar: "تدفع إنت قبل بالتحويل بعد ما نتصل بيك، أو المستلم يدفع للمندوب.",
-                en: "Pay first by transfer after we call you, or the receiver pays the courier.",
+                ar: "راسلنا عن الألوان أو الحجم أو أي تفصيل قبل ما تطلب.",
+                en: "Message us about the colours, the size or any detail before you order.",
             },
         },
     ],
     trust: [
-        { ar: "كارت بكلامك", en: "A card in your words" },
-        { ar: "مفاجأة مضمونة", en: "A real surprise" },
         { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
-        { ar: "نتصل بيك قبل التوصيل", en: "We call you before delivery" },
+        { ar: "توصيل لباب البيت", en: "Door delivery" },
+        { ar: "تتابع طلبك برقمه", en: "Track your order" },
+        { ar: "اسألنا قبل ما تطلب", en: "Ask us before you order" },
     ],
     faq: [
         {
-            q_i18n: { ar: "المستلم راح يعرف منو أرسلها؟", en: "Will the receiver know who sent it?" },
+            q_i18n: { ar: "شلون أدفع؟", en: "How do I pay?" },
             a_i18n: {
-                ar: "إذا اخترت «بدون اسمي» يكتب على الكارت «من شخص يحبك» بس. ونتصل بيك إنت للتأكيد، مو بيه.",
-                en: "If you choose \"Without my name\" the card only says \"From someone who loves you\". We confirm with you, never with them.",
+                ar: "كاش للمندوب لما توصل الهدية.",
+                en: "In cash to the courier when the gift arrives.",
             },
         },
         {
-            q_i18n: { ar: "شلون أدفع إذا الهدية لغيري؟", en: "How do I pay for a gift to someone else?" },
+            q_i18n: { ar: "شكد أجرة التوصيل؟", en: "How much is delivery?" },
             a_i18n: {
-                ar: "تختار: تدفع إنت قبل بالتحويل بعد ما نتصل بيك ونأكد، أو المستلم يدفع للمندوب عند الاستلام.",
-                en: "You choose: pay first by transfer after we call and confirm, or the receiver pays the courier on delivery.",
+                ar: "أجرة التوصيل لمحافظتك تنعرض قبل ما تأكد طلبك.",
+                en: "The delivery fee for your governorate shows before you confirm your order.",
             },
         },
         {
-            q_i18n: { ar: "أكدر أختار يوم التوصيل؟", en: "Can I choose the delivery day?" },
+            q_i18n: { ar: "أكدر أسأل عن هدية قبل ما أطلب؟", en: "Can I ask about a gift before ordering?" },
             a_i18n: {
-                ar: "إذا المحل محدد أوقات توصيل، تختار يوم التوصيل ووقته وإنت تكتب الهدية.",
-                en: "If the shop has set delivery times, you pick the day and time while you write the gift.",
+                ar: "أكيد، راسلنا عن الألوان أو الحجم أو أي تفصيل.",
+                en: "Of course. Message us about the colours, the size or any detail.",
             },
         },
     ],
     faq_orders: [
-        {
-            q_i18n: { ar: "متى تتصلون بيه؟", en: "When do you call?" },
-            a_i18n: {
-                ar: "نتصل بيك إنت بعد ما توصلنا الهدية حتى نأكد العنوان والوقت.",
-                en: "We call you after your order reaches us, to confirm the address and time.",
-            },
-        },
-        {
-            q_i18n: { ar: "أكدر أغيّر الكارت بعد الطلب؟", en: "Can I change the card after ordering?" },
-            a_i18n: {
-                ar: "نعم، كلنا لمن نتصل بيك للتأكيد وقبل ما نجهّز الهدية.",
-                en: "Yes, tell us when we call to confirm, before we make the gift.",
-            },
-        },
         {
             q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?" },
             a_i18n: {
@@ -121,35 +110,37 @@ export const giftsPack: ContentPack = {
                 en: "From the order-tracking page with your phone and order number.",
             },
         },
+        {
+            q_i18n: { ar: "أكدر أغيّر طلبي؟", en: "Can I change my order?" },
+            a_i18n: {
+                ar: "راسلنا بأقرب وقت، قبل ما يطلع للتوصيل.",
+                en: "Message us as soon as you can, before it leaves for delivery.",
+            },
+        },
     ],
     delivery: {
-        sla_i18n: { ar: "تختار يوم التوصيل ووقته وإنت تطلب", en: "Choose the delivery day and time as you order" },
-        inspection_i18n: { ar: "المستلم يشوف الهدية قبل ما يدفع", en: "The receiver sees the gift before paying" },
+        sla_i18n: { ar: "مدة التوصيل حسب المحافظة", en: "Delivery time depends on the governorate" },
+        // The check-at-the-door line of the older designs' delivery promise;
+        // the merchant's own switch turns it off.
+        inspection_i18n: { ar: "تشوف الهدية قبل ما تدفع", en: "See the gift before you pay" },
         reassurance_i18n: {
-            ar: "نتصل بيك إنت للتأكيد، والمستلم ما يعرف قبل",
-            en: "We confirm with you, and the receiver doesn't know before",
+            ar: "الدفع عند الاستلام، وأجرة التوصيل قبل ما تأكد",
+            en: "Cash on delivery; the delivery fee shows before you confirm",
         },
     },
     pdp_policies: [
         {
-            title_i18n: { ar: "الكارت", en: "The card" },
+            title_i18n: { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
             body_i18n: {
-                ar: "تكتب رسالتك لحد 140 حرف، ونطبعها ونحطها ويّا الهدية. تكدر تخليها بدون اسمك.",
-                en: "Write up to 140 characters; we print it and put it with the gift. You can leave your name off.",
+                ar: "تدفع كاش للمندوب لما توصل الهدية. ما تدفع شي مقدماً.",
+                en: "You pay the courier in cash when the gift arrives. Nothing up front.",
             },
         },
         {
-            title_i18n: { ar: "الدفع", en: "Payment" },
+            title_i18n: { ar: "التوصيل", en: "Delivery" },
             body_i18n: {
-                ar: "تدفع إنت قبل بالتحويل بعد ما نتصل بيك، أو المستلم يدفع للمندوب. ما ندفّعك شي بالموقع.",
-                en: "Pay first by transfer after we call you, or the receiver pays the courier. Nothing is charged on the site.",
-            },
-        },
-        {
-            title_i18n: { ar: "المفاجأة", en: "The surprise" },
-            body_i18n: {
-                ar: "كل الاتصالات والرسائل تجيك إنت. ما نرسل شي لرقم المستلم قبل التوصيل.",
-                en: "Every call and message goes to you. Nothing goes to the receiver's number before delivery.",
+                ar: "أجرة التوصيل لمحافظتك تنعرض قبل ما تأكد طلبك.",
+                en: "The delivery fee for your governorate shows before you confirm your order.",
             },
         },
     ],
@@ -186,7 +177,7 @@ export const giftsPack: ContentPack = {
             cta_label_i18n: { ar: "شوفها", en: "See them" },
         },
     ],
-    tagline_i18n: { ar: "هدية بكلامك، ومفاجأة مضمونة", en: "A gift in your words, a real surprise" },
+    tagline_i18n: { ar: "هدية لكل مناسبة، والدفع لما توصل.", en: "A gift for every occasion, paid for when it arrives." },
     testimonials: [],
     categories: [
         { slug: "bouquets", name_i18n: { ar: "باقات", en: "Bouquets" } },

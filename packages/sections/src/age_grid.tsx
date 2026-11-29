@@ -19,7 +19,8 @@ import { activeSizeCharts, giftWrapPrice, resolveI18n, type Category } from "@sc
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { AgeGridClient, type KidsCategory } from "./age_grid.client";
+import { AgeGridClient } from "./age_grid.lazy";
+import type { KidsCategory } from "./age_grid.client";
 import { kidsProducts, toKidsItem, type KidsItem } from "./helpers/kids-items";
 
 const schema = z.object({

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import type { Props } from "./post_purchase_offer";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import { BentoCard, ChunkyButton, Section } from "./helpers/primitives";
 import { formatPrice } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -88,7 +88,7 @@ export function PostPurchaseOfferRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale as LocaleCode;
   const [proof, setProof] = useState<Proof | null>(null);

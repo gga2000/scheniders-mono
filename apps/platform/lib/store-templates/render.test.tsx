@@ -196,7 +196,11 @@ function bannedPaletteHits(html: string): string[] {
 }
 
 function unpairedFills(html: string): string[] {
-    const classAttrs = [...html.matchAll(/class="([^"]*)"/g)].map((m) => m[1]);
+    // Decorative marks hidden from assistive tech (a 2px focus line, a
+    // dot) carry no text, so there is no foreground to pair them with.
+    const classAttrs = [...html.matchAll(/<[a-z]+\b([^>]*?)\bclass="([^"]*)"/g)]
+        .filter((m) => !m[1].includes('aria-hidden="true"'))
+        .map((m) => m[2]);
     return classAttrs.filter((cls) =>
         FILL_PAIRS.some(({ bg, needs }) => bg.test(cls) && !needs.some((n) => cls.includes(n))),
     );

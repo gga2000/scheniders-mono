@@ -74,8 +74,10 @@ export function AgePickerClient({
   const fillSide = rtl ? "right" : "left";
 
   return (
-    <section data-age-picker id="age" aria-labelledby={headingId} className="px-[18px] pt-[34px]">
-      <style>{CSS}</style>
+    <section data-age-picker id="age" aria-labelledby={headingId} className="mx-auto max-w-2xl px-[18px] pt-[34px] lg:max-w-3xl">
+      <style href="bk-kids-age" precedence="bk-sections">
+        {CSS}
+      </style>
       <h2 id={headingId} className="font-bk-display text-[29px] font-extrabold leading-snug text-bk-ink">
         {heading}
       </h2>
@@ -132,7 +134,7 @@ export function AgePickerClient({
             className="absolute inset-0 m-0 h-11 w-full cursor-pointer opacity-0"
           />
         </div>
-        <div aria-hidden className={cn("mx-1.5 mt-0.5 flex justify-between font-bk-body text-xs font-semibold tabular-nums text-bk-ink-soft", rtl && "flex-row-reverse")}>
+        <div aria-hidden className={cn("mx-1.5 mt-0.5 flex justify-between font-bk-body text-xs font-semibold tabular-nums text-bk-ink-soft", rtl && "[direction:rtl]")}>
           {ageTicks(maxAge).map((t) => (
             <span key={t}>{t}</span>
           ))}

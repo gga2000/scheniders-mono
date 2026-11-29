@@ -31,6 +31,8 @@ interface SummaryViewProps {
     /** The period before, when a comparison is on. */
     previous: UseQueryResult<FinanceSummary> | null;
     onOpenTab: (tab: FinanceTab) => void;
+    /** The Baghdad day the shop opened; null while it loads. */
+    shopStartDay: string | null;
 }
 
 /**
@@ -42,7 +44,7 @@ interface SummaryViewProps {
  * the daily costs ask of each day, and the money sitting in stock.
  * Every figure comes from one database answer (useFinanceSummary).
  */
-export function SummaryView({ current, previous, onOpenTab }: SummaryViewProps) {
+export function SummaryView({ current, previous, onOpenTab, shopStartDay }: SummaryViewProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const summary = current.data;
@@ -70,6 +72,9 @@ export function SummaryView({ current, previous, onOpenTab }: SummaryViewProps) 
     if (!summary || !statement) return <SummarySkeleton />;
 
     const nothingDelivered = statement.orders === 0;
+    // The period already reaches back to the day the shop opened: a longer one would show nothing more,
+    // so the empty card says nothing was delivered yet instead of asking for a longer period.
+    const fromShopStart = shopStartDay !== null && summary.from <= shopStartDay;
 
     return (
         <div className={cn("space-y-5 transition-opacity", current.isPlaceholderData && "opacity-60")} data-testid="finance-summary">
@@ -80,8 +85,8 @@ export function SummaryView({ current, previous, onOpenTab }: SummaryViewProps) 
                 <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-5 py-4" data-testid="summary-empty">
                     <PackageOpen className="size-5 shrink-0 text-muted" aria-hidden="true" />
                     <div>
-                        <h2 className="text-left text-[15px] font-semibold text-foreground" dir={dir}>{t("fin.empty.title")}</h2>
-                        <p className="text-left text-[13px] text-muted" dir={dir}>{t("fin.empty.sub")}</p>
+                        <h2 className="text-left text-[15px] font-semibold text-foreground" dir={dir}>{t(fromShopStart ? "fin.empty.new.title" : "fin.empty.title")}</h2>
+                        <p className="text-left text-[13px] text-muted" dir={dir}>{t(fromShopStart ? "fin.empty.new.sub" : "fin.empty.sub")}</p>
                     </div>
                 </div>
             )}

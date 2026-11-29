@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getSection } from "@scheniders/sections";
 import { emptyStoreConfigV2, GIFT_MESSAGE_MAX } from "@scheniders/shared";
-import { giftsTemplate } from "./gifts";
-import { applyContentPack, resolveContentPack } from "./content-packs";
+import { adaptGiftsPack, giftsTemplate } from "./gifts";
+import { CONTENT_PACKS, applyContentPack, resolveContentPack } from "./content-packs";
 import { giftsPack } from "./content-packs/gifts";
 import { recommendedTemplateForVertical } from "@/lib/starter-store";
 import { WEIGHT_COMPLETE_FONTS } from "@/lib/weight-complete-fonts";
@@ -11,6 +11,8 @@ import { STORE_TEMPLATES } from "./index";
 const home = giftsTemplate.pages.home ?? [];
 const product = giftsTemplate.pages.product ?? [];
 const category = giftsTemplate.pages.category ?? [];
+const search = giftsTemplate.pages.search ?? [];
+const header = giftsTemplate.globals.header?.base as Record<string, unknown>;
 const base = (stack: typeof home, type: string) =>
     stack.find((s) => s.type === type)?.base as Record<string, unknown> | undefined;
 
@@ -19,12 +21,46 @@ describe("gifts template", () => {
         expect(home.map((s) => s.type)).toEqual(["hero_menu", "occasion_picker", "gift_flow", "order_timeline", "trust_strip"]);
         // The hero's button jumps to the occasions, which carry that anchor.
         expect(base(home, "hero_menu")?.cta_href).toBe("#occasion");
+        // Every promise in one row on a wide screen.
+        expect(base(home, "trust_strip")?.wide).toBe("row");
     });
 
-    it("opens the gift flow from the product page", () => {
+    it("opens the gift flow from a one-column product page, after the size or colour", () => {
         const types = product.map((s) => s.type);
-        // The gift is the one action: «أهدي» opens the sheet, no second buy button.
-        expect(types).toEqual(["pdp_gallery", "pdp_info_block", "gift_flow", "accordion_richtext"]);
+        // The gift is the one action: «أهديها» opens the sheet, no second
+        // buy button; a gift sold in sizes or colours is picked first.
+        expect(types).toEqual(["pdp_gallery", "pdp_info_block", "pdp_variants", "gift_flow", "accordion_richtext", "product_grid"]);
+        expect(base(product, "pdp_variants")?.layout).toBe("axes");
+        expect(base(product, "pdp_gallery")?.look).toBe("plain");
+        expect(base(product, "pdp_gallery")?.layout).toBe("stacked");
+        expect(base(product, "pdp_info_block")?.layout).toBe("calm");
+        expect(base(product, "accordion_richtext")?.column).toBe(true);
+        // Other gifts lead to their own pages; nothing adds to a cart.
+        expect(base(product, "product_grid")?.layout).toBe("list");
+        expect([...home, ...product, ...category, ...search].some((s) => s.type === "pdp_add_to_cart" || s.type === "cart_bar")).toBe(false);
+    });
+
+    it("browses every category, all gifts and the search on cards that open the gift", () => {
+        for (const stack of [category, search]) {
+            const grid = base(stack, "product_grid");
+            expect(grid?.card_style).toBe("catalog");
+            expect(grid?.card_action).toBe("gift");
+            expect(grid?.catalog_controls).toBe(true);
+        }
+        expect(base(search, "product_grid")?.catalog_search).toBe(true);
+        // No cart to fill, so none in the header; a question goes to WhatsApp.
+        expect(header.show_cart).toBe(false);
+        expect(header.ask_label_i18n).toBeDefined();
+    });
+
+    it("answers about, the questions and contact in its own words", () => {
+        const about = giftsTemplate.pages.about ?? [];
+        expect(about.map((s) => s.type)).toEqual(["brand_story", "trust_strip"]);
+        expect(base(about, "brand_story")?.link_href).toBe("/products");
+        for (const page of ["faq", "contact"] as const) {
+            const items = base(giftsTemplate.pages[page] ?? [], "faq_contact_split")?.items;
+            expect(Array.isArray(items) && items.length > 0, page).toBe(true);
+        }
     });
 
     it("ships nothing it cannot back", () => {
@@ -36,12 +72,59 @@ describe("gifts template", () => {
             base(home, "order_timeline"),
             giftsTemplate.globals.footer?.base,
             base(product, "accordion_richtext")?.items,
-            base(giftsTemplate.pages.faq ?? [], "faq_accordion")?.items,
+            base(giftsTemplate.pages.about ?? [], "brand_story"),
+            base(giftsTemplate.pages.about ?? [], "trust_strip")?.pills,
+            base(giftsTemplate.pages.faq ?? [], "faq_contact_split")?.items,
+            base(giftsTemplate.pages.contact ?? [], "faq_contact_split")?.items,
         ]);
         // No freshness, same-day or delivery-hour promises in the defaults.
         expect(words).not.toMatch(/طاز|fresh|بنفس اليوم|same.day|اليوم|today|ساعة|hours?\b|بغداد|Baghdad/i);
+        // No guaranteed surprise, no promise about what reaches the
+        // receiver's phone (the courier has their number), no call the
+        // shop may not make: it confirms, by call or message.
+        expect(words).not.toMatch(/مضمون|guarantee|real surprise|ما نرسل شي|send nothing|Nothing goes to|نتصل|we call|call you/i);
+        // No check at the door (the merchant's own switch) and no return
+        // window, anywhere but the footer's link to the returns page.
+        const promises = words.replace(JSON.stringify(giftsTemplate.globals.footer?.base), "");
+        expect(promises).not.toMatch(/قبل ما تدفع|before you pay|افتح|افحص|inspect|إرجاع|ترجيع|استبدال|return|exchange/i);
         expect(base(product, "pdp_info_block")?.show_5_star_rating).toBe(false);
         expect([...home, ...product].some((s) => s.type === "product_reviews" || s.type === "testimonials")).toBe(false);
+    });
+
+    it("keeps its own promises over any niche pack's", () => {
+        for (const niche of CONTENT_PACKS) {
+            const adapted = adaptGiftsPack(niche);
+            const words = JSON.stringify([
+                adapted.trust,
+                adapted.trust_bottom,
+                adapted.pdp_policies,
+                adapted.faq,
+                adapted.faq_orders,
+                adapted.story,
+                adapted.tagline_i18n,
+            ]);
+            expect(words, niche.id).not.toMatch(/قبل ما تدفع|before you pay|افتح|افحص|inspect|بغداد|Baghdad|ساعة|hours?\b|إرجاع|return|مضمون|guarantee/i);
+            // The niche's own categories stay, and every store has ready messages.
+            expect(adapted.categories, niche.id).toEqual(niche.categories);
+            expect(adapted.gift_messages?.length, niche.id).toBeGreaterThan(0);
+        }
+    });
+
+    it("the gift shop's own pack holds on any template", () => {
+        // A gift seller may pick a template without the card writer, so
+        // the pack promises no card, no receiver and no surprise.
+        const words = JSON.stringify([
+            giftsPack.hero,
+            giftsPack.story,
+            giftsPack.about,
+            giftsPack.pillars,
+            giftsPack.trust,
+            giftsPack.faq,
+            giftsPack.faq_orders,
+            giftsPack.pdp_policies,
+            giftsPack.tagline_i18n,
+        ]);
+        expect(words).not.toMatch(/كارت|card|مستلم|receiver|مفاجأة|surprise|بكلامك|your words/i);
     });
 
     it("every ready message fits on the card", () => {

@@ -5,6 +5,10 @@ import { checkBilling, type MissedBilling } from "@/lib/billing-check";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { checkHourlyJobs } from "@/lib/hourly-check";
 import type { JobProblem } from "@/lib/hourly-jobs";
+import { checkMoney, moneyFaultsByKind, MONEY_PROBLEM_WORDS } from "@/lib/money-check";
+
+/** Order numbers and ids per money issue sent: enough to start from, small enough for one event. */
+const MONEY_REFS_SENT = 20;
 
 /** What Sentry's issue says, by problem. */
 const PROBLEM_WORDS: Record<JobProblem["problem"], string> = {
@@ -22,7 +26,8 @@ const PROBLEM_WORDS: Record<JobProblem["problem"], string> = {
  * was never scheduled, paused shops the lift missed, and trials and months
  * the daily renewal job missed (lib/billing-check.ts; round 20: the renewal
  * runs on the platform and its Sentry monitor has never checked in, so a
- * missed run reached no one). Round 15: the bell sends only failed runs, and
+ * missed run reached no one), and each kind of mismatch the money check finds
+ * (lib/money-check.ts; fee audit round 1: nothing re-checked the money). Round 15: the bell sends only failed runs, and
  * only while someone has a console open; it no longer sends at all.
  * Vercel calls it at minute 40 of each hour (vercel.json `crons`, with the
  * project's CRON_SECRET as its bearer token).
@@ -37,10 +42,12 @@ export async function GET(request: Request) {
   try {
     const supabase = createAdminClient();
     const nowMs = Date.now();
-    const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }] = await Promise.all([
+    const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }, moneyIssues] = await Promise.all([
       checkHourlyJobs(supabase, nowMs),
       checkBilling(supabase, nowMs),
+      checkMoney(supabase),
     ]);
+    const moneyGroups = moneyFaultsByKind(moneyIssues);
     for (const { job, problem, last_run, message } of jobs) {
       Sentry.captureException(new Error(`Hourly job ${job} ${PROBLEM_WORDS[problem]}`), {
         fingerprint: ["hourly-job", problem, job],
@@ -55,6 +62,16 @@ export async function GET(request: Request) {
     }
     sendMissed("Trials past their end were never billed", "trial", trialsNotBilled);
     sendMissed("Months past their end were not renewed", "month", renewalsMissed);
+    for (const { kind, issues } of moneyGroups) {
+      Sentry.captureException(new Error(`Money check: ${MONEY_PROBLEM_WORDS[kind]}`), {
+        fingerprint: ["money-check", kind],
+        extra: {
+          issues: issues.length,
+          tenant_ids: [...new Set(issues.map((issue) => issue.tenant_id))],
+          refs: issues.slice(0, MONEY_REFS_SENT).map((issue) => issue.ref),
+        },
+      });
+    }
     // The function may stop once it answers: send the events first.
     await Sentry.flush(2000);
     return NextResponse.json({
@@ -62,6 +79,7 @@ export async function GET(request: Request) {
       pausesNotLifted: pausesNotLifted.length,
       trialsNotBilled: trialsNotBilled.length,
       renewalsMissed: renewalsMissed.length,
+      moneyIssues: moneyGroups.reduce((sum, group) => sum + group.issues.length, 0),
     });
   } catch (error) {
     console.error("Scheduled hourly jobs check failed:", error);

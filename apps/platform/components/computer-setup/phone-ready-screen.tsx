@@ -31,7 +31,7 @@ export function PhoneReadyScreen({ status, saving, onOpen }: { status: Foundatio
                     {PIECES.map((piece) => (
                         <motion.span
                             key={piece.x}
-                            className={piece.ink ? "absolute top-0 h-3 w-1.5 rounded-sm bg-foreground" : "absolute top-0 h-3 w-1.5 rounded-sm bg-[#EFFF00]"}
+                            className={piece.ink ? "absolute top-0 h-3 w-1.5 rounded-sm bg-foreground" : "absolute top-0 h-3 w-1.5 rounded-sm bg-[#E5243B]"}
                             style={{ left: piece.x }}
                             initial={{ y: -20, opacity: 0, rotate: 0 }}
                             animate={{ y: 220, opacity: [0, 1, 1, 0], rotate: piece.rotate * 4 }}
@@ -46,12 +46,12 @@ export function PhoneReadyScreen({ status, saving, onOpen }: { status: Foundatio
                 </header>
                 <div className="mt-10 flex flex-col items-center gap-4 text-center">
                     <motion.span
-                        className="grid h-20 w-20 place-items-center rounded-full bg-[#1E1E1E] shadow-[0_0_0_10px_rgba(239,255,0,0.25)]"
+                        className="grid h-20 w-20 place-items-center rounded-full bg-[#1E1E1E] shadow-[0_0_0_10px_rgba(229,36,59,0.25)]"
                         initial={still ? false : { scale: 0.6, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ type: "spring", stiffness: 260, damping: 18 }}
                     >
-                        <Check className="h-10 w-10 text-[#EFFF00]" strokeWidth={3} aria-hidden />
+                        <Check className="h-10 w-10 text-[#E5243B]" strokeWidth={3} aria-hidden />
                     </motion.span>
                     <h1 dir={dir} className="text-[26px] font-bold leading-snug">{t("computerSetup.ready.title")}</h1>
                     <p dir={dir} className="max-w-xs text-[15px] leading-relaxed text-muted-foreground">{t("computerSetup.ready.body")}</p>
@@ -62,7 +62,7 @@ export function PhoneReadyScreen({ status, saving, onOpen }: { status: Foundatio
                     onClick={onOpen}
                     disabled={saving}
                     data-testid="open-app"
-                    className="mt-auto flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#EFFF00] text-[15.5px] font-bold text-[#1E1E1E] active:scale-[0.99] disabled:opacity-70 transition"
+                    className="mt-auto flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#E5243B] text-[15.5px] font-bold text-white active:scale-[0.99] disabled:opacity-70 transition"
                 >
                     {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                     {t("computerSetup.ready.open")}

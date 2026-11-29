@@ -17,7 +17,8 @@ import { z } from "zod";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PostPurchaseOfferRender } from "./post_purchase_offer.client";
+import { PostPurchaseOfferRender } from "./post_purchase_offer.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -57,7 +58,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout_success"],
   schema,
   defaultProps,
-  render: PostPurchaseOfferRender,
+  render: withClientContext(PostPurchaseOfferRender),
 };
 
 registerSection(definition);

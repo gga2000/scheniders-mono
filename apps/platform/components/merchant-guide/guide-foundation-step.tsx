@@ -2,20 +2,20 @@
 
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import type { StoreConfigV2 } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
-import { foundationDoneCount, FOUNDATION_STEPS, type FoundationStatus, type FoundationStep } from "@/lib/merchant-guide/foundation";
+import { foundationDoneCount, FOUNDATION_STEPS, type FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { productWalkStage } from "@/lib/merchant-guide/product-walk";
 import { atGoalPage, inStoreEditor, routeStop, type RouteGoal } from "@/lib/merchant-guide/route";
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
-import { FOUNDATION_PLACES, OPEN_EDITOR_SCREEN_EVENT, STORE_EDITOR_PATH, type GuideTarget } from "@/lib/merchant-guide/steps";
+import { FOUNDATION_PLACES, OPEN_EDITOR_SCREEN_EVENT, STORE_EDITOR_PATH, type GuideTarget, type PagedFoundationStep } from "@/lib/merchant-guide/steps";
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
 import { GuideProductWalk } from "./guide-product-walk";
 import { useGuideSetup } from "./guide-setup-store";
 import { GuideSpotlight } from "./guide-spotlight";
+import type { GuideTrackStep } from "./guide-track";
 import { useGuideVoice } from "./use-guide-voice";
 import { useFirstTargetBox, useTargetBox } from "./use-target-rect";
 import { useMissingAfterGrace } from "./use-missing-after-grace";
@@ -27,54 +27,47 @@ import { useTypingIn } from "./use-typing-in";
  */
 const ROUTE_GRACE_MS = 5000;
 
-function pickTarget(step: FoundationStep, working: StoreConfigV2 | null, part: number): GuideTarget {
+function pickTarget(step: PagedFoundationStep, part: number): GuideTarget {
     const place = FOUNDATION_PLACES[step];
-    if (step === "shop") {
-        // Name first; once a name is saved the light moves to the logo.
-        return place.targets[working?.brand_kit?.identity?.name?.trim() ? 1 : 0];
-    }
     return place.targets[Math.min(part, place.targets.length - 1)];
 }
 
 /**
- * One basics step. On its page the light walks the step's own fields. Off
- * it, the light walks the way there (lib/merchant-guide/route.ts): the menu,
- * the page, the button, each clicked by the merchant.
+ * One basics step that happens on a page (the first product, opening). On
+ * its page the light walks the step's own fields. Off it, the light walks
+ * the way there (lib/merchant-guide/route.ts): the menu, the page, the
+ * button, each clicked by the merchant. The shop step has its own card
+ * (guide-shop-step.tsx).
  */
 export function GuideFoundationStep({
     step,
     done,
     revisit,
-    logoLater,
-    onLater,
     status,
-    working,
     locale,
     soundOn,
     onToggleSound,
     pillLeft,
     onBack,
     onReturn,
+    track,
 }: {
-    step: FoundationStep;
+    step: PagedFoundationStep;
     /** The step is finished. */
     done: boolean;
     /** The merchant came back to this step with the back arrow: Next returns to where they stopped. */
     revisit: boolean;
-    /** The merchant put the logo off for later; on the shop step it is the last thing left before opening. */
-    logoLater: boolean;
-    /** Puts the logo off for later. */
-    onLater: () => void;
     status: FoundationStatus;
-    working: StoreConfigV2 | null;
     locale: GuideLocale;
     soundOn: boolean;
     onToggleSound: () => void;
     pillLeft: number;
-    /** To the step before; null on the first one. */
+    /** To the card before: the step before, or the welcome questions from the first. */
     onBack: (() => void) | null;
     /** From a finished step, back to the step the merchant stopped at. */
     onReturn: () => void;
+    /** The basics' steps across the card's top. */
+    track?: { steps: readonly GuideTrackStep[]; labels: boolean };
 }) {
     const { t } = useLanguage();
     const pathname = usePathname() ?? "/";
@@ -105,7 +98,7 @@ export function GuideFoundationStep({
     // A finished first product is shown in the list: a second new one isn't the point.
     const goal: RouteGoal = step === "product" && done ? "products-list" : step;
     const onPage = atGoalPage(goal, pathname);
-    const target: GuideTarget | null = goal === "products-list" ? null : pickTarget(step, working, part);
+    const target: GuideTarget | null = goal === "products-list" ? null : pickTarget(step, part);
     const fieldBox = useTargetBox(onPage && !minimized && target ? target.selector : null);
     // The store editor's address doesn't say which screen is open, its fields do:
     // until the step's field shows, the way there is inside the editor.
@@ -118,15 +111,7 @@ export function GuideFoundationStep({
     const routeMissing = useMissingAfterGrace(route ? route.id : null, routeHit !== null, ROUTE_GRACE_MS);
     const fieldMissing = useMissingAfterGrace(onPage && !route && target ? target.selector : null, fieldBox !== null);
 
-    // The logo put off for later comes back last, before the shop opens.
-    const logoBack = step === "shop" && logoLater && !revisit && target?.line === "shop.logo";
-    const line: GuideLineId = route
-        ? (routeTarget?.line ?? route.idle)
-        : done || !target
-          ? "step.doneAgain"
-          : logoBack
-            ? "shop.logoLast"
-            : target.line;
+    const line: GuideLineId = route ? (routeTarget?.line ?? route.idle) : done || !target ? "step.doneAgain" : target.line;
     const voice = useGuideVoice(line, lineText(line, locale), locale, soundOn && !minimized);
     const box = route ? (routeHit?.box ?? null) : fieldBox;
 
@@ -136,7 +121,9 @@ export function GuideFoundationStep({
         return <GuidePill left={pillLeft} label={label} done={doneCount} total={FOUNDATION_STEPS.length} onOpen={() => setMinimized(false)} />;
     }
 
-    const heading = `${label} · ${t(place.labelKey)} · ${t("guide.progress", { done: FOUNDATION_STEPS.indexOf(step) + 1, total: FOUNDATION_STEPS.length })}`;
+    // The track under the heading names the step.
+    const progress = t("guide.progress", { done: FOUNDATION_STEPS.indexOf(step) + 1, total: FOUNDATION_STEPS.length });
+    const heading = track ? `${label} · ${progress}` : `${label} · ${t(place.labelKey)} · ${progress}`;
 
     // The last resort when the thing to click never shows: go there directly.
     const go = (): void => {
@@ -165,12 +152,6 @@ export function GuideFoundationStep({
         : done || revisit
           ? { label: t("guide.next"), onClick: onReturn }
           : undefined;
-    // No logo yet: the merchant may carry on and add it before the shop opens.
-    const later =
-        step === "shop" && !done && !revisit && !logoLater && target?.line === "shop.logo"
-            ? { label: t("guide.logoLater"), onClick: onLater }
-            : undefined;
-
     return (
         <>
             {box && <GuideSpotlight box={box} raised={!!routeTarget?.raised} />}
@@ -184,8 +165,8 @@ export function GuideFoundationStep({
                 dockLeft={pillLeft}
                 part={walk}
                 onBack={back}
+                track={track}
                 next={next}
-                later={later}
                 waitingFor={route ? "click" : "step"}
                 onLost={lost ? go : undefined}
                 done={done}
