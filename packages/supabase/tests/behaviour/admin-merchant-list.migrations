@@ -6,4 +6,4 @@
 20261117061603_admin_locked_shops.sql
 20261122192432_admin_last_actors.sql
 20261122201541_admin_last_actors_email.sql
-20261129183600_merchant_list_last_active_skips_gift_rows.sql
+20261129213600_merchant_list_last_active_skips_gift_rows.sql

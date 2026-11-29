@@ -135,9 +135,9 @@ describe("free trial days", () => {
     const form = await screen.findByTestId("give-free-days");
     expect(within(form).getByText("Free trial days")).toBeTruthy();
     const preview = within(form).getByTestId("give-free-days-preview");
-    expect(preview.textContent).toContain("Worth about 2,100 IQD (9,000 IQD a month / 30 x 7 days)");
+    expect(preview.textContent).toContain("Worth about 2,100 IQD: 7 days of a 9,000 IQD month.");
     expect(preview.textContent).toContain("Ends Mon 7 Dec");
-    const line = within(preview).getByText("هدية من فيرمي: 7 أيام مجاناً، لغاية 7 كانون الأول");
+    const line = within(preview).getByText("هدية من فيرمي: 7 أيام مجاناً بقيمة 2,100 د.ع، لغاية 7 كانون الأول");
     expect(line.getAttribute("dir")).toBe("rtl");
     expect(line.getAttribute("lang")).toBe("ar");
 
@@ -194,7 +194,7 @@ describe("free days for a paying shop", () => {
     await find();
     const form = await screen.findByTestId("give-free-days");
     expect(within(form).getByText("Unlock free")).toBeTruthy();
-    expect(within(form).getByTestId("give-free-days-preview").textContent).toContain("Worth about 2,800 IQD (12,000 IQD a month / 30 x 7 days)");
+    expect(within(form).getByTestId("give-free-days-preview").textContent).toContain("Worth about 2,800 IQD: 7 days of a 12,000 IQD month.");
     expect(within(form).getByTestId("give-free-days-preview").textContent).toContain("The shop opens now, with no charge.");
     fireEvent.change(within(form).getByLabelText("Other number of days"), { target: { value: "91" } });
     expect(within(form).getByText("From 1 to 90 days.")).toBeTruthy();
@@ -220,7 +220,7 @@ describe("free days for a paying shop", () => {
     shop = { ...SHOP, status: "active", sub_status: "active" };
     await find();
     const form = await screen.findByTestId("give-free-days");
-    expect(within(form).getAllByText(/Needs a super admin/).length).toBeGreaterThan(0);
+    expect(within(form).getAllByText(/Needs a super admin/)).toHaveLength(1);
     expect(within(form).getByRole("button", { name: "Give 7 free days" }).matches(":disabled")).toBe(true);
     expect((within(form).getByLabelText("Reason") as HTMLInputElement).matches(":disabled")).toBe(true);
   });

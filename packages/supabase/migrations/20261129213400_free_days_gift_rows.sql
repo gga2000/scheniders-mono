@@ -1,7 +1,7 @@
 -- Staff money desk, part 1 (fee audit thread, Ali's yes 29 Nov: g3, g4, k3,
 -- r2, r4): free days go in the ledger.
 --
--- APPLY ONLY AFTER, and together with 20261129183500:
+-- APPLY ONLY AFTER, and together with 20261129213500:
 --   1. the staff console build that knows the money check's three gift kinds
 --      (apps/admin/lib/money-check.ts) is live: its schema refuses a kind it
 --      does not know, so the Money check page and the hourly job would fail;
@@ -42,7 +42,7 @@
 --
 -- A gift row is a staff step, not the shop at work: the Merchants list's
 -- "last active" (admin_merchant_list_stats.last_wallet_at) leaves it out
--- (20261129183600).
+-- (20261129213600).
 --
 -- admin_money_check gains three kinds:
 --   gift_without_step  a gift row with no matching staff step
@@ -184,7 +184,7 @@ DECLARE
     _email text := nullif(btrim(_actor_email), '');
     _log_id uuid;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_convert_trial is service-role only' USING ERRCODE = '42501';
     END IF;
     IF _tenant_id IS NULL THEN
@@ -297,7 +297,7 @@ DECLARE
     _plan public.plan_tier;
     _log_id uuid;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_extend_subscription is service-role only' USING ERRCODE = '42501';
     END IF;
     IF _tenant_id IS NULL THEN
@@ -395,7 +395,7 @@ DECLARE
     _sub_plan public.plan_tier;
     _log_id uuid;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_force_unlock is service-role only' USING ERRCODE = '42501';
     END IF;
     IF _tenant_id IS NULL THEN
@@ -498,7 +498,7 @@ DECLARE
     _trial_plan public.plan_tier;
     _log_id uuid;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_extend_trial is service-role only' USING ERRCODE = '42501';
     END IF;
     IF _tenant_id IS NULL THEN
@@ -653,7 +653,7 @@ DECLARE
     _shops integer;
     _orders integer;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_money_check is service-role only' USING ERRCODE = '42501';
     END IF;
 
@@ -918,7 +918,7 @@ AS $function$
 DECLARE
     _result jsonb;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_given_away_months is service-role only' USING ERRCODE = '42501';
     END IF;
 
@@ -999,7 +999,7 @@ DECLARE
     _recent jsonb;
     _tenant uuid;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_gift_desk is service-role only' USING ERRCODE = '42501';
     END IF;
 

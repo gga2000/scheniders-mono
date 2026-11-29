@@ -34,7 +34,7 @@ export function MoneyReminder({ row }: { row: NeedsMoneyShop }) {
         "/api/money-desk/reminder",
         { tenant_id: row.tenant_id, reason: sent },
         answerLostWords("the shop's timeline"),
-        "The reminder was not noted.",
+        "Please try again.",
       ),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: NEEDS_MONEY_KEY });
@@ -103,7 +103,7 @@ export function MoneyReminder({ row }: { row: NeedsMoneyShop }) {
       {noted.isSuccess && <p className="text-xs text-foreground/70">Noted on the shop&apos;s timeline.</p>}
       {noted.isError && (
         <p className="text-xs text-[var(--ink-amber)]">
-          WhatsApp opened, but the reminder was not noted on the shop. {noted.error.message}
+          WhatsApp opened. The reminder may not be on the shop&apos;s timeline: {noted.error.message}
         </p>
       )}
     </section>

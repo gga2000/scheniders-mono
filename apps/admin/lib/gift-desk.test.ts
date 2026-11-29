@@ -97,12 +97,16 @@ describe("how a gift is worded", () => {
     expect(giftWhat("paid_month", 30)).toBe("trial turned into 30 free paid days");
   });
 
-  it("tells the shop the days and the end in Iraqi Arabic, as Iraqis count days", () => {
+  it("tells the shop the days, the worth and the end in Iraqi Arabic, as Iraqis count days", () => {
     // 21:00 UTC on 5 Dec is midnight on 6 Dec in Baghdad.
-    expect(giftShopLine(7, "2026-12-05T21:00:00Z")).toBe("هدية من فيرمي: 7 أيام مجاناً، لغاية 6 كانون الأول");
-    expect(giftShopLine(1, "2026-12-06T05:00:00Z")).toBe("هدية من فيرمي: يوم واحد مجاناً، لغاية 6 كانون الأول");
-    expect(giftShopLine(2, "2026-12-06T05:00:00Z")).toBe("هدية من فيرمي: يومين مجاناً، لغاية 6 كانون الأول");
-    expect(giftShopLine(10, "2026-12-06T05:00:00Z")).toBe("هدية من فيرمي: 10 أيام مجاناً، لغاية 6 كانون الأول");
-    expect(giftShopLine(30, "2027-01-01T05:00:00Z")).toBe("هدية من فيرمي: 30 يوم مجاناً، لغاية 1 كانون الثاني");
+    expect(giftShopLine(7, "2026-12-05T21:00:00Z", 2100)).toBe("هدية من فيرمي: 7 أيام مجاناً بقيمة 2,100 د.ع، لغاية 6 كانون الأول");
+    expect(giftShopLine(1, "2026-12-06T05:00:00Z", 300)).toBe("هدية من فيرمي: يوم واحد مجاناً بقيمة 300 د.ع، لغاية 6 كانون الأول");
+    expect(giftShopLine(2, "2026-12-06T05:00:00Z", 600)).toBe("هدية من فيرمي: يومين مجاناً بقيمة 600 د.ع، لغاية 6 كانون الأول");
+    expect(giftShopLine(10, "2026-12-06T05:00:00Z", 3000)).toBe("هدية من فيرمي: 10 أيام مجاناً بقيمة 3,000 د.ع، لغاية 6 كانون الأول");
+    expect(giftShopLine(30, "2027-01-01T05:00:00Z", 9000)).toBe("هدية من فيرمي: 30 يوم مجاناً بقيمة 9,000 د.ع، لغاية 1 كانون الثاني");
+  });
+
+  it("leaves the worth out of the shop's line for a gift worth nothing", () => {
+    expect(giftShopLine(7, "2026-12-05T21:00:00Z", 0)).toBe("هدية من فيرمي: 7 أيام مجاناً، لغاية 6 كانون الأول");
   });
 });

@@ -104,6 +104,20 @@ describe("the money desk's tabs", () => {
     expect(address.replace).toHaveBeenLastCalledWith("?", { scroll: false });
   });
 
+  it("opens Receipts when the address moves to plain /payments from another tab, as the bell and the menu link", () => {
+    queue();
+    address.search = "tab=today";
+    const page = drawPage();
+    expect(screen.getByRole("button", { name: "Today" }).getAttribute("aria-pressed")).toBe("true");
+    address.search = "";
+    page.rerender(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(PaymentsPage)));
+    expect(screen.getByRole("button", { name: /^Receipts/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Today" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("today-tab")).toBeNull();
+    // The page never puts the old tab back in the address.
+    expect(address.replace).not.toHaveBeenCalled();
+  });
+
   it("counts the shops that need money on their tab, from any tab", async () => {
     const shop = (tenant_id: string) => ({
       ...REQUEST,
@@ -139,7 +153,9 @@ describe("the money desk's tabs", () => {
     );
     drawPage();
     await waitFor(() => expect(screen.getByRole("button", { name: /^Needs money/ }).textContent).toBe("Needs money 2"));
-    expect(screen.getByRole("button", { name: "Receipts" }).getAttribute("aria-pressed")).toBe("true");
+    // Receipts counts the receipts waiting, as the board's tab row does.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Receipts/ }).textContent).toBe("Receipts 1"));
+    expect(screen.getByRole("button", { name: /^Receipts/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("offers phone alerts to staff who handle support, with what they cover", () => {

@@ -3,12 +3,13 @@ import { supportClockStart, supportWaitMinutes } from "@scheniders/shared/suppor
 import { lockedBecause } from "@/lib/billing-lock-label";
 import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
 import { formatDay, formatIQD } from "@/lib/format";
+import { staffRequestIdSchema } from "@/lib/staff-reason";
 import { planLabel } from "@/types/admin";
 
 /**
  * Shops that paid us by transfer and uploaded the receipt (Fermi B3). Read
  * from admin_topup_queue (20261116062511_fermi_qi_transfer_payments.sql; the
- * money desk's fields since 20261129183500): each request with what staff need
+ * money desk's fields since 20261129213500): each request with what staff need
  * to decide it.
  */
 
@@ -84,7 +85,7 @@ export const topupQueueRowSchema = z.object({
   same_file: z.array(sameFileSchema),
   same_amount_recent: z.number().int(),
   /*
-   * The money desk's fields (20261129183500_money_desk_receipts_and_needs_money.sql).
+   * The money desk's fields (20261129213500_money_desk_receipts_and_needs_money.sql).
    * That migration is applied after this console build is live (its header),
    * and the queue before it has none of them: they read as no owner phone,
    * nobody checking, no transfer number and no notes, so the page and the bell
@@ -214,8 +215,11 @@ export function receiptWait(createdAt: string, nowMs: number): { minutes: number
   return { minutes, label: minutes < 1 ? "Just in" : `Waiting ${waitWords(minutes)}` };
 }
 
-/** "I'll check it" (false), or take a receipt over from the colleague checking it (true). */
-export const topupClaimSchema = z.object({ take_over: z.boolean() });
+/**
+ * "I'll check it" (false), or take a receipt over from the colleague checking
+ * it (true), with the press's id: a press again after a lost answer logs once.
+ */
+export const topupClaimSchema = z.object({ take_over: z.boolean(), request_id: staffRequestIdSchema });
 
 /** A team note is 1 to 500 characters (wallet_topup_notes.body). */
 export const TOPUP_NOTE_MAX = 500;
@@ -232,8 +236,12 @@ export const topupNoteBodySchema = z.object({
 /** The longest transfer number staff may type before the database cleans it (40 letters and digits after). */
 export const TRANSFER_NO_TYPED_MAX = 80;
 
-/** The transfer number as staff typed it; empty clears it. The database cleans and checks it. */
-export const transferNoSchema = z.object({ transfer_no: z.string().max(TRANSFER_NO_TYPED_MAX) });
+/**
+ * The transfer number as staff typed it, empty to clear it, with the press's
+ * id (a save again after a lost answer logs once). The database cleans and
+ * checks it.
+ */
+export const transferNoSchema = z.object({ transfer_no: z.string().max(TRANSFER_NO_TYPED_MAX), request_id: staffRequestIdSchema });
 
 const OUTCOME_WORDS: Record<NonNullable<TransferRepeat["outcome"]>, string> = { approved: "approved", rejected: "refused" };
 

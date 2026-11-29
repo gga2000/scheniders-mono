@@ -155,7 +155,7 @@ describe("a reminder from a row", () => {
     const panel = await openReminder();
     const box = within(panel).getByLabelText("Message to the shop") as HTMLTextAreaElement;
     expect(box.value).toBe(
-      "هلا، متجر Kut Perfumes واكف لأن الاشتراك ما انشحن. تحتاج تشحن 12,450 د.ع حتى يرجع يشتغل. تكدر تشحن من الإعدادات، الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.",
+      "هلا، متجرك واكف لأن اشتراك الشهر ما انخصم. اشحن 12,450 د.ع حتى يرجع يشتغل. تكدر تشحن من الإعدادات ← الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.",
     );
     expect(box.getAttribute("dir")).toBe("rtl");
     expect(box.getAttribute("lang")).toBe("ar");
@@ -188,7 +188,7 @@ describe("a reminder from a row", () => {
     const link = within(panel).getByRole("link", { name: "Open WhatsApp" });
     link.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(link);
-    expect(await within(panel).findByText(/WhatsApp opened, but the reminder was not noted on the shop/)).toBeTruthy();
+    expect(await within(panel).findByText(/^WhatsApp opened\. The reminder may not be on the shop's timeline: /)).toBeTruthy();
     fireEvent.click(link);
     await waitFor(() => expect(posts("/api/money-desk/reminder")).toHaveLength(2));
     const [first, second] = posts("/api/money-desk/reminder");
@@ -203,6 +203,26 @@ describe("a reminder from a row", () => {
 });
 
 describe("Add money by hand", () => {
+  it("sends staff to Receipts first while the shop has a receipt waiting, so one transfer is not added twice", async () => {
+    auth.role = "super_admin";
+    drawTab();
+    fireEvent.click(within(await rowOf("Kut Perfumes")).getByRole("button", { name: "Add money" }));
+    const warning = screen.getByTestId("needs-money-receipt-waiting");
+    expect(warning.textContent).toContain("9,000 IQD from this shop is waiting on Receipts.");
+    expect(within(warning).getByRole("link", { name: "Open Receipts" }).getAttribute("href")).toBe("/payments");
+    expect(screen.queryByRole("button", { name: /^Add [\d,]+ IQD$/ })).toBeNull();
+    fireEvent.click(within(warning).getByRole("button", { name: "Add other money" }));
+    expect(screen.getByTestId("needs-money-receipt-still-waiting").textContent).toContain("9,000 IQD");
+    expect(screen.getByText("Wallet now -3,450 IQD")).toBeTruthy();
+    cleanup();
+    // A shop with nothing waiting opens the form at once.
+    shops = [{ ...SHOP, pending_receipt_iqd: null }];
+    drawTab();
+    fireEvent.click(within(await rowOf("Kut Perfumes")).getByRole("button", { name: "Add money" }));
+    expect(screen.queryByTestId("needs-money-receipt-waiting")).toBeNull();
+    expect(screen.getByText("Wallet now -3,450 IQD")).toBeTruthy();
+  });
+
   it("is for super admins only", async () => {
     drawTab();
     await rowOf("Kut Perfumes");
@@ -218,6 +238,8 @@ describe("Add money by hand", () => {
     answers["/api/billing/topup"] = () => json({ ok: true });
     drawTab();
     fireEvent.click(within(await rowOf("Kut Perfumes")).getByRole("button", { name: "Add money" }));
+    // Kut has 9,000 waiting on Receipts: staff are sent there first, and open the form on purpose.
+    fireEvent.click(screen.getByRole("button", { name: "Add other money" }));
     expect(screen.getByText("Wallet now -3,450 IQD")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "10,000" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Cash at the office" } });

@@ -99,8 +99,8 @@ describe("one day's money", () => {
     expect(sources).toEqual([
       ["Qi Card receipts", "2", "18,000 IQD"],
       ["Zain Cash receipts", "0", "0 IQD"],
-      ["Qi card in the app", "0", "0 IQD"],
-      ["Added by hand by staff", "1", "5,000 IQD"],
+      ["Qi Card in the app", "0", "0 IQD"],
+      ["Added by staff", "1", "5,000 IQD"],
       ["Other", "0", "0 IQD"],
     ]);
 
@@ -164,6 +164,10 @@ describe("the money check line", () => {
     drawTab();
     const line = await screen.findByTestId("today-money-check");
     await waitFor(() => expect(line.textContent).toContain("Money check: 0 problems"));
+    // When it ran, and what it covers, gifts included (r4).
+    expect(within(line).getByTestId("today-money-check-run").textContent).toMatch(
+      /^Checked at \d{2}:\d{2}\. It checks fees, months, wallets, messages, transfers and gifts, every hour as well\.$/,
+    );
     expect(within(line).queryByTestId("billing-check-alert")).toBeNull();
   });
 

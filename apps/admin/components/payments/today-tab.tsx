@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { adminFetch } from "@/lib/admin-fetch";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { addDays } from "@/lib/baghdad-day";
-import { formatCount, formatDateKey, formatIQD } from "@/lib/format";
+import { formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
 import { moneyFaults } from "@/lib/money-check";
 import { MONEY_IN_DAY_KEY, MONEY_SOURCE_LABELS, moneyInDaySchema, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
 import { BillingCheckAlert, useBillingCheck } from "@/components/shared/billing-check-alert";
@@ -82,7 +82,7 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
             <ChevronRight className="h-4 w-4" aria-hidden />
           </button>
         </div>
-        <p className="text-[13px] text-foreground/70">Baghdad day, midnight to midnight.</p>
+        <p className="text-[13px] text-foreground/70">Baghdad day, midnight to midnight. Match it to the Qi and Zain apps before closing.</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -204,6 +204,12 @@ function MoneyCheckLine() {
             </div>
           )}
         </>
+      )}
+      {read.data && (
+        <p className="text-xs text-foreground/70" data-testid="today-money-check-run">
+          Checked at {formatTime(read.dataUpdatedAt)}. It checks fees, months, wallets, messages, transfers and gifts, every
+          hour as well.
+        </p>
       )}
     </section>
   );

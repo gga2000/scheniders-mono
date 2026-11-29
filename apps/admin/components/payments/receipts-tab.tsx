@@ -1,19 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
 import { Check, Loader2 } from "lucide-react";
-import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
+import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
-import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
-import { TOPUP_QUEUE_KEY, topupQueueItemSchema } from "@/lib/topup-queue";
 import { ReceiptRow } from "@/components/payments/receipt-row";
-
-const responseSchema = z.object({ requests: z.array(topupQueueItemSchema) });
 
 /**
  * Receipts (Fermi B3, money desk q1-q5): shops pay us by Qi or Zain Cash
@@ -29,14 +23,7 @@ export function ReceiptsTab() {
   const canDecide = role ? hasPermission(role, "check_payments") : false;
   const canAddMore = role ? hasPermission(role, "top_up_wallet") : false;
   const now = useLiveTick(30_000);
-  const pageRead = useQuery({
-    queryKey: TOPUP_QUEUE_KEY,
-    queryFn: async () => {
-      const res = okOrLoadFailure(await adminFetch("/api/wallet-topup-requests"), "the payments");
-      return responseSchema.parse(await res.json()).requests;
-    },
-    refetchInterval: pollEvery(60_000),
-  });
+  const pageRead = useReceiptsQueue();
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
 
   if (isError && !data) {

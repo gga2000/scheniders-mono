@@ -8,6 +8,7 @@ import { formatWhen } from "@/lib/format";
 import { failureOf, sendJson } from "@/lib/send-json";
 import { TOPUP_QUEUE_KEY, type TopupQueueItem } from "@/lib/topup-queue";
 import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
+import { useAskIds } from "@/hooks/use-ask-ids";
 
 const claimAnswerSchema = z.object({
   claimed_by: z.string().uuid(),
@@ -38,10 +39,19 @@ export function ReceiptClaim({
   const queryClient = useQueryClient();
   const patchRow = useTopupRowPatch();
   const [confirming, setConfirming] = useState(false);
+  // One id per press, kept until it goes through: a press again after a lost answer logs once.
+  const pressIds = useAskIds();
   const claim = useMutation({
     mutationFn: async (takeOver: boolean) => {
-      const answer = await sendJson(`/api/wallet-topup-requests/${row.id}/claim`, { take_over: takeOver }, "POST", CLAIM_UNSURE);
+      const { key, id } = pressIds.askId(["claim", row.id, takeOver]);
+      const answer = await sendJson(
+        `/api/wallet-topup-requests/${row.id}/claim`,
+        { take_over: takeOver, request_id: id },
+        "POST",
+        CLAIM_UNSURE,
+      );
       if (!answer.ok) throw failureOf(answer.status, answer.data, "Could not claim the receipt.", CLAIM_UNSURE);
+      pressIds.done(key);
       return claimAnswerSchema.parse(answer.data);
     },
     onSuccess: (claimed) => {

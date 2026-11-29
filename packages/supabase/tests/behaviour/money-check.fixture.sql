@@ -3,7 +3,7 @@
 -- wallet and its rows, subscriptions, staff log, leads, message fees,
 -- transfer requests and card payments. Columns copied from the live project
 -- (information_schema, 2026-11-29); tables carry only what the functions read.
--- The wallet's rows are as live before 20261129183400_free_days_gift_rows,
+-- The wallet's rows are as live before 20261129213400_free_days_gift_rows,
 -- which money-check.migrations loads whole to add the gift rows.
 -- NEVER run this against Supabase: it creates roles and an auth stub.
 
@@ -75,7 +75,7 @@ CREATE TABLE public.wallet_transactions (
     payment_method text,
     created_by uuid REFERENCES auth.users(id),
     created_at timestamptz NOT NULL DEFAULT now(),
-    -- As live before 20261129183400_free_days_gift_rows (money-check.migrations),
+    -- As live before 20261129213400_free_days_gift_rows (money-check.migrations),
     -- which replaces it with one that knows the gift row.
     CONSTRAINT wallet_transactions_type_check CHECK (type IN ('topup', 'charge', 'refund', 'adjustment'))
 );
@@ -158,7 +158,7 @@ CREATE TABLE public.qi_payments (
     settled_at timestamptz
 );
 
--- Stand-in so 20261129183400_free_days_gift_rows (money-check.migrations) can
+-- Stand-in so 20261129213400_free_days_gift_rows (money-check.migrations) can
 -- load: its backfill prices earlier staff steps. The newest definition
 -- (money-check.functions) replaces it before the test runs.
 CREATE FUNCTION public.subscription_price_iqd(_tenant_id uuid, _plan public.plan_tier) RETURNS numeric

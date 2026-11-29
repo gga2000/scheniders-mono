@@ -229,7 +229,7 @@ describe("the queue row with the money desk's fields", () => {
     same_amount_recent: 0,
   };
 
-  it("reads the queue from before 20261129183500 as nobody checking, no number and no notes", () => {
+  it("reads the queue from before 20261129213500 as nobody checking, no number and no notes", () => {
     // The console build is live before that migration (its header), so the page and the bell keep working.
     expect(topupQueueRowSchema.parse(before)).toMatchObject({
       contact_phone: null,
@@ -324,10 +324,15 @@ describe("receiptWait", () => {
 });
 
 describe("the receipt steps' bodies", () => {
-  it("claims or takes over, nothing else", () => {
-    expect(topupClaimSchema.safeParse({ take_over: false }).success).toBe(true);
-    expect(topupClaimSchema.safeParse({ take_over: "yes" }).success).toBe(false);
-    expect(topupClaimSchema.safeParse({}).success).toBe(false);
+  /** The id the browser makes for one press (lib/request-ids.ts). */
+  const PRESS = "44444444-4444-4444-8444-444444444444";
+
+  it("claims or takes over, nothing else, with the press's own id", () => {
+    expect(topupClaimSchema.safeParse({ take_over: false, request_id: PRESS }).success).toBe(true);
+    expect(topupClaimSchema.safeParse({ take_over: "yes", request_id: PRESS }).success).toBe(false);
+    expect(topupClaimSchema.safeParse({ request_id: PRESS }).success).toBe(false);
+    // A retry has to send the same id, so a claim without one is refused.
+    expect(topupClaimSchema.safeParse({ take_over: false }).success).toBe(false);
   });
 
   it("keeps a note to 1 to 500 characters, trimmed", () => {
@@ -337,9 +342,10 @@ describe("the receipt steps' bodies", () => {
   });
 
   it("takes a transfer number as typed, empty to clear it, for the database to clean", () => {
-    expect(transferNoSchema.safeParse({ transfer_no: "٤٤٥ ٥٦٦" }).success).toBe(true);
-    expect(transferNoSchema.safeParse({ transfer_no: "" }).success).toBe(true);
-    expect(transferNoSchema.safeParse({ transfer_no: "1".repeat(81) }).success).toBe(false);
-    expect(transferNoSchema.safeParse({ transfer_no: 445566 }).success).toBe(false);
+    expect(transferNoSchema.safeParse({ transfer_no: "٤٤٥ ٥٦٦", request_id: PRESS }).success).toBe(true);
+    expect(transferNoSchema.safeParse({ transfer_no: "", request_id: PRESS }).success).toBe(true);
+    expect(transferNoSchema.safeParse({ transfer_no: "1".repeat(81), request_id: PRESS }).success).toBe(false);
+    expect(transferNoSchema.safeParse({ transfer_no: 445566, request_id: PRESS }).success).toBe(false);
+    expect(transferNoSchema.safeParse({ transfer_no: "445566" }).success).toBe(false);
   });
 });

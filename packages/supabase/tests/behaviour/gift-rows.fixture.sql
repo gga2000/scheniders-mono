@@ -1,5 +1,5 @@
 -- Throwaway Postgres 16 database for free days as gift rows (money desk g3,
--- g4, r2, r4: 20261129183400_free_days_gift_rows). The money-check database
+-- g4, r2, r4: 20261129213400_free_days_gift_rows). The money-check database
 -- (shops, plans, add-ons, wallet and ledger as live before the gift rows,
 -- staff log, subscriptions, receipts) plus what the four staff steps write:
 -- trial end, renewal, updated_at, usage and the staff label. Columns copied

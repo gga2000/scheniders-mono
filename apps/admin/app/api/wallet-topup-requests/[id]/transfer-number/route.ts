@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
-import { logAdminAction } from "@/lib/activity-logger";
+import { logAdminActionOnce } from "@/lib/activity-logger";
 import { notAnId } from "@/lib/route-id";
 import { receiptShop } from "@/lib/topup-receipt-shop";
+import { staleTabWords } from "@/lib/saved-once";
 import { transferNoSchema, transferRepeatSchema } from "@/lib/topup-queue";
 
 const resultSchema = z.object({
@@ -19,7 +20,9 @@ const resultSchema = z.object({
  * staff read off a receipt (money desk q5): { transfer_no }, empty to clear
  * it. The database cleans it (Arabic digits, spaces, dashes, hidden marks)
  * and answers with every other receipt, from any shop, that carries the same
- * number, so one transfer is not credited twice. Logged as set_transfer_number.
+ * number, so one transfer is not credited twice. Logged as
+ * set_transfer_number, once per press: a save again after a lost answer
+ * writes the row only when the first save's row is not on record.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminPermission(request, "check_payments");
@@ -31,7 +34,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const parsed = transferNoSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Send { transfer_no } as text" }, { status: 400 });
+    return NextResponse.json({ error: staleTabWords(parsed.error) ?? "Send { transfer_no } as text" }, { status: 400 });
   }
 
   try {
@@ -50,15 +53,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (result.success) {
       const transferNo = result.transfer_no ?? null;
       const repeats = result.repeats ?? [];
-      await logAdminAction(auth, "set_transfer_number", {
-        tenantId,
-        details: {
-          request_id: id,
-          transfer_no: transferNo,
-          same_number_receipts: repeats.length,
-          other_shop_receipts: repeats.filter((other) => !other.same_shop).length,
+      await logAdminActionOnce(
+        auth,
+        "set_transfer_number",
+        { requestId: parsed.data.request_id, repeat: true, idKey: "press_id" },
+        {
+          tenantId,
+          details: {
+            request_id: id,
+            transfer_no: transferNo,
+            same_number_receipts: repeats.length,
+            other_shop_receipts: repeats.filter((other) => !other.same_shop).length,
+          },
         },
-      });
+      );
       return NextResponse.json({ ok: true, transfer_no: transferNo, repeats });
     }
     if (result.error === "bad_number") {

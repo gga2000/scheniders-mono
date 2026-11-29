@@ -1,5 +1,5 @@
 -- Staff money desk, part 3: the Merchants list's "last active" leaves gift
--- rows out (review of 20261129183400, 29 Nov).
+-- rows out (review of 20261129213400, 29 Nov).
 --
 -- last_active_at in the console is the later of a shop's last wallet line
 -- and its last real order: the shop at work. Part 1 writes a gift row for

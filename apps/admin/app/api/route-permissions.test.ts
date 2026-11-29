@@ -276,14 +276,14 @@ const ANY_ADMIN: Case[] = [
     name: "POST /api/wallet-topup-requests/[id]/claim (check_payments)",
     call: async (t) => {
       const { POST } = await import("./wallet-topup-requests/[id]/claim/route");
-      return POST(req(`/api/wallet-topup-requests/${TENANT}/claim`, "POST", t, { take_over: false }), idParams);
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/claim`, "POST", t, { take_over: false, request_id: REQ }), idParams);
     },
   },
   {
     name: "POST /api/wallet-topup-requests/[id]/claim take over (check_payments)",
     call: async (t) => {
       const { POST } = await import("./wallet-topup-requests/[id]/claim/route");
-      return POST(req(`/api/wallet-topup-requests/${TENANT}/claim`, "POST", t, { take_over: true }), idParams);
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/claim`, "POST", t, { take_over: true, request_id: REQ }), idParams);
     },
   },
   {
@@ -300,14 +300,14 @@ const ANY_ADMIN: Case[] = [
     name: "POST /api/wallet-topup-requests/[id]/transfer-number (check_payments)",
     call: async (t) => {
       const { POST } = await import("./wallet-topup-requests/[id]/transfer-number/route");
-      return POST(req(`/api/wallet-topup-requests/${TENANT}/transfer-number`, "POST", t, { transfer_no: "445566" }), idParams);
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/transfer-number`, "POST", t, { transfer_no: "445566", request_id: REQ }), idParams);
     },
   },
   {
     name: "POST /api/wallet-topup-requests/[id]/question (check_payments)",
     call: async (t) => {
       const { POST } = await import("./wallet-topup-requests/[id]/question/route");
-      return POST(req(`/api/wallet-topup-requests/${TENANT}/question`, "POST", t, { topic: "unclear_photo" }), idParams);
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/question`, "POST", t, { topic: "unclear_photo", request_id: REQ }), idParams);
     },
   },
   {
@@ -336,6 +336,13 @@ const ANY_ADMIN: Case[] = [
     call: async (t) => {
       const { GET } = await import("./money-desk/today/route");
       return GET(req("/api/money-desk/today?day=2026-11-28", "GET", t));
+    },
+  },
+  {
+    name: "GET /api/revenue/given-away (the same admins as Revenue)",
+    call: async (t) => {
+      const { GET } = await import("./revenue/given-away/route");
+      return GET(req("/api/revenue/given-away", "GET", t));
     },
   },
   {

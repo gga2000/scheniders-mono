@@ -129,7 +129,7 @@ describe("who is checking a receipt", () => {
     drawTab();
     fireEvent.click(await screen.findByRole("button", { name: "I'll check it" }));
     expect(await screen.findByText(/You are checking this/)).toBeTruthy();
-    expect(posts("claim")).toEqual([{ take_over: false }]);
+    expect(posts("claim")).toEqual([{ take_over: false, request_id: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
   });
 
   it("names the colleague checking it, and takes it over in one confirmed step", async () => {
@@ -148,7 +148,7 @@ describe("who is checking a receipt", () => {
     expect(posts("claim")).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Yes, take over" }));
     expect(await screen.findByText(/You are checking this/)).toBeTruthy();
-    expect(posts("claim")).toEqual([{ take_over: true }]);
+    expect(posts("claim")).toEqual([{ take_over: true, request_id: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
   });
 
   it("says who took it first when a colleague was quicker, and reads the list again", async () => {
@@ -219,7 +219,7 @@ describe("the transfer number", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const warning = await screen.findByTestId("transfer-repeat");
     expect(warning.textContent).toBe("Same number on a receipt from another shop: Basra Shoes #100012, Fri 27 Nov, approved. Check before adding money.");
-    expect(posts("transfer-number")).toEqual([{ transfer_no: "445 566" }]);
+    expect(posts("transfer-number")).toEqual([{ transfer_no: "445 566", request_id: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
     expect((box as HTMLInputElement).value).toBe("445566");
   });
 
@@ -251,7 +251,7 @@ describe("Ask the shop", () => {
     const ask = await open();
     fireEvent.click(within(ask).getByRole("button", { name: "Unclear photo" }));
     const box = within(ask).getByLabelText("Message to the shop") as HTMLTextAreaElement;
-    expect(box.value).toBe("هلا، وصلنا وصل التحويل بمبلغ 9,000 د.ع بس الصورة مو واضحة. تكدرون تدزولنا صورة أوضح حتى نضيف الرصيد بسرعة؟");
+    expect(box.value).toBe("هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ 9,000 د.ع، بس الصورة مو واضحة. تكدر تدزلنا صورة أوضح حتى نضيف الرصيد بسرعة؟");
     expect(box.getAttribute("dir")).toBe("rtl");
     expect(box.getAttribute("lang")).toBe("ar");
 
@@ -262,13 +262,13 @@ describe("Ask the shop", () => {
     expect(link.getAttribute("rel")).toContain("noopener");
     link.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(link);
-    await waitFor(() => expect(posts("question")).toEqual([{ topic: "unclear_photo" }]));
+    await waitFor(() => expect(posts("question")).toEqual([{ topic: "unclear_photo", request_id: expect.stringMatching(/^[0-9a-f-]{36}$/) }]));
   });
 
   it("offers the three topics, each with its own message", async () => {
     const ask = await open();
     fireEvent.click(within(ask).getByRole("button", { name: "Wrong amount" }));
-    expect((within(ask).getByLabelText("Message to the shop") as HTMLTextAreaElement).value).toContain("المبلغ اللي وصل لحسابنا مختلف");
+    expect((within(ask).getByLabelText("Message to the shop") as HTMLTextAreaElement).value).toContain("المبلغ اللي وصل لحسابنا مو نفسه");
     fireEvent.click(within(ask).getByRole("button", { name: "Transfer not found" }));
     expect((within(ask).getByLabelText("Message to the shop") as HTMLTextAreaElement).value).toContain("ما لكينا التحويل");
   });
@@ -280,8 +280,13 @@ describe("Ask the shop", () => {
     const link = within(ask).getByRole("link", { name: "Open WhatsApp" });
     link.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(link);
-    expect(await within(ask).findByText(/WhatsApp opened, but the question was not noted on the shop/)).toBeTruthy();
+    expect(await within(ask).findByText(/^WhatsApp opened\. The question may not be on the shop's timeline: /)).toBeTruthy();
     expect(within(ask).getByRole("link", { name: "Open WhatsApp" })).toBeTruthy();
+    // A press again after the failed note sends the same press id: the route writes one row for it.
+    fireEvent.click(link);
+    await waitFor(() => expect(posts("question")).toHaveLength(2));
+    const [first, second] = posts("question");
+    expect(second.request_id).toBe(first.request_id);
   });
 
   it.each([null, "07701", "+44 20 7946 0958"])("says there is no owner phone on file for %s", async (phone) => {

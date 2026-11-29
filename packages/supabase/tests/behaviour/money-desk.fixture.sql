@@ -1,5 +1,5 @@
 -- Throwaway Postgres 16 database for the staff money desk (q1-q6, n1, n2, r1:
--- 20261129183500_money_desk_receipts_and_needs_money): the topup database
+-- 20261129213500_money_desk_receipts_and_needs_money): the topup database
 -- (the billing-lock wallet and ledger with gift rows, receipts, staff, their
 -- phones, the staff push settings, and stand-ins for pg_net and pg_cron).
 -- money-desk.migrations loads the transfer migrations and the money desk

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatCount } from "@/lib/format";
+import { staffRequestIdSchema } from "@/lib/staff-reason";
 
 /**
  * "Ask the shop" on a receipt (money desk q4, Ali's yes 29 Nov): a ready
@@ -17,18 +18,22 @@ export const RECEIPT_QUESTION_LABELS: Record<ReceiptQuestionTopic, string> = {
   not_found: "Transfer not found",
 };
 
-/** What the log route takes: which question staff opened WhatsApp with. */
-export const receiptQuestionSchema = z.object({ topic: z.enum(RECEIPT_QUESTION_TOPICS) });
+/** What the log route takes: which question staff opened WhatsApp with, and the press's id. */
+export const receiptQuestionSchema = z.object({ topic: z.enum(RECEIPT_QUESTION_TOPICS), request_id: staffRequestIdSchema });
 
-/** The message for `topic`, with the shop's own figure written as "25,000 د.ع". */
+/**
+ * The message for `topic`, with the shop's own figure written as "25,000 د.ع".
+ * It goes from a staff member's own WhatsApp, so it says it is from فيرمي,
+ * and talks to the owner as one person, as the payment reminders do.
+ */
 export function receiptQuestionText(topic: ReceiptQuestionTopic, amountIqd: number): string {
   const amount = formatCount(amountIqd);
   switch (topic) {
     case "wrong_amount":
-      return `هلا، وصلنا وصل التحويل اللي دزيتوه بمبلغ ${amount} د.ع، بس المبلغ اللي وصل لحسابنا مختلف. تكدرون تتأكدون من التحويل وتدزولنا صورة واضحة للوصل؟`;
+      return `هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ ${amount} د.ع، بس المبلغ اللي وصل لحسابنا مو نفسه. تكدر تتأكد من المبلغ اللي حولته وتدزلنا صورة الوصل؟`;
     case "unclear_photo":
-      return `هلا، وصلنا وصل التحويل بمبلغ ${amount} د.ع بس الصورة مو واضحة. تكدرون تدزولنا صورة أوضح حتى نضيف الرصيد بسرعة؟`;
+      return `هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ ${amount} د.ع، بس الصورة مو واضحة. تكدر تدزلنا صورة أوضح حتى نضيف الرصيد بسرعة؟`;
     case "not_found":
-      return `هلا، وصلنا طلب الشحن بمبلغ ${amount} د.ع، بس ما لكينا التحويل بحسابنا لحد هسه. تكدرون تتأكدون منه وتدزولنا رقم العملية؟`;
+      return `هلا، وياك فيرمي. وصلنا طلب الشحن بمبلغ ${amount} د.ع، بس ما لكينا التحويل بحسابنا لحد هسه. تكدر تتأكد منه وتدزلنا رقم العملية؟`;
   }
 }

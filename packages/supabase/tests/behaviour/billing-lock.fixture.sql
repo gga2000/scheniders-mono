@@ -99,7 +99,7 @@ CREATE UNIQUE INDEX uq_wallet_tx_delivered_order ON public.wallet_transactions (
     WHERE type = 'charge' AND reference_id LIKE 'delivered:%';
 CREATE UNIQUE INDEX uq_wallet_tx_admin_topup ON public.wallet_transactions (reference_id)
     WHERE type = 'topup' AND reference_id LIKE 'admin_topup:%';
--- Free days staff give are gift rows (20261129183400_free_days_gift_rows):
+-- Free days staff give are gift rows (20261129213400_free_days_gift_rows):
 -- the named type check, the gift columns, their shape and one row per step.
 ALTER TABLE public.wallet_transactions
     ADD COLUMN gift_kind text,

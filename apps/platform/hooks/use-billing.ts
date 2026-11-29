@@ -62,6 +62,16 @@ export interface WalletTransaction {
     payment_method: string | null;
     reference_id: string | null;
     created_at: string;
+    /**
+     * Gift rows only (type 'gift': free days from Fermi staff, amount 0): what
+     * was given, its worth and the new end of the trial or paid period. Null
+     * on every other row, and absent until the gift columns exist
+     * (20261129213400), which this build is deployed before.
+     */
+    gift_kind?: string | null;
+    gift_days?: number | null;
+    gift_worth_iqd?: number | null;
+    gift_until?: string | null;
 }
 
 export function useBilling() {
@@ -114,7 +124,10 @@ export function useBilling() {
         queryFn: async () => {
             const { data, error } = await supabase
                 .from("wallet_transactions")
-                .select("id, type, amount_iqd, balance_after_iqd, description, payment_method, reference_id, created_at")
+                // Every column, so the gift columns come along once they exist
+                // and the read keeps working before they do (naming a missing
+                // column fails the whole read).
+                .select("*")
                 .eq("tenant_id", tenantId!)
                 .order("created_at", { ascending: false })
                 .limit(50);

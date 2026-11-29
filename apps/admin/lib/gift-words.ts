@@ -38,11 +38,14 @@ export function giftTitle(kind: GiftKind, n: number, worthIqd: number): string {
 }
 
 /**
- * What the shop reads for a gift (Billing and the wallet in the merchant app):
- * "هدية من فيرمي: 7 أيام مجاناً، لغاية 6 كانون الأول". Never the staff reason.
- * Days are counted as Iraqis say them (يوم واحد, يومين, 3 أيام, 11 يوم); the
- * end is its Baghdad day.
+ * What the shop reads for a gift (Billing and the wallet in the merchant app,
+ * apps/platform billing.tx.gift): "هدية من فيرمي: 7 أيام مجاناً بقيمة 2,100
+ * د.ع، لغاية 6 كانون الأول". Never the staff reason. Days are counted as
+ * Iraqis say them (يوم واحد, يومين, 3 أيام, 11 يوم); the end is its Baghdad
+ * day. A gift worth nothing (no plan price) leaves the worth out, as the shop's
+ * line does.
  */
-export function giftShopLine(n: number, until: string | Date): string {
-  return `هدية من فيرمي: ${arabicDays(n)} مجاناً، لغاية ${arabicDay(dayOf(until))}`;
+export function giftShopLine(n: number, until: string | Date, worthIqd: number): string {
+  const worth = worthIqd > 0 ? ` بقيمة ${formatCount(worthIqd)} د.ع` : "";
+  return `هدية من فيرمي: ${arabicDays(n)} مجاناً${worth}، لغاية ${arabicDay(dayOf(until))}`;
 }

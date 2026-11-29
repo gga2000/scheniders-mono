@@ -1,5 +1,5 @@
 -- Behaviour test for the staff money desk (q1-q6, n1, n2, r1:
--- 20261129183500_money_desk_receipts_and_needs_money), run against the newest
+-- 20261129213500_money_desk_receipts_and_needs_money), run against the newest
 -- definitions in packages/supabase/migrations (see run.sh). Every check raises
 -- on a wrong result, so psql -v ON_ERROR_STOP=1 fails.
 --
@@ -587,6 +587,12 @@ INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_aft
   ('f3000000-0000-4000-8000-000000000420', 'charge', -7000, 1000, NULL, 'delivered:420', now() - interval '3 days'),
   ('f3000000-0000-4000-8000-000000000421', 'charge', -7000, 500, NULL, 'delivered:421', now() - interval '3 days'),
   ('f3000000-0000-4000-8000-000000000422', 'charge', -7000, 5000, NULL, 'delivered:422', now() - interval '3 days');
+-- A gift to Small debt after its fee, whose balance_after was read before
+-- that fee committed (a gift moves no money and locks no wallet). It is not
+-- the wallet leaving debt.
+INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id, created_by, created_at, gift_kind, gift_days, gift_worth_iqd, gift_until) VALUES
+  ('f3000000-0000-4000-8000-000000000414', 'gift', 0, 0, 'gift:d3000000-0000-4000-8000-000000000414', 'e3000000-0000-4000-8000-000000000001',
+   now() - interval '1 day', 'month_days', 3, 900, now() + interval '23 days');
 -- A receipt waiting for Renews short, and two reminders staff sent it.
 SELECT pg_temp.receipt('d3000000-0000-4000-8000-000000000021', 'f3000000-0000-4000-8000-000000000415', 5000, 'zain_cash', '2026-11-20 00:00+00');
 INSERT INTO public.admin_activity_logs (admin_user_id, actor_email, tenant_id, action, details, created_at) VALUES
@@ -641,7 +647,7 @@ BEGIN
   PERFORM pg_temp.check(x->'reasons' = '["debt"]'::jsonb AND x->'contact_phone' = 'null'::jsonb
                         AND (x->>'debt_since')::timestamptz = (SELECT created_at FROM public.wallet_transactions WHERE reference_id = 'seed:414')
                         AND x->'last_topup' = 'null'::jsonb,
-    'below zero from its first fee: ' || x::text);
+    'below zero from its first fee, a later gift row''s balance read aside: ' || x::text);
   SELECT e INTO x FROM jsonb_array_elements(s) e WHERE (e->>'display_id')::int = 415;
   PERFORM pg_temp.check(x->'reasons' = '["renewing_short"]'::jsonb AND (x->>'short_iqd')::int = 5000 AND x->>'on_trial' = 'false'
                         AND (x->>'renews_at')::timestamptz = (SELECT current_period_end FROM public.subscriptions WHERE tenant_id = 'f3000000-0000-4000-8000-000000000415')
@@ -758,6 +764,39 @@ BEGIN
   PERFORM pg_temp.check((r->>'total_iqd')::int = 0 AND r->'by_source' = '[]'::jsonb AND r->'by_staff' = '[]'::jsonb
                         AND r->'gifts' = '{"count": 0, "days": 0, "worth_iqd": 0}'::jsonb AND (r->>'qi_test_reversed_iqd')::int = 0,
     'an empty day: ' || r::text);
+END $$;
+
+-- 22 November: a receipt credited above the shop's own figure (it said
+-- 10,000, Ali credited 14,000) and one below it (10,000, Sara credited
+-- 8,000). Money in is what came in, at most the shop's figure; the 4,000
+-- above it was given away and is said once, as credit above receipts.
+INSERT INTO public.wallet_topup_requests (id, tenant_id, requested_by, amount_iqd, method, receipt_path, created_at, decided_at, decided_by, outcome, credited_iqd, receipt_no) VALUES
+  ('d9000000-0000-4000-8000-000000000041', 'f3000000-0000-4000-8000-000000000402', 'e3000000-0000-4000-8000-0000000000a1', 10000, 'zain_cash',
+   'f3000000-0000-4000-8000-000000000402/d9000000-0000-4000-8000-000000000041.jpg', '2025-11-22 00:00+00', '2025-11-22 09:00+00',
+   'e3000000-0000-4000-8000-000000000001', 'approved', 14000, nextval('public.payment_receipt_no_seq')),
+  ('d9000000-0000-4000-8000-000000000042', 'f3000000-0000-4000-8000-000000000402', 'e3000000-0000-4000-8000-0000000000a1', 10000, 'qi_card',
+   'f3000000-0000-4000-8000-000000000402/d9000000-0000-4000-8000-000000000042.jpg', '2025-11-22 00:00+00', '2025-11-22 10:00+00',
+   'e3000000-0000-4000-8000-000000000002', 'approved', 8000, nextval('public.payment_receipt_no_seq'));
+INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, payment_method, reference_id, created_by, created_at) VALUES
+  ('f3000000-0000-4000-8000-000000000402', 'topup', 14000, 0, 'zain_cash', 'topup_request:d9000000-0000-4000-8000-000000000041', 'e3000000-0000-4000-8000-000000000001', '2025-11-22 09:00+00'),
+  ('f3000000-0000-4000-8000-000000000402', 'topup', 8000, 0, 'qi_card', 'topup_request:d9000000-0000-4000-8000-000000000042', 'e3000000-0000-4000-8000-000000000002', '2025-11-22 10:00+00');
+
+DO $$
+DECLARE
+  r jsonb := public.admin_money_in_day('2025-11-22');
+  ali jsonb;
+  sara jsonb;
+BEGIN
+  PERFORM pg_temp.check((r->>'total_iqd')::int = 18000 AND (r->>'above_receipt_iqd')::int = 4000,
+    'money in stops at the shop''s figure, the rest is credit above receipts: ' || r::text);
+  PERFORM pg_temp.check(r->'by_source' = '[{"source": "zain_cash", "count": 1, "iqd": 10000},
+                                           {"source": "qi_card", "count": 1, "iqd": 8000}]'::jsonb,
+    'by how it came, at the shop''s figure: ' || (r->'by_source')::text);
+  SELECT e INTO ali FROM jsonb_array_elements(r->'by_staff') e WHERE e->>'admin_user_id' = 'e3000000-0000-4000-8000-000000000001';
+  SELECT e INTO sara FROM jsonb_array_elements(r->'by_staff') e WHERE e->>'admin_user_id' = 'e3000000-0000-4000-8000-000000000002';
+  PERFORM pg_temp.check((ali->>'receipts_count')::int = 1 AND (ali->>'receipts_iqd')::int = 10000
+                        AND (sara->>'receipts_count')::int = 1 AND (sara->>'receipts_iqd')::int = 8000,
+    'each staff member''s receipts, at what came in: ' || (r->'by_staff')::text);
 END $$;
 
 -- ---------------------------------------------------------------------------

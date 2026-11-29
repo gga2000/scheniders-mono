@@ -4,7 +4,7 @@ import { dayOf } from "@/lib/baghdad-day";
 /**
  * The money desk's Today tab (Ali's yes 29 Nov, r1): money in for one Baghdad
  * day by how it came and by staff person, receipts refused, credit above
- * receipts and free days given (admin_money_in_day, 20261129183500), to close
+ * receipts and free days given (admin_money_in_day, 20261129213500), to close
  * the day against the Qi and Zain apps.
  */
 
@@ -17,8 +17,8 @@ export type MoneySource = (typeof MONEY_SOURCES)[number];
 export const MONEY_SOURCE_LABELS: Record<MoneySource, string> = {
   qi_card: "Qi Card receipts",
   zain_cash: "Zain Cash receipts",
-  qi_online: "Qi card in the app",
-  by_hand: "Added by hand by staff",
+  qi_online: "Qi Card in the app",
+  by_hand: "Added by staff",
   other: "Other",
 };
 

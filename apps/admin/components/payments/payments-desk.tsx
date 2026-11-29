@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
@@ -12,6 +12,7 @@ import { NeedsMoneyTab } from "@/components/payments/needs-money-tab";
 import { GiveTab } from "@/components/payments/give-tab";
 import { TodayTab } from "@/components/payments/today-tab";
 import { useNeedsMoney } from "@/hooks/use-needs-money";
+import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
 
 /**
  * The money desk (Ali's yes 29 Nov): the Payments page grows four tabs,
@@ -22,23 +23,35 @@ import { useNeedsMoney } from "@/hooks/use-needs-money";
 export function PaymentsDesk() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<PaymentsDeskTab>(() => deskTabFrom(searchParams.get("tab")));
+  // The address decides the tab: a bell row or the menu's "Payments to check"
+  // links to plain /payments and must open Receipts, whichever tab is open.
+  const addressTab = deskTabFrom(searchParams.get("tab"));
+  // A press shows its tab at once, before the address catches up; any later
+  // move of the address wins over it.
+  const [shown, setShown] = useState<{ tab: PaymentsDeskTab; address: PaymentsDeskTab }>({ tab: addressTab, address: addressTab });
+  let activeTab = shown.tab;
+  if (shown.address !== addressTab) {
+    activeTab = addressTab;
+    setShown({ tab: addressTab, address: addressTab });
+  }
   const { role } = useAdminAuth();
   const canHaveAlerts = role ? hasPermission(role, "handle_support") : false;
-  // The tab says how many shops need money, from the same read as the tab itself.
-  const needingMoney = useNeedsMoney().data?.shops.length ?? 0;
+  // Receipts and Needs money say how many wait, from the same reads as the tabs themselves.
+  const counts: Partial<Record<PaymentsDeskTab, number>> = {
+    receipts: useReceiptsQueue().data?.length ?? 0,
+    "needs-money": useNeedsMoney().data?.shops.length ?? 0,
+  };
 
-  // Keep the address in step with the tab, so deep links and reloads open it again.
-  useEffect(() => {
-    const current = searchParams.get("tab");
-    if (activeTab === "receipts" && current === null) return;
-    if (current === activeTab) return;
+  /** Opens a tab and puts it in the address, so deep links and reloads open it again. */
+  const openTab = (tab: PaymentsDeskTab) => {
+    setShown({ tab, address: addressTab });
+    if (tab === addressTab) return;
     const params = new URLSearchParams(Array.from(searchParams.entries()));
-    if (activeTab === "receipts") params.delete("tab");
-    else params.set("tab", activeTab);
+    if (tab === "receipts") params.delete("tab");
+    else params.set("tab", tab);
     const qs = params.toString();
     router.replace(qs ? `?${qs}` : "?", { scroll: false });
-  }, [activeTab, searchParams, router]);
+  };
 
   return (
     <div className="p-4 md:p-6 space-y-5">
@@ -63,18 +76,23 @@ export function PaymentsDesk() {
             key={tab.id}
             type="button"
             aria-pressed={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => openTab(tab.id)}
             className={cn(
               "px-4 py-2.5 text-sm font-semibold transition-colors",
               activeTab === tab.id ? "text-foreground border-b-2 border-foreground" : "text-foreground/70 hover:text-foreground",
             )}
           >
             {tab.label}
-            {tab.id === "needs-money" && needingMoney > 0 && (
+            {(counts[tab.id] ?? 0) > 0 && (
               <>
                 {" "}
-                <span className="ml-1 rounded-full bg-rose-500/15 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--ink-red)]">
-                  {needingMoney}
+                <span
+                  className={cn(
+                    "ml-1 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
+                    tab.id === "needs-money" ? "bg-rose-500/15 text-[var(--ink-red)]" : "bg-amber-500/15 text-[var(--ink-amber)]",
+                  )}
+                >
+                  {counts[tab.id]}
                 </span>
               </>
             )}

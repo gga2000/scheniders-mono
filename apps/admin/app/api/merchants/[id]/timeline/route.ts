@@ -82,7 +82,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const logRows = (logs.data ?? []) as LogRow[];
   const noteRows = (notes.data ?? []) as NoteRow[];
 
-  // Free days as gift rows (20261129183400): their days, worth and end are read
+  // Free days as gift rows (20261129213400): their days, worth and end are read
   // only when the page has one, so the timeline reads the same before those
   // columns exist.
   let walletRows = (wallet.data ?? []) as WalletRow[];

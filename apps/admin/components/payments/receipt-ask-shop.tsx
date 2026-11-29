@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { failureOf, sendJson } from "@/lib/send-json";
+import { useSaveOnce } from "@/hooks/use-ask-ids";
+import { answerLostWords } from "@/lib/answer-lost";
 import { ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
 import {
   RECEIPT_QUESTION_LABELS,
@@ -24,11 +25,15 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
   const [topic, setTopic] = useState<ReceiptQuestionTopic | null>(null);
   const [text, setText] = useState("");
   const number = ownerWhatsAppNumber(row.contact_phone);
+  const saveOnce = useSaveOnce();
   const noted = useMutation({
-    mutationFn: async (asked: ReceiptQuestionTopic) => {
-      const answer = await sendJson(`/api/wallet-topup-requests/${row.id}/question`, { topic: asked });
-      if (!answer.ok) throw failureOf(answer.status, answer.data, "The question was not noted.");
-    },
+    mutationFn: (asked: ReceiptQuestionTopic) =>
+      saveOnce<unknown>(
+        `/api/wallet-topup-requests/${row.id}/question`,
+        { topic: asked },
+        answerLostWords("the shop's timeline"),
+        "Please try again.",
+      ),
   });
   const pick = (next: ReceiptQuestionTopic) => {
     setTopic(next);
@@ -91,7 +96,9 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
                 <p className="text-xs text-foreground/70">Write the message first.</p>
               )}
               {noted.isError && (
-                <p className="text-xs text-[var(--ink-amber)]">WhatsApp opened, but the question was not noted on the shop. {noted.error.message}</p>
+                <p className="text-xs text-[var(--ink-amber)]">
+                  WhatsApp opened. The question may not be on the shop&apos;s timeline: {noted.error.message}
+                </p>
               )}
             </div>
           )}

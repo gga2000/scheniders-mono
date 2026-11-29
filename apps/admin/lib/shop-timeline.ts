@@ -16,7 +16,7 @@ import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-
 
 const callOutcomeOf = (value: unknown): CallOutcome | null => CALL_OUTCOMES.find((o) => o === value) ?? null;
 
-/** What a gift row gave (wallet_transactions.gift_*, 20261129183400). */
+/** What a gift row gave (wallet_transactions.gift_*, 20261129213400). */
 export interface WalletGift {
   kind: GiftKind;
   days: number;
@@ -173,7 +173,7 @@ export function changeTitle(action: string, details: Record<string, unknown> | n
     }
     case "set_transfer_number": {
       const number = text(d.transfer_no);
-      return number ? `Transfer number ${number} written on a payment receipt` : "Transfer number cleared on a payment receipt";
+      return number ? `Wrote transfer number ${number} on a payment receipt` : "Cleared the transfer number on a payment receipt";
     }
     case "money_reminder": {
       const reason = NEEDS_MONEY_REASONS.find((r) => r === d.reason);

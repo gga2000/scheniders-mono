@@ -68,37 +68,73 @@ describe("why a shop needs money, as its chips say it", () => {
 });
 
 describe("the payment reminder in Iraqi Arabic", () => {
-  it("tells a shop in debt what it owes and how to pay", () => {
-    expect(moneyReminderText("debt", SHOP)).toBe(
-      "هلا، محفظة متجر Kut Perfumes بالسالب 3,450 د.ع من أجور الطلبات الواصلة والرسائل. تكدر تشحن من الإعدادات، الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.",
+  const HOW = "تكدر تشحن من الإعدادات ← الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.";
+
+  it("tells the owner of a shop in debt what it owes and how to pay, never naming the shop twice", () => {
+    expect(moneyReminderText("debt", SHOP)).toBe(`هلا، محفظة متجرك بالسالب 3,450 د.ع من أجور الطلبات الواصلة ورسائل واتساب. ${HOW}`);
+    // A name that starts with متجر is common; the message says متجرك, never «متجر متجر الريم».
+    expect(moneyReminderText("debt", { ...SHOP, business_name: "متجر الريم" })).not.toContain("متجر متجر");
+    expect(moneyReminderText("debt", { ...SHOP, business_name: null, display_id: null })).not.toContain("متجر  ");
+  });
+
+  const locked = { ...SHOP, balance_iqd: 2000, owed_iqd: 0, short_iqd: 7000, lock_reason: "unpaid", reasons: ["locked" as const] };
+
+  it("tells a locked shop why it is locked, as its lock screen says it, and what it needs to open again", () => {
+    expect(moneyReminderText("locked", locked)).toBe(`هلا، متجرك واكف لأن اشتراك الشهر ما انخصم. اشحن 7,000 د.ع حتى يرجع يشتغل. ${HOW}`);
+    expect(moneyReminderText("locked", { ...locked, lock_reason: "trial_ended" })).toBe(
+      `هلا، متجرك واكف لأن التجربة خلصت. اشحن 7,000 د.ع حتى يرجع يشتغل. ${HOW}`,
     );
   });
 
-  it("tells a locked shop what it needs to open again", () => {
-    const locked = { ...SHOP, balance_iqd: 2000, owed_iqd: 0, short_iqd: 7000, lock_reason: "unpaid", reasons: ["locked" as const] };
-    expect(moneyReminderText("locked", locked)).toBe(
-      "هلا، متجر Kut Perfumes واكف لأن الاشتراك ما انشحن. تحتاج تشحن 7,000 د.ع حتى يرجع يشتغل. تكدر تشحن من الإعدادات، الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.",
+  it("tells a locked shop with renewal off to press Pay after topping up, since money alone does not open it", () => {
+    expect(moneyReminderText("locked", { ...locked, renewal_off: true })).toBe(
+      `هلا، متجرك واكف لأن اشتراك الشهر ما انخصم. اشحن 7,000 د.ع، وبعدها ادخل على لوحة التحكم واضغط «ادفع من المحفظة» حتى يرجع يشتغل. ${HOW}`,
     );
+  });
+
+  it("never asks a locked shop for 0 IQD: its wallet already covers the month, so it presses Pay", () => {
+    const covered = { ...locked, balance_iqd: 9000, short_iqd: 0, renewal_off: true };
+    const text = moneyReminderText("locked", covered);
+    expect(text).toBe("هلا، متجرك واكف لأن اشتراك الشهر ما انخصم. رصيدك يكفي، بس لازم تدخل على لوحة التحكم وتضغط «ادفع من المحفظة» حتى يرجع يشتغل.");
+    expect(text).not.toContain("0 د.ع");
+    expect(text).not.toContain("اشحن");
   });
 
   it("tells a shop renewing short its day, its price, its wallet and what to add", () => {
     const short = { ...SHOP, balance_iqd: 4000, owed_iqd: 0, short_iqd: 5000, reasons: ["renewing_short" as const] };
     expect(moneyReminderText("renewing_short", short)).toBe(
-      "هلا، اشتراك متجر Kut Perfumes يتجدد يوم 3 كانون الأول وسعره 9,000 د.ع، ورصيدك هسه 4,000 د.ع. اشحن 5,000 د.ع قبل هذا اليوم حتى ما يوكف المتجر.",
+      `هلا، اشتراك متجرك يتجدد يوم 3 كانون الأول بسعر 9,000 د.ع، ورصيدك هسه 4,000 د.ع. اشحن 5,000 د.ع قبل هذا اليوم حتى ما يوكف المتجر. ${HOW}`,
     );
   });
 
-  it("tells a shop running low what is left", () => {
+  it("tells a trial shop its trial ends, not that it renews", () => {
+    const trial = { ...SHOP, status: "trial", on_trial: true, balance_iqd: 0, owed_iqd: 0, short_iqd: 9000, reasons: ["renewing_short" as const] };
+    expect(moneyReminderText("renewing_short", trial)).toBe(
+      `هلا، تجربة متجرك تخلص يوم 3 كانون الأول، وبعدها الاشتراك 9,000 د.ع بالشهر، ورصيدك هسه 0 د.ع. اشحن 9,000 د.ع قبل هذا اليوم حتى ما يوكف المتجر. ${HOW}`,
+    );
+  });
+
+  it("tells a shop running low how long its wallet lasts, as the row's chip counts it", () => {
     const low = { ...SHOP, balance_iqd: 300, owed_iqd: 0, short_iqd: null, daily_spend_iqd: 200, reasons: ["running_low" as const] };
     expect(moneyReminderText("running_low", low)).toBe(
-      "هلا، رصيد محفظة متجر Kut Perfumes 300 د.ع ويكفي تقريباً يومين. اشحن من الإعدادات، الفوترة حتى تبقى الطلبات والرسائل شغالة.",
+      "هلا، رصيد محفظة متجرك 300 د.ع ويكفي تقريباً يومين. اشحن من الإعدادات ← الفوترة حتى تبقى رسائل واتساب توصل لزبائنك.",
+    );
+    expect(moneyReminderText("running_low", { ...low, balance_iqd: 150 })).toBe(
+      "هلا، رصيد محفظة متجرك 150 د.ع ويكفي تقريباً يوم واحد. اشحن من الإعدادات ← الفوترة حتى تبقى رسائل واتساب توصل لزبائنك.",
     );
   });
 
-  it("names a shop with no name by its number, with Latin digits", () => {
-    const text = moneyReminderText("debt", { ...SHOP, business_name: null });
-    expect(text).toContain("محفظة متجر #100095 بالسالب");
-    expect(text).not.toMatch(/[٠-٩]/);
+  it("tells a shop with an empty wallet that it is empty, never that 0 IQD lasts two days", () => {
+    const empty = { ...SHOP, balance_iqd: 0, owed_iqd: 0, short_iqd: null, daily_spend_iqd: 200, reasons: ["running_low" as const] };
+    expect(moneyReminderText("running_low", empty)).toBe(
+      "هلا، رصيد محفظة متجرك خلص. اشحن من الإعدادات ← الفوترة حتى تبقى رسائل واتساب توصل لزبائنك.",
+    );
+  });
+
+  it("writes Latin digits only", () => {
+    for (const reason of ["debt", "locked", "renewing_short", "running_low"] as const) {
+      expect(moneyReminderText(reason, { ...SHOP, balance_iqd: 12345, daily_spend_iqd: 7000 })).not.toMatch(/[٠-٩]/);
+    }
   });
 });
 

@@ -22,6 +22,9 @@ export async function fetchMonthlyInvoice(
             .from("wallet_transactions")
             .select("balance_after_iqd")
             .eq("tenant_id", tenant.id)
+            // A gift row (free days) moves no money and keeps the balance it read
+            // when staff gave it, which a fee writing at that moment can make stale.
+            .neq("type", "gift")
             .lt("created_at", start)
             .order("created_at", { ascending: false })
             .limit(1)

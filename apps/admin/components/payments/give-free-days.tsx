@@ -101,11 +101,12 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
 
   const price = shop.price_by_kind[rule.kind];
   const until = daysOk ? giftUntil(shop, step, days) : null;
+  const worth = daysOk ? giftWorth(shop, step, days) : 0;
 
   return (
     <section className="pastel-card p-4" aria-label="Free days" data-testid="give-free-days">
       <PanelFields busy={give.isPending || !allowed}>
-        <PanelTitle aside={allowed ? undefined : "Needs a super admin"}>{rule.title}</PanelTitle>
+        <PanelTitle>{rule.title}</PanelTitle>
         <div className="mb-2 flex flex-wrap gap-1.5">
           {PRESETS.filter((value) => value <= rule.maxDays).map((value) => (
             <Choice
@@ -140,13 +141,13 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
         {daysOk && until && (
           <div data-testid="give-free-days-preview">
             <WillHappen>
-              Worth about {formatIQD(giftWorth(shop, step, days))} ({formatIQD(price)} a month / 30 x {days}{" "}
-              {days === 1 ? "day" : "days"}). Ends {formatDay(until)}. {whatElse(step, shop)}
+              Worth about {formatIQD(worth)}: {days} {days === 1 ? "day" : "days"} of a {formatIQD(price)} month. Ends{" "}
+              {formatDay(until)}. {whatElse(step, shop)}
             </WillHappen>
             <p className="mb-3 text-[13px] text-foreground/75">
               The shop will read:{" "}
               <span dir="rtl" lang="ar" className="font-medium text-foreground">
-                {giftShopLine(days, until)}
+                {giftShopLine(days, until, worth)}
               </span>
             </p>
           </div>

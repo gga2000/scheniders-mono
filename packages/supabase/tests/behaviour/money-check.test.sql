@@ -200,7 +200,7 @@ SELECT pg_temp.check(pg_temp.found('wallet_sum') = ARRAY[(SELECT id::text FROM p
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_money_check()->'issues') i
                                   WHERE i->>'tenant_id' = 'a0000000-0000-4000-8000-000000000012'), 'the demo store is never reported');
 
--- 8. Free days are gift rows (20261129183400): G's month was given by a staff
+-- 8. Free days are gift rows (20261129213400): G's month was given by a staff
 --    step written straight into the log, so it has no gift row.
 SELECT pg_temp.check(pg_temp.found('step_without_gift') = ARRAY[(SELECT id::text FROM public.admin_activity_logs
                                                                   WHERE tenant_id = 'a0000000-0000-4000-8000-00000000000c')],

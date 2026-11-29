@@ -188,6 +188,22 @@ describe("free days in the ledger and payment reminders (money desk g3, n2)", ()
     expect(entry?.detail).toMatch(/^Until Sun 6 Dec( 2026)?$/);
   });
 
+  it("never splits a gift from its staff step across pages: both share their time, and the page cut keeps or holds back both", () => {
+    // The step writes its log row and the gift row in one transaction, so both carry its time (09:00).
+    const step = log({ id: "l1", action: "extend_trial", admin_user_id: NOOR, details: { days: 7, reason: "Asked" }, created_at: "2026-11-29T09:00:00Z" });
+    const newerLogs = Array.from({ length: 100 }, (_, i) =>
+      log({ id: `n${i}`, action: "update_tags", created_at: new Date(Date.parse("2026-11-29T10:00:00Z") + i * 1000).toISOString() }),
+    ).reverse();
+    // Page 1: a full page of 100 newer log rows, so the step is not on it. The gift is on the wallet page.
+    const cutoff = timelineCutoff([[giftRow()], newerLogs, []], 100);
+    const first = withinCutoff(toTimelineEntries({ wallet: [giftRow()], logs: newerLogs, notes: [], names }), cutoff);
+    expect(first.some((entry) => entry.id === "wallet-w1")).toBe(false);
+    // Page 2 (before the cutoff) reads both, and they are one line.
+    const second = toTimelineEntries({ wallet: [giftRow()], logs: [step], notes: [], names });
+    expect(second.map((entry) => entry.id)).toEqual(["wallet-w1"]);
+    expect(second[0]).toMatchObject({ who: "Noor" });
+  });
+
   it("says a reminder's reason in words, never as its code", () => {
     expect(changeTitle("money_reminder", { reason: "debt", request_id: "r1" })).toBe("Sent a payment reminder on WhatsApp: wallet below zero");
     expect(changeTitle("money_reminder", { reason: "locked" })).toBe("Sent a payment reminder on WhatsApp: shop locked");
@@ -246,8 +262,8 @@ describe("changeTitle", () => {
       "Took over checking a payment receipt from Sara",
     );
     expect(changeTitle("take_over_topup_request", {})).toBe("Took over checking a payment receipt");
-    expect(changeTitle("set_transfer_number", { transfer_no: "445566" })).toBe("Transfer number 445566 written on a payment receipt");
-    expect(changeTitle("set_transfer_number", { transfer_no: null })).toBe("Transfer number cleared on a payment receipt");
+    expect(changeTitle("set_transfer_number", { transfer_no: "445566" })).toBe("Wrote transfer number 445566 on a payment receipt");
+    expect(changeTitle("set_transfer_number", { transfer_no: null })).toBe("Cleared the transfer number on a payment receipt");
     expect(changeTitle("receipt_question", { topic: "unclear_photo" })).toBe("Asked the shop on WhatsApp about its receipt: unclear photo");
     expect(changeTitle("receipt_question", { topic: "not_found" })).toBe("Asked the shop on WhatsApp about its receipt: transfer not found");
     expect(changeTitle("receipt_question", { topic: "other" })).toBe("Asked the shop on WhatsApp about its receipt");

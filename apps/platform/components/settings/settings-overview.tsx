@@ -79,10 +79,16 @@ export function SettingsOverview() {
         ? [
               t("settings.biz.planName", { plan: planName(tenant.plan, language) }),
               days !== null ? t("settings.biz.trialLeft", { count: days }) : t(`settings.biz.status.${tenant.status}`, tenant.status),
-              lock?.balance_iqd != null ? t("settings.overview.balance", { amount: formatIQD(lock.balance_iqd) }) : null,
+              lock?.balance_iqd == null
+                  ? null
+                  : lock.balance_iqd < 0
+                    // Below zero is money owed (money desk n3), said as plainly as on Billing.
+                    ? t("billing.debt.title", { amount: formatIQD(-lock.balance_iqd) })
+                    : t("settings.overview.balance", { amount: formatIQD(lock.balance_iqd) }),
           ].filter(Boolean).join(sep)
         : null;
-    const planOk = !!tenant && !!lock && !lock.locked && !attention.some((a) => a.kind === "wallet");
+    const owes = (lock?.balance_iqd ?? 0) < 0;
+    const planOk = !!tenant && !!lock && !lock.locked && !owes && !attention.some((a) => a.kind === "wallet");
 
     let feesLine: string | null = null;
     if (!shippingLoading) {

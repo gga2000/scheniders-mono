@@ -155,7 +155,7 @@ BEGIN
         (_busy, 'topup', 50000, 50000, 'tt top-up', NULL, '2026-11-16 08:30:00+03'),
         (_other, 'charge', -9000, 0, 'tt monthly fee', 'subscription:tt-' || _other, '2026-11-16 08:00:00+03');
     -- Free days staff gave after it are a staff step, not the shop at work
-    -- (20261129183600): they are no wallet line on the list.
+    -- (20261129213600): they are no wallet line on the list.
     INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id,
                                             created_at, gift_kind, gift_days, gift_worth_iqd, gift_until) VALUES
         (_busy, 'gift', 0, 50000, 'Gift: 3 free days on the paid plan', 'gift:' || gen_random_uuid(), '2026-11-16 09:00:00+03',

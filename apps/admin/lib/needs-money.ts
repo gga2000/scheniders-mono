@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { arabicDay } from "@scheniders/shared/trial-report";
+import { arabicDay, arabicDays } from "@scheniders/shared/trial-report";
 import { dayOf } from "@/lib/baghdad-day";
 import { formatCount, formatDateKey } from "@/lib/format";
 import { lockReasonWords } from "@/lib/billing-lock-label";
@@ -8,7 +8,7 @@ import { staffRequestIdSchema } from "@/lib/staff-reason";
 /**
  * Needs money on the money desk (Ali's yes 29 Nov, n1, n2): shops that are
  * locked, in debt, renewing short or about two days from an empty wallet,
- * most urgent first (admin_shops_needing_money, 20261129183500), and the
+ * most urgent first (admin_shops_needing_money, 20261129213500), and the
  * Iraqi Arabic WhatsApp reminder staff send from a row.
  */
 
@@ -125,23 +125,50 @@ function dinars(n: number): string {
   return `${formatCount(n)} د.ع`;
 }
 
+/** Where the shop tops up, and the other way: a receipt on WhatsApp. */
+const HOW_TO_PAY = "تكدر تشحن من الإعدادات ← الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.";
+
+/** Why a shop is locked, as its lock screen says it ("تجربتك خلصت", "اشتراكك ما انخصم"). */
+function lockedBecause(code: string | null): string {
+  if (code === "trial_ended") return " لأن التجربة خلصت";
+  if (code === "unpaid") return " لأن اشتراك الشهر ما انخصم";
+  return "";
+}
+
 /**
  * The reminder for `reason`, in Iraqi Arabic, with the shop's own figures
- * filled in. Staff may edit it before it opens in WhatsApp.
+ * filled in. It talks to the owner about "متجرك" (a shop's name often starts
+ * with متجر already). Staff may edit it before it opens in WhatsApp.
  */
 export function moneyReminderText(reason: NeedsMoneyReason, row: Omit<NeedsMoneyRow, "last_reminder">): string {
-  const shop = row.business_name?.trim() || (row.display_id === null ? "" : `#${row.display_id}`);
   const short = row.short_iqd ?? Math.max(row.price_iqd - row.balance_iqd, 0);
   switch (reason) {
     case "debt":
-      return `هلا، محفظة متجر ${shop} بالسالب ${dinars(row.owed_iqd)} من أجور الطلبات الواصلة والرسائل. تكدر تشحن من الإعدادات، الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.`;
-    case "locked":
-      return `هلا، متجر ${shop} واكف لأن الاشتراك ما انشحن. تحتاج تشحن ${dinars(short)} حتى يرجع يشتغل. تكدر تشحن من الإعدادات، الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.`;
-    case "renewing_short": {
-      const day = row.renews_at ? arabicDay(dayOf(row.renews_at)) : "";
-      return `هلا، اشتراك متجر ${shop} يتجدد يوم ${day} وسعره ${dinars(row.price_iqd)}، ورصيدك هسه ${dinars(row.balance_iqd)}. اشحن ${dinars(short)} قبل هذا اليوم حتى ما يوكف المتجر.`;
+      return `هلا، محفظة متجرك بالسالب ${dinars(row.owed_iqd)} من أجور الطلبات الواصلة ورسائل واتساب. ${HOW_TO_PAY}`;
+    case "locked": {
+      const because = lockedBecause(row.lock_reason);
+      // Money alone does not open a shop with renewal off (or one whose wallet
+      // already covers the month): the owner presses Pay on the lock screen.
+      if (short <= 0) {
+        return `هلا، متجرك واكف${because}. رصيدك يكفي، بس لازم تدخل على لوحة التحكم وتضغط «ادفع من المحفظة» حتى يرجع يشتغل.`;
+      }
+      if (row.renewal_off) {
+        return `هلا، متجرك واكف${because}. اشحن ${dinars(short)}، وبعدها ادخل على لوحة التحكم واضغط «ادفع من المحفظة» حتى يرجع يشتغل. ${HOW_TO_PAY}`;
+      }
+      return `هلا، متجرك واكف${because}. اشحن ${dinars(short)} حتى يرجع يشتغل. ${HOW_TO_PAY}`;
     }
-    case "running_low":
-      return `هلا، رصيد محفظة متجر ${shop} ${dinars(row.balance_iqd)} ويكفي تقريباً يومين. اشحن من الإعدادات، الفوترة حتى تبقى الطلبات والرسائل شغالة.`;
+    case "renewing_short": {
+      const when = row.renews_at ? `يوم ${arabicDay(dayOf(row.renews_at))}` : "قريب";
+      const before = row.renews_at ? "قبل هذا اليوم" : "قبلها";
+      if (row.on_trial) {
+        return `هلا، تجربة متجرك تخلص ${when}، وبعدها الاشتراك ${dinars(row.price_iqd)} بالشهر، ورصيدك هسه ${dinars(row.balance_iqd)}. اشحن ${dinars(short)} ${before} حتى ما يوكف المتجر. ${HOW_TO_PAY}`;
+      }
+      return `هلا، اشتراك متجرك يتجدد ${when} بسعر ${dinars(row.price_iqd)}، ورصيدك هسه ${dinars(row.balance_iqd)}. اشحن ${dinars(short)} ${before} حتى ما يوكف المتجر. ${HOW_TO_PAY}`;
+    }
+    case "running_low": {
+      const left = daysLeft(row);
+      const lasts = left === 0 ? "رصيد محفظة متجرك خلص" : `رصيد محفظة متجرك ${dinars(row.balance_iqd)} ويكفي تقريباً ${arabicDays(left)}`;
+      return `هلا، ${lasts}. اشحن من الإعدادات ← الفوترة حتى تبقى رسائل واتساب توصل لزبائنك.`;
+    }
   }
 }

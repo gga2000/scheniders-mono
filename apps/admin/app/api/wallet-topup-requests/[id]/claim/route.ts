@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
-import { logAdminAction } from "@/lib/activity-logger";
+import { logAdminActionOnce } from "@/lib/activity-logger";
 import { notAnId } from "@/lib/route-id";
 import { staffNameOf } from "@/lib/staff-names";
 import { receiptShop } from "@/lib/topup-receipt-shop";
 import { topupClaimSchema } from "@/lib/topup-queue";
+import { staleTabWords } from "@/lib/saved-once";
 
 const resultSchema = z.object({
   success: z.boolean(),
@@ -23,9 +24,11 @@ const resultSchema = z.object({
  *   { take_over: false }  claims it; answered 409 with the colleague's name
  *                         when someone else is already checking it.
  *   { take_over: true }   takes it over from that colleague.
- * Pressing again while you hold it changes nothing and logs nothing. The
- * claim and its staff log row (claim_topup_request, take_over_topup_request)
- * name the staff member; a decided receipt is answered 409.
+ * Pressing again while you hold it changes nothing. The claim and its staff
+ * log row (claim_topup_request, take_over_topup_request) name the staff
+ * member, once per press: a press again after a lost answer writes the row
+ * only when the first press's row is not on record. A decided receipt is
+ * answered 409.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminPermission(request, "check_payments");
@@ -37,7 +40,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const parsed = topupClaimSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Send { take_over: true } or { take_over: false }" }, { status: 400 });
+    return NextResponse.json(
+      { error: staleTabWords(parsed.error) ?? "Send { take_over: true } or { take_over: false }" },
+      { status: 400 },
+    );
   }
 
   try {
@@ -55,12 +61,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const result = resultSchema.parse(data);
 
     if (result.success) {
-      if (!result.repeat) {
-        await logAdminAction(auth, result.previous_name ? "take_over_topup_request" : "claim_topup_request", {
-          tenantId,
-          details: { request_id: id, ...(result.previous_name ? { previous_name: result.previous_name } : {}) },
-        });
-      }
+      // A repeat cannot tell a claim from a take-over, so either row counts as this press's.
+      const tookOver = Boolean(result.previous_name);
+      await logAdminActionOnce(
+        auth,
+        tookOver ? "take_over_topup_request" : "claim_topup_request",
+        {
+          requestId: parsed.data.request_id,
+          repeat: result.repeat === true,
+          idKey: "press_id",
+          sameSend: [tookOver ? "claim_topup_request" : "take_over_topup_request"],
+        },
+        { tenantId, details: { request_id: id, ...(tookOver ? { previous_name: result.previous_name } : {}) } },
+      );
       return NextResponse.json({
         ok: true,
         claimed_by: auth.user.id,

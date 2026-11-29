@@ -1,9 +1,9 @@
 -- Staff money desk, part 2 (fee audit thread, Ali's yes 29 Nov: q1-q6, n1,
--- n2, r1). Part 1 (20261129183400) put free days in the ledger as gift
+-- n2, r1). Part 1 (20261129213400) put free days in the ledger as gift
 -- rows. The console's Payments page becomes the money desk: Receipts, Needs
 -- money, Give and Today.
 --
--- APPLY ONLY AFTER, and together with 20261129183400 (see its list too):
+-- APPLY ONLY AFTER, and together with 20261129213400 (see its list too):
 --   the send-staff-push edge function is deployed with the 'receipt' kind.
 --   The trigger and the sweep mark a receipt alerted as soon as the push is
 --   queued, and an older function drops a 'receipt' push (it has no case_id),
@@ -99,7 +99,7 @@ DECLARE
     _check public.wallet_topup_checks%ROWTYPE;
     _now timestamptz := now();
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_topup_claim is service-role only' USING ERRCODE = '42501';
     END IF;
     IF _request_id IS NULL OR _admin_id IS NULL THEN
@@ -179,7 +179,7 @@ DECLARE
     _note public.wallet_topup_notes%ROWTYPE;
     _repeat boolean;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_topup_add_note is service-role only' USING ERRCODE = '42501';
     END IF;
     IF _request_id IS NULL OR _admin_id IS NULL OR _client_request_id IS NULL THEN
@@ -287,7 +287,7 @@ DECLARE
     _decided timestamptz;
     _now timestamptz := now();
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_topup_set_transfer_no is service-role only' USING ERRCODE = '42501';
     END IF;
     IF _request_id IS NULL OR _admin_id IS NULL THEN
@@ -343,7 +343,7 @@ AS $function$
 DECLARE
     _rows jsonb;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_topup_queue is service-role only' USING ERRCODE = '42501';
     END IF;
 
@@ -608,7 +608,7 @@ AS $function$
 DECLARE
     _rows jsonb;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_shops_needing_money is service-role only' USING ERRCODE = '42501';
     END IF;
 
@@ -689,14 +689,16 @@ BEGIN
                     CASE WHEN p.renewing_short THEN 'renewing_short' END,
                     CASE WHEN p.running_low THEN 'running_low' END], NULL)),
                -- The first row that left the wallet below zero after the last
-               -- one that left it at zero or above.
+               -- one that left it at zero or above. A gift row moves no money
+               -- (amount 0), so its balance_after says nothing of the wallet.
                'debt_since', CASE WHEN p.in_debt THEN (
                     SELECT min(x.created_at) FROM public.wallet_transactions x
                      WHERE x.tenant_id = p.id
+                       AND x.type <> 'gift'
                        AND x.balance_after_iqd < 0
                        AND x.created_at > coalesce((
                             SELECT max(y.created_at) FROM public.wallet_transactions y
-                             WHERE y.tenant_id = p.id AND y.balance_after_iqd >= 0), '-infinity')) END,
+                             WHERE y.tenant_id = p.id AND y.type <> 'gift' AND y.balance_after_iqd >= 0), '-infinity')) END,
                'pending_receipt_iqd', (
                     SELECT sum(r.amount_iqd) FROM public.wallet_topup_requests r
                      WHERE r.tenant_id = p.id AND r.decided_at IS NULL),
@@ -740,6 +742,9 @@ GRANT EXECUTE ON FUNCTION public.admin_shops_needing_money(timestamptz) TO servi
 -- of it, and qi_test_reversed_iqd says how much was taken back that day.
 -- Staff rows use created_by, which is the staff member for receipts and hand
 -- top-ups (a card payment's created_by is the merchant, so it has no staff).
+-- A receipt credited above the shop's own figure counts as money in only up
+-- to that figure: the rest was given away and is said once, in
+-- above_receipt_iqd (and beside revenue in admin_given_away_months).
 -- ---------------------------------------------------------------------------
 
 CREATE FUNCTION public.admin_money_in_day(_day date DEFAULT NULL)
@@ -756,7 +761,7 @@ DECLARE
     _to timestamptz;
     _result jsonb;
 BEGIN
-    IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_money_in_day is service-role only' USING ERRCODE = '42501';
     END IF;
     _from := _d::timestamp AT TIME ZONE 'Asia/Baghdad';
@@ -766,7 +771,8 @@ BEGIN
         SELECT t.id FROM public.tenants t WHERE NOT t.is_demo AND NOT coalesce(t.is_prospect, false)
     ),
     money_in AS (
-        SELECT w.amount_iqd, w.created_by, false AS taken_back,
+        SELECT CASE WHEN r.id IS NULL THEN w.amount_iqd ELSE least(w.amount_iqd, r.amount_iqd) END AS amount_iqd,
+               w.created_by, false AS taken_back,
                CASE
                    WHEN w.reference_id LIKE 'topup_request:%' AND w.payment_method IN ('qi_card', 'zain_cash')
                         THEN w.payment_method
@@ -776,6 +782,9 @@ BEGIN
                END AS source
           FROM public.wallet_transactions w
           JOIN shops s ON s.id = w.tenant_id
+          LEFT JOIN public.wallet_topup_requests r
+                 ON w.reference_id = 'topup_request:' || r.id::text
+                AND r.tenant_id = w.tenant_id
          WHERE w.type = 'topup'
            AND w.amount_iqd > 0
            AND w.created_at >= _from AND w.created_at < _to

@@ -15,7 +15,7 @@ import { shopActionKey } from "@/lib/shop-actions";
 import { NEEDS_MONEY_KEY, needsMoneyChip, type NeedsMoneyReason, type NeedsMoneyShop } from "@/lib/needs-money";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
-import { AddMoneyForm } from "@/components/merchants/detail/add-money-form";
+import { NeedsMoneyAddMoney } from "@/components/payments/needs-money-add-money";
 import { MoneyReminder } from "@/components/payments/money-reminder";
 
 /** The chip's colour by how urgent its reason is. */
@@ -108,13 +108,7 @@ export function NeedsMoneyTab() {
                             {panel === "reminder" ? (
                               <MoneyReminder row={row} />
                             ) : (
-                              <AddMoneyForm
-                                shopId={row.tenant_id}
-                                shopName={row.business_name ?? `#${row.display_id ?? ""}`}
-                                balance={row.balance_iqd}
-                                requestIds={topUpIds}
-                                onDone={moneyAdded}
-                              />
+                              <NeedsMoneyAddMoney row={row} requestIds={topUpIds} onDone={moneyAdded} />
                             )}
                           </div>
                         </td>
