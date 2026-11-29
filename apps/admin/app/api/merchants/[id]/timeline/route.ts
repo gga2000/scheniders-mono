@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
 import {
@@ -11,6 +12,16 @@ import {
 } from "@/lib/shop-timeline";
 import { notAnId } from "@/lib/route-id";
 import { readStaffProfiles, staffNames } from "@/lib/staff-names";
+import { GIFT_KINDS } from "@/lib/gift-words";
+
+/** A gift row's own columns. */
+const giftColumnsSchema = z.object({
+  id: z.string(),
+  gift_kind: z.enum(GIFT_KINDS),
+  gift_days: z.number().int(),
+  gift_worth_iqd: z.number(),
+  gift_until: z.string(),
+});
 
 /** Rows read from each table per page. */
 const PAGE = 100;
@@ -38,7 +49,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     page(
       supabase
         .from("wallet_transactions")
-        .select("id, type, amount_iqd, balance_after_iqd, description, created_by, created_at")
+        .select("id, type, amount_iqd, balance_after_iqd, description, reference_id, created_by, created_at")
         .eq("tenant_id", id),
     )
       .order("created_at", { ascending: false })
@@ -68,9 +79,32 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
   }
 
-  const walletRows = (wallet.data ?? []) as WalletRow[];
   const logRows = (logs.data ?? []) as LogRow[];
   const noteRows = (notes.data ?? []) as NoteRow[];
+
+  // Free days as gift rows (20261129183400): their days, worth and end are read
+  // only when the page has one, so the timeline reads the same before those
+  // columns exist.
+  let walletRows = (wallet.data ?? []) as WalletRow[];
+  const giftIds = walletRows.filter((row) => row.type === "gift").map((row) => row.id);
+  if (giftIds.length > 0) {
+    const gifts = await supabase
+      .from("wallet_transactions")
+      .select("id, gift_kind, gift_days, gift_worth_iqd, gift_until")
+      .in("id", giftIds);
+    const parsed = gifts.error ? null : z.array(giftColumnsSchema).safeParse(gifts.data);
+    if (!parsed?.success) {
+      console.error("[merchants/timeline] gifts read failed:", id, gifts.error?.message ?? parsed?.error.message);
+      return NextResponse.json({ error: "Could not load the timeline." }, { status: 500 });
+    }
+    const byId = new Map(parsed.data.map((gift) => [gift.id, gift]));
+    walletRows = walletRows.map((row) => {
+      const gift = byId.get(row.id);
+      return gift
+        ? { ...row, gift: { kind: gift.gift_kind, days: gift.gift_days, worth_iqd: gift.gift_worth_iqd, until: gift.gift_until } }
+        : row;
+    });
+  }
 
   let names: Map<string, string>;
   try {

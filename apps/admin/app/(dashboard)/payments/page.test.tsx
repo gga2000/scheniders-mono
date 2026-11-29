@@ -65,7 +65,7 @@ const drawPage = () => render(createElement(QueryClientProvider, { client: new Q
  * Receipts first and open by default, the open tab kept in the address.
  */
 describe("the money desk's tabs", () => {
-  const queue = () => send.mockResolvedValue(new Response(JSON.stringify({ requests: [REQUEST] }), { status: 200 }));
+  const queue = () => send.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ requests: [REQUEST] }), { status: 200 })));
 
   it("opens on Receipts, under the title Payments, with the four tabs in order", async () => {
     queue();
@@ -102,6 +102,44 @@ describe("the money desk's tabs", () => {
     expect(screen.getByTestId("give-tab")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Receipts" }));
     expect(address.replace).toHaveBeenLastCalledWith("?", { scroll: false });
+  });
+
+  it("counts the shops that need money on their tab, from any tab", async () => {
+    const shop = (tenant_id: string) => ({
+      ...REQUEST,
+      tenant_id,
+      status: "active",
+      plan: "starter",
+      price_iqd: 9000,
+      owed_iqd: 0,
+      short_iqd: null,
+      daily_spend_iqd: 200,
+      renews_at: null,
+      renewal_off: false,
+      on_trial: false,
+      lock_reason: null,
+      lock_since: null,
+      reasons: ["running_low"],
+      debt_since: null,
+      pending_receipt_iqd: null,
+      last_topup: null,
+      last_reminder: null,
+    });
+    send.mockImplementation((url: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(
+            url === "/api/money-desk/needs-money"
+              ? { checked_at: "2026-11-29T17:00:00Z", shops: [shop(REQUEST.tenant_id), shop("7d4e6d9b-eaf5-42f9-abd1-a8afee593d9d")] }
+              : { requests: [REQUEST] },
+          ),
+          { status: 200 },
+        ),
+      ),
+    );
+    drawPage();
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Needs money/ }).textContent).toBe("Needs money 2"));
+    expect(screen.getByRole("button", { name: "Receipts" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("offers phone alerts to staff who handle support, with what they cover", () => {

@@ -39,6 +39,7 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "top_up_wallet", "top_up", "bulk_top_up",
       "approve_topup_request", "reject_topup_request", "update_payment_details",
       "claim_topup_request", "take_over_topup_request", "set_transfer_number", "receipt_question",
+      "money_reminder",
     ],
     prefixes: [],
   },

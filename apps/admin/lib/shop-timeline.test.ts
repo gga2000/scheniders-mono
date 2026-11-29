@@ -138,6 +138,72 @@ describe("toTimelineEntries", () => {
   });
 });
 
+describe("free days in the ledger and payment reminders (money desk g3, n2)", () => {
+  const giftRow = (over: Partial<WalletRow> = {}) =>
+    wallet({
+      id: "w1",
+      type: "gift",
+      amount_iqd: 0,
+      balance_after_iqd: 3000,
+      description: "Gift: 7 free trial days",
+      reference_id: "gift:l1",
+      created_by: ALI,
+      gift: { kind: "trial_days", days: 7, worth_iqd: 2100, until: "2026-12-06T05:00:00Z" },
+      created_at: "2026-11-29T09:00:00Z",
+      ...over,
+    });
+
+  it("shows free days once, as the gift with its days, worth and end, and the staff step's reason and person", () => {
+    const entries = toTimelineEntries({
+      wallet: [giftRow()],
+      logs: [
+        log({ id: "l1", action: "extend_trial", admin_user_id: NOOR, details: { days: 7, reason: "Asked on the phone" }, created_at: "2026-11-29T09:00:00Z" }),
+      ],
+      notes: [],
+      names,
+    });
+    expect(entries).toHaveLength(1);
+    // Free days are time, not money: no amount and no wallet line ("No fee" or "0 IQD" would read as money).
+    expect(entries[0]).toMatchObject({ kind: "money", title: "Gift: 7 free trial days, worth 2,100", who: "Noor", amount: null, walletAfter: null });
+    expect(entries[0]?.detail).toMatch(/^Until Sun 6 Dec( 2026)? · Asked on the phone$/);
+  });
+
+  it.each([
+    ["month_days", 30, 9000, "Gift: 30 free days this month, worth 9,000"],
+    ["free_unlock", 1, 300, "Gift: unlocked free for 1 day, worth 300"],
+    ["paid_month", 30, 9000, "Gift: trial turned into 30 free paid days, worth 9,000"],
+  ] as const)("words a %s gift", (kind, days, worth, title) => {
+    const [entry] = toTimelineEntries({
+      wallet: [giftRow({ gift: { kind, days, worth_iqd: worth, until: "2026-12-06T05:00:00Z" } })],
+      logs: [],
+      notes: [],
+      names,
+    });
+    expect(entry?.title).toBe(title);
+  });
+
+  it("names the gift's giver from its row when its staff step is on another page", () => {
+    const [entry] = toTimelineEntries({ wallet: [giftRow()], logs: [], notes: [], names });
+    expect(entry).toMatchObject({ who: "Ali", amount: null });
+    expect(entry?.detail).toMatch(/^Until Sun 6 Dec( 2026)?$/);
+  });
+
+  it("says a reminder's reason in words, never as its code", () => {
+    expect(changeTitle("money_reminder", { reason: "debt", request_id: "r1" })).toBe("Sent a payment reminder on WhatsApp: wallet below zero");
+    expect(changeTitle("money_reminder", { reason: "locked" })).toBe("Sent a payment reminder on WhatsApp: shop locked");
+    expect(changeTitle("money_reminder", { reason: "renewing_short" })).toBe("Sent a payment reminder on WhatsApp: not enough for the renewal");
+    expect(changeTitle("money_reminder", { reason: "running_low" })).toBe("Sent a payment reminder on WhatsApp: wallet about to run out");
+    expect(changeTitle("money_reminder", { reason: "other" })).toBe("Sent a payment reminder on WhatsApp");
+    const [entry] = toTimelineEntries({
+      wallet: [],
+      logs: [log({ id: "l9", action: "money_reminder", admin_user_id: NOOR, details: { reason: "debt" }, created_at: "2026-11-29T16:40:00Z" })],
+      notes: [],
+      names,
+    });
+    expect(entry).toMatchObject({ kind: "change", who: "Noor", detail: null });
+  });
+});
+
 describe("changeTitle", () => {
   it("says what each step did in plain words", () => {
     expect(changeTitle("extend_trial", { days: 1 })).toBe("Gave 1 free trial day");

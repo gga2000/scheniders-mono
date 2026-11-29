@@ -11,6 +11,7 @@ import { ReceiptsTab } from "@/components/payments/receipts-tab";
 import { NeedsMoneyTab } from "@/components/payments/needs-money-tab";
 import { GiveTab } from "@/components/payments/give-tab";
 import { TodayTab } from "@/components/payments/today-tab";
+import { useNeedsMoney } from "@/hooks/use-needs-money";
 
 /**
  * The money desk (Ali's yes 29 Nov): the Payments page grows four tabs,
@@ -24,6 +25,8 @@ export function PaymentsDesk() {
   const [activeTab, setActiveTab] = useState<PaymentsDeskTab>(() => deskTabFrom(searchParams.get("tab")));
   const { role } = useAdminAuth();
   const canHaveAlerts = role ? hasPermission(role, "handle_support") : false;
+  // The tab says how many shops need money, from the same read as the tab itself.
+  const needingMoney = useNeedsMoney().data?.shops.length ?? 0;
 
   // Keep the address in step with the tab, so deep links and reloads open it again.
   useEffect(() => {
@@ -67,6 +70,14 @@ export function PaymentsDesk() {
             )}
           >
             {tab.label}
+            {tab.id === "needs-money" && needingMoney > 0 && (
+              <>
+                {" "}
+                <span className="ml-1 rounded-full bg-rose-500/15 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--ink-red)]">
+                  {needingMoney}
+                </span>
+              </>
+            )}
           </button>
         ))}
       </div>

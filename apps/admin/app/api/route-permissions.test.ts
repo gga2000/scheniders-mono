@@ -311,6 +311,34 @@ const ANY_ADMIN: Case[] = [
     },
   },
   {
+    name: "GET /api/money-desk/needs-money (check_payments)",
+    call: async (t) => {
+      const { GET } = await import("./money-desk/needs-money/route");
+      return GET(req("/api/money-desk/needs-money", "GET", t));
+    },
+  },
+  {
+    name: "POST /api/money-desk/reminder (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./money-desk/reminder/route");
+      return POST(req("/api/money-desk/reminder", "POST", t, { tenant_id: TENANT, reason: "debt", request_id: REQ }));
+    },
+  },
+  {
+    name: "GET /api/money-desk/gifts (check_payments)",
+    call: async (t) => {
+      const { GET } = await import("./money-desk/gifts/route");
+      return GET(req("/api/money-desk/gifts?number=100095", "GET", t));
+    },
+  },
+  {
+    name: "GET /api/money-desk/today (check_payments)",
+    call: async (t) => {
+      const { GET } = await import("./money-desk/today/route");
+      return GET(req("/api/money-desk/today?day=2026-11-28", "GET", t));
+    },
+  },
+  {
     name: "GET /api/wallet-topup-requests",
     call: async (t) => {
       const { GET } = await import("./wallet-topup-requests/route");

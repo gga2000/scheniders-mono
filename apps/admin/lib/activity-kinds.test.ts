@@ -34,12 +34,12 @@ function activityCallNames(text: string): string[] {
   });
 }
 
-/** Every action name the console's own code writes, with logAdminAction or logAdminActivity. */
+/** Every action name the console's own code writes, with logAdminAction, logAdminActionOnce or logAdminActivity. */
 function namesWrittenByTheConsole(): string[] {
   const names = new Set<string>();
   for (const file of [...sourceFiles(join(ROOT, "app")), ...sourceFiles(join(ROOT, "lib"))]) {
     const text = readFileSync(file, "utf8");
-    for (const match of text.matchAll(/logAdminAction\(\s*[^,]+,\s*(?:[^"]*\?\s*)?"([a-z_]+)"(?:\s*:\s*"([a-z_]+)")?/g)) {
+    for (const match of text.matchAll(/logAdminAction(?:Once)?\(\s*[^,]+,\s*(?:[^"]*\?\s*)?"([a-z_]+)"(?:\s*:\s*"([a-z_]+)")?/g)) {
       names.add(match[1]);
       if (match[2]) names.add(match[2]);
     }
@@ -126,9 +126,9 @@ describe("kinds of step on the Activity page", () => {
     expect(names.length).toBeGreaterThan(15);
   });
 
-  it("reads the names written straight through logAdminActivity too", () => {
+  it("reads the names written straight through logAdminActivity and once per request too", () => {
     const names = namesWrittenByTheConsole();
-    for (const name of ["top_up_wallet", "pause_tenant", "pause_whatsapp", "resume_whatsapp"]) {
+    for (const name of ["top_up_wallet", "pause_tenant", "pause_whatsapp", "resume_whatsapp", "money_reminder", "support_reached_out"]) {
       expect(names, name).toContain(name);
     }
     expect(

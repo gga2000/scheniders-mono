@@ -132,6 +132,11 @@ describe("staffLogSummary", () => {
     ).toBe("same number receipts: 1 | other shop receipts: 1");
   });
 
+  it("does not repeat a payment reminder's reason its words already say", () => {
+    expect(staffLogSummary("money_reminder", { reason: "debt", request_id: "5f0c2c1e-0000-4000-8000-000000000001" })).toBeNull();
+    expect(staffActionText("money_reminder", { reason: "locked" })).toBe("Sent a payment reminder on WhatsApp: shop locked");
+  });
+
   it("leaves out ids, lists and empty values", () => {
     expect(staffLogSummary("any_step", { session_id: "5f0c2c1e-0000-4000-8000-000000000001" })).toBeNull();
     expect(

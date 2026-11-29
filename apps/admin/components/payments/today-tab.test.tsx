@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+import { createElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+/*
+ * Today on the money desk (Ali's yes 29 Nov, r1): one Baghdad day's money by
+ * how it came and by person, what was given away (never money in), receipts
+ * waiting now, Previous and Next through the days, and the bell's money check.
+ */
+
+const send = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/admin-fetch", () => ({ adminFetch: send }));
+
+const { TodayTab } = await import("./today-tab");
+
+const ALI = "aaaaaaaa-0000-4000-8000-000000000001";
+
+const person = {
+  admin_user_id: ALI,
+  name: "Ali",
+  receipts_count: 2,
+  receipts_iqd: 18000,
+  by_hand_count: 1,
+  by_hand_iqd: 5000,
+  refused_count: 1,
+  gifts_count: 1,
+  gift_days: 7,
+  gift_worth_iqd: 2100,
+};
+
+const dayOf = (day: string, over: Record<string, unknown> = {}) => ({
+  day,
+  today: "2026-11-29",
+  total_iqd: 23000,
+  by_source: [
+    { source: "qi_card", count: 2, iqd: 18000 },
+    { source: "by_hand", count: 1, iqd: 5000 },
+  ],
+  qi_test_reversed_iqd: 0,
+  by_staff: [person],
+  gifts: { count: 1, days: 7, worth_iqd: 2100 },
+  refused_count: 1,
+  above_receipt_iqd: 1000,
+  waiting_now: 3,
+  ...over,
+});
+
+const issue = (kind: string) => ({
+  kind,
+  tenant_id: "6d4e6d9b-eaf5-42f9-abd1-a8afee593d9d",
+  display_id: 100095,
+  business_name: "Kut Perfumes",
+  ref: "w1",
+  expected_iqd: 9000,
+  found_iqd: 8000,
+  at: "2026-11-29T09:00:00Z",
+});
+
+let days: Record<string, ReturnType<typeof dayOf>>;
+let issues: unknown[];
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const dayReads = () => send.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith("/api/money-desk/today"));
+
+beforeEach(() => {
+  days = { today: dayOf("2026-11-29"), "2026-11-28": dayOf("2026-11-28", { total_iqd: 9000, by_source: [{ source: "zain_cash", count: 1, iqd: 9000 }] }) };
+  issues = [];
+  send.mockImplementation((url: string) => {
+    if (url === "/api/billing-check") return Promise.resolve(json({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: issues }));
+    const asked = new URL(url, "http://admin.test").searchParams.get("day") ?? "today";
+    const day = days[asked];
+    return Promise.resolve(day ? json(day) : json({ error: "not in this test" }, 500));
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  send.mockReset();
+});
+
+const drawTab = () =>
+  render(
+    createElement(
+      QueryClientProvider,
+      { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+      createElement(TodayTab),
+    ),
+  );
+
+describe("one day's money", () => {
+  it("shows today's money in, every source in order, the rest of the day and each person", async () => {
+    drawTab();
+    expect((await screen.findByTestId("today-day")).textContent).toBe("Today, 29 Nov");
+    expect(screen.getByTestId("today-total").textContent).toBe("23,000 IQD");
+    const sources = within(screen.getByTestId("today-sources"))
+      .getAllByRole("row")
+      .map((row) => Array.from(row.querySelectorAll("td")).map((cell) => cell.textContent));
+    expect(sources).toEqual([
+      ["Qi Card receipts", "2", "18,000 IQD"],
+      ["Zain Cash receipts", "0", "0 IQD"],
+      ["Qi card in the app", "0", "0 IQD"],
+      ["Added by hand by staff", "1", "5,000 IQD"],
+      ["Other", "0", "0 IQD"],
+    ]);
+
+    const facts = within(screen.getByTestId("today-facts"));
+    expect(facts.getByText("Receipts refused").nextElementSibling?.textContent).toBe("1");
+    expect(facts.getByText("Credited above receipts").nextElementSibling?.textContent).toBe("1,000 IQD");
+    expect(facts.getByText("Given away: free days").nextElementSibling?.textContent).toBe("7 days(1 gift)");
+    expect(facts.getByText("Given away: worth").nextElementSibling?.textContent).toBe("2,100 IQD");
+    expect(facts.getByText("Receipts waiting now").nextElementSibling?.textContent).toBe("3");
+
+    const ali = within(screen.getByTestId("today-by-staff")).getByText("Ali").closest("tr") as HTMLElement;
+    expect(Array.from(ali.querySelectorAll("td")).map((cell) => cell.textContent)).toEqual([
+      "Ali",
+      "2 · 18,000 IQD",
+      "1 · 5,000 IQD",
+      "1",
+      "7 days · 2,100 IQD",
+    ]);
+    expect(dayReads()).toEqual(["/api/money-desk/today"]);
+  });
+
+  it("says the Qi test payments taken back, left out of the total", async () => {
+    days.today = dayOf("2026-11-29", { qi_test_reversed_iqd: 1000 });
+    drawTab();
+    expect(await screen.findByText("Qi test payments taken back this day: 1,000 IQD, left out of the total.")).toBeTruthy();
+  });
+
+  it("says no one on the team did anything with money on a quiet day", async () => {
+    days.today = dayOf("2026-11-29", { by_staff: [] });
+    drawTab();
+    expect(await screen.findByText(/No one on the team added money, refused a receipt or gave free days this day/)).toBeTruthy();
+    expect(screen.queryByTestId("today-by-staff")).toBeNull();
+  });
+
+  it("walks to the day before and back, with Next off on today", async () => {
+    drawTab();
+    await screen.findByTestId("today-day");
+    expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    await waitFor(() => expect(screen.getByTestId("today-day").textContent).toBe("28 Nov 2026"));
+    expect(dayReads()).toContain("/api/money-desk/today?day=2026-11-28");
+    expect(screen.getByTestId("today-total").textContent).toBe("9,000 IQD");
+    expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(screen.getByTestId("today-day").textContent).toBe("Today, 29 Nov"));
+    expect(dayReads().filter((url) => url.includes("day=2026-11-29"))).toEqual([]);
+  });
+
+  it("says it could not read the day, with a way to try again", async () => {
+    days = {};
+    drawTab();
+    expect(await screen.findByText(/Could not load the day's money/)).toBeTruthy();
+  });
+});
+
+describe("the money check line", () => {
+  it("says 0 problems when the check finds none, a converted lead's month not counting", async () => {
+    issues = [issue("month_from_lead")];
+    drawTab();
+    const line = await screen.findByTestId("today-money-check");
+    await waitFor(() => expect(line.textContent).toContain("Money check: 0 problems"));
+    expect(within(line).queryByTestId("billing-check-alert")).toBeNull();
+  });
+
+  it("counts the problems and shows the bell's own row for them", async () => {
+    issues = [issue("wallet_sum"), issue("fee_twice")];
+    drawTab();
+    const line = await screen.findByTestId("today-money-check");
+    await waitFor(() => expect(line.textContent).toContain("Money check: 2 problems"));
+    expect(within(line).getByTestId("billing-check-alert")).toBeTruthy();
+  });
+});

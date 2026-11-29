@@ -213,6 +213,7 @@ const SAID_BY_CHANGE_TITLE: Record<string, readonly string[]> = {
   take_over_topup_request: ["previous_name"],
   set_transfer_number: ["transfer_no"],
   receipt_question: ["topic"],
+  money_reminder: ["reason"],
 };
 
 /** What staffActionText already says about the row, by the keys it read. */
