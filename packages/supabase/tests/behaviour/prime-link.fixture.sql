@@ -22,7 +22,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
 $$;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
 
-CREATE TABLE public.tenants (id uuid PRIMARY KEY);
+CREATE TABLE public.tenants (id uuid PRIMARY KEY, business_name text, slug text);
 CREATE FUNCTION public.is_tenant_admin(_tenant uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
 
 CREATE TABLE public.prime_connections (
