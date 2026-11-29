@@ -204,7 +204,16 @@ async function startNewOrderFromPhoto(
 
     let extracted: ExtractedCustomer;
     try {
-        extracted = await extractOrderFromImage(buffer, mimeType);
+        // The bot asks for the product itself (renderCustomerAndPicker), so
+        // only the customer is kept from the read.
+        const read = await extractOrderFromImage(buffer, mimeType);
+        extracted = {
+            customer_name: read.customer_name,
+            phone: read.phone,
+            secondary_phone: read.secondary_phone,
+            city: read.city,
+            address: read.address,
+        };
     } catch (err) {
         return editMessageText(
             msg.chat.id,

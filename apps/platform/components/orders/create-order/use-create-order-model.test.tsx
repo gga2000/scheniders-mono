@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreateOrderInput } from "@/types/order";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
+import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null }) }));
@@ -174,5 +175,93 @@ describe("voice order fill", () => {
         fetched.authedFetch.mockResolvedValueOnce(new Response("{}", { status: 502 }));
         await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
         expect(toasts.error).toHaveBeenCalledWith("voice.order.failed");
+    });
+});
+
+/**
+ * The chat screenshot (A11): the server reads it with the store's own
+ * products and the form fills like «احجي الطلب».
+ */
+describe("chat screenshot fill", () => {
+    const nothing: ScreenshotOrder = {
+        customer_name: "", phone: "", secondary_phone: "", city: "", address: "", notes: "",
+        payment: "", delivery: "", source: "", lines: [],
+    };
+    const shirtL = {
+        product_id: "shirt", variant_id: "l", variant_name: "L", name: "تيشيرت قطن أسود",
+        price: 17000, quantity: 2, image_url: "", tag_color: "#22c55e", is_open_box: false,
+    };
+    const answered = (data: unknown) =>
+        fetched.authedFetch.mockResolvedValueOnce(new Response(JSON.stringify({ success: true, data }), { status: 200 }));
+
+    function open() {
+        return renderHook(() =>
+            useCreateOrderModel({ open: true, onClose: vi.fn(), onCreate: vi.fn(), initialData: { customer_name: "", notes: "قطعة وحدة" } }),
+        );
+    }
+    async function upload(model: { current: ReturnType<typeof useCreateOrderModel> }) {
+        const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], "chat.jpg", { type: "image/jpeg" });
+        const change = { target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>;
+        await act(async () => { await model.current.handleImageUpload(change); });
+    }
+
+    beforeEach(() => {
+        toasts.success.mockClear();
+        toasts.warning.mockClear();
+        toasts.error.mockClear();
+    });
+
+    it("fills the customer, the products the chat names, payment, delivery time, the app and notes", async () => {
+        const { result } = open();
+        const read = {
+            ...nothing, customer_name: "زينب علي", phone: "07700000003", city: "بغداد", address: "الكرادة قرب ساحة الواثق",
+            notes: "اللون الأسود", payment: "prepaid", delivery: "evening", source: "whatsapp", lines: [shirtL],
+        };
+        answered(read);
+        await upload(result);
+
+        const sent = fetched.authedFetch.mock.calls.at(-1);
+        expect(sent?.[0]).toBe("/api/orders/analyze-image");
+        const body = sent?.[1]?.body as FormData;
+        expect(body.get("image")).toBeInstanceOf(File);
+        // The server builds the store's list itself; the browser sends none.
+        expect(body.get("catalogue")).toBeNull();
+        const f = result.current.formData;
+        expect([f.customer_name, f.phone, f.city, f.address_details, f.notes]).toEqual(["زينب علي", "07700000003", "بغداد", "الكرادة قرب ساحة الواثق", "قطعة وحدة اللون الأسود"]);
+        expect([f.payment_status, f.delivery_slot, f.source]).toEqual(["prepaid", "evening", "whatsapp"]);
+        expect(f.items).toEqual([shirtL]);
+        expect(result.current.errors.phone).toBeUndefined();
+        expect(result.current.autoFill.source).toBe("image");
+        expect(result.current.autoFill.fields).toEqual(expect.arrayContaining(["customer_name", "phone", "items", "notes"]));
+        expect(toasts.warning).not.toHaveBeenCalled();
+
+        // The same chat read again adds no product and no note twice.
+        answered(read);
+        await upload(result);
+        expect(result.current.formData.items).toEqual([shirtL]);
+        expect(result.current.formData.notes).toBe("قطعة وحدة اللون الأسود");
+    });
+
+    it("says nothing was found when the chat holds no order, and changes nothing", async () => {
+        const { result } = open();
+        const before = result.current.formData;
+        answered({ ...nothing, source: "whatsapp" });
+        await upload(result);
+        expect(toasts.warning).toHaveBeenCalledWith("orders.create.noDataInImage");
+        expect(result.current.formData).toEqual(before);
+    });
+
+    it("says it could not read the image when the server fails or answers something else", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { result } = open();
+        fetched.authedFetch.mockResolvedValueOnce(new Response(JSON.stringify({ error: "Failed to analyze image" }), { status: 502 }));
+        await upload(result);
+        answered("not an order");
+        await upload(result);
+        expect(toasts.error).toHaveBeenCalledTimes(2);
+        expect(toasts.error).toHaveBeenCalledWith("orders.create.analyzeFailed");
+        expect(result.current.formData.customer_name).toBe("");
+        expect(result.current.isAnalyzingImage).toBe(false);
+        logged.mockRestore();
     });
 });

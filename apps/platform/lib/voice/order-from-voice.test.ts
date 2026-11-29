@@ -63,6 +63,13 @@ describe("parseVoiceOrder", () => {
         expect(parseVoiceOrder(JSON.stringify({ items: [{ ref: 1, quantity: 1 }] })).items).toEqual([]);
     });
 
+    it("counts one piece of a product said without a quantity", () => {
+        expect(parseVoiceOrder(JSON.stringify({ items: [{ ref: 1 }, { ref: 2, quantity: "two" }] }), 2).items).toEqual([
+            { ref: 1, quantity: 1 },
+            { ref: 2, quantity: 1 },
+        ]);
+    });
+
     it("throws on a reply that is not JSON", () => {
         expect(() => parseVoiceOrder("sorry, I could not hear")).toThrow();
     });

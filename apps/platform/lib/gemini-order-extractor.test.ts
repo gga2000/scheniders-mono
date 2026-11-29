@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 interface Call {
     model: string;
+    /** What was sent: the prompt, then any inline file. */
+    parts: unknown;
     generationConfig: unknown;
     timeout: number | undefined;
     signal: AbortSignal | undefined;
@@ -17,10 +19,11 @@ vi.mock("@google/generative-ai", async (importOriginal) => ({
     GoogleGenerativeAI: class {
         getGenerativeModel(params: { model: string; generationConfig?: unknown }, options?: { timeout?: number }) {
             return {
-                generateContent: (_parts: unknown, request?: { signal?: AbortSignal }) =>
+                generateContent: (parts: unknown, request?: { signal?: AbortSignal }) =>
                     new Promise((resolve, reject) => {
                         const call: Call = {
                             model: params.model,
+                            parts,
                             generationConfig: params.generationConfig,
                             timeout: options?.timeout,
                             signal: request?.signal,
@@ -37,7 +40,8 @@ vi.mock("@google/generative-ai", async (importOriginal) => ({
 
 import {
     askGemini,
-    geminiTextFields,
+    extractOrderFromImage,
+    geminiOrderReply,
     parseImageOrder,
     GEMINI_MAX_OUTPUT_TOKENS,
     GEMINI_MODEL_TIMEOUT_MS,
@@ -78,7 +82,7 @@ describe("askGemini", () => {
     });
 
     it("asks for a JSON reply in the caller's shape, and reads it without a code fence", async () => {
-        const responseSchema = geminiTextFields(["phone"]);
+        const responseSchema = geminiOrderReply(["phone"]);
         const reply = askGemini(["prompt"], { read: (text) => JSON.parse(text) as unknown, responseSchema });
         await settle();
         expect(gemini.calls[0].generationConfig).toEqual({ ...LOW, responseMimeType: "application/json", responseSchema });
@@ -148,12 +152,19 @@ describe("askGemini", () => {
     });
 });
 
-describe("geminiTextFields", () => {
-    it("is an object whose text fields are all required", () => {
-        expect(geminiTextFields(["phone", "city"])).toEqual({
+describe("geminiOrderReply", () => {
+    it("is an object whose text fields and products are all required, products as line numbers with quantities", () => {
+        expect(geminiOrderReply(["phone", "city"])).toEqual({
             type: "object",
-            properties: { phone: { type: "string" }, city: { type: "string" } },
-            required: ["phone", "city"],
+            properties: {
+                phone: { type: "string" },
+                city: { type: "string" },
+                items: {
+                    type: "array",
+                    items: { type: "object", properties: { ref: { type: "integer" }, quantity: { type: "integer" } }, required: ["ref", "quantity"] },
+                },
+            },
+            required: ["phone", "city", "items"],
         });
     });
 });
@@ -166,11 +177,62 @@ describe("parseImageOrder", () => {
             secondary_phone: "",
             city: "",
             address: "",
+            notes: "",
+            payment: "",
+            delivery: "",
+            source: "",
+            items: [],
         });
+    });
+
+    it("turns a written phone into the stored form", () => {
+        const order = parseImageOrder(JSON.stringify({ phone: "٠٧٧٠ ١٢٣ ٤٥٦٧", secondary_phone: "+964 780-111-2222" }));
+        expect([order.phone, order.secondary_phone]).toEqual(["07701234567", "07801112222"]);
+    });
+
+    it("keeps only a governorate, payment, delivery time and app the form offers", () => {
+        const order = parseImageOrder(JSON.stringify({ city: "النجف", payment: "prepaid", delivery: "6:30", source: "meta" }));
+        expect([order.city, order.payment, order.delivery, order.source]).toEqual(["النجف", "prepaid", "06:30", "meta"]);
+        const odd = parseImageOrder(JSON.stringify({ city: "لندن", payment: "card", delivery: "tomorrow", source: "telegram" }));
+        expect([odd.city, odd.payment, odd.delivery, odd.source]).toEqual(["", "", "", ""]);
+    });
+
+    it("keeps products that are lines of the list sent, once each, 1 to 99 pieces", () => {
+        const items = parseImageOrder(JSON.stringify({
+            items: [{ ref: 2, quantity: 2 }, { ref: 2, quantity: 1 }, { ref: 3 }, { ref: 4, quantity: 1 }, { ref: 1, quantity: 300 }],
+        }), 3).items;
+        expect(items).toEqual([{ ref: 2, quantity: 3 }, { ref: 3, quantity: 1 }, { ref: 1, quantity: 99 }]);
+        expect(parseImageOrder(JSON.stringify({ items: [{ ref: 1, quantity: 1 }] })).items).toEqual([]);
     });
 
     it("refuses a reply that is not an order object", () => {
         expect(() => parseImageOrder("[]")).toThrow();
         expect(() => parseImageOrder("the customer is Ali")).toThrow();
+    });
+});
+
+describe("extractOrderFromImage", () => {
+    const image = Buffer.from("png");
+
+    it("sends the store's products as numbered lines with the screenshot and checks the numbers against them", async () => {
+        const read = extractOrderFromImage(image, "image/png", ["تيشيرت قطن أسود - M", "حقيبة ظهر جلد"]);
+        await settle();
+        const [prompt, file] = gemini.calls[0].parts as [string, { inlineData: { data: string; mimeType: string } }];
+        expect(prompt).toContain("The shop's products:\n1. تيشيرت قطن أسود - M\n2. حقيبة ظهر جلد\n");
+        expect(file.inlineData).toEqual({ data: image.toString("base64"), mimeType: "image/png" });
+        expect(gemini.calls[0].generationConfig).toMatchObject({
+            responseMimeType: "application/json",
+            responseSchema: { required: ["customer_name", "phone", "secondary_phone", "city", "address", "payment", "delivery", "source", "notes", "items"] },
+        });
+        gemini.calls[0].answer(JSON.stringify({ phone: "07700000003", items: [{ ref: 2, quantity: 1 }, { ref: 3, quantity: 1 }] }));
+        await expect(read).resolves.toMatchObject({ phone: "07700000003", items: [{ ref: 2, quantity: 1 }] });
+    });
+
+    it("reads without products when the store has none listed (the Telegram bot)", async () => {
+        const read = extractOrderFromImage(image, "image/jpeg");
+        await settle();
+        expect(gemini.calls[0].parts).toEqual([expect.stringContaining("(this shop has no products listed)"), expect.anything()]);
+        gemini.calls[0].answer(JSON.stringify({ customer_name: "زينب", items: [{ ref: 1, quantity: 2 }], notes: "قطعتين" }));
+        await expect(read).resolves.toMatchObject({ customer_name: "زينب", items: [], notes: "قطعتين" });
     });
 });

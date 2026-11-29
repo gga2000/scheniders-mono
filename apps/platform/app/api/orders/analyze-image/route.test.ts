@@ -1,11 +1,35 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { OrderRead } from "@/lib/orders/order-read";
 
-const perm = vi.hoisted(() => ({ allowed: true }));
+/**
+ * The caller's database client: the permission check (rpc) and the store's
+ * products (from), answered from `db` and recorded, with the token each
+ * client was made with.
+ */
+const db = vi.hoisted(() => ({
+    allowed: true,
+    tokens: [] as string[],
+    steps: [] as unknown[][],
+    products: [] as unknown[],
+    error: null as { message: string } | null,
+}));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: vi.fn(),
-    createSupabaseServerClientWithToken: () => ({
-        rpc: async () => ({ data: perm.allowed, error: null }),
-    }),
+    createSupabaseServerClientWithToken: (token: string) => {
+        db.tokens.push(token);
+        const query = {
+            select: (columns: string) => (db.steps.push(["select", columns]), query),
+            eq: (column: string, value: unknown) => (db.steps.push(["eq", column, value]), query),
+            not: (column: string, operator: string, value: unknown) => (db.steps.push(["not", column, operator, value]), query),
+            order: (column: string) => (db.steps.push(["order", column]), query),
+            limit: async (count: number) => (db.steps.push(["limit", count]), { data: db.products, error: db.error }),
+        };
+        return {
+            rpc: async () => ({ data: db.allowed, error: null }),
+            from: (table: string) => (db.steps.push(["from", table]), query),
+        };
+    },
 }));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({
     resolveActiveTenant: vi.fn(async () => ({ ok: true, tenantId: "t1", role: "employee", platformAdmin: false })),
@@ -23,18 +47,57 @@ import { verifyAccessToken } from "@/lib/supabase-server";
 import { resolveActiveTenant } from "@/lib/auth/resolve-active-tenant";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
+import { ORDER_CATALOGUE_MAX_LINES } from "@/lib/orders/order-catalogue";
+import { ScreenshotOrderSchema, type ScreenshotOrder } from "@/lib/orders/screenshot-order";
 
-function req(auth = "Bearer tok"): Request {
+function req(auth = "Bearer tok", extra: Record<string, string> = {}): Request {
     const form = new FormData();
     form.set("image", new File([new Uint8Array([0xff, 0xd8, 0xff])], "a.jpg", { type: "image/jpeg" }));
+    for (const [key, value] of Object.entries(extra)) form.set(key, value);
     const headers: Record<string, string> = {};
     if (auth) headers.Authorization = auth;
     return new Request("http://x/api/orders/analyze-image", { method: "POST", headers, body: form });
 }
 
+/** The test shop's products as the database returns them: a shirt in two sizes (L dearer) and a bag. */
+const shopProducts = [
+    {
+        id: "shirt", name: "تيشيرت قطن أسود", short_name: null, price: 15000, image_url: null, tag_color: null,
+        is_archived: false, is_supply: false, is_filler: false,
+        variants: [
+            { id: "m", name: "M", price: null, image_url: null, is_enabled: true, display_order: 0 },
+            { id: "l", name: "L", price: "17000", image_url: null, is_enabled: true, display_order: 1 },
+        ],
+    },
+    { id: "bag", name: "حقيبة ظهر جلد", short_name: null, price: "45000", image_url: "bag.jpg", tag_color: "#ef4444", is_archived: false, is_supply: false, is_filler: false, variants: [] },
+];
+
+const read: OrderRead = {
+    customer_name: "زينب علي",
+    phone: "07700000003",
+    secondary_phone: "",
+    city: "بغداد",
+    address: "الكرادة قرب ساحة الواثق",
+    notes: "",
+    payment: "cod",
+    delivery: "",
+    source: "whatsapp",
+    items: [],
+};
+
+async function analyzed(response: Response) {
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.success).toBe(true);
+    // The response is exactly what New Order and bulk upload read.
+    expect(ScreenshotOrderSchema.parse(body.data)).toEqual(body.data);
+    return body.data as ScreenshotOrder;
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(verifyAccessToken).mockResolvedValue({ user: { id: "u1" }, error: null } as never);
+    Object.assign(db, { allowed: true, tokens: [], steps: [], products: shopProducts, error: null });
 });
 
 describe("POST /api/orders/analyze-image", () => {
@@ -52,12 +115,12 @@ describe("POST /api/orders/analyze-image", () => {
     });
 
     it("403s a member without orders.create, before charging the meter", async () => {
-        perm.allowed = false;
+        db.allowed = false;
         const res = await POST(req() as never);
-        perm.allowed = true;
         expect(res.status).toBe(403);
         expect(consumeRateLimit).not.toHaveBeenCalled();
         expect(extractOrderFromImage).not.toHaveBeenCalled();
+        expect(db.steps).toEqual([]);
     });
 
     it("meters per store, not per user, before reading the upload", async () => {
@@ -69,6 +132,7 @@ describe("POST /api/orders/analyze-image", () => {
         const res = await POST(empty as never);
         expect(res.status).toBe(400);
         expect(consumeRateLimit).toHaveBeenCalledWith("analyze-image:t1", 60, 60);
+        expect(db.steps).toEqual([]);
     });
 
     it("refuses (503) when the limiter cannot answer, without calling Gemini", async () => {
@@ -78,5 +142,72 @@ describe("POST /api/orders/analyze-image", () => {
         const res = await POST(req() as never);
         expect(res.status).toBe(503);
         expect(extractOrderFromImage).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /api/orders/analyze-image: the store's products (A11)", () => {
+    it("sends Gemini the session's store's products, read with the caller's own token, never a list or store from the request", async () => {
+        vi.mocked(extractOrderFromImage).mockResolvedValueOnce(read);
+        await analyzed(await POST(req("Bearer tok", { tenant_id: "t2", catalogue: JSON.stringify(["منتج متجر ثاني"]) }) as never));
+
+        expect(db.tokens.every((token) => token === "tok")).toBe(true);
+        expect(db.steps).toContainEqual(["from", "products"]);
+        expect(db.steps).toContainEqual(["eq", "tenant_id", "t1"]);
+        expect(db.steps.some((step) => step[0] === "eq" && step[2] === "t2")).toBe(false);
+        expect(String(db.steps.find((step) => step[0] === "select")?.[1])).not.toMatch(/cost/);
+        const [image, mimeType, labels] = vi.mocked(extractOrderFromImage).mock.calls[0];
+        expect(Buffer.isBuffer(image)).toBe(true);
+        expect(mimeType).toBe("image/jpeg");
+        expect(labels).toEqual(["تيشيرت قطن أسود - M", "تيشيرت قطن أسود - L", "حقيبة ظهر جلد"]);
+    });
+
+    it("answers with the products picked as the store's order lines, with quantities and each size's price", async () => {
+        vi.mocked(extractOrderFromImage).mockResolvedValueOnce({ ...read, items: [{ ref: 2, quantity: 2 }, { ref: 3, quantity: 1 }] });
+        const data = await analyzed(await POST(req() as never));
+        expect(data.lines).toEqual([
+            { product_id: "shirt", variant_id: "l", variant_name: "L", name: "تيشيرت قطن أسود", price: 17000, quantity: 2, image_url: "", tag_color: "#22c55e", is_open_box: false },
+            { product_id: "bag", name: "حقيبة ظهر جلد", price: 45000, quantity: 1, image_url: "bag.jpg", tag_color: "#ef4444", is_open_box: false },
+        ]);
+        expect(data).toMatchObject({ customer_name: "زينب علي", phone: "07700000003", city: "بغداد", payment: "cod", source: "whatsapp" });
+        expect(data).not.toHaveProperty("items");
+    });
+
+    it("drops a number that is not on the list sent", async () => {
+        vi.mocked(extractOrderFromImage).mockResolvedValueOnce({ ...read, items: [{ ref: 4, quantity: 1 }, { ref: 1, quantity: 1 }] });
+        const data = await analyzed(await POST(req() as never));
+        expect(data.lines.map((line) => [line.product_id, line.variant_id])).toEqual([["shirt", "m"]]);
+    });
+
+    it("sends at most ORDER_CATALOGUE_MAX_LINES lines, each one short line of text", async () => {
+        db.products = Array.from({ length: 450 }, (_, index) => ({
+            id: `p${index}`, name: `منتج ${index}\n${"ا".repeat(300)}`, price: 1000, is_archived: false, is_supply: false, is_filler: false,
+        }));
+        vi.mocked(extractOrderFromImage).mockResolvedValueOnce(read);
+        await analyzed(await POST(req() as never));
+        expect(db.steps).toContainEqual(["limit", ORDER_CATALOGUE_MAX_LINES]);
+        const labels = vi.mocked(extractOrderFromImage).mock.calls[0][2] ?? [];
+        expect(labels).toHaveLength(ORDER_CATALOGUE_MAX_LINES);
+        expect(labels.every((label) => label.length <= 120 && !label.includes("\n"))).toBe(true);
+    });
+
+    it("still reads the customer when the products cannot be read, with no products picked", async () => {
+        db.error = { message: "permission denied" };
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.mocked(extractOrderFromImage).mockResolvedValueOnce({ ...read, items: [{ ref: 1, quantity: 1 }] });
+        const data = await analyzed(await POST(req() as never));
+        expect(vi.mocked(extractOrderFromImage).mock.calls[0][2]).toEqual([]);
+        expect(data.lines).toEqual([]);
+        expect(data.customer_name).toBe("زينب علي");
+        expect(logged).toHaveBeenCalled();
+        logged.mockRestore();
+    });
+
+    it("502s without the upstream detail when Gemini fails", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.mocked(extractOrderFromImage).mockRejectedValueOnce(new Error("All Gemini models failed. gemini-3.6-flash: API key not valid"));
+        const res = await POST(req() as never);
+        expect(res.status).toBe(502);
+        expect(await res.json()).toEqual({ error: "Failed to analyze image" });
+        logged.mockRestore();
     });
 });

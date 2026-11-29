@@ -22,8 +22,11 @@ import { appendSpoken } from "@/lib/voice/speech-text";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
 import { VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
-import { filledFields, NO_FILL, type AutoFill } from "./fill-effect";
-import { voiceCatalogue, voiceLines } from "./voice-catalogue";
+import { filledFields, NO_FILL, type AutoFill, type FillSource } from "./fill-effect";
+import { catalogueOrderLines, linesNotInOrder, orderCatalogue } from "@/lib/orders/order-catalogue";
+import type { OrderReadSource } from "@/lib/orders/order-read";
+import type { DeliverySlot } from "@/lib/orders/delivery-slot";
+import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -53,6 +56,28 @@ export const ORDER_SOURCES = [
 ];
 export type OrderType = "delivery" | "shop" | "take";
 export type TakePricing = "free" | "set";
+
+/** What a reader («احجي الطلب», a chat screenshot) gives the form. */
+interface OrderFill {
+    customer_name: string;
+    phone: string;
+    secondary_phone: string;
+    city: string;
+    address: string;
+    notes: string;
+    internal_notes: string;
+    payment: "cod" | "prepaid" | "";
+    delivery: DeliverySlot | "";
+    source: OrderReadSource | "";
+    /** The products read, as order lines. */
+    lines: PickedOrderLine[];
+}
+
+/** A read's notes after what is there, and not again when they are there already (the same chat read twice). */
+function appendRead(have: string, read: string): string {
+    const words = read.trim();
+    return words.length > 0 && have.includes(words) ? have : appendSpoken(have, words);
+}
 
 /** State, data and handlers of CreateOrderModal; the component and its sections render from this. */
 export function useCreateOrderModel(props: CreateOrderModalProps) {
@@ -335,6 +360,54 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }
     };
 
+    /**
+     * Fills the form from what a reader got. A field it did not get keeps what
+     * is there; notes go after the merchant's own; products the order already
+     * has are not added twice.
+     */
+    const fillFromRead = (read: OrderFill, origin: FillSource) => {
+        const delivery = orderType === "delivery" && read.delivery ? read.delivery : undefined;
+        const added = linesNotInOrder(read.lines, formData.items);
+        setFormData((prev) => ({
+            ...prev,
+            customer_name: read.customer_name || prev.customer_name,
+            phone: read.phone || prev.phone,
+            secondary_phone: read.secondary_phone || prev.secondary_phone,
+            city: read.city || prev.city,
+            address_details: read.address || prev.address_details,
+            notes: appendRead(prev.notes ?? "", read.notes),
+            internal_notes: appendRead(prev.internal_notes ?? "", read.internal_notes),
+            payment_status: read.payment || prev.payment_status,
+            delivery_slot: delivery ?? prev.delivery_slot,
+            source: read.source || prev.source,
+            items: [...prev.items, ...linesNotInOrder(read.lines, prev.items)],
+            prime_district: read.city && read.city !== prev.city ? null : prev.prime_district,
+        }));
+        setAutoFill((prev) => ({
+            run: prev.run + 1,
+            source: origin,
+            fields: filledFields({
+                source: read.source,
+                customer_name: read.customer_name,
+                phone: read.phone,
+                secondary_phone: read.secondary_phone,
+                city: read.city,
+                address_details: read.address,
+                payment_status: read.payment,
+                delivery_slot: delivery,
+                items: added.length > 0 ? "added" : "",
+                notes: read.notes,
+                internal_notes: read.internal_notes,
+            }),
+        }));
+    };
+
+    /**
+     * The chat screenshot: the server reads it with the store's own products
+     * (lib/orders/screenshot-order.ts) and the form fills like «احجي الطلب»:
+     * the customer, the products the chat names, payment, delivery time, the
+     * app it came from and notes.
+     */
     const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -355,51 +428,25 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         // Analyze with Gemini
         setIsAnalyzingImage(true);
         try {
-            const formData = new FormData();
-            formData.append("image", file);
-
-            const response = await authedFetch("/api/orders/analyze-image", {
-                method: "POST",
-                headers: {
-                },
-                body: formData,
-            });
-
-            const result = await response.json();
-
-            if (result.success && result.data) {
-                // Auto-fill the form with extracted data
-                const hasData = result.data.customer_name || result.data.phone || result.data.city || result.data.address;
-
-                if (hasData) {
-                    setFormData((prev) => ({
-                        ...prev,
-                        customer_name: result.data.customer_name || prev.customer_name,
-                        phone: result.data.phone || prev.phone,
-                        secondary_phone: result.data.secondary_phone || prev.secondary_phone,
-                        city: result.data.city || prev.city,
-                        address_details: result.data.address || prev.address_details,
-                        prime_district: result.data.city && result.data.city !== prev.city ? null : prev.prime_district,
-                    }));
-                    setAutoFill((prev) => ({
-                        run: prev.run + 1,
-                        source: "image",
-                        fields: filledFields({
-                            customer_name: result.data.customer_name,
-                            phone: result.data.phone,
-                            secondary_phone: result.data.secondary_phone,
-                            city: result.data.city,
-                            address_details: result.data.address,
-                        }),
-                    }));
-
-                } else {
-                    toast.warning(t("orders.create.noDataInImage"));
-                }
-            } else {
+            const body = new FormData();
+            body.append("image", file);
+            const response = await authedFetch("/api/orders/analyze-image", { method: "POST", body });
+            const result: { success?: boolean; data?: unknown; error?: string } = await response.json();
+            const parsed = result.success ? ScreenshotOrderSchema.safeParse(result.data) : null;
+            if (!parsed?.success) {
                 console.error("Failed to analyze image:", result.error);
                 toast.error(t("orders.create.analyzeFailed", { error: result.error || t("orders.create.unknownError") }));
+                return;
             }
+            const read = parsed.data;
+            // The app it came from alone is no order.
+            const found = read.lines.length > 0
+                || [read.customer_name, read.phone, read.secondary_phone, read.city, read.address, read.notes, read.payment, read.delivery].some((value) => value !== "");
+            if (!found) {
+                toast.warning(t("orders.create.noDataInImage"));
+                return;
+            }
+            fillFromRead({ ...read, internal_notes: "" }, "image");
         } catch (error) {
             console.error("Error uploading image:", error);
             toast.error(t("orders.create.uploadFailed"));
@@ -410,14 +457,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
 
     /**
      * «احجي الطلب»: the recording goes to Gemini, with the shop's product
-     * names so it can pick the ones said, and what it heard fills the form.
-     * A field it did not hear keeps what is there; notes are added after the
-     * merchant's own; products already in the order are not added twice.
+     * names so it can pick the ones said, and what it heard fills the form
+     * (fillFromRead).
      */
     const handleVoiceOrder = async (recording: Blob) => {
         setIsAnalyzingVoice(true);
         try {
-            const catalogue = voiceCatalogue(products);
+            const catalogue = orderCatalogue(products);
             const body = new FormData();
             body.append("audio", recording, "order");
             body.append("catalogue", JSON.stringify(catalogue.map((line) => line.label)));
@@ -436,40 +482,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 toast.warning(t("voice.order.nothing"));
                 return;
             }
-            const delivery = orderType === "delivery" && heard.delivery ? heard.delivery : undefined;
-            const lines = voiceLines(catalogue, heard.items, formData.items);
-            setFormData((prev) => ({
-                ...prev,
-                customer_name: heard.customer_name || prev.customer_name,
-                phone: heard.phone || prev.phone,
-                secondary_phone: heard.secondary_phone || prev.secondary_phone,
-                city: heard.city || prev.city,
-                address_details: heard.address || prev.address_details,
-                notes: appendSpoken(prev.notes ?? "", heard.notes),
-                internal_notes: appendSpoken(prev.internal_notes ?? "", heard.internal_notes),
-                payment_status: heard.payment || prev.payment_status,
-                delivery_slot: delivery ?? prev.delivery_slot,
-                source: heard.source || prev.source,
-                items: [...prev.items, ...voiceLines(catalogue, heard.items, prev.items)],
-                prime_district: heard.city && heard.city !== prev.city ? null : prev.prime_district,
-            }));
-            setAutoFill((prev) => ({
-                run: prev.run + 1,
-                source: "voice",
-                fields: filledFields({
-                    source: heard.source,
-                    customer_name: heard.customer_name,
-                    phone: heard.phone,
-                    secondary_phone: heard.secondary_phone,
-                    city: heard.city,
-                    address_details: heard.address,
-                    payment_status: heard.payment,
-                    delivery_slot: delivery,
-                    items: lines.length > 0 ? "added" : "",
-                    notes: heard.notes,
-                    internal_notes: heard.internal_notes,
-                }),
-            }));
+            const { items, ...fields } = heard;
+            fillFromRead({ ...fields, lines: catalogueOrderLines(catalogue, items) }, "voice");
             setVoiceFilled(true);
             toast.success(t("voice.order.filled"));
         } catch (error) {

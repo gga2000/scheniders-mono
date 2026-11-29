@@ -14,111 +14,73 @@ import {
     Loader2,
     Sparkles,
     AlertCircle,
+    AlertTriangle,
     Trash2,
     Package,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useAuth } from "@/components/auth/auth-provider";
+import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { authedFetch } from "@/lib/authed-fetch";
+import { calculateTotal } from "@/lib/order-utils";
+import { orderItemLabel } from "@/lib/orders/item-label";
+import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
+import type { CreateOrderInput, CreateOrderResult } from "@/types/order";
+import { bulkOrderInput, bulkRowGaps, bulkRowRead, isBulkRowReady, newBulkRow, type BulkRow } from "./bulk-upload-rows";
 
-interface ExtractedData {
-    id: string;
-    image: string;
-    customer_name: string;
-    phone: string;
-    secondary_phone: string;
-    city: string;
-    address: string;
-    status: 'pending' | 'processing' | 'success' | 'error';
-    error?: string;
-}
+/** The fields the merchant can correct on a row. */
+type BulkRowField = "customer_name" | "phone" | "secondary_phone" | "city" | "address" | "notes";
 
 interface BulkUploadModalProps {
     open: boolean;
     onClose: () => void;
-    onCreate: (orders: ExtractedData[]) => Promise<void>;
+    /** Creates one order, as New Order does. */
+    onCreate: (order: CreateOrderInput) => Promise<CreateOrderResult>;
 }
 
+/**
+ * Many chat screenshots at once: each is read like New Order's screenshot
+ * (the customer, and the store's products the chat names), the merchant
+ * corrects the rows, and Create makes an order of every row that lacks
+ * nothing. A row with a gap (no name, a phone that is not an Iraqi mobile, no
+ * product of the store) says so and stays, as does one whose order failed.
+ */
 export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProps) {
-    const { session } = useAuth();
     const { t } = useLanguage();
-    const [extractedData, setExtractedData] = useState<ExtractedData[]>([]);
+    const [rows, setRows] = useState<BulkRow[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isCreating, setIsCreating] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
+
+    const updateRow = (id: string, change: (row: BulkRow) => BulkRow) => {
+        setRows(prev => prev.map(row => row.id === id ? change(row) : row));
+    };
 
     const handleFileSelect = async (files: FileList | null) => {
         if (!files || files.length === 0) return;
+        const picked = Array.from(files);
+        const added = picked.map((file, index) => newBulkRow(`${Date.now()}-${index}`, URL.createObjectURL(file), crypto.randomUUID()));
+        setRows(prev => [...prev, ...added]);
 
-        const newData: ExtractedData[] = Array.from(files).map((file, index) => ({
-            id: `${Date.now()}-${index}`,
-            image: URL.createObjectURL(file),
-            customer_name: '',
-            phone: '',
-            secondary_phone: '',
-            city: '',
-            address: '',
-            status: 'pending' as const,
-        }));
-
-        setExtractedData(prev => [...prev, ...newData]);
-
-        // Process each image
+        // One screenshot at a time: each is a billed read, capped per store.
         setIsProcessing(true);
-        for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            const dataId = newData[i].id;
-
-            // Update status to processing
-            setExtractedData(prev => prev.map(item =>
-                item.id === dataId ? { ...item, status: 'processing' as const } : item
-            ));
-
+        for (let index = 0; index < picked.length; index++) {
+            const file = picked[index];
+            const rowId = added[index].id;
+            updateRow(rowId, row => ({ ...row, status: "processing" }));
             try {
-                const formData = new FormData();
-                formData.append('image', file);
-
-                // The route requires a bearer token. Without it every image came
-                // back 401 and the tile just showed "analysis failed", so bulk image
-                // extraction has never actually worked.
-                const response = await authedFetch('/api/orders/analyze-image', {
-                    method: 'POST',
-                    headers: {
-                        ...(session?.access_token ? { } : {}),
-                    },
-                    body: formData,
-                });
-
-                const result = await response.json();
-
-                if (result.success && result.data) {
-                    setExtractedData(prev => prev.map(item =>
-                        item.id === dataId
-                            ? {
-                                ...item,
-                                customer_name: result.data.customer_name || '',
-                                phone: result.data.phone || '',
-                                secondary_phone: result.data.secondary_phone || '',
-                                city: result.data.city || '',
-                                address: result.data.address || '',
-                                status: 'success' as const,
-                            }
-                            : item
-                    ));
+                const body = new FormData();
+                body.append("image", file);
+                const response = await authedFetch("/api/orders/analyze-image", { method: "POST", body });
+                const result: { success?: boolean; data?: unknown; error?: string } = await response.json();
+                const parsed = result.success ? ScreenshotOrderSchema.safeParse(result.data) : null;
+                if (parsed?.success) {
+                    updateRow(rowId, row => bulkRowRead(row, parsed.data));
                 } else {
-                    setExtractedData(prev => prev.map(item =>
-                        item.id === dataId
-                            ? { ...item, status: 'error' as const, error: result.error || t("orders.bulk.analyzeFailed") }
-                            : item
-                    ));
+                    updateRow(rowId, row => ({ ...row, status: "error", error: result.error || t("orders.bulk.analyzeFailed") }));
                 }
             } catch {
-                setExtractedData(prev => prev.map(item =>
-                    item.id === dataId
-                        ? { ...item, status: 'error' as const, error: t("orders.bulk.connectionError") }
-                        : item
-                ));
+                updateRow(rowId, row => ({ ...row, status: "error", error: t("orders.bulk.connectionError") }));
             }
         }
         setIsProcessing(false);
@@ -140,30 +102,60 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
     };
 
     const handleRemoveItem = (id: string) => {
-        setExtractedData(prev => prev.filter(item => item.id !== id));
+        const removed = rows.find(row => row.id === id);
+        if (removed) URL.revokeObjectURL(removed.image);
+        setRows(prev => prev.filter(row => row.id !== id));
     };
 
-    const handleUpdateField = (id: string, field: keyof ExtractedData, value: string) => {
-        setExtractedData(prev => prev.map(item =>
-            item.id === id ? { ...item, [field]: value } : item
-        ));
+    const handleUpdateField = (id: string, field: BulkRowField, value: string) => {
+        // A corrected row is tried afresh, so the last failure no longer applies.
+        updateRow(id, row => ({ ...row, [field]: value, ...(row.status === "success" ? { error: undefined } : {}) }));
     };
+
+    const ready = rows.filter(row => isBulkRowReady(row, bulkRowGaps(t, row)));
 
     const handleBulkCreate = async () => {
-        const validData = extractedData.filter(item => item.status === 'success' && item.phone);
-        if (validData.length === 0) {
+        if (ready.length === 0) {
             toast.warning(t("orders.bulkUpload.noValidRows"));
             return;
         }
 
-        await onCreate(validData);
-        setExtractedData([]);
-        onClose();
+        setIsCreating(true);
+        const made = new Set<string>();
+        const failed = new Map<string, string>();
+        for (const row of ready) {
+            try {
+                const result = await onCreate(bulkOrderInput(row));
+                if (result.success) made.add(row.id);
+                else failed.set(row.id, result.error || t("orders.create.errGeneric"));
+            } catch {
+                failed.set(row.id, t("orders.create.errUnexpected"));
+            }
+        }
+        setIsCreating(false);
+        // The previews of the orders made are not shown again.
+        ready.filter(row => made.has(row.id)).forEach(row => URL.revokeObjectURL(row.image));
+        setRows(prev => prev
+            .filter(row => !made.has(row.id))
+            .map(row => {
+                const error = failed.get(row.id);
+                return error ? { ...row, error } : row;
+            }));
+
+        if (failed.size === 0) {
+            toast.success(t("orders.create.bulkDone", { count: made.size }));
+        } else if (made.size > 0) {
+            toast.warning(t("orders.create.bulkPartial", { ok: made.size, failed: failed.size }));
+        } else {
+            toast.error(t("orders.create.bulkFailed", { count: failed.size }));
+        }
+        // Rows that still need the merchant stay open in front of them.
+        if (made.size === rows.length) onClose();
     };
 
-    const successCount = extractedData.filter(item => item.status === 'success').length;
-    const errorCount = extractedData.filter(item => item.status === 'error').length;
-    const processingCount = extractedData.filter(item => item.status === 'processing').length;
+    const successCount = rows.filter(row => row.status === "success").length;
+    const errorCount = rows.filter(row => row.status === "error").length;
+    const processingCount = rows.filter(row => row.status === "processing").length;
 
     return (
         <Dialog open={open} onOpenChange={onClose}>
@@ -180,7 +172,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                 <p className="text-xs font-normal text-muted mt-0.5">{t("orders.bulk.subtitle")}</p>
                             </div>
                         </div>
-                        {extractedData.length > 0 && (
+                        {rows.length > 0 && (
                             <div className="flex items-center gap-2 text-sm">
                                 <div className="px-3 py-1 bg-green-100 text-green-700 rounded-full font-medium">
                                     ✓ {successCount}
@@ -201,17 +193,24 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                 </DialogHeader>
 
                 <div className="flex flex-col h-full">
+                    {/* Outside the drop area so «إضافة المزيد» reaches it once rows are showing. */}
+                    <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => {
+                            handleFileSelect(e.target.files);
+                            // The same screenshot can be picked again after its row is removed.
+                            e.target.value = "";
+                        }}
+                        className="hidden"
+                        id="bulk-image-upload"
+                        disabled={isCreating}
+                    />
+
                     {/* Upload Area */}
-                    {extractedData.length === 0 && (
+                    {rows.length === 0 && (
                         <div className="p-8">
-                            <input
-                                type="file"
-                                accept="image/*"
-                                multiple
-                                onChange={(e) => handleFileSelect(e.target.files)}
-                                className="hidden"
-                                id="bulk-image-upload"
-                            />
                             <label
                                 htmlFor="bulk-image-upload"
                                 onDrop={handleDrop}
@@ -240,11 +239,15 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                     )}
 
                     {/* Data Review Grid */}
-                    {extractedData.length > 0 && (
+                    {rows.length > 0 && (
                         <>
                             <div className="flex-1 overflow-y-auto p-6">
                                 <div className="grid grid-cols-1 gap-4">
-                                    {extractedData.map((item) => (
+                                    {rows.map((item) => {
+                                        const read = item.status === "success";
+                                        const gaps = read ? bulkRowGaps(t, item) : {};
+                                        const locked = item.status === "processing" || isCreating;
+                                        return (
                                         <div
                                             key={item.id}
                                             className={cn(
@@ -282,30 +285,67 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                                     onChange={(e) => handleUpdateField(item.id, 'customer_name', e.target.value)}
                                                     placeholder={t("orders.bulk.customerName")}
                                                     className="h-9 text-sm"
-                                                    disabled={item.status === 'processing'}
+                                                    disabled={locked}
                                                 />
                                                 <Input
                                                     value={item.phone}
                                                     onChange={(e) => handleUpdateField(item.id, 'phone', e.target.value)}
-                                                    placeholder="07XXXXXXXX"
+                                                    placeholder="07XX XXX XXXX"
+                                                    className={cn("h-9 text-sm font-mono", gaps.phone && "border-red-400")}
+                                                    aria-invalid={gaps.phone ? true : undefined}
+                                                    dir="ltr"
+                                                    disabled={locked}
+                                                />
+                                                <Input
+                                                    value={item.secondary_phone}
+                                                    onChange={(e) => handleUpdateField(item.id, 'secondary_phone', e.target.value)}
+                                                    placeholder={t("orders.create.secondPhone")}
                                                     className="h-9 text-sm font-mono"
                                                     dir="ltr"
-                                                    disabled={item.status === 'processing'}
+                                                    disabled={locked}
                                                 />
                                                 <Input
                                                     value={item.city}
                                                     onChange={(e) => handleUpdateField(item.id, 'city', e.target.value)}
                                                     placeholder={t("orders.bulk.governorate")}
                                                     className="h-9 text-sm"
-                                                    disabled={item.status === 'processing'}
+                                                    disabled={locked}
                                                 />
                                                 <Input
                                                     value={item.address}
                                                     onChange={(e) => handleUpdateField(item.id, 'address', e.target.value)}
                                                     placeholder={t("orders.bulk.address")}
                                                     className="h-9 text-sm col-span-2"
-                                                    disabled={item.status === 'processing'}
+                                                    disabled={locked}
                                                 />
+                                                <Input
+                                                    value={item.notes}
+                                                    onChange={(e) => handleUpdateField(item.id, 'notes', e.target.value)}
+                                                    placeholder={t("orders.create.orderNotes")}
+                                                    className="h-9 text-sm col-span-full"
+                                                    disabled={locked}
+                                                />
+                                                {item.lines.length > 0 && (
+                                                    <div className="col-span-full flex flex-wrap items-center gap-1.5">
+                                                        {item.lines.map((line) => (
+                                                            <span
+                                                                key={`${line.product_id}:${line.variant_id ?? ""}`}
+                                                                className="px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md"
+                                                            >
+                                                                {orderItemLabel(line)} ×{line.quantity}
+                                                            </span>
+                                                        ))}
+                                                        <span className="text-xs font-mono font-semibold text-green-700">
+                                                            {formatIQD(calculateTotal(item.lines))}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                {Object.entries(gaps).map(([field, gap]) => (
+                                                    <div key={field} className="col-span-full flex items-center gap-1.5 text-xs text-[#8A4B00] dark:text-amber-300">
+                                                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                                                        <span>{gap}</span>
+                                                    </div>
+                                                ))}
                                                 {item.error && (
                                                     <div className="col-span-full text-xs text-red-600 bg-red-50 px-2 py-1 rounded">
                                                         {item.error}
@@ -317,12 +357,13 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                             <button
                                                 onClick={() => handleRemoveItem(item.id)}
                                                 className="absolute top-2 left-2 w-7 h-7 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition-all shadow-md"
-                                                disabled={item.status === 'processing'}
+                                                disabled={locked}
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </button>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
 
@@ -339,17 +380,17 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                     <button
                                         onClick={onClose}
                                         className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors"
-                                        disabled={isProcessing}
+                                        disabled={isProcessing || isCreating}
                                     >
                                         {t("common.cancel")}
                                     </button>
                                     <button
                                         onClick={handleBulkCreate}
-                                        disabled={successCount === 0 || isProcessing}
+                                        disabled={ready.length === 0 || isProcessing || isCreating}
                                         className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-xl shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <Package className="h-4 w-4" />
-                                        {t("orders.bulk.create", { count: successCount })}
+                                        {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Package className="h-4 w-4" />}
+                                        {t("orders.bulk.create", { count: ready.length })}
                                     </button>
                                 </div>
                             </div>
