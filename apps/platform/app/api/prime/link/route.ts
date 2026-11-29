@@ -156,7 +156,7 @@ async function handlePOST(request: NextRequest) {
     const limit = await consumeRateLimit(`prime-link:${caller.tenantId}`, CHECK_LIMIT, CHECK_WINDOW_SECONDS);
     if (!limit.allowed) {
         return NextResponse.json(
-            { success: false, error: "حاولت هواية مرات. انتظر دقيقة وحاول مرة ثانية." },
+            { success: false, error: "حاولت هواية مرات. انتظر دقيقة وجرّب مرة ثانية." },
             { status: 429, headers: rateLimitHeaders(limit, CHECK_LIMIT) },
         );
     }
