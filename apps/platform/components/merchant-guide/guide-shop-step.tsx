@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Loader2, ShoppingBag } from "lucide-react";
+import { ImagePlus, Loader2 } from "lucide-react";
 import type { StoreConfigV2 } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
@@ -13,6 +13,7 @@ import { LOGO_TYPES, logoProblem, uploadTenantAsset } from "@/lib/tenant-asset-u
 import { cn } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
+import { GuideShopBar } from "./guide-shop-bar";
 import type { GuideTrackStep } from "./guide-track";
 import { guideShopKey, saveShopDetails, type ShopDetailsChange } from "./use-merchant-guide-data";
 import { useGuideVoice } from "./use-guide-voice";
@@ -255,20 +256,7 @@ export function GuideShopStep({
                     )}
 
                     <div className="grid gap-1">
-                        <div className="flex items-center gap-2.5 rounded-xl bg-white px-3 py-2 text-neutral-900" aria-hidden="true">
-                            <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-neutral-100">
-                                {logoShown ? (
-                                    // eslint-disable-next-line @next/next/no-img-element -- blob: previews aren't loadable by next/image
-                                    <img src={logoShown} alt="" className="h-full w-full object-contain" />
-                                ) : (
-                                    <ImagePlus className="h-3.5 w-3.5 text-neutral-400" />
-                                )}
-                            </span>
-                            <span dir="auto" className={cn("min-w-0 flex-1 truncate text-left text-sm font-bold", !trimmed && "text-neutral-400")}>
-                                {shownName}
-                            </span>
-                            <ShoppingBag className="h-4 w-4 shrink-0" />
-                        </div>
+                        <GuideShopBar logo={logoShown} name={shownName} nameMuted={!trimmed} />
                         <p dir={dir} className="text-left text-[11px] text-neutral-500">
                             {t("guide.shop.preview")}
                         </p>

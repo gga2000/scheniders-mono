@@ -119,6 +119,10 @@ export const GUIDE_LINES = {
         ar: "لا تشيل هم شكل المحل هسه. انشره، وبعدين نرجعله سوه ونخليه حلو وعلى ذوقك.",
         en: "Don't worry about how the shop looks yet. Publish it, and later we'll come back and make it beautiful, your way.",
     },
+    "open.confirm": {
+        ar: "هذا محلك. من تفتحه، الزباين يكدرون يشوفونه ويطلبون منه.",
+        en: "This is your shop. Once it's open, customers can see it and order from it.",
+    },
     "done.title": {
         ar: "عاشت إيدك! محلك صار مفتوح للناس.",
         en: "Well done! Your shop is open to everyone.",

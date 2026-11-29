@@ -24,6 +24,10 @@
 // Once the first product is in, a short practice (guide-find-product.tsx)
 // drops the merchant on Orders to find their own way back to it.
 //
+// On the last step, «نشر» in the store editor hands its publish to the guide
+// (guide-setup-store.ts), and the guide's own card opens the shop
+// (guide-open-shop.tsx).
+//
 // Phase 2 ("First order", guide-first-order.tsx) follows once the basics'
 // finish card is closed: three practice orders and a walk through a day's
 // work on the Orders page and the dispatch desk.
@@ -52,6 +56,7 @@ import { GuideDone } from "./guide-done";
 import { GuideAfterBasics } from "./guide-after-basics";
 import { GuideFindProduct } from "./guide-find-product";
 import { GuideFoundationStep } from "./guide-foundation-step";
+import { GuideOpenShop } from "./guide-open-shop";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
 import { GuideWelcome } from "./guide-welcome";
@@ -160,6 +165,8 @@ export function MerchantGuide() {
     const showing = enabled && progressQ.isSuccess && !progress?.done_seen_at;
     const setupStep = showing && welcomed && !finished ? next : null;
     const setStep = useGuideSetup((s) => s.setStep);
+    const openRequest = useGuideSetup((s) => s.openRequest);
+    const setOpenRequest = useGuideSetup((s) => s.setOpenRequest);
     useEffect(() => {
         setStep(setupStep);
         return () => setStep(null);
@@ -269,7 +276,11 @@ export function MerchantGuide() {
     if (next === null) return null;
 
     const practiceDone = !!phases.find_product?.done_at;
-    const showStep = (step: FoundationStep): void => setViewing(step === next ? null : step);
+    // Moving to another card drops a pending «نشر» from the editor: nothing was published.
+    const showStep = (step: FoundationStep): void => {
+        setOpenRequest(null);
+        setViewing(step === next ? null : step);
+    };
     // «رجوع» on every card: the way back the merchant came (cardBefore).
     const backFrom =
         (card: BasicsCard) =>
@@ -290,6 +301,25 @@ export function MerchantGuide() {
                 step !== shown && (canRevisit(step, next, status) || (step === next && viewing !== null)) ? () => showStep(step) : undefined,
         })),
     });
+
+    // «نشر» pressed in the editor on the last step: the guide's card opens the shop.
+    if (openRequest && next === "open") {
+        return (
+            <GuideOpenShop
+                tenantId={tenantId}
+                request={openRequest}
+                firstProduct={shop.firstProduct}
+                status={status}
+                locale={locale}
+                soundOn={soundOn}
+                onToggleSound={toggleSound}
+                pillLeft={pillLeft}
+                onBack={() => setOpenRequest(null)}
+                onOpened={() => setOpenRequest(null)}
+                track={track("open")}
+            />
+        );
+    }
 
     // The first product is in: a short practice, from Orders back to it.
     if (viewing === null && status.product && !practiceDone) {

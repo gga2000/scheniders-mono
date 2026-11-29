@@ -1538,9 +1538,33 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // about to push live, plus an "All clear" empty state for the
     // health list. When checks block, the sheet routes the merchant to
     // each Fix deep-link via PublishConfirmSheet's fix_action prop.
+    // A new shop on the setup guide's last step opens from the guide's own
+    // card, which shows what goes live, instead of this sheet of tips (Ali,
+    // 29 Nov). The card publishes through a ref, so it always ships the
+    // config as it is when the merchant presses «افتح المحل».
+    const guideStep = useGuideSetup((s) => s.step);
+    const setGuideOpenRequest = useGuideSetup((s) => s.setOpenRequest);
+    const publishRef = useRef(builder.publish);
+    useEffect(() => {
+        publishRef.current = builder.publish;
+    }, [builder.publish]);
+    useEffect(() => () => setGuideOpenRequest(null), [setGuideOpenRequest]);
     const handleOpenPublishSheet = useCallback((): void => {
+        if (guideStep === "open") {
+            const identity = builder.config.brand_kit?.identity;
+            setGuideOpenRequest({
+                name: identity?.name?.trim() ?? "",
+                logoUrl: identity?.logo_url?.trim() ?? "",
+                publish: async () => {
+                    const ok = await publishRef.current();
+                    if (ok) set_published_session(true);
+                    return ok;
+                },
+            });
+            return;
+        }
         set_publish_sheet_open(true);
-    }, []);
+    }, [guideStep, builder.config, setGuideOpenRequest]);
 
     const handlePublishAnyway = useCallback(async (): Promise<void> => {
         // Keep the sheet open until we know the publish landed — on failure it
