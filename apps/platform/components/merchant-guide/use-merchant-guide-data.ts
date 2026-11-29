@@ -226,7 +226,9 @@ export function shopNameKeys(tenantId: string): readonly (readonly unknown[])[] 
  * Settings, the store editor's header and the Store page show, together. It
  * never creates a draft, so nothing else the merchant has in one goes live;
  * the shop still opens from the editor (the open step waits for the
- * merchant's own publish, lib/merchant-guide/foundation.ts).
+ * merchant's own publish, lib/merchant-guide/foundation.ts). A store editor
+ * open in another tab is told what was saved (shopIdentitySaved), so its
+ * next save keeps the new name and logo.
  */
 export async function saveShopDetails(queryClient: QueryClient, tenantId: string, change: ShopDetailsChange): Promise<void> {
     const name = change.name ?? change.businessName;

@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { authedFetch } from "@/lib/authed-fetch";
+import { announceDraftFieldsSaved, type SavedDraftField } from "@/lib/store-draft";
 
 // =====================================================================
 // Saving the shop's name and logo, from anywhere in the app
@@ -84,19 +85,32 @@ export function shopIdentityQueryKeys(tenantId: string, saved: SavedShopIdentity
 }
 
 /**
- * The one step after every successful identity save, whichever screen saved.
- * Every screen that shows the saved name or logo reads it again.
+ * The store config fields a save wrote, as an open store editor takes them
+ * in (lib/store-draft). A removed logo is `undefined`, the editor's own
+ * "no logo" (its reset sets it so, and the saved config has no key).
+ */
+export function shopIdentityDraftFields(saved: SavedShopIdentity): SavedDraftField[] {
+    const fields: SavedDraftField[] = [];
+    if (saved.name !== undefined) fields.push({ path: ["brand_kit", "identity", "name"], value: saved.name });
+    if (saved.logoUrl !== undefined) fields.push({ path: ["brand_kit", "identity", "logo_url"], value: saved.logoUrl ?? undefined });
+    return fields;
+}
+
+/**
+ * The one step after every successful identity save, whichever screen saved
+ * (Settings › Store info, the setup guide's shop card).
  *
- * The open-editor sync slots in here. A store editor already open in another
- * tab holds the old name and logo in memory, and its next autosave would
- * write them back into the draft (and a publish would then take them live
- * and back onto the tenant row). Once `announceDraftFieldsSaved(tenantId,
- * fields)` from `@/lib/store-draft` lands, call it here, first, with the
- * `brand_kit.identity` fields this save wrote (`saved.name` and/or
- * `saved.logoUrl`, null meaning the logo was removed), so that editor takes
- * them in before it saves again.
+ * First, every store editor open in this browser is told what was saved. It
+ * holds the old name and logo in memory, and its next autosave would write
+ * them back into the draft, and a publish would then take them live and back
+ * onto the tenant row (publish_store_config_v2). Told, it takes them into its
+ * copy, its undo history and its save baseline (useStoreBuilderV2
+ * adoptSavedFields). That holds whether or not the shop had a draft: an
+ * editor with no draft yet still holds the old live copy. Then every screen
+ * that shows the saved name or logo reads it again.
  */
 export async function shopIdentitySaved(queryClient: QueryClient, tenantId: string, saved: SavedShopIdentity): Promise<void> {
+    announceDraftFieldsSaved(tenantId, shopIdentityDraftFields(saved));
     await Promise.all(shopIdentityQueryKeys(tenantId, saved).map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 

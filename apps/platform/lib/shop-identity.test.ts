@@ -13,6 +13,10 @@ vi.mock("@/lib/authed-fetch", () => ({
     },
 }));
 
+// An open store editor hears saves through lib/store-draft (BroadcastChannel).
+const announce = vi.hoisted(() => vi.fn<(tenantId: string, fields: readonly { path: string[]; value: unknown }[]) => void>());
+vi.mock("@/lib/store-draft", () => ({ announceDraftFieldsSaved: announce }));
+
 import { saveShopIdentity, ShopIdentitySaveError } from "./shop-identity";
 
 function invalidatedKeys(client: QueryClient): unknown[][] {
@@ -22,6 +26,7 @@ function invalidatedKeys(client: QueryClient): unknown[][] {
 
 let client: QueryClient;
 beforeEach(() => {
+    announce.mockReset();
     fetchState.calls = [];
     fetchState.reply = {
         status: 200,
@@ -79,5 +84,32 @@ describe("saveShopIdentity", () => {
             expect((error as ShopIdentitySaveError).reason, `${status} ${JSON.stringify(body)}`).toBe(reason);
         }
         expect(client.invalidateQueries).not.toHaveBeenCalled();
+        expect(announce).not.toHaveBeenCalled();
+    });
+});
+
+describe("saveShopIdentity and a store editor open in another tab", () => {
+    it("tells it what was saved, as saved, before any screen reads again", async () => {
+        await saveShopIdentity(client, "tenant-a", { name: "  بيت   الحقائب ", logoUrl: "https://cdn.example/bags.png" });
+        expect(announce).toHaveBeenCalledTimes(1);
+        expect(announce).toHaveBeenCalledWith("tenant-a", [
+            { path: ["brand_kit", "identity", "name"], value: "بيت الحقائب" },
+            { path: ["brand_kit", "identity", "logo_url"], value: "https://cdn.example/bags.png" },
+        ]);
+        // Told first: a refetch landing before the message must not leave the editor on the old name.
+        const firstRead = Math.min(...vi.mocked(client.invalidateQueries).mock.invocationCallOrder);
+        expect(announce.mock.invocationCallOrder[0]).toBeLessThan(firstRead);
+    });
+
+    it("tells it a removed logo as no logo, the editor's own empty value", async () => {
+        fetchState.reply.body = { success: true, data: { name: null, set_logo: true, logo_url: null, live: true, draft: true } };
+        await saveShopIdentity(client, "tenant-a", { logoUrl: null });
+        expect(announce).toHaveBeenCalledWith("tenant-a", [{ path: ["brand_kit", "identity", "logo_url"], value: undefined }]);
+    });
+
+    it("tells it even when the shop has no draft: the editor still holds the old live copy", async () => {
+        fetchState.reply.body = { success: true, data: { name: "Bags", set_logo: false, logo_url: null, live: true, draft: false } };
+        await saveShopIdentity(client, "tenant-a", { name: "Bags" });
+        expect(announce).toHaveBeenCalledWith("tenant-a", [{ path: ["brand_kit", "identity", "name"], value: "Bags" }]);
     });
 });
