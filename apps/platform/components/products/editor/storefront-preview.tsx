@@ -1,6 +1,9 @@
 "use client";
 
 import { useLanguage } from "@/hooks/use-language";
+import { useAuth } from "@/components/auth/auth-provider";
+import { useTenant } from "@/hooks/use-tenant";
+import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { formatIQD } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import DOMPurify from "dompurify";
@@ -42,6 +45,12 @@ export function StorefrontPreview({
     variantOptions,
 }: StorefrontPreviewProps) {
     const { t } = useLanguage();
+    const { tenantId } = useAuth();
+    const storeSlug = useTenant().data?.slug ?? "";
+    const storeUrl = useStorefrontUrl(storeSlug, tenantId);
+    // The address this product will have on the merchant's own store; the
+    // host appears once the tenant row has loaded.
+    const storeHost = storeSlug ? storeUrl.replace(/^https?:\/\//, "") : "";
     /* Variant selector visual state */
     const [selectedVariants, setSelectedVariants] = useState<
         Record<string, string>
@@ -97,7 +106,7 @@ export function StorefrontPreview({
                 <div className="flex-1 flex items-center gap-2 px-3 py-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-xs text-muted overflow-hidden">
                     <Lock className="w-3 h-3 text-green-600 shrink-0 dark:text-green-300" />
                     <span className="truncate">
-                        yourstore.com/products/{slug || "product-slug"}
+                        {storeHost}/products/{slug || "…"}
                     </span>
                 </div>
 
@@ -116,7 +125,7 @@ export function StorefrontPreview({
                             {imageUrl ? (
                                 <img
                                     src={imageUrl}
-                                    alt={name || "Product image"}
+                                    alt={name || t("products.ed.name")}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
@@ -132,7 +141,7 @@ export function StorefrontPreview({
                     <div className="flex-1 space-y-5">
                         {/* Product name */}
                         <h1 className="text-2xl font-bold text-[var(--foreground)]">
-                            {name || "Product Name"}
+                            {name || t("products.ed.name")}
                         </h1>
 
                         {/* Short description */}
