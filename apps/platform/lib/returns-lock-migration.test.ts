@@ -8,24 +8,36 @@ import { describe, expect, it } from "vitest";
  * moved stock twice, undo_return restored it twice. Both must lock the order row
  * first, and process_return must refuse an order whose return is already live.
  * Migrations apply in version order, so the newest file defining a function is live.
+ * That file can define other functions too (20261129190800 restates both of these
+ * and 46 more), so each check reads the function's own definition, not the file.
  */
 const dir = path.resolve(__dirname, "../../../packages/supabase/migrations");
 
-function newestBody(signature: RegExp): string {
+/** The order row lock, with or without the shop check live has (SEC-4). */
+const ORDER_LOCK = /FROM public\.orders WHERE id = _order_id(\s+AND tenant_id = _tenant_id)?\s+FOR UPDATE/i;
+
+function newestBody(name: string): string {
+    const create = new RegExp(String.raw`CREATE OR REPLACE FUNCTION public\.${name}\(`, "i");
     const files = fs
         .readdirSync(dir)
         .filter((f) => /^\d{14}_.+\.sql$/.test(f))
         .sort()
-        .filter((f) => signature.test(fs.readFileSync(path.join(dir, f), "utf8")));
+        .filter((f) => create.test(fs.readFileSync(path.join(dir, f), "utf8")));
     expect(files.length).toBeGreaterThan(0);
-    return fs.readFileSync(path.join(dir, files[files.length - 1]), "utf8").replace(/^\s*--.*$/gm, "");
+    const sql = fs.readFileSync(path.join(dir, files[files.length - 1]), "utf8").replace(/^\s*--.*$/gm, "");
+    // The last definition in that file, from CREATE to the end of its dollar-quoted body.
+    const starts = [...sql.matchAll(new RegExp(create.source, "gi"))];
+    const rest = sql.slice(starts[starts.length - 1].index);
+    const opening = /\bAS\s+(\$\w*\$)/i.exec(rest);
+    if (!opening) throw new Error(`${name} definition with no dollar-quoted body`);
+    return rest.slice(0, rest.indexOf(opening[1], opening.index + opening[0].length) + opening[1].length);
 }
 
 describe("process_return", () => {
-    const body = newestBody(/CREATE OR REPLACE FUNCTION public\.process_return\(/i);
+    const body = newestBody("process_return");
 
     it("locks the order row before reading its status", () => {
-        expect(body).toMatch(/FROM public\.orders WHERE id = _order_id\s+FOR UPDATE/i);
+        expect(body).toMatch(ORDER_LOCK);
     });
 
     it("refuses an order whose return is already live, judged by the ledger and undo rows, not status", () => {
@@ -37,7 +49,7 @@ describe("process_return", () => {
 
 describe("undo_return", () => {
     it("locks the order row before checking it is rejected", () => {
-        const body = newestBody(/CREATE OR REPLACE FUNCTION public\.undo_return\(/i);
-        expect(body).toMatch(/FROM public\.orders WHERE id = _order_id\s+FOR UPDATE/i);
+        const body = newestBody("undo_return");
+        expect(body).toMatch(ORDER_LOCK);
     });
 });
