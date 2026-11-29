@@ -48,6 +48,9 @@ beforeEach(() => {
     updates.mockReturnValue({ error: null });
     fetchMock = vi.fn(async () => new Response(JSON.stringify(SAVED), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
+    // jsdom has no matchMedia, and the caption's voice reads it 300 ms after each
+    // line (use-guide-voice). Reduced motion lights the caption at once.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("prefers-reduced-motion"), media: query }) as MediaQueryList);
     URL.createObjectURL = vi.fn(() => "blob:preview");
     URL.revokeObjectURL = vi.fn();
 });
@@ -185,6 +188,24 @@ describe("GuideShopStep: name and logo on the card", () => {
         );
         fireEvent.click(saveButton());
         await waitFor(() => expect(toastError).toHaveBeenLastCalledWith("guide.shop.nameTooLong"));
+    });
+
+    it("visited again, a logo still uploading holds Save instead of offering Next", async () => {
+        let uploaded: (url: string) => void = () => {};
+        upload.mockImplementation(() => new Promise<string>((resolve) => (uploaded = resolve)));
+        const onReturn = vi.fn();
+        renderShop({ revisit: true, onReturn, businessName: "Perfume House" });
+        expect(saveButton().textContent).toBe("guide.next");
+        pickLogo(png());
+        expect(saveButton().textContent).toBe("guide.shop.save");
+        expect(saveButton().disabled).toBe(true);
+        fireEvent.click(saveButton());
+        expect(onReturn).not.toHaveBeenCalled();
+        uploaded(LOGO);
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(onReturn).toHaveBeenCalledTimes(1));
+        expect(saves()).toEqual([{ logo_url: LOGO }]);
     });
 
     it("a store with no identity yet gets the sign-up name with the logo", async () => {

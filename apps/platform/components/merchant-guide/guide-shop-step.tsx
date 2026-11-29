@@ -140,7 +140,10 @@ export function GuideShopStep({
         ...(picked?.url && picked.url !== savedLogo ? { logoUrl: picked.url } : {}),
         ...(trimmed && trimmed !== businessName.trim() ? { businessName: trimmed } : {}),
     };
-    const changed = change.name !== undefined || change.logoUrl !== undefined;
+    // A logo still uploading is a change on its way: on a visit back the
+    // button reads Save and waits for it, so «Next» never leaves the step
+    // with the new logo unsaved.
+    const changed = change.name !== undefined || change.logoUrl !== undefined || uploading;
     const ready = trimmed.length > 0 && (savedLogo !== "" || picked?.url != null);
 
     const save = async (after?: () => void): Promise<void> => {
