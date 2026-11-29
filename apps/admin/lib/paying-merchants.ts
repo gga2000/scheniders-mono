@@ -68,35 +68,69 @@ export interface BonusMonth {
   /** Shops paying at the month's last moment, or now for the month still running. */
   payers: number;
   perPersonIqd: number;
-  /** Team members paid for the month: today's team who had joined by its end. */
+  /** Team members paid for the month: the people on the team at its end (onTeamAt). */
   people: number;
   totalIqd: number;
   /** False for the month still running: its count can still change. */
   final: boolean;
 }
 
-/** A team member, by the moment their staff login was made. */
+/**
+ * A team member's time on the team: when their staff login was made, whether
+ * it is on now, and when it was switched off (admin_users.deactivated_at,
+ * 20261129190700). `leftAt` is null while the login is on, and also for a
+ * login switched off before that migration, when the moment is not known.
+ */
 export interface TeamMember {
   joinedAt: string;
+  active: boolean;
+  leftAt: string | null;
+}
+
+/**
+ * Whether a member was on the team at the end of `month` (Baghdad months):
+ * they had joined by then, and their login is on now or was switched off
+ * only after that month ended. A login switched off at an unknown moment is
+ * in no month: it cannot be told which months it worked.
+ */
+export function onTeamAt(member: TeamMember, month: string): boolean {
+  if (monthOf(member.joinedAt) > month) return false;
+  if (member.active) return true;
+  return member.leftAt !== null && monthOf(member.leftAt) > month;
 }
 
 /**
  * The bonus for the month still running as it stands now, then every past
  * month from BONUS_FROM_MONTH, newest first. Read-only: Ali pays it by hand.
- * A month pays the people on today's team who had joined by its end, so a
- * month that ended does not grow when someone joins later. The console keeps
- * no record of who left, so someone who has left is in no month.
+ * A month pays the people on the team at its end, so a month that ended
+ * neither grows when someone joins later nor drops when someone leaves
+ * later (audit E-02: switching a login off took that person out of every
+ * past month, an unpaid one too).
  */
 export function bonusMonths(report: PayingMerchants, team: readonly TeamMember[]): BonusMonth[] {
   const month = (m: string, payers: number, final: boolean): BonusMonth => {
     const perPersonIqd = bonusPerPersonIqd(payers);
-    const people = team.filter((p) => monthOf(p.joinedAt) <= m).length;
+    const people = team.filter((p) => onTeamAt(p, m)).length;
     return { month: m, payers, perPersonIqd, people, totalIqd: perPersonIqd * people, final };
   };
   return [
     month(monthOf(report.at), report.shops.length, false),
     ...[...report.month_ends].reverse().map((m) => month(m.month, m.payers, true)),
   ].filter((m) => m.month >= BONUS_FROM_MONTH);
+}
+
+/**
+ * The members whose login is off now but who still count in one of `months`
+ * (newest first, as bonusMonths gives them), each with the newest such
+ * month, in team order: the page names them, so
+ * a month's total that is more than today's team explains itself.
+ */
+export function leftButCounted<T extends TeamMember>(months: readonly BonusMonth[], team: readonly T[]): { member: T; lastMonth: string }[] {
+  return team.flatMap((member) => {
+    if (member.active) return [];
+    const last = months.find((m) => onTeamAt(member, m.month));
+    return last ? [{ member, lastMonth: last.month }] : [];
+  });
 }
 
 export interface GoalStanding {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalStandings, monthBars, type PayingMerchants } from "./paying-merchants";
+import { bonusMonths, goalStandings, leftButCounted, monthBars, onTeamAt, type PayingMerchants, type TeamMember } from "./paying-merchants";
 
 const shop = (n: number) => ({
   tenant_id: `shop-${n}`,
@@ -55,5 +55,55 @@ describe("month bars", () => {
       { month: "2026-10", payers: 1, running: false },
       { month: "2026-11", payers: 2, running: true },
     ]);
+  });
+});
+
+/*
+ * Audit E-02: the bonus counted only the logins on now, so switching one off
+ * took that person out of every past month, an unpaid one too.
+ */
+describe("who a month pays", () => {
+  const member = (extra: Partial<TeamMember> = {}): TeamMember => ({
+    joinedAt: "2026-10-01T09:00:00+00:00",
+    active: true,
+    leftAt: null,
+    ...extra,
+  });
+
+  it("pays a person for every month that ended while their login was on", () => {
+    // Switched off at 10:00 on 2 Dec in Baghdad.
+    const left = member({ active: false, leftAt: "2026-12-02T07:00:00+00:00" });
+    expect(onTeamAt(left, "2026-10")).toBe(true);
+    expect(onTeamAt(left, "2026-11")).toBe(true);
+    expect(onTeamAt(left, "2026-12")).toBe(false);
+  });
+
+  it("reads the months on the Baghdad calendar, for joining and for leaving", () => {
+    // 00:30 on 1 Dec in Baghdad, which is still 30 Nov in UTC.
+    expect(onTeamAt(member({ joinedAt: "2026-11-30T21:30:00+00:00" }), "2026-11")).toBe(false);
+    expect(onTeamAt(member({ active: false, leftAt: "2026-11-30T21:30:00+00:00" }), "2026-11")).toBe(true);
+    // 23:30 on 30 Nov in Baghdad: gone before November ended.
+    expect(onTeamAt(member({ active: false, leftAt: "2026-11-30T20:30:00+00:00" }), "2026-11")).toBe(false);
+  });
+
+  it("pays no month for a login switched off at a moment nobody kept", () => {
+    expect(onTeamAt(member({ active: false, leftAt: null }), "2026-11")).toBe(false);
+  });
+
+  it("keeps a month's total when someone leaves after it ended, and names them", () => {
+    const team = [member(), member(), { ...member({ active: false, leftAt: "2026-12-02T07:00:00+00:00" }), name: "Karrar" }];
+    const months = bonusMonths(report("2026-12-05T10:00:00Z", 2, [["2026-11", 14]]), team);
+    expect(months.map((m) => [m.month, m.people, m.totalIqd])).toEqual([
+      ["2026-12", 2, 2 * 252_000],
+      ["2026-11", 3, 3 * 264_000],
+    ]);
+    expect(leftButCounted(months, team)).toEqual([{ member: team[2], lastMonth: "2026-11" }]);
+  });
+
+  it("names nobody who left before every listed month", () => {
+    const team = [member({ active: false, leftAt: "2026-10-15T09:00:00+00:00" })];
+    const months = bonusMonths(report("2026-12-05T10:00:00Z", 2, [["2026-11", 14]]), team);
+    expect(months.map((m) => m.people)).toEqual([0, 0]);
+    expect(leftButCounted(months, team)).toEqual([]);
   });
 });
