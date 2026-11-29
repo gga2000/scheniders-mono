@@ -43,7 +43,7 @@ async function runAfter(): Promise<void> {
 // ---------------------------------------------------------------------------
 // Imports AFTER mocks are declared (hoisted above these by Vitest)
 // ---------------------------------------------------------------------------
-import { POST } from "./route";
+import { GET, POST } from "./route";
 import { cookies } from "next/headers";
 import { submitCheckout } from "@/app/actions/checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -537,5 +537,17 @@ describe("POST /api/checkout/orders", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, replayed: true, duplicate: true });
     expect(mockInsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/checkout/orders (warm-up)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("answers 204, uncached, and touches neither the order pipeline nor the database", () => {
+    const res = GET();
+    expect(res.status).toBe(204);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(submitCheckout).not.toHaveBeenCalled();
+    expect(createSupabaseServiceClient).not.toHaveBeenCalled();
   });
 });

@@ -9,8 +9,10 @@ import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
 // depend on each other go out together: the three gate reads (store, earlier
 // order with this key, bot verdict), then the five catalogue reads (products,
 // sold-by-variant, variants, price breaks, bumps). Checked one after another
-// they made a plain order wait nine times; this suite fails if a change puts
-// them back in a row.
+// they made a plain order wait nine times. Marking the phone's abandoned cart
+// recovered and the ad-platform purchase run after the response (next/server
+// `after`), so the shopper never waits on them. This suite fails if a change
+// puts the reads back in a row or the follow-up work back before the answer.
 //
 // How it counts: every query is held until the test releases the whole
 // waiting batch at once. One release is one round trip, so the count is the
@@ -146,7 +148,7 @@ function heldDatabase() {
 beforeEach(() => vi.clearAllMocks());
 
 describe("database waits while placing an order", () => {
-  it("places a plain order in five waits: gates, catalogue, risk, order, cart", async () => {
+  it("places a plain order in four waits: gates, catalogue, risk, order", async () => {
     const db = heldDatabase();
     vi.mocked(createSupabaseServiceClient).mockReturnValue(db.client);
     const { result, roundTrips } = await db.count(
@@ -165,6 +167,6 @@ describe("database waits while placing an order", () => {
     );
     expect(result.success).toBe(true);
     expect(db.fake.rpcCalls.some((c) => c.fn === "create_storefront_order")).toBe(true);
-    expect(roundTrips).toBe(5);
+    expect(roundTrips).toBe(4);
   });
 });
