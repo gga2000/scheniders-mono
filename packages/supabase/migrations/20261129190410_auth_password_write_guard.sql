@@ -24,32 +24,40 @@
 --
 -- So the database refuses a new password hash on auth.users unless the app's
 -- server wrote an auth_password_writes row for that account in the last 60
--- seconds; the BEFORE trigger spends one row per change. The writers:
+-- seconds, and at COMMIT spends the row of the request that made the change.
+-- The writers:
 --   /api/auth/password (lib/auth/password-write.ts), once the step-up proof
 --   or the reset or invite link grant is spent, with the session it verified;
 --   the staff console's password reset (apps/admin/app/api/admin-users), with
---   no session.
+--   no session, and the row's id in the same admin call's app_metadata
+--   (fermi_password_write).
 -- No other code sets a password on an existing account (checked 29 Nov
 -- 2026: platform, staff console, storefront, e2e helpers, MCP tools, edge
 -- functions, SQL). Creating an account with a password is an INSERT and is not
 -- affected.
 --
--- The row is for the account, so a thief looping PUT /auth/v1/user with
--- another session's token could take it in the moment between the app writing
--- it and the auth server storing the owner's change. The auth server stores
--- the hash and signs out every other session in one transaction
--- (internal/models/user.go UpdatePassword: UpdateOnly(encrypted_password),
--- then LogoutAllExceptMe(caller) or, for the admin API, Logout(all), both on
--- the same tx; internal/api/user.go and admin.go run it in db.Transaction;
--- the same in every release from v2.150.0 to v2.199.0, read 29 Nov 2026; the
--- live auth schema is at its 20261116120000 migration). So the spent row's
--- session is kept for the transaction, and a deferred constraint trigger
--- checks at COMMIT that it is still there: the thief's change has just
--- deleted the owner's session, so it rolls back, row and sessions with it,
--- and the owner's change (which waits on the account's row lock) then passes.
--- A row with no session (the staff reset) instead needs every session of the
--- account gone at COMMIT, which the admin API does and a thief's change does
--- not. If the auth server ever signed out the other sessions after its
+-- Whose row a change may spend, checked at COMMIT by a deferred constraint
+-- trigger (a BEFORE trigger only checks that a live row exists, so a change
+-- with none is refused at once):
+--   a row with a session: that session is still signed in at COMMIT. The
+--   auth server stores the hash and signs out every other session in one
+--   transaction (internal/models/user.go UpdatePassword:
+--   UpdateOnly(encrypted_password), then LogoutAllExceptMe(caller) or, for
+--   the admin API, Logout(all), both on the same tx; internal/api/user.go and
+--   admin.go run it in db.Transaction; the same in every release from
+--   v2.150.0 to v2.199.0, read 29 Nov 2026; the live auth schema is at its
+--   20261116120000 migration). So a change from any other session has just
+--   deleted the session the row names, cannot spend it, and rolls back; the
+--   owner's change (which waits on the account's row lock) then passes. A
+--   row left by another of the owner's sessions is never the one spent.
+--   a row with no session (the staff reset): the account's app_metadata
+--   carries the row's id at COMMIT and no session of the account is left.
+--   The admin API writes app_metadata in the same transaction as the
+--   password (adminUserUpdate: UpdatePassword, then UpdateAppMetaData, which
+--   merges keys); PUT /auth/v1/user refuses app_metadata from anyone but an
+--   admin ("Updating app_metadata requires admin privileges"). So a thief
+--   cannot spend it, even by signing their own session out meanwhile.
+-- If the auth server ever signed out the other sessions after its
 -- transaction instead, the owner's session would still be there at COMMIT:
 -- the check could then stop less, but never refuses the owner.
 --
@@ -77,66 +85,70 @@
 --
 -- Setting a password from the Supabase dashboard or a script with the
 -- service-role key is refused too, unless it writes an auth_password_writes
--- row (session_id null) first.
+-- row (session_id null) first and passes that row's id in the same admin
+-- call: updateUserById(id, { password, app_metadata: { fermi_password_write:
+-- <row id> } }) (the admin API then ends every session, as it must). The
+-- staff console clears the key again afterwards; a leftover one names a
+-- spent row and allows nothing.
 
--- The transaction setting that carries the spent row's session to the check
--- at COMMIT, one per account: '' none, '*' every session must be gone,
--- otherwise the session id that must still be there.
+-- Whether writing new_hash over old_hash needs the app's permission. Not for
+-- an unchanged value, NULL or '' (a cleared password), or the random password
+-- the auth server stores when an invited account opens its invite (no
+-- password yet, invited, not confirmed). Both triggers ask this.
+create or replace function public.auth_password_write_needs_permission(
+    old_hash text,
+    new_hash text,
+    invited_at timestamptz,
+    email_confirmed_at timestamptz,
+    phone_confirmed_at timestamptz
+)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+    select new_hash is distinct from old_hash
+       and coalesce(new_hash, '') <> ''
+       and not (coalesce(old_hash, '') = ''
+                and invited_at is not null
+                and email_confirmed_at is null
+                and phone_confirmed_at is null);
+$$;
+
+revoke all on function public.auth_password_write_needs_permission(text, text, timestamptz, timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Refuses at once a new password for an account the app allowed none for.
+-- Which row the change spends is settled at COMMIT (below).
 create or replace function public.auth_users_guard_password_write()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-    spent uuid;
-    spent_session uuid;
 begin
-    if new.encrypted_password is not distinct from old.encrypted_password then
+    if not public.auth_password_write_needs_permission(
+        old.encrypted_password, new.encrypted_password, old.invited_at, old.email_confirmed_at, old.phone_confirmed_at
+    ) then
         return new;
     end if;
-    if coalesce(new.encrypted_password, '') = '' then
-        return new;
-    end if;
-    if coalesce(old.encrypted_password, '') = ''
-       and old.invited_at is not null
-       and old.email_confirmed_at is null
-       and old.phone_confirmed_at is null then
-        return new;
-    end if;
-
-    -- A second writer waits for the first to commit or roll back; it never passes over a locked row.
-    delete from public.auth_password_writes w
-     where w.id = (
-        select a.id
-          from public.auth_password_writes a
-         where a.user_id = new.id
-           and a.expires_at > now()
-         order by a.created_at
-         limit 1
-           for update
-     )
-    returning w.id, w.session_id into spent, spent_session;
-
-    if spent is null then
+    if not exists (
+        select 1 from public.auth_password_writes a where a.user_id = new.id and a.expires_at > now()
+    ) then
         raise exception 'A new password for this account was not allowed by the app'
             using errcode = '42501',
                   hint = 'Set passwords through the app (/api/auth/password); see 20261129190410_auth_password_write_guard.sql.';
     end if;
-
-    perform set_config(
-        'fermi.password_write_' || replace(new.id::text, '-', '_'),
-        coalesce(spent_session::text, '*'),
-        true
-    );
     return new;
 end;
 $$;
 
 revoke all on function public.auth_users_guard_password_write() from public, anon, authenticated;
 
--- At COMMIT: the session the spent row named is still there (or, for a row
--- with no session, none is left).
+-- At COMMIT: spends the row of the request that made this change, the one
+-- whose session is still signed in, or (no session: the staff reset) the one
+-- the account's app_metadata names with every session gone. None: the change
+-- was not the one the app allowed, and all of it rolls back. A second writer
+-- waits for the first to commit or roll back; it never passes over a locked row.
 create or replace function public.auth_users_check_password_write_session()
 returns trigger
 language plpgsql
@@ -144,23 +156,39 @@ security definer
 set search_path = ''
 as $$
 declare
-    asked text := current_setting('fermi.password_write_' || replace(new.id::text, '-', '_'), true);
+    spent uuid;
+    named text;
+    signed_in boolean;
 begin
-    if coalesce(asked, '') = '' then
+    if not public.auth_password_write_needs_permission(
+        old.encrypted_password, new.encrypted_password, old.invited_at, old.email_confirmed_at, old.phone_confirmed_at
+    ) then
         return null;
     end if;
-    if asked = '*' then
-        if exists (select 1 from auth.sessions s where s.user_id = new.id) then
-            raise exception 'A password set without a session must end every session of the account'
-                using errcode = '42501',
-                      hint = 'See 20261129190410_auth_password_write_guard.sql.';
-        end if;
-        return null;
-    end if;
-    if not exists (select 1 from auth.sessions s where s.id = asked::uuid and s.user_id = new.id) then
-        raise exception 'The session that was allowed this password ended before it was stored'
+    select u.raw_app_meta_data ->> 'fermi_password_write' into named from auth.users u where u.id = new.id;
+    signed_in := exists (select 1 from auth.sessions s where s.user_id = new.id);
+
+    delete from public.auth_password_writes w
+     where w.id = (
+        select a.id
+          from public.auth_password_writes a
+         where a.user_id = new.id
+           and a.expires_at > now()
+           and case
+                 when a.session_id is not null then
+                   exists (select 1 from auth.sessions s where s.id = a.session_id and s.user_id = new.id)
+                 else a.id::text = named and not signed_in
+               end
+         order by a.created_at
+         limit 1
+           for update
+     )
+    returning w.id into spent;
+
+    if spent is null then
+        raise exception 'This password change is not the one the app allowed'
             using errcode = '42501',
-                  hint = 'Another session changed the password at the same moment; see 20261129190410_auth_password_write_guard.sql.';
+                  hint = 'The permission was for a session that ended (another session changed the password meanwhile), or, for the staff reset, the admin call did not carry it or a session was left; see 20261129190410_auth_password_write_guard.sql.';
     end if;
     return null;
 end;

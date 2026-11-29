@@ -1,1 +1,1 @@
-auth_users_guard_email_write auth_identities_guard_link
+auth_spend_contact_write auth_users_guard_contact_write auth_identities_guard_link admin_clear_other_sign_ins

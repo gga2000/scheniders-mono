@@ -14,13 +14,16 @@
 --   a user's proofs go with the user;
 --   passkey_challenges takes 'step_up' (with a user) and still takes the
 --   rows the deployed code writes;
---   auth.users takes a new password hash only with an auth_password_writes
---   row for that account from the last 60 seconds, spent by the change, also
---   when the account had no password (Google only), also when the auth
---   server's own role writes it; an unchanged hash, a cleared one, and the
---   random one stored when an invited account opens its invite pass without
---   a row; new accounts and other columns are not touched; nobody but the
---   service role reaches auth_password_writes (20261129190410).
+--   auth.users takes a new password hash only with a live auth_password_writes
+--   row for that account (refused at once without one), and at COMMIT spends
+--   the row of the request that made the change: the one whose session is
+--   still signed in, or, with no session (the staff reset), the one the
+--   account's app_metadata names with every session gone; also when the
+--   account had no password (Google only), also when the auth server's own
+--   role writes it; an unchanged hash, a cleared one, and the random one
+--   stored when an invited account opens its invite pass without a row; new
+--   accounts and other columns are not touched; nobody but the service role
+--   reaches auth_password_writes (20261129190410).
 
 \set ON_ERROR_STOP 1
 
@@ -126,16 +129,22 @@ BEGIN
 END;
 $t$;
 
+
 INSERT INTO auth.users (id, email, encrypted_password, invited_at, email_confirmed_at) VALUES
   ('a0000000-0000-4000-8000-000000000011', 'owner@shop.iq', '$2a$10$ownerownerownerownerowO', NULL, now()),   -- has a password
   ('a0000000-0000-4000-8000-000000000012', 'google@shop.iq', NULL, NULL, now()),                             -- Google only
   ('a0000000-0000-4000-8000-000000000013', 'hire@shop.iq', NULL, now(), NULL),                               -- invited, link not opened
   ('a0000000-0000-4000-8000-000000000014', 'staff@shop.iq', NULL, now(), now());                             -- invited, joined, no password
+INSERT INTO auth.sessions (id, user_id) VALUES
+  ('b0000000-0000-4000-8000-0000000011a0', 'a0000000-0000-4000-8000-000000000011'),
+  ('b0000000-0000-4000-8000-0000000012a0', 'a0000000-0000-4000-8000-000000000012');
 
 DO $guard$
 DECLARE
     owner constant uuid := 'a0000000-0000-4000-8000-000000000011';
+    owner_session constant uuid := 'b0000000-0000-4000-8000-0000000011a0';
     google constant uuid := 'a0000000-0000-4000-8000-000000000012';
+    google_session constant uuid := 'b0000000-0000-4000-8000-0000000012a0';
     hire constant uuid := 'a0000000-0000-4000-8000-000000000013';
     staff constant uuid := 'a0000000-0000-4000-8000-000000000014';
     refused boolean;
@@ -155,7 +164,7 @@ BEGIN
     IF NOT has_table_privilege('service_role', 'public.auth_password_writes', 'INSERT') THEN RAISE EXCEPTION 'service_role cannot allow a password write'; END IF;
     IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'public.auth_users_guard_password_write()'::regprocedure) THEN RAISE EXCEPTION 'the guard must be security definer'; END IF;
 
-    -- A thief's direct PUT /auth/v1/user: the auth server's role writes a new hash, no row.
+    -- A thief's direct PUT /auth/v1/user: the auth server's role writes a new hash, no row: refused at once.
     SET LOCAL ROLE supabase_auth_admin;
     BEGIN
         UPDATE auth.users SET encrypted_password = '$2a$10$thiefthiefthiefthiefthO', confirmation_token = '' WHERE id = owner;
@@ -167,10 +176,13 @@ BEGIN
     SELECT encrypted_password INTO hash FROM auth.users WHERE id = owner;
     IF hash <> '$2a$10$ownerownerownerownerowO' THEN RAISE EXCEPTION 'the refused change was stored'; END IF;
 
-    -- The route: the server writes a row, then the auth server stores the change once.
-    INSERT INTO public.auth_password_writes (user_id) VALUES (owner);
+    -- The route: the server writes a row for the session it verified, then the
+    -- auth server stores the change; at COMMIT (what SET CONSTRAINTS ... IMMEDIATE runs now) it spends the row.
+    INSERT INTO public.auth_password_writes (user_id, session_id) VALUES (owner, owner_session);
     SET LOCAL ROLE supabase_auth_admin;
     UPDATE auth.users SET encrypted_password = '$2a$10$newnewnewnewnewnewnewnO', confirmation_token = '' WHERE id = owner;
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
     RESET ROLE;
     SELECT encrypted_password INTO hash FROM auth.users WHERE id = owner;
     IF hash <> '$2a$10$newnewnewnewnewnewnewnO' THEN RAISE EXCEPTION 'the allowed change was not stored'; END IF;
@@ -185,10 +197,24 @@ BEGIN
     END;
     RESET ROLE;
     IF NOT refused THEN RAISE EXCEPTION 'a spent permission allowed a second change'; END IF;
+    -- Two changes in one transaction on one row: the second is refused at COMMIT.
+    INSERT INTO public.auth_password_writes (user_id, session_id) VALUES (owner, owner_session);
+    SET LOCAL ROLE supabase_auth_admin;
+    BEGIN
+        UPDATE auth.users SET encrypted_password = '$2a$10$twicetwicetwicetwiceO1' WHERE id = owner;
+        UPDATE auth.users SET encrypted_password = '$2a$10$twicetwicetwicetwiceO2' WHERE id = owner;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        refused := false;
+    EXCEPTION WHEN insufficient_privilege THEN refused := true;
+    END;
+    SET CONSTRAINTS ALL DEFERRED;
+    RESET ROLE;
+    IF NOT refused THEN RAISE EXCEPTION 'one row allowed two changes'; END IF;
+    DELETE FROM public.auth_password_writes;
 
     -- A row that ran out, or another account's, allows nothing.
-    INSERT INTO public.auth_password_writes (user_id, created_at, expires_at) VALUES (owner, now() - interval '2 minutes', now() - interval '61 seconds');
-    INSERT INTO public.auth_password_writes (user_id) VALUES (google);
+    INSERT INTO public.auth_password_writes (user_id, session_id, created_at, expires_at) VALUES (owner, owner_session, now() - interval '2 minutes', now() - interval '61 seconds');
+    INSERT INTO public.auth_password_writes (user_id, session_id) VALUES (google, google_session);
     BEGIN
         UPDATE auth.users SET encrypted_password = '$2a$10$lateslatelatelatelatelO' WHERE id = owner;
         refused := false;
@@ -203,6 +229,20 @@ BEGIN
     END;
     IF NOT refused THEN RAISE EXCEPTION 'a permission longer than 60 seconds was taken'; END IF;
 
+    -- A live row for a session that is not signed in passes the first check and is refused at COMMIT.
+    INSERT INTO public.auth_password_writes (user_id, session_id) VALUES (owner, 'b0000000-0000-4000-8000-00000000ffff');
+    SET LOCAL ROLE supabase_auth_admin;
+    BEGIN
+        UPDATE auth.users SET encrypted_password = '$2a$10$nosessionnosessionnosO' WHERE id = owner;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        code := NULL;
+    EXCEPTION WHEN OTHERS THEN code := SQLSTATE;
+    END;
+    SET CONSTRAINTS ALL DEFERRED;
+    RESET ROLE;
+    IF code IS DISTINCT FROM '42501' THEN RAISE EXCEPTION 'a row for a session not signed in: %', coalesce(code, 'stored'); END IF;
+    DELETE FROM public.auth_password_writes;
+
     -- A Google-only account's first password needs the row too.
     BEGIN
         UPDATE auth.users SET encrypted_password = '$2a$10$firstfirstfirstfirstfiO' WHERE id = google;
@@ -210,8 +250,10 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN refused := true;
     END;
     IF NOT refused THEN RAISE EXCEPTION 'a first password without a row was stored'; END IF;
-    INSERT INTO public.auth_password_writes (user_id) VALUES (google);
+    INSERT INTO public.auth_password_writes (user_id, session_id) VALUES (google, google_session);
     UPDATE auth.users SET encrypted_password = '$2a$10$firstfirstfirstfirstfiO' WHERE id = google;
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
 
     -- The auth server's own writes that need no row.
     SET LOCAL ROLE supabase_auth_admin;
@@ -231,12 +273,16 @@ BEGIN
         refused := false;
     EXCEPTION WHEN insufficient_privilege THEN refused := true;
     END;
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
     RESET ROLE;
     IF NOT refused THEN RAISE EXCEPTION 'a joined invitee got a password without a row'; END IF;
 
     -- None of those spent anything.
-    INSERT INTO public.auth_password_writes (user_id) VALUES (owner);
+    INSERT INTO public.auth_password_writes (user_id, session_id) VALUES (owner, owner_session);
     UPDATE auth.users SET encrypted_password = encrypted_password WHERE id = owner;
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
     SELECT count(*) INTO n FROM public.auth_password_writes WHERE user_id = owner;
     IF n <> 1 THEN RAISE EXCEPTION 'an unchanged hash spent the row'; END IF;
 
@@ -252,28 +298,37 @@ END;
 $guard$;
 
 -- ---------------------------------------------------------------------------
--- The permission is for the session that asked (20261129190410, review round 3).
--- A thief looping PUT /auth/v1/user with another session's token takes the
--- row in the moment between the app writing it and the owner's change. The
--- auth server stores the hash and signs out every other session in one
--- transaction, so the thief's change deletes the owner's session: the check
--- at COMMIT refuses it, and the owner's change, waiting on the account's row,
--- then goes through.
+-- The permission is for the request that asked (20261129190410, review rounds 3 and 4).
+-- A thief looping PUT /auth/v1/user with another session's token gets past
+-- the first check in the moment between the app writing the owner's row and
+-- the owner's change. The auth server stores the hash and signs out every
+-- other session in one transaction, so the thief's change deletes the
+-- owner's session: at COMMIT it has no row to spend and rolls back, and the
+-- owner's change, waiting on the account's row, then goes through.
 
-INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at) VALUES
-  ('a0000000-0000-4000-8000-000000000021', 'race@shop.iq', '$2a$10$raceownerraceownerracO', now()),   -- two sessions race
-  ('a0000000-0000-4000-8000-000000000022', 'reset@shop.iq', '$2a$10$staffresetstaffresetsO', now()),  -- the staff console resets it
-  ('a0000000-0000-4000-8000-000000000023', 'later@shop.iq', '$2a$10$laterlaterlaterlaterlO', now());  -- others signed out after the change
+INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data) VALUES
+  ('a0000000-0000-4000-8000-000000000021', 'race@shop.iq', '$2a$10$raceownerraceownerracO', now(), '{}'),   -- two sessions race
+  ('a0000000-0000-4000-8000-000000000022', 'reset@shop.iq', '$2a$10$staffresetstaffresetsO', now(), '{"provider": "email", "signup_wait": "t1"}'),  -- the staff console resets it
+  ('a0000000-0000-4000-8000-000000000023', 'later@shop.iq', '$2a$10$laterlaterlaterlaterlO', now(), '{}'),  -- others signed out after the change
+  ('a0000000-0000-4000-8000-000000000024', 'promote@shop.iq', '$2a$10$promotepromotepromotO', now(), '{}'),  -- the staff reset, while a thief signs himself out
+  ('a0000000-0000-4000-8000-000000000025', 'twice@shop.iq', '$2a$10$twicetwicetwicetwicetO', now(), '{}');  -- a row left by the owner's other session
 INSERT INTO auth.sessions (id, user_id) VALUES
   ('b0000000-0000-4000-8000-0000000021a0', 'a0000000-0000-4000-8000-000000000021'),  -- the owner's
   ('b0000000-0000-4000-8000-0000000021b0', 'a0000000-0000-4000-8000-000000000021'),  -- the thief's
   ('b0000000-0000-4000-8000-0000000022a0', 'a0000000-0000-4000-8000-000000000022'),
   ('b0000000-0000-4000-8000-0000000022b0', 'a0000000-0000-4000-8000-000000000022'),  -- a thief's
   ('b0000000-0000-4000-8000-0000000023a0', 'a0000000-0000-4000-8000-000000000023'),
-  ('b0000000-0000-4000-8000-0000000023b0', 'a0000000-0000-4000-8000-000000000023');
+  ('b0000000-0000-4000-8000-0000000023b0', 'a0000000-0000-4000-8000-000000000023'),
+  ('b0000000-0000-4000-8000-0000000024a0', 'a0000000-0000-4000-8000-000000000024'),  -- the owner's
+  ('b0000000-0000-4000-8000-0000000024b0', 'a0000000-0000-4000-8000-000000000024'),  -- the thief's
+  ('b0000000-0000-4000-8000-0000000025a0', 'a0000000-0000-4000-8000-000000000025'),  -- the session changing it
+  ('b0000000-0000-4000-8000-0000000025b0', 'a0000000-0000-4000-8000-000000000025');  -- the owner's other one
 -- /api/auth/password has just allowed the owner's change, for the owner's session.
 INSERT INTO public.auth_password_writes (user_id, session_id) VALUES
   ('a0000000-0000-4000-8000-000000000021', 'b0000000-0000-4000-8000-0000000021a0');
+-- The staff console's allowPasswordWrite, with no session, right before its admin call.
+INSERT INTO public.auth_password_writes (id, user_id, session_id) VALUES
+  ('c0000000-0000-4000-8000-000000000024', 'a0000000-0000-4000-8000-000000000024', NULL);
 
 DO $shape$
 BEGIN
@@ -287,8 +342,11 @@ BEGIN
     IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'public.auth_users_check_password_write_session()'::regprocedure) THEN
         RAISE EXCEPTION 'the session check must be security definer';
     END IF;
-    IF pg_get_functiondef('public.auth_users_guard_password_write()'::regprocedure) ILIKE '%skip locked%' THEN
+    IF pg_get_functiondef('public.auth_users_check_password_write_session()'::regprocedure) ILIKE '%skip locked%' THEN
         RAISE EXCEPTION 'a second writer must wait for the first, not skip its row';
+    END IF;
+    IF has_function_privilege('authenticated', 'public.auth_password_write_needs_permission(text, text, timestamptz, timestamptz, timestamptz)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'the rule should not be callable from the browser';
     END IF;
 END;
 $shape$;
@@ -323,8 +381,8 @@ BEGIN
     PERFORM dblink_exec('thief', 'SET ROLE supabase_auth_admin');
     PERFORM dblink_exec('owner', 'SET ROLE supabase_auth_admin');
 
-    -- The thief's PUT /auth/v1/user lands first: the new hash (it takes the
-    -- owner's row), then every session but the thief's goes.
+    -- The thief's PUT /auth/v1/user lands first: the new hash (the owner's
+    -- row lets it past the first check), then every session but the thief's goes.
     PERFORM dblink_exec('thief', 'BEGIN');
     PERFORM dblink_exec('thief', $q$UPDATE auth.users SET encrypted_password = '$2a$10$thiefracethiefracethiO' WHERE id = 'a0000000-0000-4000-8000-000000000021'$q$);
     PERFORM dblink_exec('thief', $q$DELETE FROM auth.sessions WHERE id <> 'b0000000-0000-4000-8000-0000000021b0' AND user_id = 'a0000000-0000-4000-8000-000000000021'$q$);
@@ -347,7 +405,7 @@ BEGIN
     PERFORM dblink_disconnect('owner');
 
     IF _thief_commit IS DISTINCT FROM 'ERROR' THEN RAISE EXCEPTION 'the thief''s racing change was stored (%)', _thief_commit; END IF;
-    IF _thief_error NOT ILIKE '%ended before it was stored%' THEN RAISE EXCEPTION 'the thief was refused for another reason: %', _thief_error; END IF;
+    IF _thief_error NOT ILIKE '%not the one the app allowed%' THEN RAISE EXCEPTION 'the thief was refused for another reason: %', _thief_error; END IF;
     IF _owner_commit IS DISTINCT FROM 'COMMIT' THEN RAISE EXCEPTION 'the owner''s change was refused (%)', _owner_commit; END IF;
     SELECT encrypted_password INTO hash FROM auth.users WHERE id = 'a0000000-0000-4000-8000-000000000021';
     IF hash IS DISTINCT FROM '$2a$10$ownerraceownerraceownO' THEN RAISE EXCEPTION 'the stored password is %', hash; END IF;
@@ -362,21 +420,77 @@ BEGIN
 END;
 $race$;
 
+-- The staff reset's row (no session) while a thief changes the password and,
+-- with his change still open (the auth server sends its emails inside the
+-- transaction), signs his own session out from another connection: at
+-- COMMIT no session is left, but the admin call's app_metadata does not name
+-- the row, so his change rolls back. The staff reset then goes through.
+DO $star$
+DECLARE
+    _conn constant text := format('dbname=%s user=%s port=%s host=%s', current_database(), current_user,
+        current_setting('port'), split_part(current_setting('unix_socket_directories'), ',', 1));
+    _thief_commit text;
+    _thief_error text;
+    _staff_commit text;
+    hash text;
+    n integer;
+BEGIN
+    PERFORM dblink_connect('thief', _conn);
+    PERFORM dblink_connect('logout', _conn);
+    PERFORM dblink_connect('staff', _conn);
+    PERFORM dblink_exec('thief', 'SET ROLE supabase_auth_admin');
+    PERFORM dblink_exec('logout', 'SET ROLE supabase_auth_admin');
+    PERFORM dblink_exec('staff', 'SET ROLE supabase_auth_admin');
+
+    -- The thief's PUT /auth/v1/user { password } with his session T: the hash, then LogoutAllExceptMe(T).
+    PERFORM dblink_exec('thief', 'BEGIN');
+    PERFORM dblink_exec('thief', $q$UPDATE auth.users SET encrypted_password = '$2a$10$thiefstarthiefstarthiO' WHERE id = 'a0000000-0000-4000-8000-000000000024'$q$);
+    PERFORM dblink_exec('thief', $q$DELETE FROM auth.sessions WHERE id <> 'b0000000-0000-4000-8000-0000000024b0' AND user_id = 'a0000000-0000-4000-8000-000000000024'$q$);
+    -- Meanwhile his POST /auth/v1/logout with T commits on its own.
+    PERFORM dblink_exec('logout', $q$DELETE FROM auth.sessions WHERE id = 'b0000000-0000-4000-8000-0000000024b0'$q$);
+    _thief_commit := dblink_exec('thief', 'COMMIT', false);
+    _thief_error := dblink_error_message('thief');
+
+    -- The staff console's updateUserById({ password, app_metadata: { fermi_password_write } }):
+    -- UpdatePassword (hash, then Logout of every session), then UpdateAppMetaData, one transaction.
+    PERFORM dblink_exec('staff', 'BEGIN');
+    PERFORM dblink_exec('staff', $q$UPDATE auth.users SET encrypted_password = '$2a$10$staffstarstaffstarstaO' WHERE id = 'a0000000-0000-4000-8000-000000000024'$q$);
+    PERFORM dblink_exec('staff', $q$DELETE FROM auth.sessions WHERE user_id = 'a0000000-0000-4000-8000-000000000024'$q$);
+    PERFORM dblink_exec('staff', $q$UPDATE auth.users SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || '{"fermi_password_write": "c0000000-0000-4000-8000-000000000024"}' WHERE id = 'a0000000-0000-4000-8000-000000000024'$q$);
+    _staff_commit := dblink_exec('staff', 'COMMIT', false);
+    PERFORM dblink_disconnect('thief');
+    PERFORM dblink_disconnect('logout');
+    PERFORM dblink_disconnect('staff');
+
+    IF _thief_commit IS DISTINCT FROM 'ERROR' THEN RAISE EXCEPTION 'the thief took the staff reset''s row (%)', _thief_commit; END IF;
+    IF _thief_error NOT ILIKE '%not the one the app allowed%' THEN RAISE EXCEPTION 'the thief was refused for another reason: %', _thief_error; END IF;
+    IF _staff_commit IS DISTINCT FROM 'COMMIT' THEN RAISE EXCEPTION 'the staff reset was refused (%)', _staff_commit; END IF;
+    SELECT encrypted_password INTO hash FROM auth.users WHERE id = 'a0000000-0000-4000-8000-000000000024';
+    IF hash IS DISTINCT FROM '$2a$10$staffstarstaffstarstaO' THEN RAISE EXCEPTION 'the stored password is %', hash; END IF;
+    SELECT count(*) INTO n FROM public.auth_password_writes WHERE user_id = 'a0000000-0000-4000-8000-000000000024';
+    IF n <> 0 THEN RAISE EXCEPTION 'the staff reset did not spend its row'; END IF;
+END;
+$star$;
+
 DO $sessions$
 DECLARE
     reset_user constant uuid := 'a0000000-0000-4000-8000-000000000022';
     later_user constant uuid := 'a0000000-0000-4000-8000-000000000023';
+    twice_user constant uuid := 'a0000000-0000-4000-8000-000000000025';
+    staff_row uuid;
     refused boolean;
     hash text;
+    meta jsonb;
+    n integer;
 BEGIN
-    -- The staff console's reset has no session: it needs every session gone
-    -- at COMMIT, which the admin API does and a thief's change does not.
-    INSERT INTO public.auth_password_writes (user_id) VALUES (reset_user);
+    -- The staff console's reset has no session: its row is spent only by the
+    -- admin call that names it in app_metadata, with every session gone.
+    INSERT INTO public.auth_password_writes (user_id) VALUES (reset_user) RETURNING id INTO staff_row;
     SET LOCAL ROLE supabase_auth_admin;
+    -- A thief's change (he cannot send app_metadata), even with every session gone.
     BEGIN
         UPDATE auth.users SET encrypted_password = '$2a$10$thiefstaffthiefstaffO' WHERE id = reset_user;
-        DELETE FROM auth.sessions WHERE id <> 'b0000000-0000-4000-8000-0000000022b0' AND user_id = reset_user;
-        -- Refused only at COMMIT (what SET CONSTRAINTS ... IMMEDIATE runs now).
+        DELETE FROM auth.sessions WHERE user_id = reset_user;
         IF (SELECT encrypted_password FROM auth.users WHERE id = reset_user) <> '$2a$10$thiefstaffthiefstaffO' THEN
             RAISE EXCEPTION 'the change was refused before COMMIT';
         END IF;
@@ -384,14 +498,54 @@ BEGIN
         refused := false;
     EXCEPTION WHEN insufficient_privilege THEN refused := true;
     END;
+    SET CONSTRAINTS ALL DEFERRED;
     IF NOT refused THEN RAISE EXCEPTION 'a thief took the staff reset''s row'; END IF;
+    -- The admin call naming the row, with a session left: refused.
+    BEGIN
+        UPDATE auth.users SET encrypted_password = '$2a$10$staffleftstaffleftstO' WHERE id = reset_user;
+        UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || jsonb_build_object('fermi_password_write', staff_row) WHERE id = reset_user;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        refused := false;
+    EXCEPTION WHEN insufficient_privilege THEN refused := true;
+    END;
+    SET CONSTRAINTS ALL DEFERRED;
+    IF NOT refused THEN RAISE EXCEPTION 'a staff reset that left a session was stored'; END IF;
+    -- The admin call naming another row: refused.
+    BEGIN
+        UPDATE auth.users SET encrypted_password = '$2a$10$staffwrongstaffwrongO' WHERE id = reset_user;
+        DELETE FROM auth.sessions WHERE user_id = reset_user;
+        UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"fermi_password_write": "c0000000-0000-4000-8000-0000000000ff"}' WHERE id = reset_user;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        refused := false;
+    EXCEPTION WHEN insufficient_privilege THEN refused := true;
+    END;
+    SET CONSTRAINTS ALL DEFERRED;
+    IF NOT refused THEN RAISE EXCEPTION 'an admin call naming another row was stored'; END IF;
+    -- The admin call as the staff console makes it: stored, the row spent, the other app_metadata kept.
     UPDATE auth.users SET encrypted_password = '$2a$10$staffnewstaffnewstaffO' WHERE id = reset_user;
     DELETE FROM auth.sessions WHERE user_id = reset_user;
+    UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || jsonb_build_object('fermi_password_write', staff_row) WHERE id = reset_user;
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
     RESET ROLE;
-    SELECT encrypted_password INTO hash FROM auth.users WHERE id = reset_user;
+    SELECT encrypted_password, raw_app_meta_data INTO hash, meta FROM auth.users WHERE id = reset_user;
     IF hash IS DISTINCT FROM '$2a$10$staffnewstaffnewstaffO' THEN RAISE EXCEPTION 'the staff reset was not stored'; END IF;
+    IF meta ->> 'signup_wait' IS DISTINCT FROM 't1' THEN RAISE EXCEPTION 'the other app_metadata went'; END IF;
+    SELECT count(*) INTO n FROM public.auth_password_writes WHERE user_id = reset_user;
+    IF n <> 0 THEN RAISE EXCEPTION 'the staff reset did not spend its row'; END IF;
+    -- The key left behind names a spent row: a new row with no session is not spent by it.
+    INSERT INTO public.auth_password_writes (user_id) VALUES (reset_user);
+    SET LOCAL ROLE supabase_auth_admin;
+    BEGIN
+        UPDATE auth.users SET encrypted_password = '$2a$10$leftoverleftoverleftO' WHERE id = reset_user;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        refused := false;
+    EXCEPTION WHEN insufficient_privilege THEN refused := true;
+    END;
+    SET CONSTRAINTS ALL DEFERRED;
+    RESET ROLE;
+    IF NOT refused THEN RAISE EXCEPTION 'a leftover app_metadata key allowed a change'; END IF;
+    DELETE FROM public.auth_password_writes WHERE user_id = reset_user;
 
     -- Were the other sessions signed out after the auth server's transaction,
     -- the owner's session would still be there at COMMIT: never refused.
@@ -412,9 +566,29 @@ BEGIN
         refused := false;
     EXCEPTION WHEN insufficient_privilege THEN refused := true;
     END;
+    SET CONSTRAINTS ALL DEFERRED;
     RESET ROLE;
     IF NOT refused THEN RAISE EXCEPTION 'a change for a session that ended was stored'; END IF;
     SELECT encrypted_password INTO hash FROM auth.users WHERE id = later_user;
     IF hash IS DISTINCT FROM '$2a$10$latenewlatenewlatenewO' THEN RAISE EXCEPTION 'the refused change was stored'; END IF;
+
+    -- A row left by the owner's other session (older) is not the one spent:
+    -- the change from this session spends its own and goes through.
+    INSERT INTO public.auth_password_writes (user_id, session_id, created_at, expires_at) VALUES (twice_user, 'b0000000-0000-4000-8000-0000000025b0', now() - interval '20 seconds', now() + interval '40 seconds');
+    INSERT INTO public.auth_password_writes (user_id, session_id) VALUES (twice_user, 'b0000000-0000-4000-8000-0000000025a0');
+    SET LOCAL ROLE supabase_auth_admin;
+    UPDATE auth.users SET encrypted_password = '$2a$10$twicenewtwicenewtwicO' WHERE id = twice_user;
+    DELETE FROM auth.sessions WHERE id <> 'b0000000-0000-4000-8000-0000000025a0' AND user_id = twice_user;
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+    RESET ROLE;
+    SELECT encrypted_password INTO hash FROM auth.users WHERE id = twice_user;
+    IF hash IS DISTINCT FROM '$2a$10$twicenewtwicenewtwicO' THEN RAISE EXCEPTION 'the owner''s change was not stored'; END IF;
+    IF EXISTS (SELECT 1 FROM public.auth_password_writes WHERE session_id = 'b0000000-0000-4000-8000-0000000025a0') THEN
+        RAISE EXCEPTION 'the change did not spend its own row';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.auth_password_writes WHERE session_id = 'b0000000-0000-4000-8000-0000000025b0') THEN
+        RAISE EXCEPTION 'the change spent the other session''s row';
+    END IF;
 END;
 $sessions$;

@@ -6,9 +6,9 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 /**
  * The database stores a new password for an account only when this server
  * allowed it moments ago, for the session that asked (migration
- * 20261129190410: a trigger on auth.users spends one auth_password_writes row
- * per change and refuses a change without one; at COMMIT it checks that the
- * row's session is still signed in). So a thief holding a session's access
+ * 20261129190410: a trigger on auth.users refuses a change for an account
+ * with no live auth_password_writes row, and at COMMIT spends the row whose
+ * session is still signed in, or rolls the change back). So a thief holding a session's access
  * token cannot set a password by calling the auth server directly, around
  * /api/auth/password, and cannot take the owner's permission in the moment
  * before the owner's change: the thief's change signs the owner's session

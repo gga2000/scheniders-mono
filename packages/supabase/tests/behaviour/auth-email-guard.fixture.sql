@@ -1,7 +1,7 @@
 -- Throwaway Postgres database shaped like the live objects
 -- 20261129190400_auth_step_up.sql and
 -- 20261129190420_auth_email_identity_guard.sql touch: auth.users with the
--- columns they read, auth.identities with its generated email column (as
+-- columns they read (email, phone), auth.identities with its generated email column (as
 -- live, 2026-11-29), the auth server's role, and passkey_challenges as live.
 -- NEVER run this against Supabase: it creates roles and an auth schema.
 
@@ -18,6 +18,7 @@ CREATE SCHEMA auth;
 CREATE TABLE auth.users (
     id uuid PRIMARY KEY,
     email character varying(255),
+    phone text,
     encrypted_password character varying(255),
     invited_at timestamptz,
     email_confirmed_at timestamptz,
@@ -52,3 +53,11 @@ CREATE TABLE public.passkey_challenges (
 ALTER TABLE public.passkey_challenges ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.passkey_challenges FROM anon, authenticated;
 GRANT ALL ON public.passkey_challenges TO service_role;
+
+-- The columns of the live user_passkeys that 20261129190405 deletes by.
+CREATE TABLE public.user_passkeys (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    credential_id text NOT NULL UNIQUE
+);
+ALTER TABLE public.user_passkeys ENABLE ROW LEVEL SECURITY;

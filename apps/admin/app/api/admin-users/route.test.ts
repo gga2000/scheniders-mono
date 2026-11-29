@@ -41,6 +41,10 @@ let allowError: { message: string } | null;
 let withdrawError: { message: string } | null;
 /** What updateUserById does instead of answering, when set. */
 let resetThrows: Error | null;
+/** Every updateUserById call's attributes, in order. */
+let updates: Array<{ password?: string; app_metadata?: Record<string, unknown> }>;
+let clearKeyError: { message: string } | null;
+let clearSignInsError: { message: string } | null;
 const captureException = vi.fn();
 vi.mock("@sentry/nextjs", () => ({ captureException: (...args: unknown[]) => captureException(...args) }));
 
@@ -91,9 +95,18 @@ function from(table: string) {
 
 const client = {
   from,
+  rpc: async (name: string, args: unknown) => {
+    steps.push(`${name} ${JSON.stringify(args)}`);
+    return clearSignInsError ? { data: null, error: clearSignInsError } : { data: { passkeys: 2, identities: 1 }, error: null };
+  },
   auth: {
     admin: {
-      updateUserById: async (id: string) => {
+      updateUserById: async (id: string, attributes: { password?: string; app_metadata?: Record<string, unknown> }) => {
+        updates.push(attributes);
+        if (attributes.password === undefined) {
+          steps.push("clear-key");
+          return { data: null, error: clearKeyError };
+        }
         resets.push(id);
         steps.push("reset");
         if (resetThrows) throw resetThrows;
@@ -133,6 +146,9 @@ beforeEach(() => {
   allowError = null;
   withdrawError = null;
   resetThrows = null;
+  updates = [];
+  clearKeyError = null;
+  clearSignInsError = null;
   captureException.mockClear();
   logged.length = 0;
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -200,11 +216,28 @@ describe("POST /api/admin-users and the database's permission for a new password
   });
 
   const ALLOWED = ["sweep user_id=u1 expires_at", 'allow {"user_id":"u1","session_id":null}', "reset", "withdraw id=w1"];
+  const PROMOTED = [...ALLOWED, "clear-key", 'admin_clear_other_sign_ins {"p_user_id":"u1"}'];
 
   it("writes the permission for that login, with no session, right before the reset, and withdraws it after", async () => {
     expect((await add()).status).toBe(200);
-    expect(steps).toEqual(ALLOWED);
+    expect(steps).toEqual(PROMOTED);
     expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("names the permission in the reset's app_metadata, so only this admin call can spend it, then takes the key off", async () => {
+    expect((await add()).status).toBe(200);
+    expect(updates).toEqual([
+      { password: "new-password-1", app_metadata: { fermi_password_write: "w1" } },
+      { app_metadata: { fermi_password_write: null } },
+    ]);
+  });
+
+  it("reports a key it could not take off, and still grants access (the key names a spent row)", async () => {
+    clearKeyError = { message: "timeout" };
+    expect((await add()).status).toBe(200);
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0]?.[1]).toMatchObject({ tags: { area: "auth", operation: "password-write-key-clear" } });
+    expect(upserts).toEqual(["admin_users"]);
   });
 
   it("withdraws it when the reset is refused", async () => {
@@ -237,6 +270,7 @@ describe("POST /api/admin-users and the database's permission for a new password
   it("reports a permission it could not withdraw, the way the platform does", async () => {
     withdrawError = { message: "db down" };
     expect((await add()).status).toBe(200);
+    expect(steps).toEqual(PROMOTED);
     expect(captureException).toHaveBeenCalledTimes(1);
     expect(captureException.mock.calls[0]?.[1]).toMatchObject({ tags: { area: "auth", operation: "password-write-withdraw" } });
     expect(console.error).not.toHaveBeenCalled();
@@ -250,6 +284,41 @@ describe("POST /api/admin-users and the database's permission for a new password
     expect(resets).toEqual([]);
     expect(upserts).toEqual([]);
     expect(logged).toEqual([]);
+  });
+});
+
+describe("POST /api/admin-users promoting a store login to staff", () => {
+  beforeEach(() => {
+    staffRow = null;
+  });
+
+  it("removes its passkeys and every sign-in but its email after the new password, before access is granted", async () => {
+    expect((await add()).status).toBe(200);
+    const cleared = steps.indexOf('admin_clear_other_sign_ins {"p_user_id":"u1"}');
+    expect(cleared).toBeGreaterThan(steps.indexOf("reset"));
+    expect(upserts).toEqual(["admin_users"]);
+  });
+
+  it("grants nothing when they cannot be removed", async () => {
+    clearSignInsError = { message: "db down" };
+    const res = await add();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toContain("could not be removed, so access was not given");
+    expect(upserts).toEqual([]);
+    expect(logged).toEqual([]);
+  });
+
+  it("removes nothing when the new password was refused", async () => {
+    resetError = { message: "Password is known to be weak", status: 422 };
+    expect((await add()).status).toBe(400);
+    expect(steps.some((step) => step.startsWith("admin_clear_other_sign_ins"))).toBe(false);
+  });
+
+  it("leaves a staff member's own sign-ins alone when only their password is reset", async () => {
+    staffRow = { user_id: "u1" };
+    expect((await add()).status).toBe(200);
+    expect(steps).toContain("reset");
+    expect(steps.some((step) => step.startsWith("admin_clear_other_sign_ins"))).toBe(false);
   });
 });
 
