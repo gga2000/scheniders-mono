@@ -15,7 +15,7 @@ import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
 import { GuideShopBar } from "./guide-shop-bar";
 import type { GuideTrackStep } from "./guide-track";
-import { guideShopKey, saveShopDetails, type ShopDetailsChange } from "./use-merchant-guide-data";
+import { guideShopKey, saveShopDetails, shopNameKeys, type ShopDetailsChange } from "./use-merchant-guide-data";
 import { useGuideVoice } from "./use-guide-voice";
 
 /** The store's name field allows this many characters (store editor, brand kit). */
@@ -136,6 +136,7 @@ export function GuideShopStep({
     const change: ShopDetailsChange = {
         ...(trimmed && trimmed !== savedName ? { name: trimmed } : {}),
         ...(picked?.url && picked.url !== savedLogo ? { logoUrl: picked.url } : {}),
+        ...(trimmed && trimmed !== businessName.trim() ? { businessName: trimmed } : {}),
     };
     const changed = change.name !== undefined || change.logoUrl !== undefined;
     const ready = trimmed.length > 0 && (savedLogo !== "" || picked?.url != null);
@@ -145,7 +146,12 @@ export function GuideShopStep({
         try {
             await saveShopDetails(tenantId, working, change);
             // The step ticks from the shop itself: read it again now, not in a few seconds.
-            await queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) }),
+                ...(change.businessName !== undefined
+                    ? shopNameKeys(tenantId).map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+                    : []),
+            ]);
             after?.();
         } catch {
             toast.error(t("guide.shop.saveFailed"));
