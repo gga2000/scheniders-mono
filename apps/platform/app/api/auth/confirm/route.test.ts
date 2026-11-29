@@ -8,11 +8,14 @@ vi.mock("@/lib/env", () => ({
 vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: vi.fn() }));
 
 const verifyOtp = vi.fn();
+const signOut = vi.fn();
+const reportOrderError = vi.fn();
 vi.mock("@supabase/ssr", () => ({
-    createServerClient: () => ({ auth: { verifyOtp } }),
+    createServerClient: () => ({ auth: { verifyOtp, signOut } }),
 }));
 let fake = fakeServiceClient(() => ({}));
 vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => fake.client }));
+vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: (...args: unknown[]) => reportOrderError(...args) }));
 
 import { NextRequest } from "next/server";
 import { GET } from "./route";
@@ -27,6 +30,9 @@ describe("auth confirm (email link) route", () => {
         verifyOtp.mockReset();
         verifyOtp.mockResolvedValue({ data: { user: null }, error: null });
         fake = fakeServiceClient(() => ({}));
+        signOut.mockReset();
+        signOut.mockResolvedValue({ error: null });
+        reportOrderError.mockReset();
     });
 
     it("verifies a reset link and opens the reset page", async () => {
@@ -81,9 +87,20 @@ describe("auth confirm (email link) route", () => {
             expect(fake.calls).toEqual([]);
         });
 
-        it("fails loudly when a reset link opened no session to record", async () => {
+        it("reports a reset link that opened no session, and sends the owner to ask for a new one", async () => {
             verifyOtp.mockResolvedValueOnce({ data: { user: TEST_USER, session: null }, error: null });
-            await expect(GET(new NextRequest("https://app.test/api/auth/confirm?token_hash=h&type=recovery"))).rejects.toThrow("recovery link opened no session");
+            expect(await redirectFor("token_hash=h&type=recovery&next=/reset-password")).toBe("https://app.test/forgot-password?link=expired");
+            expect(reportOrderError).toHaveBeenCalledTimes(1);
+        });
+
+        it("ends the link's session and asks for a new link when its grant cannot be saved, instead of an error page", async () => {
+            fake = fakeServiceClient((call) => (call.op === "insert" ? { error: { message: "db down" } } : {}));
+            verifyOtp.mockResolvedValueOnce(opened());
+            const res = await GET(new NextRequest("https://app.test/api/auth/confirm?token_hash=h&type=invite&next=/reset-password"));
+            expect(res.headers.get("location")).toBe("https://app.test/forgot-password?link=expired");
+            expect(res.headers.get("set-cookie")).toBeNull();
+            expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+            expect(reportOrderError).toHaveBeenCalledTimes(1);
         });
     });
 });

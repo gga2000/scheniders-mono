@@ -7,6 +7,7 @@ import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
 import { recordEmailLinkGrant, sessionClaims } from '@/lib/auth/step-up';
 import { createSupabaseServiceClient } from '@/lib/supabase-server';
+import { reportOrderError } from '@/lib/order-telemetry';
 
 /**
  * Email link handler (password reset, sign-up confirm, email change).
@@ -21,6 +22,30 @@ import { createSupabaseServiceClient } from '@/lib/supabase-server';
  * Template link: /api/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password
  */
 const otpTypeSchema = z.enum(['recovery', 'signup', 'email', 'email_change', 'invite', 'magiclink']);
+
+type LinkClient = ReturnType<typeof createServerClient>;
+type OpenedSession = { access_token: string } | null;
+
+/**
+ * Records that this reset or invite link opened `session`, so the
+ * new-password page may set a password without the old one
+ * (lib/auth/step-up.ts). False when it could not: that is reported, and the
+ * session the link opened is ended, since without its grant it could only
+ * reach a page asking for the password the owner has lost.
+ */
+async function linkGrantRecorded(supabase: LinkClient, session: OpenedSession, userId: string, kind: 'recovery' | 'invite'): Promise<boolean> {
+    try {
+        const claims = session ? sessionClaims(session.access_token) : null;
+        if (!claims) throw new Error(`${kind} link opened no session`);
+        await recordEmailLinkGrant(createSupabaseServiceClient(), { userId, sessionId: claims.session_id }, kind);
+        return true;
+    } catch (error) {
+        reportOrderError(error, { operation: 'email-link-grant' });
+        const { error: endError } = await supabase.auth.signOut({ scope: 'local' });
+        if (endError) reportOrderError(new Error(`link session not ended: ${endError.message}`), { operation: 'email-link-grant-signout' });
+        return false;
+    }
+}
 
 async function handleGET(request: NextRequest) {
     const { searchParams, origin } = new URL(request.url);
@@ -65,10 +90,10 @@ async function handleGET(request: NextRequest) {
                 // Recorded here, against the session the link just opened:
                 // nothing in that session's token tells it apart from a
                 // computer or passkey sign-in (all say amr "otp").
-                if (type.data === 'recovery' || type.data === 'invite') {
-                    const claims = data.session ? sessionClaims(data.session.access_token) : null;
-                    if (!claims) throw new Error(`${type.data} link opened no session`);
-                    await recordEmailLinkGrant(createSupabaseServiceClient(), { userId: u.id, sessionId: claims.session_id }, type.data);
+                // A grant that could not be saved sends the owner to ask for a
+                // fresh link, instead of an error page.
+                if ((type.data === 'recovery' || type.data === 'invite') && !(await linkGrantRecorded(supabase, data.session, u.id, type.data))) {
+                    return NextResponse.redirect(`${origin}/forgot-password?link=expired`);
                 }
             }
             return response;
