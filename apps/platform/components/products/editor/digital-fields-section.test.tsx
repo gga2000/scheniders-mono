@@ -113,35 +113,57 @@ describe("DigitalFieldsSection upload", () => {
 describe("DigitalFieldsSection open", () => {
     const path = `${TENANT}/a2222222-2222-4222-8222-222222222222.pdf`;
 
-    it("opens the shop's own file through a short signed link", async () => {
-        const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    /** A stand-in for the tab window.open hands back. */
+    const fakeTab = () => ({ opener: window as Window | null, location: { replace: vi.fn() }, close: vi.fn() });
+    const renderPrivate = () =>
         render(
             <DigitalFieldsSection
                 formData={form({ download_url: `${SUPABASE}/storage/v1/object/authenticated/digital-files/${path}` })}
                 updateField={vi.fn()}
             />,
         );
+
+    it("opens the tab in the click itself, cuts its opener, then sends it to a short signed link", async () => {
+        let answer: (v: { data: { signedUrl: string }; error: null }) => void = () => {};
+        H.sign.mockReturnValue(new Promise((r) => { answer = r; }));
+        const tab = fakeTab();
+        const open = vi.spyOn(window, "open").mockImplementation(() => tab as unknown as Window);
+        renderPrivate();
+
         fireEvent.click(screen.getByRole("button", { name: "products.digital.open" }));
-        await waitFor(() => expect(open).toHaveBeenCalledWith("https://test.supabase.co/storage/v1/object/sign/x?token=t", "_blank", "noopener,noreferrer"));
+        // Before the link is signed: the tab is already open (Safari blocks
+        // one opened after the await) and cannot reach back to the app.
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(open).toHaveBeenCalledWith("", "_blank");
+        expect(tab.opener).toBeNull();
+        expect(tab.location.replace).not.toHaveBeenCalled();
+
+        answer({ data: { signedUrl: "https://test.supabase.co/storage/v1/object/sign/x?token=t" }, error: null });
+        await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith("https://test.supabase.co/storage/v1/object/sign/x?token=t"));
         expect(H.buckets).toEqual(["digital-files"]);
         expect(H.sign).toHaveBeenCalledWith(path, 60);
-        open.mockRestore();
+        expect(tab.close).not.toHaveBeenCalled();
+        expect(open).toHaveBeenCalledTimes(1);
     });
 
-    it("says so when the link cannot be made", async () => {
+    it("closes the tab and says so when the link cannot be made", async () => {
         H.sign.mockResolvedValue({ data: null, error: new Error("denied") });
-        const open = vi.spyOn(window, "open").mockImplementation(() => null);
+        const tab = fakeTab();
+        vi.spyOn(window, "open").mockImplementation(() => tab as unknown as Window);
         vi.spyOn(console, "error").mockImplementation(() => {});
-        render(
-            <DigitalFieldsSection
-                formData={form({ download_url: `${SUPABASE}/storage/v1/object/authenticated/digital-files/${path}` })}
-                updateField={vi.fn()}
-            />,
-        );
+        renderPrivate();
         fireEvent.click(screen.getByRole("button", { name: "products.digital.open" }));
         await waitFor(() => expect(H.toastError).toHaveBeenCalledWith("products.digital.openFailed"));
-        expect(open).not.toHaveBeenCalled();
-        open.mockRestore();
+        expect(tab.close).toHaveBeenCalledTimes(1);
+        expect(tab.location.replace).not.toHaveBeenCalled();
+    });
+
+    it("says so, without signing, when the browser gives no tab", async () => {
+        vi.spyOn(window, "open").mockImplementation(() => null);
+        renderPrivate();
+        fireEvent.click(screen.getByRole("button", { name: "products.digital.open" }));
+        await waitFor(() => expect(H.toastError).toHaveBeenCalledWith("products.digital.openFailed"));
+        expect(H.sign).not.toHaveBeenCalled();
     });
 
     it("keeps a pasted link a plain link", () => {

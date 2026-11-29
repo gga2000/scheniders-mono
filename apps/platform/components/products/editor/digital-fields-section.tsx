@@ -73,13 +73,23 @@ export function DigitalFieldsSection({ formData, updateField }: DigitalFieldsSec
     };
 
     const openPrivateFile = async (path: string) => {
+        // The tab is opened in the click itself: Safari blocks one opened
+        // after the await. "noopener" would hand back no tab to send to the
+        // link, so the tab's opener is cut by hand before it goes anywhere.
+        const tab = window.open("", "_blank");
+        if (!tab) {
+            toast.error(t("products.digital.openFailed"));
+            return;
+        }
+        tab.opener = null;
         const { data, error } = await supabase.storage.from(DIGITAL_FILES_BUCKET).createSignedUrl(path, OPEN_LINK_SECONDS);
         if (error || !data?.signedUrl) {
+            tab.close();
             console.error("Digital file link error:", error);
             toast.error(t("products.digital.openFailed"));
             return;
         }
-        window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+        tab.location.replace(data.signedUrl);
     };
 
     return (
