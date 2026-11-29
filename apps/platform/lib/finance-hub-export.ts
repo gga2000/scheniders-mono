@@ -75,7 +75,7 @@ export function buildFinanceHubCsv(ctx: FinanceExportContext, generatedAt: strin
     rows.push([x("ordersCount"), overview.orders_count]);
     rows.push([x("deliveredCount"), overview.delivered_count]);
     rows.push([x("aov"), overview.aov]);
-    rows.push([x("deliveryRatePct"), `${overview.delivery_rate.toFixed(2)}%`]);
+    rows.push([x("deliveryRatePct"), overview.delivery_rate === null ? "—" : `${overview.delivery_rate.toFixed(2)}%`]);
     rows.push([]);
 
     rows.push([x("waterfall")]);
@@ -209,7 +209,7 @@ td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
     <div class="kpi"><div class="label">${x("netMargin")}</div><div class="value">${overview.margin_pct.toFixed(1)}%</div></div>
     <div class="kpi"><div class="label">${x("orders")}</div><div class="value">${overview.orders_count}</div></div>
     <div class="kpi"><div class="label">${x("aov")}</div><div class="value">${money(overview.aov)}</div></div>
-    <div class="kpi"><div class="label">${x("deliveryRate")}</div><div class="value">${overview.delivery_rate.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="label">${x("deliveryRate")}</div><div class="value">${overview.delivery_rate === null ? "—" : `${overview.delivery_rate.toFixed(1)}%`}</div></div>
 </div></section>
 
 <section><h2>${x("pnl")}</h2>

@@ -35,6 +35,7 @@ import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import type { Order } from "@/types/order";
 import { ThemeToggle } from "./theme-toggle";
+import { NavAccentPicker } from "./nav-accent-picker";
 import { LanguageToggle } from "./language-toggle";
 import { ChatTrigger } from "@/components/chat/chat-trigger";
 import { SupportTrigger } from "@/components/support/support-trigger";
@@ -494,6 +495,7 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                                     <span className="text-sm">{t("header.more.theme")}</span>
                                     <ThemeToggle />
                                 </DropdownMenuItem>
+                                <NavAccentPicker />
                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="flex items-center justify-between gap-3 cursor-pointer">
                                     <span className="text-sm">{t("header.more.language")}</span>
                                     <LanguageToggle />
@@ -519,14 +521,14 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                             <DropdownMenuContent align="end" style={{ zIndex: "var(--z-header-overlay)" }} className="w-48">
                                 <DropdownMenuItem asChild className="cursor-pointer">
                                     <Link href="/settings" className="flex items-center gap-2">
-                                        <SettingsIcon className="w-4 h-4" /> Settings
+                                        <SettingsIcon className="w-4 h-4" /> {t("nav.settings")}
                                     </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     onSelect={async () => { await signOut(); router.push("/login"); }}
                                     className="flex items-center gap-2 text-rose-600 cursor-pointer"
                                 >
-                                    <LogOut className="w-4 h-4" /> Sign out
+                                    <LogOut className="w-4 h-4" /> {t("nav.logout")}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

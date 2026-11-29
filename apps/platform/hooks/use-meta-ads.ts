@@ -20,6 +20,7 @@ import {
     type DayRange,
 } from "@/lib/ads-report";
 import { groupAdsByAdset, type AdInsightDay } from "@/lib/ads-creatives";
+import { adIdOf, linkHealth, type KnownMetaIds, type LinkHealth } from "@/lib/ads-insights";
 import { authedFetch } from "@/lib/authed-fetch";
 
 const tokenHealthSchema = z
@@ -32,18 +33,29 @@ const connectionSchema = z.object({
     connection: z
         .object({
             ad_account_id: z.string(),
+            /** "partner": the shop shared the account with Fermi; "token": it pasted its own token. */
+            link_kind: z.enum(["token", "partner"]).default("token"),
             usd_to_iqd: z.number(),
             is_active: z.boolean(),
             last_synced_at: z.string().nullable(),
             last_error: z.string().nullable(),
         })
         .nullable(),
+    /** Fermi's Meta business id while «share with Fermi» is switched on. */
+    partner: z.object({ businessId: z.string() }).nullable().default(null),
 });
 
 export type MetaAdsConnection = NonNullable<z.infer<typeof connectionSchema>["connection"]> & {
-    /** Meta's verdict on the stored token; null when Meta could not be asked. */
+    /** Meta's verdict on the stored token; null when Meta could not be asked, and for a shared account. */
     tokenHealth: z.infer<typeof tokenHealthSchema>;
 };
+
+export type MetaAdsLinkKind = MetaAdsConnection["link_kind"];
+
+interface MetaAdsStatus {
+    connection: MetaAdsConnection | null;
+    sharing: { businessId: string } | null;
+}
 
 export interface CampaignTotals {
     campaignId: string;
@@ -74,6 +86,12 @@ export interface MetaAdsReport {
     unmatched: { orders: number; delivered: number };
     /** Ad and ad set id -> campaign id, so links that carry only those still match. */
     linkedIds: Record<string, string>;
+    /** Ads, ad sets and campaigns Meta reported for the range. */
+    known: KnownMetaIds;
+    /** How many ad orders carry a link that names one ad. */
+    links: LinkHealth;
+    /** Orders and deliveries credited to one ad, for orders whose link named it. */
+    byAd: Record<string, { orders: number; delivered: number }>;
 }
 
 /** Supabase returns at most 1000 rows per request; walk the pages. */
@@ -160,10 +178,27 @@ async function fetchReport(tenantId: string, range: DayRange): Promise<MetaAdsRe
     if (spend.error) throw new Error(spend.error.message);
     if (ads.error) throw new Error(ads.error.message);
     const linkedIds: Record<string, string> = {};
+    const known = { ads: new Set<string>(), adsets: new Set<string>(), campaigns: new Set<string>() };
     for (const a of ads.data ?? []) {
         linkedIds[a.ad_id] = a.campaign_id;
-        if (a.adset_id) linkedIds[a.adset_id] = a.campaign_id;
+        known.ads.add(a.ad_id);
+        known.campaigns.add(a.campaign_id);
+        if (a.adset_id) {
+            linkedIds[a.adset_id] = a.campaign_id;
+            known.adsets.add(a.adset_id);
+        }
     }
+    for (const r of spend.data ?? []) known.campaigns.add(r.campaign_id);
+
+    const byAd: Record<string, { orders: number; delivered: number }> = {};
+    const credit = (attribution: unknown, field: "orders" | "delivered") => {
+        const adId = adIdOf(attribution, known);
+        if (adId === null) return;
+        const row = (byAd[adId] ??= { orders: 0, delivered: 0 });
+        row[field]++;
+    };
+    for (const o of placed) if (o.ad_channel) credit(o.attribution, "orders");
+    for (const o of delivered) if (o.ad_channel) credit(o.attribution, "delivered");
 
     const byCampaign = new Map<string, CampaignTotals>();
     const spendByDay = new Map<string, number>();
@@ -171,6 +206,7 @@ async function fetchReport(tenantId: string, range: DayRange): Promise<MetaAdsRe
         spendUsd: 0, spendIqd: 0, impressions: 0, clicks: 0, results: 0,
         orders: placed.length, deliveredOrders: delivered.length,
         campaigns: [], daily: [], coverage: attributionCoverage(placed), unmatched: { orders: 0, delivered: 0 }, linkedIds,
+        known, links: linkHealth(placed, known), byAd,
     };
 
     for (const r of spend.data ?? []) {
@@ -227,24 +263,72 @@ function useReportFor(range: DayRange, enabled: boolean) {
 /** The selected range, plus the same-length window before it when `compare` is on. */
 export function useMetaAdsReport(preset: AdRangePreset, compare: boolean) {
     const range = useMemo(() => rangeForPreset(preset), [preset]);
-    const previous = useMemo(() => previousRange(range), [range]);
-    return { current: useReportFor(range, true), previous: useReportFor(previous, compare), range };
+    return useMetaAdsRangeReport(range, compare);
 }
 
-export function useMetaAdsConnection() {
+/** A report for any Baghdad day range, plus the same-length window before it when `compare` is on. */
+export function useMetaAdsRangeReport(range: DayRange, compare: boolean) {
+    const previous = useMemo(() => previousRange(range), [range]);
+    return { current: useReportFor(range, true), previous: useReportFor(previous, compare), range, previousRange: previous };
+}
+
+/**
+ * The last Baghdad day with any ad spend, whatever range is on screen, so the
+ * page can say the ads stopped. Null before any spend was synced.
+ */
+export function useMetaAdsLastSpendDay(enabled: boolean) {
+    const { tenantId } = useAuth();
+    return useQuery({
+        queryKey: ["meta-ads", "last-spend-day", tenantId],
+        enabled: enabled && !!tenantId,
+        staleTime: 60_000,
+        queryFn: async (): Promise<string | null> => {
+            if (!tenantId) throw new Error("last spend day requested without a shop");
+            const { data, error } = await supabase
+                .from("ad_spend_daily")
+                .select("spend_date")
+                .eq("tenant_id", tenantId)
+                .gt("spend_iqd", 0)
+                .order("spend_date", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+            if (error) throw new Error(error.message);
+            return data?.spend_date ?? null;
+        },
+    });
+}
+
+/** One status read for the link and for «share with Fermi»; each hook below selects its part. */
+function useMetaAdsStatus<T>(select: (status: MetaAdsStatus) => T) {
     const { session } = useAuth();
     const token = session?.access_token ?? "";
     const held = useSideReadsHeld();
     return useQuery({
         queryKey: ["meta-ads", "connection"],
         enabled: token !== "" && !held,
-        queryFn: async () => {
+        queryFn: async (): Promise<MetaAdsStatus> => {
             const res = await authedFetch("/api/settings/meta-ads", { });
             if (!res.ok) throw new Error(`Meta Ads status failed: ${res.status}`);
             const parsed = connectionSchema.parse(await res.json());
-            return parsed.connection ? { ...parsed.connection, tokenHealth: parsed.tokenHealth } : null;
+            return {
+                connection: parsed.connection ? { ...parsed.connection, tokenHealth: parsed.tokenHealth } : null,
+                sharing: parsed.partner,
+            };
         },
+        select,
     });
+}
+
+const selectConnection = (s: MetaAdsStatus) => s.connection;
+const selectSharing = (s: MetaAdsStatus) => s.sharing;
+
+export function useMetaAdsConnection() {
+    return useMetaAdsStatus(selectConnection);
+}
+
+/** Fermi's Meta business id while «share with Fermi» is on, else null (merchants paste a token). */
+export function useMetaAdsSharing() {
+    return useMetaAdsStatus(selectSharing);
 }
 
 /** Page-open auto refresh cadence; the server throttles anyway. */
@@ -319,5 +403,89 @@ export function useMetaAdInsights(range: DayRange) {
             return byCampaign;
         },
         staleTime: 60_000,
+    });
+}
+
+const adAccountsSchema = z.discriminatedUnion("success", [
+    z.object({
+        success: z.literal(true),
+        accounts: z.array(
+            z.object({ id: z.string(), name: z.string(), currency: z.string(), status: z.number(), businessName: z.string().nullable() }),
+        ),
+    }),
+    z.object({ success: z.literal(false), error: z.string() }),
+]);
+
+export type MetaAdAccount = Extract<z.infer<typeof adAccountsSchema>, { success: true }>["accounts"][number];
+
+const outcomeSchema = z.object({ success: z.boolean(), error: z.string().optional() });
+
+/** The ad accounts a pasted token (or, with none, the saved one) can read. Nothing is saved. */
+export function useMetaAdAccounts() {
+    return useMutation({
+        mutationFn: async (accessToken: string | null): Promise<MetaAdAccount[]> => {
+            const res = await authedFetch("/api/settings/meta-ads/accounts", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(accessToken ? { accessToken } : {}),
+            });
+            const parsed = adAccountsSchema.parse(await res.json());
+            if (!parsed.success) throw new Error(parsed.error);
+            return parsed.accounts;
+        },
+    });
+}
+
+/** The accounts shared with Fermi that this shop may link (their ads go to its store). Nothing is saved. */
+export function useMetaSharedAccounts() {
+    return useMutation({
+        mutationFn: async (): Promise<MetaAdAccount[]> => {
+            const res = await authedFetch("/api/settings/meta-ads/partner", { method: "POST" });
+            const parsed = adAccountsSchema.parse(await res.json());
+            if (!parsed.success) throw new Error(parsed.error);
+            return parsed.accounts;
+        },
+    });
+}
+
+/** The server's answer when a shared account is not this shop's to link. */
+export const NOT_YOUR_SHARED_ACCOUNT = "not_your_shared_account";
+
+/** Save the link and run the first import; a new account pulls 90 days. */
+export function useMetaAdsConnect() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (input: { adAccountId: string; link: MetaAdsLinkKind; accessToken: string | null; usdToIqd: number }) => {
+            const res = await authedFetch("/api/settings/meta-ads", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    adAccountId: input.adAccountId,
+                    link: input.link,
+                    usdToIqd: input.usdToIqd,
+                    ...(input.link === "token" && input.accessToken ? { accessToken: input.accessToken } : {}),
+                }),
+            });
+            const parsed = outcomeSchema.parse(await res.json());
+            if (!parsed.success) throw new Error(parsed.error ?? "Connect failed");
+        },
+        onSettled: () => qc.invalidateQueries({ queryKey: ["meta-ads"] }),
+    });
+}
+
+/** Change the dollar rate new syncs price spend at. */
+export function useMetaAdsRate() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (usdToIqd: number) => {
+            const res = await authedFetch("/api/settings/meta-ads", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usdToIqd }),
+            });
+            const parsed = outcomeSchema.parse(await res.json());
+            if (!parsed.success) throw new Error(parsed.error ?? "Saving the rate failed");
+        },
+        onSettled: () => qc.invalidateQueries({ queryKey: ["meta-ads", "connection"] }),
     });
 }

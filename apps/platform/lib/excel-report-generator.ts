@@ -146,7 +146,7 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
 
     const { title, dateRange, reportType, orders } = options;
     const workbook = new ExcelJSLib.Workbook();
-    workbook.creator = "Scheniders";
+    workbook.creator = "Fermi";
     workbook.created = new Date();
 
     const {
@@ -168,7 +168,7 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
     // Title row
     summarySheet.mergeCells("A1:F1");
     const titleCell = summarySheet.getCell("A1");
-    titleCell.value = "SCHNEIDER";
+    titleCell.value = "FERMI";
     titleCell.font = { bold: true, size: 24, color: { argb: COLORS.headerText }, name: "Segoe UI" };
     titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
     titleCell.alignment = { horizontal: "center", vertical: "middle" };
@@ -514,7 +514,7 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
     const link = document.createElement("a");
     const dateSuffix = new Date().toISOString().split("T")[0];
     link.href = url;
-    link.download = `Scheniders_Report_${dateSuffix}.xlsx`;
+    link.download = `Fermi_Report_${dateSuffix}.xlsx`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

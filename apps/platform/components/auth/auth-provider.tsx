@@ -30,6 +30,11 @@ const PAGE_CACHE_PREFIX = "schenider-dynamic-";
  * phones and addresses; chat drafts hold message text.
  */
 function forgetDeviceData(): void {
+    // The query cache holds the last user's shop data (money, orders,
+    // settings) keyed by shop, not by person: on a shared tablet the next
+    // person to sign in in the same tab would see it until each query
+    // refetched.
+    getQueryClient().clear();
     clearPersistedBooks().catch((err: unknown) => reportOrderError(err, { operation: "orders-book-clear" }));
     try {
         for (const key of Object.keys(window.localStorage)) {
@@ -270,6 +275,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     }
 
                     const isSameUser = currentSession.user.id === currentUserIdRef.current;
+                    // Another account signed in over this one (a QR or passkey
+                    // sign-in without signing out first): nothing cached for
+                    // the last account may show to this one.
+                    if (!isSameUser && currentUserIdRef.current !== null) getQueryClient().clear();
 
                     setUser(currentSession.user);
                     setSession(currentSession);

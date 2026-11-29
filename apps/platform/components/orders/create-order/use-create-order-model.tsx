@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { calculateTotal, normalizeIraqiPhone, type OrderFormData, type ValidationErrors } from "@/lib/order-utils";
+import { calculateTotal, normalizeIraqiPhone, validatePhoneDetailed, type OrderFormData, type ValidationErrors } from "@/lib/order-utils";
 import type { OrderItem } from "@/lib/supabase";
 import type { CreateOrderInput, CreateOrderResult, OrderSource, PickedOrderLine, TakeKind } from "@/types/order";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -20,6 +20,10 @@ import { primeDistrictOfOrder, type PrimeDistrict } from "@/lib/prime/district";
 import { authedFetch } from "@/lib/authed-fetch";
 import { appendSpoken } from "@/lib/voice/speech-text";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
+import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
+import { VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
+import { filledFields, NO_FILL, type AutoFill } from "./fill-effect";
+import { voiceCatalogue, voiceLines } from "./voice-catalogue";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -102,6 +106,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [isAnalyzingVoice, setIsAnalyzingVoice] = useState(false);
     const [voiceFilled, setVoiceFilled] = useState(false);
+    /** The latest voice or screenshot fill, for the fields' fill animation (fill-effect.tsx). */
+    const [autoFill, setAutoFill] = useState<AutoFill>(NO_FILL);
     const [showBulkUpload, setShowBulkUpload] = useState(false);
     const [customCreatedAt, setCustomCreatedAt] = useState<string>(new Date().toISOString());
     // The picker opens on "now" so it has something to show, but only a date
@@ -218,6 +224,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setEditingPriceIndex(null);
         setCustomCreatedAt(new Date().toISOString());
         setDateTouched(false);
+        setAutoFill(NO_FILL);
     };
 
     const handleClose = () => {
@@ -374,6 +381,17 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                         address_details: result.data.address || prev.address_details,
                         prime_district: result.data.city && result.data.city !== prev.city ? null : prev.prime_district,
                     }));
+                    setAutoFill((prev) => ({
+                        run: prev.run + 1,
+                        source: "image",
+                        fields: filledFields({
+                            customer_name: result.data.customer_name,
+                            phone: result.data.phone,
+                            secondary_phone: result.data.secondary_phone,
+                            city: result.data.city,
+                            address_details: result.data.address,
+                        }),
+                    }));
 
                 } else {
                     toast.warning(t("orders.create.noDataInImage"));
@@ -391,15 +409,18 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     };
 
     /**
-     * «احجي الطلب»: the recording goes to Gemini and what it heard fills the
-     * customer fields. A field it did not hear keeps what is typed; notes are
-     * added after the merchant's own.
+     * «احجي الطلب»: the recording goes to Gemini, with the shop's product
+     * names so it can pick the ones said, and what it heard fills the form.
+     * A field it did not hear keeps what is there; notes are added after the
+     * merchant's own; products already in the order are not added twice.
      */
     const handleVoiceOrder = async (recording: Blob) => {
         setIsAnalyzingVoice(true);
         try {
+            const catalogue = voiceCatalogue(products);
             const body = new FormData();
             body.append("audio", recording, "order");
+            body.append("catalogue", JSON.stringify(catalogue.map((line) => line.label)));
             const response = await authedFetch("/api/orders/analyze-voice", { method: "POST", body });
             if (response.status === 429) {
                 toast.error(t("voice.order.limit"));
@@ -411,10 +432,12 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             }
             const result: { data: VoiceOrder } = await response.json();
             const heard = result.data;
-            if (!heard.customer_name && !heard.phone && !heard.city && !heard.address && !heard.notes) {
+            if (Object.values(heard).every((value) => value.length === 0)) {
                 toast.warning(t("voice.order.nothing"));
                 return;
             }
+            const delivery = orderType === "delivery" && heard.delivery ? heard.delivery : undefined;
+            const lines = voiceLines(catalogue, heard.items, formData.items);
             setFormData((prev) => ({
                 ...prev,
                 customer_name: heard.customer_name || prev.customer_name,
@@ -423,7 +446,29 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 city: heard.city || prev.city,
                 address_details: heard.address || prev.address_details,
                 notes: appendSpoken(prev.notes ?? "", heard.notes),
+                internal_notes: appendSpoken(prev.internal_notes ?? "", heard.internal_notes),
+                payment_status: heard.payment || prev.payment_status,
+                delivery_slot: delivery ?? prev.delivery_slot,
+                source: heard.source || prev.source,
+                items: [...prev.items, ...voiceLines(catalogue, heard.items, prev.items)],
                 prime_district: heard.city && heard.city !== prev.city ? null : prev.prime_district,
+            }));
+            setAutoFill((prev) => ({
+                run: prev.run + 1,
+                source: "voice",
+                fields: filledFields({
+                    source: heard.source,
+                    customer_name: heard.customer_name,
+                    phone: heard.phone,
+                    secondary_phone: heard.secondary_phone,
+                    city: heard.city,
+                    address_details: heard.address,
+                    payment_status: heard.payment,
+                    delivery_slot: delivery,
+                    items: lines.length > 0 ? "added" : "",
+                    notes: heard.notes,
+                    internal_notes: heard.internal_notes,
+                }),
             }));
             setVoiceFilled(true);
             toast.success(t("voice.order.filled"));
@@ -434,6 +479,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             setIsAnalyzingVoice(false);
         }
     };
+
+    /** One recorder for «احجي الطلب», shared by its strip and the floating copy shown while scrolling. */
+    const voiceRecorder = useVoiceRecorder({
+        maxSeconds: VOICE_ORDER_MAX_SECONDS,
+        onDone: handleVoiceOrder,
+        onFailure: (failure) => toast.error(t(failure === "blocked" ? "voice.blocked" : "voice.failed")),
+    });
 
     const handleCreate = async () => {
         // Normalize phones before validation
@@ -461,16 +513,18 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         } else if (!formData.customer_name.trim()) {
             newErrors.customer_name = t("orders.create.errName");
         }
-        // Phone required only for delivery orders
+        // Phone required only for delivery orders. Same rule as OrderSchema
+        // (lib/schemas.ts), so a number the form lets through is never refused
+        // afterwards with the schema's English message (a 10-digit 07… used to).
         if (isTake) {
             // A take has no customer, phone or address.
         } else if (orderType === "delivery") {
             if (!normalizedPhone.trim()) {
                 newErrors.phone = t("orders.create.errPhone");
-            } else if (!/^07\d{8,9}$/.test(normalizedPhone.trim())) {
+            } else if (!validatePhoneDetailed(normalizedPhone).isValid) {
                 newErrors.phone = t("orders.create.errPhoneInvalid");
             }
-        } else if (normalizedPhone.trim() && !/^07\d{8,9}$/.test(normalizedPhone.trim())) {
+        } else if (normalizedPhone.trim() && !validatePhoneDetailed(normalizedPhone).isValid) {
             // For shop orders, validate phone only if provided
             newErrors.phone = t("orders.create.errPhoneInvalid");
         }
@@ -690,6 +744,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         isAnalyzingVoice,
         voiceFilled,
         handleVoiceOrder,
+        voiceRecorder,
+        autoFill,
         showBulkUpload,
         setShowBulkUpload,
         customCreatedAt,

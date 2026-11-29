@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchAdInsights, fetchCampaignInsights, fetchTokenHealth, MetaAdsError } from "./meta-ads";
+import { fetchAdAccounts, fetchAdInsights, fetchCampaignInsights, fetchTokenHealth, MetaAdsError } from "./meta-ads";
 
 const params = { adAccountId: "936978227928994", accessToken: "t".repeat(30), since: "2026-10-25", until: "2026-11-01" };
 
@@ -79,5 +79,32 @@ describe("fetchAdInsights", () => {
     it("rejects rows without an ad id", async () => {
         mockFetch({ data: [{ date_start: "2026-10-31", campaign_id: "1", campaign_name: "P", spend: "1" }] });
         await expect(fetchAdInsights(params)).rejects.toThrow("Unexpected response");
+    });
+});
+
+describe("fetchAdAccounts", () => {
+    it("lists the accounts a token can read, token in a header", async () => {
+        mockFetch({
+            data: [
+                { account_id: "936978227928994", name: "Shop ads", currency: "USD", account_status: 1, business: { name: "Shop" } },
+                { account_id: "111", name: "Old", currency: "EUR", account_status: 101 },
+            ],
+        });
+        const accounts = await fetchAdAccounts(params.accessToken);
+        expect(accounts).toEqual([
+            { id: "936978227928994", name: "Shop ads", currency: "USD", status: 1, businessName: "Shop" },
+            { id: "111", name: "Old", currency: "EUR", status: 101, businessName: null },
+        ]);
+        const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+        expect(String(url)).toContain("/me/adaccounts");
+        expect(String(url)).not.toContain(params.accessToken);
+        expect((init as RequestInit).headers).toEqual({ Authorization: `Bearer ${params.accessToken}` });
+    });
+
+    it("surfaces Meta's refusal and rejects off-host paging", async () => {
+        mockFetch({ error: { message: "Invalid OAuth access token", code: 190 } }, false);
+        await expect(fetchAdAccounts(params.accessToken)).rejects.toThrow(new MetaAdsError("Invalid OAuth access token"));
+        mockFetch({ data: [], paging: { next: "https://evil.example/steal" } });
+        await expect(fetchAdAccounts(params.accessToken)).rejects.toThrow("off-host");
     });
 });

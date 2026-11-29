@@ -136,7 +136,7 @@ export function ShipRunDialog({
                     <dl className="grid grid-cols-3 divide-x divide-[var(--card-border)] rounded-2xl border border-[var(--card-border)] bg-[var(--background)]">
                         <Stat label={t("printing.statOrders")} value={numberFormat.format(count)} />
                         <Stat label={t("printing.statPieces")} value={numberFormat.format(totals.pieces)} />
-                        <Stat label={t("printing.statCollect")} value={numberFormat.format(totals.collect)} unit="IQD" />
+                        <Stat label={t("printing.statCollect")} value={numberFormat.format(totals.collect)} unit={t("common.iqd")} />
                     </dl>
                     {totals.payCount > 0 && (
                         <p className="-mt-2 text-xs text-rose-700 dark:text-rose-300">

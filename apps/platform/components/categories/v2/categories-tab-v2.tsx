@@ -458,6 +458,8 @@ export function CategoriesTabV2() {
     return () => window.removeEventListener("keydown", onKey);
   }, [openNew, selectedIds.length, clearSelection, canEditCategories]);
 
+  const emptyText = categories.length === 0 ? t("categories.empty.none") : t("categories.empty.noMatch");
+
   return (
     <PageTransition>
       <div className="space-y-4">
@@ -478,6 +480,7 @@ export function CategoriesTabV2() {
           canEditCategories ? (
             <CategoryGridView
               categories={filtered}
+              emptyText={emptyText}
               productCountMap={productCountMap}
               onEdit={openEdit}
               onToggleVisibility={handleToggleVisibility}
@@ -485,11 +488,12 @@ export function CategoriesTabV2() {
               selectable
             />
           ) : (
-            <CategoryGridView categories={filtered} productCountMap={productCountMap} />
+            <CategoryGridView categories={filtered} emptyText={emptyText} productCountMap={productCountMap} />
           )
         ) : canEditCategories ? (
           <CategoryTreeView
             categories={filtered}
+            emptyText={emptyText}
             productCountMap={productCountMap}
             onEdit={openEdit}
             onDuplicate={handleDuplicate}
@@ -501,7 +505,7 @@ export function CategoriesTabV2() {
             selectable
           />
         ) : (
-          <CategoryTreeView categories={filtered} productCountMap={productCountMap} />
+          <CategoryTreeView categories={filtered} emptyText={emptyText} productCountMap={productCountMap} />
         )}
 
         {canEditCategories && (

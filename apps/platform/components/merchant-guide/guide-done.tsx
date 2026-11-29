@@ -165,7 +165,7 @@ export function GuideDone({
                         type="button"
                         onClick={copy}
                         data-testid="merchant-guide-copy-link"
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-neutral-900 px-3 text-sm font-semibold text-white hover:opacity-90 dark:bg-[#EFFF00] dark:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00] dark:focus-visible:ring-white"
+                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-neutral-900 px-3 text-sm font-semibold text-white hover:opacity-90 dark:bg-[#E5243B] dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B] dark:focus-visible:ring-white"
                     >
                         {copied === "yes" ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                         {copied === "yes" ? t("guide.done.copied") : t("guide.done.copy")}
@@ -175,7 +175,7 @@ export function GuideDone({
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid="merchant-guide-open-shop"
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                     >
                         <ExternalLink className="h-4 w-4" aria-hidden="true" />
                         {t("guide.done.view")}
@@ -187,7 +187,7 @@ export function GuideDone({
                     type="button"
                     onClick={onClose}
                     data-testid="merchant-guide-done-close"
-                    className="h-10 rounded-xl px-6 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                    className="h-10 rounded-xl px-6 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                 >
                     {t("guide.done.close")}
                 </button>

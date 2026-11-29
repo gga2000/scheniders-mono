@@ -34,11 +34,12 @@ import { cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTenantPhone, whatsappDigits } from "./helpers/whatsapp";
 import { fs } from "./faq_contact_split.strings";
 import { displayNameOf } from "./pdp_express/identity-label";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./sticky_cta_bar";
 import { handOffToForm, stickyPrimary, stickyWhatsappHref } from "./sticky_cta_bar.form-aware";
 import { SoftPrice, SoftPrimary, SoftSecondary, IconSecondary } from "./sticky_cta_bar.soft";
 import { ss } from "./sticky_cta_bar.strings";
+import { STICKY_TWIN_ATTR } from "./helpers/sticky-twin";
 
 const DEFAULT_SCROLL_TARGET_ID = "direct-order";
 
@@ -76,6 +77,30 @@ function useFormSubmitVisible(
   return visible;
 }
 
+/** `true` while the page's opening order button (marked with
+ *  STICKY_TWIN_ATTR) is on screen. It starts `true` when enabled, because
+ *  that button is on the first screen: the bar never shows for a moment
+ *  and then slides away. A page without the button turns it `false` after
+ *  mount. */
+function useTwinButtonVisible(enabled: boolean): boolean {
+  const [visible, setVisible] = React.useState(enabled);
+  React.useEffect(() => {
+    if (!enabled) return;
+    const twin = document.querySelector<HTMLElement>(`[${STICKY_TWIN_ATTR}]`);
+    if (!twin) {
+      setVisible(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(entry?.isIntersecting ?? false),
+      { threshold: 0.5 },
+    );
+    observer.observe(twin);
+    return () => observer.disconnect();
+  }, [enabled]);
+  return visible;
+}
+
 /** Live product price for the bar: bold current price, compare-at struck
  *  through when the product is on sale. */
 function ProductPrice({
@@ -110,7 +135,7 @@ export function StickyCtaBarRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const base = useStoreBase();
@@ -126,7 +151,8 @@ export function StickyCtaBarRender({
     showProductPrice,
     props.hide_while ?? "submit",
   );
-  const hidden = showProductPrice && formSubmitVisible;
+  const twinVisible = useTwinButtonVisible(showProductPrice && props.hide_with === "hero_button");
+  const hidden = showProductPrice && (formSubmitVisible || twinVisible);
   const soft = props.style === "soft";
   const rtl = readsRtl(locale);
 

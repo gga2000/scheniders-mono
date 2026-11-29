@@ -38,6 +38,22 @@ export function sellableVariants(product: Product): ProductVariant[] {
         .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
 }
 
+/** The order line for a product, or one size or colour of it. Also used when voice picks products on New Order. */
+export function pickedLine(product: Product, variant: ProductVariant | null, quantity: number, isOpenBox: boolean): PickedOrderLine {
+    return {
+        product_id: product.id,
+        ...(variant ? { variant_id: variant.id, variant_name: variant.name } : {}),
+        // Order snapshots carry the internal ops name; the marketing
+        // title (products.name) stays customer-facing on the storefront.
+        name: product.short_name?.trim() || product.name,
+        price: variant?.price ?? product.price,
+        quantity,
+        image_url: variant?.image_url || product.image_url || "",
+        tag_color: product.tag_color || "#22c55e", // Include product color, default to green
+        is_open_box: isOpenBox,
+    };
+}
+
 const lineKey = (productId: string, variantId?: string | null) => (variantId ? `${productId}:${variantId}` : productId);
 
 export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
@@ -146,18 +162,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
 
     const handleConfirm = () => {
         selectedLines.forEach(({ product, variant, quantity, isOpenBox }) => {
-            onSelect({
-                product_id: product.id,
-                ...(variant ? { variant_id: variant.id, variant_name: variant.name } : {}),
-                // Order snapshots carry the internal ops name; the marketing
-                // title (products.name) stays customer-facing on the storefront.
-                name: product.short_name?.trim() || product.name,
-                price: variant?.price ?? product.price,
-                quantity: quantity,
-                image_url: variant?.image_url || product.image_url || "",
-                tag_color: product.tag_color || "#22c55e", // Include product color, default to green
-                is_open_box: isOpenBox,
-            });
+            onSelect(pickedLine(product, variant, quantity, isOpenBox));
         });
         handleClose();
     };

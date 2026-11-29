@@ -1,9 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { settingsHref } from "@/lib/settings-sections";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/hooks/use-language";
+import { useTenant } from "@/hooks/use-tenant";
+import { toast } from "@/hooks/use-toast";
 import {
     DEFAULT_TILL_RULES,
     tillRulesSchema,
@@ -166,6 +171,22 @@ export function isBranchLimitError(err: unknown): boolean {
  */
 export function branchLimitMessageKey(plan: string | null | undefined): "shops.branchLimit" | "shops.branchLimit.starter" {
     return plan === "starter" ? "shops.branchLimit.starter" : "shops.branchLimit";
+}
+
+/**
+ * Shows the branch-limit message with a button to the billing page, where the
+ * merchant adds a branch or moves plan; without it the toast was a dead end.
+ */
+export function useBranchLimitToast(): () => void {
+    const { t } = useLanguage();
+    const { data: tenant } = useTenant();
+    const router = useRouter();
+    return () =>
+        toast({
+            title: t(branchLimitMessageKey(tenant?.plan)),
+            variant: "error",
+            action: { label: t("shops.branchLimit.open"), onClick: () => router.push(settingsHref("billing")) },
+        });
 }
 
 /** Adds a shop, or edits one when `id` is given, and sets who works there. */

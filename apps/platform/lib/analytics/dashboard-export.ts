@@ -53,7 +53,7 @@ export function buildDashboardCsv(
     const money = (n: number | null | undefined) =>
         includeFinancials && typeof n === "number" && Number.isFinite(n) ? Math.round(n) : "";
 
-    rows.push(["Scheniders — dashboard summary"]);
+    rows.push(["Fermi — dashboard summary"]);
     rows.push(["Generated", generatedAt.toISOString()]);
     rows.push(["Range", range]);
     if (!includeFinancials) rows.push(["Note", "Financial figures omitted — this account cannot view them"]);

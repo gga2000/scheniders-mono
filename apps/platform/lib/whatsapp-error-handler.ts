@@ -41,27 +41,27 @@ export function categorizeWhatsAppFailure(
     if (errorMsg === SHOP_WALLET_EMPTY) {
         // The shop's own wallet in our app, not the platform's Interakt wallet.
         reason = "whatsapp_shop_wallet_empty";
-        notePrefix = "لم تُرسل رسالة واتساب: رصيد محفظة المتجر لا يكفي، اشحن المحفظة من الفوترة";
+        notePrefix = "ما اندزت رسالة واتساب: رصيد محفظة المتجر ما يكفي، اشحن المحفظة من الفوترة";
     } else if (errorMsg === SHOP_TRIAL_CAP_REACHED) {
         // The free trial's messages are used up; paying turns them back on.
         reason = "whatsapp_trial_cap";
-        notePrefix = "لم تُرسل رسالة واتساب: خلصت رسائل التجربة المجانية، اختر باقة واشحن المحفظة حتى ترجع الرسائل";
+        notePrefix = "ما اندزت رسالة واتساب: خلصت رسائل التجربة المجانية، اختار باقة واشحن المحفظة حتى ترجع الرسائل";
     } else if (errorMsg === SHOP_WHATSAPP_PAUSED) {
         // Paused to protect the shared number; the merchant confirms by hand.
         reason = "whatsapp_paused";
-        notePrefix = "لم تُرسل رسالة واتساب: الرسائل التلقائية موقوفة مؤقتاً لهذا المتجر لأن أغلب رسائله الأخيرة ما وصلت، أكّد الطلب يدوياً من واتسابك";
+        notePrefix = "ما اندزت رسالة واتساب: الرسائل التلقائية واكفة مؤقتاً لهذا المتجر لأن أغلب رسائله الأخيرة ما وصلت، أكّد الطلب يدوياً من واتسابك";
     } else if (errorMsg === SHOP_DAILY_CAP_REACHED) {
         reason = "whatsapp_rate_limited";
-        notePrefix = "لم تُرسل رسالة واتساب: وصل المتجر إلى حد الرسائل اليومي";
+        notePrefix = "ما اندزت رسالة واتساب: المتجر وصل حد الرسائل اليومي";
     } else if (msg.includes("sufficient balance") || msg.includes("recharge your wallet")) {
         reason = "whatsapp_wallet_empty";
-        notePrefix = "رصيد محفظة Interakt غير كافٍ — اشحن المحفظة";
+        notePrefix = "رصيد محفظة Interakt ما يكفي — اشحن المحفظة";
     } else if (/phone ?number|country ?code/.test(msg)) {
         reason = "whatsapp_invalid_number";
-        notePrefix = "رقم واتساب غير صالح";
+        notePrefix = "رقم واتساب مو صحيح";
     } else if (statusCode === 429 || msg.includes("rate limit")) {
         reason = "whatsapp_rate_limited";
-        notePrefix = "تم تجاوز حد الإرسال";
+        notePrefix = "عدّينا حد الإرسال";
     } else if (
         statusCode >= 500 ||
         msg.includes("network") ||

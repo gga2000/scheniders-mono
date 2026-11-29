@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { drillDays, ordersDateLabel } from "./orders-date-label";
 
 const t = (k: string) => k.replace("orders.dateLabel.", "");
-// Wednesday 15 Oct 2026, local time.
+// Thursday 15 Oct 2026, local time.
 const now = new Date(2026, 9, 15, 12, 0);
 
 describe("ordersDateLabel", () => {
@@ -28,9 +28,21 @@ describe("ordersDateLabel", () => {
         expect(ordersDateLabel("2026-10-03", "2026-10-05", null, t, "en", now)).toBe("Oct 3 — Oct 5");
     });
 
-    it("shows the dates in Arabic on an Arabic page", () => {
-        // Intl joins the month's two words with a no-break space.
-        expect(ordersDateLabel("2026-10-03", null, null, t, "ar", now)).toBe("3 تشرين\u00a0الأول");
+    it("shows the days as numbers on an Arabic page", () => {
+        expect(ordersDateLabel("2026-10-03", null, null, t, "ar", now)).toBe("3/10");
+        expect(ordersDateLabel("2026-10-03", "2026-10-05", null, t, "ar", now)).toBe("3/10 – 5/10");
+        expect(ordersDateLabel("2025-12-30", "2026-01-02", null, t, "ar", now)).toBe("30/12/2025 – 2/1");
+    });
+
+    it("starts this week on Saturday in Arabic, as the picker does", () => {
+        // Thursday 15 Oct: the Arabic week began on Saturday 10 Oct.
+        expect(ordersDateLabel("2026-10-10", "2026-10-15", "thisWeek", t, "ar", now)).toBe("thisWeek");
+        expect(ordersDateLabel("2026-10-11", "2026-10-15", "thisWeek", t, "ar", now)).toBe("11/10 – 15/10");
+    });
+
+    it("names the new picks", () => {
+        expect(ordersDateLabel("2026-09-01", "2026-09-30", null, t, "ar", now)).toBe("lastMonth");
+        expect(ordersDateLabel("2026-10-13", "2026-10-15", null, t, "ar", now)).toBe("last3");
     });
 });
 

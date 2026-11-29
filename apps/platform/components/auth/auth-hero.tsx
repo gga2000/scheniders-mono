@@ -36,7 +36,7 @@ export function AuthHero({ variant, footer }: { variant: "signup" | "login"; foo
                     <Image src="/brand/fermi-wordmark.svg" alt="Fermi" width={92} height={28} unoptimized priority className="invert" />
                     {variant === "signup" && (
                         <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-[12px] font-medium text-[#F4EFE9]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#EFFF00]" aria-hidden />
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#E5243B]" aria-hidden />
                             {t("signup.hero.badge", { count: TRIAL_DAYS })}
                         </span>
                     )}
@@ -50,7 +50,7 @@ export function AuthHero({ variant, footer }: { variant: "signup" | "login"; foo
                 <ul className="hidden max-w-md flex-col border-t border-white/10 lg:flex">
                     {points.map(({ icon: Icon, text }) => (
                         <li key={text} className="flex items-center gap-3.5 border-b border-white/10 py-3.5 text-[15px] text-[#F4EFE9]">
-                            <Icon className="h-[18px] w-[18px] shrink-0 text-[#EFFF00]" aria-hidden />
+                            <Icon className="h-[18px] w-[18px] shrink-0 text-[#E5243B]" aria-hidden />
                             {text}
                         </li>
                     ))}

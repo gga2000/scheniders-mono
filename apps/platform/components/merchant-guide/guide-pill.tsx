@@ -34,7 +34,7 @@ export function GuidePill({
                 cy="12"
                 r={R}
                 fill="none"
-                stroke="#EFFF00"
+                stroke="#E5243B"
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeDasharray={`${(C * done) / total} ${C}`}
@@ -49,7 +49,7 @@ export function GuidePill({
                 {label} · {t("guide.progressDone", { done, total })}
             </span>
             {onOpen && (
-                <span className="inline-flex items-center gap-1 text-[#EFFF00]">
+                <span className="inline-flex items-center gap-1 text-[var(--nav-accent)]">
                     <Compass className="h-4 w-4" aria-hidden="true" />
                     {t("guide.show")}
                 </span>
@@ -64,7 +64,7 @@ export function GuidePill({
             onClick={onOpen}
             data-testid="merchant-guide-pill"
             style={{ left, bottom }}
-            className={`${cls} hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]`}
+            className={`${cls} hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]`}
         >
             {body}
         </button>

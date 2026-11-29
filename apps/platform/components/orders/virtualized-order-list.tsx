@@ -42,7 +42,7 @@ interface VirtualizedOrderListProps {
     onContactRecorded?: (orderId: string) => void;
     getCustomerOrderCount: (phone: string, orderId: string) => number;
     getCustomerArchivedCount: (phone: string) => number;
-    getCustomerHistory: (phone: string) => Order[];
+    getCustomerHistory: (order: Pick<Order, "phone" | "is_test">) => Order[];
     getReturnOrderInfo: (orderId: string) => { order?: Order; returnOrderId: string; returnSequenceNumber?: number } | null;
     getOriginalOrderInfo: (originalOrderId?: string) => { order?: Order; originalOrderId: string; originalSequenceNumber?: number } | null;
     // Options
@@ -190,7 +190,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
 
 
     const renderCard = (order: Order) => {
-        const customerOrders = getCustomerHistory(order.phone);
+        const customerOrders = getCustomerHistory(order);
         const orderCount = getCustomerOrderCount(order.phone, order.order_id);
         const previousOrder = !order.is_return ? (customerOrders.find(o => o.id !== order.id) || null) : null;
 

@@ -5,6 +5,10 @@
 // accent image, and an optional read-more link. Paragraphs are split on
 // a double newline so the merchant can paste a multi-paragraph story
 // straight into the editor.
+//
+// The defaults are placeholder words for the store's own story, not a
+// sample brand's: no founding place or year the merchant never wrote, and
+// the read-more link is not drawn on the page it points to.
 // =====================================================================
 
 import Image from "next/image";
@@ -21,8 +25,10 @@ import {
 } from "./helpers/primitives";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { isOptimizableImageHost } from "./helpers/image";
+import { readingAlignClass, readsRtl } from "./helpers/reading";
+import { cn, PRESSABLE } from "./helpers/utils";
 import { registerSection } from "./_registry";
-import type { SectionDefinition } from "./_types";
+import type { SectionDefinition, SectionRenderContext } from "./_types";
 
 const schema = z.object({
   eyebrow_i18n: i18nStringOptional,
@@ -31,25 +37,32 @@ const schema = z.object({
   accent_image_url: z.string().describe("image").optional(),
   link_label_i18n: i18nStringOptional,
   link_href: z.string().optional(),
+  /** "plain": the calm About block of the catalogue templates. The title
+   *  and the paragraphs in one column on the reader's side, the photo
+   *  beside them on a wide screen only when there is one, the link as one
+   *  quiet button; no sticker, no tilt, no stand-in panel. Absent:
+   *  unchanged. */
+  look: z.enum(["plain"]).optional().catch(undefined),
 });
 
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  eyebrow_i18n: { en: "Since 2024", ar: "منذ 2024" },
-  title_i18n: {
-    en: "A small studio with big ideas.",
-    ar: "ستوديو صغير بأفكار كبيرة.",
-  },
+  eyebrow_i18n: undefined,
+  title_i18n: { en: "Who we are", ar: "منو احنا؟" },
   paragraphs_i18n: {
-    en:
-      "Schneiders was born from a simple question: why does Iraq import its everyday essentials when we have the makers, the materials, and the taste at home?\n\nWe started in a one-room studio in Karrada, sketching ideas between cups of cardamom tea. Today, we ship across every governorate — same-day in Baghdad, 1–3 days everywhere else.\n\nEvery piece we make has to pass one test: would we wear it ourselves? If the answer's no, it doesn't ship.",
-    ar:
-      "وُلدت شنايدرز من سؤال بسيط: لماذا يستورد العراق أساسياته اليومية بينما لدينا الصنّاع والخامات والذوق؟\n\nبدأنا في ستوديو صغير في الكرّادة، نرسم أفكاراً بين أكواب الشاي بالهيل. واليوم نوصل لكل المحافظات — بنفس اليوم في بغداد و1-3 أيام في بقية المدن.\n\nكل قطعة نصنعها تخضع لاختبار واحد: هل سنرتديها نحن؟ إذا كان الجواب لا، فلا تُشحَن.",
+    en: "An Iraqi store that picks its own products and checks every order before it leaves.\n\nCash on delivery, to every governorate.",
+    ar: "متجر عراقي نختار منتجاتنا بأنفسنا ونفحص كل طلب قبل ما يطلع.\n\nالدفع عند الاستلام، والتوصيل لكل المحافظات.",
   },
   accent_image_url: undefined,
   link_label_i18n: { en: "Read the full story", ar: "اقرأ القصة كاملةً" },
   link_href: "/about",
+};
+
+/** Where a link would lead back to the page it sits on. */
+const PAGE_PATH: Partial<Record<SectionRenderContext["runtime"]["page_id"], string>> = {
+  home: "/",
+  about: "/about",
 };
 
 function BrandStory({
@@ -57,13 +70,17 @@ function BrandStory({
   ctx,
 }: {
   props: Props;
-  ctx: import("./_types").SectionRenderContext;
+  ctx: SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
   const eyebrow = resolveI18n(props.eyebrow_i18n, locale);
   const title = resolveI18n(props.title_i18n, locale);
   const paragraphsRaw = resolveI18n(props.paragraphs_i18n, locale);
-  const linkLabel = resolveI18n(props.link_label_i18n, locale);
+  const linkHref =
+    props.link_href && props.link_href !== PAGE_PATH[ctx.runtime.page_id]
+      ? props.link_href
+      : undefined;
+  const linkLabel = linkHref ? resolveI18n(props.link_label_i18n, locale) : "";
   const name = ctx.tenant.business_name;
 
   const paragraphs = paragraphsRaw
@@ -72,6 +89,21 @@ function BrandStory({
     .filter(Boolean);
 
   if (paragraphs.length === 0) return null;
+
+  if (props.look === "plain") {
+    return (
+      <PlainStory
+        title={title}
+        eyebrow={eyebrow}
+        paragraphs={paragraphs}
+        image={props.accent_image_url}
+        link={linkHref && linkLabel ? { href: linkHref, label: linkLabel } : null}
+        locale={locale}
+        // On /about the story leads the page and owns its h1.
+        headingAs={ctx.runtime.page_id === "about" ? "h1" : "h2"}
+      />
+    );
+  }
 
   return (
     <Section>
@@ -97,9 +129,9 @@ function BrandStory({
               </p>
             ))}
           </div>
-          {linkLabel && props.link_href && (
+          {linkLabel && linkHref && (
             <div className="mt-bk-md">
-              <StoreLink href={props.link_href} aria-label={linkLabel}>
+              <StoreLink href={linkHref} aria-label={linkLabel}>
                 <ChunkyButton bg="pink" size="md">
                   {linkLabel}
                 </ChunkyButton>
@@ -159,6 +191,93 @@ function BrandStory({
             </>
           )}
         </BentoCard>
+      </div>
+    </Section>
+  );
+}
+
+function PlainStory({
+  title,
+  eyebrow,
+  paragraphs,
+  image,
+  link,
+  locale,
+  headingAs: Heading,
+}: {
+  title: string;
+  eyebrow: string;
+  paragraphs: readonly string[];
+  image: string | undefined;
+  link: { href: string; label: string } | null;
+  locale: SectionRenderContext["runtime"]["locale"];
+  headingAs: "h1" | "h2";
+}) {
+  // The document is LTR in every locale, so the block flips by class: in
+  // Arabic the words sit on the right, the photo on their left, and the
+  // button's arrow points left.
+  const rtl = readsRtl(locale);
+  return (
+    <Section>
+      <div
+        data-brand-story="plain"
+        className={cn(
+          "mx-auto grid items-center gap-bk-lg",
+          image ? "max-w-5xl md:grid-cols-2" : "max-w-2xl",
+        )}
+      >
+        <div className={cn("flex flex-col gap-bk-sm", readingAlignClass(locale))}>
+          {eyebrow && (
+            <p data-i18n-field="eyebrow_i18n" className="font-bk-body text-sm font-bold text-bk-ink-soft">
+              {eyebrow}
+            </p>
+          )}
+          <Heading
+            data-i18n-field="title_i18n"
+            className="font-bk-display text-bk-h2 font-black leading-tight text-bk-ink text-balance"
+          >
+            {title}
+          </Heading>
+          <div data-i18n-field="paragraphs_i18n" className="space-y-bk-xs">
+            {paragraphs.map((p, i) => (
+              <p
+                key={i}
+                className="font-bk-body text-base leading-relaxed text-bk-ink-soft text-pretty sm:text-lg"
+              >
+                {p}
+              </p>
+            ))}
+          </div>
+          {link && (
+            <StoreLink
+              href={link.href}
+              data-i18n-field="link_label_i18n"
+              className={cn(
+                "mt-bk-xs inline-flex min-h-12 items-center gap-1 rounded-bk-pill bg-bk-primary px-6 font-bk-display text-base font-bold text-bk-on-primary",
+                rtl && "flex-row-reverse",
+                PRESSABLE,
+              )}
+            >
+              <span>{link.label}</span>
+              <MaterialIcon name={rtl ? "chevron_left" : "chevron_right"} className="text-xl" />
+            </StoreLink>
+          )}
+        </div>
+        {image && (
+          <div
+            className={cn("relative aspect-[4/3] overflow-hidden bg-bk-surface-alt", rtl && "md:order-first")}
+            style={{ borderRadius: "var(--bk-radius-card, 1.375rem)" }}
+          >
+            <Image
+              src={image}
+              alt=""
+              fill
+              unoptimized={!isOptimizableImageHost(image)}
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover"
+            />
+          </div>
+        )}
       </div>
     </Section>
   );

@@ -168,7 +168,7 @@ export function TillPayView({ ticket, total, pending, print, onPrint, hasPhone, 
                                 chosen === m
                                     ? `border-transparent ${INK_BUTTON}`
                                     : picking && m !== lastPart
-                                      ? "border-[var(--ink)] bg-[#FDFFC2] text-foreground ring-4 ring-[#EFFF00]/60 dark:border-[#EFFF00] dark:bg-[#EFFF00]/15"
+                                      ? "border-[var(--ink)] bg-[#FDFFC2] text-foreground ring-4 ring-[#E5243B]/60 dark:border-[#E5243B] dark:bg-[#E5243B]/15"
                                       : "border-stone-400 dark:border-white/25 bg-[var(--card-bg)] text-foreground",
                             )}
                         >
@@ -499,7 +499,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
             <span
                 className={cn(
                     "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2",
-                    on ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]" : "border-[var(--card-border)]",
+                    on ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#E5243B] dark:bg-[#E5243B] dark:text-white" : "border-[var(--card-border)]",
                 )}
             >
                 {on && <Check className="h-4 w-4" aria-hidden="true" />}

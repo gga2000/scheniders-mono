@@ -90,7 +90,8 @@ const en: Record<string, string> = {
     "billing.tx.addon": "{name} +{count} (rest of the month)",
     "billing.lock.changePlan": "Change plan",
     "billing.lock.planPrice": "{plan}: {amount} a month",
-    "shops.branchLimit": "All the POS branches in your plan are open. Add a branch on the billing page.",
+    "shops.branchLimit": "Your plan has no room for another POS branch. Add a branch on the billing page.",
+    "shops.branchLimit.open": "Open billing",
     "shops.branchLimit.starter": "The Start plan has no POS. Move to Team or Business on the billing page to open a shop.",
 };
 
@@ -135,7 +136,7 @@ const ar: Record<string, string> = {
     "plans.dialog.short": "محفظتك ناقصها {amount}. اشحنها وارجع.",
     "plans.dialog.confirm": "تأكيد",
     "plans.dialog.cancel": "إلغاء",
-    "plans.dialog.error": "صار خطأ. حاول مرة ثانية.",
+    "plans.dialog.error": "صار خطأ. جرّب مرة ثانية.",
     "plans.done.pick": "تمام. بعد التجربة تدفع على {plan}.",
     "plans.done.pickLocked": "تمام. ادفع حتى تبدي {plan}.",
     "plans.done.keep": "تمام. تبقى على {plan}.",
@@ -157,7 +158,7 @@ const ar: Record<string, string> = {
     "plans.refuse.on_hold": "متجرك موقوف. تواصل معنا.",
     "plans.refuse.exempt": "هذا المتجر معفى من الرسوم.",
     "plans.refuse.no_subscription": "ما لقينا اشتراك متجرك. تواصل معنا.",
-    "plans.refuse.charge_failed": "ما انخصم من المحفظة. حاول مرة ثانية.",
+    "plans.refuse.charge_failed": "ما انخصم من المحفظة. جرّب مرة ثانية.",
 
     "addons.title": "الإضافات",
     "addons.subtitle": "مبلغ شهري فوق باقتك. الزيادة تبدي هسه وتنحسب عن باقي الشهر. التقليل يبدي هسه بدون استرجاع.",
@@ -187,7 +188,8 @@ const ar: Record<string, string> = {
     "billing.tx.addon": "{name} +{count} (باقي الشهر)",
     "billing.lock.changePlan": "غيّر الباقة",
     "billing.lock.planPrice": "{plan}: {amount} بالشهر",
-    "shops.branchLimit": "كل فروع الكاشير اللي بباقتك شغالة. ضيف فرع من صفحة الفوترة.",
+    "shops.branchLimit": "ما بقى مكان لفرع كاشير بباقتك. ضيف فرع من صفحة الفوترة.",
+    "shops.branchLimit.open": "افتح الفوترة",
     "shops.branchLimit.starter": "باقة البداية ما بيها كاشير. انتقل لباقة الفريق أو الأعمال من صفحة الفوترة حتى تفتح محل.",
 };
 

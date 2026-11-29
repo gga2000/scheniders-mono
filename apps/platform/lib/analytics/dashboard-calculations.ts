@@ -166,7 +166,7 @@ export function periodOrderWindow(range: DateRangeKey, now: Date = new Date(), b
     return range === 'all' ? null : daysOrderWindow(PERIOD_DAYS[range], now, back);
 }
 
-/** The Orders date picker preset (packages/ui DateRangePicker) covering each dashboard period. */
+/** The Orders date picker preset (lib/orders/date-presets) covering each dashboard period. */
 const ORDERS_DATE_PRESET: Record<Exclude<DateRangeKey, 'all'>, string> = { today: 'today', '7d': 'last7', '30d': 'last30' };
 
 /**
@@ -433,7 +433,10 @@ export interface MonthForecast {
     projectedOrders: number;
     /** null when the viewer lacks VIEW_FINANCIALS (SEC-D2). */
     projectedRevenue: number | null;
+    /** The day of the month (Baghdad): the card's progress bar. */
     daysElapsed: number;
+    /** Days the shop was open this month: the pace and the projection are taken over these. */
+    daysOfData: number;
     daysInMonth: number;
     ordersThisMonth: number;
     /** null when the viewer lacks VIEW_FINANCIALS (SEC-D2). */

@@ -121,7 +121,7 @@ export function registerOrderReadTools(server: McpServer): void {
                 `Status: ${statusText(o.status)}${o.rejection_reason ? ` — reason: ${o.rejection_reason}` : ""}`,
                 `Created: ${baghdadTime(o.created_at)}${o.scheduled_date ? ` | scheduled ${o.scheduled_date}` : ""}`,
                 `Customer: ${shopperText(o.customer_name, 80)} | ${o.phone}${o.secondary_phone ? ` / ${o.secondary_phone}` : ""}`,
-                `Address: ${o.city ?? "-"}, ${shopperText(o.address_details)}`,
+                `Address: ${shopperText(o.city, 60)}, ${shopperText(o.address_details)}`,
                 `Source: ${o.source ?? "-"}${o.ad_channel ? ` (ad: ${o.ad_channel})` : ""}`,
                 "Items:",
                 ...(o.items ?? []).map(

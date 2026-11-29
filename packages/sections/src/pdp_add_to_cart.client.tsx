@@ -12,16 +12,19 @@
 
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice } from "@scheniders/shared";
 import { stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
 import { trackPixel } from "./helpers/pixels";
-import { ChunkyButton, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
+import { ChunkyButton, ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { useCart } from "./helpers/cart-store";
 import { VariantSelect } from "./helpers/variant-select";
 import { formatPrice } from "./helpers/format";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
-import type { SectionRenderContext } from "./_types";
+import { readsRtl } from "./helpers/reading";
+import { useReserveBottom } from "./helpers/reserve-bottom";
+import { cn } from "./helpers/utils";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
 
 export function PdpAddToCartRender({
@@ -29,7 +32,7 @@ export function PdpAddToCartRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const product = ctx.product;
   const locale = ctx.runtime.locale;
@@ -40,7 +43,24 @@ export function PdpAddToCartRender({
   // buy box on this page may have chosen it, and the inline select below
   // (shown only when no picker is on the page) writes to the same place.
   const chosen = useSelectedVariant(product);
+
+  // The pinned bar is the same button as the inline one, so it stays down
+  // while the inline one is on screen and rises once it scrolls away.
+  const inlineRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [inlineOnScreen, setInlineOnScreen] = useState(true);
+  useEffect(() => {
+    const el = inlineRef.current;
+    if (!props.sticky_on_mobile || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setInlineOnScreen(entry?.isIntersecting ?? false));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [props.sticky_on_mobile]);
+  // The end of the page keeps room for the pinned bar.
+  useReserveBottom(barRef, props.sticky_on_mobile && product != null);
+
   if (!product) return null;
+  const rtl = readsRtl(locale);
 
   const primaryLabel = resolveI18n(props.primary_label_i18n, locale);
   const whatsappLabel = resolveI18n(props.whatsapp_label_i18n, locale);
@@ -110,8 +130,8 @@ export function PdpAddToCartRender({
         />
       )}
       {props.show_quantity_picker && (
-        <div className="flex items-center gap-bk-sm">
-          <span className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-ink-soft">
+        <div className={cn("flex items-center gap-bk-sm", rtl && "flex-row-reverse")}>
+          <span className="bk-caps font-label font-bold text-xs tracking-[0.2em] text-bk-ink-soft">
             {locale !== "en" ? "الكمية" : "Qty"}
           </span>
           <div
@@ -126,7 +146,7 @@ export function PdpAddToCartRender({
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
-              aria-label="Decrease quantity"
+              aria-label={locale !== "en" ? "نقّص الكمية" : "Decrease quantity"}
               className="w-10 h-10 flex items-center justify-center"
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
@@ -141,7 +161,7 @@ export function PdpAddToCartRender({
             <button
               type="button"
               onClick={() => setQty((q) => q + 1)}
-              aria-label="Increase quantity"
+              aria-label={locale !== "en" ? "زيد الكمية" : "Increase quantity"}
               className="w-10 h-10 flex items-center justify-center"
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
@@ -166,22 +186,33 @@ export function PdpAddToCartRender({
           : primaryLabel}
       </ChunkyButton>
       {whatsappHref && (
-        <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
-          <ChunkyButton type="button" bg="mint" size="lg" fullWidth>
-            <WhatsAppIcon className="w-5 h-5" />
-            {whatsappLabel}
-          </ChunkyButton>
-        </a>
+        // One link styled as the button, not a button inside a link: one
+        // stop for the keyboard and one name for a screen reader.
+        <ChunkyLink href={whatsappHref} target="_blank" rel="noopener noreferrer" bg="mint" size="lg" fullWidth>
+          <WhatsAppIcon className="w-5 h-5" />
+          {whatsappLabel}
+        </ChunkyLink>
       )}
     </div>
   );
 
   return (
     <>
-      <section className="px-4 py-4">{ctaCluster}</section>
+      {/* One column with the photo and the title above it on a wide screen,
+          not a button the width of the page. */}
+      <section ref={inlineRef} className="px-4 py-4">
+        <div className="mx-auto max-w-xl">{ctaCluster}</div>
+      </section>
       {props.sticky_on_mobile && (
         <div
-          className="fixed bottom-0 inset-x-0 z-40 bg-bk-surface-alt/95 backdrop-blur p-bk-sm shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]"
+          ref={barRef}
+          aria-hidden={inlineOnScreen || undefined}
+          inert={inlineOnScreen || undefined}
+          className={cn(
+            "fixed bottom-0 inset-x-0 z-40 bg-bk-surface-alt/95 backdrop-blur p-bk-sm shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+            "transition-[transform,opacity] duration-bk-base motion-reduce:transition-none",
+            inlineOnScreen && "pointer-events-none translate-y-full opacity-0",
+          )}
           style={{
             borderTop:
               "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",

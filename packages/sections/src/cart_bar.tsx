@@ -11,7 +11,8 @@
 import { z } from "zod";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { CartBarRender } from "./cart_bar.client";
+import { CartBarRender } from "./cart_bar.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   /** Show the running total beside the item count. */
@@ -34,7 +35,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "search"],
   schema,
   defaultProps,
-  render: CartBarRender,
+  render: withClientContext(CartBarRender),
 };
 
 registerSection(definition);

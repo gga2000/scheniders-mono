@@ -21,7 +21,7 @@
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { barBg, Props } from "./countdown_announcement";
 import {
   countdownDraws,
@@ -67,7 +67,7 @@ export function CountdownAnnouncement({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const t = locale !== "en";

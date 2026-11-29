@@ -178,6 +178,7 @@ export function ProductBundlesRender({
         products={routine.product_ids.map((id) => productMap.get(id)).filter((p): p is Product => p !== undefined)}
         heading={resolveI18n(props.heading_i18n, locale)}
         locale={locale}
+        column={ctx.runtime.page_id === "product"}
       />
     );
   }

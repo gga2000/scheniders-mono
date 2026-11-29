@@ -37,7 +37,7 @@ import { storeDisplayName } from "./helpers/store-name";
 import { formatCount } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { cn } from "./helpers/utils";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { ReviewSummaryItem } from "./types";
 import type { Props } from "./product_reviews";
 import { readsRtl } from "./pdp_express/text";
@@ -172,7 +172,7 @@ export function ProductReviewsRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }): React.ReactElement | null {
   const product = ctx.product;
   const locale = ctx.runtime.locale;

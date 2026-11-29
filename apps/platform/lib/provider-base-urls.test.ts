@@ -113,7 +113,7 @@ describe("platform provider clients reach the host from env (against the provide
         const { extractOrderFromImage } = await import("./gemini-order-extractor");
         const order = await extractOrderFromImage(Buffer.from("img"), "image/png");
         expect(order.phone).toBe("07700000000");
-        expect(paths()).toEqual(["gemini POST /v1beta/models/gemini-flash-latest:generateContent"]);
+        expect(paths()).toEqual(["gemini POST /v1beta/models/gemini-3.6-flash:generateContent"]);
     });
 
     it("Anthropic", async () => {
