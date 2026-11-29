@@ -15,7 +15,9 @@ import product_grid from "./product_grid";
 import policy_content from "./policy_content";
 import search_results_grid from "./search_results_grid";
 import { RenderPage } from "./RenderSection";
+import { toSectionTenant } from "./helpers/section-tenant";
 import { withBuiltPolicy } from "@scheniders/shared/policy-pages";
+import type { PageConfig } from "@scheniders/shared";
 import type { Product } from "./types";
 
 const runtime = {
@@ -362,6 +364,42 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(own).toContain('href="/s/bag-house/products"');
     expect(own).toContain('href="//example.com"');
     expect(own).toContain('href="tel:+9647700000000"');
+  });
+
+  it("links the store's contact page only when /contact shows it", () => {
+    // No number to show: the built policy points at the contact page, but
+    // only when it is the store's own. Otherwise /contact is the
+    // pre-builder page (English, with reply times nobody set).
+    const noNumber = {
+      id: "t1",
+      business_name: "Bag House",
+      slug: "bag-house",
+      status: "active" as const,
+      branding: {},
+    };
+    const terms = (pages: PageConfig[]) =>
+      renderToStaticMarkup(
+        <StoreBaseProvider base="/s/bag-house">
+          {React.createElement(policy_content.render, {
+            props: policy_content.defaultProps,
+            ctx: {
+              ...renderCtx,
+              tenant: toSectionTenant({
+                ...noNumber,
+                store_config_v2: { commerce: {}, enabled_locales: ["en"], pages },
+              }),
+              runtime: { ...runtime, page_id: "policy_terms" },
+            },
+          } as never)}
+        </StoreBaseProvider>,
+      );
+    const contactPage: PageConfig = {
+      page_id: "contact",
+      sections: [{ id: "c1", type: "faq_contact_split", enabled: true, base: {} }],
+    };
+    expect(terms([contactPage])).toContain('href="/s/bag-house/contact"');
+    expect(terms([])).not.toContain("/contact");
+    expect(terms([{ ...contactPage, sections: [] }])).not.toContain("/contact");
   });
 
   it("shows the built policy on a policy page with no sections, through the same validation as any section", () => {

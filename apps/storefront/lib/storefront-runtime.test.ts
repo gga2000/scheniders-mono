@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { StoreConfigV2, PageConfig } from "@scheniders/shared";
+import { contactPageShown } from "@scheniders/shared/policy-pages";
 import {
   buildRuntimeContext,
   deriveCatalogPage,
@@ -131,6 +132,27 @@ describe("pickV2Page", () => {
   it("returns null (no crash) when a page's sections is non-array — EC7", () => {
     const page = { page_id: "home", sections: {} } as unknown as PageConfig;
     expect(pickV2Page(makeV2([page]), "home")).toBeNull();
+  });
+
+  it("shows the contact page exactly when a built policy links to it (contactPageShown)", () => {
+    // A policy links /contact only when this route shows the store's own
+    // page there, never the pre-builder one.
+    const contact: PageConfig = {
+      page_id: "contact",
+      sections: [{ id: "c", type: "faq_contact_split", enabled: true, base: {} }],
+    };
+    const configs: (StoreConfigV2 | null)[] = [
+      makeV2([contact]),
+      makeV2([{ ...contact, sections: [] }]),
+      makeV2([{ ...contact, page_id: "about" }]),
+      makeV2([{ page_id: "contact", sections: {} } as unknown as PageConfig]),
+      { pages: "oops" } as unknown as StoreConfigV2,
+      null,
+    ];
+    for (const v2 of configs) {
+      expect(contactPageShown(v2)).toBe(pickV2Page(v2, "contact") !== null);
+    }
+    expect(contactPageShown(makeV2([contact]))).toBe(true);
   });
 });
 

@@ -272,6 +272,7 @@ describe("SectionEditPanel — policy page review card", () => {
         commerce: null,
         whatsapp: "07802301677",
         phone: "07802301677",
+        contactPage: false,
     };
     function policy(base: Record<string, unknown>): SectionInstance {
         return { id: "sec-policy-1", type: "policy_content", enabled: true, base };

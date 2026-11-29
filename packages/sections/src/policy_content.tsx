@@ -89,14 +89,15 @@ function withCurrentPolicyCopy(props: Props): Props {
 
 /** What the policy written from the shop's settings may say, read from the
  *  tenant the way the rest of the storefront reads it: the shop name the
- *  header shows, the delivery fees checkout charges, and the WhatsApp and
- *  call numbers the footer shows. */
+ *  header shows, the delivery fees checkout charges, the WhatsApp and call
+ *  numbers the footer shows, and whether /contact is the store's own page. */
 function policyFacts(ctx: SectionRenderContext): PolicyFacts {
   return {
     shopName: ctx.tenant.business_name ?? "",
     commerce: ctx.tenant.store_config_v2?.commerce,
     whatsapp: resolveTenantWhatsapp(ctx.tenant),
     phone: resolveTenantPhone(ctx.tenant),
+    contactPage: ctx.tenant.has_contact_page === true,
   };
 }
 

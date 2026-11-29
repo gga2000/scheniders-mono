@@ -68,4 +68,14 @@ describe("policyFactsFor", () => {
         expect(facts.whatsapp).toBeNull();
         expect(facts.phone).toBeNull();
     });
+
+    it("links the contact page only when the config being edited shows one at /contact", () => {
+        const cfg = emptyStoreConfigV2();
+        // An empty contact page sends /contact to the pre-builder page.
+        expect(policyFactsFor({ business_name: "Bag House" }, cfg).contactPage).toBe(false);
+        const contact = cfg.pages.find((p) => p.page_id === "contact");
+        if (!contact) throw new Error("no contact page in the empty config");
+        contact.sections = [{ id: "c1", type: "faq_contact_split", enabled: true, base: {} }];
+        expect(policyFactsFor({ business_name: "Bag House" }, cfg).contactPage).toBe(true);
+    });
 });

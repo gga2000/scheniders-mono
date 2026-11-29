@@ -33,7 +33,7 @@ import { formatHours } from "./format-hours";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "./governorates";
 import { formatIraqiPhoneDisplay, internationalPhoneDigits, normalizeIraqiMobile } from "./phone";
 import { formatIqdNumber } from "./utils";
-import type { GovernorateShippingConfig, I18nString, LocaleCode, PageConfig, StoreCommerceConfig } from "./types/store-config-v2";
+import type { GovernorateShippingConfig, I18nString, LocaleCode, PageConfig, StoreCommerceConfig, StoreConfigV2 } from "./types/store-config-v2";
 
 export type PolicyKind = "shipping" | "returns" | "privacy" | "terms";
 
@@ -169,6 +169,19 @@ export interface PolicyFacts {
   whatsapp: string | null;
   /** The number shoppers can call, or null. */
   phone: string | null;
+  /** True when the store's /contact shows its own builder contact page
+   *  (contactPageShown). Without one, /contact is the pre-builder page
+   *  (English, with reply times nobody set), so no policy links to it. */
+  contactPage: boolean;
+}
+
+/** True when the config has a builder contact page with sections: the page
+ *  the store's /contact route shows (the storefront's pickV2Page rule).
+ *  Any other config sends /contact to the pre-builder fallback page. */
+export function contactPageShown(config: Partial<Pick<StoreConfigV2, "pages">> | null | undefined): boolean {
+  if (!config || !Array.isArray(config.pages)) return false;
+  const page = config.pages.find((p) => p.page_id === "contact");
+  return !!page && Array.isArray(page.sections) && page.sections.length > 0;
 }
 
 export interface PolicyPage {
@@ -326,8 +339,11 @@ interface Voice {
     waThenCall: (c: Contact) => string;
     waOnly: (c: Contact) => string;
     callOnly: (c: Contact) => string;
+    /** No number: the store's own contact page. */
     none: string;
     email: (address: string) => string;
+    /** No number and no contact page: the email is the one way. */
+    emailOnly: (address: string) => string;
   };
 }
 
@@ -426,6 +442,7 @@ const AR: Voice = {
     callOnly: (c) => `اتصل بينا على [${c.phoneText}](${c.phoneHref}).`,
     none: "تكدر تتواصل ويانا من صفحة [تواصل ويانا](/contact).",
     email: (address) => `وإذا تحب الإيميل: [${address}](mailto:${address}).`,
+    emailOnly: (address) => `راسلنا على الإيميل: [${address}](mailto:${address}).`,
   },
 };
 
@@ -520,6 +537,7 @@ const EN: Voice = {
     callOnly: (c) => `Call us on [${c.phoneText}](${c.phoneHref}).`,
     none: "You can reach us from the [contact page](/contact).",
     email: (address) => `Prefer email? Write to [${address}](mailto:${address}).`,
+    emailOnly: (address) => `Email us at [${address}](mailto:${address}).`,
   },
 };
 
@@ -561,8 +579,12 @@ function samePhone(a: string, b: string): boolean {
 
 const EMAIL = /^[^\s@()[\]]+@[^\s@()[\]]+\.[^\s@()[\]]+$/;
 
-/** How to reach the shop, from the numbers it shows. Never empty. */
-function contactLine(facts: PolicyFacts, v: Voice): string {
+/** How to reach the shop: the numbers it shows, else its contact page, and
+ *  its email. Null when the shop shows none of them: the line then drops
+ *  rather than send the shopper to the pre-builder /contact page. */
+function contactLine(facts: PolicyFacts, v: Voice): string | null {
+  const address = facts.commerce?.socials?.email?.trim();
+  const email = address && EMAIL.test(address) ? address : null;
   const wa = usable(facts.whatsapp);
   const phone = usable(facts.phone) ?? wa;
   let line: string;
@@ -579,11 +601,12 @@ function contactLine(facts: PolicyFacts, v: Voice): string {
   } else if (phone) {
     const p = phoneParts(phone);
     line = v.contact.callOnly({ waText: "", waHref: "", phoneText: v.isolate(p.text), phoneHref: `tel:${p.tel}` });
-  } else {
+  } else if (facts.contactPage) {
     line = v.contact.none;
+  } else {
+    return email ? v.contact.emailOnly(email) : null;
   }
-  const email = facts.commerce?.socials?.email?.trim();
-  return email && EMAIL.test(email) ? `${line} ${v.contact.email(email)}` : line;
+  return email ? `${line} ${v.contact.email(email)}` : line;
 }
 
 function section(title: string, ...paragraphs: string[]): string {
@@ -684,22 +707,24 @@ export function usesPlatformDeliveryFee(facts: PolicyFacts): boolean {
 function shippingBody(facts: PolicyFacts, v: Voice, locale: LocaleCode): string {
   const pay = inspectOn(facts) ? [v.shipping.pay, v.shipping.inspect] : [v.shipping.pay];
   const eta = etaSection(facts, v, locale);
+  const contact = contactLine(facts, v);
   return [
     section(v.shipping.whereTitle, v.shipping.where),
     feesSection(facts, v),
     ...(eta ? [eta] : []),
     section(v.shipping.payTitle, ...pay),
     section(v.shipping.afterTitle, v.shipping.after),
-    section(v.shipping.askTitle, contactLine(facts, v)),
+    ...(contact ? [section(v.shipping.askTitle, contact)] : []),
   ].join("\n\n");
 }
 
 function returnsBody(facts: PolicyFacts, v: Voice, locale: LocaleCode): string {
   const days = returnWindowDays(facts);
+  const contact = contactLine(facts, v);
   return [
     ...(days !== null ? [section(v.returns.windowTitle, v.returns.window(formatHours(days * 24, locale === "en" ? "en" : "ar")))] : []),
     ...(inspectOn(facts) ? [section(v.returns.inspectTitle, v.returns.inspect)] : []),
-    section(v.returns.problemTitle, v.returns.problem, contactLine(facts, v)),
+    section(v.returns.problemTitle, v.returns.problem, ...(contact ? [contact] : [])),
   ].join("\n\n");
 }
 
@@ -716,6 +741,7 @@ function returnsBody(facts: PolicyFacts, v: Voice, locale: LocaleCode): string {
  */
 function privacyBody(facts: PolicyFacts, v: Voice): string {
   const shop = shopNameOf(facts);
+  const contact = contactLine(facts, v);
   return [
     section(v.privacy.collectTitle, v.privacy.collect(shop), v.privacy.items.map((item) => `- ${item}`).join("\n")),
     section(v.privacy.unfinishedTitle, v.privacy.unfinished),
@@ -723,12 +749,13 @@ function privacyBody(facts: PolicyFacts, v: Voice): string {
     section(v.privacy.whoTitle, v.privacy.who(shop)),
     section(v.privacy.deviceTitle, v.privacy.device),
     section(v.privacy.adsTitle, v.privacy.ads),
-    section(v.privacy.rightsTitle, `${v.privacy.rights} ${contactLine(facts, v)}`),
+    section(v.privacy.rightsTitle, contact ? `${v.privacy.rights} ${contact}` : v.privacy.rights),
   ].join("\n\n");
 }
 
 function termsBody(facts: PolicyFacts, v: Voice): string {
   const shop = shopNameOf(facts);
+  const contact = contactLine(facts, v);
   return [
     section(v.terms.whoTitle, v.terms.who(shop)),
     section(v.terms.pricesTitle, v.terms.prices),
@@ -736,7 +763,7 @@ function termsBody(facts: PolicyFacts, v: Voice): string {
     section(v.terms.payTitle, v.terms.pay),
     section(v.terms.changeTitle, v.terms.change),
     section(v.terms.moreTitle, v.terms.more),
-    section(v.terms.contactTitle, contactLine(facts, v)),
+    ...(contact ? [section(v.terms.contactTitle, contact)] : []),
   ].join("\n\n");
 }
 

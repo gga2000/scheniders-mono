@@ -7,6 +7,7 @@ import {
   RETIRED_POLICY_HEADINGS,
   buildPolicyI18n,
   buildPolicyPage,
+  contactPageShown,
   hasMerchantPolicyText,
   isShippedPolicyText,
   merchantPolicyText,
@@ -17,14 +18,14 @@ import {
   type PolicyFacts,
   type PolicyKind,
 } from "./policy-pages";
-import type { GovernorateShippingConfig, LocaleCode, PageConfig, PageId } from "./types/store-config-v2";
+import type { GovernorateShippingConfig, LocaleCode, PageConfig, PageId, StoreConfigV2 } from "./types/store-config-v2";
 import { formatIqdNumber } from "./utils";
 
 const KINDS: PolicyKind[] = ["shipping", "returns", "privacy", "terms"];
 const LOCALES: LocaleCode[] = ["ar", "en", "ku"];
 
 function facts(over: Partial<PolicyFacts> = {}): PolicyFacts {
-  return { shopName: "بيت الحقائب", commerce: null, whatsapp: null, phone: null, ...over };
+  return { shopName: "بيت الحقائب", commerce: null, whatsapp: null, phone: null, contactPage: false, ...over };
 }
 
 /** Every line a shopper could read, across every page and language. */
@@ -379,8 +380,36 @@ describe("buildPolicyPage — how to reach the shop", () => {
     expect(body).not.toContain("tel:+0");
   });
 
-  it("points at the contact page when the shop shows no number", () => {
-    expect(buildPolicyPage("terms", facts(), "ar").body_md).toContain("تكدر تتواصل ويانا من صفحة [تواصل ويانا](/contact).");
+  it("points at the contact page when the shop shows no number and has a contact page", () => {
+    expect(buildPolicyPage("terms", facts({ contactPage: true }), "ar").body_md).toContain("تكدر تتواصل ويانا من صفحة [تواصل ويانا](/contact).");
+  });
+
+  it("never sends a shopper to /contact when the store has no contact page", () => {
+    // /contact is then the pre-builder page: English, with reply times
+    // nobody set. The email is the way to reach the shop, when it has one.
+    const withEmail = facts({ commerce: { socials: { email: "hi@shop.iq" } } });
+    expect(buildPolicyPage("terms", withEmail, "ar").body_md).toContain("راسلنا على الإيميل: [hi@shop.iq](mailto:hi@shop.iq).");
+    expect(buildPolicyPage("terms", withEmail, "en").body_md).toContain("Email us at [hi@shop.iq](mailto:hi@shop.iq).");
+    for (const kind of KINDS) {
+      for (const locale of LOCALES) {
+        for (const f of [facts(), withEmail]) {
+          const body = buildPolicyPage(kind, f, locale).body_md;
+          expect(body, `${kind} ${locale}`).not.toContain("/contact");
+          // With nothing to say under it, a heading is left out.
+          expect(body, `${kind} ${locale}`).not.toMatch(/^## .*\n*(?:## |$(?![\s\S]))/m);
+        }
+      }
+    }
+  });
+});
+
+describe("contactPageShown", () => {
+  it("is true only for a builder contact page with sections, the page /contact then shows", () => {
+    const page = (sections: PageConfig["sections"]): Pick<StoreConfigV2, "pages"> => ({ pages: [{ page_id: "contact", sections }] });
+    expect(contactPageShown(page([{ id: "a", type: "faq_contact_split", enabled: true, base: {} }]))).toBe(true);
+    expect(contactPageShown(page([]))).toBe(false);
+    expect(contactPageShown({ pages: [] })).toBe(false);
+    expect(contactPageShown(null)).toBe(false);
   });
 });
 

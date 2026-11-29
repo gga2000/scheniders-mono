@@ -144,9 +144,12 @@ describe("Arabic copy lint — the redesign's tenant copy", () => {
 
 describe("Arabic copy lint — the policy pages written from the shop's settings", () => {
   const KINDS: PolicyKind[] = ["shipping", "returns", "privacy", "terms"];
-  // A bare shop, and one that set everything a policy page can say.
+  // A bare shop, one reached only by email or its contact page, and one
+  // that set everything a policy page can say.
   const SHOPS: PolicyFacts[] = [
-    { shopName: "", commerce: null, whatsapp: null, phone: null },
+    { shopName: "", commerce: null, whatsapp: null, phone: null, contactPage: false },
+    { shopName: "", commerce: { socials: { email: "hello@example.com" } }, whatsapp: null, phone: null, contactPage: false },
+    { shopName: "", commerce: { socials: { email: "hello@example.com" } }, whatsapp: null, phone: null, contactPage: true },
     {
       shopName: "بيت الحقائب",
       commerce: {
@@ -159,6 +162,7 @@ describe("Arabic copy lint — the policy pages written from the shop's settings
       },
       whatsapp: "07802301677",
       phone: "07712345678",
+      contactPage: true,
     },
   ];
 
