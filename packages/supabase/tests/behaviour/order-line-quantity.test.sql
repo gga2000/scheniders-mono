@@ -4,8 +4,8 @@
 -- result, so psql -v ON_ERROR_STOP=1 fails.
 --
 -- Rules under test:
---   G#5 (20261129190808): an order line of quantity 0 is refused like a
---   negative one (23514); 1 and more go in; a quantity that is not a plain
+--   G#5 (20261129190808): an order line of quantity 0 or 0.5 is refused
+--   like a negative one (23514); 1 and more go in; a quantity that is not a plain
 --   number keeps its old behaviour; another shop's product or variant is
 --   still refused; an order whose items do not change is not judged again;
 --   D-06 (20261129190809): the guide's answers and phases are kept under
@@ -37,6 +37,12 @@ SELECT pg_temp.check(pg_temp.raises($$INSERT INTO public.orders (tenant_id, item
 SELECT pg_temp.check(pg_temp.raises($$INSERT INTO public.orders (tenant_id, items) VALUES ('10000000-0000-4000-8000-000000000001',
   '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": "0.0"}]')$$) LIKE '23514 %',
   'a line of "0.0" went in');
+SELECT pg_temp.check(pg_temp.raises($$INSERT INTO public.orders (tenant_id, items) VALUES ('10000000-0000-4000-8000-000000000001',
+  '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": 0.5}]')$$) = '23514 order item quantity must be at least 1 (got 0.5)',
+  'a line of 0.5 went in');
+SELECT pg_temp.check(pg_temp.raises($$INSERT INTO public.orders (tenant_id, items) VALUES ('10000000-0000-4000-8000-000000000001',
+  '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": "0.99"}]')$$) LIKE '23514 %',
+  'a line of "0.99" went in');
 SELECT pg_temp.check(pg_temp.raises($$INSERT INTO public.orders (tenant_id, items) VALUES ('10000000-0000-4000-8000-000000000001',
   '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": -2}]')$$) LIKE '23514 %',
   'a negative line went in');
