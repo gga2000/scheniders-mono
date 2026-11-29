@@ -25,6 +25,7 @@ import { PricePillCard } from "./helpers/price-pill-card";
 import { RevealMore } from "./helpers/reveal-more";
 import { CatalogGrid } from "./helpers/catalog-grid";
 import { CatalogCard } from "./helpers/catalog-card";
+import { EditorialCard } from "./helpers/editorial-card";
 import { ProductRow } from "./product_grid.row";
 import { resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
@@ -80,12 +81,14 @@ const schema = z.object({
   /** "standard" = the original bento card grid (default, zero visual change).
    *  "price_pill" = soft rounded photo card, surface price pill overlaid at
    *  the photo bottom, product name centered below the card. */
-  card_style: z.enum(["standard", "price_pill", "catalog"]).default("standard"),
+  card_style: z.enum(["standard", "price_pill", "catalog", "editorial"]).default("standard"),
   /** "catalog" cards: the attribute (by key) whose value shows under the
    *  product name, e.g. battery life. Empty = no spec line. */
   key_spec_attribute: z.string().optional(),
   /** Catalog cards: each photo on the product's own tint (Beauty). */
   card_tint: z.boolean().optional(),
+  /** Editorial cards: every second card sits lower, like a magazine page. */
+  card_stagger: z.boolean().optional(),
   /**
    * "row" = a compact horizontal snap row (maker / audience tags, orderable
    * first when paired with `query.sold_out_last`), built for the foot of a
@@ -359,8 +362,9 @@ function ProductGridRender({
   // ---- price_pill branch ------------------------------------------------
   // Separate early return so the "standard" branch below stays byte-for-byte
   // identical for every existing store (card_style defaults to "standard").
-  if (props.card_style === "price_pill" || props.card_style === "catalog") {
+  if (props.card_style === "price_pill" || props.card_style === "catalog" || props.card_style === "editorial") {
     const catalogCards = props.card_style === "catalog";
+    const editorialCards = props.card_style === "editorial";
     const eyebrow = resolveI18n(props.eyebrow_i18n, locale);
     const subheading = resolveI18n(props.subheading_i18n, locale);
     const seeAllLabel = resolveI18n(props.see_all_label_i18n, locale);
@@ -389,7 +393,16 @@ function ProductGridRender({
           .slice(0, props.category_links_limit ?? 6)
       : [];
     const cards = pillItems.map((product, i) =>
-      catalogCards ? (
+      editorialCards ? (
+        <EditorialCard
+          key={product.id}
+          product={product}
+          locale={locale}
+          lowStockThreshold={props.low_stock_threshold}
+          priority={cardPriority(i)}
+          lowered={props.card_stagger === true && i % 2 === 1}
+        />
+      ) : catalogCards ? (
         <CatalogCard
           key={product.id}
           product={product}
@@ -459,7 +472,7 @@ function ProductGridRender({
               )}
             </div>
           </div>
-        ) : catalogCards ? (
+        ) : catalogCards || editorialCards ? (
           // The catalogue reads as a list to search, not a showcase: a plain
           // start-aligned title, with the live count beside the chips below.
           heading && (

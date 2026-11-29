@@ -45,6 +45,6 @@ describe("souq template", () => {
         for (const v of ["electronics", "home_goods", "general"]) {
             expect(recommendedTemplateForVertical(v), v).toBe("souq");
         }
-        expect(recommendedTemplateForVertical("fashion")).toBe("soft_light");
+        expect(recommendedTemplateForVertical("fashion")).toBe("boutique");
     });
 });

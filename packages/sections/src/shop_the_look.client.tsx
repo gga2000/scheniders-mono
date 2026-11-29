@@ -1,0 +1,115 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import { boutiqueString } from "./helpers/boutique-strings";
+import { isOptimizableImageHost } from "./helpers/image";
+import { StoreLink } from "./helpers/store-context";
+import { cn, PRESSABLE } from "./helpers/utils";
+
+export interface LookSpot {
+  id: string;
+  x: number;
+  y: number;
+  name: string;
+  price: string;
+  image: string | null;
+  href: string;
+}
+
+const CSS = `
+@keyframes bk-look-pulse{0%{box-shadow:0 0 0 0 rgb(255 255 255 / .7)}70%{box-shadow:0 0 0 14px rgb(255 255 255 / 0)}100%{box-shadow:0 0 0 0 rgb(255 255 255 / 0)}}
+.bk-look-dot{animation:bk-look-pulse 2s infinite}
+@media (prefers-reduced-motion:reduce){.bk-look-dot{animation:none}}
+`;
+
+export function ShopTheLookClient({
+  image,
+  spots,
+  heading,
+  hint,
+  total,
+  locale,
+}: {
+  image: string;
+  spots: LookSpot[];
+  heading: string;
+  hint: string;
+  total: string | null;
+  locale: LocaleCode;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const spot = spots.find((s) => s.id === open) ?? null;
+
+  return (
+    <section data-shop-the-look className="px-4 py-bk-lg">
+      <style href="bk-shop-the-look" precedence="bk-sections">
+        {CSS}
+      </style>
+      {(heading || hint) && (
+        <div className="mb-bk-sm flex items-baseline justify-between gap-3">
+          {heading && <h2 className="font-bk-display text-2xl font-bold text-bk-ink">{heading}</h2>}
+          {hint && <span className="font-bk-body text-sm text-bk-ink-soft">{hint}</span>}
+        </div>
+      )}
+      <div
+        className="relative aspect-[4/5] overflow-hidden"
+        style={{ borderRadius: "var(--bk-radius-card, 1.75rem)", backgroundColor: "var(--bk-surface-alt, #e9e7e1)" }}
+      >
+        <Image src={image} alt="" fill sizes="(max-width: 640px) 100vw, 640px" unoptimized={!isOptimizableImageHost(image)} className="object-cover" />
+        {spots.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            data-look-spot={s.id}
+            aria-pressed={open === s.id}
+            aria-label={boutiqueString("spot", locale, { name: s.name })}
+            onClick={() => setOpen((o) => (o === s.id ? null : s.id))}
+            // Placed by the photo's own left/top, the same in either direction.
+            className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+            style={{ left: `${s.x}%`, top: `${s.y}%` }}
+          >
+            <span
+              className={cn("block h-4 w-4 rounded-full border-2", open !== s.id && "bk-look-dot")}
+              style={{
+                borderColor: "var(--bk-surface-alt, #ffffff)",
+                backgroundColor: open === s.id ? "var(--bk-primary, #1f4d3a)" : "rgb(255 255 255 / 0.6)",
+              }}
+            />
+          </button>
+        ))}
+        {spot && (
+          <div
+            data-look-card
+            className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[1.25rem] p-2 pe-3 backdrop-blur-md"
+            style={{ backgroundColor: "color-mix(in srgb, var(--bk-surface, #ffffff) 82%, transparent)" }}
+          >
+            {spot.image && (
+              <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-xl">
+                <Image src={spot.image} alt="" fill sizes="56px" unoptimized={!isOptimizableImageHost(spot.image)} className="object-cover" />
+              </span>
+            )}
+            <p className="min-w-0 flex-1 font-bk-body text-sm text-bk-ink">
+              <b className="block truncate font-semibold">{spot.name}</b>
+              <bdi className="tabular-nums">{spot.price}</bdi>
+            </p>
+            <StoreLink
+              href={spot.href}
+              className={cn("inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-bk-body text-sm font-semibold", PRESSABLE)}
+              style={{ backgroundColor: "var(--bk-primary, #1f4d3a)", color: "var(--bk-on-primary, #ffffff)" }}
+            >
+              {boutiqueString("see_piece", locale)}
+            </StoreLink>
+          </div>
+        )}
+      </div>
+      {total && (
+        <p className="mt-bk-sm flex items-baseline justify-between font-bk-body text-sm text-bk-ink-soft">
+          <span>{boutiqueString("pieces", locale, { count: spots.length })}</span>
+          <bdi className="font-bk-display text-lg font-bold tabular-nums text-bk-ink">{total}</bdi>
+        </p>
+      )}
+    </section>
+  );
+}

@@ -478,5 +478,28 @@ export const fashionPack: ContentPack = {
                 },
             ],
         },
+        // The size guide, in the merchant's own words and centimetres, shown
+        // folded on the product page beside the size picker. Empty until the
+        // merchant measures the piece, so a new store shows no guide.
+        {
+            key: "size_chart",
+            name_i18n: {
+                ar: "دليل المقاسات",
+                en: "Size guide",
+            },
+            kind: "text",
+            is_filterable: false,
+            display_order: 4,
+        },
+        {
+            key: "model_wears",
+            name_i18n: {
+                ar: "العارض لابس",
+                en: "Model wears",
+            },
+            kind: "text",
+            is_filterable: false,
+            display_order: 5,
+        },
     ],
 };

@@ -4,6 +4,7 @@
  */
 
 import type { BaseTenant, BaseProduct, BaseProductVariant, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute } from "@scheniders/shared";
+import type { ProductOptionSummary, VariantSummary } from "@scheniders/sections";
 
 // Re-export shared types used directly
 export type { Category, CartItem, CheckoutFormData } from "@scheniders/shared";
@@ -64,10 +65,18 @@ export interface Product extends BaseProduct {
   /** Approved-review aggregates, merged in by lib/queries (real data only). */
   review_count?: number;
   avg_rating?: number;
+  /** The options the product is sold in (colour, size…); see `withVariantFlags`. */
+  options?: ProductOptionSummary[];
+  /** Listing-only variant rows for the card's colours and sizes. */
+  variant_summary?: VariantSummary[];
 }
+
+export type { ProductOptionSummary, VariantSummary };
 
 export interface ProductVariant extends BaseProductVariant {
   tenant_id: string;
   price: number;
   sku: string | null;
+  /** The variant's value per option, by option name. */
+  option_values?: Record<string, string> | null;
 }

@@ -69,6 +69,8 @@ const SCRIM_FOREGROUNDS: Record<
   "hero_image.tsx": { rule: "white-literal", count: 1, scrim: "bg-black/40" },
   // Headline + subtitle over `rgba(0,0,0,overlay_opacity)`.
   "hero_video.tsx": { rule: "text-white", count: 2, scrim: "rgba(0,0,0," },
+  // The story's words and its progress bars, over a fixed black gradient.
+  "hero_stories.client.tsx": { rule: "white-literal", count: 2, scrim: "rgb(0 0 0 / 0.55)" },
 };
 
 function sourceFiles(dir: string): string[] {

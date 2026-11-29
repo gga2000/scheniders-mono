@@ -1,0 +1,37 @@
+// =====================================================================
+// Boutique strings — the small fixed words of the Boutique pieces
+// =====================================================================
+// Used by the colour/size picker, the stories hero and shop the look.
+// Neutral wording: a clothing store sells to men and women. Every label a
+// merchant sees in the editor is a section prop; these are only the words
+// around them. Every key has ar, en and ku.
+// =====================================================================
+
+import type { LocaleCode } from "@scheniders/shared";
+
+const STRINGS = {
+  left_in_size: { ar: "باقي {count} من هذا الاختيار", en: "{count} left in this choice", ku: "{count} ماوە لەم هەڵبژاردنە" },
+  unavailable: { ar: "{label} غير متوفر", en: "{label} is not available", ku: "{label} بەردەست نییە" },
+  size_guide: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
+  story: { ar: "القصة {n} من {total}", en: "Story {n} of {total}", ku: "چیرۆکی {n} لە {total}" },
+  prev: { ar: "السابق", en: "Previous", ku: "پێشوو" },
+  next: { ar: "التالي", en: "Next", ku: "دواتر" },
+  pause: { ar: "إيقاف", en: "Pause", ku: "وەستان" },
+  play: { ar: "تشغيل", en: "Play", ku: "لێدان" },
+  see_piece: { ar: "شوف القطعة", en: "See the piece", ku: "پارچەکە ببینە" },
+  pieces: { ar: "{count} قطع بالإطلالة", en: "{count} pieces in the look", ku: "{count} پارچە لەم ستایلە" },
+  spot: { ar: "شوف {name}", en: "See {name}", ku: "{name} ببینە" },
+} as const;
+
+export type BoutiqueStringKey = keyof typeof STRINGS;
+
+export function boutiqueString(
+  key: BoutiqueStringKey,
+  locale: LocaleCode,
+  vars?: Record<string, string | number>,
+): string {
+  const entry = STRINGS[key];
+  let out: string = entry[locale] ?? entry.ar;
+  for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(String(v));
+  return out;
+}

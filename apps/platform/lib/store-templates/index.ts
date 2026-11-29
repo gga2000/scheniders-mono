@@ -22,6 +22,7 @@ import { signatureDirection } from "./scheniders-signature";
 import { softLightTemplate } from "./soft-light";
 import { souqTemplate } from "./souq";
 import { beautyTemplate } from "./beauty";
+import { boutiqueTemplate } from "./boutique";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
@@ -31,6 +32,7 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
     softLightTemplate,
     souqTemplate,
     beautyTemplate,
+    boutiqueTemplate,
     kineticInkTemplate,
     auroraGlassTemplate,
     cobaltBroadsheetTemplate,

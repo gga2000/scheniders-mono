@@ -101,6 +101,11 @@ export interface Product extends BaseProduct {
   attributes?: ResolvedProductAttribute[];
   /** Optional variant list — populated on the PDP. */
   variants?: ProductVariant[];
+  /** The options the product is sold in (colour, size…). Populated on the
+   *  PDP and on listings, with the variants or `variant_summary`. */
+  options?: ProductOptionSummary[];
+  /** Listing-only variant rows (see `VariantSummary`). */
+  variant_summary?: VariantSummary[];
   /** Approved-review aggregates (real data, storefront-populated). Sections
    *  must hide rating UI entirely when these are absent or zero — never
    *  fabricate a rating. */
@@ -134,4 +139,27 @@ export interface ProductVariant extends BaseProductVariant {
   reserved_quantity?: number | null;
   compare_at_price?: number | null;
   image_url?: string | null;
+  /** The variant's value per option, by option name ({ "اللون": "بيج", "المقاس": "M" }). */
+  option_values?: Record<string, string> | null;
+}
+
+/** One option a product is sold in (colour, size…), as the merchant set it up. */
+export interface ProductOptionSummary {
+  name: string;
+  /** "color", "size" or "custom". */
+  option_type: string;
+  /** The merchant's values, in the merchant's order. */
+  values: string[];
+  /** Per value extras; a colour carries its swatch `hex`. */
+  values_metadata?: Array<{ label: string; hex?: string }> | null;
+}
+
+/** A variant as a listing needs it: which options it is, whether it can be
+ *  bought, and its own photo. Listings only; the PDP carries full variants. */
+export interface VariantSummary {
+  option_values: Record<string, string> | null;
+  /** Units the storefront sells against (real stock, or the keep-selling
+   *  allowance); 0 only when the merchant closed it. */
+  available: number;
+  image_url: string | null;
 }

@@ -6,7 +6,7 @@ import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock"
 import type { Tables } from "@scheniders/supabase";
 import type { PriceTier, ProductReview, ProductAttributeDef } from "@scheniders/shared";
 import { parseProductAttributeDefs, resolveProductAttributes } from "@scheniders/shared";
-import type { Product, Category, ProductVariant } from "./types";
+import type { Product, Category, ProductVariant, ProductOptionSummary, VariantSummary } from "./types";
 
 type PublicClient = ReturnType<typeof createSupabasePublicClient>;
 
@@ -130,12 +130,16 @@ async function withPriceTiers(
 
 /**
  * Mark the products that are sold by variant (at least one enabled
- * `product_variants` row), in ONE extra query per batch. Surfaces that add a
- * product to the cart WITHOUT a variant picker — grid quick-add, bundles, the
- * order bump — read this to send the shopper to the product page instead,
- * because the checkout refuses a variant-less line for such a product
- * (apps/storefront/lib/variant-products). Display-only: on a read error the
- * products pass through unmarked (logged), and the checkout still refuses.
+ * `product_variants` row), and give each its colours and sizes for the
+ * listing card: the enabled variants' option values, units and photo, and
+ * the product's options (which one is the colour, its swatches, the
+ * merchant's order). Two extra queries per batch, run together. Surfaces
+ * that add a product to the cart WITHOUT a variant picker — grid quick-add,
+ * bundles, the order bump — read the flag to send the shopper to the
+ * product page instead, because the checkout refuses a variant-less line
+ * for such a product (apps/storefront/lib/variant-products). Display-only:
+ * on a read error the products pass through unmarked (logged), and the
+ * checkout still refuses.
  */
 async function withVariantFlags(
   supabase: PublicClient,
@@ -143,21 +147,78 @@ async function withVariantFlags(
   products: Product[],
 ): Promise<Product[]> {
   if (products.length === 0) return products;
-  const { data, error } = await supabase
-    .from("product_variants")
-    .select("product_id")
-    .eq("tenant_id", tenantId)
-    .in(
-      "product_id",
-      products.map((p) => p.id),
-    )
-    .not("is_enabled", "is", false);
-  if (error) {
-    console.error("[queries.withVariantFlags]", error);
+  const ids = products.map((p) => p.id);
+  const [variantsRes, optionsRes] = await Promise.all([
+    supabase
+      .from("product_variants")
+      .select("product_id, option_values, stock_quantity, reserved_quantity, image_url")
+      .eq("tenant_id", tenantId)
+      .in("product_id", ids)
+      .not("is_enabled", "is", false)
+      .order("display_order", { ascending: true, nullsFirst: false }),
+    supabase
+      .from("product_options")
+      .select("product_id, name, option_type, values, values_metadata, display_order")
+      .eq("tenant_id", tenantId)
+      .in("product_id", ids)
+      .order("display_order", { ascending: true }),
+  ]);
+  if (variantsRes.error) {
+    console.error("[queries.withVariantFlags]", variantsRes.error);
     return products;
   }
-  const flagged = new Set((data ?? []).map((v) => v.product_id));
-  return products.map((p) => (flagged.has(p.id) ? { ...p, sold_by_variant: true } : p));
+  if (optionsRes.error) console.error("[queries.withVariantFlags] options", optionsRes.error);
+
+  const summaries = new Map<string, VariantSummary[]>();
+  for (const v of variantsRes.data ?? []) {
+    const row = withKeepSellingVariant(v);
+    const list = summaries.get(v.product_id) ?? [];
+    list.push({
+      option_values: parseOptionValues(v.option_values),
+      available: Math.max(0, (row.stock_quantity ?? 0) - (row.reserved_quantity ?? 0)),
+      image_url: v.image_url ?? null,
+    });
+    summaries.set(v.product_id, list);
+  }
+  const options = new Map<string, ProductOptionSummary[]>();
+  for (const o of optionsRes.data ?? []) {
+    const parsed = parseOption(o);
+    if (!parsed) continue;
+    options.set(o.product_id, [...(options.get(o.product_id) ?? []), parsed]);
+  }
+  return products.map((p) => {
+    const variant_summary = summaries.get(p.id);
+    if (!variant_summary) return p;
+    return { ...p, sold_by_variant: true, variant_summary, options: options.get(p.id) ?? [] };
+  });
+}
+
+/** `product_variants.option_values` is jsonb: keep only string → string pairs. */
+export function parseOptionValues(raw: unknown): Record<string, string> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) if (typeof v === "string" && v) out[k] = v;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** A `product_options` row with its jsonb columns checked. */
+export function parseOption(o: {
+  name: string;
+  option_type: string | null;
+  values: unknown;
+  values_metadata: unknown;
+}): ProductOptionSummary | null {
+  if (!o.name || !Array.isArray(o.values)) return null;
+  const values = o.values.filter((v): v is string => typeof v === "string" && v.length > 0);
+  const meta = Array.isArray(o.values_metadata)
+    ? o.values_metadata.flatMap((m: unknown) => {
+        if (!m || typeof m !== "object") return [];
+        const { label, hex } = m as { label?: unknown; hex?: unknown };
+        if (typeof label !== "string") return [];
+        return [typeof hex === "string" ? { label, hex } : { label }];
+      })
+    : null;
+  return { name: o.name, option_type: o.option_type ?? "custom", values, values_metadata: meta };
 }
 
 /** The product columns every storefront product read selects — the PDP
@@ -542,15 +603,18 @@ export const getProductVariants = cache(
       const { data } = await supabase
         .from("product_variants")
         .select(
-          "id, product_id, tenant_id, name, price, stock_quantity, reserved_quantity, sku, compare_at_price, image_url, display_order",
+          "id, product_id, tenant_id, name, price, stock_quantity, reserved_quantity, sku, compare_at_price, image_url, display_order, option_values",
         )
         .eq("tenant_id", tenantId)
         .eq("product_id", productId)
         .or("is_enabled.is.null,is_enabled.eq.true")
         .order("display_order", { ascending: true, nullsFirst: false });
-      return ((data ?? []) as ProductVariant[]).map(withKeepSellingVariant);
+      return (data ?? []).map((v) =>
+        withKeepSellingVariant({ ...v, option_values: parseOptionValues(v.option_values) } as ProductVariant),
+      );
     }),
 );
+
 
 export const listCategories = cache((tenantId: string): Promise<Category[]> =>
   publicCache(["listCategories", tenantId], async (supabase) => {

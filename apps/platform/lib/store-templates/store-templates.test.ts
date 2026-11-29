@@ -20,10 +20,11 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly nine directions with unique ids", () => {
+    it("ships exactly ten directions with unique ids", () => {
         // Eighth: Souq (T4), search-first for shops with many products.
         // Ninth: Beauty (T3), each product on its own colour.
-        expect(STORE_TEMPLATES).toHaveLength(9);
+        // Tenth: Boutique (T2), clothing picked by colour and size.
+        expect(STORE_TEMPLATES).toHaveLength(10);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -133,6 +134,14 @@ describe("store templates", () => {
             if (home[0]?.type === "search_bar_live" || home[0]?.type === "hero_color_field") {
                 const grid = home.find((s) => s.type === "product_grid");
                 expect((grid?.base as Record<string, unknown>).card_style, `${tpl.id} grid`).toBe("catalog");
+                continue;
+            }
+            // A stories hero opens on the pieces themselves, and a piece is
+            // ordered from its own page once a colour and a size are picked:
+            // every editorial card and every story leads there.
+            if (home[0]?.type === "hero_stories") {
+                const grid = home.find((s) => s.type === "product_grid");
+                expect((grid?.base as Record<string, unknown>).card_style, `${tpl.id} grid`).toBe("editorial");
                 continue;
             }
             const hero = home.find((s) => s.type.startsWith("hero_"));

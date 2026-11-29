@@ -305,6 +305,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     stage_tint: { en: "Photos on the product's colour", ar: "الصور على لون المنتج", ku: "وێنەکان لەسەر ڕەنگی بەرهەم" },
     bundle_id: { en: "Bundle shown", ar: "الباقة المعروضة", ku: "پاکێجی پیشاندراو" },
     card_tint: { en: "Cards on the product's colour", ar: "الكروت على لون المنتج", ku: "کارتەکان لەسەر ڕەنگی بەرهەم" },
+    card_stagger: { en: "Staggered cards", ar: "كروت متدرّجة", ku: "کارتی پلەپلە" },
     morning_key: { en: "Morning steps from", ar: "خطوات الصبح من", ku: "هەنگاوەکانی بەیانی لە" },
     night_key: { en: "Night steps from", ar: "خطوات الليل من", ku: "هەنگاوەکانی شەو لە" },
 };
@@ -418,4 +419,6 @@ export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
     clay: { en: "Clay", ar: "طيني", ku: "قوڕی" },
     rings: { en: "Rings (percent)", ar: "دوائر (نسبة مئوية)", ku: "بازنە (لەسەدا)" },
     routine: { en: "Routine, step by step", ar: "روتين خطوة بخطوة", ku: "ڕۆتین هەنگاو بە هەنگاو" },
+    axes: { en: "Colour swatches and size chips", ar: "ألوان ومقاسات", ku: "ڕەنگ و قەبارە" },
+    editorial: { en: "Editorial (sizes and colours)", ar: "كروت الأزياء (مقاسات وألوان)", ku: "کارتی جل (قەبارە و ڕەنگ)" },
 };
