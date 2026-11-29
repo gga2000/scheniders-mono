@@ -42,7 +42,6 @@ const RejectionBreakdown = dynamic(() => import("@/components/reports/rejection-
 const ReturnBreakdown = dynamic(() => import("@/components/reports/return-breakdown").then((m) => ({ default: m.ReturnBreakdown })), { loading: panel("h-96") });
 const ChannelPerformance = dynamic(() => import("@/components/reports/channel-performance").then((m) => ({ default: m.ChannelPerformance })), { loading: panel("h-64") });
 const SourcePerformance = dynamic(() => import("@/components/reports/source-performance").then((m) => ({ default: m.SourcePerformance })), { loading: panel("h-64") });
-const PeriodComparison = dynamic(() => import("@/components/reports/period-comparison").then((m) => ({ default: m.PeriodComparison })), { loading: panel("h-48") });
 const TrueEmployeePerformance = dynamic(() => import("@/components/reports/true-employee-performance").then((m) => ({ default: m.TrueEmployeePerformance })), { loading: panel("h-64") });
 const BatchAnalytics = dynamic(() => import("@/components/reports/batch-analytics").then((m) => ({ default: m.BatchAnalytics })), { loading: panel("h-64") });
 
@@ -93,6 +92,7 @@ function ReportsContent() {
     const funnel = useMemo(() => calculateOrderFunnel(current), [current]);
     const previousFunnel = useMemo(() => calculateOrderFunnel(previous), [previous]);
     const previousHours = useMemo(() => calculateKPIs(previous).avgProcessingTime, [previous]);
+    // Delivered money now and before, on the same rule as the rest of the page.
     const periodComparison = useMemo(() => calculatePeriodComparison(current, previous), [current, previous]);
     const returnAnalytics = useMemo(() => calculateReturnAnalytics(returns, current), [returns, current]);
     const channels = useMemo(() => calculateChannelPerformance(current, canReveal), [current, canReveal]);
@@ -205,7 +205,6 @@ function ReportsContent() {
                                     team={{ employees: employees.employees, loading: employees.loading }}
                                     onOpenTab={openTab}
                                 />
-                                <PeriodComparison data={periodComparison} currentRange={dateRange} />
                             </div>
                         )}
 

@@ -115,7 +115,7 @@ export function OrdersFunnel({ funnel, returns, ordersHref, onOpenReturns }: Ord
                             <span className="text-end text-[18px] font-semibold tabular-nums text-foreground">
                                 {formatWhole(step.count)}
                                 {step.key !== "arrived" && funnel.arrived > 0 && (
-                                    <span className="ms-1.5 text-[12px] font-medium text-muted">{Math.round(share)}%</span>
+                                    <span className="ms-1.5 text-[12px] font-medium text-muted" data-share>{Math.round(share)}%</span>
                                 )}
                             </span>
                             <span className="flex flex-wrap gap-1.5">

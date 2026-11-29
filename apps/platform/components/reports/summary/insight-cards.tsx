@@ -10,6 +10,7 @@ import type { ChannelPerformanceSummary } from "@/lib/analytics/channel-metrics"
 import type { CityPerformanceMetrics, TimeAnalysisMetrics } from "@/lib/analytics/reports-calculations";
 import type { EmployeeActivityMetrics } from "@/hooks/use-employee-metrics";
 import type { ReportsTab } from "@/components/reports/reports-tabs";
+import { oneDecimal } from "./duration";
 
 interface InsightCardsProps {
     time: TimeAnalysisMetrics;
@@ -92,7 +93,7 @@ export function InsightCards({ time, cities, channels, team, onOpenTab }: Insigh
             <Card
                 icon={Truck}
                 topic={t("reports.tab.delivery")}
-                headline={slowest ? t("reports.insight.slowestCity", { city: slowest.city, days: slowest.avgDeliveryDays.toFixed(1).replace(/\.0$/, "") }) : t("reports.insight.none")}
+                headline={slowest ? t("reports.insight.slowestCity", { city: slowest.city, days: oneDecimal(slowest.avgDeliveryDays) }) : t("reports.insight.none")}
                 onOpen={() => onOpenTab("delivery")}
                 testId="delivery"
             >

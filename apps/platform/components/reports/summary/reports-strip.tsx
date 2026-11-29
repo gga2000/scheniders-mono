@@ -9,6 +9,7 @@ import { formatWhole } from "@/components/finances/summary/money";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { changePct } from "@/lib/finance/summary";
 import type { OrderFunnel } from "@/lib/analytics/reports-calculations";
+import { durationText } from "./duration";
 
 export interface ReportsStripFigures {
     funnel: OrderFunnel;
@@ -23,7 +24,6 @@ export interface ReportsStripFigures {
 
 const WHOLE: Format = { maximumFractionDigits: 0 };
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
-const HOURS_PER_DAY = 24;
 
 /**
  * The dark band that opens the reports page, in the Finances strip's look:
@@ -53,12 +53,7 @@ export function ReportsStrip({ funnel, previousFunnel, revenue, previousRevenue,
             <span className="ms-1.5 text-[0.5em] font-medium text-stone-400">{t("common.iqd")}</span>
         </span>
     );
-    // A day and more reads in days (2.8 يوم); under a day, in hours.
-    const duration = (hours: number) => {
-        const inDays = hours >= HOURS_PER_DAY;
-        const n = inDays ? (hours / HOURS_PER_DAY).toFixed(1).replace(/\.0$/, "") : String(Math.max(1, Math.round(hours)));
-        return <span dir={dir}>{t(inDays ? "reports.unit.days" : "reports.unit.hours", { n })}</span>;
-    };
+    const duration = (hours: number) => <span dir={dir}>{durationText(hours, t)}</span>;
 
     return (
         <section

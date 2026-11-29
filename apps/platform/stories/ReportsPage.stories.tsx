@@ -1,45 +1,72 @@
 import type { Meta, StoryObj } from "@storybook/nextjs";
 import { LanguageProvider } from "@/components/providers/language-provider";
-import { KPICards } from "@/components/reports/kpi-cards";
-import { StatusFlowDiagram } from "@/components/reports/status-flow-diagram";
 import { ContactHeatmap } from "@/components/reports/contact-heatmap";
 import { TimeAnalysis } from "@/components/reports/time-analysis";
 import { RejectionBreakdown } from "@/components/reports/rejection-breakdown";
 import { ReturnBreakdown } from "@/components/reports/return-breakdown";
 import { CityPerformance } from "@/components/reports/city-performance";
-import { PeriodComparison } from "@/components/reports/period-comparison";
 import { SourcePerformance } from "@/components/reports/source-performance";
-import { AttentionFlagsSummary } from "@/components/reports/attention-flags-summary";
+import { ReportsStrip } from "@/components/reports/summary/reports-strip";
+import { ReportsAlerts } from "@/components/reports/summary/reports-alerts";
+import { OrdersFunnel } from "@/components/reports/summary/orders-funnel";
+import { InsightCards } from "@/components/reports/summary/insight-cards";
 import { splitReportOrders } from "@/lib/analytics/report-order-facts";
 import {
-    calculateAttentionFlags, calculateCityPerformance, calculateContactAttempts, calculateKPIs,
-    calculateRejectionReasons, calculateReturnAnalytics, calculateStatusFlow, calculateTimeAnalysis,
+    calculateAttentionFlags, calculateCityPerformance, calculateContactAttempts, calculateKPIs, calculateOrderFunnel,
+    calculateRejectionReasons, calculateReturnAnalytics, calculateTimeAnalysis,
 } from "@/lib/analytics/reports-calculations";
 import { calculatePeriodComparison, calculateSourcePerformance } from "@/lib/analytics/source-metrics";
+import { calculateChannelPerformance } from "@/lib/analytics/channel-metrics";
 import { buildReportFixtures } from "./reports-fixtures";
 
 const end = new Date("2026-10-31T20:00:00Z");
 const range = { from: new Date(end.getTime() - 30 * 86400000), to: end };
 const rows = buildReportFixtures(end, 60, 700);
-const { current, previous, returns } = splitReportOrders(rows, range);
+const ordersHref = (status: string) => `/orders?status=${status}`;
 
+/** The summary tab, then every other tab's cards in order. */
 function Reports({ rows: source = rows }: { rows?: typeof rows } = {}) {
     const { current, previous, returns } = splitReportOrders(source, range);
+    const funnel = calculateOrderFunnel(current);
+    const money = calculatePeriodComparison(current, previous);
+    const returnAnalytics = calculateReturnAnalytics(returns, current);
+    const time = calculateTimeAnalysis(current);
+    const cities = calculateCityPerformance(current);
     return (
         <LanguageProvider>
-            <div className="p-8 space-y-8 bg-[var(--background)]" style={{ width: 1440 }}>
-                <AttentionFlagsSummary data={calculateAttentionFlags(current)} />
-                <KPICards metrics={calculateKPIs(current, previous)} returnsCount={returns.length} />
-                <StatusFlowDiagram data={calculateStatusFlow(current)} />
-                <div className="grid grid-cols-3 gap-6">
+            <div className="p-8 space-y-6 bg-[var(--background)]" style={{ width: 1440 }}>
+                <ReportsStrip
+                    funnel={funnel}
+                    previousFunnel={calculateOrderFunnel(previous)}
+                    revenue={money.current.totalRevenue}
+                    previousRevenue={previous.length > 0 ? money.previous.totalRevenue : null}
+                    hoursToDeliver={calculateKPIs(current).avgProcessingTime}
+                    previousHoursToDeliver={calculateKPIs(previous).avgProcessingTime}
+                />
+                <ReportsAlerts flags={calculateAttentionFlags(current)} noResponse={funnel.noResponse} ordersHref={ordersHref} />
+                <OrdersFunnel
+                    funnel={funnel}
+                    returns={{ count: returnAnalytics.totalReturns, value: returnAnalytics.totalReturnValue }}
+                    ordersHref={ordersHref}
+                    onOpenReturns={() => {}}
+                />
+                <InsightCards
+                    time={time}
+                    cities={cities}
+                    channels={calculateChannelPerformance(current, true)}
+                    team={{ employees: [], loading: false }}
+                    onOpenTab={() => {}}
+                />
+                <div className="grid grid-cols-2 gap-6">
                     <ContactHeatmap data={calculateContactAttempts(current)} />
-                    <TimeAnalysis data={calculateTimeAnalysis(current)} />
-                    <RejectionBreakdown data={calculateRejectionReasons(current)} />
+                    <TimeAnalysis data={time} />
                 </div>
-                <ReturnBreakdown data={calculateReturnAnalytics(returns, current)} />
-                <CityPerformance data={calculateCityPerformance(current)} />
-                <PeriodComparison data={calculatePeriodComparison(current, previous)} currentRange={range} />
-                <SourcePerformance data={calculateSourcePerformance(current)} />
+                <CityPerformance data={cities} />
+                <div className="grid grid-cols-2 gap-6">
+                    <RejectionBreakdown data={calculateRejectionReasons(current)} />
+                    <ReturnBreakdown data={returnAnalytics} />
+                </div>
+                <SourcePerformance data={calculateSourcePerformance(splitReportOrders(rows, range).current)} />
             </div>
         </LanguageProvider>
     );
@@ -57,7 +84,6 @@ export const Sparse: StoryObj = { render: () => <Reports rows={sparse} /> };
 import { TrueEmployeePerformance } from "@/components/reports/true-employee-performance";
 import { BatchAnalytics } from "@/components/reports/batch-analytics";
 import { ChannelPerformance } from "@/components/reports/channel-performance";
-import { calculateChannelPerformance } from "@/lib/analytics/channel-metrics";
 import type { EmployeeActivityMetrics } from "@/hooks/use-employee-metrics";
 import type { BatchMetrics, BatchAnalyticsSummary } from "@/lib/analytics/batch-metrics";
 
@@ -85,7 +111,7 @@ function Operations() {
             <div className="p-8 space-y-8 bg-[var(--background)]" style={{ width: 1440 }}>
                 <div className="grid grid-cols-2 gap-6">
                     <TrueEmployeePerformance data={staff} loading={false} error={null} onRefresh={() => {}} />
-                    <SourcePerformance data={calculateSourcePerformance(current)} />
+                    <SourcePerformance data={calculateSourcePerformance(splitReportOrders(rows, range).current)} />
                 </div>
                 <ChannelPerformance data={channel} />
                 <BatchAnalytics batches={batches} summary={summary} loading={false} error={null} onRefresh={() => {}} />
