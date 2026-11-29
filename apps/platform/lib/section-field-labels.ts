@@ -295,6 +295,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     catalog_page_search: { en: "Search from the top bar", ar: "البحث من الشريط اللي فوك", ku: "گەڕان لە شریتی سەرەوە" },
     catalog_stock_chip: { en: "“In stock now” filter", ar: "فلتر «متوفر هسه»", ku: "فلتەری «ئێستا هەیە»" },
     catalog_sticky_rail: { en: "Keep filters on screen", ar: "تثبيت الفلاتر بالشاشة", ku: "فلتەرەکان لەسەر شاشە بهێڵەوە" },
+    look: { en: "Look", ar: "الشكل", ku: "شێوە" },
 };
 
 /** Option labels for segmented controls and selects. */

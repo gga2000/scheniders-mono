@@ -113,9 +113,10 @@ function CategoryGridRender({
           <div
             className={cn(
               "-mx-bk-md flex gap-bk-xs overflow-x-auto px-bk-md pb-1 sm:mx-0 sm:px-0",
-              // The document is LTR in every locale, so the row starts on the
-              // reading side by class; a reversed row still scrolls from it.
-              readsRtl(locale) && "flex-row-reverse",
+              // The document is LTR in every locale: in Arabic the row takes
+              // its own right-to-left direction, so it starts on the right and
+              // scrolls from there in every browser.
+              readsRtl(locale) && "[direction:rtl]",
             )}
           >
             {items.map((c, i) => {

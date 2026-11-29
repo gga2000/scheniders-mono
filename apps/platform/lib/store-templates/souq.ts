@@ -139,8 +139,11 @@ function buildSouq(): StoreTemplate {
             category: [searchBar(), catalogGrid({ heading_i18n: undefined }), s("cart_bar")],
             product: [
                 searchBar(),
-                s("pdp_gallery", { layout: "carousel", show_thumbnails: true, aspect: "square" }),
-                s("pdp_info_block", { show_stock_urgency: true, show_5_star_rating: false, show_sku: false }),
+                // One photo at a time with its thumbnails under it, in the same
+                // column as the title and the button on a wide screen; the
+                // saving and the stock are said once, under the price.
+                s("pdp_gallery", { layout: "stacked", show_zoom: true, show_thumbnails: true, aspect: "square", look: "plain" }),
+                s("pdp_info_block", { show_stock_urgency: true, show_5_star_rating: false, show_sku: false, look: "plain" }),
                 s("pdp_variants"),
                 // The buy bar: quantity and «أضف للسلة» under the price,
                 // pinned to the bottom of a phone as the shopper scrolls.

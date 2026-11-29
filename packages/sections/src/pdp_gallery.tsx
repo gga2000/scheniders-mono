@@ -38,6 +38,11 @@ const schema = z.object({
   aspect: aspectSchema.default("square"),
   /** "Last N in stock" flag shows when 0 < stock ≤ this. Additive. */
   low_stock_threshold: z.number().int().min(1).max(99).default(5),
+  /** "plain": the calm catalogue gallery (Souq). No stickers on the photo
+   *  (the plain product header says the saving and the stock), quiet
+   *  thumbnails kept to the photo's column, and the thumbnails and the
+   *  carousel start on the reader's side. Absent: unchanged. */
+  look: z.enum(["plain"]).optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;

@@ -31,6 +31,7 @@ import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { readsRtl } from "./helpers/reading";
 import type { Product } from "./types";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
@@ -364,8 +365,12 @@ function ProductGridRender({
     // `query.limit` caps the first paint; the rest reveals on "show more".
     const pillItems = category ? ctx.products : items;
     const pageSize = props.query?.limit;
-    const gridCls =
+    const pillGridCls =
       "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    // Catalog cards fill from the reading side in Arabic; price_pill grids
+    // keep their frozen markup.
+    const gridCls =
+      catalogCards && readsRtl(locale) ? `${pillGridCls} [direction:rtl]` : pillGridCls;
 
     // Category shortcuts. A shelf of six is a sample of the shop; without
     // these the only way onward is one "see all" link under the fold.
