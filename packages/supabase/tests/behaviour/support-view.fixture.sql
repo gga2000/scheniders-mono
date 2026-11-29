@@ -30,6 +30,12 @@ CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb
 $$;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
+-- Sign-in sessions, as live: support_view_start and support_view_end end the
+-- viewer's (20261129190701).
+CREATE TABLE auth.sessions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL
+);
 
 CREATE SCHEMA storage;
 CREATE TABLE storage.objects (

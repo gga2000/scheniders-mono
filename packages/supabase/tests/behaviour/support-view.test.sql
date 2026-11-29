@@ -21,6 +21,11 @@
 --       points the viewer at the shop; end closes it;
 --     * a session can never be longer than 30 minutes;
 --     * anon and authenticated cannot run start, end or the table check.
+--   Sign-out (audit F-02, 20261129190701):
+--     * start ends every sign-in the staff member's viewer held before the
+--       look, and no one else's; a refused start ends none;
+--     * end signs that viewer out, whether a look was still running or not,
+--       and no one else.
 --
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
 -- failed check.
@@ -267,6 +272,46 @@ BEGIN
          WHERE action = 'support_view_end' AND actor_email = 'noor@example.com' AND details = '{"ended": 1}'::jsonb) = 2);
     PERFORM pg_temp.check('end: nothing left open',
         NOT EXISTS (SELECT 1 FROM public.support_view_sessions WHERE admin_id = 'a0000000-0000-4000-8000-000000000001' AND ended_at IS NULL));
+END $$;
+
+-- A viewer sign-in kept from an earlier look (another browser, another
+-- device) cannot read the next one: start and end sign the viewer out.
+SELECT pg_temp.as_user('', '');
+DO $$
+DECLARE
+    noor_viewer constant uuid := '30000000-0000-4000-8000-000000000001';
+    karrar_viewer constant uuid := '30000000-0000-4000-8000-000000000002';
+    shop_owner constant uuid := '20000000-0000-4000-8000-000000000001';
+BEGIN
+    DELETE FROM auth.sessions;
+    INSERT INTO auth.sessions (user_id) VALUES (noor_viewer), (noor_viewer), (karrar_viewer), (shop_owner);
+
+    -- Noor asks for Karrar's viewer: refused, and nobody is signed out.
+    PERFORM pg_temp.check('sign-out: a refused start ends no sign-in', pg_temp.refusal($q$SELECT public.support_view_start(
+        'a0000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001')$q$)
+        = 'support_view_not_your_viewer');
+    PERFORM pg_temp.check('sign-out: a refused start leaves every sign-in', (SELECT count(*) FROM auth.sessions) = 4);
+
+    PERFORM public.support_view_start('a0000000-0000-4000-8000-000000000001', noor_viewer, '10000000-0000-4000-8000-000000000001');
+    PERFORM pg_temp.check('sign-out: start ends every older sign-in of the viewer',
+        NOT EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = noor_viewer));
+    PERFORM pg_temp.check('sign-out: start leaves other staff''s viewers and the shop''s people signed in',
+        (SELECT count(*) FROM auth.sessions WHERE user_id = karrar_viewer) = 1
+        AND (SELECT count(*) FROM auth.sessions WHERE user_id = shop_owner) = 1);
+
+    -- The look's own link signs in after the start: that sign-in reads the look.
+    INSERT INTO auth.sessions (user_id) VALUES (noor_viewer);
+    PERFORM pg_temp.check('sign-out: end ends one running look', public.support_view_end('a0000000-0000-4000-8000-000000000001') = 1);
+    PERFORM pg_temp.check('sign-out: end signs the viewer out',
+        NOT EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = noor_viewer));
+    PERFORM pg_temp.check('sign-out: end leaves everyone else signed in', (SELECT count(*) FROM auth.sessions) = 2);
+
+    -- An end with no running look still signs the viewer out.
+    INSERT INTO auth.sessions (user_id) VALUES (noor_viewer);
+    PERFORM pg_temp.check('sign-out: an end with no look closes nothing', public.support_view_end('a0000000-0000-4000-8000-000000000001') = 0);
+    PERFORM pg_temp.check('sign-out: an end with no look still signs the viewer out',
+        NOT EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = noor_viewer));
+    PERFORM pg_temp.check('sign-out: still only the viewer', (SELECT count(*) FROM auth.sessions) = 2);
 END $$;
 
 DO $$
