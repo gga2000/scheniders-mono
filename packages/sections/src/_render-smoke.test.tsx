@@ -272,8 +272,10 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(html).toContain("Delivery costs 5,000 IQD to every governorate");
     expect(html).toContain('href="https://wa.me/9647802301677"');
     expect(html).not.toContain("scribble-underline");
-    // Click-to-edit would flatten the built markdown into one line.
+    // Click-to-edit would flatten the built markdown into one line, and
+    // leaving the built heading would save it as the merchant's own.
     expect(html).not.toContain('data-i18n-field="body_md_i18n"');
+    expect(html).not.toContain('data-i18n-field="heading_i18n"');
     expect(renderPolicy({}, "policy_privacy")).toMatch(/<h1[^>]*>Privacy policy<\/h1>/);
   });
 
@@ -288,6 +290,8 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(html).not.toContain("Same-day");
     expect(html).not.toContain("14-day");
     expect(html).toContain("Shipping &amp; delivery");
+    // The seeded heading is the platform's: the built one shows, not editable in place.
+    expect(html).not.toContain('data-i18n-field="heading_i18n"');
   });
 
   it("keeps the merchant's own text word for word", () => {
@@ -299,6 +303,11 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(html).toContain("<strong>Saturdays</strong>");
     expect(html).not.toContain("Delivery costs");
     expect(html).toContain('data-i18n-field="body_md_i18n"');
+    expect(html).toContain('data-i18n-field="heading_i18n"');
+    // A heading of their own over the built body stays editable in place.
+    const ownHeading = renderPolicy({ heading_i18n: { en: "How we ship" } });
+    expect(ownHeading).toContain('data-i18n-field="heading_i18n"');
+    expect(ownHeading).not.toContain('data-i18n-field="body_md_i18n"');
   });
 
   it("writes nothing of its own on the about and contact pages", () => {

@@ -272,7 +272,11 @@ function PolicyContentRender({
             eyebrow={eyebrow || undefined}
             eyebrowField="eyebrow_i18n"
             title={heading}
-            titleField="heading_i18n"
+            // Like the body: a built heading is not stored text. Click-to-
+            // edit writes the element's text back into the field on leaving
+            // it, edited or not, which would save the platform's heading as
+            // the merchant's own in this language.
+            titleField={ownHeading ? "heading_i18n" : undefined}
           />
         ) : null}
         <article
