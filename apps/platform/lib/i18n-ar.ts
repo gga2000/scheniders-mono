@@ -5,6 +5,7 @@ import { orderStatusTranslations } from "@/lib/order-status-labels";
 import { teamTranslations } from "@/lib/i18n-team";
 import { orderHistoryTranslations } from "@/lib/i18n-order-history";
 import { shieldTranslations } from "@/lib/i18n-shield";
+import { stepUpTranslations } from "@/lib/i18n-step-up";
 import { tillTranslations } from "@/lib/i18n-till";
 import { guideTranslations } from "@/lib/i18n-guide";
 import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
@@ -19,6 +20,7 @@ export const ar: Record<string, string> = {
     ...teamTranslations("ar"),
     ...orderHistoryTranslations("ar"),
     ...shieldTranslations("ar"),
+    ...stepUpTranslations("ar"),
     ...tillTranslations("ar"),
     ...guideTranslations("ar"),
     ...computerSetupTranslations("ar"),
@@ -8658,7 +8660,7 @@ export const ar: Record<string, string> = {
     "signup.password.tip.digit": "ضيف رقم",
     "signup.err.passwordShort": "كلمة المرور لازم تكون {n} أحرف على الأقل.",
     "password.weakAccepted": "كلمة المرور ضعيفة، بس نقبلها هسه إذا أسهل عليك تتذكرها. بعد أسبوع راح نطلب منك تغيّرها لوحدة أقوى، حتى يبقى حسابك بأمان.",
-    "password.leaked.addShop": "فحصنا كلمة المرور بأكبر قواعد البيانات العالمية للكلمات المسربة، وطلعت مسربة قبل. هاي الكلمات أول شي يجربها اللي يخترقون الحسابات، فما نكدر نقبلها. زيد اسم متجرك بآخرها وتصير مقبولة.",
+    "password.leaked.useStrong": "فحصنا كلمة المرور بأكبر قواعد البيانات العالمية للكلمات المسربة، وطلعت مسربة قبل. هاي الكلمات أول شي يجربها اللي يخترقون الحسابات، فما نكدر نقبلها. اختار كلمة ثانية، أو خلي هاي الكلمة القوية اللي سويناها الك.",
     "password.leaked.addWord": "فحصنا كلمة المرور بأكبر قواعد البيانات العالمية للكلمات المسربة، وطلعت مسربة قبل. هاي الكلمات أول شي يجربها اللي يخترقون الحسابات، فما نكدر نقبلها. زيد بآخرها كلمة بس انت تعرفها وتصير مقبولة.",
     "password.leaked.use": "خليها {password}",
     "signup.wait.phoneTitle": "فتحت الإيميل على تلفونك؟",

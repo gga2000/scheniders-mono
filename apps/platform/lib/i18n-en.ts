@@ -5,6 +5,7 @@ import { orderStatusTranslations } from "@/lib/order-status-labels";
 import { teamTranslations } from "@/lib/i18n-team";
 import { orderHistoryTranslations } from "@/lib/i18n-order-history";
 import { shieldTranslations } from "@/lib/i18n-shield";
+import { stepUpTranslations } from "@/lib/i18n-step-up";
 import { tillTranslations } from "@/lib/i18n-till";
 import { guideTranslations } from "@/lib/i18n-guide";
 import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
@@ -19,6 +20,7 @@ export const en: Record<string, string> = {
     ...teamTranslations("en"),
     ...orderHistoryTranslations("en"),
     ...shieldTranslations("en"),
+    ...stepUpTranslations("en"),
     ...tillTranslations("en"),
     ...guideTranslations("en"),
     ...computerSetupTranslations("en"),
@@ -7789,7 +7791,7 @@ export const en: Record<string, string> = {
     "signup.password.tip.digit": "add a number",
     "signup.err.passwordShort": "The password needs at least {n} characters.",
     "password.weakAccepted": "This password is weak, but we'll take it for now if it's easier for you to remember. In a week we'll ask you to change it to a stronger one, to keep your account safe.",
-    "password.leaked.addShop": "We checked this password against the world's largest databases of leaked passwords, and it has leaked before. Hackers try these first, so we can't accept it. Add your shop name at the end and it will be accepted.",
+    "password.leaked.useStrong": "We checked this password against the world's largest databases of leaked passwords, and it has leaked before. Hackers try these first, so we can't accept it. Pick another one, or use this strong one we made for you.",
     "password.leaked.addWord": "We checked this password against the world's largest databases of leaked passwords, and it has leaked before. Hackers try these first, so we can't accept it. Add a word only you know at the end and it will be accepted.",
     "password.leaked.use": "Use {password}",
     "signup.wait.phoneTitle": "Opened the email on your phone?",
