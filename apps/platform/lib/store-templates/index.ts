@@ -20,6 +20,7 @@ import { chromeNightTemplate } from "./chrome-night";
 import { sunbleachTemplate } from "./sunbleach";
 import { signatureDirection } from "./scheniders-signature";
 import { softLightTemplate } from "./soft-light";
+import { oneProductTemplate } from "./one-product";
 import { souqTemplate } from "./souq";
 import type { StoreTemplate } from "./types";
 
@@ -28,6 +29,7 @@ export type { StoreTemplate, BrandKitPreset } from "./types";
 /** First is the default: sign-up publishes it and the wizard starts on it. */
 export const STORE_TEMPLATES: StoreTemplate[] = [
     softLightTemplate,
+    oneProductTemplate,
     souqTemplate,
     kineticInkTemplate,
     auroraGlassTemplate,

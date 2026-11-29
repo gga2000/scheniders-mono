@@ -36,6 +36,7 @@ export function FaqContactCompact({
   contact,
   rtl,
   chapterLocale,
+  column = false,
 }: {
   title: string;
   headingAs: "h1" | "h2";
@@ -46,10 +47,12 @@ export function FaqContactCompact({
   rtl: boolean;
   /** `heading_style: "chapter"`: the heading at the chapter scale. */
   chapterLocale?: LocaleCode;
+  /** Keep to the buy box's centred column on a wide screen. */
+  column?: boolean;
 }) {
   const textSide = rtl ? "text-right" : "text-left";
   return (
-    <Section density="dense">
+    <Section density="dense" className={column ? "mx-auto max-w-2xl" : undefined}>
       {title && chapterLocale && (
         <ChapterHeading title={title} locale={chapterLocale} titleField="title_i18n" />
       )}

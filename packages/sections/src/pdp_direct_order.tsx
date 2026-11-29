@@ -113,6 +113,11 @@ const schema = z.object({
    *  label, price plate, offer clock, progressive form). Absent/"classic" =
    *  the classic layout, byte-identical for every existing config. */
   layout: z.enum(["classic", "express"]).optional().catch(undefined),
+  /** Express: the product's real price breaks as big tappable cards above
+   *  the form (pieces, price each, total, saving), instead of only the
+   *  stepper. Reads `price_tiers` through the same ladder the checkout
+   *  re-derives prices with; renders nothing when the product has none. */
+  offer_cards: z.boolean().optional().catch(undefined),
   /** Express: the offer clock strip under the price plate. Renders only
    *  while the product is genuinely discounted. */
   offer_clock: z

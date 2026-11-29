@@ -56,6 +56,10 @@ const schema = z.object({
    * undefined instead of dropping the section.
    */
   compact: z.boolean().optional().catch(undefined),
+  /** With `compact`: on a wide screen the list keeps to the buy box's
+   *  centred column instead of the page's full width. Absent = full width,
+   *  byte-identical. */
+  column: z.boolean().optional().catch(undefined),
   /**
    * Opt-in product FAQ (spec §1.7): questions about THIS product, each
    * answered from its own data or a merchant text; shown only when at
@@ -258,6 +262,7 @@ function FaqContactSplit({
     return (
       <FaqContactCompact
         title={title}
+        column={props.column === true}
         headingAs={headingAs}
         groupName={groupName}
         rows={rows}

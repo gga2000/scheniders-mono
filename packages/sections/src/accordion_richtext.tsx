@@ -99,6 +99,10 @@ const schema = z.object({
   /** "chapter" renders the cards / quiet heading with ChapterHeading.
    *  Absent = today's heading. */
   heading_style: z.enum(["section", "chapter"]).optional().catch(undefined),
+  /** Quiet layout only: on a wide screen the list keeps to the buy box's
+   *  centred column instead of the page's full width. Absent = full width,
+   *  byte-identical. */
+  column: z.boolean().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -215,6 +219,7 @@ function AccordionRichtextRender({
     return (
       <AccordionRichtextQuiet
         heading={heading}
+        column={props.column === true}
         chapterLocale={props.heading_style === "chapter" ? locale : undefined}
         items={props.items.map((it) => ({
           title: resolveI18n(it.title_i18n, locale),

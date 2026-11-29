@@ -45,6 +45,7 @@ const COMMERCE_AREAS: Record<string, EditorString> = {
     bundles: STRINGS.page_tree.setting_bundles,
     loyalty: STRINGS.page_tree.setting_loyalty,
     free_gift: STRINGS.page_tree.setting_free_gift,
+    single_product_id: STRINGS.page_tree.setting_single_product,
     order_status_narratives: STRINGS.page_tree.setting_order_status,
     whatsapp_number: STRINGS.version_history.area_whatsapp,
     enable_whatsapp_order: STRINGS.version_history.area_whatsapp,
