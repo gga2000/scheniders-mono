@@ -18,7 +18,7 @@ import {
     findCustomPageById,
 } from "@scheniders/shared";
 import { STRINGS, t } from "@/lib/editor-i18n";
-import { canonicalConfigJson } from "@/lib/store-draft";
+import { canonicalConfigJson, onDraftFieldsSaved, type SavedDraftField } from "@/lib/store-draft";
 import { supabase } from "@/lib/supabase";
 import {
     diffJson,
@@ -1103,6 +1103,29 @@ export function useStoreBuilderV2(
         setConfigState(next);
         setHistoryTick((t) => t + 1);
     }, [flushPendingHistory]);
+
+    /* ── Draft fields saved outside this editor ────────────────────── */
+    // The setup guide saves the shop's name and logo straight into the draft,
+    // while this editor may be open in this tab or another one. They are taken
+    // into this editor's copy, every undo step and its save baseline, so its
+    // next save or publish carries them instead of the copy it loaded
+    // (new-merchant test, 29 Nov). No undo step of their own: the merchant
+    // didn't make them here, and undoing an edit must not bring the old back.
+    const adoptSavedFields = useCallback((fields: readonly SavedDraftField[]): void => {
+        const apply = (cfg: StoreConfigV2): StoreConfigV2 =>
+            fields.reduce((acc, f) => setByPathRoot(acc, f.path, f.value) as StoreConfigV2, cfg);
+        const applyJson = (json: string): string =>
+            json === "" ? json : JSON.stringify(apply(JSON.parse(json) as StoreConfigV2));
+        pastRef.current = pastRef.current.map((entry) => ({ ...entry, snapshot: apply(entry.snapshot) }));
+        futureRef.current = futureRef.current.map((entry) => ({ ...entry, snapshot: apply(entry.snapshot) }));
+        lastSnapshotRef.current = applyJson(lastSnapshotRef.current);
+        // The draft holds them now: no save is owed for them. A save still in
+        // flight is the autosave baseline instead, so the change below re-saves
+        // the merged copy in case that older write lands after the outside one.
+        lastPersistedSerializedRef.current = applyJson(lastPersistedSerializedRef.current);
+        setConfigState((prev) => apply(prev));
+    }, []);
+    useEffect(() => onDraftFieldsSaved(tenantId, adoptSavedFields), [tenantId, adoptSavedFields]);
 
     /* ── Crash-recovery: detect a newer local backup on mount ─────── */
     const [recoverableBackup, setRecoverableBackup] = useState<{

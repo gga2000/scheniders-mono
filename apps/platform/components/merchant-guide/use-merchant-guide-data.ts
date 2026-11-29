@@ -5,16 +5,18 @@
 // every few seconds while a step is open, so a tick lands soon after the
 // merchant saves, wherever they saved it from.
 
-import { useCallback } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { hashKey, useMutation, useMutationState, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { z } from "zod";
 import type { StoreConfigV2 } from "@scheniders/shared";
 import { authedFetch } from "@/lib/authed-fetch";
+import { announceDraftFieldsSaved } from "@/lib/store-draft";
 import { supabase } from "@/lib/supabase";
 import { foundationStatus, type FoundationStatus } from "@/lib/merchant-guide/foundation";
-import type { PracticeOrder } from "@/lib/merchant-guide/first-order";
+import { withNewerRows, type PracticeOrder } from "@/lib/merchant-guide/first-order";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { DISPATCH_QUEUE_KEY } from "@/hooks/use-dispatch-queue";
+import { ORDERS_LIST_MUTATION_KEY } from "@/hooks/orders-list-coverage";
 
 const answersSchema = z.object({
     channel: z.enum(["online", "online_and_shop"]).optional(),
@@ -255,6 +257,8 @@ async function saveDraftShopDetails(tenantId: string, working: StoreConfigV2 | n
         });
         if (!res.ok) throw new Error(`merchant guide: shop details not saved (${res.status})`);
     }
+    // An editor open on this store would otherwise save its older copy over them.
+    announceDraftFieldsSaved(tenantId, patches);
 }
 
 export type GuidePatch = Partial<{
@@ -304,22 +308,68 @@ const practiceOrderSchema = z.object({
     status: z.string(),
     print_count: z.number().nullable(),
     source: z.string().nullable(),
+    version: z.number(),
 });
 
-const PRACTICE_COLUMNS = "id, status, print_count, source";
+const PRACTICE_COLUMNS = "id, status, print_count, source, version";
 
 export function practiceOrdersKey(tenantId: string) {
     return ["merchant-guide-practice-orders", tenantId] as const;
 }
 
 /**
+ * A query's cached data, read without becoming one of its observers (an
+ * observer would put its own options on the shared query, and a later
+ * invalidate could run them), re-read whenever that query changes.
+ */
+function useCachedData(queryKey: QueryKey): unknown {
+    const queryClient = useQueryClient();
+    const hash = hashKey(queryKey);
+    const subscribe = useCallback(
+        (onChange: () => void) =>
+            queryClient.getQueryCache().subscribe((event) => {
+                if (event.query.queryHash === hash) onChange();
+            }),
+        [queryClient, hash],
+    );
+    return useSyncExternalStore(
+        subscribe,
+        () => queryClient.getQueryCache().get(hash)?.state.data,
+        () => undefined,
+    );
+}
+
+/**
+ * Orders with an Orders-page write (a status or an edit) in flight. Their
+ * cached row may hold an optimistic value at the old version. A mutation is
+ * pending before its optimistic write and until its success or rollback, so
+ * a refused save never shows here as saved.
+ */
+function useOrdersBeingSaved(): ReadonlySet<string> {
+    const ids = useMutationState({
+        filters: { mutationKey: ORDERS_LIST_MUTATION_KEY, status: "pending" },
+        select: (mutation) => {
+            const vars = mutation.state.variables;
+            return typeof vars === "object" && vars !== null && "orderId" in vars && typeof vars.orderId === "string" ? vars.orderId : null;
+        },
+    });
+    const key = ids.filter((id): id is string => id !== null).sort().join(",");
+    return useMemo(() => new Set(key === "" ? [] : key.split(",")), [key]);
+}
+
+/**
  * This shop's live practice orders (binned ones are gone), and the test
  * orders the merchant placed on their own store (draft view) since the phase
- * started. Off until the phase starts.
+ * started. Off until the phase starts. A newer copy of the same rows on the
+ * Orders page or the desk wins (see withNewerRows), so a stop ticks as soon as
+ * the merchant's own save comes back; the re-read covers the rest.
  */
 export function usePracticeOrders(tenantId: string | null, startedAt: string | null) {
     const enabled = startedAt !== null && !!tenantId;
-    return useQuery({
+    const listed = useCachedData(orderKeys.lists());
+    const queued = useCachedData([...DISPATCH_QUEUE_KEY, tenantId]);
+    const saving = useOrdersBeingSaved();
+    const query = useQuery({
         queryKey: [...practiceOrdersKey(tenantId ?? ""), startedAt],
         queryFn: async (): Promise<PracticeOrder[]> => {
             const store = required(tenantId, "store");
@@ -343,6 +393,9 @@ export function usePracticeOrders(tenantId: string | null, startedAt: string | n
         refetchInterval: enabled ? PRACTICE_REFRESH_MS : false,
         refetchOnWindowFocus: true,
     });
+    const polled = query.data;
+    const data = useMemo(() => (polled ? withNewerRows(polled, [listed, queued], saving) : undefined), [polled, listed, queued, saving]);
+    return { data, isSuccess: query.isSuccess };
 }
 
 const storeOrderLinkSchema = z.object({ success: z.literal(true), data: z.object({ url: z.string().url() }) });
