@@ -204,7 +204,7 @@ describe("buildStarterStoreConfigV2", () => {
 
     it("recommendedTemplateForVertical falls back for an unknown vertical", () => {
         expect(recommendedTemplateForVertical("nope")).toBe(STARTER_TEMPLATES[0].id);
-        expect(recommendedTemplateForVertical("food")).toBe("soft_light");
+        expect(recommendedTemplateForVertical("food")).toBe("menu");
     });
 
     it("leaves the home page empty for an unknown template id", () => {

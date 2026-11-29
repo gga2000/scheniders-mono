@@ -32,6 +32,19 @@ export interface CartItem {
    * ladder the merchant edits afterwards is corrected at submit.
    */
   price_tiers?: PriceTier[];
+  /**
+   * Build-your-own box: the pieces the shopper put in, in slot order. The
+   * line's price is the box product's own; the server checks the count and
+   * every piece (`checkBoxLine`) and saves the pieces on the order so the
+   * kitchen sees what to pack.
+   */
+  box_pieces?: Array<{ product_id: string; name: string }>;
+  /**
+   * Tells apart two lines of the same product and variant: two boxes with
+   * different contents are two lines (`boxLineKey`). Absent on every other
+   * line, which stays keyed by product and variant as before.
+   */
+  line_key?: string;
 }
 
 export interface CheckoutFormData {

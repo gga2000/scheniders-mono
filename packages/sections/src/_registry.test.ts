@@ -96,12 +96,16 @@ const EXPECTED_TYPES = [
   "usage_steps",
   "hero_stories",
   "shop_the_look",
+  "delivery_when",
+  "menu_list",
+  "box_builder",
+  "hero_menu",
 ];
 
 describe("section registry", () => {
-  it("registers exactly 72 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(72);
-    expect(listSections()).toHaveLength(72);
+  it("registers exactly 76 built-in sections", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(76);
+    expect(listSections()).toHaveLength(76);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
@@ -126,7 +130,7 @@ describe("section registry", () => {
     expect(getSection("about_block")).toBeTruthy();
   });
 
-  it("listSections({ category: 'hero' }) returns 7 hero sections", () => {
+  it("listSections({ category: 'hero' }) returns 8 hero sections", () => {
     const hero = listSections({ category: "hero" });
     const types = hero.map((s) => s.type).sort();
     expect(types).toEqual(
@@ -138,9 +142,10 @@ describe("section registry", () => {
         "hero_card_float",
         "hero_color_field",
         "hero_stories",
+        "hero_menu",
       ].sort(),
     );
-    expect(hero).toHaveLength(7);
+    expect(hero).toHaveLength(8);
   });
 
   it("listSections({ for_page: 'about' }) returns at least 5 sections", () => {
@@ -154,9 +159,9 @@ describe("section registry", () => {
     expect(home.map((s) => s.type)).toContain("hero_image");
   });
 
-  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it and the shoppable look", () => {
+  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu and the box builder", () => {
     const products = listSections({ category: "products" });
-    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look"]);
+    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder"]);
   });
 
   it("listSections() filters compose (for_page AND category)", () => {

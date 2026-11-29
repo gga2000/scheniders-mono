@@ -40,6 +40,7 @@ import {
     Users,
     MessageSquareText,
     Gift,
+    Clock,
     Sparkles,
     type LucideIcon,
 } from "lucide-react";
@@ -162,6 +163,7 @@ export type SettingsSectionId =
     | "loyalty"
     | "order_status"
     | "free_gift"
+    | "delivery_times"
     | "template_updates"
     | "custom_pages"
     | "nav"
@@ -194,6 +196,7 @@ const ADVANCED_SETTINGS: SettingsNode[] = [
     { id: "loyalty", icon: Award, labelKey: "setting_loyalty", label: "Loyalty points" },
     { id: "order_status", icon: MessageSquareText, labelKey: "setting_order_status", label: "Order tracking messages" },
     { id: "free_gift", icon: Gift, labelKey: "setting_free_gift", label: "Free gift" },
+    { id: "delivery_times", icon: Clock, labelKey: "setting_delivery_times", label: "Delivery times" },
     { id: "template_updates", icon: Sparkles, labelKey: "setting_template_updates", label: "Template updates" },
     { id: "custom_pages", icon: FileText, labelKey: "setting_custom_pages", label: "Custom pages" },
     { id: "nav", icon: Menu, labelKey: "setting_nav", label: "Navigation" },
@@ -242,6 +245,7 @@ export const SETTING_TINT: Record<SettingsSectionId, string> = {
     loyalty: "sb-tile--conversion",
     order_status: "sb-tile--trust",
     free_gift: "sb-tile--conversion",
+    delivery_times: "sb-tile--trust",
     template_updates: "sb-tile--story",
     custom_pages: "sb-tile--page",
     nav: "sb-tile--page",

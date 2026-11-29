@@ -102,11 +102,16 @@ import need_tiles from "./need_tiles";
 import usage_steps from "./usage_steps";
 import hero_stories from "./hero_stories";
 import shop_the_look from "./shop_the_look";
+import delivery_when from "./delivery_when";
+import menu_list from "./menu_list";
+import box_builder from "./box_builder";
+import hero_menu from "./hero_menu";
 
 export {
   getSection,
   listSections,
   pageNeedsProductAttributes,
+  pageNeedsFullCatalogue,
   registerSection,
 } from "./_registry";
 export type {
@@ -202,6 +207,10 @@ export const BUILTIN_SECTIONS = [
   usage_steps,
   hero_stories,
   shop_the_look,
+  delivery_when,
+  menu_list,
+  box_builder,
+  hero_menu,
 ];
 
 export { RenderSection, RenderPage } from "./RenderSection";

@@ -45,9 +45,18 @@ export const checkoutOrderBodySchema = z.object({
         variant_name: z.string().nullable().default(null),
         price: z.number(),
         quantity: z.int().min(1),
+        /** A box line's pieces; only the ids travel on, the server names them. */
+        box_pieces: z
+          .array(z.object({ product_id: z.string().uuid(), name: z.string().max(500) }))
+          .max(60)
+          .optional(),
       }),
     )
     .min(1),
+  /** The delivery day and window chosen in `delivery_when` (Menu template). */
+  delivery: z
+    .object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), window_id: z.string().min(1).max(40) })
+    .optional(),
   // EC17: client-generated key to dedupe a re-submitted order (flaky-3G retry).
   // Length-bounded string (UUID or fallback token) — forwarded to the pipeline.
   idempotency_key: z.string().min(8).max(100).optional(),
@@ -109,6 +118,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       redeemPoints: data.redeem_points,
       loyaltyOrderNumber: data.loyalty_order_number,
       referralCode: data.referral_code,
+      delivery: data.delivery,
       customer: {
         customer_name: data.customer_name,
         phone: data.phone,
@@ -125,6 +135,7 @@ export async function POST(req: Request): Promise<NextResponse> {
         variant_name: i.variant_name,
         price: i.price,
         quantity: i.quantity,
+        ...(i.box_pieces ? { box_pieces: i.box_pieces.map((p) => p.product_id) } : {}),
       })),
     };
 

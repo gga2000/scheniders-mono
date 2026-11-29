@@ -415,7 +415,34 @@ export interface StoreCommerceConfig {
   /** Who contacts the buyer after an order, and when (the "who contacts
    *  you" line). Absent = no line anywhere. */
   contact?: StoreContactConfig;
+  /** The days and times a local seller delivers (Menu template). Read by
+   *  `parseDeliverySchedule`; off unless enabled. */
+  delivery_schedule?: StoreDeliveryScheduleConfig;
 }
+
+/** One delivery window: the weekdays it runs and its hours, 24-hour. */
+export interface DeliveryWindow {
+  /** Stable id, so a saved choice survives the merchant reordering windows. */
+  id: string;
+  days: ContactWeekday[];
+  /** "HH:mm", before `to` (no overnight windows). */
+  from: string;
+  to: string;
+}
+
+export interface StoreDeliveryScheduleConfig {
+  /** Off unless the merchant turns it on. */
+  enabled?: boolean;
+  windows?: DeliveryWindow[];
+  /** "HH:mm": after this, today is not offered. Absent = a window is open
+   *  for today until it starts. */
+  same_day_cutoff?: string;
+  /** "YYYY-MM-DD" dates the store does not deliver (holidays, a day off). */
+  closed_dates?: string[];
+  /** How many days ahead the shopper may choose, today included. Default 3. */
+  days_ahead?: number;
+}
+
 
 /** Weekday codes for call hours, Sunday first (matches `Date#getUTCDay`). */
 export type ContactWeekday = "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat";

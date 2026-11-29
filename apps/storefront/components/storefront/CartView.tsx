@@ -41,7 +41,7 @@ export function CartView() {
       <div className="lg:col-span-2 space-y-3">
         {items.map((item) => (
           <div
-            key={`${item.product_id}-${item.variant_id ?? "default"}`}
+            key={`${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`}
             className="bg-white rounded-lg border border-zinc-200 p-4 flex gap-4"
           >
             <div className="relative w-20 h-20 bg-zinc-100 rounded shrink-0">
@@ -59,7 +59,7 @@ export function CartView() {
             <div className="flex flex-col items-end justify-between">
               <button
                 type="button"
-                onClick={() => removeItem(item.product_id, item.variant_id)}
+                onClick={() => removeItem(item.product_id, item.variant_id, item.line_key)}
                 className="text-zinc-400 hover:text-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 aria-label="إزالة المنتج"
               >
@@ -69,7 +69,7 @@ export function CartView() {
                 <button
                   type="button"
                   onClick={() =>
-                    updateQuantity(item.product_id, item.variant_id, item.quantity - 1)
+                    updateQuantity(item.product_id, item.variant_id, item.quantity - 1, item.line_key)
                   }
                   className="w-9 h-9 rounded border border-zinc-300 flex items-center justify-center hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                   aria-label="تقليل الكمية"
@@ -80,7 +80,7 @@ export function CartView() {
                 <button
                   type="button"
                   onClick={() =>
-                    updateQuantity(item.product_id, item.variant_id, item.quantity + 1)
+                    updateQuantity(item.product_id, item.variant_id, item.quantity + 1, item.line_key)
                   }
                   className="w-9 h-9 rounded border border-zinc-300 flex items-center justify-center hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                   aria-label="زيادة الكمية"

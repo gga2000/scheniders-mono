@@ -10,6 +10,7 @@ import { validatePhoneDetailed } from "@/lib/order-utils";
 import { MessageCircle, MapPin, Phone, Package, AlertTriangle, FileText, ClipboardCopy } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
+import { boxSummary } from "@scheniders/shared";
 
 /** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
 export function FullCardDetails({ m }: { m: OrderCardModel }) {
@@ -101,6 +102,11 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
                                             {item.variant_name?.trim() && (
                                                 <span className="text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-variant">
                                                     {item.variant_name.trim()}
+                                                </span>
+                                            )}
+                                            {Array.isArray(item.box_pieces) && item.box_pieces.length > 0 && (
+                                                <span className="text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-box">
+                                                    {boxSummary(item.box_pieces)}
                                                 </span>
                                             )}
                                             <span className={`px-1.5 py-0.5 rounded-md text-xs font-bold border ${quantityColor}`}>

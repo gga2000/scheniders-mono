@@ -54,6 +54,18 @@ export function pageNeedsProductAttributes(
   });
 }
 
+/**
+ * True when an enabled section on the page lays out the whole menu
+ * (`needsFullCatalogue`), so the route loads every product up to its menu
+ * cap rather than the home page's first few.
+ */
+export function pageNeedsFullCatalogue(
+  sections: readonly SectionInstance[] | null | undefined,
+): boolean {
+  if (!Array.isArray(sections)) return false;
+  return sections.some((s) => s.enabled && getSection(s.type)?.needsFullCatalogue === true);
+}
+
 /** Test helper — wipes the registry. Not exported via the barrel. */
 export function __resetRegistry(): void {
   REGISTRY.clear();

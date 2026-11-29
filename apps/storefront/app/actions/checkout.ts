@@ -18,7 +18,8 @@ import {
   type OrderBumpOffer,
   toOmsGovernorateCode,
 } from "@scheniders/shared";
-import type { StoreConfigV2, AnalyticsConfig } from "@scheniders/shared";
+import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
+import { boxLineKey, checkBoxLine, findDeliveryOption, parseDeliverySchedule } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
@@ -55,6 +56,8 @@ export interface CheckoutIssue {
   reason: CheckoutIssueReason;
   /** For `price_changed`: the new server price (IQD). */
   new_price?: number;
+  /** A box line: which of the product's boxes (its contents key). */
+  line_key?: string;
 }
 
 interface SubmitCheckoutResult {
@@ -231,6 +234,20 @@ export async function submitCheckout(
     return { success: false, error: blocked };
   }
 
+  // The delivery day and window the shopper chose, checked against the
+  // store's schedule NOW: a window that closed (the cut-off passed while
+  // they filled the form) is refused, never saved. Saved as the window's
+  // start on `delivery_slot` and the day on `scheduled_date`.
+  let delivery: { date: string; slot: string } | null = null;
+  if (payload.delivery) {
+    const schedule = parseDeliverySchedule(tenant.store_config_v2?.commerce?.delivery_schedule);
+    const option = schedule ? findDeliveryOption(schedule, payload.delivery, new Date()) : null;
+    if (!option) {
+      return { success: false, error: "موعد التوصيل اللي اخترته ما عاد متاح. اختر موعد ثاني." };
+    }
+    delivery = { date: option.date, slot: option.from };
+  }
+
   // EC17 replay: this key already placed an order (the response was lost and
   // the shopper tapped again). Answer with THAT order and do nothing else — no
   // points redeemed or earned a second time, no new post-purchase proof, no
@@ -272,7 +289,7 @@ export async function submitCheckout(
   const productIds = Array.from(new Set(payload.items.map((i) => i.product_id)));
   const { data: products, error: productsErr } = await supabase
     .from("products")
-    .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color")
+    .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id")
     .in("id", productIds)
     .eq("tenant_id", payload.tenantId);
 
@@ -287,6 +304,54 @@ export async function submitCheckout(
     products.map((p) => [p.id, { image_url: p.image_url, tag_color: p.tag_color }]),
   );
   const productMap = new Map(products.map((p) => [p.id as string, p]));
+
+  // Build-your-own boxes: every piece named by a box line, looked up
+  // tenant-scoped. The box's price is its own product price; what is checked
+  // here is that the pieces are real, live and from the box's category.
+  const pieceIds = Array.from(new Set(payload.items.flatMap((i) => i.box_pieces ?? [])));
+  const pieceRows = new Map<string, BoxPieceRow & { name: string }>();
+  if (pieceIds.length > 0) {
+    // A product is in up to six categories (product_categories), so a piece
+    // belongs to the box's category when it is its primary one or one of
+    // its memberships, exactly as the storefront lists it.
+    const [{ data: pieces, error: piecesErr }, { data: memberships, error: membershipErr }] = await Promise.all([
+      supabase
+        .from("products")
+        .select(
+          "id, name, short_name, category_id, box_slots, status, is_visible, is_archived, is_supply, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out",
+        )
+        .in("id", pieceIds)
+        .eq("tenant_id", payload.tenantId),
+      supabase
+        .from("product_categories")
+        .select("product_id, category_id")
+        .in("product_id", pieceIds)
+        .eq("tenant_id", payload.tenantId),
+    ]);
+    if (piecesErr || !pieces || membershipErr || !memberships) {
+      const err = piecesErr ?? membershipErr;
+      console.error("[checkout] box piece lookup failed:", err);
+      return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(err) };
+    }
+    const memberOf = new Map<string, string[]>();
+    for (const m of memberships) {
+      const list = memberOf.get(m.product_id) ?? [];
+      list.push(m.category_id);
+      memberOf.set(m.product_id, list);
+    }
+    for (const p of pieces) {
+      pieceRows.set(p.id, {
+        id: p.id,
+        name: p.short_name?.trim() || p.name,
+        category_ids: [...(p.category_id ? [p.category_id] : []), ...(memberOf.get(p.id) ?? [])],
+        box_slots: p.box_slots,
+        orderable: p.status === "active" && p.is_visible !== false && !p.is_archived && !p.is_supply,
+        // Sold out exactly as the storefront shows it: the switch or a
+        // storefront stock of zero.
+        sold_out: storefrontAvailable(p) <= 0,
+      });
+    }
+  }
 
   const variantIds = payload.items
     .map((i) => i.variant_id)
@@ -396,8 +461,15 @@ export async function submitCheckout(
   // "N copies of a one-unit bump line" trick — and is refused, not merged.
   const seenLines = new Set<string>();
   for (const i of payload.items) {
+    const boxKey = i.box_pieces ? boxLineKey(i.product_id, i.box_pieces) : undefined;
     const issue = (reason: CheckoutIssueReason, new_price?: number): void => {
-      issues.push({ product_id: i.product_id, variant_id: i.variant_id, reason, new_price });
+      issues.push({
+        product_id: i.product_id,
+        variant_id: i.variant_id,
+        reason,
+        new_price,
+        ...(boxKey ? { line_key: boxKey } : {}),
+      });
     };
     // Deleted, hidden, draft, archived or supply product; a missing, foreign
     // or disabled variant; no variant for a product sold by variant; or no
@@ -413,11 +485,25 @@ export async function submitCheckout(
       issue("unavailable");
       continue;
     }
+    // A box is bought only full, with live pieces from its own category;
+    // and a box product is never bought empty as a plain line.
+    const product = productMap.get(i.product_id);
+    if (product && (typeof product.box_slots === "number" || i.box_pieces)) {
+      const problem = checkBoxLine(
+        { id: product.id, box_slots: product.box_slots, box_category_id: product.box_category_id },
+        i.box_pieces ?? [],
+        pieceRows,
+      );
+      if (problem) {
+        issue("unavailable");
+        continue;
+      }
+    }
     if (!Number.isInteger(i.quantity) || i.quantity <= 0 || i.quantity > 100) {
       issue("invalid_quantity");
       continue;
     }
-    const lineKey = `${i.product_id}:${i.variant_id ?? ""}`;
+    const lineKey = `${i.product_id}:${i.variant_id ?? ""}:${boxKey ?? ""}`;
     if (seenLines.has(lineKey)) {
       issue("invalid_quantity");
       continue;
@@ -453,6 +539,7 @@ export async function submitCheckout(
         variant_id: item.variant_id,
         reason: "price_changed",
         new_price: unitPrice,
+        ...(item.box_pieces ? { line_key: boxLineKey(item.product_id, item.box_pieces) } : {}),
       });
       return;
     }
@@ -698,6 +785,13 @@ export async function submitCheckout(
         quantity: i.quantity,
         ...(look?.image_url ? { image_url: look.image_url } : {}),
         ...(look?.tag_color ? { tag_color: look.tag_color } : {}),
+        // What goes in the box, named by the merchant's own short names, in
+        // slot order: the kitchen packs from this.
+        ...(i.box_pieces
+          ? {
+              box_pieces: i.box_pieces.map((id) => ({ product_id: id, name: pieceRows.get(id)?.name ?? "" })),
+            }
+          : {}),
       };
     }),
     price: subtotal - discountAmount,
@@ -717,6 +811,7 @@ export async function submitCheckout(
         }
       : {}),
     is_shop_order: true,
+    ...(delivery ? { delivery_slot: delivery.slot } : {}),
     notes: payload.customer.notes?.trim() || null,
     // EC17: create_order_atomic returns the existing order for a repeated key
     // instead of inserting a duplicate.
@@ -817,6 +912,21 @@ export async function submitCheckout(
       .eq("tenant_id", tenant.id);
     if (testFlagErr) {
       console.error("[checkout] could not flag draft-view order as test:", testFlagErr);
+    }
+  }
+
+  // The chosen delivery day. `create_order_atomic` saves the window
+  // (`delivery_slot`) but not the day, so it is set right after, tenant-
+  // scoped, on the same service-role client: the order then waits in the
+  // order book until that day, like an order the team postpones.
+  if (delivery && orderRow?.id) {
+    const { error: dayErr } = await supabase
+      .from("orders")
+      .update({ scheduled_date: delivery.date })
+      .eq("id", String(orderRow.id))
+      .eq("tenant_id", tenant.id);
+    if (dayErr) {
+      console.error("[checkout] could not save the delivery day:", dayErr);
     }
   }
 

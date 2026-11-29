@@ -116,7 +116,7 @@ export function SchneidersCartView({ tenant }: Props) {
           const rotate = ROTATIONS[i % ROTATIONS.length];
           return (
             <BentoCard
-              key={`${item.product_id}-${item.variant_id ?? "default"}`}
+              key={`${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`}
               bg="white"
               className={cn("p-4", rotate)}
             >
@@ -144,7 +144,7 @@ export function SchneidersCartView({ tenant }: Props) {
                 <div className="inline-flex items-center bento-card-sm bg-white overflow-hidden p-0.5 rounded-xl">
                   <button
                     type="button"
-                    onClick={() => updateQuantity(item.product_id, item.variant_id, item.quantity - 1)}
+                    onClick={() => updateQuantity(item.product_id, item.variant_id, item.quantity - 1, item.line_key)}
                     aria-label="Decrease quantity"
                     className="w-8 h-8 flex items-center justify-center font-display font-black text-xl hover:bg-bk-surface rounded-lg"
                   >
@@ -153,7 +153,7 @@ export function SchneidersCartView({ tenant }: Props) {
                   <span className="w-8 text-center font-display font-black text-base">{item.quantity}</span>
                   <button
                     type="button"
-                    onClick={() => updateQuantity(item.product_id, item.variant_id, item.quantity + 1)}
+                    onClick={() => updateQuantity(item.product_id, item.variant_id, item.quantity + 1, item.line_key)}
                     aria-label="Increase quantity"
                     className="w-8 h-8 flex items-center justify-center font-display font-black text-xl bg-bk-decor-a border-2 border-bk-ink rounded-lg"
                   >
@@ -162,7 +162,7 @@ export function SchneidersCartView({ tenant }: Props) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => removeItem(item.product_id, item.variant_id)}
+                  onClick={() => removeItem(item.product_id, item.variant_id, item.line_key)}
                   aria-label="Remove item"
                   className="w-10 h-10 bento-card-sm bg-bk-accent rounded-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
                 >

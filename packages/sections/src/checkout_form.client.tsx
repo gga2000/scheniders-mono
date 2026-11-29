@@ -51,6 +51,7 @@ import {
 import type { StoreConfigV2, GovernorateCode, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
+import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
 import { readsRtl } from "./helpers/reading";
 import {
   SOFT_CARD,
@@ -98,6 +99,12 @@ const STRINGS = {
     ku: "شەقام، گەڕەک، ژمارەی خانوو…",
   },
   notes: { en: "Delivery notes", ar: "ملاحظات", ku: "تێبینی گەیاندن" },
+  deliveryWhen: { en: "Delivery time", ar: "وقت التوصيل", ku: "کاتی گەیاندن" },
+  errDeliveryWhen: {
+    en: "Choose when you want it delivered.",
+    ar: "اختار وقت التوصيل.",
+    ku: "کاتی گەیاندن هەڵبژێرە.",
+  },
   optional: { en: "(optional)", ar: "(اختياري)", ku: "(ئارەزوومەندانە)" },
   paymentMethod: { en: "Payment method", ar: "طريقة الدفع", ku: "شێوازی پارەدان" },
   cod: { en: "Cash on delivery", ar: "الدفع عند الاستلام", ku: "پارەدان لە کاتی وەرگرتن" },
@@ -183,6 +190,8 @@ function newIdempotencyKey(): string {
 interface CheckoutIssue {
   product_id: string;
   variant_id: string | null;
+  /** Set for a box line: which of the product's box lines it is. */
+  line_key?: string;
   reason: "unavailable" | "price_changed" | "invalid_quantity";
   new_price?: number;
 }
@@ -250,6 +259,13 @@ export function CheckoutFormRender({
   const removeItem = useCart((st) => st.removeItem);
   const updatePrice = useCart((st) => st.updatePrice);
   const setGovernorate = useCart((st) => st.setGovernorate);
+  // The store's delivery schedule (Menu stores): when it has open choices
+  // the order needs one, and it is sent for the server to check again.
+  const deliveryOptions = useDeliveryOptions(ctx.tenant.store_config_v2?.commerce?.delivery_schedule);
+  const deliveryPick = useOpenDeliveryChoice(ctx.tenant.id, deliveryOptions);
+  const needsDelivery = deliveryOptions !== null && deliveryOptions.length > 0;
+  const [deliveryMissing, setDeliveryMissing] = useState(false);
+  const deliveryHeadingId = useId();
   const couponCode = useCart((st) => st.couponCode);
   const coupon = useCart((st) => st.coupon);
   const base = useStoreBase();
@@ -537,6 +553,13 @@ export function CheckoutFormRender({
     e.preventDefault();
     if (items.length === 0 || status === "submitting") return;
     if (!validatePhone()) return;
+    if (needsDelivery && !deliveryPick) {
+      setDeliveryMissing(true);
+      setErrorLines([s("errDeliveryWhen")]);
+      document.getElementById(deliveryHeadingId)?.scrollIntoView({ block: "center" });
+      return;
+    }
+    setDeliveryMissing(false);
     setStatus("submitting");
     setErrorLines([]);
     // Reuse the existing key on a retry; mint one on the first attempt.
@@ -572,6 +595,7 @@ export function CheckoutFormRender({
           ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
             ? { referral_code: normalizeReferralCode(referralCode) }
             : {}),
+          ...(deliveryPick ? { delivery: { date: deliveryPick.date, window_id: deliveryPick.window_id } } : {}),
           ab_test_arms: ctx.runtime.ab_test_arms,
         }),
       });
@@ -679,7 +703,8 @@ export function CheckoutFormRender({
             items.find(
               (i) =>
                 i.product_id === it.product_id &&
-                (i.variant_id ?? null) === (it.variant_id ?? null),
+                (i.variant_id ?? null) === (it.variant_id ?? null) &&
+                (it.line_key === undefined || i.line_key === it.line_key),
             ),
             locale,
           ),
@@ -689,9 +714,9 @@ export function CheckoutFormRender({
             it.reason === "price_changed" &&
             typeof it.new_price === "number"
           ) {
-            updatePrice(it.product_id, it.variant_id, it.new_price);
+            updatePrice(it.product_id, it.variant_id, it.new_price, it.line_key);
           } else {
-            removeItem(it.product_id, it.variant_id);
+            removeItem(it.product_id, it.variant_id, it.line_key);
           }
         }
         if (issues.length > 0) {
@@ -1062,6 +1087,22 @@ export function CheckoutFormRender({
                   style={inputStyle}
                 />
               </label>
+            )}
+
+            {needsDelivery && deliveryOptions && (
+              <div data-checkout-delivery-when>
+                <span id={deliveryHeadingId} className={labelCls}>
+                  {s("deliveryWhen")}
+                </span>
+                <DeliveryChips
+                  tenantId={ctx.tenant.id}
+                  options={deliveryOptions}
+                  selected={deliveryPick}
+                  locale={locale}
+                  labelledBy={deliveryHeadingId}
+                  invalid={deliveryMissing && !deliveryPick}
+                />
+              </div>
             )}
 
             {/* Payment method — COD is the only option on a COD store, shown
