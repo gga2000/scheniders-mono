@@ -13,7 +13,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: send }));
-vi.mock("@/hooks/use-admin-auth", () => ({ useAdminAuth: () => ({ role: "super_admin" }) }));
+const auth = vi.hoisted(() => ({ role: "super_admin" as "super_admin" | "support_staff" | null }));
+vi.mock("@/hooks/use-admin-auth", () => ({ useAdminAuth: () => ({ role: auth.role, user: null }) }));
+/** The address the page opened at, and where it moved the tab to. */
+const address = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(address.search),
+  useRouter: () => ({ replace: address.replace }),
+}));
 
 const { default: PaymentsPage } = await import("./page");
 const { TOPUP_QUEUE_KEY } = await import("@/lib/topup-queue");
@@ -34,11 +41,78 @@ const REQUEST = {
   same_amount_recent: 0,
   receipt_url: null,
   receipt_kind: "image",
+  contact_phone: "07701234567",
+  claimed_by: null,
+  claimed_name: null,
+  claimed_at: null,
+  transfer_no: null,
+  transfer_no_repeats: [],
+  notes: [],
 };
 
 afterEach(() => {
   cleanup();
   send.mockReset();
+  address.search = "";
+  address.replace.mockReset();
+  auth.role = "super_admin";
+});
+
+const drawPage = () => render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(PaymentsPage)));
+
+/*
+ * The money desk (Ali's yes 29 Nov, k1 and k2): Payments grows four tabs,
+ * Receipts first and open by default, the open tab kept in the address.
+ */
+describe("the money desk's tabs", () => {
+  const queue = () => send.mockResolvedValue(new Response(JSON.stringify({ requests: [REQUEST] }), { status: 200 }));
+
+  it("opens on Receipts, under the title Payments, with the four tabs in order", async () => {
+    queue();
+    drawPage();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Payments");
+    expect(screen.getByText("Receipts to check, shops that need money, free days and today's money.")).toBeTruthy();
+    const tabs = ["Receipts", "Needs money", "Give", "Today"].map((name) => screen.getByRole("button", { name }));
+    expect(tabs.map((tab) => tab.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
+    expect(await screen.findByText("Kut Perfumes")).toBeTruthy();
+    expect(address.replace).not.toHaveBeenCalled();
+  });
+
+  it("opens the tab the address names, and Receipts for one it does not know", () => {
+    queue();
+    address.search = "tab=today";
+    drawPage();
+    expect(screen.getByTestId("today-tab")).toBeTruthy();
+    expect(screen.queryByTestId("payments-list")).toBeNull();
+    cleanup();
+    address.search = "tab=discounts";
+    drawPage();
+    expect(screen.getByRole("button", { name: "Receipts" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("puts the tab in the address, and takes it out again for Receipts", () => {
+    queue();
+    drawPage();
+    fireEvent.click(screen.getByRole("button", { name: "Needs money" }));
+    expect(screen.getByTestId("needs-money-tab")).toBeTruthy();
+    expect(address.replace).toHaveBeenLastCalledWith("?tab=needs-money", { scroll: false });
+    cleanup();
+    address.search = "tab=give";
+    drawPage();
+    expect(screen.getByTestId("give-tab")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Receipts" }));
+    expect(address.replace).toHaveBeenLastCalledWith("?", { scroll: false });
+  });
+
+  it("offers phone alerts to staff who handle support, with what they cover", () => {
+    queue();
+    drawPage();
+    expect(screen.getByText("Phone alerts for new receipts and support chats")).toBeTruthy();
+    cleanup();
+    auth.role = null;
+    drawPage();
+    expect(screen.queryByTestId("payments-alerts")).toBeNull();
+  });
 });
 
 describe("Refuse a receipt", () => {
@@ -103,7 +177,7 @@ describe("Approve when no answer comes back", () => {
  * kept the last receipts with nothing to say they may be old: a receipt
  * another staff member already decided stayed on screen as if waiting.
  */
-describe("Payments to check after a failed re-read", () => {
+describe("Receipts after a failed re-read", () => {
   const drawn = (refreshFailed: boolean) => {
     const client = new QueryClient();
     client.setQueryData(TOPUP_QUEUE_KEY, [REQUEST]);

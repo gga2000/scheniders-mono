@@ -123,6 +123,15 @@ describe("staffLogSummary", () => {
     expect(staffLogSummary("support_task_logged", { task_id: null, call_id: "c1", outcome: "no_answer" })).toBeNull();
   });
 
+  it("does not repeat what a receipt step's words already say", () => {
+    const receipt = "5f0c2c1e-0000-4000-8000-000000000001";
+    expect(staffLogSummary("take_over_topup_request", { request_id: receipt, previous_name: "Sara" })).toBeNull();
+    expect(staffLogSummary("receipt_question", { request_id: receipt, topic: "unclear_photo" })).toBeNull();
+    expect(
+      staffLogSummary("set_transfer_number", { request_id: receipt, transfer_no: "445566", same_number_receipts: 1, other_shop_receipts: 1 }),
+    ).toBe("same number receipts: 1 | other shop receipts: 1");
+  });
+
   it("leaves out ids, lists and empty values", () => {
     expect(staffLogSummary("any_step", { session_id: "5f0c2c1e-0000-4000-8000-000000000001" })).toBeNull();
     expect(

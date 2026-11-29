@@ -210,6 +210,9 @@ const SAID_BY_CHANGE_TITLE: Record<string, readonly string[]> = {
   pause_tenant: ["duration_days"],
   unpause_tenant: ["ended"],
   support_task_logged: ["outcome"],
+  take_over_topup_request: ["previous_name"],
+  set_transfer_number: ["transfer_no"],
+  receipt_question: ["topic"],
 };
 
 /** What staffActionText already says about the row, by the keys it read. */

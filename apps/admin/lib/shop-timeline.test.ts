@@ -172,6 +172,20 @@ describe("changeTitle", () => {
     expect(changeTitle("support_task_logged", { task_id: task, outcome: "later" })).toBe("Called the shop for a support task: Later");
     expect(changeTitle("support_task_logged", { task_id: task })).toBe("Support task noted");
   });
+
+  // Money desk (q1, q4, q5): the steps staff take on a shop's transfer receipt.
+  it("says who checked a payment receipt, its transfer number and what the shop was asked", () => {
+    expect(changeTitle("claim_topup_request", { request_id: "r1" })).toBe("Started checking a payment receipt");
+    expect(changeTitle("take_over_topup_request", { request_id: "r1", previous_name: "Sara" })).toBe(
+      "Took over checking a payment receipt from Sara",
+    );
+    expect(changeTitle("take_over_topup_request", {})).toBe("Took over checking a payment receipt");
+    expect(changeTitle("set_transfer_number", { transfer_no: "445566" })).toBe("Transfer number 445566 written on a payment receipt");
+    expect(changeTitle("set_transfer_number", { transfer_no: null })).toBe("Transfer number cleared on a payment receipt");
+    expect(changeTitle("receipt_question", { topic: "unclear_photo" })).toBe("Asked the shop on WhatsApp about its receipt: unclear photo");
+    expect(changeTitle("receipt_question", { topic: "not_found" })).toBe("Asked the shop on WhatsApp about its receipt: transfer not found");
+    expect(changeTitle("receipt_question", { topic: "other" })).toBe("Asked the shop on WhatsApp about its receipt");
+  });
 });
 
 describe("paging", () => {

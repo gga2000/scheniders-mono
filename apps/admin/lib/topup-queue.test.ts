@@ -8,8 +8,14 @@ import {
   paymentDetailsSchema,
   readPaymentDetails,
   receiptKind,
+  receiptWait,
+  topupClaimSchema,
   topupDecisionSchema,
+  topupNoteBodySchema,
+  topupQueueRowSchema,
   topupWarnings,
+  transferNoSchema,
+  transferRepeatLines,
 } from "./topup-queue";
 
 const TENANT = "33333333-3333-4333-8333-333333333333";
@@ -203,5 +209,137 @@ describe("alreadyDecidedText", () => {
   it("still says it was decided when the answer does not say how", () => {
     expect(alreadyDecidedText(null)).toBe("This receipt was already decided, so your decision changed nothing.");
     expect(alreadyDecidedText({ outcome: "lost" })).toBe("This receipt was already decided, so your decision changed nothing.");
+  });
+});
+
+describe("the queue row with the money desk's fields", () => {
+  const before = {
+    id: "44444444-4444-4444-8444-444444444444",
+    tenant_id: TENANT,
+    display_id: 100095,
+    business_name: "Kut Perfumes",
+    tenant_status: "active",
+    amount_iqd: 25000,
+    method: "qi_card",
+    receipt_path: `${TENANT}/r.jpg`,
+    created_at: "2026-11-29T10:00:00Z",
+    balance_iqd: "0",
+    billing: null,
+    same_file: [],
+    same_amount_recent: 0,
+  };
+
+  it("reads the queue from before 20261129183500 as nobody checking, no number and no notes", () => {
+    // The console build is live before that migration (its header), so the page and the bell keep working.
+    expect(topupQueueRowSchema.parse(before)).toMatchObject({
+      contact_phone: null,
+      claimed_by: null,
+      claimed_name: null,
+      claimed_at: null,
+      transfer_no: null,
+      transfer_no_repeats: [],
+      notes: [],
+    });
+  });
+
+  it("reads the claim, the transfer number, its repeats and the notes", () => {
+    const row = topupQueueRowSchema.parse({
+      ...before,
+      contact_phone: "07701234567",
+      claimed_by: "11111111-1111-4111-8111-111111111111",
+      claimed_name: "Sara",
+      claimed_at: "2026-11-29T10:05:00Z",
+      transfer_no: "445566",
+      transfer_no_repeats: [
+        {
+          id: OTHER,
+          tenant_id: OTHER,
+          display_id: 100012,
+          business_name: "Basra Shoes",
+          amount_iqd: 25000,
+          outcome: "approved",
+          created_at: "2026-11-27T09:00:00Z",
+          same_shop: false,
+        },
+      ],
+      notes: [{ id: OTHER, admin_name: "Sara", body: "Asked Qi", created_at: "2026-11-29T10:06:00Z" }],
+    });
+    expect(row.claimed_name).toBe("Sara");
+    expect(row.transfer_no_repeats[0].same_shop).toBe(false);
+    expect(row.notes[0].body).toBe("Asked Qi");
+  });
+
+  it("refuses a claim that is not a staff member's id", () => {
+    expect(topupQueueRowSchema.safeParse({ ...before, claimed_by: "Sara" }).success).toBe(false);
+  });
+});
+
+describe("transferRepeatLines", () => {
+  const NOW = new Date("2026-11-29T12:00:00Z");
+  const other = {
+    id: OTHER,
+    tenant_id: TENANT,
+    display_id: 100095,
+    business_name: "Kut Perfumes",
+    amount_iqd: 25000,
+    outcome: "rejected" as const,
+    created_at: "2026-11-27T09:00:00Z",
+    same_shop: true,
+  };
+
+  const texts = (repeats: Parameters<typeof transferRepeatLines>[0]) => transferRepeatLines(repeats, NOW).map((line) => line.text);
+
+  it("names the shop's own other receipt, its day and how it ended", () => {
+    expect(texts([other])).toEqual(["Same number on another receipt: Kut Perfumes #100095, Fri 27 Nov, refused"]);
+    expect(transferRepeatLines([other], NOW)[0]).toMatchObject({ otherShop: false, shop: "Kut Perfumes", shopNo: " #100095" });
+  });
+
+  it("says it louder when the number is on another shop's receipt", () => {
+    const line = { ...other, same_shop: false, business_name: "عطور الكوت", display_id: 100012, outcome: "approved" as const };
+    expect(texts([line])).toEqual(["Same number on a receipt from another shop: عطور الكوت #100012, Fri 27 Nov, approved. Check before adding money."]);
+    expect(transferRepeatLines([line], NOW)[0]).toMatchObject({ otherShop: true, shop: "عطور الكوت" });
+  });
+
+  it("says a receipt still waiting is waiting", () => {
+    expect(texts([{ ...other, outcome: null, display_id: null }])).toEqual(["Same number on another receipt: Kut Perfumes, Fri 27 Nov, waiting"]);
+  });
+});
+
+describe("receiptWait", () => {
+  // 2026-11-29 is a Sunday; Baghdad is UTC+3 all year.
+  const at = (baghdad: string) => Date.parse(`${baghdad}+03:00`);
+
+  it("counts minutes inside support hours", () => {
+    expect(receiptWait("2026-11-29T07:00:00Z", at("2026-11-29T10:18:00"))).toEqual({ minutes: 18, label: "Waiting 18 min" });
+    expect(receiptWait("2026-11-29T07:00:00Z", at("2026-11-29T10:00:30"))).toEqual({ minutes: 0, label: "Just in" });
+    expect(receiptWait("2026-11-29T07:00:00Z", at("2026-11-29T12:05:00"))).toEqual({ minutes: 125, label: "Waiting 2 h 5 min" });
+    expect(receiptWait("2026-11-29T07:00:00Z", at("2026-11-29T12:00:00"))).toEqual({ minutes: 120, label: "Waiting 2 h" });
+  });
+
+  it("starts a receipt sent at night at 9 AM", () => {
+    // Sent at 02:00 Baghdad: at 09:20 it has waited 20 minutes, not 7 h 20.
+    expect(receiptWait("2026-11-28T23:00:00Z", at("2026-11-29T09:20:00"))).toEqual({ minutes: 20, label: "Waiting 20 min" });
+    expect(receiptWait("2026-11-28T23:00:00Z", at("2026-11-29T03:00:00"))).toEqual({ minutes: 0, label: "Waits from 9 AM" });
+  });
+});
+
+describe("the receipt steps' bodies", () => {
+  it("claims or takes over, nothing else", () => {
+    expect(topupClaimSchema.safeParse({ take_over: false }).success).toBe(true);
+    expect(topupClaimSchema.safeParse({ take_over: "yes" }).success).toBe(false);
+    expect(topupClaimSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("keeps a note to 1 to 500 characters, trimmed", () => {
+    expect(topupNoteBodySchema.parse({ body: "  Asked Qi  " }).body).toBe("Asked Qi");
+    expect(topupNoteBodySchema.safeParse({ body: "   " }).success).toBe(false);
+    expect(topupNoteBodySchema.safeParse({ body: "x".repeat(501) }).success).toBe(false);
+  });
+
+  it("takes a transfer number as typed, empty to clear it, for the database to clean", () => {
+    expect(transferNoSchema.safeParse({ transfer_no: "٤٤٥ ٥٦٦" }).success).toBe(true);
+    expect(transferNoSchema.safeParse({ transfer_no: "" }).success).toBe(true);
+    expect(transferNoSchema.safeParse({ transfer_no: "1".repeat(81) }).success).toBe(false);
+    expect(transferNoSchema.safeParse({ transfer_no: 445566 }).success).toBe(false);
   });
 });

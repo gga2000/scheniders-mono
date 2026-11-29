@@ -273,6 +273,44 @@ const ANY_ADMIN: Case[] = [
     },
   },
   {
+    name: "POST /api/wallet-topup-requests/[id]/claim (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./wallet-topup-requests/[id]/claim/route");
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/claim`, "POST", t, { take_over: false }), idParams);
+    },
+  },
+  {
+    name: "POST /api/wallet-topup-requests/[id]/claim take over (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./wallet-topup-requests/[id]/claim/route");
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/claim`, "POST", t, { take_over: true }), idParams);
+    },
+  },
+  {
+    name: "POST /api/wallet-topup-requests/[id]/notes (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./wallet-topup-requests/[id]/notes/route");
+      return POST(
+        req(`/api/wallet-topup-requests/${TENANT}/notes`, "POST", t, { body: "Asked Qi to confirm", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
+  {
+    name: "POST /api/wallet-topup-requests/[id]/transfer-number (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./wallet-topup-requests/[id]/transfer-number/route");
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/transfer-number`, "POST", t, { transfer_no: "445566" }), idParams);
+    },
+  },
+  {
+    name: "POST /api/wallet-topup-requests/[id]/question (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./wallet-topup-requests/[id]/question/route");
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/question`, "POST", t, { topic: "unclear_photo" }), idParams);
+    },
+  },
+  {
     name: "GET /api/wallet-topup-requests",
     call: async (t) => {
       const { GET } = await import("./wallet-topup-requests/route");

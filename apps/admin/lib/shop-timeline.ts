@@ -10,6 +10,7 @@ import { formatCount } from "@/lib/format";
 import { dayOf } from "@/lib/baghdad-day";
 import { planLabel } from "@/types/admin";
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, type CallOutcome } from "@/lib/support";
+import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
 
 const callOutcomeOf = (value: unknown): CallOutcome | null => CALL_OUTCOMES.find((o) => o === value) ?? null;
 
@@ -148,6 +149,22 @@ export function changeTitle(action: string, details: Record<string, unknown> | n
     case "top_up":
     case "bulk_top_up":
       return "Added money";
+    case "claim_topup_request":
+      return "Started checking a payment receipt";
+    case "take_over_topup_request": {
+      const from = text(d.previous_name);
+      return from ? `Took over checking a payment receipt from ${from}` : "Took over checking a payment receipt";
+    }
+    case "set_transfer_number": {
+      const number = text(d.transfer_no);
+      return number ? `Transfer number ${number} written on a payment receipt` : "Transfer number cleared on a payment receipt";
+    }
+    case "receipt_question": {
+      const topic = RECEIPT_QUESTION_TOPICS.find((t) => t === d.topic);
+      return topic
+        ? `Asked the shop on WhatsApp about its receipt: ${RECEIPT_QUESTION_LABELS[topic].toLowerCase()}`
+        : "Asked the shop on WhatsApp about its receipt";
+    }
     case "pause_whatsapp":
       return "WhatsApp messages paused";
     case "resume_whatsapp":
