@@ -362,6 +362,13 @@ describe("buildPolicyPage — how to reach the shop", () => {
     expect(noEmail).not.toContain("mailto:");
   });
 
+  it("links a landline the way the footer dials it, with the country code", () => {
+    const body = buildPolicyPage("shipping", facts({ phone: "01 555 1234", whatsapp: "0770 123 4567" }), "ar").body_md;
+    expect(body).toContain("اتصل بينا على [⁦01 555 1234⁩](tel:+96415551234)");
+    expect(body).toContain("(https://wa.me/9647701234567)");
+    expect(body).not.toContain("tel:+0");
+  });
+
   it("points at the contact page when the shop shows no number", () => {
     expect(buildPolicyPage("terms", facts(), "ar").body_md).toContain("تكدر تتواصل ويانا من صفحة [تواصل ويانا](/contact).");
   });

@@ -31,7 +31,7 @@
 import { FLAT_DELIVERY_FEE_IQD, FREE_DELIVERY_THRESHOLD_IQD, resolveShippingRate } from "./delivery";
 import { formatHours } from "./format-hours";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "./governorates";
-import { formatIraqiPhoneDisplay, normalizeIraqiMobile } from "./phone";
+import { formatIraqiPhoneDisplay, internationalPhoneDigits, normalizeIraqiMobile } from "./phone";
 import { formatIqdNumber } from "./utils";
 import type { GovernorateShippingConfig, I18nString, LocaleCode, PageConfig, StoreCommerceConfig } from "./types/store-config-v2";
 
@@ -544,8 +544,9 @@ function phoneParts(raw: string): { text: string; tel: string; wa: string } {
   if (local) {
     return { text: formatIraqiPhoneDisplay(local), tel: local, wa: `964${local.slice(1)}` };
   }
-  let digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("00")) digits = digits.slice(2);
+  // A landline or foreign number, linked by the rule the footer dials it
+  // with: a local `01 555 1234` is `+96415551234`, never `+015551234`.
+  const digits = internationalPhoneDigits(raw);
   return { text: raw.trim(), tel: `+${digits}`, wa: digits };
 }
 
