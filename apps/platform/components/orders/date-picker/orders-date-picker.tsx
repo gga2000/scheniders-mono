@@ -4,7 +4,8 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 import { ArrowRight, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
-import { useOrdersPerDay } from "@/hooks/use-orders-per-day";
+import { useOrderListDays } from "@/hooks/use-order-list-days";
+import { listDayCounts, listOrdersIn, mergeListDays } from "@/lib/orders/list-days";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import {
     EXTRA_DATE_PRESETS,
@@ -13,7 +14,6 @@ import {
     monthEnd,
     monthOf,
     monthStart,
-    ordersIn,
     presetFor,
     presetRange,
     shiftMonth,
@@ -93,14 +93,17 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
     // Counts are fetched only for the expanded picker: the last year for the
     // picks, and any older months on screen.
     const yearAgo = presetRange("pastYear", today, weekStart)[0];
-    const recent = useOrdersPerDay(yearAgo, today, wide);
+    const recent = useOrderListDays(yearAgo, today, wide);
     const olderTo = monthEnd(right) < yearAgo ? monthEnd(right) : addDaysToDayKey(yearAgo, -1);
     const olderNeeded = wide && firstShown < yearAgo;
-    const older = useOrdersPerDay(firstShown, olderTo, olderNeeded);
-    const counts = useMemo(
-        () => (wide && recent.data ? { ...(olderNeeded ? older.data : undefined), ...recent.data } : null),
+    const older = useOrderListDays(firstShown, olderTo, olderNeeded);
+    // The list's own rule (get_orders_list_days): a day counts what its list
+    // shows, and a range counts a postponed order once, not on each of its days.
+    const listDays = useMemo(
+        () => (wide && recent.data ? mergeListDays(olderNeeded ? older.data : undefined, recent.data) : null),
         [wide, recent.data, older.data, olderNeeded],
     );
+    const counts = useMemo(() => (listDays ? listDayCounts(listDays) : null), [listDays]);
     const countsFrom = olderNeeded && older.data ? firstShown : yearAgo;
     const countsFailed = recent.isError || (olderNeeded && older.isError);
 
@@ -267,7 +270,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
     );
 
     const [a, b] = shown.range ?? [null, null];
-    const rangeOrders = counts && a && b && a >= countsFrom ? ordersIn(counts, [a, b < today ? b : today]) : null;
+    const rangeOrders = listDays && a && b && a >= countsFrom ? listOrdersIn(listDays, [a, b < today ? b : today]) : null;
 
     return (
         <div
@@ -279,7 +282,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
                 today={today}
                 weekStart={weekStart}
                 active={active}
-                counts={counts}
+                listDays={listDays}
                 countsFrom={countsFrom}
                 countsLoading={wide && recent.isPending}
                 wide={wide}

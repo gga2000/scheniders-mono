@@ -11,10 +11,11 @@ const ordersPerDaySchema = z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.n
 export type OrdersPerDay = z.infer<typeof ordersPerDaySchema>;
 
 /**
- * Orders placed on each Baghdad day of [from, to], for the date picker's bars
- * and counts. get_orders_per_day counts them the way the analytics bar's
+ * Orders placed on each Baghdad day of [from, to], for the ads page's before
+ * and after. get_orders_per_day counts them the way the analytics bar's
  * «الطلبات» does, so the two never disagree; row security keeps it to the
- * merchant's own shop.
+ * merchant's own shop. The orders date picker counts the list instead
+ * (use-order-list-days.ts).
  */
 export function useOrdersPerDay(from: string, to: string, enabled = true) {
     const { tenantId } = useAuth();
