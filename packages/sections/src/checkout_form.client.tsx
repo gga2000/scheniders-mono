@@ -41,7 +41,7 @@ import {
   stackDiscounts,
 } from "@scheniders/shared";
 import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
-import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
+import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
   clearCustomerMemory,
@@ -435,6 +435,10 @@ export function CheckoutFormRender({
   useEffect(() => {
     if (initiateCheckoutFired.current || items.length === 0) return;
     initiateCheckoutFired.current = true;
+    // A cart on the checkout form is an order on the way: load the order
+    // route now, while the shopper fills the form, not when they press the
+    // button.
+    warmOrderRoute(ORDER_ENDPOINT);
     trackPixel("InitiateCheckout", pixelContentsFromItems(items));
   }, [items]);
 
@@ -566,7 +570,7 @@ export function CheckoutFormRender({
     // fetch here had no deadline: on a stalled connection the spinner ran
     // until the shopper gave up. The spinner stays up through the resend.
     const outcome = await postOrderWithResubmit(
-      "/api/checkout/orders",
+      ORDER_ENDPOINT,
       JSON.stringify({
         tenant_id: ctx.tenant.id,
         ...form,

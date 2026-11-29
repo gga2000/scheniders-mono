@@ -18,7 +18,7 @@ import {
     findCustomPageById,
 } from "@scheniders/shared";
 import { STRINGS, t } from "@/lib/editor-i18n";
-import { canonicalConfigJson } from "@/lib/store-draft";
+import { canonicalConfigJson, onDraftFieldsSaved, type SavedDraftField } from "@/lib/store-draft";
 import { supabase } from "@/lib/supabase";
 import {
     diffJson,
@@ -513,6 +513,9 @@ export function useStoreBuilderV2(
     // the DB is about to hold THIS, not lastPersisted: an undo back to the
     // old baseline must still be saved, or the in-flight write wins on reload.
     const inFlightSerializedRef = useRef<string | null>(null);
+    // After the editor was left with a save owed: stops its listening for
+    // fields saved outside it (see adoptSavedFields) once that save lands.
+    const stopLeftAdoptionRef = useRef<(() => void) | null>(null);
 
     // Clears the armed autosave AND the ref, so "is a full save pending?"
     // (patchField success) never reads a cancelled timer as armed.
@@ -550,6 +553,10 @@ export function useStoreBuilderV2(
                 const newer =
                     gen !== editGenRef.current || autoSaveTimerRef.current !== null;
                 pendingDraftWriteRef.current = newer;
+                if (!newer) {
+                    stopLeftAdoptionRef.current?.();
+                    stopLeftAdoptionRef.current = null;
+                }
                 draftSeededRef.current = true; // EC9: DB now holds a full skeleton.
                 // G2: success clears any scheduled retry.
                 saveRetryRef.current.attempt = 0;
@@ -801,7 +808,6 @@ export function useStoreBuilderV2(
             // second publish this session compares against the right base.
             expectedRevRef.current += 1;
             set_publish_conflict(false);
-            pendingDraftWriteRef.current = false;
             draftSeededRef.current = true; // EC9: published config is a full skeleton.
             set_save_state("saved");
             set_last_saved_at(new Date());
@@ -813,7 +819,13 @@ export function useStoreBuilderV2(
             // The draft is nulled server-side by the publish RPC, so it is no
             // longer a standing reason to keep Publish enabled.
             unpublishedDraftRef.current = false;
-            set_has_unpublished_changes(false);
+            // What changed while the publish ran (fields the guide saved, taken
+            // in by adoptSavedFields) is not in it: still owed to the draft,
+            // and Publish stays on for it.
+            const changedSince = canonicalConfigJson(configRef.current) !== initialCanonicalRef.current;
+            set_has_unpublished_changes(changedSince);
+            if (changedSince) scheduleReconcileSave();
+            else pendingDraftWriteRef.current = false;
             if (typeof window !== "undefined") {
                 try {
                     window.localStorage.removeItem(localBackupKey(tenantId));
@@ -833,7 +845,7 @@ export function useStoreBuilderV2(
             set_save_state("idle");
             return false;
         }
-    }, [config, tenantId]);
+    }, [config, tenantId, scheduleReconcileSave]);
 
     const publish = useCallback(async (): Promise<boolean> => {
         set_is_publishing(true);
@@ -1103,6 +1115,53 @@ export function useStoreBuilderV2(
         setConfigState(next);
         setHistoryTick((t) => t + 1);
     }, [flushPendingHistory]);
+
+    /* ── Draft fields saved outside this editor ────────────────────── */
+    // The setup guide saves the shop's name and logo straight into the draft,
+    // while this editor may be open in this tab or another one. They are taken
+    // into this editor's copy, every undo step and its save baseline, so its
+    // next save or publish carries them instead of the copy it loaded
+    // (new-merchant test, 29 Nov). No undo step of their own: the merchant
+    // didn't make them here, and undoing an edit must not bring the old back.
+    const adoptSavedFields = useCallback((fields: readonly SavedDraftField[]): void => {
+        const apply = (cfg: StoreConfigV2): StoreConfigV2 => withSavedFields(cfg, fields);
+        pastRef.current = pastRef.current.map((entry) => ({ ...entry, snapshot: apply(entry.snapshot) }));
+        futureRef.current = futureRef.current.map((entry) => ({ ...entry, snapshot: apply(entry.snapshot) }));
+        // With no edit waiting in the history debounce, the history baseline is
+        // the shown config: rebuilt from that same object, it stays equal to
+        // what the screen gets (a re-parse can order keys differently, which
+        // would add an empty undo step and clear redo).
+        const shown = configRef.current;
+        lastSnapshotRef.current =
+            lastSnapshotRef.current === JSON.stringify(shown)
+                ? JSON.stringify(apply(shown))
+                : JSON.stringify(apply(JSON.parse(lastSnapshotRef.current) as StoreConfigV2));
+        setConfigState((prev) => apply(prev));
+        // One save of the merged copy is owed even though the draft got them:
+        // a save of this editor may have landed after the outside one (between
+        // two of the guide's patches, or just before this message came) and
+        // put the old values back. This save starts after the message, so it
+        // lands after the outside save.
+        scheduleReconcileSave();
+    }, [scheduleReconcileSave]);
+    useEffect(() => {
+        const stop = onDraftFieldsSaved(tenantId, adoptSavedFields);
+        return () => {
+            stop();
+            // Left with a save still owed (the leave flush, or retries after a
+            // failed save): those writes send configRef, so it keeps taking in
+            // outside saves until that save lands (performSaveDraft stops it).
+            if (!pendingDraftWriteRef.current || isSuperseded()) return;
+            const stopLeft = onDraftFieldsSaved(tenantId, (fields) => {
+                if (!pendingDraftWriteRef.current || isSuperseded()) {
+                    stopLeft();
+                    return;
+                }
+                configRef.current = withSavedFields(configRef.current, fields);
+            });
+            stopLeftAdoptionRef.current = stopLeft;
+        };
+    }, [tenantId, adoptSavedFields, isSuperseded]);
 
     /* ── Crash-recovery: detect a newer local backup on mount ─────── */
     const [recoverableBackup, setRecoverableBackup] = useState<{
@@ -1715,6 +1774,11 @@ export function useStoreBuilderV2(
 /* Mirrors the route handler's setByPath — see                          */
 /* apps/platform/app/api/store-config-v2/patch/route.ts                 */
 /* ─────────────────────────────────────────────────────────────────── */
+
+/** The config with fields saved outside the editor (lib/store-draft.ts) set in. */
+function withSavedFields(cfg: StoreConfigV2, fields: readonly SavedDraftField[]): StoreConfigV2 {
+    return fields.reduce((acc, f) => setByPathRoot(acc, f.path, f.value) as StoreConfigV2, cfg);
+}
 
 function setByPathRoot(
     root: unknown,

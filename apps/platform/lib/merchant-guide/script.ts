@@ -172,8 +172,8 @@ export const GUIDE_LINES = {
         en: "Come to the dispatch desk at the end of the day: print all the labels at once and hand them to the courier.",
     },
     "fo.dispatchOther": {
-        ar: "مكتب الشحن تجيه آخر اليوم: تطبع كل الوصولات مرة وحدة من زر الطابعة، وتسلمها لمندوب شركتك.",
-        en: "Come to the dispatch desk at the end of the day: print all the labels at once with the printer button and hand them to your delivery company.",
+        ar: "مكتب الشحن تجيه آخر اليوم: تطبع كل الوصولات مرة وحدة، وتسلمها لمندوب شركتك.",
+        en: "Come to the dispatch desk at the end of the day: print all the labels at once and hand them to your delivery company.",
     },
     "fo.done": {
         ar: "عاشت إيدك! هيچ يمشي يومك. اضغط «خلصنا» وتنشال طلبات التجربة، وإنت جاهز للطلبات الحقيقية.",

@@ -105,9 +105,12 @@ describe("pdp_direct_order abandoned-cart beacon (W5.4)", () => {
     act(() => {
       vi.advanceTimersByTime(1600);
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    const [url, init] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/cart/abandoned");
+    // The touch also warms the order route; the beacon is the only cart call.
+    const cartCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => String(url) === "/api/cart/abandoned") as Array<[string, RequestInit]>;
+    expect(cartCalls).toHaveLength(1);
+    const [, init] = cartCalls[0] as [string, RequestInit];
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     expect(body).not.toHaveProperty("tenant_id");
     expect(body.phone).toBe("07701234567");
@@ -124,6 +127,6 @@ describe("pdp_direct_order abandoned-cart beacon (W5.4)", () => {
     act(() => {
       vi.advanceTimersByTime(3000);
     });
-    expect(fetch).not.toHaveBeenCalled();
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url) === "/api/cart/abandoned")).toHaveLength(0);
   });
 });

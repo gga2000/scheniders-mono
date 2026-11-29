@@ -8,6 +8,7 @@ import { usePrinting } from "@/hooks/use-printing";
 import { useDispatchQueue, DISPATCH_QUEUE_KEY } from "@/hooks/use-dispatch-queue";
 import { useDispatchRun } from "@/hooks/use-dispatch-run";
 import { usePrimeLink } from "@/hooks/use-prime-link";
+import { shipsWithPrime, useDispatchCourier, type DispatchCourier } from "@/hooks/use-dispatch-courier";
 import { useLabelBrand } from "@/hooks/use-label-brand";
 import { usePrimeDeskPreview } from "@/hooks/use-prime-desk";
 import { useDispatchTwins } from "@/hooks/use-dispatch-twins";
@@ -119,8 +120,15 @@ export default function PrintingPage() {
     const refreshQueue = () => queryClient.invalidateQueries({ queryKey: DISPATCH_QUEUE_KEY });
 
     const prime = usePrimeLink();
+    const dispatchCourier = useDispatchCourier();
+    // Only a shop known to be unlinked and on another delivery company gets the labels PDF alone.
+    const withPrime = shipsWithPrime(prime, dispatchCourier.courier);
+    const chooseCourier = async (courier: DispatchCourier) => {
+        const saved = await dispatchCourier.setCourier(courier);
+        if (!saved.success) toast.error(t("printing.courierSaveFailed"));
+    };
     const labelBrand = useLabelBrand();
-    const run = useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand });
+    const run = useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, withPrime });
 
     // With the Prime link: each order's fee and readiness before the run, and its case number as the run goes.
     // Test orders (the guide's practice orders) are printed only and never shown as going to Prime.
@@ -198,7 +206,7 @@ export default function PrintingPage() {
                     <div>
                         <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("printing.title")}</h1>
                         <p className="mt-1 text-muted">
-                            {view === "today" ? t("printing.subtitle", { date: today }) : t("printing.historySubtitle")}
+                            {view === "today" ? t("printing.subtitle", { date: today }) : t(withPrime ? "printing.historySubtitle" : "printing.historySubtitlePdf")}
                         </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -227,7 +235,7 @@ export default function PrintingPage() {
                         batches={printing.batches.data ?? []}
                         busyId={busyRunId}
                         onPdf={(batch) => void fromRun(batch, run.downloadLabels)}
-                        onPrimeFile={(batch) => void fromRun(batch, run.primeFileAgain)}
+                        onPrimeFile={withPrime ? (batch) => void fromRun(batch, run.primeFileAgain) : undefined}
                     />
                 ) : queue.isPending ? (
                     <div className="grid h-64 place-items-center rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] text-sm text-muted">
@@ -314,6 +322,7 @@ export default function PrintingPage() {
                                 selectedCount={selected.length}
                                 shipping={run.shipping}
                                 primeLinked={prime.connected}
+                                withPrime={withPrime}
                                 onShip={() => setShipOpen(true)}
                                 onPrint={startPrint}
                                 primeMoney={prime.connected ? primeRunMoney(selected.filter((o) => !o.is_test).map((o) => ({ id: o.id, cash: doorCash(o) })), primeDesk.rows) : undefined}
@@ -346,6 +355,12 @@ export default function PrintingPage() {
                 onRemove={(ids) => setTick(ids, false)}
                 shipping={run.shipping}
                 primeLinked={prime.connected}
+                withPrime={withPrime}
+                courierChoice={
+                    prime.checked && !prime.connected && dispatchCourier.canChange
+                        ? { courier: dispatchCourier.courier, onChange: (courier) => void chooseCourier(courier) }
+                        : undefined
+                }
                 primeProgress={run.primeProgress}
                 onShip={(list, options) => void shipRun(list, options)}
             />

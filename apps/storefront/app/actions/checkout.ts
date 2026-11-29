@@ -918,67 +918,74 @@ export async function submitCheckout(
   // (live migrations 20260909225706 + 20260909225854). Redemption above
   // stays at placement because the discount is baked into the order total.
 
+  // After the order: the shopper is waiting on this answer for the
+  // thank-you page, and nothing below changes it, so it all runs after the
+  // response (next/server `after`) instead of costing the order one more
+  // database wait. A draft-view order is the merchant testing, so none of it
+  // runs for one.
+  //
   // Abandoned-cart recovery: this phone just ordered, so mark its open
   // capture recovered. The worklist then drops it and no reminder can go
   // out. Whether a reminder came first is derived in the database
   // (abandoned_carts.recovery_kind), so the split cannot drift from the
-  // timestamps. A draft-view order is the merchant testing, not a buyer
-  // coming back. Best-effort: a failure here must never fail the order,
-  // so it is logged with the order id, not thrown.
+  // timestamps. Best-effort: a failure here must never fail the order, so it
+  // is logged with the order id, not thrown.
   //
-  // Server-side Purchase (Meta/TikTok CAPI), deduped with the browser pixel via
-  // the shared event_id. Best-effort — never block or fail the order.
-  // A draft-view order never reaches the merchant's ad accounts (the browser
-  // pixels are not even mounted in draft view).
-  // The send keys come from the lockbox, never from the store design. They
-  // are read alongside the cart update: neither waits on the other.
-  const pixelBase = tenant.store_config_v2?.globals?.analytics_pixels?.base as
-    | AnalyticsConfig
-    | undefined;
-  const [recoverRead, analytics] = await Promise.all([
-    draftView
-      ? null
-      : supabase
+  // Server-side Purchase (Meta/TikTok CAPI), deduped with the browser pixel
+  // via the shared event_id. Best-effort, never blocks or fails the order;
+  // sendPurchaseCapi logs its own failures and never throws. The send keys
+  // come from the lockbox, never from the store design. The request context
+  // (ip, user agent, click ids) is read here, while the request is live.
+  if (!draftView) {
+    const pixelBase = tenant.store_config_v2?.globals?.analytics_pixels?.base as
+      | AnalyticsConfig
+      | undefined;
+    const purchase =
+      payload.purchaseEventId && pixelBase
+        ? {
+            tenantId: payload.tenantId,
+            eventId: payload.purchaseEventId,
+            customer: {
+              phone,
+              name: payload.customer.customer_name,
+              governorate: payload.customer.governorate_code,
+            },
+            value: grandTotal,
+            contents: verifiedItems.map((i) => ({
+              id: i.product_id,
+              quantity: i.quantity,
+              item_price: i.price,
+            })),
+            context: await capiRequestContext(payload.tenantId),
+          }
+        : null;
+    const tenantId = payload.tenantId;
+    after(async () => {
+      const [recoverRead, analytics] = await Promise.all([
+        supabase
           .from("abandoned_carts")
           .update({ recovered_at: new Date().toISOString() })
-          .eq("tenant_id", payload.tenantId)
+          .eq("tenant_id", tenantId)
           .eq("phone", phone)
           .is("recovered_at", null),
-    pixelBase && !draftView ? withCapiKeys(pixelBase, payload.tenantId) : pixelBase,
-  ]);
-  if (recoverRead?.error) {
-    console.error(
-      `[checkout] could not mark abandoned cart recovered for order ${orderId ?? "(no id)"}:`,
-      recoverRead.error,
-    );
-  }
-  // Sent after the response (next/server `after`): a slow ad API never
-  // delays the shopper's thank-you page. sendPurchaseCapi logs its own
-  // failures and never throws.
-  if (payload.purchaseEventId && analytics && !draftView) {
-    const capiInput = {
-      analytics,
-      tenantId: payload.tenantId,
-      eventId: payload.purchaseEventId,
-      customer: {
-        phone,
-        name: payload.customer.customer_name,
-        governorate: payload.customer.governorate_code,
-      },
-      value: grandTotal,
-      contents: verifiedItems.map((i) => ({
-        id: i.product_id,
-        quantity: i.quantity,
-        item_price: i.price,
-      })),
-      context: await capiRequestContext(payload.tenantId),
-    };
-    after(() => sendPurchaseCapi(capiInput));
-  } else if (!draftView && (analytics?.meta_capi_token || analytics?.tiktok_capi_token)) {
-    // A CAPI token is set but this order sends nothing server-side: say why.
-    console.warn(
-      `[capi] order ${orderId ?? "(no id)"} skipped: no purchase event_id from the client`,
-    );
+        pixelBase ? withCapiKeys(pixelBase, tenantId) : null,
+      ]);
+      if (recoverRead.error) {
+        console.error(
+          `[checkout] could not mark abandoned cart recovered for order ${orderId ?? "(no id)"}:`,
+          recoverRead.error,
+        );
+      }
+      if (!analytics) return;
+      if (purchase) {
+        await sendPurchaseCapi({ analytics, ...purchase });
+      } else if (analytics.meta_capi_token || analytics.tiktok_capi_token) {
+        // A CAPI token is set but this order sends nothing server-side: say why.
+        console.warn(
+          `[capi] order ${orderId ?? "(no id)"} skipped: no purchase event_id from the client`,
+        );
+      }
+    });
   }
 
   // Post-purchase offer: hand THIS browser — and only this one — the proof
