@@ -2,12 +2,13 @@
 
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Product, type ProductVariant, type ProductPriceHistory } from "@/lib/supabase";
+import { type Product, type ProductVariant } from "@/lib/supabase";
 import { productRepository, type ProductDetails, type ProductUpdate, type VariantUpdate } from "@/lib/repositories/product-repository";
 import { CACHE_PRESETS } from '@/lib/query-config';
 import { useAuth } from "@/components/auth/auth-provider";
 import { diag } from "@/lib/diag";
 import { categoryKeys } from "@/hooks/use-categories-query";
+import { countKey, type CountTarget, type StockPile } from "@/lib/products/stock-count";
 
 // Query keys
 export type BulkPriceChange = { id: string; oldPrice: number; clearCompareAt: boolean; clearWebsitePrice: boolean };
@@ -368,19 +369,12 @@ export function useAdjustStockMutation() {
     });
 }
 
-export type StockPile = "new" | "open_box";
-
-interface CountStockArgs {
-    productId: string;
-    variantId?: string | null;
+interface CountStockArgs extends CountTarget {
     /** Which pile was counted: new units or open box. */
     pile: StockPile;
     counted: number;
     notes?: string;
 }
-
-/** One count's identity: a product can have a new and an open-box count in one save. */
-export const countKey = (productId: string, pile: StockPile) => `${productId}:${pile}`;
 
 export interface CountStockResult {
     saved: number;
@@ -390,8 +384,9 @@ export interface CountStockResult {
 
 /**
  * Set stock to shelf counts, one pile at a time; the database logs each
- * difference. A failure doesn't stop the rest. The catalogue is refetched
- * once at the end, not after every row.
+ * difference. A count with a variantId sets that size, never its product's
+ * own row. A failure doesn't stop the rest. The counted products are
+ * re-read once at the end, not after every row.
  */
 export function useSetCountedStockMutation() {
     const queryClient = useQueryClient();
@@ -405,7 +400,7 @@ export function useSetCountedStockMutation() {
                     else await productRepository.setCountedStock(args);
                     result.saved++;
                 } catch (err) {
-                    result.failed.set(countKey(args.productId, args.pile), err);
+                    result.failed.set(countKey(args, args.pile), err);
                 }
             }
             return result;

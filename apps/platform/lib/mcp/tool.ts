@@ -48,7 +48,7 @@ export type ToolDefinition<S extends z.ZodObject> = {
 };
 
 const LOCKED_TOOL_MESSAGE =
-    "This store is locked until its bill is paid, so this tool is off. Orders, shipping and returns still work. Pay from the wallet in the app (Settings, Billing) to unlock everything at once.";
+    "This store is locked until its bill is paid, so this tool is off. Orders, shipping and returns still work. Pay from the wallet in the app (Settings, Plan & wallet) to unlock everything at once.";
 
 function text(body: string, isError = false): CallToolResult {
     return { content: [{ type: "text", text: body }], ...(isError ? { isError: true } : {}) };

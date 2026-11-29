@@ -109,7 +109,7 @@ export const SETTINGS_SEARCH: readonly SettingsSearchEntry[] = [
     { focus: "store-address", section: "business", label: "settings.biz.address", keywords: ["address", "city", "location", "عنوان", "مدينة", "محافظة"] },
     { focus: "store-colors", section: "business", label: "settings.hub.colors.title", keywords: ["color", "colour", "brand", "theme", "لون", "الوان", "هوية"] },
     { focus: "wallet", section: "billing", label: "billing.wallet.title", keywords: ["wallet", "balance", "top up", "topup", "pay", "محفظة", "رصيد", "شحن", "دفع"] },
-    { focus: "plan", section: "billing", label: "billing.plan.title", keywords: ["plan", "subscription", "upgrade", "باقة", "اشتراك", "خطة"] },
+    { focus: "plan", section: "billing", label: "billing.plan.title", keywords: ["plan", "subscription", "upgrade", "billing", "invoice", "باقة", "اشتراك", "خطة", "الفوترة", "الفواتير", "فاتورة"] },
     { focus: "order-reasons", section: "order-reasons", label: "settings.orders.reasons", keywords: ["cancel", "reject", "reason", "الغاء", "رفض", "سبب", "اسباب"] },
     { focus: "templates", section: "messages", label: "settings.orders.templates", keywords: ["template", "message", "whatsapp", "قالب", "قوالب", "رسالة", "رسائل", "واتساب"] },
     { focus: "reminder", section: "messages", label: "settings.orders.reminder", keywords: ["reminder", "follow up", "تذكير", "متابعة"] },

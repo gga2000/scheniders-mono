@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
 import { GuideWelcome } from "./guide-welcome";
@@ -10,7 +10,15 @@ beforeAll(async () => {
     await loadEnglish();
     localStorage.setItem("schneiders_language", "en");
 });
-afterEach(cleanup);
+beforeEach(() => {
+    // jsdom has no matchMedia, and the caption's voice reads it 300 ms after each
+    // line (use-guide-voice). Reduced motion lights the caption at once.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("prefers-reduced-motion"), media: query }) as MediaQueryList);
+});
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 function renderWelcome(initialName: string, initial?: GuideAnswers) {
     const onStart = vi.fn();

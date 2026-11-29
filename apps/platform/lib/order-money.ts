@@ -76,6 +76,21 @@ export function orderReceipt(order: OrderMoneyFields): OrderReceipt {
 }
 
 /**
+ * The one amount an order is listed with: on its card, its table row, a search
+ * result, a chat header and the report files. It is what the customer pays,
+ * the items after the discount plus delivery (`price + delivery_fee`, the
+ * receipt's total and the order window's grand total), signed, so a
+ * replacement that hands money back reads negative. A refund order lists the
+ * cash the courier hands back to the customer, negative.
+ *
+ * The cards used to list `price` alone and called it the total: 35,000 on an
+ * order the courier collects 40,000 on (new-merchant test, 29 Nov 2026).
+ */
+export function orderListTotal(order: OrderMoneyFields & { is_return?: boolean | null }): number {
+    return order.is_return ? -computeRefundPayout(order) : orderReceipt(order).total;
+}
+
+/**
  * Cash the courier hands TO the customer on a refund order, in whole IQD.
  * A refund order stores `price` = minus the items refunded and
  * `delivery_fee` = the pickup fee the store keeps, so the customer receives

@@ -72,9 +72,10 @@ const draftChannel = (tenantId: string): string => `store-draft:${tenantId}`;
 
 /**
  * Tells every store editor open in this browser, this tab included, that
- * these draft fields were just saved somewhere else (the setup guide's shop
- * name and logo), so none of them writes its own older copy over them. Call
- * it once the save has succeeded.
+ * these draft fields were just saved somewhere else (the shop's name and
+ * logo, saved from Settings or the setup guide: lib/shop-identity.ts
+ * shopIdentitySaved is the one caller), so none of them writes its own older
+ * copy over them. Call it once the save has succeeded.
  */
 export function announceDraftFieldsSaved(tenantId: string, fields: readonly SavedDraftField[]): void {
     if (typeof BroadcastChannel === "undefined" || fields.length === 0) return;

@@ -9,6 +9,7 @@ import {
     VAULT_ADMIN_ROLES,
     VAULT_AUDIT_ACTIONS,
     isCloudVaultFilename,
+    cloudVaultFilename,
     cloudVaultPath,
     MAX_CLOUD_VAULTS,
 } from "@/lib/vault-paths";
@@ -70,7 +71,7 @@ export async function prepareCloudUploadAction(
         return { success: false, error: `Cloud storage is full (${MAX_CLOUD_VAULTS} backups). Ask support to clear old copies.` };
     }
 
-    const filename = `sync_${new Date().toISOString().replace(/[:.]/g, "-")}.scheniders`;
+    const filename = cloudVaultFilename(new Date());
     const path = cloudVaultPath(resolved.caller.tenantId, filename);
     const { data, error } = await storage.createSignedUploadUrl(path);
     if (error || !data) return { success: false, error: "Could not start the cloud upload" };

@@ -19,12 +19,13 @@ import { cn } from "@/lib/utils";
 import { Order } from "@/lib/supabase";
 import { generatePDFReport } from "@/lib/pdf-report-generator";
 import { generateExcelReport } from "@/lib/excel-report-generator";
+import { reportPeriodLabel } from "@/lib/order-report-text";
 import { toast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
-import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
+import { addDaysToDayKey, baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
 
 // ============================================
 // TYPES
@@ -65,6 +66,18 @@ export function getThisWeekRange(now: number = Date.now()): { from: string; to: 
 export function getThisMonthRange(now: number = Date.now()): { from: string; to: string } {
     const today = baghdadDayKey(now);
     return { from: `${today.slice(0, 8)}01`, to: today };
+}
+
+/**
+ * The first and last Baghdad day the orders were placed on, or null for none.
+ * The UTC date put an order from late in the Baghdad evening on the day before.
+ */
+export function dayRangeOf(orders: readonly Pick<Order, "created_at">[]): { from: string; to: string } | null {
+    const days = orders
+        .map((order) => toBaghdadDayKey(order.created_at))
+        .filter((day): day is string => day !== null)
+        .sort();
+    return days.length > 0 ? { from: days[0], to: days[days.length - 1] } : null;
 }
 
 
@@ -182,35 +195,27 @@ export function ExportReportModal({
                 if (currentDateFrom) {
                     return { from: currentDateFrom, to: currentDateTo || currentDateFrom };
                 }
-                // Fallback: use min/max dates from orders
-                if (filteredOrders.length > 0) {
-                    const dates = filteredOrders.map((o) => o.created_at.split("T")[0]).sort();
-                    return { from: dates[0], to: dates[dates.length - 1] };
-                }
-                return getTodayRange();
+                // Fallback: the first and last Baghdad day among the orders
+                return dayRangeOf(filteredOrders) ?? getTodayRange();
             case "selected":
             case "all":
             default:
-                if (scopedOrders.length > 0) {
-                    const dates = scopedOrders.map((o) => o.created_at.split("T")[0]).sort();
-                    return { from: dates[0], to: dates[dates.length - 1] };
-                }
-                return getTodayRange();
+                return dayRangeOf(scopedOrders) ?? getTodayRange();
         }
     }, [scope, currentDateFrom, currentDateTo, filteredOrders, scopedOrders]);
 
-    // Report title
+    // Report title, in the language the file is written in
     const reportTitle = useMemo(() => {
-        const scopeLabels: Record<ExportScope, string> = {
-            selected: "Selected Orders Report",
-            current_view: "Filtered Orders Report",
-            today: "Daily Report",
-            this_week: "Weekly Report",
-            this_month: "Monthly Report",
-            all: "Full Orders Report",
+        const scopeTitles: Record<ExportScope, string> = {
+            selected: "orders.export.file.title.selected",
+            current_view: "orders.export.file.title.view",
+            today: "orders.export.file.title.today",
+            this_week: "orders.export.file.title.week",
+            this_month: "orders.export.file.title.month",
+            all: "orders.export.file.title.all",
         };
-        return scope ? scopeLabels[scope] : "Orders Report";
-    }, [scope]);
+        return t(scope ? scopeTitles[scope] : "orders.export.file.title.default");
+    }, [scope, t]);
 
     const handleClose = useCallback(() => {
         setFormat(null);
@@ -230,20 +235,13 @@ export function ExportReportModal({
         setIsGenerating(true);
 
         try {
+            // The file is written in the app's language: an Arabic shop gets an
+            // Arabic, right-to-left report, an English one an English report.
+            const report = { title: reportTitle, dateRange, reportType, orders: scopedOrders, t, locale: language };
             if (format === "pdf") {
-                await generatePDFReport({
-                    title: reportTitle,
-                    dateRange,
-                    reportType,
-                    orders: scopedOrders,
-                });
+                await generatePDFReport(report);
             } else {
-                await generateExcelReport({
-                    title: reportTitle,
-                    dateRange,
-                    reportType,
-                    orders: scopedOrders,
-                });
+                await generateExcelReport(report);
             }
 
             setGenerationComplete(true);
@@ -259,7 +257,7 @@ export function ExportReportModal({
         } finally {
             setIsGenerating(false);
         }
-    }, [format, scope, scopedOrders, reportTitle, dateRange, reportType, isFetchingScope, scopeFetchFailed, handleClose, t]);
+    }, [format, scope, scopedOrders, reportTitle, dateRange, reportType, isFetchingScope, scopeFetchFailed, handleClose, t, language]);
 
     const handleBack = useCallback(() => {
         if (currentStep === 3) setScope(null);
@@ -290,7 +288,7 @@ export function ExportReportModal({
         {
             id: "today",
             label: t("orders.export.scopeToday"),
-            sublabel: new Date().toLocaleDateString(dateLocale, { month: "long", day: "numeric", year: "numeric" }),
+            sublabel: new Date().toLocaleDateString(dateLocale, { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Baghdad" }),
             count: scopeCounts?.today ?? null,
             icon: <Calendar className="w-5 h-5" />,
         },
@@ -304,7 +302,7 @@ export function ExportReportModal({
         {
             id: "this_month",
             label: t("orders.export.scopeMonth"),
-            sublabel: new Date().toLocaleDateString(dateLocale, { month: "long", year: "numeric" }),
+            sublabel: new Date().toLocaleDateString(dateLocale, { month: "long", year: "numeric", timeZone: "Asia/Baghdad" }),
             count: scopeCounts?.this_month ?? null,
             icon: <Calendar className="w-5 h-5" />,
         },
@@ -578,11 +576,9 @@ export function ExportReportModal({
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs text-muted-foreground dark:text-[#888] uppercase tracking-wider font-bold">{t("orders.export.period")}</span>
+                                            {/* The period exactly as the file will print it. */}
                                             <span className="text-xs text-muted-foreground dark:text-[#aaa]">
-                                                {dateRange.from && new Date(dateRange.from + "T00:00:00").toLocaleDateString(dateLocale, { month: "short", day: "numeric" })}
-                                                {dateRange.from !== dateRange.to && dateRange.to &&
-                                                    ` — ${new Date(dateRange.to + "T00:00:00").toLocaleDateString(dateLocale, { month: "short", day: "numeric", year: "numeric" })}`
-                                                }
+                                                {reportPeriodLabel(dateRange, language)}
                                             </span>
                                         </div>
                                     </div>

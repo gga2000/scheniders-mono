@@ -7,7 +7,7 @@ import { merchantSearchFilter } from "@/lib/merchant-search";
 import { ON_TRIAL_FILTER } from "@/lib/effective-status";
 import { DEFAULT_MERCHANT_SORT, readMerchantSort } from "@/lib/merchant-sort";
 import { readShopCity } from "@/lib/shop-city";
-import { SHOP_COLUMNS, SHOP_WALLET_COLUMNS } from "@/lib/shop-columns";
+import { SHOP_COLUMNS, SHOP_IDENTITY_PATHS, SHOP_WALLET_COLUMNS, withShopIdentity } from "@/lib/shop-columns";
 import { CUSTOMER_SHOP } from "@/lib/customer-shops";
 import { shopHealth } from "@/lib/shop-health-score";
 import { isSubscriptionRunning } from "@/lib/shop-actions";
@@ -62,7 +62,7 @@ export async function readMerchantsList(searchParams: URLSearchParams) {
     // The health parts are the database's; the score is their sum (lib/shop-health-score),
     // so the parts are worked out once per row. Staff tags live in staff_shop_tags,
     // which merchants cannot read.
-    .select(`${SHOP_COLUMNS}, wallet(${SHOP_WALLET_COLUMNS}), staff_shop_tags(tags), staff_health_parts`, {
+    .select(`${SHOP_COLUMNS}, ${SHOP_IDENTITY_PATHS}, wallet(${SHOP_WALLET_COLUMNS}), staff_shop_tags(tags), staff_health_parts`, {
       count: "exact",
     })
     // The demo store and prospect stores (lib/customer-shops) have their own way in, not a row among customers.
@@ -160,7 +160,8 @@ export async function readMerchantsList(searchParams: URLSearchParams) {
     if (!row) throw new Error(`No list numbers for shop ${tenant.id}`);
 
     return {
-      ...tenant,
+      // The name and logo the shop's storefront shows (lib/shop-columns).
+      ...withShopIdentity(tenant),
       ...shopHealth(healthParts),
       // One row per shop, so the API gives an object, or null for a shop never tagged.
       tags: staffTagsSchema.parse(staffTags)?.tags ?? [],

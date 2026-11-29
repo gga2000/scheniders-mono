@@ -4,6 +4,10 @@ import { validateImageUpload } from "@/lib/order-image-upload";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { geminiRefusalResponse, spendGeminiCall } from "@/lib/gemini-budget";
 import { withFailureReport } from "@/lib/job-monitor";
+import { createSupabaseServerClientWithToken } from "@/lib/supabase-server";
+import type { CatalogueLine } from "@/lib/orders/order-catalogue";
+import { loadShopCatalogue } from "@/lib/orders/shop-catalogue";
+import { screenshotOrderOf } from "@/lib/orders/screenshot-order";
 
 /**
  * Per-store ceiling on image analyses. Bulk upload sends one request per image,
@@ -13,6 +17,23 @@ import { withFailureReport } from "@/lib/job-monitor";
  */
 const ANALYZE_IMAGE_LIMIT = 60;
 const ANALYZE_IMAGE_WINDOW_SECONDS = 60;
+
+/**
+ * The store's products for Gemini to pick from: the store the session belongs
+ * to, read with the caller's own token, never a list or a store id from the
+ * request. A screenshot is still worth reading without them (the customer and
+ * the address are most of the work), so when the products cannot be read the
+ * failure is logged and the products the chat names go to the notes instead.
+ */
+async function catalogueFor(request: NextRequest, tenantId: string): Promise<CatalogueLine[]> {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  try {
+    return await loadShopCatalogue(createSupabaseServerClientWithToken(token), tenantId);
+  } catch (err) {
+    console.error("[analyze-image] could not read the store's products:", err);
+    return [];
+  }
+}
 
 async function handlePOST(request: NextRequest) {
   try {
@@ -45,16 +66,18 @@ async function handlePOST(request: NextRequest) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
     }
 
-    const buffer = Buffer.from(await image.arrayBuffer());
+    const [bytes, catalogue] = await Promise.all([image.arrayBuffer(), catalogueFor(request, caller.tenantId)]);
 
     // Counted in the platform's daily Gemini budget, which fails closed.
     const spend = await spendGeminiCall(caller.tenantId, { newTrial: caller.newTrial });
     if (!spend.ok) return geminiRefusalResponse(spend);
 
     try {
-      // Forward the normalized type, never the raw client header.
-      const data = await extractOrderFromImage(spend.ticket, buffer, validation.mimeType);
-      return NextResponse.json({ success: true, data });
+      // Forward the normalized type, never the raw client header. Gemini
+      // answers with numbers of the list sent; screenshotOrderOf keeps only
+      // those, as this store's order lines.
+      const read = await extractOrderFromImage(spend.ticket, Buffer.from(bytes), validation.mimeType, catalogue.map((line) => line.label));
+      return NextResponse.json({ success: true, data: screenshotOrderOf(read, catalogue) });
     } catch (err) {
       // Log the detail; do not return it. The upstream message can carry model
       // names and key-configuration state, which the browser has no use for.

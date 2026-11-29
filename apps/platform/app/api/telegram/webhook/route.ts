@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
 import { spendGeminiCall } from "@/lib/gemini-budget";
@@ -21,8 +22,11 @@ import {
     type CatalogProduct,
 } from "@/lib/telegram-product-match";
 import { withFailureReport } from "@/lib/job-monitor";
-import { formatIqdNumber } from "@scheniders/shared";
+import { formatIqdNumber, SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { normalizeIraqiPhone, phoneIssue, validatePhoneDetailed } from "@/lib/order-utils";
+import { readPhoneMessage } from "@/lib/orders/read-phone-message";
+import { ar } from "@/lib/i18n-ar";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -70,13 +74,19 @@ interface TgUpdate {
     callback_query?: TgCallbackQuery;
 }
 
-interface ExtractedCustomer {
-    customer_name: string;
-    phone: string;
-    secondary_phone: string;
-    city: string;
-    address: string;
-}
+/**
+ * The customer read off the photo, as the pending row keeps it. Read back
+ * through this schema: a field an older row lacks is empty, never undefined.
+ */
+const EMPTY_CUSTOMER = { customer_name: "", phone: "", secondary_phone: "", city: "", address: "" };
+const ExtractedCustomerSchema = z.object({
+    customer_name: z.string().catch(""),
+    phone: z.string().catch(""),
+    secondary_phone: z.string().catch(""),
+    city: z.string().catch(""),
+    address: z.string().catch(""),
+}).catch(EMPTY_CUSTOMER);
+type ExtractedCustomer = z.infer<typeof ExtractedCustomerSchema>;
 
 interface EmployeeLink {
     user_profile_id: string;
@@ -227,7 +237,16 @@ async function startNewOrderFromPhoto(
 
     let extracted: ExtractedCustomer;
     try {
-        extracted = await extractOrderFromImage(spend.ticket, buffer, mimeType);
+        // The bot asks for the product itself (renderCustomerAndPicker), so
+        // only the customer is kept from the read.
+        const read = await extractOrderFromImage(spend.ticket, buffer, mimeType);
+        extracted = {
+            customer_name: read.customer_name,
+            phone: read.phone,
+            secondary_phone: read.secondary_phone,
+            city: read.city,
+            address: read.address,
+        };
     } catch (err) {
         return editMessageText(
             msg.chat.id,
@@ -293,6 +312,22 @@ async function handleProductReply(
     reply: string
 ) {
     const products = await loadProducts(link.tenant_id);
+    const extracted = ExtractedCustomerSchema.parse(pending.extracted);
+
+    // A reply that is an Iraqi mobile is the customer's number: it replaces
+    // the one read (a digit the reader dropped, or no number in the photo).
+    const typedPhone = normalizeIraqiPhone(reply);
+    if (validatePhoneDetailed(typedPhone).isValid) {
+        return saveCustomerPhone(msg, link, pending, { ...extracted, phone: typedPhone }, products);
+    }
+
+    // Like New Order, no delivery order without a mobile the courier can
+    // call: the employee sends the right number first, then the product.
+    const phoneProblem = customerPhoneProblem(extracted.phone);
+    if (phoneProblem) {
+        return sendMessage(msg.chat.id, `⚠️ ${escapeHtml(phoneProblem)}\n${arabic("telegram.bot.phoneSend", { example: PHONE_EXAMPLE })}`);
+    }
+
     const match = matchProductReply(reply, products);
 
     if (!match) {
@@ -304,7 +339,6 @@ async function handleProductReply(
         );
     }
 
-    const extracted = pending.extracted as ExtractedCustomer;
     const item: OrderItem = {
         name: match.product.product_name,
         quantity: match.quantity,
@@ -318,8 +352,9 @@ async function handleProductReply(
     const orderInput: Omit<Order, "id" | "created_at" | "updated_at"> = {
         order_id: "",
         customer_name: extracted.customer_name || "",
-        phone: extracted.phone || "",
-        secondary_phone: extracted.secondary_phone || undefined,
+        // A mobile by now (customerPhoneProblem above), stored as New Order stores it.
+        phone: normalizeIraqiPhone(extracted.phone),
+        secondary_phone: normalizeIraqiPhone(extracted.secondary_phone) || undefined,
         city: extracted.city || undefined,
         address_details: extracted.address || undefined,
         items: [item],
@@ -360,6 +395,30 @@ async function handleProductReply(
         `✅ <b>الطلب ${result.data.order_id} انأكد.</b>\n` +
             `${escapeHtml(match.product.name)} ×${match.quantity} — <b>${formatIqdNumber(orderInput.price)} IQD</b>${linkLine}\n\n` +
             `دز صورة جديدة حتى تبدي طلب ثاني.`
+    );
+}
+
+/** Keeps the number the employee sent on the order being made, and shows the summary again. */
+async function saveCustomerPhone(
+    msg: TgMessage,
+    link: EmployeeLink,
+    pending: PendingRow,
+    extracted: ExtractedCustomer,
+    products: CatalogProduct[]
+) {
+    const supabase = createSupabaseServiceClient();
+    const { error } = await supabase
+        .from("telegram_pending_orders")
+        .update({ extracted })
+        .eq("id", pending.id)
+        .eq("tenant_id", link.tenant_id);
+    if (error) {
+        console.error("[telegram] could not save the customer's phone", error);
+        return sendMessage(msg.chat.id, `❌ ${arabic("telegram.bot.phoneSaveFailed")}`);
+    }
+    return sendMessage(
+        msg.chat.id,
+        `✅ ${arabic("telegram.bot.phoneSaved")}\n\n${renderCustomerAndPicker(extracted, products)}`
     );
 }
 
@@ -467,14 +526,17 @@ async function handleWhoami(msg: TgMessage) {
             .maybeSingle(),
         supabase
             .from("tenants")
-            .select("business_name")
+            .select(SHOP_IDENTITY_COLUMNS)
             .eq("id", link.tenant_id)
             .maybeSingle(),
     ]);
+    // The store as its storefront names it (packages/shared shop-identity).
+    // Both names are the merchant's own text inside Telegram HTML.
+    const storeName = shopIdentityFromRow(tenant as ShopIdentityRow | null).name;
     return sendMessage(
         msg.chat.id,
-        `مربوط باسم <b>${profile?.display_name || link.user_profile_id}</b> ` +
-            `(${profile?.role || "?"}) في متجر <b>${tenant?.business_name || link.tenant_id}</b>.`
+        `مربوط باسم <b>${escapeHtml(profile?.display_name || link.user_profile_id)}</b> ` +
+            `(${profile?.role || "?"}) في متجر <b>${escapeHtml(storeName || link.tenant_id)}</b>.`
     );
 }
 
@@ -608,6 +670,47 @@ function pickImageFileId(msg: TgMessage): string | null {
     return null;
 }
 
+/**
+ * The bot speaks Arabic. Lines the app also shows (what is wrong with a
+ * phone) come from its Arabic dictionary, with the plural form for a numeric
+ * `count` (.one, .two, .few) picked the way the app's language provider
+ * picks it, and `{name}` blanks filled.
+ */
+const ARABIC_PLURAL = new Intl.PluralRules("ar");
+function arabic(key: string, vars?: Record<string, string | number>): string {
+    const count = vars?.count;
+    const form = typeof count !== "number" ? "other" : count === 0 ? "zero" : ARABIC_PLURAL.select(count);
+    const line = (form === "other" ? undefined : ar[`${key}.${form}`]) ?? ar[key] ?? key;
+    return line.replace(/\{(\w+)\}/g, (blank, name: string) => {
+        const value = vars?.[name];
+        return value === undefined ? blank : String(value);
+    });
+}
+
+/** A mobile the employee can copy the shape of. */
+const PHONE_EXAMPLE = "<code>07701234567</code>";
+
+/**
+ * What is wrong with the customer's phone for an order, in the words New
+ * Order shows under its phone; null when it is an Iraqi mobile. The bot makes
+ * delivery orders, so like New Order it needs one: no number counts too.
+ */
+function customerPhoneProblem(phone: string): string | null {
+    const normalized = normalizeIraqiPhone(phone);
+    if (!normalized) return arabic("telegram.bot.phoneMissing");
+    return readPhoneMessage(arabic, normalized, phoneIssue(normalized));
+}
+
+/**
+ * What is wrong with the second number, in the same words; null when there is
+ * none or it is a mobile. As on New Order and bulk upload, it is said but
+ * does not hold the order.
+ */
+function secondPhoneProblem(phone: string): string | null {
+    const normalized = normalizeIraqiPhone(phone);
+    return normalized ? readPhoneMessage(arabic, normalized, phoneIssue(normalized)) : null;
+}
+
 function escapeHtml(s: string): string {
     return s.replace(/[&<>"']/g, (c) =>
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!)
@@ -623,14 +726,22 @@ function renderCustomerAndPicker(
     const list = products
         .map((p, i) => `${i + 1}. ${escapeHtml(p.name)} — <b>${formatIqdNumber(p.price)} IQD</b>`)
         .join("\n");
+    // A number that is not an Iraqi mobile is shown with what is wrong with
+    // it, never as if it were right: the order waits for the right customer
+    // phone, and a wrong second number is said under it.
+    const phoneProblem = customerPhoneProblem(e.phone);
+    const secondProblem = secondPhoneProblem(e.secondary_phone);
     return [
         "📋 <b>بيانات الزبون</b>",
         row("الاسم", e.customer_name),
         row("الهاتف", e.phone),
+        ...(phoneProblem ? [`⚠️ ${escapeHtml(phoneProblem)}`] : []),
         row("هاتف ثاني", e.secondary_phone),
+        ...(secondProblem ? [`⚠️ ${escapeHtml(secondProblem)}`] : []),
         row("المحافظة", e.city),
         row("العنوان", e.address),
         "",
+        ...(phoneProblem ? [arabic("telegram.bot.phoneSend", { example: PHONE_EXAMPLE }), ""] : []),
         "🛒 <b>اختار المنتج</b> (جاوب برقم، مثل <code>3</code>، أو اسم المنتج. للكميات: <code>3 x 2</code>)",
         "",
         list,

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { billingLockKey } from "@/hooks/use-billing-lock";
+import { tillBranchesKey } from "@/lib/till/branch-room";
 
 /**
  * Plan changes and add-ons (Fermi B1). The database decides everything a
@@ -140,6 +141,8 @@ function useRefreshBilling() {
             void qc.invalidateQueries({ queryKey: [key, tenantId] });
         }
         void qc.invalidateQueries({ queryKey: billingLockKey(tenantId) });
+        // Till › Shops says how many POS branches are left and what one more costs.
+        void qc.invalidateQueries({ queryKey: tillBranchesKey(tenantId) });
     };
 }
 

@@ -10,16 +10,25 @@ interface Props {
     shops: Shop[];
     members: TillMember[];
     onEdit: (shop: Shop) => void;
+    /**
+     * Set when the plan has no POS branch left: switching a shop back on
+     * takes one, so it explains the cost instead of a refusal.
+     */
+    onNoBranch?: () => void;
 }
 
 /** One row per shop: name, who works there, phone, and edit / switch off. */
-export function ShopsTable({ shops, members, onEdit }: Props) {
+export function ShopsTable({ shops, members, onEdit, onNoBranch }: Props) {
     const { t } = useLanguage();
     const showBranchLimit = useBranchLimitToast();
     const setActive = useSetShopActive();
     const nameOf = new Map(members.map((m) => [m.user_id, m.display_name]));
 
-    const toggle = (shop: Shop) =>
+    const toggle = (shop: Shop) => {
+        if (!shop.is_active && onNoBranch) {
+            onNoBranch();
+            return;
+        }
         setActive.mutate(
             { id: shop.id, active: !shop.is_active },
             {
@@ -29,6 +38,7 @@ export function ShopsTable({ shops, members, onEdit }: Props) {
                 },
             },
         );
+    };
 
     return (
         <table className="w-full text-sm">

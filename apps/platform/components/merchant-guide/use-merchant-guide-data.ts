@@ -6,11 +6,11 @@
 // merchant saves, wherever they saved it from.
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { hashKey, useMutation, useMutationState, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { hashKey, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { z } from "zod";
 import type { StoreConfigV2 } from "@scheniders/shared";
 import { authedFetch } from "@/lib/authed-fetch";
-import { announceDraftFieldsSaved } from "@/lib/store-draft";
+import { saveShopIdentity } from "@/lib/shop-identity";
 import { supabase } from "@/lib/supabase";
 import { foundationStatus, type FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { withNewerRows, type PracticeOrder } from "@/lib/merchant-guide/first-order";
@@ -220,47 +220,20 @@ export function shopNameKeys(tenantId: string): readonly (readonly unknown[])[] 
 }
 
 /**
- * Saves the shop's name and logo from the guide card into the store draft,
- * the same place the store editor saves them, so the shop step reads them
- * the same way and publishing takes them live. Each field is its own small
- * patch, so nothing else in the draft is written over. The patch route
- * checks the signed-in member may edit this store.
- *
- * The name is the shop's own name too, as in Settings: without it the
- * editor's header and the Store page kept the sign-up name after the shop
- * opened (new-merchant test, 29 Nov).
+ * Saves the shop's name and logo from the guide card through the one save
+ * for both (lib/shop-identity, PATCH /api/tenant/identity): the live store,
+ * the draft when the shop has one, and the shop's own name and logo that
+ * Settings, the store editor's header and the Store page show, together. It
+ * never creates a draft, so nothing else the merchant has in one goes live;
+ * the shop still opens from the editor (the open step waits for the
+ * merchant's own publish, lib/merchant-guide/foundation.ts). A store editor
+ * open in another tab is told what was saved (shopIdentitySaved), so its
+ * next save keeps the new name and logo.
  */
-export async function saveShopDetails(tenantId: string, working: StoreConfigV2 | null, change: ShopDetailsChange): Promise<void> {
-    await saveDraftShopDetails(tenantId, working, change);
-    if (change.businessName !== undefined) {
-        // Only a store admin may rename the shop; the database refuses anyone else.
-        const { error } = await supabase.from("tenants").update({ business_name: change.businessName }).eq("id", tenantId);
-        if (error) throw error;
-    }
-}
-
-async function saveDraftShopDetails(tenantId: string, working: StoreConfigV2 | null, change: ShopDetailsChange): Promise<void> {
-    const fields: Record<string, string> = {};
-    if (change.name !== undefined) fields.name = change.name;
-    if (change.logoUrl !== undefined) fields.logo_url = change.logoUrl;
-    const keys = Object.keys(fields);
-    if (keys.length === 0) return;
-    // A leaf can only be set under an identity that exists; a store without one gets it whole.
-    const patches: { path: string[]; value: unknown }[] = working?.brand_kit?.identity
-        ? keys.map((key) => ({ path: ["brand_kit", "identity", key], value: fields[key] }))
-        : [{ path: ["brand_kit", "identity"], value: fields }];
-    for (const patch of patches) {
-        const res = await fetch("/api/store-config-v2/patch", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ tenant_id: tenantId, is_draft: true, path: patch.path, value: patch.value }),
-        });
-        if (!res.ok) throw new Error(`merchant guide: shop details not saved (${res.status})`);
-        // An editor open on this store would otherwise save its older copy
-        // over it. Told field by field, so a field already saved is not
-        // missed when a later one fails.
-        announceDraftFieldsSaved(tenantId, [patch]);
-    }
+export async function saveShopDetails(queryClient: QueryClient, tenantId: string, change: ShopDetailsChange): Promise<void> {
+    const name = change.name ?? change.businessName;
+    if (name === undefined && change.logoUrl === undefined) return;
+    await saveShopIdentity(queryClient, tenantId, { name, logoUrl: change.logoUrl });
 }
 
 export type GuidePatch = Partial<{
