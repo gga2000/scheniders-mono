@@ -12,6 +12,7 @@ import { z } from "zod";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { HtmlEmbedRender } from "./html_embed.client";
+import { withClientContext } from "./helpers/client-context";
 
 const pillBg = z.enum(["mint", "butter", "sky", "lilac", "pink"]);
 
@@ -86,7 +87,7 @@ const definition: SectionDefinition<Props> = {
   ],
   schema,
   defaultProps,
-  render: HtmlEmbedRender,
+  render: withClientContext(HtmlEmbedRender),
 };
 
 registerSection(definition);

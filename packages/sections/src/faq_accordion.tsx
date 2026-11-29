@@ -10,6 +10,7 @@ import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { FaqAccordionRender } from "./faq_accordion.client";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -65,7 +66,7 @@ const def: SectionDefinition<Props> = {
   valid_on: ["faq", "home", "product"],
   schema,
   defaultProps,
-  render: FaqAccordionRender,
+  render: withClientContext(FaqAccordionRender),
 };
 
 registerSection(def);

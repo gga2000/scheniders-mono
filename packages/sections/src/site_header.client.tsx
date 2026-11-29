@@ -31,11 +31,11 @@ import { useCart } from "./helpers/cart-store";
 import { isOptimizableImageHost } from "./helpers/image";
 import { chromeString } from "./helpers/chrome-strings";
 import { LocaleSwitch, readEnabledLocales } from "./helpers/locale-switch";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./site_header";
 import { OverlayHeader } from "./site_header.overlay";
 import { MobileMenuSheet, useMenuSheet, type NavLink } from "./site_header.menu";
-import { buildDrawerCategories } from "./site_header.drawer-data";
+import type { DrawerCategory } from "./site_header.drawer";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 
 /** Circular surface bento control (menu / back). 44px touch target. */
@@ -52,9 +52,13 @@ const circleBtnStyle = {
 export function SiteHeaderRender({
   props,
   ctx,
+  drawerCategories,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
+  /** The overlay drawer's category rows, worked out on the server from
+   *  the catalogue (site_header.tsx), so the catalogue stays there. */
+  drawerCategories: DrawerCategory[];
 }) {
   const locale = ctx.runtime.locale;
   const [open, setOpen] = useState(false);
@@ -113,11 +117,7 @@ export function SiteHeaderRender({
       return (
         <OverlayHeader
           drawer={{
-            categories: buildDrawerCategories(
-              ctx.categories,
-              ctx.products,
-              ctx.category_product_ids,
-            ),
+            categories: drawerCategories,
             whatsappHref: overlayWhatsapp
               ? `https://wa.me/${whatsappDigits(overlayWhatsapp)}`
               : null,

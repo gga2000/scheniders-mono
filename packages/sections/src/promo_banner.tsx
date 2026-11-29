@@ -11,6 +11,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { PromoBanner } from "./promo_banner.client";
+import { withClientContext } from "./helpers/client-context";
 
 const bannerBg = z.enum([
   "white",
@@ -57,7 +58,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "product"],
   schema,
   defaultProps,
-  render: PromoBanner,
+  render: withClientContext(PromoBanner),
 };
 
 registerSection(definition);

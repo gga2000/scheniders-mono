@@ -14,6 +14,7 @@ import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { ExitIntentOfferRender } from "./exit_intent_offer.client";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -51,7 +52,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product", "category"],
   schema,
   defaultProps,
-  render: ExitIntentOfferRender,
+  render: withClientContext(ExitIntentOfferRender),
 };
 
 registerSection(definition);

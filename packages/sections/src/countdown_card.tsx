@@ -12,6 +12,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CountdownCard } from "./countdown_card.client";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -41,7 +42,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product", "cart"],
   schema,
   defaultProps,
-  render: CountdownCard,
+  render: withClientContext(CountdownCard),
 };
 
 registerSection(definition);

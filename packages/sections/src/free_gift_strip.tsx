@@ -12,6 +12,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { FreeGiftStrip } from "./free_gift_strip.client";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -47,7 +48,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["cart", "checkout"],
   schema,
   defaultProps,
-  render: FreeGiftStrip,
+  render: withClientContext(FreeGiftStrip),
 };
 
 registerSection(definition);
