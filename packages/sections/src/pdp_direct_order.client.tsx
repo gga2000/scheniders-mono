@@ -126,7 +126,7 @@ export const STRINGS = {
   notes: { en: "Order notes", ar: "ملاحظات على الطلب", ku: "تێبینی لەسەر داواکاری" },
   notesPlaceholder: {
     en: "e.g. call before delivery, gift wrap",
-    ar: "مثال: اتصلوا قبل التوصيل، تغليف هدية",
+    ar: "مثل: اتصلوا قبل التوصيل، تغليف هدية",
     ku: "نموونە: پێش گەیاندن پەیوەندی بکەن",
   },
   addressPlaceholder: {
@@ -167,7 +167,7 @@ export const STRINGS = {
   pointsOff: { en: "{amount} off", ar: "خصم {amount}", ku: "{amount} داشکاندن" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
   referralLabel: { en: "Friend's code (optional)", ar: "رمز صديق (اختياري)", ku: "کۆدی هاوڕێ (ئارەزوومەندانە)" },
-  referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثال: AB3K7M", ku: "نموونە: AB3K7M" },
+  referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثل: AB3K7M", ku: "نموونە: AB3K7M" },
   referralOff: { en: "{amount} off with your friend's code", ar: "خصم {amount} برمز صديقك", ku: "{amount} داشکاندن بە کۆدی هاوڕێکەت" },
   referralUnknown: { en: "We don't recognise that code.", ar: "ما نعرف هذا الرمز.", ku: "ئەم کۆدە ناناسین." },
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },

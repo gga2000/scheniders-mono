@@ -4,7 +4,9 @@
 // wording they replaced («حاول مرة أخرى», «يرجى», «تعذّر», «غير متاح»)
 // must not creep back in. The order, cart and tracking forms say the same
 // in their fields and buttons: «رقم الموبايل», «اختار», «اكتب», «استعمل»,
-// «ماكو شي بسلتك», «انطبق الكود».
+// «ضيف», «مثل:», «ماكو شي بسلتك», «انطبق الكود». The one exception is the
+// cart button, «أضف للسلة», one name for that action everywhere
+// (COPY_ACTIONS.addToCart).
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -36,6 +38,7 @@ const FORMS = [
   "order_tracker.client.tsx",
   "track_order_lookup.client.tsx",
   "newsletter_inline.client.tsx",
+  "order_confirmation_call_card.client.tsx",
 ] as const;
 
 const sectionsRoot = join(appRoot, "..", "..", "packages", "sections", "src");
@@ -56,7 +59,9 @@ const FORMAL: { pattern: RegExp; say: string }[] = [
 const FORM_WORDING: { pattern: RegExp; say: string }[] = [
   { pattern: /الهاتف/, say: "رقم الموبايل" },
   { pattern: /(?<![ء-ي])اختر(?![ء-ي])/, say: "اختار" },
-  { pattern: /استخدم/, say: "استعمل" },
+  { pattern: /ستخدم/, say: "استعمل / تستعمل" },
+  { pattern: /(?<![ء-ي])أضف(?![ء-ي])(?! للسلة| إلى السلة)/, say: "ضيف" },
+  { pattern: /مثال/, say: "مثل:" },
   { pattern: /(?<![ء-ي])أدخل/, say: "اكتب" },
   { pattern: /فارغ/, say: "ماكو شي …" },
   { pattern: /تم تطبيق/, say: "انطبق" },
