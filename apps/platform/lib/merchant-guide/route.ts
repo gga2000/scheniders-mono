@@ -52,10 +52,22 @@ const PHONE_MENU: RouteTarget = { selector: '[data-guide="nav-menu"]', line: "ro
 /** A settings screen's own back arrow in the store editor. */
 const SCREEN_BACK: RouteTarget = { selector: '[data-guide="screen-back"]', line: "route.screenBack" };
 
-const NAV_LINES = { store: "route.store", products: "route.products" } as const satisfies Record<string, GuideLineId>;
+const NAV_LINES = {
+    store: "route.store",
+    products: "route.products",
+    orders: "route.orders",
+    printing: "route.printing",
+} as const satisfies Record<string, GuideLineId>;
 
-/** The app's menu, to one of its pages. Collapsed on a computer, it opens first so the names show. */
-function menuStop(page: keyof typeof NAV_LINES, at: RouteWhere): RouteStop {
+/** A menu page the guide can walk to: "/printing" is "printing" (the sidebar's data-guide="nav-printing"). */
+export type MenuPage = keyof typeof NAV_LINES;
+
+/**
+ * The app's menu, to one of its pages. Collapsed on a computer, it opens
+ * first so the names show. The «أول طلب» stops walk to Orders and the
+ * dispatch desk this way too, never jump there (new-merchant test, 29 Nov).
+ */
+export function menuStop(page: MenuPage, at: RouteWhere): RouteStop {
     const item: RouteTarget = { selector: `[data-guide="nav-${page}"]`, line: NAV_LINES[page], raised: true };
     if (at.phone) return { id: `menu-${page}`, targets: [item, PHONE_MENU], idle: PHONE_MENU.line };
     if (at.sidebarCollapsed) return { id: "menu-open", targets: [SIDEBAR_TOGGLE], idle: SIDEBAR_TOGGLE.line };

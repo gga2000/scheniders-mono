@@ -91,6 +91,14 @@ export const GUIDE_LINES = {
         ar: "منتجاتك كلها بصفحة «المنتجات». اضغط عليها.",
         en: "All your products live under Products. Click it.",
     },
+    "route.orders": {
+        ar: "طلباتك كلها بصفحة «الطلبات». اضغط عليها.",
+        en: "All your orders live under Orders. Click it.",
+    },
+    "route.printing": {
+        ar: "تطبع وصولاتك من «مكتب الشحن». اضغط عليه.",
+        en: "You print your labels from the Dispatch desk. Click it.",
+    },
     "route.productsEmpty": {
         ar: "هاي صفحة منتجاتك. فارغة هسه، بس راح نعبيها سوه بسهولة.",
         en: "This is your products page. It's empty for now, but we'll fill it together, easily.",

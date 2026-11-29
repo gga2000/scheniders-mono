@@ -120,6 +120,8 @@ describe("phase 2 words", () => {
                 expect(translations[locale]).toHaveProperty(place.checkKey);
             }
         }
+        // The menu walk to a stop's page lights the sidebar item that opens it.
+        for (const place of Object.values(FIRST_ORDER_PLACES)) expect(place.path).toBe(`/${place.menu}`);
         for (const status of STATUS_WALK) {
             expect(translations.ar).toHaveProperty(`guide.fo.status.${status}`);
             expect(translations.ar).toHaveProperty(`orders.status.${status}`);
