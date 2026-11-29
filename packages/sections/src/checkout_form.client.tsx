@@ -583,6 +583,8 @@ export function CheckoutFormRender({
           /** Proof this browser placed it (server-minted, short-lived). */
           upsellToken?: string;
           total?: number;
+          /** The delivery fee recorded on the order, part of `total`. */
+          deliveryFee?: number;
           /** The soft duplicate guard answered: this phone ordered these
            *  products minutes ago, and no new order was created. */
           duplicate?: boolean;
@@ -630,6 +632,8 @@ export function CheckoutFormRender({
                 price: i.price,
               })),
               subtotal,
+              // The receipt's delivery line, as the server recorded it.
+              delivery_fee: data?.deliveryFee ?? null,
               total: data?.total ?? subtotal,
               ts: Date.now(),
             }),
