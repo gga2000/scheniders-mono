@@ -5,11 +5,15 @@
 -- switching a login off took that person out of every past month, an unpaid
 -- one too, and that month's total dropped. admin_users had no leave date.
 --
--- deactivated_at is the moment a login was switched off. The trigger keeps it
--- on every path that switches a login off or on (a console route, SQL in the
--- dashboard, a migration): stamped when is_active goes from true to false,
--- cleared when it goes back to true. A time the switching statement gives
--- itself is kept, so a known leave date can be written with the switch.
+-- deactivated_at is the moment a login was switched off. No console route
+-- switches a login off today: that is done in SQL (the dashboard or a
+-- migration), and the console's Add staff (POST /api/admin-users, an upsert
+-- with is_active true) switches one back on. The trigger keeps the column on
+-- every such path: stamped when is_active goes from true to false, cleared
+-- when it goes back to true. Remove access (DELETE /api/admin-users) deletes
+-- the row instead, so a person removed that way is in no month. A time the
+-- switching statement gives itself is kept, so a known leave date can be
+-- written with the switch.
 -- Logins switched off before this migration keep NULL: when they left is not
 -- known, so the bonus leaves them out of every month, as before. A known date
 -- can be set by hand later (UPDATE ... SET deactivated_at = ...), and the
