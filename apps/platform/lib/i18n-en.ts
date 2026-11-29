@@ -9,6 +9,7 @@ import { tillTranslations } from "@/lib/i18n-till";
 import { guideTranslations } from "@/lib/i18n-guide";
 import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
 import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
+import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
 import { planTranslations } from "@/lib/i18n-plans";
 import { whatsappTranslations } from "@/lib/i18n-whatsapp";
 import { shipExportTranslations } from "@/lib/i18n-ship-export";
@@ -22,6 +23,7 @@ export const en: Record<string, string> = {
     ...guideTranslations("en"),
     ...computerSetupTranslations("en"),
     ...financeSummaryTranslations("en"),
+    ...reportsSummaryTranslations("en"),
     ...planTranslations("en"),
     ...whatsappTranslations("en"),
     ...shipExportTranslations("en"),
@@ -4770,8 +4772,8 @@ export const en: Record<string, string> = {
     "products.alerts.disableType": "Disable",
 
     // ── Reports ──
-    "reports.title": "Operational Reports",
-    "reports.subtitle": "How your orders went. An order counts on the day it arrived and on the day it is scheduled for, as on the Orders page.",
+    "reports.title": "Reports",
+    "reports.subtitle": "How your orders went in this period",
     "reports.export": "Export",
     "reports.noData": "No orders in this period",
     "reports.noDataDesc": "Pick another period from the date at the top",

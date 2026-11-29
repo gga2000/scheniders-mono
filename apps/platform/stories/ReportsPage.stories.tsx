@@ -87,7 +87,7 @@ function Operations() {
                     <TrueEmployeePerformance data={staff} loading={false} error={null} onRefresh={() => {}} />
                     <SourcePerformance data={calculateSourcePerformance(current)} />
                 </div>
-                <ChannelPerformance data={channel} loading={false} error={null} onRetry={() => {}} />
+                <ChannelPerformance data={channel} />
                 <BatchAnalytics batches={batches} summary={summary} loading={false} error={null} onRefresh={() => {}} />
             </div>
         </LanguageProvider>

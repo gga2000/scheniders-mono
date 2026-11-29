@@ -9,6 +9,7 @@ import { tillTranslations } from "@/lib/i18n-till";
 import { guideTranslations } from "@/lib/i18n-guide";
 import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
 import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
+import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
 import { planTranslations } from "@/lib/i18n-plans";
 import { whatsappTranslations } from "@/lib/i18n-whatsapp";
 import { shipExportTranslations } from "@/lib/i18n-ship-export";
@@ -22,6 +23,7 @@ export const ar: Record<string, string> = {
     ...guideTranslations("ar"),
     ...computerSetupTranslations("ar"),
     ...financeSummaryTranslations("ar"),
+    ...reportsSummaryTranslations("ar"),
     ...planTranslations("ar"),
     ...whatsappTranslations("ar"),
     ...shipExportTranslations("ar"),
@@ -5342,8 +5344,8 @@ export const ar: Record<string, string> = {
     "products.alerts.enableType": "تفعيل",
     "products.alerts.disableType": "تعطيل",
 
-    "reports.title": "التقارير التشغيلية",
-    "reports.subtitle": "شلون مشت طلباتك. الطلب ينحسب بيوم وصوله وباليوم المجدول إله، مثل صفحة الطلبات.",
+    "reports.title": "التقارير",
+    "reports.subtitle": "شلون مشت طلباتك بهاي الفترة",
     "reports.export": "تصدير",
     "reports.noData": "ماكو طلبات بهاي الفترة",
     "reports.noDataDesc": "اختار فترة ثانية من التاريخ اللي فوق",
