@@ -24,8 +24,10 @@ import { MetaServerEvents } from "./meta-server-events";
  * tenant never ships a live-but-broken pixel (e.g. the seed placeholder
  * `CABCDEF`, which fires real requests and logs "Invalid pixel ID"). Rules
  * are lenient — they only catch obvious junk, never a plausibly-real ID.
+ * Every provider's rule is also a closed character set: the id is written
+ * into an inline script, so quotes, slashes and `<` never pass.
  */
-function isPlausiblePixelId(
+export function isPlausiblePixelId(
   provider: "meta" | "tiktok" | "ga" | "snap" | "gtm",
   raw: string,
 ): boolean {
@@ -41,7 +43,7 @@ function isPlausiblePixelId(
     case "ga":
       return /^(G-[A-Z0-9]{6,}|UA-\d{4,}-\d+|AW-\d{6,})$/i.test(v);
     case "snap":
-      return v.length >= 12;
+      return /^[A-Za-z0-9-]{12,}$/.test(v); // a UUID in practice
     case "gtm":
       return /^GTM-[A-Z0-9]{5,}$/i.test(v);
     default:

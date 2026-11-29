@@ -1,6 +1,7 @@
 import { z } from "zod";
+import type { GeminiTicket } from "@/lib/gemini-budget";
 import { askGemini, geminiOrderReply } from "@/lib/gemini-order-extractor";
-import { catalogueLabel, ORDER_CATALOGUE_MAX_LINES } from "@/lib/orders/order-catalogue";
+import { catalogueLabel, ORDER_CATALOGUE_MAX_LINES, type VoiceOrderItem } from "@/lib/orders/order-catalogue";
 import { orderReadOf, readItems, readText, type OrderRead } from "@/lib/orders/order-read";
 import { catalogueText, cityRule, deliveryRule, itemsRule, PAYMENT_RULE } from "@/lib/orders/order-reader-prompt";
 
@@ -22,7 +23,7 @@ Fields:
 - secondary_phone: a second phone if one is said, same format, else "".
 ${cityRule("said")}
 - address: the rest of the location (district, street, nearest landmark), in Arabic, without the governorate name.
-${itemsRule("said")}
+${itemsRule("said", "null")}
 ${PAYMENT_RULE}
 ${deliveryRule("said")}
 - source: where the order came from, only if said: "whatsapp" (واتساب)، "meta" (فيسبوك، انستا، ماسنجر)، "tiktok" (تيك توك)، "shop" (من المحل، حضوري)، "other" (any other place)، else "".
@@ -35,7 +36,7 @@ ${catalogueText(catalogue)}
 Never guess or invent: a field that was not said is "" (items: []).
 If the recording has no speech, every field is "" and items is [].
 Reply ONLY with JSON, no markdown:
-{"customer_name":"","phone":"","secondary_phone":"","city":"","address":"","items":[{"ref":1,"quantity":1}],"payment":"","delivery":"","source":"","internal_notes":"","notes":""}
+{"customer_name":"","phone":"","secondary_phone":"","city":"","address":"","items":[{"ref":1,"quantity":2},{"ref":3,"quantity":null}],"payment":"","delivery":"","source":"","internal_notes":"","notes":""}
 `;
 }
 
@@ -53,10 +54,18 @@ const VoiceOrderReply = z.object({
     items: readItems,
 });
 
-const VOICE_ORDER_SCHEMA = geminiOrderReply(Object.keys(VoiceOrderReply.shape).filter((name) => name !== "items"));
+// The quantity may be null, so the reply tells "said no number" apart from "said one".
+const VOICE_ORDER_SCHEMA = geminiOrderReply(Object.keys(VoiceOrderReply.shape).filter((name) => name !== "items"), { nullableQuantity: true });
 
-/** What the recording gave the form: the fields both readers share, and notes for the team only. */
-export interface VoiceOrder extends OrderRead {
+const VoiceItem = z.object({ ref: z.number().int(), quantity: z.number().int().nullable().catch(null) });
+
+/**
+ * What the recording gave the form: the fields both readers share, notes for
+ * the team only, and the products said with null for a product said without
+ * a number (audit E-08), where the screenshot reader counts 1.
+ */
+export interface VoiceOrder extends Omit<OrderRead, "items"> {
+    items: VoiceOrderItem[];
     internal_notes: string;
 }
 
@@ -66,17 +75,37 @@ const EMPTY: VoiceOrder = {
 };
 
 /**
+ * The lines picked, each line once with the numbers said for it added up,
+ * kept to 1 to 99 pieces; null when no number was said for the line at all.
+ */
+function itemsOf(said: unknown[], catalogueSize: number): VoiceOrderItem[] {
+    const quantities = new Map<number, number | null>();
+    for (const entry of said) {
+        const item = VoiceItem.safeParse(entry);
+        if (!item.success || item.data.ref < 1 || item.data.ref > catalogueSize) continue;
+        const before = quantities.get(item.data.ref) ?? null;
+        const now = item.data.quantity === null ? null : Math.max(1, item.data.quantity);
+        quantities.set(item.data.ref, before === null ? now : before + (now ?? 0));
+    }
+    return [...quantities].map(([ref, quantity]) => ({ ref, quantity: quantity === null ? null : Math.min(99, quantity) }));
+}
+
+/**
  * Gemini's reply, made safe for the form (orderReadOf): missing or
  * wrong-typed fields are empty, phones are normalised, the governorate,
  * payment, delivery time and source are ones the form offers or empty, and
- * products are lines of the catalogue sent. A reply that is not JSON at all
- * is an error.
+ * products are lines of the catalogue sent, with no quantity for one said
+ * without a number (itemsOf). A reply that is not JSON at all is an error.
  */
 export function parseVoiceOrder(reply: string, catalogueSize = 0): VoiceOrder {
     const json: unknown = JSON.parse(reply);
     const parsed = VoiceOrderReply.safeParse(json);
     if (!parsed.success) return EMPTY;
-    return { ...orderReadOf(parsed.data, catalogueSize), internal_notes: parsed.data.internal_notes.trim() };
+    return {
+        ...orderReadOf(parsed.data, catalogueSize),
+        items: itemsOf(parsed.data.items, catalogueSize),
+        internal_notes: parsed.data.internal_notes.trim(),
+    };
 }
 
 /** True when the recording gave the form nothing to fill. */
@@ -90,8 +119,8 @@ export const VoiceCatalogue = z
     .catch([])
     .transform((lines) => lines.slice(0, ORDER_CATALOGUE_MAX_LINES).map(catalogueLabel));
 
-export async function extractOrderFromVoice(audio: Buffer, mimeType: string, catalogue: readonly string[] = []): Promise<VoiceOrder> {
-    return askGemini([promptFor(catalogue), { inlineData: { data: audio.toString("base64"), mimeType } }], {
+export async function extractOrderFromVoice(ticket: GeminiTicket, audio: Buffer, mimeType: string, catalogue: readonly string[]): Promise<VoiceOrder> {
+    return askGemini(ticket, [promptFor(catalogue), { inlineData: { data: audio.toString("base64"), mimeType } }], {
         read: (reply) => parseVoiceOrder(reply, catalogue.length),
         responseSchema: VOICE_ORDER_SCHEMA,
     });

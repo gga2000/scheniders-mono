@@ -501,6 +501,45 @@ BEGIN
     PERFORM pg_temp.check('extend: a merchant ran it', _n = 0);
 END $$;
 
+-- Who did it (B-02, 20261129213657): only an active super admin may give free
+-- days, and the staff log takes the email from admin_users, never the caller.
+DO $$
+DECLARE
+    _id uuid;
+    _end timestamptz;
+    _who record;
+    _n integer;
+BEGIN
+    SET LOCAL ROLE service_role;
+    SELECT id INTO _id FROM tt_shops WHERE name = 'extend: paying';
+    SELECT current_period_end INTO _end FROM public.subscriptions WHERE tenant_id = _id;
+
+    PERFORM public.admin_extend_subscription(_id, 7, 'Slow first month', 'aaaaaaaa-1111-4222-8333-444444444444', 'someone@else.example');
+    PERFORM pg_temp.check('extend: the log took the caller''s email, not admin_users''',
+        EXISTS (SELECT 1 FROM public.admin_activity_logs l
+                 WHERE l.tenant_id = _id AND l.action = 'extend_subscription'
+                   AND (l.details ->> 'days')::int = 7 AND l.actor_email = 'boss@example.com'));
+    SELECT current_period_end INTO _end FROM public.subscriptions WHERE tenant_id = _id;
+
+    FOR _who IN SELECT * FROM (VALUES
+        ('support staff', 'aaaaaaaa-2222-4222-8333-444444444444'::uuid),
+        ('a super admin who left', 'aaaaaaaa-3333-4222-8333-444444444444'::uuid),
+        ('nobody on the staff', gen_random_uuid()),
+        ('no staff id', NULL::uuid)) AS x(name, id)
+    LOOP
+        BEGIN
+            PERFORM public.admin_extend_subscription(_id, 30, 'Slow first month', _who.id, 'boss@example.com');
+            _n := 1;
+        EXCEPTION WHEN insufficient_privilege THEN
+            _n := 0;
+        END;
+        PERFORM pg_temp.check('extend: ' || _who.name || ' was not refused', _n = 0);
+    END LOOP;
+    PERFORM pg_temp.check('extend: a refused staff member moved the period end',
+        (SELECT current_period_end FROM public.subscriptions WHERE tenant_id = _id) = _end);
+    RESET ROLE;
+END $$;
+
 -- A locked trial (20261117102504). Its trial ended unpaid, so the billing
 -- lock made its subscription 'past_due', and the shop is still 'trial'.
 -- 'active' is refused: it would count a shop that never paid as Active and

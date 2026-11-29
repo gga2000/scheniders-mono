@@ -5,15 +5,22 @@ import { LanguageProvider } from "@/components/providers/language-provider";
 import { OrdersDatePicker } from "@/components/orders/date-picker/orders-date-picker";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import { presetRange, weekday, weekStartFor, type DatePreset } from "@/lib/orders/date-presets";
+import type { OrderListDays } from "@/lib/orders/list-days";
 
-/** A busy shop's orders per day over the last year: quieter on Fridays, busier lately. */
-function ordersPerDay(from: string, to: string): Record<string, number> {
-    const counts: Record<string, number> = {};
+/**
+ * A busy shop's orders over the last year, as get_orders_list_days answers:
+ * quieter on Fridays, busier lately, and every fifth day two orders moved to
+ * three days later.
+ */
+function orderListDays(from: string, to: string): OrderListDays {
+    const days: OrderListDays = [];
     for (let day = from, i = 0; day <= to; day = addDaysToDayKey(day, 1), i++) {
         const wave = 10 + 6 * Math.sin(i / 9) + ((i * 7919) % 11);
-        counts[day] = Math.round(weekday(day) === 5 ? wave * 0.35 : wave + i / 40);
+        const n = Math.round(weekday(day) === 5 ? wave * 0.35 : wave + i / 40);
+        if (n > 0) days.push({ placed: day, scheduled: null, n });
+        if (i % 5 === 0) days.push({ placed: day, scheduled: addDaysToDayKey(day, 3), n: 2 });
     }
-    return counts;
+    return days;
 }
 
 function Picker({ wide, preset }: { wide: boolean; preset: DatePreset | null }) {
@@ -24,7 +31,7 @@ function Picker({ wide, preset }: { wide: boolean; preset: DatePreset | null }) 
         const c = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
         const yearAgo = presetRange("pastYear", today, weekStart)[0];
         // The stories' signed-in stub has no shop, so the picker asks under no tenant.
-        c.setQueryData(["orders-per-day", undefined, yearAgo, today], ordersPerDay(yearAgo, today));
+        c.setQueryData(["order-list-days", undefined, yearAgo, today], orderListDays(yearAgo, today));
         return c;
     });
     // The picker opens expanded or not as this browser last left it.

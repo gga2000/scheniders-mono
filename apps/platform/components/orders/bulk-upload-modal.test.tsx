@@ -116,3 +116,16 @@ describe("bulk upload: Create", () => {
         expect(onCreate.mock.calls[0][0]).toMatchObject({ city: "البصرة", secondary_phone: "077012345678" });
     });
 });
+
+/** Audit C-02: a screenshot the Gemini budget refused says why on its row. */
+describe("bulk upload: the Gemini budget", () => {
+    it("says on the row why the screenshot was not read", async () => {
+        fetched.authedFetch.mockResolvedValueOnce(new Response(JSON.stringify({ success: false, error: "x", code: "gemini_store_day" }), { status: 429 }));
+        open(vi.fn<(order: CreateOrderInput) => Promise<CreateOrderResult>>());
+        const picker = document.getElementById("bulk-image-upload");
+        if (!(picker instanceof HTMLInputElement)) throw new Error("no file picker");
+        fireEvent.change(picker, { target: { files: [new File(["x"], "chat.jpg", { type: "image/jpeg" })] } });
+        expect(await screen.findByText("aiReader.storeDay")).toBeTruthy();
+        expect(screen.queryByText("x")).toBeNull();
+    });
+});

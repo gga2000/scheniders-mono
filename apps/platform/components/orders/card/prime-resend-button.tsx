@@ -6,12 +6,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover"
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeResend, type PrimeResendAnswer } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { getFullAddress } from "@/lib/order-format-utils";
 import { formatIQD } from "@/lib/utils";
 import type { Order } from "@/types/order";
 
-type ResendOrder = Pick<Order, "id" | "phone" | "city" | "address_details" | "price" | "delivery_fee" | "discount_amount" | "payment_status">;
+type ResendOrder = Pick<
+    Order,
+    "id" | "phone" | "city" | "address_details" | "price" | "delivery_fee" | "discount_amount" | "payment_status" | "is_return" | "is_replacement"
+>;
 
 /** Our reasons a resend could not even be asked (the order, not Prime). */
 const SKIP_REASONS = new Set(["bad_phone", "no_governorate", "no_value", "bad_receipt", "amount_out_of_range"]);
@@ -85,7 +88,7 @@ export function PrimeResendButton({ order }: { order: ResendOrder }) {
                         <dt className="text-muted">{t("orders.prime.address")}</dt>
                         <dd className="font-semibold text-foreground">{getFullAddress(order.city, order.address_details)}</dd>
                         <dt className="text-muted">{t("orders.prime.amount")}</dt>
-                        <dd className="font-semibold tabular-nums text-foreground">{formatIQD(computeCodAmount(order))}</dd>
+                        <dd className="font-semibold tabular-nums text-foreground">{formatIQD(doorCashAmounts(order).collect)}</dd>
                     </dl>
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor={noteId} className="text-xs font-semibold text-foreground">{t("orders.prime.resendNote")}</label>

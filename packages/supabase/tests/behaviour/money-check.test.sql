@@ -199,3 +199,20 @@ SELECT pg_temp.check(pg_temp.found('wallet_sum') = ARRAY[(SELECT id::text FROM p
 -- 7. Nothing about the demo store, ever.
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_money_check()->'issues') i
                                   WHERE i->>'tenant_id' = 'a0000000-0000-4000-8000-000000000012'), 'the demo store is never reported');
+
+-- 8. Free days are gift rows (20261129223000): G's month was given by a staff
+--    step written straight into the log, so it has no gift row.
+SELECT pg_temp.check(pg_temp.found('step_without_gift') = ARRAY[(SELECT id::text FROM public.admin_activity_logs
+                                                                  WHERE tenant_id = 'a0000000-0000-4000-8000-00000000000c')],
+  'a staff step that gave free days with no gift row');
+-- What the step itself writes: its days, and the gift row after its log row.
+UPDATE public.admin_activity_logs SET details = details || '{"days": 28}'
+ WHERE tenant_id = 'a0000000-0000-4000-8000-00000000000c';
+SELECT public.record_free_days_gift(a.id, a.tenant_id, 'month_days', 28, 'growth', (a.details->>'current_period_end')::timestamptz, NULL)
+  FROM public.admin_activity_logs a WHERE a.tenant_id = 'a0000000-0000-4000-8000-00000000000c';
+SELECT pg_temp.check(pg_temp.found('step_without_gift') = '{}' AND pg_temp.found('gift_without_step') = '{}'
+                     AND pg_temp.found('gift_wrong_days') = '{}', 'a step with its gift row is fine');
+SELECT pg_temp.check(pg_temp.found('month_unexplained') = ARRAY['c0000000-0000-4000-8000-00000000000b'],
+  'the gift row does not change what explains a month');
+SELECT pg_temp.check(pg_temp.found('wallet_sum') = ARRAY[(SELECT id::text FROM public.wallet WHERE tenant_id = 'a0000000-0000-4000-8000-000000000011')],
+  'a gift row moves no money');

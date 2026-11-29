@@ -33,6 +33,17 @@ function install(rate: RpcHandler = allowed) {
                 { code: "VIP40", kind: "percent", value: 40, enabled: true },
                 { code: "OLD", kind: "fixed", value: 5000, enabled: true, ends_iso: "2020-01-01T00:00:00Z" },
                 { code: "OFF", kind: "fixed", value: 5000, enabled: false },
+                {
+                  code: "ONCE",
+                  kind: "percent",
+                  value: 10,
+                  min_subtotal_iqd: 20000,
+                  max_discount_iqd: 15000,
+                  ends_iso: "2099-01-01T00:00:00Z",
+                  once_per_phone: true,
+                  max_uses: 200,
+                  note: "for the newsletter",
+                },
               ],
             },
           },
@@ -56,6 +67,26 @@ describe("GET /api/coupon/validate", () => {
     const body = await (await get({ tenant_id: TENANT, code: "vip40" })).json();
     expect(body).toEqual({ valid: true, discount: { code: "VIP40", kind: "percent", value: 40, enabled: true } });
     expect(JSON.stringify(body)).not.toContain("OLD");
+  });
+
+  it("sends the pricing only, never how the code is limited", async () => {
+    install();
+    const body = await (await get({ tenant_id: TENANT, code: "once" })).json();
+    expect(body).toEqual({
+      valid: true,
+      discount: {
+        code: "ONCE",
+        kind: "percent",
+        value: 10,
+        min_subtotal_iqd: 20000,
+        max_discount_iqd: 15000,
+        ends_iso: "2099-01-01T00:00:00Z",
+      },
+    });
+    const text = JSON.stringify(body);
+    expect(text).not.toContain("max_uses");
+    expect(text).not.toContain("once_per_phone");
+    expect(text).not.toContain("newsletter");
   });
 
   it("answers the same for unknown, expired, disabled and another store's code", async () => {

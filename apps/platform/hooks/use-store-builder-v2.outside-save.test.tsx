@@ -1,6 +1,8 @@
-// The setup guide saves the shop's name and logo straight into the draft. An
-// editor open at the same time must take them in, or its next save or
-// publish writes its older copy over them (new-merchant test, 29 Nov).
+// The shop's draft can change under an open editor: the setup guide saves the
+// shop's name and logo, another tab or device saves. Every whole-draft save and
+// publish carries the revision the editor last saw; the server refuses an old
+// one, and the editor merges what it missed into its copy and goes again, so
+// its older copy never overwrites them (new-merchant test, 29 Nov).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -8,28 +10,53 @@ import type { StoreConfigV2 } from "@scheniders/shared";
 import { announceDraftFieldsSaved } from "@/lib/store-draft";
 import { useStoreBuilderV2 } from "./use-store-builder-v2";
 
-const update = vi.fn();
-// Saves to refuse before the next one goes through.
-let refuseSaves = 0;
-// The publish RPC answers when the test says so.
-let answerPublish: () => void = () => {};
+// The shop as the server holds it: a revision that moves on every change.
+const server: { live: StoreConfigV2; draft: StoreConfigV2 | null; rev: number } = {
+  live: null as unknown as StoreConfigV2,
+  draft: null,
+  rev: 0,
+};
+// Every whole-draft save the server was sent, and every publish.
+const saves: { config: StoreConfigV2; sentRev: number | undefined; accepted: boolean }[] = [];
+const publishes: { config: StoreConfigV2; accepted: boolean }[] = [];
+// Saves the server fails for a reason other than a stale revision.
+let failSaves = 0;
+
+type RpcArgs = { p_config: StoreConfigV2; p_expected_sync_rev?: number };
+
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    rpc: vi.fn(
-      () =>
-        new Promise((resolve) => {
-          answerPublish = () => resolve({ data: null, error: null });
-        }),
-    ),
+    rpc: vi.fn(async (fn: string, args: RpcArgs) => {
+      const stale = args.p_expected_sync_rev !== undefined && args.p_expected_sync_rev !== server.rev;
+      if (fn === "save_store_config_v2_draft") {
+        if (failSaves > 0) {
+          failSaves -= 1;
+          return { data: null, error: { code: "08006", message: "offline" } };
+        }
+        saves.push({ config: args.p_config, sentRev: args.p_expected_sync_rev, accepted: !stale });
+        if (stale) return { data: { saved: false, rev: server.rev }, error: null };
+        server.draft = args.p_config;
+        server.rev += 1;
+        return { data: { saved: true, rev: server.rev }, error: null };
+      }
+      // publish_store_config_v2
+      publishes.push({ config: args.p_config, accepted: !stale });
+      if (stale) return { data: null, error: { code: "40001", message: "draft_changed" } };
+      server.live = args.p_config;
+      server.draft = null;
+      server.rev += 1;
+      return { data: null, error: null };
+    }),
     from: () => ({
-      update: (row: unknown) => {
-        update(row);
-        const refused = refuseSaves > 0;
-        if (refused) refuseSaves -= 1;
-        return { eq: () => Promise.resolve({ error: refused ? { message: "offline" } : null }) };
-      },
       select: () => ({
-        eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }),
+        eq: () => ({
+          single: () =>
+            Promise.resolve({
+              data: { store_config_v2: server.live, store_config_v2_draft: server.draft, store_config_sync_rev: server.rev },
+              error: null,
+            }),
+          maybeSingle: () => Promise.resolve({ data: null, error: null }),
+        }),
       }),
     }),
   },
@@ -45,13 +72,35 @@ const config = (): StoreConfigV2 =>
   }) as unknown as StoreConfigV2;
 
 const identity = (cfg: StoreConfigV2) => (cfg as unknown as { brand_kit: { identity: Record<string, unknown> } }).brand_kit.identity;
-const savedDraft = (call: number) => (update.mock.calls[call]?.[0] as { store_config_v2_draft: StoreConfigV2 }).store_config_v2_draft;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const NEW_NAME = "بيت الحقائب";
+const LOGO = "https://cdn.example/logo.png";
+
+// Another writer (the setup guide, another tab) changes the shop's draft.
+function outsideWriterSetsName(): void {
+  const base = server.draft ?? server.live;
+  server.draft = {
+    ...base,
+    brand_kit: { identity: { ...identity(base), name: NEW_NAME, logo_url: LOGO } },
+  } as unknown as StoreConfigV2;
+  server.rev += 1;
+}
+const announceGuideSaved = () =>
+  announceDraftFieldsSaved("t1", [
+    { path: ["brand_kit", "identity", "name"], value: NEW_NAME },
+    { path: ["brand_kit", "identity", "logo_url"], value: LOGO },
+  ]);
+const accepted = () => saves.filter((s) => s.accepted);
+
 beforeEach(() => {
-  update.mockClear();
-  refuseSaves = 0;
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200 }));
+  server.live = config();
+  server.draft = null;
+  server.rev = 0;
+  saves.length = 0;
+  publishes.length = 0;
+  failSaves = 0;
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) }));
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -59,55 +108,71 @@ afterEach(() => {
 
 const render = () =>
   renderHook(() =>
-    useStoreBuilderV2({ tenantId: "t1", slug: "s", initialConfig: config(), hasPublished: true, initiallyDirty: false }),
+    useStoreBuilderV2({
+      tenantId: "t1",
+      slug: "s",
+      initialConfig: config(),
+      hasPublished: true,
+      initiallyDirty: false,
+      initialSyncRev: 0,
+    }),
   );
-
-const NEW_NAME = "بيت الحقائب";
-const guideSaves = () =>
-  announceDraftFieldsSaved("t1", [
-    { path: ["brand_kit", "identity", "name"], value: NEW_NAME },
-    { path: ["brand_kit", "identity", "logo_url"], value: "https://cdn.example/logo.png" },
-  ]);
 const editLocale = (result: { current: ReturnType<typeof useStoreBuilderV2> }) =>
   act(() => {
     result.current.setConfig((prev) => ({ ...prev, default_locale: "en" }) as StoreConfigV2, "structural");
   });
 
-describe("builder takes in draft fields saved outside it", () => {
-  it("shows them, adds no undo step, and saves the merged copy once", async () => {
+describe("an editor open while the draft changes elsewhere", () => {
+  it("shows what the guide saved, adds no undo step and saves nothing itself", async () => {
     const { result, unmount } = render();
-    act(() => guideSaves());
+    outsideWriterSetsName();
+    act(() => announceGuideSaved());
     await waitFor(() => expect(identity(result.current.config).name).toBe(NEW_NAME));
-    expect(identity(result.current.config)).toEqual({ name: NEW_NAME, tagline: "kept", logo_url: "https://cdn.example/logo.png" });
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(1), { timeout: 4000 });
-    expect(identity(savedDraft(0))).toEqual({ name: NEW_NAME, tagline: "kept", logo_url: "https://cdn.example/logo.png" });
+    expect(identity(result.current.config)).toEqual({ name: NEW_NAME, tagline: "kept", logo_url: LOGO });
     expect(result.current.can_undo).toBe(false);
     await wait(2600);
-    expect(update).toHaveBeenCalledTimes(1);
+    expect(saves).toHaveLength(0);
     unmount();
   }, 10_000);
 
-  it("writes them again over an editor save that landed just before (between two of the guide's saves)", async () => {
+  it("a save from an older copy is refused, merged with what it missed, and sent again", async () => {
     const { result, unmount } = render();
+    // The draft moves while the editor is open and it hears nothing (another device).
+    outsideWriterSetsName();
     editLocale(result);
-    // The editor's own save lands with the old name...
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(1), { timeout: 4000 });
-    expect(identity(savedDraft(0)).name).toBe("lm");
-    // ...after the guide's save, which is announced only now.
-    act(() => guideSaves());
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(2), { timeout: 4000 });
-    expect(identity(savedDraft(1)).name).toBe(NEW_NAME);
-    expect(savedDraft(1).default_locale).toBe("en");
+    await waitFor(() => expect(accepted()).toHaveLength(1), { timeout: 5000 });
+    expect(saves[0]).toMatchObject({ accepted: false, sentRev: 0 });
+    const written = server.draft as StoreConfigV2;
+    expect(written.default_locale).toBe("en");
+    expect(identity(written)).toEqual({ name: NEW_NAME, tagline: "kept", logo_url: LOGO });
+    expect(identity(result.current.config).name).toBe(NEW_NAME);
     unmount();
   }, 12_000);
 
-  it("keeps them through undo and redo of an edit made before they came", async () => {
+  it("a field the editor changed itself wins over the same field changed elsewhere", async () => {
+    const { result, unmount } = render();
+    outsideWriterSetsName();
+    act(() => {
+      result.current.setConfig(
+        (prev) => ({ ...prev, brand_kit: { identity: { ...identity(prev), name: "mine" } } }) as unknown as StoreConfigV2,
+        "structural",
+      );
+    });
+    await waitFor(() => expect(accepted()).toHaveLength(1), { timeout: 5000 });
+    const written = server.draft as StoreConfigV2;
+    expect(identity(written).name).toBe("mine");
+    expect(identity(written).logo_url).toBe(LOGO);
+    unmount();
+  }, 12_000);
+
+  it("keeps what came in through undo and redo of an edit made before it", async () => {
     const { result, unmount } = render();
     editLocale(result);
     // Past the history debounce, so the edit is an undo step of its own.
     await wait(500);
     expect(result.current.can_undo).toBe(true);
-    act(() => guideSaves());
+    outsideWriterSetsName();
+    act(() => announceGuideSaved());
     await waitFor(() => expect(identity(result.current.config).name).toBe(NEW_NAME));
 
     act(() => result.current.undo());
@@ -116,42 +181,56 @@ describe("builder takes in draft fields saved outside it", () => {
     act(() => result.current.redo());
     expect(result.current.config.default_locale).toBe("en");
     expect(identity(result.current.config).name).toBe(NEW_NAME);
-    await waitFor(() => expect(update).toHaveBeenCalled(), { timeout: 4000 });
-    expect(identity(savedDraft(update.mock.calls.length - 1)).name).toBe(NEW_NAME);
     unmount();
   }, 10_000);
 
-  it("left with a failed save, the retry carries fields saved after it was left", async () => {
+  it("a save that fails for another reason is retried and still carries what came in meanwhile", async () => {
     const { result, unmount } = render();
+    failSaves = 1;
     editLocale(result);
-    refuseSaves = 1;
-    // Leaving saves at once; that save is refused and retried 2 s later.
+    // The first save fails; the retry is a few seconds away.
+    await waitFor(() => expect(failSaves).toBe(0), { timeout: 5000 });
+    outsideWriterSetsName();
+    act(() => announceGuideSaved());
+    // The edit's own autosave and the retry may both go; none may lose a field.
+    await waitFor(() => expect(accepted().length).toBeGreaterThanOrEqual(1), { timeout: 10_000 });
+    for (const save of accepted()) {
+      expect(save.config.default_locale).toBe("en");
+      expect(identity(save.config).name).toBe(NEW_NAME);
+    }
     unmount();
-    expect(update).toHaveBeenCalledTimes(1);
-    expect(identity(savedDraft(0)).name).toBe("lm");
-    guideSaves();
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(2), { timeout: 4000 });
-    expect(identity(savedDraft(1)).name).toBe(NEW_NAME);
-    expect(savedDraft(1).default_locale).toBe("en");
+  }, 16_000);
+
+  it("a publish from an older copy is refused, merged with what it missed, and sent again", async () => {
+    const { result, unmount } = render();
+    outsideWriterSetsName();
+    editLocale(result);
+    let published = false;
+    await act(async () => {
+      published = await result.current.publish();
+    });
+    expect(published).toBe(true);
+    expect(publishes.map((p) => p.accepted)).toEqual([false, true]);
+    expect(server.live.default_locale).toBe("en");
+    expect(identity(server.live).name).toBe(NEW_NAME);
+    expect(server.draft).toBeNull();
+    expect(result.current.has_unpublished_changes).toBe(false);
+    unmount();
   }, 10_000);
 
-  it("a field that comes in while a publish runs stays owed: saved after it, and Publish stays on", async () => {
+  it("a save after a publish finds out where the shop is and loses nothing", async () => {
     const { result, unmount } = render();
-    let published: Promise<boolean> = Promise.resolve(false);
-    act(() => {
-      published = result.current.publish();
-    });
-    act(() => guideSaves());
-    await waitFor(() => expect(identity(result.current.config).name).toBe(NEW_NAME));
     await act(async () => {
-      answerPublish();
-      expect(await published).toBe(true);
+      await result.current.publish();
     });
-    expect(result.current.has_unpublished_changes).toBe(true);
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(1), { timeout: 4000 });
-    expect(identity(savedDraft(0)).name).toBe(NEW_NAME);
+    outsideWriterSetsName();
+    editLocale(result);
+    await waitFor(() => expect(accepted()).toHaveLength(1), { timeout: 5000 });
+    const written = server.draft as StoreConfigV2;
+    expect(written.default_locale).toBe("en");
+    expect(identity(written).name).toBe(NEW_NAME);
     unmount();
-  }, 10_000);
+  }, 12_000);
 
   it("ignores another store's announcement", async () => {
     const { result, unmount } = render();

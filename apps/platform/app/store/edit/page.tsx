@@ -70,6 +70,7 @@ interface TenantMemberRow {
         store_config_v2_draft: StoreConfigV2 | null;
         updated_at: string | null;
         store_config_rev: number | null;
+        store_config_sync_rev: number | null;
         /** Only `contact` (the order tracker's `{contact}`) and the legacy
          *  SEO share image (health check) are read. */
         store_config: {
@@ -131,7 +132,7 @@ export default async function StoreV2Page({
     let memberQuery = supabase
         .from("tenant_members")
         .select(
-            "tenant_id, tenants(id, slug, business_name, store_config_v2, store_config_v2_draft, updated_at, store_config_rev, store_config, contact_phone)",
+            "tenant_id, tenants(id, slug, business_name, store_config_v2, store_config_v2_draft, updated_at, store_config_rev, store_config_sync_rev, store_config, contact_phone)",
         )
         .eq("user_id", user.id)
         .eq("status", "active");
@@ -161,6 +162,9 @@ export default async function StoreV2Page({
     // BUG25: the published "generation" counter at hydration — publish rejects
     // if the live rev has moved on (another editor published in the meantime).
     const initialRev = t.store_config_rev ?? 0;
+    // The draft/live revision at hydration: a save or publish from an editor
+    // whose copy is behind it is merged first, never written over it.
+    const initialSyncRev = t.store_config_sync_rev ?? 0;
 
     // Mint the preview token server-side. The client never sees the
     // secret — only the resulting short-lived token.
@@ -234,6 +238,7 @@ export default async function StoreV2Page({
             hasPublished={hasPublished}
             initiallyDirty={initiallyDirty}
             initialRev={initialRev}
+            initialSyncRev={initialSyncRev}
             previewToken={previewToken}
             previewProducts={previewProducts}
             previewCategories={previewCategories}

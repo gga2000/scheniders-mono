@@ -10,7 +10,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { supabase } from "@/lib/supabase";
 import type { Order } from "@/lib/supabase";
 import { exportOrdersToPrimeCSV, exportOrdersToWaseetXLSX } from "@/lib/export-utils";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { COURIER_LABELS, COURIER_SHEET_COLUMNS, type CourierCompany } from "@/lib/shipping/courier-sheets";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { runTitle } from "@/lib/print-runs";
@@ -100,7 +100,8 @@ export default function ShippingExportPage({ params }: { params: Promise<{ batch
     }
 
     const missing = (data.batch.order_ids?.length ?? 0) - data.orders.length;
-    const codTotal = data.orders.reduce((sum, o) => sum + computeCodAmount(o), 0);
+    // Cash the courier collects: a refund in the batch collects nothing (lib/order-money).
+    const codTotal = data.orders.reduce((sum, o) => sum + doorCashAmounts(o).collect, 0);
 
     return (
         <div className="mx-auto flex max-w-lg flex-col gap-5 p-6">
@@ -130,7 +131,7 @@ export default function ShippingExportPage({ params }: { params: Promise<{ batch
                         <span className="truncate">
                             #{o.order_id} · {o.customer_name}
                         </span>
-                        <span className="shrink-0 tabular-nums">{formatIQD(computeCodAmount(o), "en")}</span>
+                        <span className="shrink-0 tabular-nums">{formatIQD(doorCashAmounts(o).collect, "en")}</span>
                     </li>
                 ))}
             </ol>

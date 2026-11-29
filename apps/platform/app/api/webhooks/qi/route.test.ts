@@ -45,12 +45,22 @@ const row = (over: Record<string, unknown> = {}) => ({
     id: ROW, tenant_id: TENANT, qi_payment_id: PAYMENT, status: "created", amount_iqd: 25_000, save_card: false,
     kind: "topup", card_saved: null, created_at: new Date().toISOString(), ...over,
 });
-const webhook = (body: unknown, headers: Record<string, string> = {}) =>
-    new NextRequest("https://app.test/api/webhooks/qi", {
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const QI_PUBLIC_KEY = publicKey.export({ type: "spki", format: "pem" }).toString();
+const sign = (body: ReturnType<typeof message>) => {
+    const signer = createSign("sha256");
+    signer.update(qiSignedString(body));
+    return signer.sign(privateKey).toString("base64");
+};
+/** Qi's message, signed by Qi unless `signature` says otherwise (null: no X-Signature header). */
+const webhook = (body: ReturnType<typeof message> | string, { signature }: { signature?: string | null } = {}) => {
+    const sent = signature === undefined ? (typeof body === "string" ? null : sign(body)) : signature;
+    return new NextRequest("https://app.test/api/webhooks/qi", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
+        headers: { "Content-Type": "application/json", ...(sent === null ? {} : { "x-signature": sent }) },
         body: typeof body === "string" ? body : JSON.stringify(body),
     });
+};
 
 const isOp = (q: RecordedQuery, op: string) => q.ops.some((o) => o.op === op);
 
@@ -61,7 +71,7 @@ let qiAnswer: () => Response;
 beforeEach(() => {
     resetRecording();
     captureMessage.mockReset();
-    env.QI_WEBHOOK_PUBLIC_KEY = undefined;
+    env.QI_WEBHOOK_PUBLIC_KEY = QI_PUBLIC_KEY;
     found = row();
     qiAnswer = () => json(200, qiRecord());
     respond((q) => {
@@ -171,33 +181,37 @@ describe("Qi webhook", () => {
         });
     });
 
-    describe("with Qi's signing key set", () => {
-        const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-        const sign = (body: ReturnType<typeof message>) => {
-            const signer = createSign("sha256");
-            signer.update(qiSignedString(body));
-            return signer.sign(privateKey).toString("base64");
-        };
-
-        beforeEach(() => {
-            env.QI_WEBHOOK_PUBLIC_KEY = publicKey.export({ type: "spki", format: "pem" }).toString();
-        });
-
+    describe("Qi's signature", () => {
         it("acts on a message Qi signed", async () => {
-            const body = message();
-            const res = await POST(webhook(body, { "x-signature": sign(body) }));
+            const res = await POST(webhook(message()));
             expect(res.status).toBe(200);
             expect(settles()).toHaveLength(1);
         });
 
         it.each([
-            ["no signature", {}],
-            ["a signature of another message", { "x-signature": sign(message({ amount: 1_000 })) }],
-        ])("refuses a message with %s before touching anything", async (_name, headers) => {
-            const res = await POST(webhook(message(), headers));
+            ["no signature", () => null],
+            ["a signature of another message", () => sign(message({ amount: 1_000 }))],
+        ])("refuses a message with %s before touching anything", async (_name, signature) => {
+            const res = await POST(webhook(message(), { signature: signature() }));
             expect(res.status).toBe(401);
             expect(fetchMock).not.toHaveBeenCalled();
             expect(queriesOn("qi_payments")).toEqual([]);
+        });
+
+        // An unsigned hint is never acted on, not even before the key is set
+        // up. Nothing is lost: the return page and the cron settle from Qi's API.
+        it.each([
+            ["an unsigned message", null],
+            ["a signed message", undefined],
+        ])("refuses %s while QI_WEBHOOK_PUBLIC_KEY is unset, before touching anything", async (_name, signature) => {
+            env.QI_WEBHOOK_PUBLIC_KEY = undefined;
+            const res = await POST(webhook(message(), { signature }));
+            expect(res.status).toBe(503);
+            expect(await res.json()).toEqual({ error: "qi_webhook_key_missing" });
+            expect(console.error).toHaveBeenCalledWith(expect.stringContaining("QI_WEBHOOK_PUBLIC_KEY is not set"));
+            expect(fetchMock).not.toHaveBeenCalled();
+            expect(queriesOn("qi_payments")).toEqual([]);
+            expect(settles()).toEqual([]);
         });
     });
 });

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { PRIME_VIEW_COLUMNS, primeShipmentRowSchema, primeShipmentsKey, primeViewFromRow } from "@/hooks/use-prime-shipments";
 import { supabase } from "@/lib/supabase";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
 import { primeBoard, type PrimeBoard, type PrimeBoardParcel } from "@/lib/prime/board";
@@ -17,12 +17,13 @@ import type { Order } from "@/types/order";
 const LOOKBACK_DAYS = 60;
 const REFRESH_MS = 60_000;
 
-const ORDER_COLUMNS = "id, order_id, customer_name, city, phone, status, price, delivery_fee, discount_amount, payment_status, address_details";
+const ORDER_COLUMNS = "id, order_id, customer_name, city, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement";
 
 /** The order fields the Prime page shows and the parcel panel (resend form) edits. */
 export type PrimeBoardOrder = Pick<
     Order,
-    "id" | "order_id" | "customer_name" | "city" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status" | "address_details"
+    | "id" | "order_id" | "customer_name" | "city" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status"
+    | "address_details" | "is_return" | "is_replacement"
 > & { status: string };
 
 const absent = <T>(v: T | null) => v ?? undefined;
@@ -39,6 +40,9 @@ const orderSchema = z.object({
     discount_amount: z.coerce.number().nullable().transform(absent),
     payment_status: z.enum(["pending", "cod", "prepaid", "partial", "paid"]),
     address_details: z.string().nullable().transform(absent),
+    // A refund collects nothing at the door (lib/order-money doorCashAmounts).
+    is_return: z.boolean().nullable().transform((v) => v ?? false),
+    is_replacement: z.boolean().nullable().transform((v) => v ?? false),
 }) satisfies z.ZodType<PrimeBoardOrder>;
 
 const boardRowSchema = primeShipmentRowSchema.extend({ orders: orderSchema });
@@ -123,7 +127,7 @@ function buildBoardData(rows: BoardRows, readAt: number): PrimeBoardData {
     for (const row of rows) {
         const view = primeViewFromRow(row);
         const order = row.orders;
-        const collect = view.receiptAmountIqd ?? computeCodAmount(order);
+        const collect = view.receiptAmountIqd ?? doorCashAmounts(order).collect;
         views.set(row.order_id, view);
         orders.set(row.order_id, order);
         cash.set(row.order_id, collect);
