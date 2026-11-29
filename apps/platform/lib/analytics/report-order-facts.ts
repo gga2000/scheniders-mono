@@ -33,7 +33,7 @@ export const reportOrderSchema = z.object({
     notes: z.string().nullable(),
     // numeric arrives as a JSON number; null on legacy rows.
     price: z.number().nullable(),
-    // The ad network the customer clicked (lib/analytics/channel-metrics.ts reads it).
+    // The ad network the customer clicked (lib/analytics/order-sources.ts reads it).
     ad_channel: z.string().nullable(),
 });
 export type ReportOrder = z.infer<typeof reportOrderSchema>;

@@ -5,7 +5,7 @@ import { TimeAnalysis } from "@/components/reports/time-analysis";
 import { RejectionBreakdown } from "@/components/reports/rejection-breakdown";
 import { ReturnBreakdown } from "@/components/reports/return-breakdown";
 import { CityPerformance } from "@/components/reports/city-performance";
-import { SourcePerformance } from "@/components/reports/source-performance";
+import { SourcesTable } from "@/components/reports/sources-table";
 import { ReportsStrip } from "@/components/reports/summary/reports-strip";
 import { ReportsAlerts } from "@/components/reports/summary/reports-alerts";
 import { OrdersFunnel } from "@/components/reports/summary/orders-funnel";
@@ -15,8 +15,8 @@ import {
     calculateAttentionFlags, calculateCityPerformance, calculateContactAttempts, calculateKPIs, calculateOrderFunnel,
     calculateRejectionReasons, calculateReturnAnalytics, calculateTimeAnalysis,
 } from "@/lib/analytics/reports-calculations";
-import { calculatePeriodComparison, calculateSourcePerformance } from "@/lib/analytics/source-metrics";
-import { calculateChannelPerformance } from "@/lib/analytics/channel-metrics";
+import { calculatePeriodComparison } from "@/lib/analytics/source-metrics";
+import { calculateOrderSources } from "@/lib/analytics/order-sources";
 import { buildReportFixtures } from "./reports-fixtures";
 
 const end = new Date("2026-10-31T20:00:00Z");
@@ -53,7 +53,7 @@ function Reports({ rows: source = rows }: { rows?: typeof rows } = {}) {
                 <InsightCards
                     time={time}
                     cities={cities}
-                    channels={calculateChannelPerformance(current, true)}
+                    sources={calculateOrderSources(current, true)}
                     team={{ employees: [], loading: false }}
                     onOpenTab={() => {}}
                 />
@@ -66,7 +66,7 @@ function Reports({ rows: source = rows }: { rows?: typeof rows } = {}) {
                     <RejectionBreakdown data={calculateRejectionReasons(current)} />
                     <ReturnBreakdown data={returnAnalytics} />
                 </div>
-                <SourcePerformance data={calculateSourcePerformance(splitReportOrders(rows, range).current)} />
+                <SourcesTable data={calculateOrderSources(current, true)} />
             </div>
         </LanguageProvider>
     );
@@ -80,10 +80,9 @@ export const Default: StoryObj = {};
 const sparse = rows.filter((r) => r.status === "delivered" && !r.is_return && new Date(r.created_at) > new Date(end.getTime() - 3 * 86400000)).slice(0, 4);
 export const Sparse: StoryObj = { render: () => <Reports rows={sparse} /> };
 
-// ---- Team / Batch / Channel cards ----
+// ---- Team / Batch / Sources cards ----
 import { TrueEmployeePerformance } from "@/components/reports/true-employee-performance";
 import { BatchAnalytics } from "@/components/reports/batch-analytics";
-import { ChannelPerformance } from "@/components/reports/channel-performance";
 import type { EmployeeActivityMetrics } from "@/hooks/use-employee-metrics";
 import type { BatchMetrics, BatchAnalyticsSummary } from "@/lib/analytics/batch-metrics";
 
@@ -102,18 +101,12 @@ const summary: BatchAnalyticsSummary = {
     totalBatches: 5, totalOrders: 270, totalValue: 10_000_000, avgOrdersPerBatch: 54, avgBatchValue: 2_000_000, avgDeliveryRate: 64,
     topCities: [{ city: "Baghdad", count: 120 }, { city: "Basra", count: 80 }, { city: "Erbil", count: 70 }], batchesByDay: [],
 };
-const channel = calculateChannelPerformance(
-    [...Array(40)].map((_, i) => ({ ad_channel: i % 3 ? "instagram" : "tiktok", status: i % 4 ? "delivered" : "rejected", price: 25000 })), true);
-
 function Operations() {
     return (
         <LanguageProvider>
             <div className="p-8 space-y-8 bg-[var(--background)]" style={{ width: 1440 }}>
-                <div className="grid grid-cols-2 gap-6">
-                    <TrueEmployeePerformance data={staff} loading={false} error={null} onRefresh={() => {}} />
-                    <SourcePerformance data={calculateSourcePerformance(splitReportOrders(rows, range).current)} />
-                </div>
-                <ChannelPerformance data={channel} />
+                <TrueEmployeePerformance data={staff} loading={false} error={null} onRefresh={() => {}} />
+                <SourcesTable data={calculateOrderSources(splitReportOrders(rows, range).current, true)} />
                 <BatchAnalytics batches={batches} summary={summary} loading={false} error={null} onRefresh={() => {}} />
             </div>
         </LanguageProvider>

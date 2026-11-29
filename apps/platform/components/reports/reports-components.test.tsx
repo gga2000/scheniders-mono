@@ -90,11 +90,11 @@ describe("CityPerformance", () => {
         deliveryRate: 90, avgDeliveryDays: days, noResponse: 0, trend: "stable",
     });
 
-    it("ranks the podium by volume and writes day counts in the report language", () => {
+    it("ranks the cities by volume and writes day counts in the report language", () => {
         const data = [city("Erbil", 5, 2), city("Basra", 9, 3), city("Najaf", 7, 4), city("Mosul", 1, 1)];
         const { container } = inLanguage("ar", <CityPerformance data={data} />);
-        const podium = Array.from(container.querySelectorAll("h4")).map((h) => h.textContent);
-        expect(podium).toEqual(["Basra", "Najaf", "Erbil"]);
+        const ranked = Array.from(container.querySelectorAll("[data-city-row] td:first-child")).map((td) => td.textContent);
+        expect(ranked).toEqual(["Basra", "Najaf", "Erbil", "Mosul"]);
         expect(container.textContent).toContain("3 يوم");
         expect(container.textContent).not.toMatch(/\dd\b/);
     });

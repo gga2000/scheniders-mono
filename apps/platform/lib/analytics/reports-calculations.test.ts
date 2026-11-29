@@ -10,7 +10,6 @@ import {
     calculateStatusFlow,
     calculateTimeAnalysis,
 } from "./reports-calculations";
-import { calculateSourcePerformance } from "./source-metrics";
 
 function order(over: Partial<ReportOrder> = {}): ReportOrder {
     return {
@@ -251,17 +250,5 @@ describe("calculateAttentionFlags address signal", () => {
             order(),
         ]);
         expect(f.map((x) => [x.flagType, x.count])).toEqual([["invalid_address", 2]]);
-    });
-});
-
-describe("calculateSourcePerformance", () => {
-    it("delivery rate is delivered / (delivered + rejected) per source", () => {
-        const r = calculateSourcePerformance([
-            order({ source: "prime" }), order({ source: "prime", status: "rejected" }),
-            order({ source: "prime", status: "new" }),
-        ]);
-        const prime = r.find((s) => s.sourceKey === "prime");
-        expect(prime?.ordersProcessed).toBe(3);
-        expect(prime?.deliveryRate).toBe(50);
     });
 });
