@@ -106,9 +106,11 @@ describe("GET /api/prime/saved-login", () => {
         expect(state.reported).toHaveBeenCalled();
     });
 
-    it("refuses after too many looks in a minute", async () => {
+    it("refuses after too many looks in a minute, and the refusal is not cached either", async () => {
         state.limit = { allowed: false, remaining: 0, reset: 0 };
-        expect((await get(true)).status).toBe(429);
+        const res = await get(true);
+        expect(res.status).toBe(429);
+        expect(res.headers.get("cache-control")).toBe("no-store");
     });
 
     it("a store with no saved sign-in gets none", async () => {

@@ -8,18 +8,23 @@
 // lifetime and resend wait, and it goes out only while the console's signup
 // code switch is on (otherwise the request waits for our team, needs_review).
 //
-// Only the code's hash is kept (prime_link_codes, server-only), bound to the
-// request, the account and the phone; five wrong tries lock a code. The check
-// (prime_link_code_check) keeps the proof on the request, and only then can
-// the store's own link go through (link_prime_request).
+// Only an HMAC of the code is kept (prime_link_codes, server-only), keyed by a
+// secret derived from the service-role key for this use alone and bound to
+// the request, the account and the phone: a leaked row cannot be guessed
+// back from its hash. Five wrong tries lock a code; ten on one Prime account,
+// across its codes and stores, send the request to our team (needs_review)
+// and stop its codes. The check (prime_link_code_check) keeps the proof on
+// the request, and only then can the store's own link go through
+// (link_prime_request).
 // =====================================================================
 
-import { createHash } from "node:crypto";
+import { createHmac, hkdfSync } from "node:crypto";
 import { z } from "zod";
 import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
+import { env } from "@/lib/env";
 import { sendPlatformTemplate } from "@/lib/interakt";
 import { reportOrderError } from "@/lib/order-telemetry";
-import { primeMerchantKey } from "@/lib/prime/self-link";
+import { primeMerchantKey } from "@scheniders/shared/prime-merchant-key";
 import { SIGNUP_CODE_RESEND_SECONDS, SIGNUP_CODE_TTL_SECONDS, newSignupCode } from "@/lib/signup-phone-code";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 
@@ -31,15 +36,45 @@ export const PRIME_CODE_TTL_SECONDS = SIGNUP_CODE_TTL_SECONDS;
 export const PRIME_CODE_RESEND_SECONDS = SIGNUP_CODE_RESEND_SECONDS;
 /** Wrong tries that lock a code; prime_link_code_check counts them. */
 export const PRIME_CODE_MAX_ATTEMPTS = 5;
+/** Wrong tries on one Prime account, across codes and stores, after which our team checks it. */
+export const PRIME_CODE_ACCOUNT_MAX_WRONG = 10;
+
+/** HKDF purpose of the code key: no other use of the root secret shares it. */
+const CODE_KEY_PURPOSE = "scheniders/platform/prime-link-code/v1";
+
+/** The key codes are hashed with, derived from the service-role key. Throws when it is not set. */
+function codeKey(): Buffer {
+    const root = env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!root) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set: cannot hash Prime link codes");
+    return Buffer.from(hkdfSync("sha256", root, Buffer.alloc(0), CODE_KEY_PURPOSE, 32));
+}
 
 /** The open request a code is for: the account the check found, and the phone on it. */
 export type PrimeCodeRequest = { id: string; tenant_id: string; prime_login_id: string; code_phone: string };
 
-/** What is stored and compared: the code tied to this request, account and phone. */
+/** What is stored and compared: an HMAC of the code tied to this request, account and phone. */
 export function hashPrimeLinkCode(request: PrimeCodeRequest, code: string): string {
-    return createHash("sha256")
+    return createHmac("sha256", codeKey())
         .update(`prime-link:${request.id}:${primeMerchantKey(request.prime_login_id)}:${request.code_phone}:${code}`)
         .digest("hex");
+}
+
+/** Wrong tries on this Prime account across all its codes and stores (prime_link_code_failures). */
+export async function primeLinkCodeFailures(db: ServiceDb, loginId: string): Promise<number> {
+    const { data, error } = await db.rpc("prime_link_code_failures", { _login: loginId });
+    if (error) throw new Error(`prime_link_code_failures failed: ${error.message}`);
+    return z.number().int().nonnegative().parse(data);
+}
+
+/** The request waits for our team instead of a code (needs_review), while it is still open. */
+export async function holdPrimeLinkForReview(db: ServiceDb, request: PrimeCodeRequest): Promise<void> {
+    const { error } = await db
+        .from("prime_link_requests")
+        .update({ outcome: "needs_review", checked_at: new Date().toISOString() })
+        .eq("id", request.id)
+        .eq("tenant_id", request.tenant_id)
+        .is("linked_at", null);
+    if (error) throw new Error(`prime_link_requests update failed: ${error.message}`);
 }
 
 const latestCodeSchema = z
@@ -130,7 +165,8 @@ export async function sendPrimeLinkCode(db: ServiceDb, request: PrimeCodeRequest
     return { ok: true };
 }
 
-export const PRIME_CODE_CHECKS = ["ok", "wrong", "locked", "expired", "not_open"] as const;
+/** 'review': the account had too many wrong tries; the request now waits for our team. */
+export const PRIME_CODE_CHECKS = ["ok", "wrong", "locked", "expired", "not_open", "review"] as const;
 export type PrimeCodeCheck = (typeof PRIME_CODE_CHECKS)[number];
 
 /** Checks a typed code; 'ok' keeps the proof on the request (prime_link_code_check). */

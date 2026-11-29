@@ -6,7 +6,7 @@ import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { withFailureReport } from "@/lib/job-monitor";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { openPrimePassword, primeLoginKeyFromEnv } from "@/lib/prime/login-seal";
-import { primeMerchantKey } from "@/lib/prime/self-link";
+import { primeMerchantKey } from "@scheniders/shared/prime-merchant-key";
 
 export const dynamic = "force-dynamic";
 
@@ -93,7 +93,7 @@ async function handleGET(request: NextRequest) {
     if (!limit.allowed) {
         return NextResponse.json(
             { success: false, error: "حاولت هواية مرات. انتظر دقيقة وجرّب مرة ثانية." },
-            { status: 429, headers: rateLimitHeaders(limit, REVEAL_LIMIT) },
+            { status: 429, headers: { ...rateLimitHeaders(limit, REVEAL_LIMIT), ...NO_STORE } },
         );
     }
     const key = primeLoginKeyFromEnv();

@@ -19,33 +19,41 @@
 --    New outcomes: needs_code (the store types the code), needs_review (no
 --    code can go: no mobile on the account, or WhatsApp codes are off; our
 --    team checks).
--- 2. prime_link_codes: each code sent, as a hash bound to the request, the
+-- 2. prime_link_codes: each code sent, as an HMAC bound to the request, the
 --    account and the phone; 5 tries; it expires. Server-only.
 -- 3. prime_link_code_check: checks the request's latest code, counts wrong
---    tries, and on the right one keeps the proof on the request.
--- 4. prime_account_taken: another store's open request holds an account only
---    once it proved it (a code) or we created it for that store, so typing
---    someone's phone first no longer pushes its owner to staff review.
--- 5. prime_link_request_holders: the stores already on each request's Prime
+--    tries, and on the right one keeps the proof on the request. Ten wrong
+--    tries on one Prime account, across its codes and stores, send the
+--    request to our team (needs_review) and no code passes for it after.
+--    prime_link_code_failures counts them, so the server stops sending.
+-- 4. prime_link_request_holders: the stores already on each request's Prime
 --    account, for the staff queue.
--- 6. approve_prime_link_request: the staff approval. Sharing an account
---    another store holds needs _may_share (super admins) and a reason; an
---    existing account linked without a code needs a reason.
--- 7. link_prime_request: a new-account request links only once our create
---    call was sent (C-03, now also in the database).
+-- 5. approve_prime_link_request: the staff approval, under one lock on the
+--    account. _may_override (super admins) is needed to share an account
+--    another store holds, and to link one the store can still prove with its
+--    code (any outcome but needs_review) without the code. Sharing, or
+--    linking without the code, needs a written reason.
+-- 6. link_prime_request: a store's own link of a new account needs our
+--    create call sent (C-03) and the account Prime lists under the very
+--    login we created (a phone match could be someone else's account).
 --
--- Backward compatible: columns are nullable, the outcome list only grows,
--- the new functions are unused by the code on main, and the code on main
--- never links a new-account request without create_sent_at. The rule that a
--- store's own link of an existing account needs a code is in the next
--- migration (20261129190210), which the code on main does not meet.
+-- APPLY ORDER: this migration first, at any time before the sec/prime
+-- deploy; then 20261129190210 right after that deploy.
+-- Backward compatible with the code on main: columns are nullable, the
+-- outcome list only grows, the new functions are unused by main,
+-- prime_account_taken is unchanged here (main relies on it counting every
+-- open ask), and main links a new account only after its create call, under
+-- the login it created. 20261129190210 holds the two changes main does not
+-- meet: a store's own link of an existing account needs a code, and an
+-- unproved ask no longer holds an account.
 --
 -- Rollback:
 --   DROP FUNCTION public.approve_prime_link_request(uuid, integer, uuid, boolean, text);
 --   DROP FUNCTION public.prime_link_request_holders(uuid[]);
+--   DROP FUNCTION public.prime_link_code_failures(text);
 --   DROP FUNCTION public.prime_link_code_check(uuid, uuid, text);
 --   DROP TABLE public.prime_link_codes;
---   prime_account_taken and link_prime_request as in 20261116034713_prime_self_serve_connect.sql;
+--   link_prime_request as in 20261116034713_prime_self_serve_connect.sql;
 --   ALTER TABLE public.prime_link_requests DROP COLUMN code_phone, DROP COLUMN code_verified_login,
 --     DROP COLUMN code_verified_at, DROP COLUMN approval_reason;
 --   and the outcome check from 20261126173600_prime_new_merchant_requests.sql.
@@ -86,14 +94,33 @@ CREATE TABLE IF NOT EXISTS public.prime_link_codes (
 );
 CREATE INDEX IF NOT EXISTS prime_link_codes_request_created ON public.prime_link_codes (request_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_prime_link_codes_tenant_id_fk ON public.prime_link_codes (tenant_id);
+-- Wrong tries are counted per Prime account, across stores.
+CREATE INDEX IF NOT EXISTS prime_link_codes_account_key ON public.prime_link_codes (public.prime_merchant_key(prime_login_id));
 COMMENT ON TABLE public.prime_link_codes IS
-    'WhatsApp codes a store asked for to prove it owns the Prime account it links (D-01). Only the hash is kept, bound to the request, the account and the phone. Server-only.';
+    'WhatsApp codes a store asked for to prove it owns the Prime account it links (D-01). Only an HMAC of the code is kept, bound to the request, the account and the phone. Server-only.';
 ALTER TABLE public.prime_link_codes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.prime_link_codes FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.prime_link_codes TO service_role;
 
--- 3. The store types the code. 'ok' once, for the latest unexpired code of
--- this request, sent to the phone and for the account the request names now.
+-- 3. Wrong tries on one Prime account, across all its codes and stores.
+CREATE OR REPLACE FUNCTION public.prime_link_code_failures(_login text)
+RETURNS integer
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT coalesce(sum(c.attempts), 0)::integer
+    FROM public.prime_link_codes c
+    WHERE public.prime_merchant_key(c.prime_login_id) = public.prime_merchant_key(_login)
+$function$;
+
+REVOKE ALL ON FUNCTION public.prime_link_code_failures(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prime_link_code_failures(text) TO service_role;
+
+-- The store types the code. 'ok' once, for the latest unexpired code of this
+-- request, sent to the phone and for the account the request names now.
+-- 'review': the account had ten wrong tries in all, so the request waits for
+-- our team (needs_review) and no code passes for it any more.
 CREATE OR REPLACE FUNCTION public.prime_link_code_check(_request_id uuid, _tenant_id uuid, _code_hash text)
 RETURNS text
 LANGUAGE plpgsql
@@ -103,7 +130,9 @@ AS $function$
 DECLARE
     _req public.prime_link_requests%ROWTYPE;
     _code public.prime_link_codes%ROWTYPE;
+    _failures integer;
     c_max_attempts CONSTANT smallint := 5;
+    c_account_max_wrong CONSTANT integer := 10;
 BEGIN
     IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
         RAISE EXCEPTION 'prime_link_code_check is service-role only' USING ERRCODE = '42501';
@@ -134,12 +163,24 @@ BEGIN
         RETURN 'expired';
     END IF;
 
+    -- One count per account: tries from every store wait on the same lock.
+    PERFORM pg_advisory_xact_lock(hashtextextended('prime_link:' || public.prime_merchant_key(_req.prime_login_id), 0));
+    _failures := public.prime_link_code_failures(_req.prime_login_id);
+    IF _failures >= c_account_max_wrong THEN
+        UPDATE public.prime_link_requests SET outcome = 'needs_review', checked_at = now() WHERE id = _req.id;
+        RETURN 'review';
+    END IF;
+
     IF _code.attempts >= c_max_attempts THEN
         RETURN 'locked';
     END IF;
 
     IF _code.code_hash <> _code_hash THEN
         UPDATE public.prime_link_codes SET attempts = attempts + 1 WHERE id = _code.id;
+        IF _failures + 1 >= c_account_max_wrong THEN
+            UPDATE public.prime_link_requests SET outcome = 'needs_review', checked_at = now() WHERE id = _req.id;
+            RETURN 'review';
+        END IF;
         RETURN CASE WHEN _code.attempts + 1 >= c_max_attempts THEN 'locked' ELSE 'wrong' END;
     END IF;
 
@@ -154,35 +195,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.prime_link_code_check(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.prime_link_code_check(uuid, uuid, text) TO service_role;
 
--- 4. Who holds an account: a store linked to it, or one whose open request
--- proved it with a code or is the new account we created for it.
-CREATE OR REPLACE FUNCTION public.prime_account_taken(_tenant_id uuid, _login text)
-RETURNS boolean
-LANGUAGE sql
-STABLE SECURITY DEFINER
-SET search_path TO 'public', 'pg_temp'
-AS $function$
-    SELECT EXISTS (
-        SELECT 1 FROM public.prime_connections c
-        WHERE c.merchant_key = public.prime_merchant_key(_login) AND c.tenant_id <> _tenant_id
-    ) OR EXISTS (
-        SELECT 1 FROM public.prime_link_requests r
-        WHERE r.tenant_id <> _tenant_id
-          AND r.linked_at IS NULL
-          AND r.prime_login_id IS NOT NULL
-          AND public.prime_merchant_key(r.prime_login_id) = public.prime_merchant_key(_login)
-          AND (
-              (r.code_verified_login IS NOT NULL
-               AND public.prime_merchant_key(r.code_verified_login) = public.prime_merchant_key(_login))
-              OR (r.kind = 'new' AND r.create_sent_at IS NOT NULL)
-          )
-    )
-$function$;
-
-REVOKE ALL ON FUNCTION public.prime_account_taken(uuid, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.prime_account_taken(uuid, text) TO service_role;
-
--- 5. For the staff queue: the other stores on each request's Prime account.
+-- 4. For the staff queue: the other stores on each request's Prime account.
 -- how: linked (a live link), holds (an open request that proved it, or the
 -- new account we made for it), asked (an open request with no proof yet).
 CREATE OR REPLACE FUNCTION public.prime_link_request_holders(_request_ids uuid[])
@@ -202,7 +215,8 @@ AS $function$
            CASE
                WHEN (o.code_verified_login IS NOT NULL
                      AND public.prime_merchant_key(o.code_verified_login) = public.prime_merchant_key(o.prime_login_id))
-                    OR (o.kind = 'new' AND o.create_sent_at IS NOT NULL)
+                    OR (o.kind = 'new' AND o.create_sent_at IS NOT NULL
+                        AND public.prime_merchant_key(o.new_login_id) = public.prime_merchant_key(o.prime_login_id))
                    THEN 'holds'
                ELSE 'asked'
            END
@@ -219,7 +233,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.prime_link_request_holders(uuid[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.prime_link_request_holders(uuid[]) TO service_role;
 
--- 7. The link itself (live body of 20261116034713 plus the new-account guard).
+-- 6. The link itself (live body of 20261116034713 plus the new-account guard).
 CREATE OR REPLACE FUNCTION public.link_prime_request(_request_id uuid, _shop_id integer DEFAULT NULL::integer, _approved_by uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -245,9 +259,14 @@ BEGIN
     IF _req.prime_login_id IS NULL THEN
         RETURN jsonb_build_object('success', false, 'error', 'not_resolved');
     END IF;
-    -- A new account is the store's only once our create call went out (C-03):
-    -- a login Prime listed before that belongs to someone else.
-    IF _approved_by IS NULL AND _req.kind = 'new' AND _req.create_sent_at IS NULL THEN
+    -- A new account is the store's only once our create call went out (C-03),
+    -- and only the account under the very login we created: a login Prime
+    -- listed before that, or an account found by its phone, is someone else's.
+    IF _approved_by IS NULL AND _req.kind = 'new' AND (
+        _req.create_sent_at IS NULL
+        OR _req.new_login_id IS NULL
+        OR public.prime_merchant_key(_req.prime_login_id) <> public.prime_merchant_key(_req.new_login_id)
+    ) THEN
         RETURN jsonb_build_object('success', false, 'error', 'not_created');
     END IF;
 
@@ -267,7 +286,7 @@ BEGIN
     PERFORM pg_advisory_xact_lock(hashtextextended('prime_link:' || _key, 0));
 
     -- The store itself cannot take a Prime account another store uses or has
-    -- proved: that is our team's call.
+    -- asked for: that is our team's call.
     IF _approved_by IS NULL AND public.prime_account_taken(_req.tenant_id, _req.prime_login_id) THEN
         UPDATE public.prime_link_requests
         SET outcome = 'shared_account', checked_at = now()
@@ -303,14 +322,17 @@ $function$;
 REVOKE ALL ON FUNCTION public.link_prime_request(uuid, integer, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.link_prime_request(uuid, integer, uuid) TO service_role;
 
--- 6. Staff approve an existing-account link from the console. The holder
+-- 5. Staff approve an existing-account link from the console. The holder
 -- check, the reason and the link happen under one lock on the account, so a
--- store that takes the account meanwhile is seen.
+-- store that takes the account meanwhile is seen. _may_override is the
+-- console's super admin right: sharing an account another store holds, and
+-- linking without the code an account the store can still prove (only one
+-- no code can reach, needs_review, is any staff member's call).
 CREATE OR REPLACE FUNCTION public.approve_prime_link_request(
     _request_id uuid,
     _shop_id integer,
     _approved_by uuid,
-    _may_share boolean,
+    _may_override boolean,
     _reason text
 )
 RETURNS jsonb
@@ -352,11 +374,15 @@ BEGIN
     PERFORM pg_advisory_xact_lock(hashtextextended('prime_link:' || public.prime_merchant_key(_req.prime_login_id), 0));
 
     _shared := public.prime_account_taken(_req.tenant_id, _req.prime_login_id);
-    IF _shared AND NOT coalesce(_may_share, false) THEN
+    IF _shared AND NOT coalesce(_may_override, false) THEN
         RETURN jsonb_build_object('success', false, 'error', 'shared_account');
     END IF;
     _proven := _req.code_verified_login IS NOT NULL
         AND public.prime_merchant_key(_req.code_verified_login) = public.prime_merchant_key(_req.prime_login_id);
+    -- A code can still reach the owner: they prove it, or a super admin decides.
+    IF NOT _proven AND _req.outcome IS DISTINCT FROM 'needs_review' AND NOT coalesce(_may_override, false) THEN
+        RETURN jsonb_build_object('success', false, 'error', 'needs_code');
+    END IF;
     IF (_shared OR NOT _proven) AND _why IS NULL THEN
         RETURN jsonb_build_object('success', false, 'error', 'reason_required');
     END IF;

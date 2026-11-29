@@ -6,8 +6,10 @@ import type { AdminRole } from "@/types/admin";
  * Staff approve a shop's Prime link (F-01, D-01). The approval goes through
  * approve_prime_link_request, which checks under one lock who else holds the
  * account: linking a second shop to it is for super admins only
- * (share_prime_account), and like a link the shop did not prove with its
+ * (override_prime_link), and like a link the shop did not prove with its
  * WhatsApp code, it needs a written reason, which the staff log keeps.
+ * Linking without the code an account a code can still reach is for super
+ * admins too; support staff link that way only an account no code can reach.
  */
 
 const REQUEST = "5b0c9a52-7f3e-4c1a-9d2e-1a2b3c4d5e6f";
@@ -70,7 +72,7 @@ describe("POST /api/prime-link-requests/[id]", () => {
       _request_id: REQUEST,
       _shop_id: null,
       _approved_by: STAFF,
-      _may_share: true,
+      _may_override: true,
       _reason: "Same owner, two branches: checked by phone with Ali",
     });
     expect(logAdminAction).toHaveBeenCalledWith(expect.anything(), "link_prime", {
@@ -91,7 +93,7 @@ describe("POST /api/prime-link-requests/[id]", () => {
     const res = await approve({ reason: "Looks fine to me" });
     expect(res.status).toBe(403);
     expect((await res.json()).error).toContain("super admin");
-    expect(rpc).toHaveBeenCalledWith("approve_prime_link_request", expect.objectContaining({ _may_share: false }));
+    expect(rpc).toHaveBeenCalledWith("approve_prime_link_request", expect.objectContaining({ _may_override: false }));
     expect(logAdminAction).not.toHaveBeenCalled();
   });
 
@@ -99,7 +101,17 @@ describe("POST /api/prime-link-requests/[id]", () => {
     state.role = "support_staff";
     rpc.mockResolvedValue({ data: { success: true, shared: false, proven: true }, error: null });
     expect((await approve({ shopId: 7 })).status).toBe(200);
-    expect(rpc).toHaveBeenCalledWith("approve_prime_link_request", expect.objectContaining({ _shop_id: 7, _may_share: false, _reason: null }));
+    expect(rpc).toHaveBeenCalledWith("approve_prime_link_request", expect.objectContaining({ _shop_id: 7, _may_override: false, _reason: null }));
+  });
+
+  it("support staff cannot link without the code an account the shop can still prove", async () => {
+    state.role = "support_staff";
+    state.row = { tenant_id: TENANT, kind: "existing", outcome: "needs_code" };
+    rpc.mockResolvedValue({ data: { success: false, error: "needs_code" }, error: null });
+    const res = await approve({ reason: "The shop says it is theirs" });
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("Only a super admin can link it without the code");
+    expect(logAdminAction).not.toHaveBeenCalled();
   });
 
   it("an approval without the reason the database asks for is refused, and nothing is logged", async () => {

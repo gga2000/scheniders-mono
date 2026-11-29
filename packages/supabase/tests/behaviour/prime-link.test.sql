@@ -42,8 +42,9 @@ $$;
 CREATE FUNCTION pg_temp.try(p_request uuid, p_tenant text, p_hash text) RETURNS text LANGUAGE sql AS $$
   SELECT public.prime_link_code_check(p_request, p_tenant::uuid, p_hash);
 $$;
-CREATE FUNCTION pg_temp.approve(p_request uuid, p_may_share boolean, p_reason text, p_shop integer DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
-  SELECT public.approve_prime_link_request(p_request, p_shop, '70000000-0000-4000-8000-00000000000f', p_may_share, p_reason);
+-- p_may_override: the console's super admin right (share an account, or link one without its code).
+CREATE FUNCTION pg_temp.approve(p_request uuid, p_may_override boolean, p_reason text, p_shop integer DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT public.approve_prime_link_request(p_request, p_shop, '70000000-0000-4000-8000-00000000000f', p_may_override, p_reason);
 $$;
 
 INSERT INTO auth.users (id) VALUES ('70000000-0000-4000-8000-000000000001'), ('70000000-0000-4000-8000-00000000000f');
@@ -138,6 +139,36 @@ BEGIN
   UPDATE public.prime_link_requests SET code_verified_login = 'merchant_other' WHERE id = _id;
   PERFORM pg_temp.check(pg_temp.link(_id) ->> 'error' = 'needs_code', 'a proof of another account does not link this one');
   DELETE FROM public.prime_link_requests WHERE id = _id;
+END $$;
+
+-- 2c. Ten wrong tries on one account, across its codes and stores, send the
+-- request to our team, and no code passes for that account after.
+DO $$
+DECLARE _a uuid := pg_temp.request('60000000-0000-4000-8000-000000000004', 'merchant_q', 61);
+        _b uuid := pg_temp.request('60000000-0000-4000-8000-000000000005', 'MERCHANT_Q', 61);
+        _ta text := '60000000-0000-4000-8000-000000000004';
+        _tb text := '60000000-0000-4000-8000-000000000005';
+        _i integer;
+BEGIN
+  PERFORM pg_temp.send(_a, '07801112222', pg_temp.h('a'));
+  FOR _i IN 1..5 LOOP PERFORM pg_temp.try(_a, _ta, pg_temp.h('b')); END LOOP;
+  PERFORM pg_temp.send(_a, '07801112222', pg_temp.h('c'));
+  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('b')) = 'wrong', 'a new code takes tries again (6)');
+  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('b')) = 'wrong', 'wrong 7');
+  PERFORM pg_temp.send(_b, '07801112222', pg_temp.h('d'));
+  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('e')) = 'wrong', 'another store''s tries count on the same account (8)');
+  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('e')) = 'wrong', 'wrong 9');
+  PERFORM pg_temp.check(public.prime_link_code_failures(' Merchant_Q ') = 9, 'the wrong tries are counted per account');
+  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('e')) = 'review', 'the tenth wrong try sends the request to our team');
+  PERFORM pg_temp.check(
+    (SELECT outcome = 'needs_review' AND code_verified_login IS NULL FROM public.prime_link_requests WHERE id = _a),
+    'A waits for our team, unproved');
+  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('d')) = 'review', 'after ten, even the right code passes for no store');
+  PERFORM pg_temp.check(
+    (SELECT outcome = 'needs_review' AND code_verified_login IS NULL FROM public.prime_link_requests WHERE id = _b),
+    'B waits for our team too');
+  PERFORM pg_temp.check(pg_temp.link(_b) ->> 'error' = 'needs_code', 'and B cannot link by itself');
+  DELETE FROM public.prime_link_requests WHERE id IN (_a, _b);
 END $$;
 
 -- 3. An account another store uses waits for our team, even proved; only a
@@ -236,13 +267,31 @@ BEGIN
   _r := pg_temp.approve(_id, false, repeat('x', 501));
   PERFORM pg_temp.check(_r ->> 'error' = 'reason_too_long', 'a reason over 500 letters is refused');
   _r := pg_temp.approve(_id, false, 'Called Prime: the account is this shop''s');
-  PERFORM pg_temp.check(_r ->> 'success' = 'true' AND _r ->> 'proven' = 'false', 'with a reason it links: ' || _r::text);
+  PERFORM pg_temp.check(_r ->> 'success' = 'true' AND _r ->> 'proven' = 'false', 'with a reason any staff member links it: ' || _r::text);
   PERFORM pg_temp.check(
     pg_temp.raised($q$SELECT public.approve_prime_link_request(gen_random_uuid(), NULL, NULL, true, 'x')$q$) = '22023',
     'an approval names who approves');
 END $$;
 
--- 6c. A new account links only once our create call went out (C-03).
+-- 6b2. An account a code can still reach waits for its owner's code: only a
+-- super admin links it without the code, and with a reason.
+DO $$
+DECLARE _id uuid;
+        _r jsonb;
+BEGIN
+  -- V's earlier request is closed (section 4), so V may ask again.
+  _id := pg_temp.request('60000000-0000-4000-8000-000000000003', 'merchant_v2', 42);
+  PERFORM pg_temp.send(_id, '07801112222', pg_temp.h('a'));
+  _r := pg_temp.approve(_id, false, 'The shop says it is theirs');
+  PERFORM pg_temp.check(_r ->> 'error' = 'needs_code', 'support staff cannot skip a code the owner can still get: ' || _r::text);
+  _r := pg_temp.approve(_id, true, NULL);
+  PERFORM pg_temp.check(_r ->> 'error' = 'reason_required', 'a super admin skipping the code writes why: ' || _r::text);
+  _r := pg_temp.approve(_id, true, 'Owner on the phone with us, code not arriving');
+  PERFORM pg_temp.check(_r ->> 'success' = 'true' AND _r ->> 'proven' = 'false', 'a super admin with a reason links it: ' || _r::text);
+END $$;
+
+-- 6c. A new account links only once our create call went out (C-03), and
+-- only the account under the login we created (D-01).
 DO $$
 DECLARE _id uuid;
 BEGIN
@@ -254,7 +303,13 @@ BEGIN
   RETURNING id INTO _id;
   PERFORM pg_temp.check(pg_temp.link(_id) ->> 'error' = 'not_created', 'a login listed before our create is not linked');
   PERFORM pg_temp.check(pg_temp.approve(_id, true, 'x') ->> 'error' = 'not_existing', 'a new account is not approved this way');
-  UPDATE public.prime_link_requests SET create_sent_at = now() WHERE id = _id;
+  -- Prime lists our new merchant late, and the check found another account by its phone.
+  UPDATE public.prime_link_requests SET create_sent_at = now(), prime_login_id = '07801112222' WHERE id = _id;
+  PERFORM pg_temp.check(pg_temp.link(_id) ->> 'error' = 'not_created', 'an account found by phone is not the one we created');
+  PERFORM pg_temp.check(
+    NOT EXISTS (SELECT 1 FROM public.prime_connections WHERE tenant_id = '60000000-0000-4000-8000-000000000006'),
+    'N is not linked to someone else''s account');
+  UPDATE public.prime_link_requests SET prime_login_id = 'N_Shop' WHERE id = _id;
   PERFORM pg_temp.check(public.prime_account_taken('60000000-0000-4000-8000-000000000004', 'n_shop'), 'the account we made for N is N''s');
   PERFORM pg_temp.check(pg_temp.link(_id) ->> 'success' = 'true', 'the account we created links, no code needed');
 END $$;

@@ -1,13 +1,24 @@
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { fakeServiceClient, type FakeCall, type FakeResult } from "@/lib/testing/fake-service-client";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 
 const send = vi.fn();
+const env = vi.hoisted(() => ({ SUPABASE_SERVICE_ROLE_KEY: "service-role-root" as string | undefined }));
+vi.mock("@/lib/env", () => ({ env }));
 vi.mock("@/lib/interakt", () => ({ sendPlatformTemplate: (...args: unknown[]) => send(...args) }));
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
 
-import { checkPrimeLinkCode, hashPrimeLinkCode, primeLinkCodeState, sendPrimeLinkCode, type PrimeCodeRequest } from "./link-code";
+import {
+    checkPrimeLinkCode,
+    hashPrimeLinkCode,
+    holdPrimeLinkForReview,
+    primeLinkCodeFailures,
+    primeLinkCodeState,
+    sendPrimeLinkCode,
+    type PrimeCodeRequest,
+} from "./link-code";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
@@ -31,7 +42,10 @@ const latest = (fields: Record<string, unknown> = {}) => ({
     ...fields,
 });
 
-beforeEach(() => send.mockReset());
+beforeEach(() => {
+    send.mockReset();
+    env.SUPABASE_SERVICE_ROLE_KEY = "service-role-root";
+});
 
 describe("hashPrimeLinkCode", () => {
     it("ties the code to the request, the account and the phone", () => {
@@ -42,6 +56,40 @@ describe("hashPrimeLinkCode", () => {
         expect(hashPrimeLinkCode({ ...REQUEST, prime_login_id: "07801234567" }, "123456")).not.toBe(hash);
         expect(hashPrimeLinkCode({ ...REQUEST, code_phone: "07801234567" }, "123456")).not.toBe(hash);
         expect(hashPrimeLinkCode(REQUEST, "123457")).not.toBe(hash);
+    });
+
+    it("is keyed by the server's secret: a code row cannot be guessed back by hashing the million codes", () => {
+        const hash = hashPrimeLinkCode(REQUEST, "123456");
+        const plain = createHash("sha256").update(`prime-link:req-1:07701234567:07709998888:123456`).digest("hex");
+        expect(hash).not.toBe(plain);
+        env.SUPABASE_SERVICE_ROLE_KEY = "another-root";
+        expect(hashPrimeLinkCode(REQUEST, "123456")).not.toBe(hash);
+    });
+
+    it("refuses to hash without the secret", () => {
+        env.SUPABASE_SERVICE_ROLE_KEY = undefined;
+        expect(() => hashPrimeLinkCode(REQUEST, "123456")).toThrow("SUPABASE_SERVICE_ROLE_KEY");
+    });
+});
+
+describe("primeLinkCodeFailures and holdPrimeLinkForReview", () => {
+    it("counts the account's wrong tries in the database", async () => {
+        const d = db(undefined, () => ({ data: 7 }));
+        expect(await primeLinkCodeFailures(d.db, "07701234567")).toBe(7);
+        expect(d.rpcCalls).toEqual([{ name: "prime_link_code_failures", args: { _login: "07701234567" } }]);
+    });
+
+    it("sends this store's open request to our team", async () => {
+        const d = db();
+        await holdPrimeLinkForReview(d.db, REQUEST);
+        expect(d.calls[0]).toMatchObject({ table: "prime_link_requests", op: "update", payload: { outcome: "needs_review" } });
+        expect(d.calls[0]?.filters).toEqual(
+            expect.arrayContaining([
+                { method: "eq", args: ["id", "req-1"] },
+                { method: "eq", args: ["tenant_id", TENANT] },
+                { method: "is", args: ["linked_at", null] },
+            ]),
+        );
     });
 });
 
@@ -136,6 +184,11 @@ describe("checkPrimeLinkCode", () => {
                 args: { _request_id: "req-1", _tenant_id: TENANT, _code_hash: hashPrimeLinkCode(REQUEST, "123456") },
             },
         ]);
+    });
+
+    it("passes on 'review': the account had too many wrong tries", async () => {
+        const d = db(undefined, () => ({ data: "review" }));
+        expect(await checkPrimeLinkCode(d.db, REQUEST, "123456")).toBe("review");
     });
 
     it("an answer it does not know is an error, not a pass", async () => {

@@ -214,7 +214,7 @@ export type AdminAction =
   | "convert_lead"
   | "delete_leads"
   | "link_prime"
-  | "share_prime_account"
+  | "override_prime_link"
   | "handle_support"
   | "pause_whatsapp"
   | "check_payments"

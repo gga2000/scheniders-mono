@@ -34,6 +34,10 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
     status: 403,
     error: "Another shop already holds this Prime account. Only a super admin can link a second shop to it, with a reason.",
   },
+  needs_code: {
+    status: 403,
+    error: "The shop can still prove this account with the WhatsApp code we send. Only a super admin can link it without the code, with a reason.",
+  },
   reason_required: {
     status: 400,
     error: "Write why: the shop did not prove this account with a WhatsApp code, or another shop holds it.",
@@ -49,8 +53,10 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
  *
  * approve_prime_link_request decides, under one lock on the account (F-01):
  * an account another shop already holds links only for a super admin
- * (`share_prime_account`) and only with a written `reason`; an account the
- * shop did not prove with its WhatsApp code (D-01) needs a `reason` too.
+ * (`override_prime_link`) and only with a written `reason`. An account the
+ * shop did not prove with its WhatsApp code (D-01) links only with a
+ * `reason`, and only for a super admin while a code can still reach its
+ * owner: any staff member may link one no code can reach (needs_review).
  * The link, the closed request, the reason and the shop's notice are one
  * transaction; the staff log keeps the reason.
  */
@@ -101,7 +107,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       _request_id: id,
       _shop_id: body.data?.shopId ?? null,
       _approved_by: auth.user.id,
-      _may_share: hasPermission(auth.role, "share_prime_account"),
+      _may_override: hasPermission(auth.role, "override_prime_link"),
       _reason: reason,
     });
     if (error) throw error;

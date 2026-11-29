@@ -10,6 +10,7 @@ import { sendStep } from "@/lib/send-json";
 import { formatWhen } from "@/lib/format";
 import { SHELL_READ, useAfterPageReads } from "@/hooks/use-after-page-reads";
 import { useCan } from "@/hooks/use-admin-auth";
+import { primeMerchantKey } from "@scheniders/shared/prime-merchant-key";
 
 const outcomeSchema = z
   .enum([
@@ -93,18 +94,27 @@ function heldElsewhere(req: PrimeLinkRequest): boolean {
   return req.outcome === "shared_account" || req.holders.some((h) => h.how !== "asked");
 }
 
-/**
- * The server asks staff to write why for an existing account another shop
- * holds, or one the shop did not prove with its code; a check that found
- * another account than the proved one waits as needs_code.
- */
+/** The server asks staff to write why for an existing account another shop holds, or one the shop did not prove. */
 function needsReason(req: PrimeLinkRequest): boolean {
   return req.kind === "existing" && (heldElsewhere(req) || !proved(req));
 }
 
-/** The shop typed the code for the account the last check found. */
+/** The shop's code proved the very account the last check found (the server's rule, by the same key). */
 function proved(req: PrimeLinkRequest): boolean {
-  return !!req.code_verified_login && req.outcome !== "needs_code" && req.outcome !== "needs_review";
+  return (
+    !!req.code_verified_login && !!req.prime_login_id && primeMerchantKey(req.code_verified_login) === primeMerchantKey(req.prime_login_id)
+  );
+}
+
+/**
+ * What only a super admin (override_prime_link) may approve: sharing an
+ * account another shop holds, or linking without the code an account a code
+ * can still reach (anything but needs_review).
+ */
+function needsOverride(req: PrimeLinkRequest): "share" | "code" | null {
+  if (req.kind !== "existing") return null;
+  if (heldElsewhere(req)) return "share";
+  return !proved(req) && req.outcome !== "needs_review" ? "code" : null;
 }
 
 /** A new account Prime has not refused and we have approved: the cron is opening it. */
@@ -163,11 +173,12 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
         const shopId = req.prime_shop_id ?? picked[req.id] ?? null;
         const fresh = req.kind === "new" && (req.outcome === "awaiting_approval" || req.outcome === "create_failed");
         const shared = req.kind === "existing" && heldElsewhere(req);
-        const mayShare = can("share_prime_account");
+        const override = needsOverride(req);
+        const blocked = override !== null && !can("override_prime_link");
         const asksReason = needsReason(req);
         const reason = (reasons[req.id] ?? "").trim();
         const canApprove =
-          req.kind === "new" ? fresh : req.prime_login_id !== null && (shopId !== null || shops.length > 1) && (!shared || mayShare);
+          req.kind === "new" ? fresh : req.prime_login_id !== null && (shopId !== null || shops.length > 1) && !blocked;
         const busy = approve.isPending && approve.variables?.id === req.id;
         return (
           <div key={req.id} className="flex items-start gap-3 px-4 py-3">
@@ -204,8 +215,12 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
                   {proved(req) ? "The shop proved this account with the WhatsApp code." : "The shop has not proved this account with a code."}
                 </p>
               )}
-              {shared && !mayShare && (
-                <p className="text-xs text-foreground/70 mt-1">Only a super admin can link a second shop to this account.</p>
+              {blocked && (
+                <p className="text-xs text-foreground/70 mt-1">
+                  {override === "share"
+                    ? "Only a super admin can link a second shop to this account."
+                    : "The shop can still prove this account with its WhatsApp code. Only a super admin can link it without the code."}
+                </p>
               )}
               {canApprove && asksReason && (
                 <textarea

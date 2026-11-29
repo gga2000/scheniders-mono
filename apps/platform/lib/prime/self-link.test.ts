@@ -9,7 +9,6 @@ import {
     findPrimeMerchant,
     primeAccountProven,
     primeCodePhone,
-    primeMerchantKey,
     recheckPrimeLinkRequests,
     type PrimeLinkRequestRow,
 } from "./self-link";
@@ -36,7 +35,9 @@ function prime(merchants: PrimeMerchantAccount[] | Error, shops: PrimeMerchantSh
     return { client: client as unknown as PrimeClient, ...client };
 }
 
-function db(options: { taken?: boolean; link?: FakeResult; codes?: boolean; respond?: (call: FakeCall) => FakeResult } = {}) {
+function db(
+    options: { taken?: boolean; link?: FakeResult; codes?: boolean; failures?: number; respond?: (call: FakeCall) => FakeResult } = {},
+) {
     // The console's signup code switch, which Prime codes share (admin_settings "signup_whatsapp").
     const settings = (call: FakeCall): FakeResult | null =>
         call.table === "admin_settings" ? { data: options.codes ? CODES_ON : null } : null;
@@ -44,6 +45,7 @@ function db(options: { taken?: boolean; link?: FakeResult; codes?: boolean; resp
         rpc: (name) => {
             if (name === "prime_account_taken") return { data: options.taken ?? false };
             if (name === "link_prime_request") return options.link ?? { data: { success: true } };
+            if (name === "prime_link_code_failures") return { data: options.failures ?? 0 };
             return {};
         },
     });
@@ -52,19 +54,6 @@ function db(options: { taken?: boolean; link?: FakeResult; codes?: boolean; resp
 
 // The last write to the request: what the check left on it.
 const saved = (calls: FakeCall[]) => [...calls].reverse().find((c) => c.table === "prime_link_requests" && c.op === "update")?.payload as Record<string, unknown>;
-
-describe("primeMerchantKey", () => {
-    it.each([
-        ["07701234567", "07701234567"],
-        ["+964 770 123 4567", "07701234567"],
-        ["9647701234567", "07701234567"],
-        ["009647701234567", "07701234567"],
-        ["7701234567", "07701234567"],
-        [" AA10002000 ", "aa10002000"],
-    ])("%s → %s (the same as the database's prime_merchant_key)", (login, key) => {
-        expect(primeMerchantKey(login)).toBe(key);
-    });
-});
 
 describe("findPrimeMerchant", () => {
     const list = [
@@ -263,7 +252,7 @@ describe("checkPrimeLinkRequest before the code (D-01)", () => {
             prime_login_id: "aa10002000",
             prime_shop_id: 5510,
         });
-        expect(d.rpcCalls.map((c) => c.name)).toEqual(["prime_account_taken"]);
+        expect(d.rpcCalls.map((c) => c.name)).toEqual(["prime_account_taken", "prime_link_code_failures"]);
     });
 
     it("an account with no mobile on it waits for our team", async () => {
@@ -307,7 +296,30 @@ describe("checkPrimeLinkRequest before the code (D-01)", () => {
     it("an account our create call made needs no code", async () => {
         const d = db();
         const p = one({ loginId: "sara_shop", active: true });
-        expect(await checkPrimeLinkRequest(d.db, p.client, { ...UNPROVED, kind: "new", prime_phone: "sara_shop" })).toEqual({ outcome: "connected" });
+        expect(await checkPrimeLinkRequest(d.db, p.client, { ...IDS, kind: "new", new_login_id: "sara_shop" })).toEqual({ outcome: "connected" });
+    });
+
+    it("an account with ten wrong tries gets no more codes: our team checks it", async () => {
+        const d = db({ codes: true, failures: 10 });
+        expect(await checkPrimeLinkRequest(d.db, one({ loginId: "07701234567", active: true }).client, UNPROVED)).toEqual({ outcome: "needs_review" });
+        expect(d.rpcCalls).toContainEqual({ name: "prime_link_code_failures", args: { _login: "07701234567" } });
+        expect(saved(d.calls)).toMatchObject({ outcome: "needs_review" });
+    });
+
+    it("nine wrong tries still let a code go", async () => {
+        const d = db({ codes: true, failures: 9 });
+        expect(await checkPrimeLinkRequest(d.db, one({ loginId: "07701234567", active: true }).client, UNPROVED)).toEqual({ outcome: "needs_code" });
+    });
+
+    it("an account we made is found by its login only, never by a phone that matches the login we chose", async () => {
+        // The new login is shaped like someone's phone; Prime does not list our merchant yet,
+        // but lists another merchant whose phone is that number.
+        const d = db();
+        const p = one({ loginId: "victim_shop", phone1: "07709998888", active: true });
+        expect(await checkPrimeLinkRequest(d.db, p.client, { ...IDS, kind: "new", new_login_id: "07709998888" })).toEqual({ outcome: "not_linked" });
+        expect(p.merchantShops).not.toHaveBeenCalled();
+        expect(d.rpcCalls.map((c) => c.name)).not.toContain("link_prime_request");
+        expect(saved(d.calls)).toMatchObject({ outcome: "not_linked", prime_login_id: null });
     });
 });
 
@@ -398,11 +410,25 @@ describe("createPrimeMerchantForRequest", () => {
         expect(saved(d.calls)).toMatchObject({ outcome: "login_taken" });
     });
 
-    it("any other refusal waits on our team and is reported", async () => {
+    it("any other refusal waits on our team and is reported, and forgets that a create was sent", async () => {
         const p = newPrime({ create: new PrimeApiError("Phone number is blank", 400, 8034) });
         const d = newDb();
         await expect(createPrimeMerchantForRequest(d.db, p.client, NEW, KEY)).rejects.toThrow("Phone number is blank");
-        expect(saved(d.calls)).toMatchObject({ outcome: "create_failed" });
+        // Nothing was created: a login Prime lists after our team approves again is not ours.
+        expect(saved(d.calls)).toEqual({ outcome: "create_failed", create_sent_at: null, checked_at: expect.any(String) });
+    });
+
+    it("a phone-shaped login Prime lists late is not swapped for another account with that phone", async () => {
+        const client = {
+            merchants: vi.fn(async () => [{ loginId: "victim_shop", phone1: "07709998888", active: true }]),
+            merchantShops: vi.fn(async () => [{ id: 7001, name: "Victim", active: true }]),
+            createMerchant: vi.fn(async () => "07709998888"),
+        };
+        const d = db({ respond: (call) => (call.table === "prime_saved_logins" ? { data: { ...savedLogin, login_id: "07709998888" } } : {}) });
+        const request = { ...NEW, new_login_id: "07709998888" };
+        expect(await createPrimeMerchantForRequest(d.db, client as unknown as PrimeClient, request, KEY)).toEqual({ outcome: "not_linked" });
+        expect(client.merchantShops).not.toHaveBeenCalled();
+        expect(d.rpcCalls.map((c) => c.name)).not.toContain("link_prime_request");
     });
 
     it("Prime down waits for the next run", async () => {

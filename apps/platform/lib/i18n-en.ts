@@ -5182,6 +5182,7 @@ export const en: Record<string, string> = {
     "prime.link.code.expired": "This code has expired. Send a new one.",
     "prime.link.code.wait": "Wait a moment, then send again.",
     "prime.link.code.tooMany": "Too many tries. Wait a little and try again.",
+    "prime.link.code.review": "Too many wrong codes were typed for this account. Our team will check it's yours and link it, and you'll get a notice.",
     "prime.link.code.unavailable": "We couldn't carry on right now. Try again in a little while.",
     "prime.link.code.sendFailed": "We couldn't send the code on WhatsApp. Try again.",
     "prime.page.tabNow": "Now",

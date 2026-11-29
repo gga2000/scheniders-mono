@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { normalizeIraqiMobile } from "@scheniders/shared";
+import { primeMerchantKey } from "@scheniders/shared/prime-merchant-key";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { isPrimeUnreachable, PRIME_LOGIN_TAKEN, PrimeApiError, type PrimeClient, type PrimeMerchantAccount } from "@/lib/prime/client";
 import type { PrimeLinkOutcome } from "@/lib/prime/link-outcomes";
 import { openPrimePassword, primeLoginKeyFromEnv } from "@/lib/prime/login-seal";
+import { PRIME_CODE_ACCOUNT_MAX_WRONG, primeLinkCodeFailures } from "@/lib/prime/link-code";
 import { loadSignupWhatsApp } from "@/lib/signup-phone-code";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
@@ -39,17 +41,19 @@ export type PrimeShopChoice = { id: number; name: string };
 
 export type PrimeLinkResult = { outcome: "connected" } | { outcome: PrimeLinkOutcome; shops?: PrimeShopChoice[] };
 
-/**
- * The open request the check works on. `kind` 'new' is an account our
- * create call made for the store (createPrimeMerchantForRequest), which needs
- * no code; `code_verified_login` is the account a right code proved.
- */
-export type PrimeLinkRequestRow = PrimeRequestIds & {
-    kind: "existing" | "new";
-    code_verified_login: string | null;
-};
-
 type PrimeRequestIds = { id: string; tenant_id: string; prime_phone: string };
+
+/**
+ * The open request the check works on.
+ * - 'existing': the account Prime lists with the store's phone or login;
+ *   `code_verified_login` is the account a right code proved.
+ * - 'new': the account our create call made for the store
+ *   (createPrimeMerchantForRequest), found by `new_login_id` only, and then
+ *   needing no code. A phone match could be someone else's account (D-01).
+ */
+export type PrimeLinkRequestRow =
+    | (PrimeRequestIds & { kind: "existing"; code_verified_login: string | null })
+    | (PrimeRequestIds & { kind: "new"; new_login_id: string });
 
 /** An approved request for a new Prime account: what to create, and the store's phone. */
 export type PrimeNewMerchantRow = PrimeRequestIds & {
@@ -60,17 +64,6 @@ export type PrimeNewMerchantRow = PrimeRequestIds & {
     /** When this cron sent the create call; null until then (and after the store changes the request). */
     create_sent_at: string | null;
 };
-
-/**
- * A Prime login or phone in the one form stores are compared by: a phone as
- * 07XXXXXXXXX, anything else trimmed and lower-cased. Mirrors the database's
- * public.prime_merchant_key, which keys prime_connections for B5.
- */
-export function primeMerchantKey(login: string): string {
-    const trimmed = login.trim().toLowerCase();
-    const compact = trimmed.replace(/[\s-]/g, "");
-    return /^(\+?964|00964|0)?7\d{9}$/.test(compact) ? `0${compact.slice(-10)}` : trimmed;
-}
 
 /**
  * The merchant whose login, or else whose phone, is this Prime phone. A login
@@ -84,6 +77,12 @@ export function findPrimeMerchant(merchants: PrimeMerchantAccount[], phone: stri
     if (byLogin) return byLogin;
     const byPhone = active.filter((m) => m.phone1 && primeMerchantKey(m.phone1) === key);
     return byPhone.length === 1 ? (byPhone[0] ?? null) : null;
+}
+
+/** The active merchant Prime lists under exactly this login (never a phone match). */
+function findPrimeLogin(merchants: PrimeMerchantAccount[], loginId: string): PrimeMerchantAccount | null {
+    const key = primeMerchantKey(loginId);
+    return merchants.find((m) => m.active !== false && primeMerchantKey(m.loginId) === key) ?? null;
 }
 
 /**
@@ -147,7 +146,8 @@ export async function checkPrimeLinkRequest(db: ServiceDb, client: PrimeClient, 
     let merchant: PrimeMerchantAccount | null;
     let shops: PrimeShopChoice[] = [];
     try {
-        merchant = findPrimeMerchant(await client.merchants(), request.prime_phone);
+        const merchants = await client.merchants();
+        merchant = request.kind === "new" ? findPrimeLogin(merchants, request.new_login_id) : findPrimeMerchant(merchants, request.prime_phone);
         if (merchant) {
             shops = (await client.merchantShops(merchant.loginId))
                 .filter((s) => s.active !== false)
@@ -181,7 +181,11 @@ export async function checkPrimeLinkRequest(db: ServiceDb, client: PrimeClient, 
     const proven = request.kind === "new" || primeAccountProven(request.code_verified_login, merchant.loginId);
     if (taken !== true && shops.length > 0 && !proven) {
         const codePhone = primeCodePhone(merchant);
-        const codesOn = codePhone !== null && (await loadSignupWhatsApp(db)).phone_code;
+        // No code goes to an account that had too many wrong tries: our team checks it.
+        const codesOn =
+            codePhone !== null &&
+            (await loadSignupWhatsApp(db)).phone_code &&
+            (await primeLinkCodeFailures(db, merchant.loginId)) < PRIME_CODE_ACCOUNT_MAX_WRONG;
         const waiting: PrimeLinkOutcome = codesOn ? "needs_code" : "needs_review";
         await save({ ...found, outcome: waiting, code_phone: codePhone });
         return { outcome: waiting };
@@ -284,7 +288,8 @@ export async function createPrimeMerchantForRequest(
                 }
             }
             if (!ours) {
-                await save({ outcome: taken ? "login_taken" : "create_failed" });
+                // Prime refused: nothing was created, so a login it lists later is not ours.
+                await save({ outcome: taken ? "login_taken" : "create_failed", create_sent_at: null });
                 if (taken) return { outcome: "login_taken" };
                 throw err;
             }
@@ -293,9 +298,9 @@ export async function createPrimeMerchantForRequest(
     return checkPrimeLinkRequest(db, client, {
         id: request.id,
         tenant_id: request.tenant_id,
-        prime_phone: request.new_login_id,
+        prime_phone: request.prime_phone,
         kind: "new",
-        code_verified_login: null,
+        new_login_id: request.new_login_id,
     });
 }
 
@@ -306,7 +311,9 @@ const RECHECK_BATCH = 10;
 
 export type PrimeLinkRecheckOutcome = { checked: number; connected: number; failed: number };
 
-type RecheckRow = PrimeLinkRequestRow & {
+type RecheckRow = PrimeRequestIds & {
+    kind: string;
+    code_verified_login: string | null;
     new_name: string | null;
     new_state: string | null;
     new_login_id: string | null;
@@ -367,7 +374,13 @@ export async function recheckPrimeLinkRequests(
             if (row.kind === "new" && !fresh) continue;
             const result = fresh
                 ? await createPrimeMerchantForRequest(db, client, fresh)
-                : await checkPrimeLinkRequest(db, once, { ...row, kind: "existing" });
+                : await checkPrimeLinkRequest(db, once, {
+                      id: row.id,
+                      tenant_id: row.tenant_id,
+                      prime_phone: row.prime_phone,
+                      kind: "existing",
+                      code_verified_login: row.code_verified_login,
+                  });
             outcome.checked += 1;
             if (result.outcome === "connected") outcome.connected += 1;
         } catch (err) {

@@ -23,6 +23,9 @@ const state = vi.hoisted(() => ({
     send: vi.fn(),
     codeCheck: vi.fn(),
     reported: vi.fn(),
+    /** Wrong tries on the account across its codes and stores. */
+    failures: 0,
+    hold: vi.fn(),
 }));
 
 let fake = fakeServiceClient((call) => respond(call));
@@ -61,6 +64,9 @@ vi.mock("@/lib/prime/self-link", async (importOriginal) => ({
     linkPrimeRequest: (...args: unknown[]) => state.link(...args),
 }));
 vi.mock("@/lib/prime/link-code", () => ({
+    PRIME_CODE_ACCOUNT_MAX_WRONG: 10,
+    primeLinkCodeFailures: async () => state.failures,
+    holdPrimeLinkForReview: (...args: unknown[]) => state.hold(...args),
     primeLinkCodeState: async () => state.codeState,
     sendPrimeLinkCode: (...args: unknown[]) => state.send(...args),
     checkPrimeLinkCode: (...args: unknown[]) => state.codeCheck(...args),
@@ -92,6 +98,12 @@ const openRow = (fields: Record<string, unknown> = {}) => ({
     checked_at: "2026-11-16T00:01:00Z",
     outcome: "not_linked",
     prime_shops: null,
+    kind: "existing",
+    new_login_id: null,
+    approved_at: null,
+    prime_login_id: null,
+    code_phone: null,
+    code_verified_login: null,
     ...fields,
 });
 
@@ -110,6 +122,8 @@ beforeEach(() => {
     state.send = vi.fn(async () => ({ ok: true }));
     state.codeCheck = vi.fn(async (): Promise<PrimeCodeCheck> => "ok");
     state.reported = vi.fn();
+    state.failures = 0;
+    state.hold = vi.fn(async () => undefined);
     fake = fakeServiceClient((call) => respond(call));
 });
 
@@ -291,6 +305,40 @@ describe("the code that proves the account (D-01)", () => {
         expect(many.status).toBe(429);
         expect(await many.json()).toEqual({ success: false, code: "code_too_many" });
         expect(state.send).not.toHaveBeenCalled();
+    });
+
+    it("caps codes to one phone at six a day across all stores", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.limits = { "prime-link-code:phone-day:": { allowed: false } };
+        const res = await post({ sendCode: true });
+        expect(res.status).toBe(429);
+        expect(await res.json()).toEqual({ success: false, code: "code_too_many" });
+        expect(state.limitKeys).toContain("prime-link-code:phone-day:07709998888");
+        expect(state.send).not.toHaveBeenCalled();
+    });
+
+    it("an account with ten wrong tries gets no more codes: the request goes to our team", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.failures = 10;
+        const res = await post({ sendCode: true });
+        expect(res.status).toBe(429);
+        expect(await res.json()).toEqual({ success: false, code: "code_review" });
+        expect(state.hold).toHaveBeenCalledWith(fake.client, FOR_CODE);
+        expect(state.send).not.toHaveBeenCalled();
+    });
+
+    it("the try that reaches ten wrong on the account tells the store our team checks it", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.codeCheck = vi.fn(async () => "review");
+        const res = await post({ code: "123456" });
+        expect(res.status).toBe(429);
+        expect(await res.json()).toEqual({ success: false, code: "code_review" });
+        expect(state.check).not.toHaveBeenCalled();
+    });
+
+    it("a request row the server cannot read is an error, not a guess", async () => {
+        state.open = openRow({ kind: "something_else" });
+        await expect(get()).rejects.toThrow();
     });
 
     it("a right code keeps the proof and checks again with it, which links", async () => {

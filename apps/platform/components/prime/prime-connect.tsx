@@ -57,6 +57,7 @@ const errorSchema = z.object({ error: z.string().optional(), code: z.string().op
 const CODE_ERRORS: Record<string, string> = {
     code_wrong: "prime.link.code.wrong",
     code_locked: "prime.link.code.locked",
+    code_review: "prime.link.code.review",
     code_expired: "prime.link.code.expired",
     no_code: "prime.link.code.expired",
     code_wait: "prime.link.code.wait",

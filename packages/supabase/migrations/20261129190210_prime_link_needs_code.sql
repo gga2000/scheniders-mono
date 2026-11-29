@@ -1,17 +1,56 @@
--- Security audit 29 Nov 2026, D-01 (P1), part 2 of 2: the database itself
--- refuses a store's own link to an EXISTING Prime account until a WhatsApp
--- code to the phone on that account proved it (code_verified_login, kept by
--- prime_link_code_check in 20261129190200). Staff approvals
--- (approve_prime_link_request, which passes _approved_by) are not affected.
+-- Security audit 29 Nov 2026, D-01 (P1), part 2 of 2, the two changes the
+-- code on main does not meet:
+-- 1. link_prime_request refuses a store's own link to an EXISTING Prime
+--    account until a WhatsApp code to the phone on that account proved it
+--    (code_verified_login, kept by prime_link_code_check in 20261129190200).
+--    Staff approvals (approve_prime_link_request, which passes _approved_by)
+--    are not affected. The new-account guard of 20261129190200 stays.
+-- 2. prime_account_taken: another store's open request holds an account only
+--    once it proved it (a code) or we created it for that store, so typing
+--    someone's phone first no longer pushes its owner to staff review. Main
+--    has no code, so there an unproved ask must keep holding the account.
 --
+-- APPLY ORDER: 20261129190200 first (any time before the deploy), then this
+-- migration right after the sec/prime code is deployed.
 -- NOT backward compatible with the code on main: that code links an existing
 -- account straight after Prime lists it, with no code, so from this migration
 -- until the code of sec/prime is deployed a store's own link of an existing
 -- account is refused (the Prime page answers "could not reach us", the cron
 -- reports each refused request). Nothing is linked wrongly in that window.
--- Apply it right after the deploy, or accept that window.
 --
--- Rollback: link_prime_request as in 20261129190200_prime_link_code_proof.sql.
+-- Rollback: link_prime_request as in 20261129190200_prime_link_code_proof.sql;
+--   prime_account_taken as in 20261116034713_prime_self_serve_connect.sql.
+
+-- 2. Who holds an account: a store linked to it, or one whose open request
+-- proved it with a code or is the new account we created for it.
+CREATE OR REPLACE FUNCTION public.prime_account_taken(_tenant_id uuid, _login text)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1 FROM public.prime_connections c
+        WHERE c.merchant_key = public.prime_merchant_key(_login) AND c.tenant_id <> _tenant_id
+    ) OR EXISTS (
+        SELECT 1 FROM public.prime_link_requests r
+        WHERE r.tenant_id <> _tenant_id
+          AND r.linked_at IS NULL
+          AND r.prime_login_id IS NOT NULL
+          AND public.prime_merchant_key(r.prime_login_id) = public.prime_merchant_key(_login)
+          AND (
+              (r.code_verified_login IS NOT NULL
+               AND public.prime_merchant_key(r.code_verified_login) = public.prime_merchant_key(_login))
+              OR (r.kind = 'new' AND r.create_sent_at IS NOT NULL
+                  AND public.prime_merchant_key(r.new_login_id) = public.prime_merchant_key(_login))
+          )
+    )
+$function$;
+
+REVOKE ALL ON FUNCTION public.prime_account_taken(uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prime_account_taken(uuid, text) TO service_role;
+
+-- 1. The link, with the code proof for an existing account.
 
 CREATE OR REPLACE FUNCTION public.link_prime_request(_request_id uuid, _shop_id integer DEFAULT NULL::integer, _approved_by uuid DEFAULT NULL::uuid)
  RETURNS jsonb
@@ -38,9 +77,14 @@ BEGIN
     IF _req.prime_login_id IS NULL THEN
         RETURN jsonb_build_object('success', false, 'error', 'not_resolved');
     END IF;
-    -- A new account is the store's only once our create call went out (C-03):
-    -- a login Prime listed before that belongs to someone else.
-    IF _approved_by IS NULL AND _req.kind = 'new' AND _req.create_sent_at IS NULL THEN
+    -- A new account is the store's only once our create call went out (C-03),
+    -- and only the account under the very login we created: a login Prime
+    -- listed before that, or an account found by its phone, is someone else's.
+    IF _approved_by IS NULL AND _req.kind = 'new' AND (
+        _req.create_sent_at IS NULL
+        OR _req.new_login_id IS NULL
+        OR public.prime_merchant_key(_req.prime_login_id) <> public.prime_merchant_key(_req.new_login_id)
+    ) THEN
         RETURN jsonb_build_object('success', false, 'error', 'not_created');
     END IF;
     -- An existing account is the store's only once a code sent to the phone

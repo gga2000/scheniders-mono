@@ -81,6 +81,36 @@ describe("PrimeLinkRequestsSection", () => {
     );
   });
 
+  it("support staff cannot link without the code an account the shop can still prove", () => {
+    state.role = "support_staff";
+    show({ outcome: "needs_code", holders: [] });
+    expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(screen.getByText(/Only a super admin can link it without the code/)).toBeTruthy();
+  });
+
+  it("support staff link an account no code can reach, with a reason", () => {
+    state.role = "support_staff";
+    show({ outcome: "needs_review", holders: [] });
+    const button = screen.getByRole("button", { name: /Approve/ }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Why approve"), { target: { value: "Called Prime: it is this shop's" } });
+    expect(button.disabled).toBe(false);
+  });
+
+  it("a proof of another account is no proof, by the server's key", () => {
+    state.role = "support_staff";
+    show({ outcome: "choose_shop", code_verified_login: "07801234567", holders: [] });
+    expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(screen.getByText("The shop has not proved this account with a code.")).toBeTruthy();
+  });
+
+  it("the same account written another way is the proved one", () => {
+    state.role = "support_staff";
+    show({ outcome: "choose_shop", code_verified_login: "+964 770 123 4567", holders: [] });
+    expect(screen.getByText("The shop proved this account with the WhatsApp code.")).toBeTruthy();
+    expect(screen.queryByLabelText("Why approve")).toBeNull();
+  });
+
   it("an account the shop proved, that nobody else holds, needs no reason", () => {
     state.role = "support_staff";
     show({ outcome: "choose_shop", code_verified_login: "07701234567", holders: [{ tenant_id: "t-c", business_name: null, slug: "c", how: "asked" }] });

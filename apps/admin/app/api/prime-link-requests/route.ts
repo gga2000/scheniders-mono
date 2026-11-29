@@ -18,7 +18,8 @@ import { requireAdminFromRequest } from "@/lib/api-auth";
  * which holds nothing). `code_verified_login` is the account the shop proved
  * with its WhatsApp code (D-01), or null.
  * Read by every active admin; approving needs `link_prime`, and sharing an
- * account another shop holds needs `share_prime_account`.
+ * account another shop holds, or linking without the code an account a code
+ * can still reach, needs `override_prime_link`.
  */
 const holderSchema = z.object({
   request_id: z.string(),
