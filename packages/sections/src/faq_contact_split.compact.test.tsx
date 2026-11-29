@@ -176,3 +176,15 @@ describe("compact", () => {
     expect(ar).toContain('data-i18n-field="items[0].a_i18n"');
   });
 });
+
+describe("column", () => {
+  it("keeps the list to the buy box's centred column only when asked", () => {
+    const outer = (html: string) => /^<section class="([^"]+)"/.exec(html)?.[1] ?? "";
+    expect(outer(render({ ...COMPACT, column: true }))).toContain("mx-auto max-w-2xl");
+    expect(outer(render(COMPACT))).not.toContain("max-w-2xl");
+  });
+
+  it("a malformed value parses to undefined", () => {
+    expect(faq_contact_split.schema.parse({ ...COMPACT, column: "wide" }).column).toBeUndefined();
+  });
+});

@@ -57,7 +57,7 @@ class NotificationService {
         try {
             const notification = new Notification(options.title, {
                 body: options.body,
-                icon: options.icon || "/icon-192.png",
+                icon: options.icon || "/icons/icon-192.png",
                 tag: options.tag || "order-notification",
                 requireInteraction: options.requireInteraction || isUrgent,
                 // The bell feed plays the sound; a second one from the popup would double it.

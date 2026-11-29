@@ -27,6 +27,8 @@ import type { ReorderEntry } from "@/hooks/use-categories-query";
 
 interface CategoryTreeViewProps {
   categories: Category[];
+  /** Shown when `categories` is empty (no categories yet vs. none match the filters). */
+  emptyText: string;
   productCountMap: Record<string, number>;
   /** Write controls render only when their handler is passed (read-only users get none). */
   onEdit?: (c: Category) => void;
@@ -84,6 +86,7 @@ function flatten(
 
 export function CategoryTreeView({
   categories,
+  emptyText,
   productCountMap,
   onEdit,
   onDuplicate,
@@ -152,7 +155,7 @@ export function CategoryTreeView({
   if (flatRows.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-[var(--card-border)] p-12 text-center text-muted">
-        No categories match your filters.
+        {emptyText}
       </div>
     );
   }

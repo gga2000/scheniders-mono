@@ -10,7 +10,7 @@ interface MonthForecastProps {
 }
 
 export function MonthForecast({ forecast }: MonthForecastProps) {
-    const { projectedOrders, projectedRevenue, daysElapsed, daysInMonth, ordersThisMonth, revenueThisMonth, ordersPerDay } = forecast;
+    const { projectedOrders, projectedRevenue, daysElapsed, daysOfData, daysInMonth, ordersThisMonth, revenueThisMonth, ordersPerDay } = forecast;
     const progressPct = Math.round((daysElapsed / daysInMonth) * 100);
     const { t, language } = useLanguage();
     const monthName = new Date().toLocaleDateString(language === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-US', { month: 'long' });
@@ -73,7 +73,8 @@ export function MonthForecast({ forecast }: MonthForecastProps) {
 
             <div className="flex items-center gap-1.5 mt-3 text-[10px] text-purple-900/40">
                 <TrendingUp className="w-3 h-3" />
-                <span>{t("dashboard.forecast.basis", { count: daysElapsed })}</span>
+                {/* The days the pace is taken over: since the 1st, or since the shop opened when that was later. */}
+                <span>{t("dashboard.forecast.basis", { count: daysOfData })}</span>
             </div>
         </div>
     );

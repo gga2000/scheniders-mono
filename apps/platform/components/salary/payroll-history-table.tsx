@@ -10,7 +10,7 @@ import {
     Undo2, ChevronDown, ChevronUp, List, CalendarDays, BarChart3,
     ArrowUpDown, Search, SlidersHorizontal, MessageSquare, ChevronLeft, ChevronRight,
 } from "lucide-react";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import type { Locale } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -65,7 +65,7 @@ type ViewMode = "list" | "calendar" | "ytd";
 
 export function PayrollHistoryTable({ records: payrollHistory, loading: isLoading, failed, onVoid: voidPayroll, employeeNames, onVoided }: PayrollHistoryTableProps) {
     const { t, language } = useLanguage();
-    const locale = language === "ar" ? ar : undefined;
+    const locale = language === "ar" ? arIQ : undefined;
 
     // Preview state
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);

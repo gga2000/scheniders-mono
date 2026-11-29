@@ -8,8 +8,11 @@
 // actually carry the direction (home, category, product, about, faq).
 // =====================================================================
 
-import type { PageId, SectionInstance } from "@scheniders/shared";
+import type { I18nString, PageId, SectionInstance } from "@scheniders/shared";
 import { section } from "./types";
+import { trustIcon } from "./content-packs";
+import { resolvePackContact, resolvePackHeadings } from "./content-packs/headings";
+import type { ContentPack, PackFaqItem } from "./content-packs/types";
 
 /**
  * Per-template section factory with an auto-incrementing placeholder id,
@@ -49,16 +52,23 @@ export function commercePages(
     s: SectionFactory,
     opts: {
         /** Product card style for the search + thank-you grids, so a
-         *  template that uses `price_pill` on its own grids doesn't fall
-         *  back to the Candy Bento card on these two pages. */
-        productCardStyle?: "price_pill";
+         *  template that uses its own card on its grids doesn't fall back
+         *  to the Candy Bento card on these two pages. The search grid has
+         *  no catalogue card: a catalogue template seeds its own search
+         *  page from its catalogue grid. */
+        productCardStyle?: "price_pill" | "catalog";
     } = {},
 ): Partial<Record<PageId, SectionInstance[]>> {
     const cardStyle = opts.productCardStyle
         ? { card_style: opts.productCardStyle }
         : undefined;
     return {
-        search: [s("search_results_grid", cardStyle)],
+        search: [
+            s(
+                "search_results_grid",
+                opts.productCardStyle === "price_pill" ? { card_style: "price_pill" } : undefined,
+            ),
+        ],
         // No free_gift_strip by default: it promises "spend X to unlock a
         // gift" that nothing in commerce config backs, so a fresh store made
         // a false offer to every COD shopper. Merchants who run a real gift
@@ -88,5 +98,73 @@ export function commercePages(
         policy_returns: [s("policy_content")],
         policy_privacy: [s("policy_content")],
         policy_terms: [s("policy_content")],
+    };
+}
+
+/**
+ * The About, FAQ and Contact pages of the catalogue templates (Souq and the
+ * ones built after it). About is the pack's short story in one calm column
+ * with a way back to the products, then the store's promises; nothing on
+ * it speaks for a store it is not. FAQ is the page title, every question
+ * as one quiet list read from the reader's side, and a WhatsApp row that
+ * shows only once the store has a number. Contact is the same list under
+ * the contact title, so the footer's «تواصل معنا» never lands on an empty
+ * page. The merchant rewrites the words; the brand kit gives the look.
+ */
+export function storyPages(
+    s: SectionFactory,
+    pack: ContentPack,
+    opts: {
+        /** The questions the FAQ page answers; the pack's own by default. */
+        faq?: PackFaqItem[];
+        /** Where the story's button leads; the catalogue by default. */
+        link?: { label_i18n: I18nString; href: string };
+    } = {},
+): Pick<Record<PageId, SectionInstance[]>, "about" | "faq" | "contact"> {
+    const H = resolvePackHeadings(pack);
+    const contact = resolvePackContact(pack);
+    const link = opts.link ?? { label_i18n: pack.hero.cta_label_i18n, href: "/products" };
+    return {
+        about: [
+            s("brand_story", {
+                look: "plain",
+                eyebrow_i18n: undefined,
+                title_i18n: pack.story.title_i18n,
+                paragraphs_i18n: pack.story.body_i18n,
+                accent_image_url: undefined,
+                link_label_i18n: link.label_i18n,
+                link_href: link.href,
+            }),
+            s("trust_strip", {
+                style: "soft",
+                wide: "row",
+                pills: pack.trust.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })),
+            }),
+        ],
+        faq: [
+            s("faq_contact_split", {
+                eyebrow_i18n: H.faq.eyebrow_i18n,
+                title_i18n: H.faq.title_i18n,
+                sub_i18n: H.faq.sub_i18n,
+                compact: true,
+                column: true,
+                items: opts.faq ?? [...pack.faq, ...pack.faq_orders],
+                // The same card the pack overlay writes on this page
+                // (`applyContentPack`), so a starter store and the preview
+                // say the same words.
+                contact: { ...contact.home, whatsapp_number: "" },
+            }),
+        ],
+        contact: [
+            s("faq_contact_split", {
+                eyebrow_i18n: H.contact_page.eyebrow_i18n,
+                title_i18n: H.contact_page.title_i18n,
+                sub_i18n: H.contact_page.sub_i18n,
+                compact: true,
+                column: true,
+                items: pack.faq,
+                contact: { ...contact.home, whatsapp_number: "" },
+            }),
+        ],
     };
 }

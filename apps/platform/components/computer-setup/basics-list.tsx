@@ -7,7 +7,7 @@
 import { Check } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { FOUNDATION_STEPS, type FoundationStatus } from "@/lib/merchant-guide/foundation";
-import { FOUNDATION_PLACES } from "@/lib/merchant-guide/steps";
+import { FOUNDATION_LABELS } from "@/lib/merchant-guide/steps";
 import { cn } from "@/lib/utils";
 
 export function BasicsList({ status, loadFailed, onRetry }: { status: FoundationStatus | null; loadFailed: boolean; onRetry: () => void }) {
@@ -40,14 +40,14 @@ export function BasicsList({ status, loadFailed, onRetry }: { status: Foundation
                                 <span
                                     className={cn(
                                         "grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors duration-300",
-                                        ok ? "border-[#1E1E1E] bg-[#1E1E1E] dark:border-[#EFFF00] dark:bg-[#EFFF00]" : isNext ? "border-foreground" : "border-border",
+                                        ok ? "border-[#1E1E1E] bg-[#1E1E1E] dark:border-[#E5243B] dark:bg-[#E5243B]" : isNext ? "border-foreground" : "border-border",
                                         status === null && "animate-pulse",
                                     )}
                                 >
-                                    {ok && <Check className="h-3.5 w-3.5 text-[#EFFF00] dark:text-[#1E1E1E]" strokeWidth={3} aria-hidden />}
+                                    {ok && <Check className="h-3.5 w-3.5 text-[#E5243B] dark:text-[#1E1E1E]" strokeWidth={3} aria-hidden />}
                                 </span>
                                 <span className={cn(ok || isNext ? "text-foreground" : "text-muted-foreground", ok && "font-medium")}>
-                                    {t(FOUNDATION_PLACES[step].labelKey)}
+                                    {t(FOUNDATION_LABELS[step].labelKey)}
                                 </span>
                             </li>
                         );

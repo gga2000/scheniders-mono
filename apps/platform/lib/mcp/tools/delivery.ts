@@ -4,7 +4,7 @@ import type { McpCaller } from "@/lib/mcp/caller";
 import { McpToolError, actorName, registerTool, requireWriter } from "@/lib/mcp/tool";
 import { findOrder, findOrders, orderRefSchema } from "@/lib/mcp/orders";
 import { findProduct, pickVariant, productRefSchema, variantRefSchema } from "@/lib/mcp/products";
-import { baghdadTime, baghdadToday, iqd, statusText } from "@/lib/mcp/format";
+import { baghdadTime, baghdadToday, iqd, shopperText, statusText } from "@/lib/mcp/format";
 import { COURIER_LABELS, courierSheet, type CourierCompany } from "@/lib/shipping/courier-sheets";
 import { computeCodAmount } from "@/lib/order-money";
 import { isAdminRole, PERMISSIONS } from "@/lib/permissions";
@@ -143,7 +143,7 @@ export function registerDeliveryTools(server: McpServer): void {
 
             const summary = [
                 `${label} batch: ${orders.length} order${orders.length === 1 ? "" : "s"}, COD to collect ${iqd(cod)}.`,
-                ...orders.map((o) => `  #${o.order_id} ${o.customer_name}, ${o.city || "no city"}: COD ${iqd(computeCodAmount(o))}`),
+                ...orders.map((o) => `  #${o.order_id} ${shopperText(o.customer_name, 80)}, ${o.city ? shopperText(o.city, 60) : "no city"}: COD ${iqd(computeCodAmount(o))}`),
                 ...(held.length > 0
                     ? [`Kept back (scheduled for a later day): ${held.map((o) => `#${o.order_id} (${o.scheduled_date})`).join(", ")}.`]
                     : []),
@@ -217,7 +217,7 @@ export function registerDeliveryTools(server: McpServer): void {
             const preview = previewRefund(lines, selection, expectsBack && input.keep_pickup_fee ? defaultPickupFee : 0);
 
             const summary = [
-                `Refund of #${order.order_id} (${order.customer_name}). Order lines:`,
+                `Refund of #${order.order_id} (${shopperText(order.customer_name, 80)}). Order lines:`,
                 ...linesText(lines),
                 "Taking back:",
                 ...preview.lines.map((l) => `  ${l.index + 1}. ${l.name} ×${l.quantity}: ${iqd(l.amount)}`),
@@ -300,7 +300,7 @@ export function registerDeliveryTools(server: McpServer): void {
                     ? `the courier collects ${iqd(preview.courierAmount)}`
                     : `the courier hands the customer ${iqd(-preview.courierAmount)}`;
             const summary = [
-                `Replacement for #${order.order_id} (${order.customer_name}). Order lines:`,
+                `Replacement for #${order.order_id} (${shopperText(order.customer_name, 80)}). Order lines:`,
                 ...linesText(lines),
                 "Coming back:",
                 ...preview.backLines.map((l) => `  ${l.index + 1}. ${l.name} ×${l.quantity}: credit ${iqd(l.amount)}`),
@@ -364,7 +364,7 @@ export function registerDeliveryTools(server: McpServer): void {
                 `${rows.length} item${rows.length === 1 ? "" : "s"} waiting to come back${rows.length === MAX_BATCH_ORDERS ? " (first 200)" : ""}:`,
                 ...rows.map(
                     (r) =>
-                        `  ${r.name} ×${r.qty} on #${r.child.order_id} (${r.child.customer_name}, ${r.child.status}), opened ${baghdadTime(r.created_at)}; item id ${r.id}`,
+                        `  ${r.name} ×${r.qty} on #${r.child.order_id} (${shopperText(r.child.customer_name, 80)}, ${r.child.status}), opened ${baghdadTime(r.created_at)}; item id ${r.id}`,
                 ),
             ].join("\n");
         },

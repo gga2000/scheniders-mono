@@ -41,7 +41,7 @@ export function PromoBanner({
   ctx,
 }: {
   props: Props;
-  ctx: import("./_types").SectionRenderContext;
+  ctx: import("./_types").ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);

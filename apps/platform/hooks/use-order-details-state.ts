@@ -12,7 +12,7 @@ interface UseOrderDetailsStateProps {
     onStatusUpdate?: (orderId: string, status: Order["status"], reason?: string) => Promise<{ success: boolean; error?: string; superseded?: boolean }>;
     onDelete?: (orderId: string) => Promise<{ success: boolean; error?: string }>;
     splitOrder?: (orderId: string, keptItems: OrderItem[], returnedItems: OrderItem[]) => Promise<{ success: boolean; error?: string }>;
-    promptUser: (options: { title: string; description?: string; placeholder?: string }) => Promise<string | null>;
+    promptUser: (options: { title: string; description?: string; placeholder?: string; confirmLabel?: string; cancelLabel?: string }) => Promise<string | null>;
     t: (key: string) => string;
 }
 
@@ -119,8 +119,10 @@ export function useOrderDetailsState({
         if (newStatus === "cancelled") {
             const promptResult = await promptUser({
                 title: t("orderDetail.cancelTitle"),
-                description: t("orderDetail.cancelReason") || "سبب الإلغاء (اختياري)",
-                placeholder: "سبب الإلغاء..."
+                description: t("orderDetail.cancelReason"),
+                placeholder: t("orders.cxl.typeCancel"),
+                confirmLabel: t("orderDetail.cancelConfirm"),
+                cancelLabel: t("orders.cxl.keep"),
             });
             if (promptResult === null) {
                 // User cancelled, revert

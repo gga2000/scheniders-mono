@@ -73,13 +73,13 @@ function ReasonsTabPanel({ kind, accent }: { kind: ReasonKind; accent: "rose" | 
     const { usage } = useReasonUsage(kind);
 
     if (isLoading) {
-        return <div className="text-sm text-muted py-6 text-center">جاري التحميل...</div>;
+        return <div className="text-sm text-muted py-6 text-center">دا نحمّل...</div>;
     }
 
     return (
         <div className="space-y-3">
             <p className="text-xs text-muted leading-relaxed">
-                اسحب لإعادة الترتيب، عدّل النص مباشرة، أو أضف أسباباً جديدة. الأرقام تعرض عدد مرات الاستخدام.
+                اسحب حتى تغيّر الترتيب، عدّل النص مباشرة، أو ضيف أسباب جديدة. الأرقام تبيّن كم مرة انستعمل كل سبب.
             </p>
             <ReasonListEditor
                 kind={kind}

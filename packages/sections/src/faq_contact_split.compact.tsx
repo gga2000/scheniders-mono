@@ -6,6 +6,9 @@
 // <details> rows (zero JS; answers stay in the DOM for find-in-page and
 // crawlers; the shared `name` keeps one row open at a time), and the
 // contact card folded into one tinted row ending in the WhatsApp pill.
+// On /faq and /contact the list leads the page: its title is the page's
+// h1 at the chapter scale with the sub line under it, like the cart's and
+// the checkout's titles.
 // The section file resolves every string; this file only lays them out.
 // Arabic flips the visual order with classes — the document stays LTR.
 // =====================================================================
@@ -15,6 +18,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { MaterialIcon, Section, WhatsAppIcon } from "./helpers/primitives";
 import { ActionPill, ActionRow } from "./helpers/action-row";
+import { readsRtl } from "./helpers/reading";
 
 export interface CompactFaqRow {
   question: string;
@@ -30,30 +34,48 @@ export interface CompactFaqContact {
 
 export function FaqContactCompact({
   title,
+  sub,
   headingAs: Heading,
   groupName,
   rows,
   contact,
-  rtl,
-  chapterLocale,
+  locale,
+  chapter = false,
+  column = false,
 }: {
   title: string;
+  /** Drawn only under a page-leading title. */
+  sub: string;
   headingAs: "h1" | "h2";
   groupName: string;
   rows: readonly CompactFaqRow[];
   /** Null when the store has no usable WhatsApp number or no CTA label. */
   contact: CompactFaqContact | null;
-  rtl: boolean;
-  /** `heading_style: "chapter"`: the heading at the chapter scale. */
-  chapterLocale?: LocaleCode;
+  locale: LocaleCode;
+  /** `heading_style: "chapter"`: a section heading at the chapter scale. */
+  chapter?: boolean;
+  /** Keep to the buy box's centred column on a wide screen. */
+  column?: boolean;
 }) {
+  const rtl = readsRtl(locale);
   const textSide = rtl ? "text-right" : "text-left";
+  const leadsPage = Heading === "h1";
   return (
-    <Section density="dense">
-      {title && chapterLocale && (
-        <ChapterHeading title={title} locale={chapterLocale} titleField="title_i18n" />
+    <Section density="dense" className={column ? "mx-auto max-w-2xl" : undefined}>
+      {title && leadsPage && (
+        <ChapterHeading
+          as="h1"
+          title={title}
+          sub={sub || undefined}
+          locale={locale}
+          titleField="title_i18n"
+          subField="sub_i18n"
+        />
       )}
-      {title && !chapterLocale && (
+      {title && !leadsPage && chapter && (
+        <ChapterHeading title={title} locale={locale} titleField="title_i18n" />
+      )}
+      {title && !leadsPage && !chapter && (
         <Heading
           data-i18n-field="title_i18n"
           className={cn(

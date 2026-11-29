@@ -1,15 +1,16 @@
 // apps/platform/lib/tab-title.ts
 //
-// One owner for the browser tab title: "(unread) Page · شنايدر".
+// One owner for the browser tab title: "(unread) Page · نظام فيرمي المتطور لإدارة الطلبات".
 //
 // Three parts come from three places: the page name from the shell, the
 // notification count from the bell, the chat count from the chat runtime.
 // Each used to write document.title on its own, so every tab read
-// "(99+) شنايدر" and a merchant with orders, finances and reports open could
+// "(99+) <brand>" and a merchant with orders, finances and reports open could
 // not tell the tabs apart. Each part is now kept here and the title is rebuilt
 // from all three, so no writer erases another's part.
 
-export const BRAND = "شنايدر";
+/** The app's name in the tab (Ali, 2026-11-29). */
+export const BRAND = "نظام فيرمي المتطور لإدارة الطلبات";
 
 export type TabTitleParts = { page: string; notifications: number; chat: number };
 

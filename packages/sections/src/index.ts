@@ -103,6 +103,10 @@ import usage_steps from "./usage_steps";
 import hero_stories from "./hero_stories";
 import shop_the_look from "./shop_the_look";
 
+// One Product family (single-product funnel: colour block, pinned story)
+import hero_color_block from "./hero_color_block";
+import scroll_story from "./scroll_story";
+
 export {
   getSection,
   listSections,
@@ -195,6 +199,8 @@ export const BUILTIN_SECTIONS = [
   post_purchase_offer,
   product_attributes,
   product_finder,
+  hero_color_block,
+  scroll_story,
   search_bar_live,
   cart_bar,
   hero_color_field,

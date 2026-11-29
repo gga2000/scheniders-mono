@@ -136,7 +136,7 @@ async function handleMessage(msg: TgMessage) {
     if (!link) {
         return sendMessage(
             msg.chat.id,
-            "🔒 حسابك مو مربوط. اطلب من الأدمن كود ربط، وبعدها أرسل <code>/start الكود</code>."
+            "🔒 حسابك مو مربوط. اطلب من الأدمن كود ربط، وبعدها دز <code>/start الكود</code>."
         );
     }
 
@@ -147,7 +147,7 @@ async function handleMessage(msg: TgMessage) {
     if (!active) {
         return sendMessage(
             msg.chat.id,
-            "🚫 حسابك معطّل في هذا المتجر. تواصل مع الأدمن."
+            "🚫 حسابك معطّل بهذا المتجر. تواصل ويا الأدمن."
         );
     }
 
@@ -156,7 +156,7 @@ async function handleMessage(msg: TgMessage) {
     if (!(await canCreateOrders(link))) {
         return sendMessage(
             msg.chat.id,
-            "🚫 صلاحيتك في هذا المتجر لا تسمح بإنشاء الطلبات. تواصل مع الأدمن."
+            "🚫 صلاحيتك بهذا المتجر ما تسمح تسوّي طلبات. تواصل ويا الأدمن."
         );
     }
 
@@ -172,7 +172,7 @@ async function handleMessage(msg: TgMessage) {
     if (!fileId) {
         return sendMessage(
             msg.chat.id,
-            "أرسل صورة لمحادثة الزبون وأنا أستخرج بيانات الطلب.\nاكتب /help للأوامر."
+            "دز صورة لمحادثة الزبون وآني أطلّع بيانات الطلب.\nاكتب /help للأوامر."
         );
     }
 
@@ -186,7 +186,7 @@ async function startNewOrderFromPhoto(
     link: EmployeeLink,
     fileId: string
 ) {
-    const working = await sendMessage(msg.chat.id, "🔍 جاري قراءة الصورة…");
+    const working = await sendMessage(msg.chat.id, "🔍 دا نقرا الصورة…");
 
     let buffer: Buffer;
     let mimeType: string;
@@ -198,7 +198,7 @@ async function startNewOrderFromPhoto(
         return editMessageText(
             msg.chat.id,
             working.message_id,
-            `❌ تعذّر تنزيل الصورة: ${(err as Error).message}`
+            `❌ ما كدرنا ننزّل الصورة: ${(err as Error).message}`
         );
     }
 
@@ -209,7 +209,7 @@ async function startNewOrderFromPhoto(
         return editMessageText(
             msg.chat.id,
             working.message_id,
-            `❌ فشل التعرف على الصورة عبر Gemini: ${(err as Error).message}`
+            `❌ ما كدرنا نقرا الصورة بـ Gemini: ${(err as Error).message}`
         );
     }
 
@@ -218,7 +218,7 @@ async function startNewOrderFromPhoto(
         return editMessageText(
             msg.chat.id,
             working.message_id,
-            "❌ لا توجد منتجات متاحة في الكاتلوك حالياً."
+            "❌ ماكو منتجات متوفرة بالكاتلوك هسه."
         );
     }
 
@@ -250,7 +250,7 @@ async function startNewOrderFromPhoto(
         return editMessageText(
             msg.chat.id,
             working.message_id,
-            `❌ تعذّر حفظ النتائج: ${insertErr.message}`
+            `❌ ما كدرنا نحفظ النتائج: ${insertErr.message}`
         );
     }
 
@@ -275,9 +275,9 @@ async function handleProductReply(
     if (!match) {
         return sendMessage(
             msg.chat.id,
-            `❓ لم أتمكن من مطابقة "<code>${escapeHtml(reply)}</code>" مع أي منتج. ` +
+            `❓ ما كدرت أطابق "<code>${escapeHtml(reply)}</code>" ويا أي منتج. ` +
                 `جاوب برقم المنتج من القائمة (مثلاً <code>3</code>) أو جزء من اسمه. ` +
-                `أرسل /cancel للإلغاء.`
+                `دز /cancel حتى تلغي.`
         );
     }
 
@@ -315,7 +315,7 @@ async function handleProductReply(
     if (!result.success || !result.data) {
         return sendMessage(
             msg.chat.id,
-            `❌ تعذّر إنشاء الطلب: ${result.error || "خطأ غير معروف"}`
+            `❌ ما كدرنا نسوّي الطلب: ${result.error || "خطأ مو معروف"}`
         );
     }
 
@@ -334,9 +334,9 @@ async function handleProductReply(
 
     return sendMessage(
         msg.chat.id,
-        `✅ <b>تم تأكيد الطلب ${result.data.order_id}.</b>\n` +
+        `✅ <b>الطلب ${result.data.order_id} انأكد.</b>\n` +
             `${escapeHtml(match.product.name)} ×${match.quantity} — <b>${formatIqdNumber(orderInput.price)} IQD</b>${linkLine}\n\n` +
-            `أرسل صورة جديدة لبدء طلب آخر.`
+            `دز صورة جديدة حتى تبدي طلب ثاني.`
     );
 }
 
@@ -358,8 +358,8 @@ async function handleCancel(msg: TgMessage) {
     return sendMessage(
         msg.chat.id,
         n > 0
-            ? "❌ تم الإلغاء. أرسل صورة أخرى لبدء طلب جديد."
-            : "لا يوجد طلب قيد التحضير."
+            ? "❌ انلغى. دز صورة ثانية حتى تبدي طلب جديد."
+            : "ماكو طلب دا يتحضّر."
     );
 }
 
@@ -371,7 +371,7 @@ async function handleStart(msg: TgMessage, text: string) {
     if (!code) {
         return sendMessage(
             msg.chat.id,
-            "👋 مرحباً. لربط حسابك بتليكرام، اطلب من الأدمن كود ربط ثم أرسل:\n\n<code>/start الكود</code>"
+            "👋 هلا. حتى تربط حسابك بتليكرام، اطلب من الأدمن كود ربط وبعدين دز:\n\n<code>/start الكود</code>"
         );
     }
 
@@ -383,13 +383,13 @@ async function handleStart(msg: TgMessage, text: string) {
         .maybeSingle();
 
     if (codeErr || !codeRow) {
-        return sendMessage(msg.chat.id, "❌ هذا الكود غير صحيح.");
+        return sendMessage(msg.chat.id, "❌ هذا الكود مو صحيح.");
     }
     if (codeRow.used_at) {
-        return sendMessage(msg.chat.id, "❌ هذا الكود تم استعماله من قبل.");
+        return sendMessage(msg.chat.id, "❌ هذا الكود انستعمل من قبل.");
     }
     if (new Date(codeRow.expires_at).getTime() < Date.now()) {
-        return sendMessage(msg.chat.id, "❌ انتهت صلاحية الكود.");
+        return sendMessage(msg.chat.id, "❌ الكود انتهى.");
     }
 
     // Defence in depth: the employee may have been removed from the tenant, or
@@ -400,7 +400,7 @@ async function handleStart(msg: TgMessage, text: string) {
         user_profile_id: codeRow.user_profile_id,
     });
     if (!active) {
-        return sendMessage(msg.chat.id, "❌ الموظف لم يعد جزءاً من هذا المتجر.");
+        return sendMessage(msg.chat.id, "❌ الموظف ما بقى بهذا المتجر.");
     }
 
     const { error: linkErr } = await supabase
@@ -413,7 +413,7 @@ async function handleStart(msg: TgMessage, text: string) {
             linked_at: new Date().toISOString(),
         });
     if (linkErr) {
-        return sendMessage(msg.chat.id, `❌ فشلت عملية الربط: ${linkErr.message}`);
+        return sendMessage(msg.chat.id, `❌ ما كدرنا نربط: ${linkErr.message}`);
     }
 
     await supabase
@@ -423,7 +423,7 @@ async function handleStart(msg: TgMessage, text: string) {
 
     return sendMessage(
         msg.chat.id,
-        "✅ تم الربط! أرسل صورة لمحادثة الزبون وأنا أحوّلها لطلب."
+        "✅ انربط! دز صورة لمحادثة الزبون وآني أحوّلها لطلب."
     );
 }
 
@@ -432,7 +432,7 @@ async function handleWhoami(msg: TgMessage) {
     if (!link) {
         return sendMessage(
             msg.chat.id,
-            "حسابك مو مربوط. أرسل <code>/start الكود</code>."
+            "حسابك مو مربوط. دز <code>/start الكود</code>."
         );
     }
     const supabase = createSupabaseServiceClient();
@@ -608,25 +608,25 @@ function renderCustomerAndPicker(
         row("المحافظة", e.city),
         row("العنوان", e.address),
         "",
-        "🛒 <b>اختر المنتج</b> (جاوب برقم، مثل <code>3</code>، أو اسم المنتج. للكميات: <code>3 x 2</code>)",
+        "🛒 <b>اختار المنتج</b> (جاوب برقم، مثل <code>3</code>، أو اسم المنتج. للكميات: <code>3 x 2</code>)",
         "",
         list,
         "",
-        "أرسل /cancel للإلغاء.",
+        "دز /cancel حتى تلغي.",
     ].join("\n");
 }
 
 function helpText(): string {
     return [
-        "📸 أرسل صورة لمحادثة الزبون وأنا أحوّلها لطلب.",
+        "📸 دز صورة لمحادثة الزبون وآني أحوّلها لطلب.",
         "",
         "<b>الأوامر</b>",
         "<code>/start الكود</code> — ربط حسابك بتليكرام",
-        "<code>/whoami</code> — معرفة الحساب المربوط",
-        "<code>/cancel</code> — إلغاء الطلب الحالي",
-        "<code>/help</code> — هذه الرسالة",
+        "<code>/whoami</code> — تعرف يا حساب مربوط",
+        "<code>/cancel</code> — تلغي الطلب الحالي",
+        "<code>/help</code> — هاي الرسالة",
         "",
-        "<b>بعد إرسال الصورة</b>، جاوب برقم المنتج (مثلاً <code>3</code>)، أو اسم المنتج، أو <code>3 x 2</code> للكميات.",
+        "<b>بعد ما تدز الصورة</b>، جاوب برقم المنتج (مثلاً <code>3</code>)، أو اسم المنتج، أو <code>3 x 2</code> للكميات.",
     ].join("\n");
 }
 

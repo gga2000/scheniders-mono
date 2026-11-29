@@ -6,6 +6,7 @@ import { passkeyRelyingParty, savePasskeyChallenge } from "@/lib/passkey-server"
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { requestIp } from "@/lib/request-ip";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,8 @@ const WINDOW_SECONDS = 10 * 60;
  * itself says whose it is.
  */
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
+    const crossSite = refuseCrossSiteWrite(request);
+    if (crossSite) return crossSite;
     const limit = await consumeRateLimit(`passkey-signin-options:${requestIp(request)}`, IP_LIMIT, WINDOW_SECONDS);
     if (limit.error) reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "passkey-rate-limit" });
     if (!limit.allowed) {

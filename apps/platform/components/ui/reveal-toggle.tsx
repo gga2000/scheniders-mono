@@ -41,7 +41,7 @@ export function RevealToggle({ className, size = 14 }: RevealToggleProps) {
                 )}
             >
                 <Lock style={{ width: size - 2, height: size - 2 }} />
-                {language === "ar" ? "لا تملك صلاحية" : "No permission"}
+                {language === "ar" ? "ما عندك صلاحية" : "No permission"}
             </span>
         );
     }

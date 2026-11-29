@@ -415,6 +415,13 @@ export interface StoreCommerceConfig {
   /** Who contacts the buyer after an order, and when (the "who contacts
    *  you" line). Absent = no line anywhere. */
   contact?: StoreContactConfig;
+  /**
+   * One-product store: the store's home address renders this product's page
+   * (the product page stack, same URL, no redirect), so an ad that links to
+   * the domain lands on the offer. Absent, or a product that is no longer
+   * visible, = the normal home page.
+   */
+  single_product_id?: string;
 }
 
 /** Weekday codes for call hours, Sunday first (matches `Date#getUTCDay`). */
@@ -602,7 +609,8 @@ export interface StoreTemplateStamp {
   /**
    * "signup": the default look every new store is published with, so its
    * address is never blank. The merchant has not run onboarding yet; the
-   * wizard may still seed over it (seed_store_config_v2_draft).
+   * wizard may still seed over it (seed_store_config_v2_draft). The
+   * merchant's own publish drops it (publish_store_config_v2).
    */
   source?: "signup";
 }

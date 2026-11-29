@@ -156,7 +156,7 @@ async function handlePOST(request: NextRequest) {
     const limit = await consumeRateLimit(`prime-link:${caller.tenantId}`, CHECK_LIMIT, CHECK_WINDOW_SECONDS);
     if (!limit.allowed) {
         return NextResponse.json(
-            { success: false, error: "حاولت هواية مرات. انتظر دقيقة وحاول مرة ثانية." },
+            { success: false, error: "حاولت هواية مرات. انتظر دقيقة وجرّب مرة ثانية." },
             { status: 429, headers: rateLimitHeaders(limit, CHECK_LIMIT) },
         );
     }
@@ -211,6 +211,7 @@ async function handlePOST(request: NextRequest) {
             new_shop_name: account.shopName ?? account.name,
             approved_at: approvedAt,
             approved_by: null,
+            create_sent_at: null,
             outcome: approvedAt ? null : "awaiting_approval",
             checked_at: null,
             prime_login_id: null,
@@ -235,6 +236,7 @@ async function handlePOST(request: NextRequest) {
             new_shop_name: null,
             approved_at: null,
             approved_by: null,
+            create_sent_at: null,
             prime_phone: phone,
             requested_by: caller.userId,
             outcome: null,

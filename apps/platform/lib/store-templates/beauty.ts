@@ -22,16 +22,14 @@
 // =====================================================================
 
 import type { StoreTemplate } from "./types";
-import { commercePages, makeSectionFactory } from "./common";
+import { commercePages, makeSectionFactory, storyPages } from "./common";
 import { beautyPack } from "./content-packs/beauty";
 import { trustIcon } from "./content-packs";
-import { resolvePackHeadings } from "./content-packs/headings";
 
 export const BEAUTY_ID = "beauty";
 
 const s = makeSectionFactory(BEAUTY_ID);
 const pack = beautyPack;
-const H = resolvePackHeadings(pack);
 
 /** The needs a beauty shopper starts from, each mapped to a value of the
  *  beauty pack's own `concern` attribute. A tile whose value no product
@@ -141,10 +139,12 @@ function buildBeauty(): StoreTemplate {
             voice: { formality: "casual" },
         },
         globals: {
+            // The search opens her own search page: the tinted catalogue with
+            // its field (an icon on a wide screen, a row in the phone menu).
             header: s("site_header", {
                 layout: "floating_pill",
                 wordmark_style: "plain",
-                show_search: false,
+                show_search: true,
                 show_cart: true,
                 sticky: true,
             }),
@@ -166,27 +166,42 @@ function buildBeauty(): StoreTemplate {
                 needTiles(),
                 tintedGrid(),
                 // One editorial photo, once the merchant adds it.
-                s("image_gallery", { heading_i18n: undefined, layout: "carousel", single_wide: true, images: [] }),
+                s("image_gallery", {
+                    heading_i18n: undefined,
+                    layout: "carousel",
+                    single_wide: true,
+                    align: "reading",
+                    images: [],
+                }),
                 routine(),
+                // One row in the catalogue's width on a wide screen.
                 s("trust_strip", {
                     style: "soft",
+                    wide: "row",
                     pills: pack.trust.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })),
                 }),
             ],
-            category: [needTiles(), tintedGrid({ heading_i18n: undefined })],
+            // A shelf she picked opens on its own title, then its products.
+            // Need tiles above it would sit over the page's title.
+            category: [tintedGrid({ heading_i18n: undefined })],
             product: [
+                // The calm product header: the photo on its tint in the buy
+                // column, the name, price, saving and stock under it, read
+                // from the reader's side, with no stickers on the photo.
                 s("pdp_gallery", {
                     layout: "stacked",
                     show_zoom: true,
                     show_thumbnails: true,
                     aspect: "square",
                     stage_tint: true,
+                    look: "plain",
                 }),
-                s("pdp_info_block", { show_stock_urgency: true, show_5_star_rating: false, show_sku: false }),
+                s("pdp_info_block", { show_stock_urgency: true, show_5_star_rating: false, show_sku: false, look: "plain" }),
                 s("pdp_variants", { layout: "buttons" }),
                 // The buy bar: pinned to the bottom of a phone as she scrolls.
                 s("pdp_add_to_cart", {
                     primary_label_i18n: { ar: "أضيفي للسلة", en: "Add to bag", ku: "بخە ناو سەبەتە" },
+                    whatsapp_label_i18n: { ar: "اطلبي عبر واتساب", en: "Order on WhatsApp", ku: "بە واتسئاپ داوا بکە" },
                     show_quantity_picker: true,
                     sticky_on_mobile: true,
                 }),
@@ -208,7 +223,13 @@ function buildBeauty(): StoreTemplate {
                     heading_i18n: { ar: "شلون تستخدمينه", en: "How to use it", ku: "چۆن بەکاری بهێنیت" },
                 }),
                 // The texture photo, once the merchant adds it.
-                s("image_gallery", { heading_i18n: undefined, layout: "carousel", single_wide: true, images: [] }),
+                s("image_gallery", {
+                    heading_i18n: undefined,
+                    layout: "carousel",
+                    single_wide: true,
+                    align: "reading",
+                    images: [],
+                }),
                 s("product_grid", {
                     mode: "auto",
                     query: { sort: "bestsellers", limit: 2, exclude_out_of_stock: true },
@@ -220,12 +241,27 @@ function buildBeauty(): StoreTemplate {
                 s("accordion_richtext", {
                     layout: "quiet",
                     heading_i18n: undefined,
+                    column: true,
                     items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
                 }),
             ],
-            about: [s("brand_story"), s("pillars_grid")],
-            faq: [s("faq_accordion", { heading_i18n: H.faq.title_i18n, items: [...pack.faq, ...pack.faq_orders] })],
-            ...commercePages(s),
+            // The shared commerce pages, with Beauty's own card under the
+            // thank-you note.
+            ...commercePages(s, { productCardStyle: "catalog" }),
+            // Her search lands on the same tinted catalogue, with its own
+            // field (filled from `?q=`), its count, sort and shelves.
+            search: [
+                tintedGrid({
+                    heading_i18n: undefined,
+                    catalog_toolbar: true,
+                    catalog_search: true,
+                    catalog_page_search: false,
+                }),
+            ],
+            // The pack's own story in one calm column with a way back to the
+            // products, every question as one quiet list, and a contact page
+            // for the footer's «تواصل معنا».
+            ...storyPages(s, pack),
         },
     };
 }

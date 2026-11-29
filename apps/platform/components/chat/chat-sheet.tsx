@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ChevronLeft, MessageSquare, Search, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { ar as arLocale } from "date-fns/locale";
+import { arIQ as arLocale } from "@/lib/date-fns-iraqi";
 import { useChatStore } from "@/store/use-chat-store";
 import { useConversations } from "@/hooks/chat/use-conversations";
 import { useAuth } from "@/hooks/use-auth";

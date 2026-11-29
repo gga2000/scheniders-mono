@@ -20,6 +20,7 @@ import product_attributes from "./product_attributes";
 import usage_steps, { stepsFrom } from "./usage_steps";
 import pdp_gallery from "./pdp_gallery";
 import image_gallery from "./image_gallery";
+import product_grid from "./product_grid";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Category, Product } from "./types";
 
@@ -300,5 +301,109 @@ describe("one editorial photo", () => {
     expect(renderSection(image_gallery, { ...props, single_wide: true })).toContain("aspect-[4/5]");
     // Every other store keeps its swipe row, byte for byte.
     expect(renderSection(image_gallery, props)).not.toContain("aspect-[4/5]");
+  });
+});
+
+// ---------------------------------------------------------------------
+// Audit (Nov 29): the document is LTR in every locale, so each Beauty
+// piece takes a right-to-left direction of its own in Arabic, and the
+// product page keeps to one buy column on a wide screen.
+// ---------------------------------------------------------------------
+const en = { ...runtime, locale: "en" as const };
+const onProduct = { ...runtime, page_id: "product" as const };
+
+describe("reading side and widths", () => {
+  it("need tiles start on the right in Arabic, at the catalogue's width", () => {
+    const props = {
+      ...need_tiles.defaultProps,
+      items: [{ label_i18n: { ar: "ترطيب", en: "Hydration" }, attribute_key: "concern", attribute_value: "hydration" }],
+    };
+    const products = [product("a", {}, { concern: "hydration" })];
+    const ar = renderSection(need_tiles, props, { products });
+    expect(ar).toContain("[direction:rtl]");
+    expect(ar).toContain("max-w-6xl");
+    expect(ar).not.toContain("flex-row-reverse");
+    expect(renderSection(need_tiles, props, { products, runtime: en })).not.toContain("[direction:rtl]");
+  });
+
+  it("need tiles draw no other shelves on a category page", () => {
+    const categories = [
+      { id: "c1", name: "عناية", slug: "skincare" },
+      { id: "c2", name: "مكياج", slug: "makeup" },
+    ] as Category[];
+    const ctx = { products: [product("b")], categories, category_product_ids: { c1: ["b"], c2: ["b"] } };
+    expect(resolveNeedTiles(need_tiles.defaultProps, ctxWith(ctx)).length).toBe(2);
+    expect(resolveNeedTiles(need_tiles.defaultProps, ctxWith({ ...ctx, category: categories[0] }))).toEqual([]);
+  });
+
+  it("the colour-field hero swipes and counts from the right in Arabic", () => {
+    const products = [product("a"), product("b")];
+    const ar = renderSection(hero_color_field, hero_color_field.defaultProps, { products });
+    // The track and the dots.
+    expect(ar.split("[direction:rtl]").length - 1).toBe(2);
+    expect(ar).not.toContain("flex-row-reverse");
+    expect(renderSection(hero_color_field, hero_color_field.defaultProps, { products, runtime: en })).not.toContain(
+      "[direction:rtl]",
+    );
+  });
+
+  it("the routine reads right to left, and keeps to the buy column on a product page", () => {
+    const steps = [product("a"), product("b")];
+    const tenant = {
+      id: "t1",
+      business_name: "متجر",
+      store_config_v2: { commerce: { bundles: [{ id: "r1", product_ids: ["a", "b"], kind: "percent", value: 10 }] } },
+    } as never;
+    const props = { ...product_bundles.defaultProps, layout: "routine" as const };
+    const home = renderSection(product_bundles, props, { products: steps, tenant });
+    expect(home).toContain("[direction:rtl]");
+    expect(home).toContain("max-w-3xl");
+    const pdp = renderSection(product_bundles, props, { products: steps, tenant, product: steps[0], runtime: onProduct });
+    expect(pdp).toContain("max-w-xl");
+    expect(pdp).not.toContain("max-w-3xl");
+  });
+
+  it("rings and tiles sit in the buy column under a quiet heading, the first on the right", () => {
+    const p = product("a", {}, { concern: "hydration", vitamin_c: 10 });
+    for (const layout of ["rings", "tiles"] as const) {
+      const html = renderSection(
+        product_attributes,
+        { ...product_attributes.defaultProps, layout, heading_i18n: { ar: "شنو بداخله" } },
+        { product: p },
+      );
+      expect(html, layout).toContain("max-w-xl");
+      expect(html, layout).toContain("[direction:rtl]");
+      expect(html, layout).toMatch(/<h2 class="[^"]*text-right[^"]*">شنو بداخله<\/h2>/);
+      expect(html, layout).not.toContain("scribble");
+    }
+    // A ring's name comes before its value, as a definition list needs.
+    const ring = renderSection(product_attributes, { ...product_attributes.defaultProps, layout: "rings" as const }, { product: p });
+    expect(ring.indexOf("<dt")).toBeLessThan(ring.indexOf("<dd"));
+  });
+
+  it("the how-to reads from the right in Arabic, in the buy column", () => {
+    const p = product("a", {}, { how_to_am: { ar: "غسول" }, how_to_pm: { ar: "كريم" } });
+    const html = renderSection(usage_steps, usage_steps.defaultProps, { product: p });
+    expect(html).toContain("[direction:rtl]");
+    expect(html).toContain("max-w-xl");
+    expect(html).toContain('role="group" aria-label="شلون تستخدمينه"');
+  });
+
+  it("a short row of catalogue cards keeps card size instead of empty columns", () => {
+    const props = {
+      ...product_grid.defaultProps,
+      card_style: "catalog" as const,
+      mode: "auto" as const,
+      query: { sort: "bestsellers" as const, limit: 2 },
+      heading_i18n: { ar: "يكمّله" },
+    };
+    const two = renderSection(product_grid, props, { products: [product("a"), product("b")], runtime: onProduct });
+    expect(two).toContain('data-catalog-width="true" class="mx-auto max-w-xl"');
+    expect(two).not.toContain("xl:grid-cols-5");
+    const many = renderSection(product_grid, { ...props, query: { sort: "bestsellers" as const, limit: 8 } }, {
+      products: ["a", "b", "c", "d", "e", "f"].map((id) => product(id)),
+    });
+    expect(many).toContain("max-w-6xl");
+    expect(many).toContain("xl:grid-cols-5");
   });
 });

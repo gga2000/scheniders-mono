@@ -31,6 +31,7 @@ export function BottomSheet({
   locale,
   children,
   className,
+  onOpen,
 }: {
   /** Content of the button that opens the sheet. */
   trigger: ReactNode;
@@ -42,6 +43,8 @@ export function BottomSheet({
   locale: LocaleCode;
   children: ReactNode;
   className?: string;
+  /** Runs as the sheet opens, before its content paints. */
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -80,7 +83,10 @@ export function BottomSheet({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          onOpen?.();
+          setOpen(true);
+        }}
         className={triggerClassName}
       >
         {trigger}

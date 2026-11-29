@@ -32,7 +32,7 @@ const SHELL_ANSWERS: Record<string, unknown> = {
   "/api/wallet-topup-requests": { requests: [] },
   "/api/prime-link-requests": { requests: [] },
   "/api/whatsapp-health": { interaktEmpty: false, since: null, pausedShops: 0 },
-  "/api/billing-check": { trialsNotBilled: [], renewalsMissed: [] },
+  "/api/billing-check": { trialsNotBilled: [], renewalsMissed: [], moneyIssues: [] },
   "/api/hourly-jobs": { pausesNotLifted: [], jobs: [] },
 };
 const SHELL_PATHS = Object.keys(SHELL_ANSWERS).sort();

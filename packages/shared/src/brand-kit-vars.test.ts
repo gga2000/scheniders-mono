@@ -292,6 +292,35 @@ describe("fontStack — self-hosted faces resolve through their next/font variab
     expect(v["--bk-font-display"]).toMatch(/^var\(--font-cairo, 'Cairo'\), /);
     expect(v["--bk-font-body"]).toMatch(/^'Tajawal', /);
   });
+
+  it("tries the Arabic body face before Noto for letters the Arabic display face lacks", () => {
+    // Readex Pro has no چ گ پ: those letters must come from the body face the
+    // page already loads, not from a 166 KB Noto download.
+    const k = cloneKit();
+    k.typography.display_ar = "Readex Pro";
+    k.typography.body_ar = "IBM Plex Sans Arabic";
+    const v = buildBrandKitVars(k, { locale: "ar" }) as Record<string, string>;
+    expect(v["--bk-font-display"]).toBe(
+      "var(--font-readex-pro, 'Readex Pro'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-plex-arabic, 'IBM Plex Sans Arabic'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
+    );
+    expect(v["--bk-font-body"]).toBe(
+      "var(--font-plex-arabic, 'IBM Plex Sans Arabic'), var(--font-dm-sans, 'DM Sans'), var(--font-dm-sans, 'DM Sans'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
+    );
+  });
+
+  it("adds nothing before Noto when the Arabic body face is the display face or unset", () => {
+    const same = cloneKit();
+    same.typography.display_ar = "Cairo";
+    same.typography.body_ar = "Cairo";
+    const a = buildBrandKitVars(same, { locale: "ar" }) as Record<string, string>;
+    expect(a["--bk-font-display"]).toBe(
+      "var(--font-cairo, 'Cairo'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
+    );
+    const none = cloneKit();
+    none.typography.display_ar = "Cairo";
+    const b = buildBrandKitVars(none, { locale: "ar" }) as Record<string, string>;
+    expect(b["--bk-font-display"]).toBe(a["--bk-font-display"]);
+  });
 });
 
 describe("buildBrandKitFontsUrl", () => {

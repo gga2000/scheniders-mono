@@ -20,7 +20,7 @@ import { isOptimizableImageHost } from "./helpers/image";
 import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { chromeString } from "./helpers/chrome-strings";
-import { GalleryViewer } from "./image_gallery.client";
+import { GalleryViewer } from "./image_gallery.lazy";
 import type { GalleryViewerImage } from "./image_gallery.client";
 import { CarouselDots } from "./helpers/carousel-dots";
 import { CarouselArrows } from "./helpers/carousel-arrows";
