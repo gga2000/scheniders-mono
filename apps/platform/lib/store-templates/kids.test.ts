@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getSection } from "@scheniders/sections";
 import { activeSizeCharts, suggestSize } from "@scheniders/shared";
-import { kidsTemplate } from "./kids";
-import { resolveContentPack } from "./content-packs";
+import { adaptKidsPack, kidsTemplate } from "./kids";
+import { CONTENT_PACKS, resolveContentPack } from "./content-packs";
 import { kidsPack } from "./content-packs/kids";
 import { buildStarterStoreConfigV2, recommendedTemplateForVertical } from "@/lib/starter-store";
 import { packIdFor } from "@/lib/business-types";
@@ -12,6 +12,7 @@ import { STORE_TEMPLATES } from "./index";
 const home = kidsTemplate.pages.home ?? [];
 const product = kidsTemplate.pages.product ?? [];
 const category = kidsTemplate.pages.category ?? [];
+const search = kidsTemplate.pages.search ?? [];
 const base = (stack: typeof home, type: string) =>
     stack.find((s) => s.type === type)?.base as Record<string, unknown> | undefined;
 
@@ -25,6 +26,44 @@ describe("kids template", () => {
 
     it("buys from the product page with the kids panel", () => {
         expect(product.map((s) => s.type)).toEqual(["pdp_gallery", "pdp_info_block", "kids_buy", "accordion_richtext"]);
+    });
+
+    it("keeps its own promises over any niche pack's", () => {
+        for (const niche of CONTENT_PACKS) {
+            const adapted = adaptKidsPack(niche);
+            const words = JSON.stringify([
+                adapted.trust,
+                adapted.trust_bottom,
+                adapted.pdp_policies,
+                adapted.faq,
+                adapted.faq_orders,
+                adapted.story,
+                adapted.tagline_i18n,
+            ]);
+            expect(words, niche.id).not.toMatch(
+                /قبل ما تدفع|before you pay|بعد ما تشوف|after you see|افتح|افحص|inspect|بغداد|Baghdad|ساعة|hours?\b|إرجاع|return|نتصل|we call|لكل المحافظات|every governorate|مضمون|guarantee/i,
+            );
+            // The niche's own categories stay.
+            expect(adapted.categories, niche.id).toEqual(niche.categories);
+        }
+        // The kids pack itself says the same words.
+        expect(JSON.stringify([kidsPack.pillars, kidsPack.trust, kidsPack.faq, kidsPack.faq_orders, kidsPack.pdp_policies, kidsPack.delivery.sla_i18n])).not.toMatch(
+            /قبل ما تدفع|before you pay|بعد ما تشوف|after you see|نتصل|we call|لكل المحافظات|every governorate/i,
+        );
+    });
+
+    it("is one column on a wide screen, with the story, questions and contact filled", () => {
+        expect(base(product, "pdp_gallery")?.look).toBe("plain");
+        expect(base(product, "pdp_info_block")?.layout).toBe("calm");
+        expect(base(product, "accordion_richtext")?.column).toBe(true);
+        expect(base(home, "trust_strip")?.wide).toBe("row");
+        // The search lands on the catalogue's cards with their own search field.
+        expect(search.map((s) => s.type)).toEqual(["product_grid"]);
+        expect(base(search, "product_grid")).toMatchObject({ card_style: "catalog", catalog_search: true });
+        expect(base(kidsTemplate.pages.checkout_success ?? [], "product_grid")?.card_style).toBe("catalog");
+        expect((kidsTemplate.pages.about ?? []).map((s) => s.type)).toEqual(["brand_story", "trust_strip"]);
+        expect((kidsTemplate.pages.faq ?? []).map((s) => s.type)).toEqual(["faq_contact_split"]);
+        expect((kidsTemplate.pages.contact ?? []).map((s) => s.type)).toEqual(["faq_contact_split"]);
     });
 
     it("ships nothing it cannot back", () => {
@@ -76,7 +115,7 @@ describe("kids template", () => {
     });
 
     it("every section's props parse against the section's own schema", () => {
-        for (const stack of [home, category, product]) {
+        for (const stack of [home, category, product, search]) {
             for (const s of stack) {
                 const def = getSection(s.type);
                 expect(def, s.type).toBeDefined();

@@ -6,7 +6,9 @@
 // merchant knows what their stock is tested for), no reviews, no delivery
 // hours. The promises are what the store itself does: products sorted by
 // the child's age, a size suggested from the store's own chart, cash on
-// delivery and looking before paying. The size chart ships unreviewed, so it
+// delivery and the order confirmed with the buyer. No check at the door and
+// no delivery area are promised: those are the merchant's own switches. The
+// size chart ships unreviewed, so it
 // suggests nothing until the merchant checks it against their own sizes.
 import type { ContentPack } from "./types";
 
@@ -96,18 +98,18 @@ export const kidsPack: ContentPack = {
             },
         },
         {
-            title_i18n: { ar: "تفحصها قبل ما تدفع", en: "Look before you pay" },
+            title_i18n: { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
             body_i18n: {
-                ar: "تدفع للمندوب عند الاستلام، بعد ما تشوف الطلب.",
-                en: "Pay the courier on delivery, after you see the order.",
+                ar: "نأكد الطلب وياك قبل ما نرسله، وتدفع للمندوب لما يوصلك.",
+                en: "We confirm the order with you before we send it, and you pay the courier when it arrives.",
             },
         },
     ],
     trust: [
         { ar: "حسب عمر الطفل", en: "By the child's age" },
-        { ar: "توصيل لكل المحافظات", en: "Delivery to every governorate" },
+        { ar: "القياس حسب العمر", en: "Size by age" },
         { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
-        { ar: "تفحصها قبل ما تدفع", en: "Look before you pay" },
+        { ar: "نأكد الطلب وياك", en: "We confirm your order with you" },
     ],
     faq: [
         {
@@ -127,8 +129,8 @@ export const kidsPack: ContentPack = {
         {
             q_i18n: { ar: "إذا القياس ما طلع مضبوط؟", en: "What if the size doesn't fit?" },
             a_i18n: {
-                ar: "تشوف الطلب قبل ما تدفع للمندوب. وإذا تريد تبدّل، احچي ويانا ونشوف شنو نكدر نسوي.",
-                en: "You see the order before paying the courier. To exchange, talk to us and we'll see what we can do.",
+                ar: "إذا تريد قياس ثاني، احچي ويانا ونشوف شنو نكدر نسوي.",
+                en: "If you want another size, talk to us and we'll see what we can do.",
             },
         },
     ],
@@ -136,15 +138,15 @@ export const kidsPack: ContentPack = {
         {
             q_i18n: { ar: "متى يوصل طلبي؟", en: "When does my order arrive?" },
             a_i18n: {
-                ar: "نتصل بيك نأكد الطلب، وبعدها نرسله ويّا شركة التوصيل.",
-                en: "We call you to confirm the order, then send it with the delivery company.",
+                ar: "نأكد الطلب وياك، وبعدها نرسله ويّا شركة التوصيل.",
+                en: "We confirm the order with you, then send it with the delivery company.",
             },
         },
         {
             q_i18n: { ar: "أكدر أغيّر الطلب بعد ما أطلب؟", en: "Can I change my order after placing it?" },
             a_i18n: {
-                ar: "نعم، كلنا لمن نتصل بيك للتأكيد، قبل ما نرسله.",
-                en: "Yes, tell us when we call to confirm, before we send it.",
+                ar: "نعم، كلنا لمن نأكد وياك، قبل ما نرسله.",
+                en: "Yes, tell us when we confirm with you, before we send it.",
             },
         },
         {
@@ -156,7 +158,9 @@ export const kidsPack: ContentPack = {
         },
     ],
     delivery: {
-        sla_i18n: { ar: "نتصل بيك نأكد الطلب قبل ما نرسله", en: "We call you to confirm before we send it" },
+        sla_i18n: { ar: "نأكد الطلب وياك قبل ما نرسله", en: "We confirm with you before we send it" },
+        // The check-at-the-door line of the older designs' delivery promise;
+        // the merchant's own switch turns it off.
         inspection_i18n: { ar: "تشوف الطلب قبل ما تدفع", en: "See the order before you pay" },
         reassurance_i18n: {
             ar: "تدفع للمندوب عند الاستلام",
@@ -181,8 +185,8 @@ export const kidsPack: ContentPack = {
         {
             title_i18n: { ar: "الدفع", en: "Payment" },
             body_i18n: {
-                ar: "تدفع للمندوب عند الاستلام، بعد ما تشوف الطلب.",
-                en: "Pay the courier on delivery, after you see the order.",
+                ar: "نأكد الطلب وياك، وتدفع للمندوب عند الاستلام.",
+                en: "We confirm the order with you, and you pay the courier on delivery.",
             },
         },
     ],

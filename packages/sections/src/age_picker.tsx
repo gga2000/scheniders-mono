@@ -13,7 +13,7 @@ import { KIDS_AGE_LIMIT, ageRangeOf, resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, urlString } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { AgePickerClient } from "./age_picker.client";
+import { AgePickerClient } from "./age_picker.lazy";
 import { kidsString } from "./helpers/kids-strings";
 
 const schema = z.object({

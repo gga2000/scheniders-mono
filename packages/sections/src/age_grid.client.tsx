@@ -132,7 +132,7 @@ function Card({
       style={{
         backgroundColor: TINTS[index % TINTS.length],
         borderRadius: "var(--bk-radius-card, 28px)",
-        ["--bk-kids-delay" as string]: `${index * 60}ms`,
+        ["--bk-kids-delay" as string]: `${Math.min(index, 8) * 60}ms`,
       }}
     >
       {item.range && (
@@ -144,13 +144,13 @@ function Card({
           <AgeBadgeText item={item} locale={locale} />
         </span>
       )}
-      <button type="button" onClick={onOpen} aria-label={kidsString("open_name", locale, { name: item.name })} className="relative block h-32">
+      <button type="button" onClick={onOpen} aria-label={kidsString("open_name", locale, { name: item.name })} className="relative block h-32 sm:h-44">
         {item.image && (
           <Image
             src={item.image}
             alt=""
             fill
-            sizes="(max-width: 640px) 45vw, 220px"
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 280px"
             unoptimized={!isOptimizableImageHost(item.image)}
             className="object-contain p-1.5 drop-shadow-[0_12px_10px_rgba(35,32,31,0.18)]"
           />
@@ -159,7 +159,7 @@ function Card({
       <StoreLink href={item.href} data-i18n-field className="mt-1 block font-bk-display text-base font-bold leading-snug text-bk-ink">
         {item.name}
       </StoreLink>
-      <span className={cn("mt-1.5 flex items-center justify-between gap-2", rtl && "flex-row-reverse")}>
+      <span className={cn("mt-1.5 flex items-center justify-between gap-2", rtl && "[direction:rtl]")}>
         {item.soldOut ? (
           <span className="font-bk-body text-sm font-semibold text-bk-ink-soft">{kidsString("sold_out", locale)}</span>
         ) : (
@@ -204,6 +204,11 @@ function Sheet({
     if (dialog.open) dialog.close();
     return undefined;
   }, [open]);
+  // Another product starts at the top of its own sheet.
+  const itemId = item?.id ?? null;
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = 0;
+  }, [itemId]);
   return (
     <dialog
       ref={ref}
@@ -217,15 +222,19 @@ function Sheet({
       style={{ borderRadius: "34px 34px 0 0" }}
     >
       {item && (
-        <div className="px-[18px] pb-[22px] pt-2.5">
-          <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded bg-bk-divider" />
-          <div className={cn("mb-2.5 flex items-center justify-between gap-3", rtl && "flex-row-reverse")}>
-            <h2 id={titleId} data-i18n-field className="font-bk-display text-2xl font-extrabold leading-snug">
-              {item.name}
-            </h2>
-            <button type="button" onClick={onClose} aria-label={kidsString("close", locale)} className="grid size-9 flex-none place-items-center rounded-full bg-bk-surface-alt">
-              <Icon d={CLOSE} className="size-[15px]" />
-            </button>
+        <div className="px-[18px] pb-[22px]">
+          {/* The grip, the name and the close button stay in view while the
+              sizes and the add button scroll under them. */}
+          <div data-kids-sheet-head className="sticky top-0 z-10 -mx-[18px] bg-bk-surface px-[18px] pb-2.5 pt-2.5">
+            <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded bg-bk-divider" />
+            <div className={cn("flex items-center justify-between gap-3", rtl && "[direction:rtl]")}>
+              <h2 id={titleId} data-i18n-field className="font-bk-display text-2xl font-extrabold leading-snug">
+                {item.name}
+              </h2>
+              <button type="button" onClick={onClose} aria-label={kidsString("close", locale)} className="grid size-9 flex-none place-items-center rounded-full bg-bk-surface-alt">
+                <Icon d={CLOSE} className="size-[15px]" />
+              </button>
+            </div>
           </div>
           <div className="relative mb-3 grid h-[220px] place-items-center" style={{ backgroundColor: TINTS[1], borderRadius: 30 }}>
             {item.image && (
@@ -282,11 +291,13 @@ export function AgeGridClient({
   const openItem = openId ? (items.find((i) => i.id === openId) ?? null) : null;
 
   return (
-    <section data-age-grid id="shop" className="px-[18px] pt-[22px]">
-      <style>{CSS}</style>
+    <section data-age-grid id="shop" className="mx-auto max-w-6xl px-[18px] pt-[22px]">
+      <style href="bk-kids-grid" precedence="bk-sections">
+        {CSS}
+      </style>
       {heading && <h2 className="mb-3 font-bk-display text-[29px] font-extrabold leading-snug text-bk-ink">{heading}</h2>}
       {categories.length > 0 && (
-        <div data-kids-chips className={cn("flex gap-1.5 overflow-x-auto [scrollbar-width:none]", rtl && "flex-row-reverse")}>
+        <div data-kids-chips className={cn("flex gap-1.5 overflow-x-auto [scrollbar-width:none]", rtl && "[direction:rtl]")}>
           {[{ id: null, name: kidsString("all", locale) }, ...categories].map((c) => {
             const on = category === c.id;
             return (
@@ -307,12 +318,12 @@ export function AgeGridClient({
       <p aria-live="polite" data-kids-count className="mt-2.5 font-bk-body text-[13px] text-bk-ink-soft">
         {countLine(list.length, age, locale)}
       </p>
-      <div key={round} data-kids-grid className="mt-2.5 grid grid-cols-2 gap-2.5">
+      <div key={round} data-kids-grid className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {list.map((item, i) => (
           <Card key={item.id} item={item} index={i} entering={round > 0} locale={locale} onOpen={() => setOpenId(item.id)} />
         ))}
         {list.length === 0 && (
-          <p className="col-span-2 px-2.5 py-8 text-center font-bk-body text-sm leading-loose text-bk-ink-soft">{kidsString("none_for_age", locale)}</p>
+          <p className="col-span-full px-2.5 py-8 text-center font-bk-body text-sm leading-loose text-bk-ink-soft">{kidsString("none_for_age", locale)}</p>
         )}
       </div>
       <Sheet item={openItem} onClose={() => setOpenId(null)} age={age} charts={charts} wrapPrice={wrapPrice} locale={locale} />

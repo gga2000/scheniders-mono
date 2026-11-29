@@ -12,7 +12,7 @@ import { activeSizeCharts, giftWrapPrice } from "@scheniders/shared";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { toKidsItem } from "./helpers/kids-items";
-import { KidsBuyClient } from "./kids_buy.client";
+import { KidsBuyClient } from "./kids_buy.lazy";
 
 const schema = z.object({
   /** The «يناسب من سنتين إلى 8 سنين» line above the sizes. */
