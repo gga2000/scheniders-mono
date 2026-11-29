@@ -26,6 +26,14 @@ export const branchStatusSchema = z.object({
     paid_month: z.boolean(),
     /** The caller is the store's admin, who buys on the billing page. */
     can_buy: z.boolean(),
+    /** The plan the store is on now (tenants.plan, which the guard reads). */
+    plan: z.string(),
+    /**
+     * The plan waiting for the next payment (a downgrade at the renewal, or the
+     * trial or lock pick), set only when it is what holds the store back now:
+     * it gives fewer branches than `plan`, or sells none where `plan` does.
+     */
+    pending_plan: z.string().nullable(),
     /** Self-serve plans that run a till, cheapest first. */
     till_plans: z.array(tillPlanSchema),
 });
@@ -34,21 +42,32 @@ export type BranchStatus = z.infer<typeof branchStatusSchema>;
 /** The query that holds a store's branch status; billing refreshes it after a plan or add-on change. */
 export const tillBranchesKey = (tenantId: string | null) => ["till", "branches", tenantId] as const;
 
+/**
+ * Where the store stands for its next shop. `pending` names the plan waiting
+ * for the next payment when that plan, not the current one, sets the limit.
+ */
 export type BranchRoom =
     /** The plan sets no limit. */
     | { kind: "unlimited"; used: number }
     /** A branch is free: the add-shop form opens. `price` is what one past the limit would cost. */
-    | { kind: "room"; used: number; limit: number; left: number; price: number | null }
-    /** Every branch is in use and one more can be bought on the billing page. */
-    | { kind: "buy"; used: number; limit: number; price: number }
+    | { kind: "room"; used: number; limit: number; left: number; price: number | null; pending: string | null }
+    /**
+     * Every branch is in use and more can be bought on the billing page.
+     * `needed` is how many before one more shop opens: 1, or more when more
+     * shops are open than the limit (after a smaller plan).
+     */
+    | { kind: "buy"; used: number; limit: number; price: number; needed: number; pending: string | null }
+    /** Every branch is in use and the plan waiting for the next payment sells none: staying on the plan opens a shop. */
+    | { kind: "pending"; used: number; limit: number; pending: string }
     /** Every branch is in use and the plan sells none: only another plan opens a shop. */
     | { kind: "upgrade"; used: number; limit: number; plans: TillPlan[] };
 
 export function branchRoom(status: BranchStatus): BranchRoom {
-    const { used, limit, branch_price_iqd: price } = status;
+    const { used, limit, branch_price_iqd: price, pending_plan: pending } = status;
     if (limit === null) return { kind: "unlimited", used };
-    if (used < limit) return { kind: "room", used, limit, left: limit - used, price };
-    if (price !== null) return { kind: "buy", used, limit, price };
+    if (used < limit) return { kind: "room", used, limit, left: limit - used, price, pending };
+    if (price !== null) return { kind: "buy", used, limit, price, needed: used - limit + 1, pending };
+    if (pending !== null) return { kind: "pending", used, limit, pending };
     return { kind: "upgrade", used, limit, plans: status.till_plans };
 }
 

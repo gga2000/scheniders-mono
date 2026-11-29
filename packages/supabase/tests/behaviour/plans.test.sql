@@ -349,7 +349,10 @@ SELECT pg_temp.check((SELECT array_agg(right(tenant_id::text, 2) || ':' || from_
 -- test C4, 20261129192411): the limit shop_branch_guard checks and the price
 -- set_addon_quantity charges, so the page and the guard cannot disagree.
 -- Shops: 20 Team paid, 21 Start paid, 22 Business trial, 23 Business with
--- Start waiting for the renewal, 24 internal, 25 Team with the payment overdue.
+-- Start waiting for the renewal, 24 internal, 25 Team with the payment overdue,
+-- 26 Business with Team waiting for the renewal, 27 a Team trial that picked
+-- Start, 28 a Team trial that picked Business, 29 Business with Team waiting
+-- and more shops open than Team allows.
 CREATE FUNCTION pg_temp.branches(p_tenant text) RETURNS jsonb LANGUAGE sql AS $$
   SELECT public.till_branch_status(p_tenant::uuid);
 $$;
@@ -371,6 +374,7 @@ INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start,
 SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000020');
 SELECT pg_temp.check((SELECT b->'used' = '0' AND b->'limit' = '0' AND b->'branch_price_iqd' = '15000'
                              AND b->'paid_month' = 'true' AND b->'can_buy' = 'true'
+                             AND b->>'plan' = 'growth' AND b->'pending_plan' = 'null'
                         FROM pg_temp.branches('a0000000-0000-4000-8000-000000000020') b),
                      'till: Team includes no branch, one more is 15,000 a month, charged now, and the admin may buy it');
 SELECT pg_temp.check(pg_temp.raised($$INSERT INTO public.shops (tenant_id, name) VALUES ('a0000000-0000-4000-8000-000000000020', 'Till 20 first')$$) = 'PT402/BRANCH_LIMIT',
@@ -388,13 +392,15 @@ SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000022');
 INSERT INTO public.shops (tenant_id, name) VALUES ('a0000000-0000-4000-8000-000000000022', 'Till 22 main');
 INSERT INTO public.shops (tenant_id, name, is_active) VALUES ('a0000000-0000-4000-8000-000000000022', 'Till 22 closed', false);
 SELECT pg_temp.check((SELECT b->'used' = '1' AND b->'limit' = '1' AND b->'branch_price_iqd' = '15000' AND b->'paid_month' = 'false'
+                             AND b->>'plan' = 'professional' AND b->'pending_plan' = 'null'
                         FROM pg_temp.branches('a0000000-0000-4000-8000-000000000022') b),
                      'till: a closed shop is not a branch in use; in the trial one more is paid with the plan, not now');
 
 SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000023');
 SELECT pg_temp.check((SELECT b->'limit' = '0' AND b->'branch_price_iqd' = 'null'
+                             AND b->>'plan' = 'professional' AND b->>'pending_plan' = 'starter'
                         FROM pg_temp.branches('a0000000-0000-4000-8000-000000000023') b),
-                     'till: with Start waiting for the renewal the limit is Start''s, and buying a branch would not lift it');
+                     'till: with Start waiting for the renewal the limit is Start''s, buying a branch would not lift it, and the page is told Start is why');
 SELECT pg_temp.check(pg_temp.raised($$INSERT INTO public.shops (tenant_id, name) VALUES ('a0000000-0000-4000-8000-000000000023', 'Till 23 first')$$) = 'PT402/BRANCH_LIMIT',
                      'till: and the guard says the same');
 
@@ -407,6 +413,49 @@ SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000025');
 SELECT pg_temp.check((SELECT b->'paid_month' = 'false' AND b->'branch_price_iqd' = '15000'
                         FROM pg_temp.branches('a0000000-0000-4000-8000-000000000025') b),
                      'till: with the payment overdue nothing is charged now; the price is the next payment''s');
+
+-- A plan waiting for the next payment (a downgrade at the renewal, or the
+-- trial pick) caps the shop now too. The page is told which plan holds it
+-- back, so it does not say "your plan has no POS" to a shop on Business.
+INSERT INTO public.tenants (id, plan, status, trial_ends_at) VALUES
+  ('a0000000-0000-4000-8000-000000000026', 'professional', 'active', NULL),
+  ('a0000000-0000-4000-8000-000000000027', 'growth', 'trial', now() + interval '5 days'),
+  ('a0000000-0000-4000-8000-000000000028', 'growth', 'trial', now() + interval '5 days'),
+  ('a0000000-0000-4000-8000-000000000029', 'professional', 'active', NULL);
+INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end, pending_plan) VALUES
+  ('a0000000-0000-4000-8000-000000000026', 'professional', 'active', now() - interval '10 days', now() + interval '20 days', 'growth'),
+  ('a0000000-0000-4000-8000-000000000027', 'growth', 'trialing', now() - interval '2 days', now() + interval '5 days', 'starter'),
+  ('a0000000-0000-4000-8000-000000000028', 'growth', 'trialing', now() - interval '2 days', now() + interval '5 days', 'professional'),
+  ('a0000000-0000-4000-8000-000000000029', 'professional', 'active', now() - interval '10 days', now() + interval '20 days', NULL);
+
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000026');
+SELECT pg_temp.check((SELECT b->'used' = '0' AND b->'limit' = '0' AND b->'branch_price_iqd' = '15000' AND b->'paid_month' = 'true'
+                             AND b->>'plan' = 'professional' AND b->>'pending_plan' = 'growth'
+                        FROM pg_temp.branches('a0000000-0000-4000-8000-000000000026') b),
+                     'till: Business with Team waiting: Team''s limit applies now, a bought branch lifts it, and Team is named');
+SELECT pg_temp.check(pg_temp.raised($$INSERT INTO public.shops (tenant_id, name) VALUES ('a0000000-0000-4000-8000-000000000026', 'Till 26 first')$$) = 'PT402/BRANCH_LIMIT',
+                     'till: the guard refuses that shop too');
+SELECT pg_temp.check((SELECT r->>'success' = 'true' FROM public.set_addon_quantity('a0000000-0000-4000-8000-000000000026', 'pos_branch', 1, false) r),
+                     'till: and the billing page sells the branch the page offers');
+
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000027');
+SELECT pg_temp.check((SELECT b->'limit' = '0' AND b->'branch_price_iqd' = 'null'
+                             AND b->>'plan' = 'growth' AND b->>'pending_plan' = 'starter'
+                        FROM pg_temp.branches('a0000000-0000-4000-8000-000000000027') b),
+                     'till: a Team trial that picked Start: Start sells no branch, so none can be bought, and Start is named');
+
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000028');
+SELECT pg_temp.check((SELECT b->'limit' = '0' AND b->'branch_price_iqd' = '15000' AND b->'paid_month' = 'false'
+                             AND b->>'plan' = 'growth' AND b->'pending_plan' = 'null'
+                        FROM pg_temp.branches('a0000000-0000-4000-8000-000000000028') b),
+                     'till: a Team trial that picked Business is held by Team, not Business: no plan is named');
+
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000029');
+INSERT INTO public.shops (tenant_id, name) VALUES ('a0000000-0000-4000-8000-000000000029', 'Till 29 main');
+UPDATE public.subscriptions SET pending_plan = 'growth' WHERE tenant_id = 'a0000000-0000-4000-8000-000000000029';
+SELECT pg_temp.check((SELECT b->'used' = '1' AND b->'limit' = '0' AND b->'branch_price_iqd' = '15000' AND b->>'pending_plan' = 'growth'
+                        FROM pg_temp.branches('a0000000-0000-4000-8000-000000000029') b),
+                     'till: one shop open and Team waiting with no branch: more open than the limit, and Team is named');
 
 -- Staff of the store read it but are told the owner buys; anyone else is refused.
 SELECT set_config('test.admin_of', '', false), set_config('test.member_of', 'a0000000-0000-4000-8000-000000000020', false);

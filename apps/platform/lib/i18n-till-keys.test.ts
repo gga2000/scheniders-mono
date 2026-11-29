@@ -62,8 +62,9 @@ describe("till-area translation keys exist", () => {
     it("scans the till area", () => {
         expect(files.length).toBeGreaterThan(30);
         expect(used.has("shops.branches.price")).toBe(true);
-        // A key only ever passed in a ternary.
+        // A key only ever passed in a ternary, and one passed on to a helper.
         expect(used.has("shops.branches.paidWithPlan")).toBe(true);
+        expect(used.has("shops.branches.askOwnerPlan")).toBe(true);
     });
 
     it.each(["en", "ar"] as const)("every key resolves in %s", (locale) => {

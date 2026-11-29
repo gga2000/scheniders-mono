@@ -10,14 +10,14 @@ import type { BranchRoomCopy } from "./branch-room-copy";
  * branch left: the cost and the way to billing, in place of a form the
  * database would refuse (C4).
  */
-export function BranchLimitDialog({ kind, copy, onClose }: { kind: "buy" | "upgrade"; copy: BranchRoomCopy; onClose: () => void }) {
+export function BranchLimitDialog({ title, copy, onClose }: { title: string; copy: BranchRoomCopy; onClose: () => void }) {
     const { t } = useLanguage();
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="md:max-w-md" data-testid="branch-limit-dialog">
                 <DialogHeader>
-                    <DialogTitle>{t(kind === "buy" ? "shops.branches.dialog.buyTitle" : "shops.branches.dialog.planTitle")}</DialogTitle>
+                    <DialogTitle>{title}</DialogTitle>
                     <DialogDescription className="text-left" dir="auto">
                         {t("shops.branches.dialog.body")}
                     </DialogDescription>

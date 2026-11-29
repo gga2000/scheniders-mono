@@ -7,8 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useShops, useTillBranches, useTillMembers, type Shop } from "@/hooks/use-shops";
-import { branchRoom } from "@/lib/till/branch-room";
-import { formatIQD } from "@/lib/utils";
+import { branchRoom, hasFreeBranch } from "@/lib/till/branch-room";
 import { ShopsTable } from "./shops-table";
 import { ShopDialog } from "./shop-dialog";
 import { BranchAllowance } from "./branch-allowance";
@@ -44,16 +43,15 @@ export function ShopsPage() {
     const branches = useTillBranches(manage);
     const room = branches.data ? branchRoom(branches.data) : null;
     const copy = branches.data && room ? branchRoomCopy(branches.data, room, t, language) : null;
-    // No branch left: one can be bought ("buy"), or only another plan has one ("upgrade").
-    const full = room?.kind === "buy" || room?.kind === "upgrade" ? room.kind : null;
+    // No branch left: more can be bought, the plan waiting for the next payment
+    // has none, or only another plan has one.
+    const full = room !== null && !hasFreeBranch(room);
     const [limitOpen, setLimitOpen] = useState(false);
     // A new shop takes a branch: with none left, the add action explains the cost instead of opening the form.
     const add = () => (full ? setLimitOpen(true) : setEditing("new"));
-    const addCost =
-        room?.kind === "buy" ? t("plans.month", { amount: formatIQD(room.price) }) : room?.kind === "upgrade" ? t("shops.branches.needsPlan") : null;
-    const costChip = addCost && (
+    const costChip = copy?.chip && (
         <span className="rounded-full bg-[var(--pastel-yellow)] px-2.5 py-0.5 text-xs font-semibold text-[#4A3500] dark:bg-white/10 dark:text-[#e2be6e]">
-            {addCost}
+            {copy.chip}
         </span>
     );
 
@@ -140,7 +138,9 @@ export function ShopsPage() {
                     onClose={() => setEditing(null)}
                 />
             )}
-            {limitOpen && full && copy && <BranchLimitDialog kind={full} copy={copy} onClose={() => setLimitOpen(false)} />}
+            {limitOpen && full && copy?.dialogTitle && (
+                <BranchLimitDialog title={copy.dialogTitle} copy={copy} onClose={() => setLimitOpen(false)} />
+            )}
         </div>
     );
 }

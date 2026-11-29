@@ -50,7 +50,17 @@ const TILL_PLANS = [
 ];
 
 function status(over: Partial<BranchStatus>): BranchStatus {
-    return { used: 0, limit: 0, branch_price_iqd: 15_000, paid_month: false, can_buy: true, till_plans: TILL_PLANS, ...over };
+    return {
+        used: 0,
+        limit: 0,
+        branch_price_iqd: 15_000,
+        paid_month: false,
+        can_buy: true,
+        plan: "growth",
+        pending_plan: null,
+        till_plans: TILL_PLANS,
+        ...over,
+    };
 }
 
 function shop(over: Partial<Shop>): Shop {
@@ -204,6 +214,91 @@ describe("Till › Shops branch allowance", () => {
 
         await waitFor(() => expect(plain(strip())).toContain("1 of 2 open."));
         expect(plain(strip())).toContain("Each extra branch: IQD 15,000 a month.");
+        expect(plain(strip())).not.toContain("shops.branches.");
+    });
+
+    it("Business with Start waiting for the renewal: names Start as the reason and how to stay, not 'your plan has no POS'", () => {
+        state.branches = { data: status({ plan: "professional", pending_plan: "starter", branch_price_iqd: null, paid_month: true }), isError: false };
+        renderPage();
+
+        const text = plain(strip());
+        expect(text).toContain("باقة البداية اللي تنتقل إلها ويا دفعتك الجاية ما بيها كاشير.");
+        expect(text).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من صفحة الفوترة.");
+        expect(text).not.toContain("باقتك ما بيها كاشير.");
+        // Not the list of plans with a till: the store is on one.
+        expect(text).not.toContain("الباقات اللي بيها كاشير:");
+        expect(within(strip()).getByRole("link", { name: "شوف الباقات" }).getAttribute("href")).toBe("/settings?section=billing&focus=plans");
+        expect(plain(screen.getByRole("button", { name: /ضيف أول محل/ }))).toContain("تحتاج باقة ثانية");
+
+        fireEvent.click(screen.getByRole("button", { name: /ضيف أول محل/ }));
+        expect(screen.queryByTestId("shop-form")).toBeNull();
+        const dialog = plain(screen.getByTestId("branch-limit-dialog"));
+        expect(dialog).toContain("باقتك الجاية ما بيها مكان لمحل");
+        expect(dialog).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من صفحة الفوترة.");
+    });
+
+    it("Business with Team waiting: a branch can be bought, and staying on Business is the other way", () => {
+        state.branches = { data: status({ plan: "professional", pending_plan: "growth", paid_month: true }), isError: false };
+        renderPage();
+
+        const text = plain(strip());
+        expect(text).toContain("باقة الفريق اللي تنتقل إلها ويا دفعتك الجاية ما بيها فرع كاشير مشمول.");
+        expect(text).not.toContain("باقتك ما بيها فرع كاشير مشمول.");
+        expect(text).toContain("كل فرع إضافي: 15,000 د.ع بالشهر.");
+        expect(text).toContain("إذا تضيفه هسه، ينخصم من محفظتك عن باقي هذا الشهر.");
+        expect(text).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من صفحة الفوترة.");
+        expect(within(strip()).getByRole("link", { name: "ضيف فرع" }).getAttribute("href")).toBe(
+            "/settings?section=billing&focus=addon-pos_branch",
+        );
+    });
+
+    it("more shops open than the limit: says how many are over and how many branches one more shop needs", () => {
+        state.branches = { data: status({ used: 1, limit: 0, plan: "professional", pending_plan: "growth", paid_month: true }), isError: false };
+        state.shops = [shop({})];
+        renderPage();
+
+        const text = plain(strip());
+        expect(text).toContain("1 شغالة، والحد 0 بس.");
+        expect(text).toContain("حتى تفتح محل ثاني، ضيف فرعين: 30,000 د.ع بالشهر.");
+        expect(text).toContain("هذا حد باقة الفريق اللي تنتقل إلها ويا دفعتك الجاية.");
+        expect(text).not.toContain("1 من 0");
+        expect(plain(screen.getByRole("button", { name: /إضافة محل/ }))).toContain("30,000 د.ع بالشهر");
+
+        fireEvent.click(screen.getByRole("button", { name: /إضافة محل/ }));
+        expect(plain(screen.getByTestId("branch-limit-dialog"))).toContain("تحتاج فروع كاشير إضافية");
+    });
+
+    it("room left under a waiting plan's limit: the count, the price, and whose limit it is", () => {
+        state.branches = { data: status({ used: 1, limit: 2, plan: "professional", pending_plan: "growth", paid_month: true }), isError: false };
+        state.shops = [shop({})];
+        renderPage();
+
+        expect(plain(strip())).toBe(
+            "فروع الكاشير · 1 من 2 شغالة.كل فرع إضافي: 15,000 د.ع بالشهر.هذا حد باقة الفريق اللي تنتقل إلها ويا دفعتك الجاية.",
+        );
+        fireEvent.click(screen.getByRole("button", { name: /إضافة محل/ }));
+        expect(screen.getByTestId("shop-form")).toBeTruthy();
+    });
+
+    it("staff under a waiting plan hear who can change it, with no billing button and no 'pick it again'", () => {
+        state.branches = { data: status({ plan: "professional", pending_plan: "starter", branch_price_iqd: null, can_buy: false }), isError: false };
+        renderPage();
+
+        const text = plain(strip());
+        expect(text).toContain("باقة البداية اللي تنتقل إلها ويا دفعتك الجاية ما بيها كاشير.");
+        expect(text).toContain("صاحب المتجر يكدر يغيّر الباقة من صفحة الفوترة.");
+        expect(text).not.toContain("اختارها مرة ثانية");
+        expect(within(strip()).queryByRole("link")).toBeNull();
+    });
+
+    it("reads in English under a waiting plan too", async () => {
+        localStorage.setItem("schneiders_language", "en");
+        state.branches = { data: status({ plan: "professional", pending_plan: "starter", branch_price_iqd: null, paid_month: true }), isError: false };
+        renderPage();
+
+        await waitFor(() => expect(plain(strip())).toContain("The Start plan you move to with your next payment has no POS."));
+        expect(plain(strip())).toContain("To stay on Business, pick it again on the billing page.");
+        expect(within(strip()).getByRole("link", { name: "See plans" })).toBeTruthy();
         expect(plain(strip())).not.toContain("shops.branches.");
     });
 
