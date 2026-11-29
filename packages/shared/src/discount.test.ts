@@ -6,7 +6,8 @@ import {
   discountUsageLimits,
   findActiveDiscount,
 } from "./discount";
-import { DISCOUNT_MAX_USES, discountCodeSchema, type DiscountCode } from "./types/store-config-v2";
+import { DISCOUNT_MAX_USES } from "./types/store-config-v2";
+import { discountCodeSchema, type DiscountCode } from "./types/discount-code";
 
 const NOW = new Date("2026-06-20T12:00:00Z");
 
