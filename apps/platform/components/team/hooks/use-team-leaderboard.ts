@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import type { EmployeeStats } from "@/lib/team-types";
 import { teamPreviousWindow, teamRangeStart, type TeamTimeRange } from "@/lib/team-time-window";
 import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
+import { laterSignIn, loadLastSignIns } from "@/lib/team-last-sign-ins";
 
 // bigint counts come back from PostgREST as strings or numbers; validate the RPC boundary.
 const leaderboardRowsSchema = z.array(z.object({
@@ -73,13 +74,20 @@ async function loadLeaderboard(
         is_active: boolean | null;
         last_login_at: string | null;
     }>();
+    // Last sign-in by any method (magic link and passkey too), not just the
+    // ones the browser saw: the profile column alone said "never" (C9).
+    let signIns = new Map<string, string>();
     if (userIds.length > 0) {
-        const { data: profiles, error: profilesError } = await supabase
-            .from("user_profiles")
-            .select("id, email, display_name, avatar_url, role, is_active, last_login_at")
-            .in("id", userIds);
+        const [{ data: profiles, error: profilesError }, lastSignIns] = await Promise.all([
+            supabase
+                .from("user_profiles")
+                .select("id, email, display_name, avatar_url, role, is_active, last_login_at")
+                .in("id", userIds),
+            loadLastSignIns(tenantId),
+        ]);
         if (profilesError) throw profilesError;
         profiles?.forEach((p) => profileById.set(p.id, p));
+        signIns = lastSignIns;
     }
 
     const leaderboard: EmployeeStats[] = userIds
@@ -93,7 +101,7 @@ async function loadLeaderboard(
                 avatar_url: profile?.avatar_url ?? null,
                 role: memberRoleById.get(userId) || profile?.role || "employee",
                 is_active: profile?.is_active ?? true,
-                last_login_at: profile?.last_login_at ?? null,
+                last_login_at: laterSignIn(profile?.last_login_at, signIns.get(userId)),
                 total_actions: r?.total_actions ?? 0,
                 status_changes: r?.status_changes ?? 0,
                 orders_created: r?.orders_created ?? 0,

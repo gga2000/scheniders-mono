@@ -19,6 +19,8 @@ interface SetupAccountProps {
     onRate: (rate: number) => void;
     onBack: () => void;
     onSubmit: (id: string) => void;
+    /** Where the list came from: a token's accounts, or the accounts shared with Fermi that go to this store. */
+    source: "token" | "partner";
 }
 
 const RATE_MIN = 1000;
@@ -31,7 +33,7 @@ function usable(account: MetaAdAccount): boolean {
     return account.currency === "USD";
 }
 
-/** Step 2: the ad accounts the token can read, as cards, and the shop's dollar rate. */
+/** Step 2: the ad accounts the token can read (or that the shop shared with Fermi), as cards, and the shop's dollar rate. */
 export function SetupAccount(props: SetupAccountProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -50,7 +52,7 @@ export function SetupAccount(props: SetupAccountProps) {
     return (
         <div>
             <h2 className={cn(CARD_TITLE, "text-[20px]")} dir={dir}>{t("adsPage.setup.account.title")}</h2>
-            <p className="mt-1.5 text-left text-[14px] text-muted" dir={dir}>{t("adsPage.setup.account.sub")}</p>
+            <p className="mt-1.5 text-left text-[14px] text-muted" dir={dir}>{props.source === "partner" ? t("adsPage.setup.account.subShared") : t("adsPage.setup.account.sub")}</p>
 
             {props.loading ? (
                 <p className="mt-8 flex items-center gap-2 text-[13.5px] text-muted" dir={dir}>
@@ -63,7 +65,7 @@ export function SetupAccount(props: SetupAccountProps) {
                 </p>
             ) : accounts && accounts.length === 0 ? (
                 <p className="mt-6 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-left text-[13px] text-amber-900 dark:text-amber-100" dir={dir}>
-                    {t("adsPage.setup.account.none")}
+                    {props.source === "partner" ? t("adsPage.setup.share.noneBody") : t("adsPage.setup.account.none")}
                 </p>
             ) : (
                 <div className="mt-6 grid gap-3" role="radiogroup" aria-label={t("adsPage.setup.account.title")}>

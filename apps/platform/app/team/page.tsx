@@ -17,6 +17,7 @@ import { useTeamRollup } from "@/components/team/hooks/use-team-rollup";
 import { TeamStatStrip } from "@/components/team/team-stat-strip";
 import { EmployeeDrawer } from "@/components/team/employee-drawer";
 import { TeamPageHeader } from "@/components/team/team-page-header";
+import { TeamInviteDialog } from "@/components/team/team-invite-dialog";
 import { TeamViewTabs, type TeamViewMode } from "@/components/team/team-view-tabs";
 import { LiveActivityTicker, useActivityTicker } from "@/components/team/live-activity-ticker";
 import { TeamRosterTable } from "@/components/team/team-roster-table";
@@ -40,6 +41,8 @@ export default function TeamPage() {
     // The open member and the roster order it was opened from (prev/next walks that order).
     const [selected, setSelected] = useState<{ userId: string; order: string[] } | null>(null);
     const [actionFilter, setActionFilter] = useState("all");
+    // The invite, the same card as Settings › Team (C9).
+    const [inviting, setInviting] = useState(false);
     const ticker = useActivityTicker();
 
     const showLoadError = useCallback(() => {
@@ -193,6 +196,7 @@ export default function TeamPage() {
                 }}
                 timeRange={timeRange}
                 onTimeRangeChange={setTimeRange}
+                onInvite={() => setInviting(true)}
             />
 
             {/* Live Activity Ticker (Step 7) */}
@@ -281,6 +285,14 @@ export default function TeamPage() {
                     </motion.div>
                 )}
             </AnimatePresence>
+            )}
+
+            {inviting && (
+                <TeamInviteDialog
+                    onClose={() => setInviting(false)}
+                    onMembersChanged={() => void fetchLeaderboard()}
+                    memberCount={leaderboard.length}
+                />
             )}
 
             {selectedEmployee && (

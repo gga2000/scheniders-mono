@@ -59,6 +59,20 @@ beforeEach(() => {
 });
 
 describe("read tools", () => {
+    it("get_store names the store as its storefront does, not by its sign-up name", async () => {
+        env = fakeDb({
+            tenants: [
+                { id: STORE, business_name: "lm", identity_name: "بيت الحقائب", slug: "lm", status: "active" },
+                { id: "tenant-b", business_name: "Other", identity_name: "متجر ثاني", slug: "other", status: "active" },
+            ],
+        });
+        asCaller("admin");
+        expect(await call("get_store")).toContain("Store: بيت الحقائب (lm), status active");
+
+        env.tables.tenants[0].identity_name = null;
+        expect(await call("get_store")).toContain("Store: lm (lm), status active");
+    });
+
     it("search_orders reads only the caller's store", async () => {
         const text = await call("search_orders", { include_archived: false, limit: 20 });
         expect(text).toContain("2 order(s) match");

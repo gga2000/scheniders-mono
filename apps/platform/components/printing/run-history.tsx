@@ -12,7 +12,8 @@ interface RunHistoryProps {
     /** The run whose PDF or file is being made right now. */
     busyId: string | null;
     onPdf: (batch: PrintBatch) => void;
-    onPrimeFile: (batch: PrintBatch) => void;
+    /** Left out for a shop on another delivery company: its runs have no Prime file. */
+    onPrimeFile?: (batch: PrintBatch) => void;
 }
 
 const KIND_KEY: Record<RunKind, string> = {
@@ -21,7 +22,7 @@ const KIND_KEY: Record<RunKind, string> = {
     waseet: "printing.runKindWaseet",
 };
 
-/** Every saved run: print its labels again or download its Prime file again. Neither moves an order. */
+/** Every saved run: print its labels again or download its Prime file again (with Prime). Neither moves an order. */
 export function RunHistory({ batches, busyId, onPdf, onPrimeFile }: RunHistoryProps) {
     const { t, language } = useLanguage();
     const statuses = useQuery({
@@ -41,7 +42,7 @@ export function RunHistory({ batches, busyId, onPdf, onPrimeFile }: RunHistoryPr
     if (batches.length === 0) {
         return (
             <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-10 text-center text-sm text-muted">
-                {t("printing.history_empty")}
+                {t(onPrimeFile ? "printing.history_empty" : "printing.history_emptyPdf")}
             </div>
         );
     }
@@ -102,15 +103,17 @@ export function RunHistory({ batches, busyId, onPdf, onPrimeFile }: RunHistoryPr
                                             {busy ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                                             {t("printing.historyPdfAgain")}
                                         </button>
-                                        <button
-                                            type="button"
-                                            disabled={busy}
-                                            onClick={() => onPrimeFile(batch)}
-                                            className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 text-xs font-semibold hover:bg-[var(--background)] disabled:opacity-50"
-                                        >
-                                            <FileSpreadsheet className="h-3.5 w-3.5" />
-                                            {t("printing.historyPrimeFile")}
-                                        </button>
+                                        {onPrimeFile && (
+                                            <button
+                                                type="button"
+                                                disabled={busy}
+                                                onClick={() => onPrimeFile(batch)}
+                                                className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 text-xs font-semibold hover:bg-[var(--background)] disabled:opacity-50"
+                                            >
+                                                <FileSpreadsheet className="h-3.5 w-3.5" />
+                                                {t("printing.historyPrimeFile")}
+                                            </button>
+                                        )}
                                     </div>
                                 </td>
                             </tr>

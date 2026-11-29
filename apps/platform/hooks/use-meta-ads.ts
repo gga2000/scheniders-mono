@@ -33,18 +33,29 @@ const connectionSchema = z.object({
     connection: z
         .object({
             ad_account_id: z.string(),
+            /** "partner": the shop shared the account with Fermi; "token": it pasted its own token. */
+            link_kind: z.enum(["token", "partner"]).default("token"),
             usd_to_iqd: z.number(),
             is_active: z.boolean(),
             last_synced_at: z.string().nullable(),
             last_error: z.string().nullable(),
         })
         .nullable(),
+    /** Fermi's Meta business id while «share with Fermi» is switched on. */
+    partner: z.object({ businessId: z.string() }).nullable().default(null),
 });
 
 export type MetaAdsConnection = NonNullable<z.infer<typeof connectionSchema>["connection"]> & {
-    /** Meta's verdict on the stored token; null when Meta could not be asked. */
+    /** Meta's verdict on the stored token; null when Meta could not be asked, and for a shared account. */
     tokenHealth: z.infer<typeof tokenHealthSchema>;
 };
+
+export type MetaAdsLinkKind = MetaAdsConnection["link_kind"];
+
+interface MetaAdsStatus {
+    connection: MetaAdsConnection | null;
+    sharing: { businessId: string } | null;
+}
 
 export interface CampaignTotals {
     campaignId: string;
@@ -287,20 +298,37 @@ export function useMetaAdsLastSpendDay(enabled: boolean) {
     });
 }
 
-export function useMetaAdsConnection() {
+/** One status read for the link and for «share with Fermi»; each hook below selects its part. */
+function useMetaAdsStatus<T>(select: (status: MetaAdsStatus) => T) {
     const { session } = useAuth();
     const token = session?.access_token ?? "";
     const held = useSideReadsHeld();
     return useQuery({
         queryKey: ["meta-ads", "connection"],
         enabled: token !== "" && !held,
-        queryFn: async () => {
+        queryFn: async (): Promise<MetaAdsStatus> => {
             const res = await authedFetch("/api/settings/meta-ads", { });
             if (!res.ok) throw new Error(`Meta Ads status failed: ${res.status}`);
             const parsed = connectionSchema.parse(await res.json());
-            return parsed.connection ? { ...parsed.connection, tokenHealth: parsed.tokenHealth } : null;
+            return {
+                connection: parsed.connection ? { ...parsed.connection, tokenHealth: parsed.tokenHealth } : null,
+                sharing: parsed.partner,
+            };
         },
+        select,
     });
+}
+
+const selectConnection = (s: MetaAdsStatus) => s.connection;
+const selectSharing = (s: MetaAdsStatus) => s.sharing;
+
+export function useMetaAdsConnection() {
+    return useMetaAdsStatus(selectConnection);
+}
+
+/** Fermi's Meta business id while «share with Fermi» is on, else null (merchants paste a token). */
+export function useMetaAdsSharing() {
+    return useMetaAdsStatus(selectSharing);
 }
 
 /** Page-open auto refresh cadence; the server throttles anyway. */
@@ -408,18 +436,34 @@ export function useMetaAdAccounts() {
     });
 }
 
+/** The accounts shared with Fermi that this shop may link (their ads go to its store). Nothing is saved. */
+export function useMetaSharedAccounts() {
+    return useMutation({
+        mutationFn: async (): Promise<MetaAdAccount[]> => {
+            const res = await authedFetch("/api/settings/meta-ads/partner", { method: "POST" });
+            const parsed = adAccountsSchema.parse(await res.json());
+            if (!parsed.success) throw new Error(parsed.error);
+            return parsed.accounts;
+        },
+    });
+}
+
+/** The server's answer when a shared account is not this shop's to link. */
+export const NOT_YOUR_SHARED_ACCOUNT = "not_your_shared_account";
+
 /** Save the link and run the first import; a new account pulls 90 days. */
 export function useMetaAdsConnect() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: async (input: { adAccountId: string; accessToken: string | null; usdToIqd: number }) => {
+        mutationFn: async (input: { adAccountId: string; link: MetaAdsLinkKind; accessToken: string | null; usdToIqd: number }) => {
             const res = await authedFetch("/api/settings/meta-ads", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     adAccountId: input.adAccountId,
+                    link: input.link,
                     usdToIqd: input.usdToIqd,
-                    ...(input.accessToken ? { accessToken: input.accessToken } : {}),
+                    ...(input.link === "token" && input.accessToken ? { accessToken: input.accessToken } : {}),
                 }),
             });
             const parsed = outcomeSchema.parse(await res.json());

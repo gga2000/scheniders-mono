@@ -1,35 +1,8 @@
 import { GoogleGenerativeAI, SchemaType, type GenerationConfig, type ResponseSchema } from "@google/generative-ai";
 import { z } from "zod";
 import { providerBaseUrls } from "./env";
-
-const PROMPT = `
-You are analyzing a customer chat screenshot from Instagram or TikTok in Arabic.
-Extract the following information:
-
-1. Customer name/username - The person's name or Instagram/TikTok username
-2. Customer phone number(s) - Look for Iraqi phone numbers (07XXXXXXXXX format)
-3. Customer address - Full address including city/governorate and detailed location
-
-Please respond ONLY in this exact JSON format (no markdown, no code blocks):
-{
-  "customer_name": "customer's name or username in Arabic/English",
-  "phone": "primary phone number in 07XXXXXXXXX format",
-  "secondary_phone": "secondary phone if available, otherwise empty string",
-  "city": "governorate/city name in Arabic",
-  "address": "full detailed address in Arabic"
-}
-
-Important:
-- Extract the customer name from the chat (could be a real name like "علي محمد" or username like "nu90ha")
-- Extract phone numbers even if they have spaces, dashes, or are in Arabic numerals
-- Convert Arabic numerals (٠١٢٣...) to English (0123...)
-- Remove all formatting from phone numbers (spaces, dashes, +964)
-- If multiple phone numbers exist, put the first one in "phone" and second in "secondary_phone"
-- For the city, extract only the governorate name (e.g., بغداد, واسط, البصرة, ديالى)
-- Include the full detailed address
-
-If you cannot find certain information, use empty strings for those fields.
-`;
+import { orderReadOf, readItems, readText, type OrderRead } from "./orders/order-read";
+import { catalogueText, cityRule, deliveryRule, itemsRule, PAYMENT_RULE } from "./orders/order-reader-prompt";
 
 /**
  * The SDK's GenerationConfig predates Gemini 3's thinking setting. The SDK
@@ -111,15 +84,6 @@ export const GEMINI_MODEL_TIMEOUT_MS = 30_000;
 
 /** One piece of a Gemini request: the prompt, or an inline file. */
 export type GeminiPart = string | { inlineData: { data: string; mimeType: string } };
-
-/** A JSON object of plain text fields, all of them always present. */
-export function geminiTextFields(names: readonly string[]): ResponseSchema {
-    return {
-        type: SchemaType.OBJECT,
-        properties: Object.fromEntries(names.map((name) => [name, { type: SchemaType.STRING }])),
-        required: [...names],
-    };
-}
 
 export interface GeminiAsk<T> {
     /**
@@ -238,33 +202,105 @@ export async function askGemini<T>(parts: GeminiPart[], { read, responseSchema }
     });
 }
 
-const field = z.string().catch("");
-
-const ImageOrderReply = z.object({
-    customer_name: field,
-    phone: field,
-    secondary_phone: field,
-    city: field,
-    address: field,
-});
-
-export type ExtractedOrder = z.infer<typeof ImageOrderReply>;
-
-const IMAGE_ORDER_SCHEMA = geminiTextFields(Object.keys(ImageOrderReply.shape));
-
-/** Gemini's reply to a screenshot; a reply that is not a JSON object is an error. */
-export function parseImageOrder(reply: string): ExtractedOrder {
-    const parsed = ImageOrderReply.safeParse(JSON.parse(reply));
-    if (!parsed.success) throw new Error("reply is not an order object");
-    return parsed.data;
+/**
+ * Gemini's reply for an order read («احجي الطلب», the chat screenshot): the
+ * text fields, all present, and the products as numbers of the catalogue sent
+ * with the read, with quantities.
+ */
+export function geminiOrderReply(textFields: readonly string[]): ResponseSchema {
+    return {
+        type: SchemaType.OBJECT,
+        properties: {
+            ...Object.fromEntries(textFields.map((name) => [name, { type: SchemaType.STRING }])),
+            items: {
+                type: SchemaType.ARRAY,
+                items: {
+                    type: SchemaType.OBJECT,
+                    properties: { ref: { type: SchemaType.INTEGER }, quantity: { type: SchemaType.INTEGER } },
+                    required: ["ref", "quantity"],
+                },
+            },
+        },
+        required: [...textFields, "items"],
+    };
 }
 
+/**
+ * A chat screenshot (New Order, bulk upload, the Telegram bot): the customer,
+ * where to deliver, the products the chat names (picked from the store's own
+ * list by the rules «احجي الطلب» uses), payment and delivery time.
+ *
+ * The phone is copied as it is written, never retyped: on 29 Nov 2026 a read
+ * of 07700000003 came back as 0770000003 (one 0 of the run lost) and New
+ * Order filled it as if it were right. Turning Arabic digits, spaces and
+ * +964 into the stored form is normalizeIraqiPhone's job, not the model's.
+ */
+function imagePrompt(catalogue: readonly string[]): string {
+    return `
+You are reading a screenshot of a chat between an Iraqi shop and a customer (WhatsApp, Instagram, Messenger or TikTok), in Arabic (sometimes mixed with English).
+Write down only what the chat says about the customer's order. What the shop wrote counts too (a product, size or price it confirmed), but the shop's own name and phone number are not the customer's.
+
+Fields:
+- customer_name: the customer's name as written (a real name like "علي محمد", or the name or username at the top of the chat like "nu90ha").
+- phone: the customer's phone number (the one they write for the order, or the number at the top of a WhatsApp chat), copied character by character exactly as it is written: the same digits in the same order, Arabic digits (٠٧٧٠) or Latin digits (0770) as they are, with its spaces, dashes and + kept. Never drop, add, repeat or swap a digit, and never correct a number that looks too short or too long: copy what is there. Take extra care with a run of the same digit, like 0000: count it. Iraqi mobiles look like 0770 123 4567 or +964 770 123 4567.
+- secondary_phone: a second phone number of the customer if one is written, copied the same way, else "".
+${cityRule("written")}
+- address: the rest of the location (district, street, nearest landmark), in Arabic, without the governorate name.
+${itemsRule("written")}
+${PAYMENT_RULE}
+${deliveryRule("written")}
+- source: the app the chat is in, only when the screenshot clearly shows it: "whatsapp" (WhatsApp), "meta" (Instagram, Facebook or Messenger), "tiktok" (TikTok), else "".
+- notes: anything else the chat says about the order (pieces or products not in the list, sizes, colours, when to call), short, in Arabic, the way it was written. Not greetings, and not what already went into the fields above.
+
+The shop's products:
+${catalogueText(catalogue)}
+
+Never guess or invent: a field the chat does not give is "" (items: []).
+If the image is not a chat about an order, every field is "" and items is [].
+Reply ONLY with JSON, no markdown:
+{"customer_name":"","phone":"","secondary_phone":"","city":"","address":"","items":[{"ref":1,"quantity":1}],"payment":"","delivery":"","source":"","notes":""}
+`;
+}
+
+const ImageOrderReply = z.object({
+    customer_name: readText,
+    phone: readText,
+    secondary_phone: readText,
+    city: readText,
+    address: readText,
+    payment: readText,
+    delivery: readText,
+    source: readText,
+    notes: readText,
+    items: readItems,
+});
+
+const IMAGE_ORDER_SCHEMA = geminiOrderReply(Object.keys(ImageOrderReply.shape).filter((name) => name !== "items"));
+
+/**
+ * Gemini's reply to a screenshot, made safe for the form (orderReadOf), with
+ * products checked against the `catalogueSize` lines sent. A reply that is
+ * not an order object is an error, so the other model is asked.
+ */
+export function parseImageOrder(reply: string, catalogueSize = 0): OrderRead {
+    const parsed = ImageOrderReply.safeParse(JSON.parse(reply));
+    if (!parsed.success) throw new Error("reply is not an order object");
+    return orderReadOf(parsed.data, catalogueSize);
+}
+
+/**
+ * Reads a chat screenshot. `catalogue` is the store's products as the lines
+ * of lib/orders/order-catalogue.ts (already cut to what one read may carry);
+ * Gemini answers with their numbers. Without it no products are picked and
+ * the ones the chat names go to notes.
+ */
 export async function extractOrderFromImage(
     buffer: Buffer,
-    mimeType: string
-): Promise<ExtractedOrder> {
-    return askGemini([PROMPT, { inlineData: { data: buffer.toString("base64"), mimeType } }], {
-        read: parseImageOrder,
+    mimeType: string,
+    catalogue: readonly string[] = [],
+): Promise<OrderRead> {
+    return askGemini([imagePrompt(catalogue), { inlineData: { data: buffer.toString("base64"), mimeType } }], {
+        read: (reply) => parseImageOrder(reply, catalogue.length),
         responseSchema: IMAGE_ORDER_SCHEMA,
     });
 }

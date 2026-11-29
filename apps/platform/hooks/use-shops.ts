@@ -15,6 +15,7 @@ import {
     type ShopFormValues,
     type TillRules,
 } from "@/lib/till/shop-forms";
+import { branchStatusSchema, tillBranchesKey, type BranchStatus } from "@/lib/till/branch-room";
 
 export interface Shop {
     id: string;
@@ -44,6 +45,7 @@ const keys = {
     members: (tenantId: string | null) => ["till", "members", tenantId] as const,
     chips: (tenantId: string | null) => ["till", "chips", tenantId] as const,
     events: (tenantId: string | null) => ["till", "events", tenantId] as const,
+    branches: tillBranchesKey,
 };
 
 const tillEventSchema = z.object({
@@ -149,6 +151,25 @@ export function useTillMembers() {
     });
 }
 
+/**
+ * The plan's POS branches: how many are open, the limit shop_branch_guard
+ * checks, and what one more costs. Read before the add-shop form opens, so a
+ * merchant with no branch left hears the cost instead of filling a form that
+ * fails (C4).
+ */
+export function useTillBranches(enabled: boolean) {
+    const { tenantId } = useAuth();
+    return useQuery({
+        queryKey: keys.branches(tenantId),
+        enabled: enabled && !!tenantId,
+        queryFn: async (): Promise<BranchStatus> => {
+            const { data, error } = await supabase.rpc("till_branch_status", { p_tenant_id: tenantId });
+            if (error) throw error;
+            return branchStatusSchema.parse(data);
+        },
+    });
+}
+
 function useInvalidate() {
     const qc = useQueryClient();
     const { tenantId } = useAuth();
@@ -228,6 +249,8 @@ export function useSaveShop() {
             }
         },
         onSuccess: () => invalidate("shops"),
+        // A new shop takes a branch; a refused one means the count on screen was old.
+        onSettled: () => invalidate("branches"),
     });
 }
 
@@ -241,6 +264,7 @@ export function useSetShopActive() {
             if (error) throw error;
         },
         onSuccess: () => invalidate("shops"),
+        onSettled: () => invalidate("branches"),
     });
 }
 

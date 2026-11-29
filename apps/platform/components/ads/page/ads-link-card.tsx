@@ -9,8 +9,8 @@ import { META_URL_PARAMETERS } from "@/lib/ads-report";
 import type { LinkHealth } from "@/lib/ads-insights";
 import { BUTTON, BUTTON_DARK, CARD, CARD_TITLE, PROFIT_BAR } from "./ads-ui";
 
-/** Copy the URL parameters; «انتسخ» for two seconds. */
-export function useCopyParams(): { copied: boolean; copy: () => void } {
+/** Copies `text` (the URL parameters, Fermi's business id); `copied` stays true for two seconds, for «انتسخ». */
+export function useCopyText(text: string): { copied: boolean; copy: () => void } {
     const [copied, setCopied] = useState(false);
     useEffect(() => {
         if (!copied) return;
@@ -20,14 +20,14 @@ export function useCopyParams(): { copied: boolean; copy: () => void } {
     return {
         copied,
         copy: () => {
-            void navigator.clipboard.writeText(META_URL_PARAMETERS).then(() => setCopied(true));
+            void navigator.clipboard.writeText(text).then(() => setCopied(true));
         },
     };
 }
 
 export function CopyParamsButton({ dark = false }: { dark?: boolean }) {
     const { t } = useLanguage();
-    const { copied, copy } = useCopyParams();
+    const { copied, copy } = useCopyText(META_URL_PARAMETERS);
     return (
         <button type="button" onClick={copy} className={dark ? BUTTON_DARK : BUTTON} data-testid="ads-copy-link">
             {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}

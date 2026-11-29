@@ -15,6 +15,7 @@ import { WhatsAppMessagesSettings } from "@/components/settings/whatsapp-message
 import { DeliveryFeesSummary } from "@/components/settings/delivery-fees-summary";
 import { CustomerBlacklist } from "@/components/settings/customer-blacklist";
 import { WaseetSettingsPanel } from "@/components/settings/waseet-settings";
+import { WaseetGate } from "@/components/waseet/waseet-gate";
 import { PrintingSettings } from "@/components/settings/printing-settings";
 import { TeamAccessSettings } from "@/components/settings/team-access-settings";
 import { StaffAlertsSettings } from "@/components/settings/staff-alerts-settings";
@@ -44,7 +45,10 @@ function WaseetSection() {
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.nav.waseet")}</h2>
                 <p className="text-sm text-muted-foreground">{t("settings.waseet.subtitle")}</p>
             </div>
-            <WaseetSettingsPanel />
+            {/* A store not switched on for the account sees why, not buttons every call refuses. */}
+            <WaseetGate>
+                <WaseetSettingsPanel />
+            </WaseetGate>
         </div>
     );
 }

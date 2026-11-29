@@ -395,15 +395,26 @@ export function fontFamilyRef(name: string): string {
   return cssVar ? `var(${cssVar}, '${name}')` : `'${name}'`;
 }
 
-/** Build a CSS font-family stack from a Google-Font display name. */
-export function fontStack(name: string | undefined, fallback: string, kind: "display" | "body"): string {
+/** Build a CSS font-family stack from a Google-Font display name.
+ *  `beforeNoto` are faces tried after the Latin pair and before the Noto
+ *  tail (see the Arabic display stack below). */
+export function fontStack(
+  name: string | undefined,
+  fallback: string,
+  kind: "display" | "body",
+  beforeNoto: readonly string[] = [],
+): string {
   const generic = kind === "display" ? "sans-serif" : "sans-serif";
   const cleaned = (name && name.trim()) || fallback;
+  const extra = beforeNoto
+    .filter((face) => face !== cleaned && face !== fallback && face !== "Noto Sans Arabic")
+    .map((face) => `${fontFamilyRef(face)}, `)
+    .join("");
   // EC14: 'Noto Sans Arabic' covers the Arabic/Kurdish glyphs that the Latin
   // brand faces (Bricolage / DM Sans / most Google display fonts) lack — without
   // it, Arabic text drops to the system font. It is subset to the Arabic
   // unicode-range, so Latin-only stores never download it.
-  return `${fontFamilyRef(cleaned)}, ${fontFamilyRef(fallback)}, ${fontFamilyRef("Noto Sans Arabic")}, ${generic}`;
+  return `${fontFamilyRef(cleaned)}, ${fontFamilyRef(fallback)}, ${extra}${fontFamilyRef("Noto Sans Arabic")}, ${generic}`;
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -551,7 +562,19 @@ export function buildBrandKitVars(
   // Latin brand names inside Arabic copy still render in the brand face.
   const arDisplayName = kit.typography?.display_ar?.trim();
   const arBodyName = kit.typography?.body_ar?.trim();
-  const fontDisplayAr = arDisplayName ? `${fontFamilyRef(arDisplayName)}, ${latinDisplay}` : latinDisplay;
+  // A letter the Arabic display face lacks falls to the Arabic body face, which
+  // the page already downloads, before Noto. Readex Pro has no چ گ پ ک ی
+  // (Google's own file covers 82 code points), so one «تحچي» in the footer
+  // heading made every page fetch the 166 KB Noto Arabic file and draw that
+  // letter in a third font.
+  const fontDisplayAr = arDisplayName
+    ? `${fontFamilyRef(arDisplayName)}, ${fontStack(
+        kit.typography?.display,
+        "Bricolage Grotesque",
+        "display",
+        arBodyName && arBodyName !== arDisplayName ? [arBodyName] : [],
+      )}`
+    : latinDisplay;
   const fontBodyAr = arBodyName ? `${fontFamilyRef(arBodyName)}, ${latinBody}` : latinBody;
   const isArabicScript = opts?.locale === "ar" || opts?.locale === "ku";
   const fontDisplay = isArabicScript ? fontDisplayAr : latinDisplay;

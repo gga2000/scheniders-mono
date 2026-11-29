@@ -605,7 +605,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
         state.lock = { ...LOCK, can_pay: false };
         show();
         expect(screen.queryByText("اختار الفريق")).toBeNull();
-        expect(screen.getByText("صاحب المتجر يقدر يغيّر الباقة.")).toBeTruthy();
+        expect(screen.getByText("صاحب المتجر يكدر يغيّر الباقة.")).toBeTruthy();
     });
 
     it("Start sells no add-ons", () => {

@@ -18,13 +18,17 @@ export function generateOrderId(): string {
 }
 
 
+/** Why a phone that is there is not an Iraqi mobile (validatePhoneDetailed's reasons). */
+export const PHONE_ISSUES = ['too_short', 'too_long', 'invalid_prefix', 'invalid_format'] as const;
+export type PhoneIssue = (typeof PHONE_ISSUES)[number];
+
 /**
  * Phone validation result with detailed error information
  */
 export interface PhoneValidationResult {
     isValid: boolean;
     formattedNumber: string;
-    error?: 'missing' | 'too_short' | 'too_long' | 'invalid_prefix' | 'invalid_format';
+    error?: 'missing' | PhoneIssue;
     errorMessage?: string;
     errorMessageAr?: string;
 }
@@ -114,6 +118,16 @@ export function validatePhoneDetailed(phone: string | undefined | null): PhoneVa
         isValid: true,
         formattedNumber: cleaned,
     };
+}
+
+/**
+ * What is wrong with a phone, by the rule New Order and OrderSchema use
+ * (validatePhoneDetailed); null when it is an Iraqi mobile, or when there is
+ * no phone at all (whether one is needed is the form's call).
+ */
+export function phoneIssue(phone: string): PhoneIssue | null {
+    const { error } = validatePhoneDetailed(phone);
+    return error === undefined || error === 'missing' ? null : error;
 }
 
 /**

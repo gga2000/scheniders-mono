@@ -17,9 +17,8 @@ export const VOICE_ORDER_MAX_BYTES = 2_097_152;
 /** Each store's daily allowance. Every listen is a paid Gemini call. */
 export const VOICE_ORDER_DAILY_LIMIT = 100;
 
-/**
- * The shop's products go with each recording so Gemini can pick the ones
- * said. Capped so a huge catalogue cannot run up one listen's bill.
+/*
+ * The shop's products that go with each recording are capped by
+ * ORDER_CATALOGUE_MAX_LINES and ORDER_CATALOGUE_MAX_CHARS
+ * (lib/orders/order-catalogue.ts), the same bound the chat screenshot has.
  */
-export const VOICE_CATALOGUE_MAX_LINES = 400;
-export const VOICE_CATALOGUE_MAX_CHARS = 120;

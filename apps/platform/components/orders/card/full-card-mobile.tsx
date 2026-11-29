@@ -5,13 +5,13 @@ import { HighlightedText } from "@scheniders/ui/highlighted-text";
 import { HighlightedPhone } from "../highlighted-phone";
 import { formatIQD, cn } from "@/lib/utils";
 import { validatePhoneDetailed } from "@/lib/order-utils";
-import { computeRefundPayout } from "@/lib/order-money";
 import { MessageCircle, MapPin, Phone } from "lucide-react";
+import { DeliveryNoteLine } from "./delivery-note-line";
 import type { OrderCardModel } from "./use-order-card-model";
 
 /** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
 export function FullCardMobile({ m }: { m: OrderCardModel }) {
-    const { editable, fullAddress, governorateCode, isReturn, localSearchQuery, openWhatsApp, order, orderReasonInfo, secondaryIsWhatsApp, t } = m;
+    const { delivery, discountAmount, editable, fullAddress, governorateCode, isReturn, listTotal, localSearchQuery, openWhatsApp, order, orderReasonInfo, secondaryIsWhatsApp, t, totalBeforeDiscount } = m;
     return (
         <>
             {/* MOBILE SECTION: Phone, Address & Price - shows below main content on mobile */}
@@ -82,21 +82,18 @@ export function FullCardMobile({ m }: { m: OrderCardModel }) {
                             <div className="flex flex-col items-end">
                                 <span className="text-[11px] text-muted uppercase tracking-wider dark:text-[#A1A1A1]">{t("orders.card.total")}</span>
 
-                                {order.discount_amount && !isReturn ? (
+                                {totalBeforeDiscount !== null ? (
                                     <>
                                         <span className="text-xs text-muted line-through decoration-red-400 decoration-2 font-mono mb-0.5">
-                                            {formatIQD(Math.abs(Number(order.price)) + order.discount_amount)}
+                                            {formatIQD(totalBeforeDiscount)}
                                         </span>
-                                        <span className={cn(
-                                            "text-xl font-bold tabular-nums",
-                                            isReturn ? "text-red-600 dark:text-rose-400" : "text-foreground dark:text-[#00FFAA] dark:drop-shadow-[0_0_8px_rgba(0,255,170,0.3)]"
-                                        )}>
-                                            {formatIQD(isReturn ? -computeRefundPayout(order) : Math.abs(Number(order.price)))}
+                                        <span className="text-xl font-bold tabular-nums text-foreground dark:text-[#00FFAA] dark:drop-shadow-[0_0_8px_rgba(0,255,170,0.3)]">
+                                            {formatIQD(listTotal)}
                                         </span>
                                         <div className="mt-1">
                                             <DiscountBadge
                                                 price={Number(order.price)}
-                                                discountAmount={order.discount_amount}
+                                                discountAmount={discountAmount}
                                                 className="scale-90 origin-right"
                                             />
                                         </div>
@@ -106,9 +103,10 @@ export function FullCardMobile({ m }: { m: OrderCardModel }) {
                                         "text-xl font-bold tabular-nums",
                                         isReturn ? "text-red-600" : "text-foreground"
                                     )}>
-                                        {formatIQD(isReturn ? -computeRefundPayout(order) : Math.abs(Number(order.price)))}
+                                        {formatIQD(listTotal)}
                                     </span>
                                 )}
+                                <DeliveryNoteLine note={delivery} className="mt-1" />
                                 {isReturn && orderReasonInfo && orderReasonInfo.deliveryDeduction > 0 && (
                                     <div className="flex items-center gap-1 mt-1 text-[11px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">
                                         {t("orders.card.deliveryDeduction", { amount: formatIQD(orderReasonInfo.deliveryDeduction) })}

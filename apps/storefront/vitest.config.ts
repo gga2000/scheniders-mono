@@ -18,6 +18,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    setupFiles: [path.resolve(__dirname, "./vitest.setup.ts")],
     // Match both relative (when run from `apps/storefront`) and absolute
     // (when run from the repo root with a path filter) test locations.
     include: [
