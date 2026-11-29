@@ -33,12 +33,14 @@ export const reportOrderSchema = z.object({
     notes: z.string().nullable(),
     // numeric arrives as a JSON number; null on legacy rows.
     price: z.number().nullable(),
+    // The ad network the customer clicked (lib/analytics/channel-metrics.ts reads it).
+    ad_channel: z.string().nullable(),
 });
 export type ReportOrder = z.infer<typeof reportOrderSchema>;
 
 export const REPORT_ORDER_COLUMNS =
     "created_at,scheduled_date,status,delivered_at,contact_count,city,governorate_code,validated_governorate_code," +
-    "rejection_reason,phone,needs_attention,attention_reasons,source,is_return,refund_status,is_replacement,order_id,notes,price";
+    "rejection_reason,phone,needs_attention,attention_reasons,source,is_return,refund_status,is_replacement,order_id,notes,price,ad_channel";
 
 export interface ReportRange {
     from: Date;
