@@ -12,10 +12,11 @@ import {
   merchantPolicyText,
   policyKindForPage,
   policyReviewState,
+  withBuiltPolicy,
   type PolicyFacts,
   type PolicyKind,
 } from "./policy-pages";
-import type { GovernorateShippingConfig, LocaleCode } from "./types/store-config-v2";
+import type { GovernorateShippingConfig, LocaleCode, PageConfig, PageId } from "./types/store-config-v2";
 import { formatIqdNumber } from "./utils";
 
 const KINDS: PolicyKind[] = ["shipping", "returns", "privacy", "terms"];
@@ -44,6 +45,35 @@ describe("policyKindForPage", () => {
     expect(policyKindForPage("about")).toBeNull();
     expect(policyKindForPage("contact")).toBeNull();
     expect(policyKindForPage(undefined)).toBeNull();
+  });
+});
+
+describe("withBuiltPolicy — a policy page is never blank", () => {
+  const POLICY_PAGES: PageId[] = ["policy_shipping", "policy_returns", "policy_privacy", "policy_terms"];
+
+  it("gives a policy page with no sections the policy built from settings, keeping its SEO settings", () => {
+    for (const page_id of POLICY_PAGES) {
+      const page = withBuiltPolicy({ page_id, sections: [], meta: { noindex: true } });
+      expect(page.sections).toEqual([{ id: `${page_id}-built`, type: "policy_content", enabled: true, base: {} }]);
+      // Nothing of the merchant's and nothing accepted: it builds, unread.
+      expect(policyReviewState(page.sections[0].base)).toBe("pending");
+      expect(page.meta).toEqual({ noindex: true });
+    }
+    const malformed = { page_id: "policy_terms", sections: {} } as unknown as PageConfig;
+    expect(withBuiltPolicy(malformed).sections.map((s) => s.id)).toEqual(["policy_terms-built"]);
+  });
+
+  it("returns a page that has sections, hidden ones included, and any other page as they are", () => {
+    const own: PageConfig = {
+      page_id: "policy_returns",
+      sections: [{ id: "mine", type: "policy_content", enabled: true, base: {} }],
+    };
+    const hidden: PageConfig = {
+      page_id: "policy_privacy",
+      sections: [{ id: "off", type: "policy_content", enabled: false, base: {} }],
+    };
+    const about: PageConfig = { page_id: "about", sections: [] };
+    for (const page of [own, hidden, about]) expect(withBuiltPolicy(page)).toBe(page);
   });
 });
 

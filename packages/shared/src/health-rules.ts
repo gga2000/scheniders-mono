@@ -383,9 +383,21 @@ function check(
  * with neither shows the policy written from the shop's settings
  * (policy-pages): honest, but nobody has read it yet — a warning that
  * opens the section, where the merchant accepts it or writes their own.
- * Hidden sections show the shopper nothing, so they never count.
+ * A page with no sections at all shows that same built policy on the store
+ * and in the preview (withBuiltPolicy), so it warns the same way; its fix
+ * lands on the page with the section picker open, since the merchant
+ * reviews a policy in its section. Hidden sections show the shopper
+ * nothing, so they never count: a page whose sections are all hidden is
+ * blank on the store and fails.
  */
 function policyHasContent(cfg: StoreConfigV2, page_id: PageId, label: string): CheckResult {
+    if (pageSections(cfg, page_id).length === 0) {
+        return {
+            status: "warn",
+            message: `${label} page shows the policy written from your settings — add the policy section to read it, then accept it or write your own.`,
+            fix_action: fixAddSection(page_id, `Review ${label}`),
+        };
+    }
     const sections = livePageSections(cfg, page_id);
     if (sections.length === 0) {
         return {

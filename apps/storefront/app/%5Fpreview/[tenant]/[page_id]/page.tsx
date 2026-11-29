@@ -61,6 +61,7 @@ import {
   getMaxDiscountPercent,
 } from "@/lib/queries";
 import { StoreBaseProvider } from "@/lib/store-context";
+import { pickPolicyPage } from "@/lib/storefront-runtime";
 // Import from the barrel (not RenderSection directly) so the section
 // registry's side-effect registrations execute on this route.
 // (We render via SchneidersPreviewLiveRenderer, which uses RenderSection
@@ -461,9 +462,10 @@ export default async function PreviewPage({
 
   /* ───── v2 render path ───── */
 
-  const pageConfig: PageConfig | undefined = v2.pages.find(
-    (p) => p.page_id === pageId,
-  );
+  // A policy page reads as on the live store: with no sections it shows the
+  // policy built from the shop's settings, which the merchant reviews here.
+  const pageConfig: PageConfig | undefined =
+    pickPolicyPage(v2, pageId) ?? v2.pages.find((p) => p.page_id === pageId);
 
   if (!pageConfig) {
     return (

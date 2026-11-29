@@ -88,8 +88,11 @@ describe("runHealthChecks — empty config", () => {
         expect(report.checks).toHaveLength(37);
     });
 
-    it("scores below 30", () => {
-        expect(report.score).toBeLessThan(30);
+    it("scores in the needs-work band", () => {
+        // Its four policy pages are not blank: each shows the policy built
+        // from the shop's settings, which nobody has read yet (a warning).
+        expect(report.score).toBeLessThan(40);
+        expect(healthBand(report)).toBe("needs_work");
     });
 
     it("has multiple blocks_publish entries", () => {
@@ -201,10 +204,26 @@ describe("runHealthChecks — a policy page counts once the merchant owns its te
         expect(shipping(own)?.status).toBe("pass");
     });
 
+    it("warns about a page with no sections like an unread policy: the store shows the built one", () => {
+        const empty = fullyPopulatedConfig();
+        setPage(empty, "policy_shipping", []);
+        const missing = fullyPopulatedConfig();
+        missing.pages = missing.pages.filter((p) => p.page_id !== "policy_shipping");
+        for (const cfg of [empty, missing]) {
+            const check = shipping(cfg);
+            expect(check?.status).toBe("warn");
+            expect(check?.blocks_publish).toBeFalsy();
+            // The merchant reviews a policy in its section, so the fix lands
+            // on the page with the section picker open.
+            expect(check?.fix_action?.go_to).toEqual({ kind: "page", page_id: "policy_shipping", open: "add_section" });
+        }
+    });
+
     it("fails when every section on the page is hidden: shoppers see nothing", () => {
         const cfg = fullyPopulatedConfig();
         setPage(cfg, "policy_shipping", [{ ...s("policy_content", { body_md_i18n: { ar: "نصّي" } }), enabled: false }]);
         expect(shipping(cfg)?.status).toBe("fail");
+        expect(shipping(cfg)?.blocks_publish).toBe(true);
     });
 
     it("ignores a hidden unread section next to the merchant's own", () => {

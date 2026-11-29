@@ -267,6 +267,53 @@ describe("SchneidersPreviewLiveRenderer", () => {
     expect(nodes[2].getAttribute("data-section-id")).toBe("new3");
   });
 
+  it("shows the built policy on a policy page with no sections, as the store does, until the merchant adds one", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={{ page_id: "policy_returns", sections: [] }}
+          initialRuntime={{ ...INITIAL_RUNTIME, page_id: "policy_returns" }}
+          renderCtx={RENDER_CTX}
+        />,
+      );
+    });
+    const shown = (): Array<[string | null, string | null]> =>
+      Array.from(container.querySelectorAll('[data-testid="rs"]')).map((n) => [
+        n.getAttribute("data-section-id"),
+        n.getAttribute("data-section-type"),
+      ]);
+    expect(shown()).toEqual([["policy_returns-built", "policy_content"]]);
+
+    // The editor's own update of the still-empty page keeps it shown…
+    fireEditorMessage({
+      source: "schn-editor",
+      type: "page_config_update",
+      payload: { page_id: "policy_returns", sections: [] },
+    });
+    expect(shown()).toEqual([["policy_returns-built", "policy_content"]]);
+
+    // …and the section the merchant adds takes its place.
+    fireEditorMessage({
+      source: "schn-editor",
+      type: "page_config_update",
+      payload: { page_id: "policy_returns", sections: [makeSection("mine", "policy_content")] },
+    });
+    expect(shown()).toEqual([["mine", "policy_content"]]);
+  });
+
+  it("leaves any other empty page empty", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={makePage([])}
+          initialRuntime={INITIAL_RUNTIME}
+          renderCtx={RENDER_CTX}
+        />,
+      );
+    });
+    expect(container.querySelectorAll('[data-testid="rs"]').length).toBe(0);
+  });
+
   it("forwards new runtime locale on `runtime_update`", () => {
     mount();
     fireEditorMessage({

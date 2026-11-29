@@ -24,6 +24,7 @@
 
 import { useEffect, useState } from "react";
 import { isSectionEnabled } from "@scheniders/shared";
+import { withBuiltPolicy } from "@scheniders/shared/policy-pages";
 import type {
   GlobalSections,
   PageConfig,
@@ -161,9 +162,14 @@ export function SchneidersPreviewLiveRenderer({
           .filter((inst): inst is SectionInstance => inst !== null && isSectionEnabled(inst, runtime))
       : [];
 
+  // The editor posts the page as the merchant built it; a policy page with
+  // no sections shows shoppers the policy built from the shop's settings,
+  // so the preview shows it too.
+  const sections = withBuiltPolicy(pageConfig).sections.filter((s) => s.enabled);
+
   return (
     <>
-      {[...chrome(TOP_SLOTS), ...pageConfig.sections.filter((s) => s.enabled), ...chrome(BOTTOM_SLOTS)].map(
+      {[...chrome(TOP_SLOTS), ...sections, ...chrome(BOTTOM_SLOTS)].map(
         (instance) => (
           <RenderSection
             key={instance.id}

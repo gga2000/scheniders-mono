@@ -163,10 +163,32 @@ describe("HealthChecklistScreen", () => {
                 onClose={onClose}
             />,
         );
-        // `privacy_policy_has_content` fails on empty config → kind=page → policy_privacy.
-        const btn = screen.getByTestId("health-fix-privacy_policy_has_content");
+        // `home_has_content` fails on empty config → kind=page → home.
+        const btn = screen.getByTestId("health-fix-home_has_content");
         fireEvent.click(btn);
-        expect(onSelectPage).toHaveBeenCalledWith("policy_privacy", undefined);
+        expect(onSelectPage).toHaveBeenCalledWith("home", undefined);
+    });
+
+    it("an empty policy page asks for a review of the built policy, opening the page's section picker", () => {
+        const cfg = freshEmpty();
+        const onSelectPage = vi.fn();
+        render(
+            <HealthChecklistScreen
+                config={cfg}
+                tenantName="Test"
+                onSelectSetting={() => {}}
+                onSelectPage={onSelectPage}
+            />,
+        );
+        // The store shows the policy built from the shop's settings there,
+        // so the page is unread, not empty.
+        const btn = screen.getByTestId("health-fix-privacy_policy_has_content");
+        expect(btn.textContent).toContain("Review privacy policy");
+        fireEvent.click(btn);
+        expect(onSelectPage).toHaveBeenCalledWith("policy_privacy", {
+            tab: undefined,
+            open: "add_section",
+        });
     });
 
     it("an add-a-section fix opens the page with the section picker", () => {

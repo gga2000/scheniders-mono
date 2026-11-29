@@ -158,6 +158,20 @@ describe("pickPolicyPage", () => {
     expect(pickPolicyPage(null, "policy_terms")).toBeNull();
     expect(pickPolicyPage({ pages: "oops" } as unknown as StoreConfigV2, "policy_terms")).toBeNull();
   });
+  it("builds a policy only for the four policy pages", () => {
+    // The editor preview asks for every page through this; any other page
+    // is read as it is stored.
+    const home: PageConfig = { page_id: "home", sections: [] };
+    expect(pickPolicyPage(makeV2([home]), "home")).toBeNull();
+    expect(pickPolicyPage(makeV2([]), "about")).toBeNull();
+  });
+  it("keeps a page whose sections are all hidden as it is: the shopper sees it blank", () => {
+    const page: PageConfig = {
+      page_id: "policy_privacy",
+      sections: [{ id: "a", type: "policy_content", enabled: false, base: {} }],
+    };
+    expect(pickPolicyPage(makeV2([page]), "policy_privacy")).toBe(page);
+  });
 });
 
 describe("deriveCatalogPage (P0-3)", () => {

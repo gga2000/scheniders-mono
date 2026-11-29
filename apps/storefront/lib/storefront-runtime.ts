@@ -9,6 +9,7 @@ import type {
   SectionInstance,
 } from "@scheniders/shared";
 import { resolveI18n } from "@scheniders/shared";
+import { policyKindForPage, withBuiltPolicy } from "@scheniders/shared/policy-pages";
 import { extractSlug } from "@/lib/store-host";
 
 /** Return the v2 PageConfig for `pageId` ONLY if it exists and has >=1 section.
@@ -30,28 +31,21 @@ export function pickV2Page(
   return page;
 }
 
-type PolicyPageId = "policy_shipping" | "policy_returns" | "policy_privacy" | "policy_terms";
-
 /**
  * The page a policy route renders. A store builder store whose policy page
- * has no sections shows the policy written from its own settings (one
- * policy_content with no text of the merchant's: see shared/policy-pages),
- * never the pre-builder fallback page, which states delivery times, fees
- * and services for every shop alike. Stores without a builder config keep
- * that fallback (null).
+ * is missing or has no sections shows the policy written from its own
+ * settings (withBuiltPolicy: the same page the editor preview shows and
+ * store health reviews), never the pre-builder fallback page, which states
+ * delivery times, fees and services for every shop alike. Stores without a
+ * builder config keep that fallback (null), and so does any page that is
+ * not one of the four policy pages.
  */
 export function pickPolicyPage(
   v2: StoreConfigV2 | null | undefined,
-  pageId: PolicyPageId,
+  pageId: PageId,
 ): PageConfig | null {
-  const page = pickV2Page(v2, pageId);
-  if (page || !v2 || !Array.isArray(v2.pages)) return page;
-  const meta = v2.pages.find((p) => p.page_id === pageId)?.meta;
-  return {
-    page_id: pageId,
-    sections: [{ id: `${pageId}-built`, type: "policy_content", enabled: true, base: {} }],
-    ...(meta ? { meta } : {}),
-  };
+  if (!v2 || !Array.isArray(v2.pages) || policyKindForPage(pageId) === null) return null;
+  return withBuiltPolicy(v2.pages.find((p) => p.page_id === pageId) ?? { page_id: pageId, sections: [] });
 }
 
 /**

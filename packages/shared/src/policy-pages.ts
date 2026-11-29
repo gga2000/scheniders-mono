@@ -33,7 +33,7 @@ import { formatHours } from "./format-hours";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "./governorates";
 import { formatIraqiPhoneDisplay, normalizeIraqiMobile } from "./phone";
 import { formatIqdNumber } from "./utils";
-import type { GovernorateShippingConfig, I18nString, LocaleCode, StoreCommerceConfig } from "./types/store-config-v2";
+import type { GovernorateShippingConfig, I18nString, LocaleCode, PageConfig, StoreCommerceConfig } from "./types/store-config-v2";
 
 export type PolicyKind = "shipping" | "returns" | "privacy" | "terms";
 
@@ -124,6 +124,26 @@ export function policyReviewState(base: unknown): PolicyReview {
   if (hasMerchantPolicyText(props.body_md_i18n)) return "own";
   const reviewed = props.reviewed_at;
   return typeof reviewed === "string" && !Number.isNaN(Date.parse(reviewed)) ? "accepted" : "pending";
+}
+
+/**
+ * A policy page as shoppers see it. A builder policy page with no sections
+ * shows the policy built from the shop's settings (one policy_content with
+ * no text of the merchant's, which builds), never a blank page. Any other
+ * page, and a policy page that has sections, comes back as it is: hidden
+ * sections stay hidden, and store health says such a page shows nothing.
+ *
+ * The live store and the editor preview read a policy page through this,
+ * and store health reads an empty one as a built policy nobody has read
+ * yet, so the merchant sees, reviews and publishes what shoppers see.
+ */
+export function withBuiltPolicy(page: PageConfig): PageConfig {
+  if (policyKindForPage(page.page_id) === null) return page;
+  if (Array.isArray(page.sections) && page.sections.length > 0) return page;
+  return {
+    ...page,
+    sections: [{ id: `${page.page_id}-built`, type: "policy_content", enabled: true, base: {} }],
+  };
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
