@@ -13,7 +13,8 @@ import { CreateOrderProductsSection } from "./create-order/create-order-products
 import { CreateOrderTakeSection } from "./create-order/create-order-take-section";
 import { useTenant } from "@/hooks/use-tenant";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
-import { FillEffect, fillEffectFor } from "./create-order/fill-effect";
+import { FillMark } from "./create-order/fill-effect";
+import { CreateOrderScrollArea } from "./create-order/create-order-scroll-area";
 export type { CreateOrderModalInitialData } from "./create-order/use-create-order-model";
 
 export function CreateOrderModal(props: CreateOrderModalProps) {
@@ -78,7 +79,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                         </DialogTitle>
                     </DialogHeader>
 
-                    <div className="p-6 space-y-5 max-h-[65vh] overflow-y-auto">
+                    <CreateOrderScrollArea m={m}>
                         {/* Plan Limit Block */}
                         {limitBlocked && (
                             <div className="flex items-center gap-3 p-3 rounded-xl bg-red-50 border border-red-200">
@@ -118,7 +119,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                         rows={2}
                                         className="w-full pl-3 pr-10 py-2 bg-amber-50/40 border border-amber-200/80 rounded-lg text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-amber-200 resize-none"
                                     />
-                                    <FillEffect {...fillEffectFor(m.autoFill, "notes")} />
+                                    <FillMark field="notes" />
                                     <VoiceMicButton
                                         value={formData.notes ?? ""}
                                         onValueChange={(next) => updateField("notes", next)}
@@ -148,7 +149,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </CreateOrderScrollArea>
 
                     {stockWarning && (
                         <div role="alert" className="mx-6 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-right text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">

@@ -2,14 +2,14 @@
 
 import { useLayoutEffect, useRef } from "react";
 
-/** The fields voice and the screenshot reader fill, in the order they animate. */
+/** The fields voice and the screenshot reader fill, in the order the light visits them. */
 export const FILL_ORDER = ["customer_name", "phone", "secondary_phone", "city", "address_details", "notes"] as const;
 export type FillField = (typeof FILL_ORDER)[number];
 
-/** Where a fill came from: its chip on New Order is where style C's light starts. */
+/** Where a fill came from: the light leaves from that chip, marked [data-fill-origin]. */
 export type FillSource = "voice" | "image";
 
-/** Each voice or screenshot fill gets a new run number; a field animates once per run. */
+/** Each voice or screenshot fill gets a new run number; the light plays once per run. */
 export interface AutoFill {
     run: number;
     source: FillSource;
@@ -23,28 +23,79 @@ export function filledFields(values: Partial<Record<FillField, string>>): FillFi
     return FILL_ORDER.filter((field) => (values[field]?.trim() ?? "") !== "");
 }
 
-export type FillStyle = "type" | "glow" | "light";
+/** The light appears on the chip, */
+const BLOOM_MS = 140;
+/** hops from field to field (longer hops take longer, within these), */
+const HOP_MIN_MS = 170;
+const HOP_MAX_MS = 320;
+/** and melts into the last one. */
+const FADE_MS = 280;
+/** A field starts to clear just before the light touches it. */
+const LEAD_MS = 40;
+/** Its words come out of the blur from where the light landed, */
+const CLEAR_MS = 460;
+/** while its edge glows and ripples out. */
+const RING_MS = 700;
+/** The trail: three fading copies of the light, each a moment behind. */
+const TRAIL_LAG_MS = [16, 32, 48];
+const SAMPLES_PER_HOP = 12;
 
-/**
- * Ali is trying the three styles in the real app before picking one
- * (/orders?fill=a, b or c; thread "Add speech to text to the app"). Glow (b)
- * plays otherwise. The two he does not pick leave the code with this switch.
- */
-export function fillStyleFromSearch(search: string): FillStyle {
-    const pick = new URLSearchParams(search).get("fill");
-    return pick === "a" ? "type" : pick === "c" ? "light" : "glow";
+export interface Point {
+    x: number;
+    y: number;
 }
 
-/** The time between one field starting and the next, per style. */
-export const FILL_STAGGER_MS: Record<FillStyle, number> = { type: 200, glow: 90, light: 160 };
+/** How long the light takes to hop `distance` pixels. */
+export function hopMs(distance: number): number {
+    return Math.round(Math.min(HOP_MAX_MS, Math.max(HOP_MIN_MS, 130 + distance * 0.42)));
+}
 
-const GLOW_MS = 900;
-const SETTLE_MS = 520;
-const TYPE_STEP_MS = 30;
-const TYPE_MAX_MS = 420;
-const FLIGHT_MS = 260;
-const LAND_MS = 320;
-const ACCENT = "#a855f7";
+/** A point on the soft arc from a to b (t from 0 to 1). The arc bows upward, like a light tossed across. */
+export function arcPoint(a: Point, b: Point, t: number): Point {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy) || 1;
+    // The side of the line that faces up the screen.
+    const side = dx > 0 ? -1 : 1;
+    const bow = Math.min(44, length * 0.22);
+    const bend = { x: (a.x + b.x) / 2 + side * (-dy / length) * bow, y: (a.y + b.y) / 2 + side * (dx / length) * bow };
+    const u = 1 - t;
+    return { x: u * u * a.x + 2 * u * t * bend.x + t * t * b.x, y: u * u * a.y + 2 * u * t * bend.y + t * t * b.y };
+}
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const tenth = (value: number) => Math.round(value * 10) / 10;
+
+function frame(point: Point, scale: number, opacity: number, offset: number): Keyframe {
+    return { offset, opacity, transform: `translate(${tenth(point.x)}px, ${tenth(point.y)}px) scale(${Math.round(scale * 100) / 100})` };
+}
+
+/** The light appears on the chip. */
+export function bloomFrames(at: Point): Keyframe[] {
+    return [frame(at, 0.2, 0, 0), frame(at, 1, 1, 1)];
+}
+
+/** Where the light rests once it has landed: a little swollen. */
+const LANDED_SCALE = 1.22;
+
+/**
+ * One hop along the soft arc from a to b, sampled so it runs on the
+ * compositor: smaller mid-hop, swelling as it lands. `fromLanding` starts it
+ * at the swell the last landing left it with.
+ */
+export function hopFrames(a: Point, b: Point, fromLanding: boolean): Keyframe[] {
+    const leaving = fromLanding ? LANDED_SCALE - 1 : 0;
+    return Array.from({ length: SAMPLES_PER_HOP + 1 }, (_, step) => {
+        const u = step / SAMPLES_PER_HOP;
+        const scale = 1 - 0.2 * Math.sin(Math.PI * u) + leaving * (1 - u) ** 4 + (LANDED_SCALE - 1) * u ** 6;
+        return frame(arcPoint(a, b, easeInOut(u)), scale, 1, u);
+    });
+}
+
+/** The light melts into the last field. */
+export function fadeFrames(at: Point): Keyframe[] {
+    return [frame(at, LANDED_SCALE, 1, 0), frame(at, 1.5, 0.6, 0.4), frame(at, 2.1, 0, 1)];
+}
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -56,7 +107,7 @@ function alignedRight({ direction, textAlign }: CSSStyleDeclaration): boolean {
 }
 
 const FIRST_LETTER = /\p{L}/u;
-const ARABIC_LETTER = /[\u0600-\u06FF]/;
+const ARABIC_LETTER = /[؀-ۿ]/;
 
 /** True when the words start with an Arabic letter, so they read from the right. */
 function readsFromRight(text: string): boolean {
@@ -64,20 +115,12 @@ function readsFromRight(text: string): boolean {
     return letter !== undefined && ARABIC_LETTER.test(letter);
 }
 
-/**
- * Where the control's words sit on screen, and which way they read. The app is
- * LTR, so Arabic words usually sit on the left yet start at their right end.
- */
-interface Words {
-    left: number;
-    right: number;
-    rtl: boolean;
-    letters: number;
-}
-
-function controlText(control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): string {
+function controlText(control: Control): string {
     return control instanceof HTMLSelectElement ? (control.selectedOptions[0]?.text ?? "") : control.value;
 }
+
+/** A computed length in pixels; 0 when the browser gives none. */
+const px = (value: string) => parseFloat(value) || 0;
 
 function textWidth(text: string, font: string): number {
     const context = document.createElement("canvas").getContext("2d");
@@ -86,234 +129,259 @@ function textWidth(text: string, font: string): number {
     return context.measureText(text).width;
 }
 
-function wordsOf(control: Control): Words | null {
+/**
+ * Where the control's words sit on screen and which way they read. The app is
+ * LTR, so Arabic words usually sit on the left yet start at their right end.
+ */
+interface Words {
+    left: number;
+    right: number;
+    rtl: boolean;
+}
+
+function wordsOf(control: Control, box: DOMRect, style: CSSStyleDeclaration): Words | null {
     const text = controlText(control);
-    const box = control.getBoundingClientRect();
-    if (!text || box.width === 0) return null;
-    const style = getComputedStyle(control);
-    const padLeft = parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
-    const padRight = parseFloat(style.paddingRight) + parseFloat(style.borderRightWidth);
+    if (!text) return null;
+    const padLeft = px(style.paddingLeft) + px(style.borderLeftWidth);
+    const padRight = px(style.paddingRight) + px(style.borderRightWidth);
     const width = Math.min(textWidth(text, `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`), box.width - padLeft - padRight);
     const left = alignedRight(style) ? box.right - padRight - width : box.left + padLeft;
-    return { left, right: left + width, rtl: readsFromRight(text), letters: Math.max(1, [...text].length) };
+    return { left, right: left + width, rtl: readsFromRight(text) };
 }
 
-const SWEEP: Keyframe[] = [
-    { opacity: 0, "--fill-angle": "0deg" },
-    { opacity: 1, "--fill-angle": "120deg", offset: 0.25 },
-    { opacity: 0.9, "--fill-angle": "260deg", offset: 0.65 },
-    { opacity: 0, "--fill-angle": "360deg" },
+/** The strip of the screen the scroll area shows. */
+interface View {
+    top: number;
+    bottom: number;
+}
+
+const inView = (rect: DOMRect, view: View) => rect.height > 0 && rect.bottom > view.top + 6 && rect.top < view.bottom - 6;
+
+interface Edges {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+}
+
+/** CSS `inset` that lays `edges` over `frame`, for an absolutely placed child of frame. */
+function insetWithin(frame: DOMRect, edges: Edges): string {
+    return `${edges.top - frame.top}px ${frame.right - edges.right}px ${frame.bottom - edges.bottom}px ${edges.left - frame.left}px`;
+}
+
+interface Landing {
+    ring: HTMLElement;
+    veil: HTMLElement | null;
+    point: Point;
+}
+
+/**
+ * Lays the field's ring over its control and its veil over the words, and
+ * says where the light should touch down: where the words start. Null when
+ * the field is scrolled out of sight.
+ */
+function landingFor(ring: HTMLElement, view: View): Landing | null {
+    const wrapper = ring.parentElement;
+    if (!wrapper) return null;
+    const control = wrapper.querySelector<Control>("input, textarea, select");
+    const box = (control ?? wrapper).getBoundingClientRect();
+    if (!inView(box, view)) return null;
+    const frame = wrapper.getBoundingClientRect();
+    ring.style.inset = insetWithin(frame, box);
+    if (!control) return { ring, veil: null, point: { x: box.left + box.width / 2, y: box.top + box.height / 2 } };
+
+    const style = getComputedStyle(control);
+    ring.style.borderRadius = style.borderRadius;
+    const lineHeight = px(style.lineHeight) || px(style.fontSize) * 1.4;
+    const y = control instanceof HTMLTextAreaElement
+        ? box.top + px(style.borderTopWidth) + px(style.paddingTop) + lineHeight / 2
+        : box.top + box.height / 2;
+    const words = wordsOf(control, box, style);
+    const veil = wrapper.querySelector<HTMLElement>("[data-fill-veil]");
+    if (!words || !veil) return { ring, veil: null, point: { x: box.left + 14, y } };
+
+    const inner = {
+        top: box.top + px(style.borderTopWidth),
+        bottom: box.bottom - px(style.borderBottomWidth),
+        left: box.left + px(style.borderLeftWidth),
+        right: box.right - px(style.borderRightWidth),
+    };
+    veil.style.inset = insetWithin(frame, {
+        top: inner.top,
+        bottom: inner.bottom,
+        left: Math.max(inner.left, words.left - 8),
+        right: Math.min(inner.right, words.right + 8),
+    });
+    veil.style.borderRadius = style.borderRadius;
+    veil.dataset.side = words.rtl ? "right" : "left";
+    return { ring, veil, point: { x: words.rtl ? words.right : words.left, y } };
+}
+
+/** The chip the fill came from, if it shows in the scroll area right now. */
+function originOf(source: FillSource, scroller: HTMLElement, view: View): Point | null {
+    const area = scroller.parentElement ?? scroller;
+    for (const chip of area.querySelectorAll<HTMLElement>(`[data-fill-origin="${source}"]`)) {
+        if (chip.closest('[data-shown="false"]')) continue;
+        const rect = chip.getBoundingClientRect();
+        if (inView(rect, view)) return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+    return null;
+}
+
+const RING_FRAMES: Keyframe[] = [
+    { opacity: 0, boxShadow: "0 0 0 0 rgb(168 85 247 / 0.45), inset 0 0 0 0 rgb(168 85 247 / 0)" },
+    { opacity: 1, boxShadow: "0 0 0 2px rgb(168 85 247 / 0.2), inset 0 0 10px 0 rgb(168 85 247 / 0.14)", offset: 0.16 },
+    { opacity: 0, boxShadow: "0 0 0 9px rgb(168 85 247 / 0), inset 0 0 6px 0 rgb(168 85 247 / 0)" },
 ];
 
-interface Parts {
-    wrapper: HTMLElement;
-    control: Control;
-    ring: HTMLElement;
-    halo: HTMLElement;
-    veil: HTMLElement;
-    plate: HTMLElement;
-    caret: HTMLElement;
-    order: number;
-    words: Words | null;
-    source: FillSource;
+const CLEAR_FRAMES: Keyframe[] = [
+    { opacity: 1, "--fill-wipe": "-35%" },
+    { opacity: 1, "--fill-wipe": "100%" },
+];
+
+const COVERED_FRAMES: Keyframe[] = [CLEAR_FRAMES[0], CLEAR_FRAMES[0]];
+/** Outlasts any flight; the flight cancels it when it ends. */
+const COVER_MS = 60_000;
+
+function spawn(layer: HTMLElement, className: string, step?: number): HTMLElement {
+    const dot = document.createElement("span");
+    dot.className = className;
+    if (step !== undefined) dot.dataset.step = String(step);
+    layer.append(dot);
+    return dot;
 }
 
-/** B: a colour glow runs around the field while its words slide out of a blur. */
-function playGlow({ ring, halo, veil, order, words }: Parts): () => void {
-    const delay = order * FILL_STAGGER_MS.glow;
-    veil.dataset.side = words?.rtl === false ? "left" : "right";
-    const played = [
-        ring.animate(SWEEP, { duration: GLOW_MS, delay, easing: "ease-out" }),
-        halo.animate(SWEEP.map((frame) => ({ ...frame, opacity: Number(frame.opacity) * 0.6 })), { duration: GLOW_MS, delay, easing: "ease-out" }),
-        veil.animate(
-            [{ opacity: 1, "--fill-wipe": "-30%" }, { opacity: 1, "--fill-wipe": "100%" }],
-            { duration: SETTLE_MS, delay, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" },
-        ),
-    ];
-    return () => played.forEach((animation) => animation.cancel());
-}
-
-/**
- * A: the field lights up purple and its words type in. The control is masked
- * so its letters show one by one; a plate behind it keeps the field's own
- * background meanwhile, and a caret rides the edge.
- */
-function playType({ wrapper, control, plate, caret, order, words }: Parts): () => void {
-    if (!words) return () => {};
-    const style = getComputedStyle(control);
-    const box = control.getBoundingClientRect();
-    const frame = wrapper.getBoundingClientRect();
-    // The mask shows the control from its reading-start edge up to --fill-wipe.
-    const from = words.rtl ? box.right - words.right : words.left - box.left;
-    const to = words.rtl ? box.right - words.left : words.right - box.left;
-    const duration = Math.min(words.letters * TYPE_STEP_MS, TYPE_MAX_MS);
-    const delay = order * FILL_STAGGER_MS.type;
-    const typing = `steps(${words.letters}, end)`;
-
-    const kept = control.getAttribute("style");
-    const edge = words.rtl ? "to left" : "to right";
-    control.style.transition = "none";
-    control.style.backgroundColor = "transparent";
-    control.style.borderColor = "transparent";
-    control.style.setProperty("mask-image", `linear-gradient(${edge}, #000 var(--fill-wipe), transparent var(--fill-wipe))`);
-    control.style.setProperty("-webkit-mask-image", `linear-gradient(${edge}, #000 var(--fill-wipe), transparent var(--fill-wipe))`);
-
-    plate.style.backgroundColor = style.backgroundColor;
-    plate.style.borderRadius = style.borderRadius;
-    plate.style.borderColor = style.borderTopColor;
-    plate.style.borderWidth = style.borderTopWidth;
-    plate.style.inset = `${box.top - frame.top}px ${frame.right - box.right}px ${frame.bottom - box.bottom}px ${box.left - frame.left}px`;
-
-    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
-    const top = control instanceof HTMLTextAreaElement
-        ? parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth)
-        : (box.height - lineHeight) / 2;
-    caret.style.top = `${box.top - frame.top + top}px`;
-    caret.style.height = `${lineHeight}px`;
-    caret.style.left = `${(words.rtl ? words.right : words.left) - frame.left - 1}px`;
-    const travel = words.rtl ? words.left - words.right : words.right - words.left;
-
-    // Back to the field's own look with its transition still off, so its
-    // background does not fade in over the plate that just went away.
-    const restore = () => {
-        for (const property of ["background-color", "border-color", "mask-image", "-webkit-mask-image"]) control.style.removeProperty(property);
-        void control.offsetWidth;
-        if (kept === null) control.removeAttribute("style");
-        else control.setAttribute("style", kept);
-    };
-    const lit = { opacity: 1, borderColor: ACCENT, backgroundColor: `color-mix(in srgb, ${ACCENT} 8%, ${style.backgroundColor})` };
-    const rest = { opacity: 1, borderColor: style.borderTopColor, backgroundColor: style.backgroundColor };
-    const played = [
-        control.animate(
-            [{ "--fill-wipe": `${(from / box.width) * 100}%` }, { "--fill-wipe": `${(to / box.width) * 100}%` }],
-            { duration, delay, easing: typing, fill: "backwards" },
-        ),
-        plate.animate([rest, { ...lit, offset: 0.15 }, { ...lit, offset: 0.8 }, rest], { duration: duration + 380, delay, fill: "both" }),
-        caret.animate(
-            [{ opacity: 1, transform: "translateX(0)" }, { opacity: 1, transform: `translateX(${travel}px)`, offset: 0.7 }, { opacity: 0, transform: `translateX(${travel}px)` }],
-            // No fill: the caret shows only while its own field types.
-            { duration: duration / 0.7, delay, easing: typing },
-        ),
-    ];
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
-        restore();
-        played.forEach((animation) => animation.cancel());
-    };
-    played[1].finished.then(finish, () => {});
-    return finish;
-}
-
-/**
- * C: a small light flies from the chip that heard the order to the field;
- * where it lands the field pulses and the words come out of a blur.
- */
-function playLight({ ring, veil, control, order, words, source }: Parts): () => void {
-    const origin = document.querySelector(`[data-fill-origin="${source}"]`)?.getBoundingClientRect();
-    const target = control.getBoundingClientRect();
-    if (!origin) return () => {};
-    const delay = order * FILL_STAGGER_MS.light;
-    const from = { x: origin.left + origin.width / 2, y: origin.top + origin.height / 2 };
-    // Lands where the words start.
-    const x = words ? (words.rtl ? words.right : words.left) : target.left + 14;
-    const to = { x, y: target.top + Math.min(target.height, 36) / 2 };
-
-    const orb = document.createElement("span");
-    orb.className = "fill-light-orb";
-    orb.setAttribute("aria-hidden", "true");
-    document.body.append(orb);
-    veil.dataset.side = words?.rtl === false ? "left" : "right";
-    ring.dataset.style = "light";
-    const played = [
-        orb.animate(
-            [
-                { opacity: 0, transform: `translate(${from.x}px, ${from.y}px)` },
-                { opacity: 1, transform: `translate(${from.x}px, ${from.y}px)`, offset: 0.1 },
-                { opacity: 1, transform: `translate(${to.x}px, ${to.y}px)`, offset: 0.9 },
-                { opacity: 0, transform: `translate(${to.x}px, ${to.y}px)` },
-            ],
-            { duration: FLIGHT_MS + 60, delay, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "both" },
-        ),
-        ring.animate(
-            [{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.04)" }],
-            { duration: 520, delay: delay + FLIGHT_MS, easing: "ease-out" },
-        ),
-        veil.animate(
-            [{ opacity: 1, "--fill-wipe": "-30%" }, { opacity: 0, "--fill-wipe": "-30%" }],
-            { duration: LAND_MS, delay: delay + FLIGHT_MS, easing: "ease-out", fill: "backwards" },
-        ),
-    ];
-    played[0].finished.then(() => orb.remove(), () => {});
-    return () => {
-        played.forEach((animation) => animation.cancel());
-        orb.remove();
-        delete ring.dataset.style;
+/** Where the scroll area shows on screen right now, and a screen point's place on the light's layer. */
+function measure(scroller: HTMLElement): { view: View; toLayer: (point: Point) => Point } {
+    const area = scroller.getBoundingClientRect();
+    return {
+        view: { top: area.top + scroller.clientTop, bottom: area.bottom },
+        // The layer sits at the top left of the scroll area's content and
+        // scrolls with the fields, so the light stays on them if the merchant
+        // scrolls mid-flight.
+        toLayer: ({ x, y }) => ({
+            x: x - area.left - scroller.clientLeft + scroller.scrollLeft,
+            y: y - area.top - scroller.clientTop + scroller.scrollTop,
+        }),
     };
 }
 
-const PLAY: Record<FillStyle, (parts: Parts) => () => void> = { type: playType, glow: playGlow, light: playLight };
+/**
+ * One light leaves the chip that heard the order and visits each field the
+ * fill wrote, in FILL_ORDER. Where it lands the field's edge glows and its new
+ * words come out of a blur, starting where the light touched. Fields scrolled
+ * out of sight are left as they are.
+ */
+function playFill(layer: HTMLElement, scroller: HTMLElement, fill: AutoFill): () => void {
+    const start = measure(scroller);
+    const rings = fill.fields.flatMap((field) => {
+        const ring = scroller.querySelector<HTMLElement>(`[data-fill-ring="${field}"]`);
+        return ring ? [ring] : [];
+    });
+    const firstLandings = rings.map((ring) => landingFor(ring, start.view));
+    const firstStop = firstLandings.find((landing) => landing !== null);
+    if (!firstStop) return () => {};
 
-export interface FillEffectProps {
-    /** The fill this field animates for; 0 before the first fill. */
-    run: number;
-    /** This field's place among the fields the fill wrote, or null when it wrote none here. */
-    order: number | null;
-    source: FillSource;
-}
+    const running = new Set<Animation>();
+    const play = (element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+        const animation = element.animate(keyframes, options);
+        running.add(animation);
+        return animation;
+    };
+    // The new words in sight stay blurred until the light gets to them.
+    const covers = new Map<HTMLElement, Animation>();
+    for (const landing of firstLandings) {
+        if (landing?.veil) covers.set(landing.ring, play(landing.veil, COVERED_FRAMES, { duration: COVER_MS }));
+    }
 
-/** FillEffect props for one field of the latest fill. */
-export function fillEffectFor(fill: AutoFill, field: FillField): FillEffectProps {
-    const order = fill.fields.indexOf(field);
-    return { run: fill.run, order: order === -1 ? null : order, source: fill.source };
+    const dots = [spawn(layer, "fill-light-orb"), ...TRAIL_LAG_MS.map((_, index) => spawn(layer, "fill-light-trail", index + 1))];
+    let flight: Animation[] = [];
+    const fly = (keyframes: Keyframe[], duration: number) => {
+        const before = flight;
+        flight = dots.map((dot, index) =>
+            play(dot, keyframes, { duration, delay: index === 0 ? 0 : TRAIL_LAG_MS[index - 1], easing: "linear", fill: "both" }),
+        );
+        before.forEach((animation) => animation.cancel());
+        return flight[0].finished;
+    };
+    const settling: Animation[] = [];
+
+    let stopped = false;
+    const stop = () => {
+        stopped = true;
+        running.forEach((animation) => animation.cancel());
+        dots.forEach((dot) => dot.remove());
+    };
+
+    // Each hop looks up where its field is right then: a panel that loads in
+    // after the fill (the customer's record, say) can push fields down mid-flight.
+    const journey = async () => {
+        let here = start.toLayer(originOf(fill.source, scroller, start.view) ?? firstStop.point);
+        await fly(bloomFrames(here), BLOOM_MS);
+        let landed = false;
+        for (const ring of rings) {
+            if (stopped) return;
+            const now = measure(scroller);
+            const landing = landingFor(ring, now.view);
+            const cover = covers.get(ring);
+            if (!landing) {
+                cover?.cancel();
+                continue;
+            }
+            const to = now.toLayer(landing.point);
+            const distance = Math.hypot(to.x - here.x, to.y - here.y);
+            const hop = distance < 1 ? 0 : hopMs(distance);
+            const at = Math.max(0, hop - LEAD_MS);
+            settling.push(play(ring, RING_FRAMES, { duration: RING_MS, delay: at, easing: "cubic-bezier(0.2, 0.6, 0.3, 1)" }));
+            // Only words that were covered clear; "both" keeps them clear until the flight ends.
+            if (landing.veil && cover) settling.push(play(landing.veil, CLEAR_FRAMES, { duration: CLEAR_MS, delay: at, easing: "cubic-bezier(0.3, 0.6, 0.2, 1)", fill: "both" }));
+            if (hop > 0) await fly(hopFrames(here, to, landed), hop);
+            here = to;
+            landed = true;
+        }
+        await fly(fadeFrames(here), FADE_MS);
+        await Promise.all(settling.map((animation) => animation.finished));
+        stop();
+    };
+    // A flight cut short (a new fill, or the form closing) rejects `finished`;
+    // stop() has tidied up by then.
+    journey().catch(() => undefined);
+    return stop;
 }
 
 /**
- * Plays once on a field each time «احجي الطلب» or the screenshot reader fills
- * it, so the merchant sees what was written where. Goes inside the field's
- * wrapper (`relative isolate`), after its input, textarea or select and before
- * any button over it. Never takes a click; the merchant can type at once.
- * Stays still for people who turn animations off. Styles: .fill-* in
- * app/globals.css.
+ * Marks a field the fill light can land on. Goes inside the field's wrapper
+ * (`relative isolate`), after its input, textarea or select and before any
+ * button over it. Never takes a click.
  */
-export function FillEffect({ run, order, source }: FillEffectProps) {
-    const ring = useRef<HTMLSpanElement>(null);
-    const halo = useRef<HTMLSpanElement>(null);
-    const veil = useRef<HTMLSpanElement>(null);
-    const plate = useRef<HTMLSpanElement>(null);
-    const caret = useRef<HTMLSpanElement>(null);
+export function FillMark({ field }: { field: FillField }) {
+    return (
+        <>
+            <span aria-hidden data-fill-ring={field} className="fill-ring" />
+            <span aria-hidden data-fill-veil={field} className="fill-veil" />
+        </>
+    );
+}
+
+/**
+ * Plays the fill light once each time «احجي الطلب» or the screenshot reader
+ * fills New Order, so the merchant sees what was written where. Goes first
+ * inside the form's scroll area (`relative`), which holds the FillMarks; the
+ * [data-fill-origin] chips sit in it or beside it. Stays still for people who
+ * turn animations off. Styles: .fill-* in app/globals.css.
+ */
+export function FillLight({ fill }: { fill: AutoFill }) {
+    const layer = useRef<HTMLDivElement>(null);
 
     // Layout effect: the new words must be covered before the browser paints
     // them, or they flash sharp first.
     useLayoutEffect(() => {
-        if (run === 0 || order === null) return;
+        const host = layer.current;
+        const scroller = host?.parentElement;
+        if (fill.run === 0 || !host || !scroller || typeof host.animate !== "function") return;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const wrapper = ring.current?.parentElement;
-        const control = wrapper?.querySelector<Control>("input, textarea, select");
-        if (!wrapper || !control || !ring.current || !halo.current || !veil.current || !plate.current || !caret.current) return;
-        if (typeof control.animate !== "function") return;
-        return PLAY[fillStyleFromSearch(window.location.search)]({
-            wrapper,
-            control,
-            ring: ring.current,
-            halo: halo.current,
-            veil: veil.current,
-            plate: plate.current,
-            caret: caret.current,
-            order,
-            words: wordsOf(control),
-            source,
-        });
-    }, [run, order, source]);
+        return playFill(host, scroller, fill);
+    }, [fill]);
 
-    return (
-        <>
-            <span ref={plate} aria-hidden className="fill-plate" />
-            <span ref={halo} aria-hidden className="fill-glow-halo" />
-            <span ref={ring} aria-hidden className="fill-glow-ring" />
-            <span ref={veil} aria-hidden className="fill-glow-veil" />
-            <span ref={caret} aria-hidden className="fill-caret" />
-        </>
-    );
+    return <div ref={layer} aria-hidden className="fill-light-layer" />;
 }
