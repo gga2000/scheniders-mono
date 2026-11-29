@@ -390,6 +390,32 @@ BEGIN
     END;
 END $$;
 
+-- A row kept before targets were kept (no target_id) answers a retry of its
+-- step for any target as a repeat, as before the change; another step is
+-- still refused (B-08 transition rows, 20261129190803).
+DO $$
+DECLARE
+    rid uuid := gen_random_uuid();
+    again jsonb;
+BEGIN
+    INSERT INTO public.support_staff_requests (request_id, step, admin_id, result)
+    VALUES (rid, 'reply', '99999999-0000-4000-8000-000000000001', '{"message_id": "m-before"}');
+    again := public.support_request_begin(rid, 'reply', '99999999-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001');
+    PERFORM pg_temp.check('request id: a kept row with no target answers its step as a repeat ' || coalesce(again::text, 'null'),
+        again ->> 'message_id' = 'm-before' AND (again ->> 'repeat')::boolean);
+    again := public.support_request_begin(rid, 'reply', '99999999-0000-4000-8000-000000000001', gen_random_uuid());
+    PERFORM pg_temp.check('request id: a kept row with no target answers any target ' || coalesce(again::text, 'null'),
+        (again ->> 'repeat')::boolean);
+    BEGIN
+        again := public.support_request_begin(rid, 'note', '99999999-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001');
+        PERFORM pg_temp.check('request id: a kept row with no target answered another step ' || again::text, false);
+    EXCEPTION WHEN raise_exception THEN
+        PERFORM pg_temp.check('request id: another step is still refused (' || SQLERRM || ')', SQLERRM = 'support_request_reused');
+    END;
+    PERFORM pg_temp.check('request id: the kept row keeps no target',
+        (SELECT target_id FROM public.support_staff_requests WHERE request_id = rid) IS NULL);
+END $$;
+
 -- Only the service role (B-01, 20261129190803): a caller with another role
 -- is refused inside, whatever the grants say.
 DO $$

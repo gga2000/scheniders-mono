@@ -17,6 +17,14 @@
 -- (sduvpgqwhxragxtxztur) public product-images bucket, in the folder of the
 -- product it is attached to (gallery/<product id>/, where the console saves
 -- the imported images), one file name with no folder in it.
+-- The project ref is written into the check because the database has no
+-- setting that names its own project: the console builds these links from
+-- its SUPABASE_URL, which the database cannot read. Pinning it makes every
+-- other host and project fail closed (checked live, 29 Nov: all 72 stored
+-- product-images links use this host). A Supabase branch or a local database
+-- serves storage from another host, so attaching images there is refused
+-- until that one line (the "^https://sduvpgqwhxragxtxztur..." pattern in
+-- admin_attach_product_images) is changed to its own storage URL.
 --
 -- Each body is the newest one in the migrations (checked equal to live by
 -- md5 on 29 Nov) with those lines changed; 20261129190800 already moved

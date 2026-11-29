@@ -10337,6 +10337,10 @@ export type Database = {
         }
         Returns: Json
       }
+      staff_actor_email: {
+        Args: { _admin_user_id: string; _roles: string[] }
+        Returns: string
+      }
       start_qi_auto_refill: { Args: { _tenant_id: string }; Returns: Json }
       storage_object_writable: {
         Args: { p_bucket: string; p_name: string; p_owner_id: string }
@@ -10344,6 +10348,15 @@ export type Database = {
       }
       storefront_funnel: {
         Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: Json
+      }
+      support_request_begin: {
+        Args: {
+          p_admin_id: string
+          p_request_id: string
+          p_step: string
+          p_target_id?: string
+        }
         Returns: Json
       }
       sweep_abandoned_carts: {

@@ -9,9 +9,12 @@
 -- refused with support_request_reused, as another step already is. One id
 -- stays one row (request_id is still the key): an id is one intent, never
 -- reused for a second step or target. The notice step has no target.
--- Rows kept before this have no target: a retry of one of those (kept two
--- days at most) for a target is refused, never answered with another
--- case's result. 20261129190804 makes the callers pass their target.
+-- Rows kept before this have no target (kept two days at most): such a row
+-- still answers a retry of the same step for any target, as it did before,
+-- so a step sent just before the deploy and retried just after is answered
+-- as a repeat, not done twice or refused. 20261129190804 makes the callers
+-- pass their target, so every row kept from then on has one (except a
+-- notice's: that step has no target).
 --
 -- B-01: support_request_begin and support_request_finish are SECURITY
 -- DEFINER and had no caller check; only the grants kept them to the service
@@ -35,7 +38,8 @@ drop function public.support_request_begin(uuid, text, uuid);
 -- call's answer, marked as a repeat. A second call with the id waits on the
 -- first's key until it commits; if the first failed, its key went with it
 -- and the second does the step. The same id for another step or another
--- target is refused.
+-- target is refused; a kept row with no target (kept before targets were
+-- kept) matches any target of its step.
 create function public.support_request_begin(
     p_request_id uuid,
     p_step text,
@@ -68,7 +72,8 @@ begin
     end if;
 
     select * into v_kept from public.support_staff_requests r where r.request_id = p_request_id;
-    if v_kept.step <> p_step or v_kept.target_id is distinct from p_target_id then
+    if v_kept.step <> p_step
+       or (v_kept.target_id is not null and v_kept.target_id is distinct from p_target_id) then
         raise exception 'support_request_reused' using errcode = 'P0001';
     end if;
     return coalesce(v_kept.result, '{}'::jsonb) || jsonb_build_object('repeat', true);
