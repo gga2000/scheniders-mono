@@ -63,13 +63,32 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 CREATE TABLE public.wallet_transactions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
-    type text NOT NULL CHECK (type = ANY (ARRAY['topup', 'charge', 'refund', 'adjustment'])),
+    type text NOT NULL,
     amount_iqd numeric NOT NULL,
     balance_after_iqd numeric NOT NULL,
     description text,
     reference_id text,
-    created_at timestamptz NOT NULL DEFAULT now()
+    created_by uuid,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    -- Free days staff give are gift rows (20261129183400_free_days_gift_rows).
+    gift_kind text,
+    gift_days integer,
+    gift_worth_iqd integer,
+    gift_until timestamptz,
+    CONSTRAINT wallet_transactions_type_check
+        CHECK (type IN ('topup', 'charge', 'refund', 'adjustment', 'gift')),
+    CONSTRAINT wallet_transactions_gift_shape CHECK (
+        CASE WHEN type = 'gift' THEN
+             coalesce(amount_iqd = 0
+                      AND gift_kind IN ('trial_days', 'month_days', 'free_unlock', 'paid_month')
+                      AND gift_days BETWEEN 1 AND 365
+                      AND gift_worth_iqd >= 0
+                      AND gift_until IS NOT NULL
+                      AND reference_id LIKE 'gift:%', false)
+        ELSE gift_kind IS NULL AND gift_days IS NULL AND gift_worth_iqd IS NULL AND gift_until IS NULL
+        END)
 );
+CREATE UNIQUE INDEX uq_wallet_tx_gift ON public.wallet_transactions (reference_id) WHERE type = 'gift';
 ALTER TABLE public.wallet_transactions ENABLE ROW LEVEL SECURITY;
 
 -- tenants.is_demo (Fermi B13): the demo store is never charged, never sends.

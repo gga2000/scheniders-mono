@@ -55,15 +55,18 @@ COMMENT ON COLUMN public.wallet_transactions.gift_days IS 'Gift rows only: free 
 COMMENT ON COLUMN public.wallet_transactions.gift_worth_iqd IS 'Gift rows only: plan price / 30 x days when given.';
 COMMENT ON COLUMN public.wallet_transactions.gift_until IS 'Gift rows only: the new end of the trial or paid period.';
 
+-- A CHECK passes on NULL, so a gift row with a missing kind, days, worth or
+-- reference would slip through a plain AND: the coalesce makes it fail.
 ALTER TABLE public.wallet_transactions
     ADD CONSTRAINT wallet_transactions_gift_shape CHECK (
         CASE WHEN type = 'gift' THEN
+             coalesce(
                  amount_iqd = 0
              AND gift_kind IN ('trial_days', 'month_days', 'free_unlock', 'paid_month')
              AND gift_days BETWEEN 1 AND 365
              AND gift_worth_iqd >= 0
              AND gift_until IS NOT NULL
-             AND reference_id LIKE 'gift:%'
+             AND reference_id LIKE 'gift:%', false)
         ELSE gift_kind IS NULL AND gift_days IS NULL AND gift_worth_iqd IS NULL AND gift_until IS NULL
         END);
 
@@ -779,13 +782,19 @@ BEGIN
     ),
     gift_rows AS (
         SELECT g.id, g.tenant_id, g.gift_kind, g.gift_days, g.gift_worth_iqd, g.created_at,
-               a.id AS log_id, a.tenant_id AS log_tenant, a.action AS log_action,
+               a.id AS log_id, a.tenant_id AS log_tenant, step.kind AS log_kind,
                a.details ->> 'days' AS log_days
           FROM public.wallet_transactions g
           JOIN shops s ON s.id = g.tenant_id
           LEFT JOIN public.admin_activity_logs a
                  ON a.id = CASE WHEN substring(g.reference_id FROM 6) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
                                 THEN substring(g.reference_id FROM 6)::uuid END
+          -- The gift each free-days step writes. A join, not a CASE, so the
+          -- only words this function picks are the kinds it reports
+          -- (apps/admin/lib/money-check.test.ts reads them from here).
+          LEFT JOIN (VALUES ('extend_trial', 'trial_days'), ('extend_subscription', 'month_days'),
+                            ('force_unlock', 'free_unlock'), ('convert_trial', 'paid_month')) AS step (action, kind)
+                 ON step.action = a.action
          WHERE g.type = 'gift'
            AND g.created_at >= _from
     ),
@@ -793,12 +802,7 @@ BEGIN
         SELECT CASE
                    WHEN r.log_id IS NULL
                      OR r.log_tenant IS DISTINCT FROM r.tenant_id
-                     OR r.gift_kind IS DISTINCT FROM CASE r.log_action
-                                                         WHEN 'extend_trial' THEN 'trial_days'
-                                                         WHEN 'extend_subscription' THEN 'month_days'
-                                                         WHEN 'force_unlock' THEN 'free_unlock'
-                                                         WHEN 'convert_trial' THEN 'paid_month'
-                                                     END
+                     OR r.gift_kind IS DISTINCT FROM r.log_kind
                         THEN 'gift_without_step'
                    WHEN CASE WHEN r.log_days ~ '^[0-9]{1,4}$' THEN r.gift_days <> r.log_days::integer ELSE true END
                         THEN 'gift_wrong_days'
@@ -964,6 +968,9 @@ BEGIN
                    'display_id', t.display_id,
                    'business_name', t.business_name,
                    'status', public.tenant_effective_status(t.status, t.restrictions)::text,
+                   -- The status sees through a pause, and every free-days step
+                   -- refuses a paused shop: say so, so the tab can.
+                   'paused', t.status = 'limited',
                    'plan', t.plan::text,
                    'price_iqd', coalesce(public.subscription_price_iqd(t.id, coalesce(sub.plan, t.plan)), 0),
                    'is_demo', t.is_demo,

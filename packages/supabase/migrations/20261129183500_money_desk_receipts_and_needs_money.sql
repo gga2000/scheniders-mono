@@ -197,7 +197,11 @@ GRANT EXECUTE ON FUNCTION public.admin_topup_add_note(uuid, uuid, text, text) TO
 -- ---------------------------------------------------------------------------
 
 -- Arabic-Indic and Persian digits become Latin; spaces, dashes and dots go;
--- letters are upper-cased. '' means no number.
+-- letters are upper-cased. '' means no number. A number copied from a phone
+-- app often carries spaces \s does not cover (no-break U+00A0, narrow U+202F,
+-- the U+2000 widths, ideographic U+3000) and hidden marks (direction U+200E,
+-- U+200F, U+061C, U+2066-U+2069; zero-width U+200B-U+200D, U+FEFF): they go
+-- too, or a right number would be refused as bad_number.
 CREATE FUNCTION public.topup_transfer_no_clean(_raw text)
 RETURNS text
 LANGUAGE sql
@@ -206,7 +210,7 @@ SET search_path TO 'public', 'pg_temp'
 AS $function$
     SELECT upper(regexp_replace(
                translate(coalesce(_raw, ''), '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'),
-               '[\s\-\.\/_#]', '', 'g'));
+               '[\s\u00a0\u061c\u2000-\u200f\u2028-\u202f\u205f\u2066-\u2069\u3000\ufeff.\-/_#]', '', 'g'));
 $function$;
 
 REVOKE ALL ON FUNCTION public.topup_transfer_no_clean(text) FROM PUBLIC, anon, authenticated;
@@ -415,7 +419,9 @@ DECLARE
     v_shop       text;
 BEGIN
     -- Outside support hours nobody is woken; the sweep sends it at 9 AM.
-    IF extract(hour FROM now() AT TIME ZONE 'Asia/Baghdad') < 9 THEN
+    -- The receipt's own time: the shop cannot set created_at (its insert
+    -- grant leaves it to the default now()), so this is the moment it came.
+    IF extract(hour FROM NEW.created_at AT TIME ZONE 'Asia/Baghdad') < 9 THEN
         RETURN NEW;
     END IF;
 
@@ -570,9 +576,12 @@ BEGIN
         RAISE EXCEPTION 'admin_shops_needing_money is service-role only' USING ERRCODE = '42501';
     END IF;
 
+    -- The shop's own status, not tenant_effective_status: that one sees
+    -- through a pause ('limited' reads as trial or active), and a paused shop
+    -- is not asked for money, as renewal skips it.
     WITH shops AS (
         SELECT t.id, t.display_id, t.business_name, t.contact_phone, t.plan, t.trial_ends_at,
-               public.tenant_effective_status(t.status, t.restrictions) AS status
+               t.status
           FROM public.tenants t
          WHERE NOT t.is_demo
            AND NOT coalesce(t.is_prospect, false)
@@ -640,9 +649,15 @@ BEGIN
                     CASE WHEN p.in_debt THEN 'debt' END,
                     CASE WHEN p.renewing_short THEN 'renewing_short' END,
                     CASE WHEN p.running_low THEN 'running_low' END], NULL)),
+               -- The first row that left the wallet below zero after the last
+               -- one that left it at zero or above.
                'debt_since', CASE WHEN p.in_debt THEN (
-                    SELECT max(x.created_at) FROM public.wallet_transactions x
-                     WHERE x.tenant_id = p.id AND x.balance_after_iqd >= 0) END,
+                    SELECT min(x.created_at) FROM public.wallet_transactions x
+                     WHERE x.tenant_id = p.id
+                       AND x.balance_after_iqd < 0
+                       AND x.created_at > coalesce((
+                            SELECT max(y.created_at) FROM public.wallet_transactions y
+                             WHERE y.tenant_id = p.id AND y.balance_after_iqd >= 0), '-infinity')) END,
                'pending_receipt_iqd', (
                     SELECT sum(r.amount_iqd) FROM public.wallet_topup_requests r
                      WHERE r.tenant_id = p.id AND r.decided_at IS NULL),

@@ -26,3 +26,22 @@ CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
 $$;
 
 -- public.admin_activity_logs (the staff log) comes from admin-merchant-list.fixture.sql.
+
+-- Free days on a paid month write a gift row worth the month's price
+-- (20261129183400_free_days_gift_rows): the price list and add-ons
+-- subscription_price_iqd reads. The wallet comes from
+-- staff-list-filters.fixture.sql and the ledger from
+-- admin-console-stats.fixture.sql.
+CREATE TABLE public.plan_limits (
+    plan public.plan_tier PRIMARY KEY,
+    base_price_iqd integer NOT NULL DEFAULT 0,
+    extra_member_price_iqd integer,
+    pos_branch_price_iqd integer,
+    extra_brand_price_iqd integer
+);
+CREATE TABLE public.tenant_addons (
+    tenant_id uuid NOT NULL,
+    kind text NOT NULL,
+    quantity integer NOT NULL DEFAULT 0,
+    PRIMARY KEY (tenant_id, kind)
+);

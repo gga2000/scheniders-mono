@@ -2,8 +2,9 @@ import { z } from "zod";
 import type { createAdminClient } from "@/lib/admin-supabase";
 
 /**
- * What admin_money_check reports (20261129161651_admin_money_check.sql), in
- * the words the bell and Sentry use. money-check.test.ts keeps this list and
+ * What admin_money_check reports (20261129161651_admin_money_check.sql, with
+ * the gift checks of 20261129183400_free_days_gift_rows.sql), in the words the
+ * bell and Sentry use. money-check.test.ts keeps this list and
  * the SQL's kinds the same.
  */
 export const MONEY_PROBLEM_WORDS = {
@@ -14,6 +15,9 @@ export const MONEY_PROBLEM_WORDS = {
   fee_wrong_amount: "Fees at the wrong price",
   month_unexplained: "Open months nobody paid or gave",
   month_from_lead: "Free months from a converted lead",
+  gift_without_step: "Gifts with no staff step",
+  gift_wrong_days: "Gifts that do not match their staff step",
+  step_without_gift: "Free days with no gift row",
   wallet_sum: "Wallets that do not add up",
   message_unpaid: "WhatsApp messages not charged",
   trial_over_cap: "Trial messages past the cap",
