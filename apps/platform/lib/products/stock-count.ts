@@ -56,6 +56,39 @@ export function countKey(target: CountTarget, pile: StockPile): string {
     return `${target.productId}:${target.variantId ?? ""}:${pile}`;
 }
 
+/**
+ * The note a count leaves on the product's stock history, saying where the
+ * number was set. It is stored as written here, the same for every member
+ * whatever their language, and shown in the reader's language
+ * (stockNoteLabel). A note someone typed is shown as they typed it.
+ */
+export const COUNT_NOTE = {
+    /** «جرد المخزون»; a count of one size adds « · » and the size's name. */
+    stockCount: "Stock count",
+    /** The stock box on the product page. */
+    productPage: "Product editor",
+} as const;
+
+const SIZE_PART = " · ";
+
+/** The note a shelf count of this line writes: with the size's name for a size, as inventory_history keeps no size. */
+export function stockCountNote(line: Pick<CountLine, "variantId" | "name">): string {
+    return line.variantId ? `${COUNT_NOTE.stockCount}${SIZE_PART}${line.name}` : COUNT_NOTE.stockCount;
+}
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+/** A stock-history note in the reader's language; any other note as it was written. */
+export function stockNoteLabel(notes: string, t: Translate): string {
+    if (notes === COUNT_NOTE.stockCount) return t("products.ed.inv.note.stockCount");
+    const sizePrefix = `${COUNT_NOTE.stockCount}${SIZE_PART}`;
+    if (notes.startsWith(sizePrefix) && notes.length > sizePrefix.length) {
+        return t("products.ed.inv.note.stockCountSize", { size: notes.slice(sizePrefix.length) });
+    }
+    if (notes === COUNT_NOTE.productPage) return t("products.ed.inv.note.productPage");
+    return notes;
+}
+
 /** Stock that can't be right: below zero, below what confirmed orders hold, or open box oversold. */
 export function needsCount({ stock, reserved, openBox }: StockFigures): boolean {
     return stock < 0 || stock < reserved || openBox < 0;

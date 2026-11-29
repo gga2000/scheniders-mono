@@ -21,6 +21,7 @@ import {
     buildCountGroups,
     countKey,
     filterCountGroups,
+    stockCountNote,
     type CountLine,
     type StockFigures,
     type StockPile,
@@ -112,7 +113,7 @@ export function StockCountDialog({ open, onOpenChange, products }: StockCountDia
                     pile,
                     counted: parseWholeNumber(value) ?? 0,
                     // The product's history says which size was counted.
-                    notes: line.variantId ? `Stock count · ${line.name}` : "Stock count",
+                    notes: stockCountNote(line),
                 })),
             );
             if (failed.size > 0) {

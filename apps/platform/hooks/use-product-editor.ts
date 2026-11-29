@@ -2,6 +2,7 @@
 
 import { variantChanges } from "@/lib/variant-changes";
 import { bySizeOrder } from "@/lib/products/size-stock";
+import { COUNT_NOTE } from "@/lib/products/stock-count";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -1235,7 +1236,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     await productRepository.setCountedStock({
                         productId: product.id,
                         counted: formData.stock_quantity,
-                        notes: "Product editor",
+                        notes: COUNT_NOTE.productPage,
                     });
                 }
                 const loadedVariantStock = new Map(
@@ -1278,7 +1279,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                                 productId: product.id,
                                 variantId: variant.id,
                                 counted: variant.stock_quantity,
-                                notes: "Product editor",
+                                notes: COUNT_NOTE.productPage,
                             });
                         }
                         savedVariants.push(variant);

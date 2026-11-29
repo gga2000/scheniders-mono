@@ -3,7 +3,17 @@ import type { Product, ProductVariant } from "@/types/product";
 import { translations } from "@/lib/i18n";
 import { buildStockToday, type StockTodayRow } from "@/lib/orders/stock-today";
 import { withSizeStock } from "./size-stock";
-import { asksOpenBox, buildCountGroups, countKey, filterCountGroups, needsCount, usesOpenBox } from "./stock-count";
+import {
+    COUNT_NOTE,
+    asksOpenBox,
+    buildCountGroups,
+    countKey,
+    filterCountGroups,
+    needsCount,
+    stockCountNote,
+    stockNoteLabel,
+    usesOpenBox,
+} from "./stock-count";
 
 let seq = 0;
 const product = (over: Partial<Product> = {}, sizes: Partial<ProductVariant>[] = []): Product => {
@@ -216,6 +226,38 @@ describe("filterCountGroups", () => {
 
     it("finds nothing for an unknown word", () => {
         expect(names("ساعة")).toEqual([]);
+    });
+});
+
+describe("the note a count leaves on the product's history", () => {
+    /** The app's t(): the reader's dictionary with {slots} filled. */
+    const tFor = (lang: "ar" | "en") => (key: string, vars: Record<string, string | number> = {}) =>
+        Object.entries(vars).reduce((text, [slot, value]) => text.replace(`{${slot}}`, String(value)), translations[lang][key] ?? key);
+
+    it("names the size counted, as inventory_history keeps no size", () => {
+        expect(stockCountNote({ variantId: "m", name: "M" })).toBe("Stock count · M");
+        expect(stockCountNote({ variantId: null, name: "حقيبة ظهر جلد" })).toBe("Stock count");
+    });
+
+    it("reads in Arabic for an Arabic reader, old notes included", () => {
+        const t = tFor("ar");
+        expect(stockNoteLabel(stockCountNote({ variantId: "m", name: "M" }), t)).toBe("جرد المخزون · M");
+        expect(stockNoteLabel(COUNT_NOTE.stockCount, t)).toBe("جرد المخزون");
+        expect(stockNoteLabel(COUNT_NOTE.productPage, t)).toBe("صفحة المنتج");
+        // The count is named as the merchant knows it: the Tools button.
+        expect(stockNoteLabel(COUNT_NOTE.stockCount, t)).toBe(translations.ar["products.tools.count"]);
+    });
+
+    it("reads in English for an English reader", () => {
+        const t = tFor("en");
+        expect(stockNoteLabel("Stock count · XL", t)).toBe("Stock count · XL");
+        expect(stockNoteLabel(COUNT_NOTE.productPage, t)).toBe("Product page");
+    });
+
+    it("shows a note someone typed as they typed it", () => {
+        const t = tFor("ar");
+        expect(stockNoteLabel("جرد بعد العيد — via Claude", t)).toBe("جرد بعد العيد — via Claude");
+        expect(stockNoteLabel("Stock count before Eid", t)).toBe("Stock count before Eid");
     });
 });
 
