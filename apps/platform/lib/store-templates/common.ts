@@ -149,7 +149,10 @@ export function storyPages(
                 compact: true,
                 column: true,
                 items: opts.faq ?? [...pack.faq, ...pack.faq_orders],
-                contact: { ...contact.more, whatsapp_number: "" },
+                // The same card the pack overlay writes on this page
+                // (`applyContentPack`), so a starter store and the preview
+                // say the same words.
+                contact: { ...contact.home, whatsapp_number: "" },
             }),
         ],
         contact: [
