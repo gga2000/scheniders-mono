@@ -665,6 +665,7 @@ export type Database = {
           admin_role: string
           created_at: string
           created_by: string | null
+          deactivated_at: string | null
           display_name: string | null
           email: string | null
           is_active: boolean
@@ -675,6 +676,7 @@ export type Database = {
           admin_role: string
           created_at?: string
           created_by?: string | null
+          deactivated_at?: string | null
           display_name?: string | null
           email?: string | null
           is_active?: boolean
@@ -685,6 +687,7 @@ export type Database = {
           admin_role?: string
           created_at?: string
           created_by?: string | null
+          deactivated_at?: string | null
           display_name?: string | null
           email?: string | null
           is_active?: boolean
