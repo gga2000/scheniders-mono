@@ -27,6 +27,7 @@ export * from "./contact-line";
 export * from "./delivery-schedule";
 export * from "./box-fill";
 export * from "./piece-size";
+export * from "./gift";
 export * from "./order-bumps";
 export * from "./pixel";
 export * from "./post-purchase";

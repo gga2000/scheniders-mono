@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { refreshProductRows } from "@/hooks/use-products-query";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { isCanonicalSlug, slugify } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, slugify } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -75,6 +75,9 @@ export interface ProductEditorFormData {
     made_to_order: boolean;
     lead_days_min: number | null;
     lead_days_max: number | null;
+    /** Gift occasions this product fits, and whether it is a gift extra. */
+    occasions: string[];
+    gift_addon: boolean;
 
     // Variant options & variants
     variant_options: ProductOptionFormData[];
@@ -273,6 +276,8 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     made_to_order: false,
     lead_days_min: null,
     lead_days_max: null,
+    occasions: [],
+    gift_addon: false,
     variant_options: [],
     variants: [],
     product_type: "physical",
@@ -480,6 +485,8 @@ function productToFormData(product: Product): ProductEditorFormData {
         made_to_order: product.made_to_order ?? false,
         lead_days_min: product.lead_days_min ?? null,
         lead_days_max: product.lead_days_max ?? null,
+        occasions: cleanOccasions(product.occasions),
+        gift_addon: product.gift_addon ?? false,
         variant_options: [], // loaded separately from product_options table
         variants: (product.variants || []).map((v) => ({
             id: v.id,
@@ -553,6 +560,11 @@ export function madeToOrderColumns(f: Pick<ProductEditorFormData, "made_to_order
     const hi = day(f.lead_days_max) ?? lo;
     const ok = f.made_to_order && lo !== null && hi !== null && lo <= hi;
     return { made_to_order: f.made_to_order, lead_days_min: ok ? lo : null, lead_days_max: ok ? hi : null };
+}
+
+/** The gift columns as saved: known occasion ids only, once each. */
+export function giftColumns(f: Pick<ProductEditorFormData, "occasions" | "gift_addon">): { occasions: string[]; gift_addon: boolean } {
+    return { occasions: cleanOccasions(f.occasions), gift_addon: f.gift_addon };
 }
 
 /** Variant writes inside one editor save: the row is re-read once when the save ends. */
@@ -1144,6 +1156,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     storefront_sold_out: formData.storefront_sold_out,
                     ...boxColumns(formData),
                     ...madeToOrderColumns(formData),
+                    ...giftColumns(formData),
                     short_description: formData.short_description || undefined,
                     status: formData.status,
                     product_type: formData.product_type,
@@ -1256,6 +1269,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     storefront_sold_out: formData.storefront_sold_out,
                     ...boxColumns(formData),
                     ...madeToOrderColumns(formData),
+                    ...giftColumns(formData),
                     short_description: formData.short_description,
                     status: formData.status,
                     product_type: formData.product_type,
@@ -1421,6 +1435,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 storefront_sold_out: false,
                 ...boxColumns(formData),
                 ...madeToOrderColumns(formData),
+                ...giftColumns(formData),
                 short_description: formData.short_description || undefined,
                 status: "draft" as const,
                 product_type: formData.product_type,
