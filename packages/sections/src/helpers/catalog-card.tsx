@@ -88,7 +88,7 @@ export function CatalogCard({
       </StoreLink>
 
       <div className="flex min-h-0 flex-1 flex-col px-1">
-        <StoreLink href={href} className="line-clamp-2 font-bk-display text-sm font-bold leading-snug text-bk-ink">
+        <StoreLink href={href} data-i18n-field className="line-clamp-2 font-bk-display text-sm font-bold leading-snug text-bk-ink">
           {name}
         </StoreLink>
         {spec && (

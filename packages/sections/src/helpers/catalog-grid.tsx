@@ -131,7 +131,9 @@ function Chip({
       )}
       style={chipStyle(active)}
     >
-      <span>{label}</span>
+      {/* The document is LTR: a label that starts with a price
+          («45,000 د.ع وأكثر») takes its direction from its own words. */}
+      <span data-i18n-field>{label}</span>
       {count != null && (
         <span className="text-xs font-medium tabular-nums opacity-60">
           <bdi>{count}</bdi>
@@ -493,6 +495,7 @@ export function CatalogGrid({
           ) : (
             <span
               data-result-count
+              data-i18n-field
               className="font-body text-sm tabular-nums"
               style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
             >
