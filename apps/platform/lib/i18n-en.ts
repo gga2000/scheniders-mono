@@ -1296,7 +1296,7 @@ export const en: Record<string, string> = {
     "orders.export.file.rejected": "Rejected",
     "orders.export.file.deliveryRate": "Delivery rate",
     "orders.export.file.rejectionRate": "Rejection rate",
-    "orders.export.file.avgOrder": "Average order",
+    "orders.export.file.revenuePerOrder": "Revenue per order",
     "orders.export.file.deliveryFees": "Delivery fees (for the courier)",
     "orders.export.file.customersPaid": "Customers paid in total",
     "orders.export.file.revenueNote": "Revenue counts delivered and completed orders, without delivery fees.",

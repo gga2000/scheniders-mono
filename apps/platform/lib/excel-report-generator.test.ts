@@ -147,6 +147,17 @@ describe("Excel report in Arabic", () => {
         expect(places.getCell("E3").font.color).toBeUndefined();
     });
 
+    it("calls its average the revenue per order: like the revenue, without the delivery fee", async () => {
+        const workbook = await build("ar");
+        const summary = workbook.getWorksheet("الملخص");
+        const finances = workbook.getWorksheet("المالية");
+        if (!summary || !finances) throw new Error("missing sheet");
+        expect(summary.getCell("E6").value).toBe("الإيراد لكل طلب");
+        // One delivered order of 35,000 with 5,000 delivery: 35,000 earned, not the 40,000 its card totals.
+        expect(summary.getCell("E7").value).toBe(35000);
+        expect(finances.getColumn(1).values).toContain("الإيراد لكل طلب");
+    });
+
     it("names a failed refund as a refund, and never counts it as a refused parcel", async () => {
         const workbook = await build("ar", "summary", [
             order({}),
@@ -186,6 +197,7 @@ describe("Excel report in English", () => {
         expect(row(sheet, 2).slice(3, 4)).toEqual(["Dhi Qar"]);
         expect(row(sheet, 2).slice(7, 10)).toEqual(["Delivered", "Cash on Delivery", "WhatsApp"]);
         expect(sheet.getCell("A5").numFmt).toBe('"Total ("0")"');
+        expect(workbook.getWorksheet("Summary")?.getCell("E6").value).toBe("Revenue per order");
     });
 
     it("a summary report has no order sheet", async () => {

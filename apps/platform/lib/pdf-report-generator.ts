@@ -459,7 +459,7 @@ export async function buildPdfReport(options: PDFReportOptions, fonts: ReportFon
         { label: t("orders.export.file.revenue"), value: pdfMoney(stats.totalRevenue, locale), bg: COLORS.kpiGreen, color: [22, 101, 52] as Rgb },
         { label: t("orders.export.file.deliveryRate"), value: percent(stats.delivered, stats.delivered + stats.rejected), bg: COLORS.kpiGreen, color: [22, 101, 52] as Rgb },
         { label: t("orders.export.file.rejectionRate"), value: percent(stats.rejected, stats.delivered + stats.rejected), bg: COLORS.kpiRed, color: [153, 27, 27] as Rgb },
-        { label: t("orders.export.file.avgOrder"), value: pdfMoney(stats.avgOrderValue, locale), bg: COLORS.kpiPurple, color: [88, 28, 135] as Rgb },
+        { label: t("orders.export.file.revenuePerOrder"), value: pdfMoney(stats.avgOrderValue, locale), bg: COLORS.kpiPurple, color: [88, 28, 135] as Rgb },
     ]);
 
     const kpiCardWidth = (contentWidth - 8) / 5; // 4 gaps of 2mm

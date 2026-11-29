@@ -240,13 +240,15 @@ export async function buildExcelReport(options: ExcelReportOptions): Promise<Exc
     summarySheet.getCell("A5").value = t("orders.export.file.keyNumbers");
     summarySheet.getCell("A5").font = { bold: true, size: 11, color: { argb: COLORS.text }, name: "Segoe UI" };
 
-    // KPI Cards (using cells)
+    // KPI Cards (using cells). The average is revenue per earned order, without
+    // the delivery fee like the revenue beside it: «الإيراد لكل طلب», not
+    // «متوسط الطلب», which read as the order card's total with delivery.
     const kpiData: { label: string; value: number | null; numFmt: string; bg: string }[] = [
         { label: t("orders.export.file.orders"), value: orders.length, numFmt: WHOLE, bg: COLORS.kpiBlueBg },
         { label: t("orders.export.file.revenue"), value: totalRevenue, numFmt: money, bg: COLORS.kpiGreenBg },
         { label: t("orders.export.file.deliveryRate"), value: shareOf(delivered, delivered + rejected), numFmt: PERCENT, bg: COLORS.kpiGreenBg },
         { label: t("orders.export.file.rejectionRate"), value: shareOf(rejected, delivered + rejected), numFmt: PERCENT, bg: COLORS.kpiRedBg },
-        { label: t("orders.export.file.avgOrder"), value: Math.round(avgOrderValue), numFmt: money, bg: COLORS.kpiPurpleBg },
+        { label: t("orders.export.file.revenuePerOrder"), value: Math.round(avgOrderValue), numFmt: money, bg: COLORS.kpiPurpleBg },
     ];
 
     // KPI Labels Row
@@ -543,7 +545,7 @@ export async function buildExcelReport(options: ExcelReportOptions): Promise<Exc
     const finItems: FinanceLine[] = [
         { kind: "value", label: t("orders.export.file.revenue"), value: totalRevenue, numFmt: money, bold: true },
         { kind: "value", label: t("orders.export.file.orders"), value: orders.length, numFmt: WHOLE, bold: false },
-        { kind: "value", label: t("orders.export.file.avgOrder"), value: Math.round(avgOrderValue), numFmt: money, bold: false },
+        { kind: "value", label: t("orders.export.file.revenuePerOrder"), value: Math.round(avgOrderValue), numFmt: money, bold: false },
         { kind: "value", label: t("orders.export.file.deliveryFees"), value: totalDeliveryFees, numFmt: money, bold: false },
         { kind: "value", label: t("orders.export.file.customersPaid"), value: customersPaid, numFmt: money, bold: true },
         { kind: "gap" },

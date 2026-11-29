@@ -1480,7 +1480,7 @@ export const ar: Record<string, string> = {
     "orders.export.file.rejected": "مرفوض",
     "orders.export.file.deliveryRate": "نسبة التسليم",
     "orders.export.file.rejectionRate": "نسبة الرفض",
-    "orders.export.file.avgOrder": "متوسط الطلب",
+    "orders.export.file.revenuePerOrder": "الإيراد لكل طلب",
     "orders.export.file.deliveryFees": "أجور التوصيل (للمندوب)",
     "orders.export.file.customersPaid": "مجموع اللي دفعه الزباين",
     "orders.export.file.revenueNote": "الإيرادات تحسب الطلبات الواصلة والمكتملة، بدون أجور التوصيل.",

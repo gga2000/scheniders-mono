@@ -158,6 +158,12 @@ describe("PDF report", () => {
         expect(lines).toEqual(expect.arrayContaining(oneLine.map(joined)));
     });
 
+    it("labels its average the revenue per order, delivery left out like the revenue", async () => {
+        const arabic = await drawnLines("ar");
+        expect(arabic).toEqual(expect.arrayContaining([joined("الإيراد لكل طلب"), joined(pdfMoney(35000, "ar"))]));
+        expect(await drawnLines("en")).toContain("Revenue per order");
+    });
+
     it("keeps each product's count with its name when the products wrap", async () => {
         const items = [
             { name: "حقيبة يد جلد", quantity: 2, price: 17500 },
