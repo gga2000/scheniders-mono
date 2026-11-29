@@ -151,6 +151,34 @@ export function pdfMoney(amount: number, locale: Locale): string {
 /** Keeps a product's count on the line of its name when a cell wraps («محفظة x1»). */
 const NO_BREAK_SPACE = "\u00A0";
 
+/**
+ * An order number on the lines its column needs, broken after a hyphen:
+ * «LF-1234567890-» over «ABCDEFGH». The table breaks a word too wide for its
+ * cell wherever the width runs out, so long numbers (about 180 live orders
+ * have 17 to 24 characters, in hyphenated parts) printed «LF-1234567890-A» over
+ * «BCDEFGH». A number that fits stays on one line, and a part wider than the
+ * column on its own is left for the table to break.
+ */
+export function breakAfterHyphens(id: string, width: number, measure: (text: string) => number): string {
+    if (measure(id) <= width) return id;
+    const parts = id
+        .split("-")
+        .map((part, index, all) => (index < all.length - 1 ? `${part}-` : part))
+        .filter((part) => part !== "");
+    const lines: string[] = [];
+    let line = "";
+    for (const part of parts) {
+        if (line !== "" && measure(line + part) > width) {
+            lines.push(line);
+            line = part;
+        } else {
+            line += part;
+        }
+    }
+    lines.push(line);
+    return lines.join("\n");
+}
+
 /** A rate as the screens print it, "—" when nothing was decided yet. */
 function percent(part: number, whole: number): string {
     return whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "—";
@@ -540,13 +568,24 @@ export async function buildPdfReport(options: PDFReportOptions, fonts: ReportFon
         const listTitle = t("orders.export.orderList");
         const tableY = drawPageHeader(listTitle);
 
+        const listFontSize = 7.5;
+        const listPadding = { top: 2, bottom: 2, left: 1.5, right: 1.5 };
+        const orderIdWidth = 24.5;
+        // The order number column's text width, measured as the table measures it.
+        const orderIdSpace = orderIdWidth - listPadding.left - listPadding.right;
+        const listTextWidth = (text: string) => {
+            doc.setFont(FONT, "normal");
+            doc.setFontSize(listFontSize);
+            return doc.getTextWidth(text);
+        };
+
         const orderRows: CellInput[][] = orders.map((order) => {
             // What the customer pays, items after the discount plus delivery,
             // as the order card shows it, with the delivery named under it.
             const fee = Math.round(Number(order.delivery_fee) || 0);
             const total = pdfMoney(orderListTotal(order), locale);
             return [
-                order.order_id || order.id.slice(0, 8),
+                breakAfterHyphens(order.order_id || order.id.slice(0, 8), orderIdSpace, listTextWidth),
                 // The number to call under the name it belongs to.
                 [order.customer_name, order.phone].filter(Boolean).join("\n") || "—",
                 reportPlaceLabel(orderPlace(order), language),
@@ -562,10 +601,10 @@ export async function buildPdfReport(options: PDFReportOptions, fonts: ReportFon
         // Long text wraps, nothing is cut. At 7.5pt an order number up to
         // «RTN-1261129001», a name like «زينب علي (أم حسين)», a phone,
         // «Sulaymaniyah», every Arabic status, «30 تشرين الثاني» and «شامل
-        // التوصيل 10,000» each fit their column on one line; the products get
-        // the rest of the width.
+        // التوصيل 10,000» each fit their column on one line; a longer order
+        // number breaks after a hyphen. The products get the rest of the width.
         drawTable(tableY, [
-            { header: t("orders.export.file.orderId"), width: 24.5 },
+            { header: t("orders.export.file.orderId"), width: orderIdWidth },
             { header: t("orders.export.file.customer"), width: 27 },
             { header: t("orders.export.file.governorate"), width: 21 },
             { header: t("orders.export.file.items") },
@@ -573,9 +612,9 @@ export async function buildPdfReport(options: PDFReportOptions, fonts: ReportFon
             { header: t("orders.export.file.status"), width: 22 },
             { header: t("orders.export.file.date"), width: 21 },
         ], orderRows, {
-            fontSize: 7.5,
+            fontSize: listFontSize,
             headFontSize: 7,
-            cellPadding: { top: 2, bottom: 2, left: 1.5, right: 1.5 },
+            cellPadding: listPadding,
             pageTitle: listTitle,
         });
     }

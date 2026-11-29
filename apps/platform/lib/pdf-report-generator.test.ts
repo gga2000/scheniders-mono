@@ -6,7 +6,7 @@ import { jsPDF } from "jspdf";
 import type { Order } from "@/lib/supabase";
 import { translations, type Locale } from "./i18n";
 import { reportStatusLabel, type ReportTranslate } from "./order-report-text";
-import { buildPdfReport, pdfMoney, startsRightToLeft, type ReportFonts } from "./pdf-report-generator";
+import { breakAfterHyphens, buildPdfReport, pdfMoney, startsRightToLeft, type ReportFonts } from "./pdf-report-generator";
 
 /**
  * The orders page's PDF report, in the app's language (new-merchant test,
@@ -93,6 +93,29 @@ describe("amounts in the PDF", () => {
     });
 });
 
+describe("a long order number breaks after a hyphen", () => {
+    // One unit per character, so a width is a character count.
+    const chars = (text: string) => text.length;
+
+    it("keeps a number that fits on one line", () => {
+        expect(breakAfterHyphens("RTN-1261129001", 14, chars)).toBe("RTN-1261129001");
+        expect(breakAfterHyphens("1261129001", 10, chars)).toBe("1261129001");
+    });
+
+    it("puts as many parts on a line as fit, each line ending at a hyphen", () => {
+        expect(breakAfterHyphens("LF-1234567890-ABCDEFGH", 15, chars)).toBe("LF-1234567890-\nABCDEFGH");
+        expect(breakAfterHyphens("ABCDE-FGHIJK-12345678", 13, chars)).toBe("ABCDE-FGHIJK-\n12345678");
+        expect(breakAfterHyphens("ABCDE-FGHIJK-12345678", 12, chars)).toBe("ABCDE-\nFGHIJK-\n12345678");
+    });
+
+    it("leaves a part too wide on its own for the table to break, and never adds an empty line", () => {
+        expect(breakAfterHyphens("12345678901234567890", 10, chars)).toBe("12345678901234567890");
+        expect(breakAfterHyphens("AB-12345678901234", 10, chars)).toBe("AB-\n12345678901234");
+        expect(breakAfterHyphens("ABCDEFGH-", 5, chars)).toBe("ABCDEFGH-");
+        expect(breakAfterHyphens("ABC--DEF", 4, chars)).toBe("ABC-\n-DEF");
+    });
+});
+
 /** jsPDF's own joining of Arabic letters, which the report runs before it measures a cell. */
 const shaper = new jsPDF();
 const joined = (text: string) => shaper.processArabic(text);
@@ -150,6 +173,19 @@ describe("PDF report", () => {
         const lines = await drawnLines(locale);
         expect(lines).toEqual(expect.arrayContaining(["1261129001", "RTN-1261129001"]));
         expect(lines.filter((line) => line.endsWith("..."))).toEqual([]);
+    });
+
+    it.each<Locale>(["ar", "en"])("breaks a long order number after a hyphen in %s, never inside a part", async (locale) => {
+        // The shape of the longest live order numbers, and the one the review printed cut.
+        for (const id of ["LF-1234567890-ABCDEFGH", "ABCDE-FGHIJK-12345678"]) {
+            const lines = await drawnLines(locale, [order({ order_id: id })]);
+            const pieces = lines.filter((line) => line.length > 1 && id.includes(line));
+            expect(pieces.join("")).toBe(id);
+            expect(pieces.length).toBeGreaterThan(1);
+            for (const piece of pieces.slice(0, -1)) expect(piece.endsWith("-")).toBe(true);
+        }
+        const lines = await drawnLines(locale, [order({ order_id: "LF-1234567890-ABCDEFGH" })]);
+        expect(lines).toEqual(expect.arrayContaining(["LF-1234567890-", "ABCDEFGH"]));
     });
 
     it("breaks Arabic cells where the joined text fills them: day, status and name each on one line, the phone under the name", async () => {

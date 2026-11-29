@@ -349,8 +349,12 @@ export async function buildExcelReport(options: ExcelReportOptions): Promise<Exc
             views: [{ rightToLeft, state: "frozen", ySplit: 1 }],
         });
 
+        // Wide enough for the longest order number: a 21-character one
+        // («ABCDE-FGHIJK-12345678») was hidden behind the name beside it.
+        const orderNumber = (order: Order) => order.order_id || order.id.slice(0, 8);
+        const longestOrderNumber = orders.reduce((longest, order) => Math.max(longest, orderNumber(order).length), 0);
         const columns: { header: string; width: number }[] = [
-            { header: t("orders.export.file.orderId"), width: 14 },
+            { header: t("orders.export.file.orderId"), width: Math.min(28, Math.max(14, longestOrderNumber + 2)) },
             { header: t("orders.export.file.customer"), width: 22 },
             { header: t("orders.export.file.phone"), width: 16 },
             { header: t("orders.export.file.governorate"), width: 16 },
@@ -386,7 +390,7 @@ export async function buildExcelReport(options: ExcelReportOptions): Promise<Exc
             deliveryTotal += deliveryFee;
             listTotal += total;
 
-            row.getCell(1).value = order.order_id || order.id.slice(0, 8);
+            row.getCell(1).value = orderNumber(order);
             row.getCell(2).value = order.customer_name;
             // Phone as text to preserve format
             const phoneCell = row.getCell(3);

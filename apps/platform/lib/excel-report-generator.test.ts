@@ -113,6 +113,15 @@ describe("Excel report in Arabic", () => {
         expect(sheet.getCell("G5").value).toEqual({ formula: "SUBTOTAL(109,G2:G4)", result: 40000 + 40000 - 25000 });
     });
 
+    it("fits the order number column to the longest order number", async () => {
+        const long = (await build("ar", "order_list", [order({ order_id: "ABCDE-FGHIJK-12345678" })])).getWorksheet("الطلبات");
+        const short = (await build("ar", "order_list", [order({ order_id: "1261129001" })])).getWorksheet("الطلبات");
+        if (!long || !short) throw new Error("no orders sheet");
+        expect(long.getCell("A2").value).toBe("ABCDE-FGHIJK-12345678");
+        expect(long.getColumn(1).width).toBe(23);
+        expect(short.getColumn(1).width).toBe(14);
+    });
+
     it("dates an order on the Baghdad clock, as a real date", async () => {
         const sheet = (await build("ar")).getWorksheet("الطلبات");
         if (!sheet) throw new Error("no orders sheet");
