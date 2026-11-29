@@ -2016,14 +2016,20 @@ export const STRINGS = {
     policy_review: {
         built_title: { en: "Written from your shop's settings", ar: "مكتوبة من إعدادات متجرك", ku: "لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە" },
         built_body: {
-            en: "Shoppers see this page written from your delivery fees, cash on delivery and contact numbers. It updates by itself when you change them, and it promises nothing you have not set.",
-            ar: "الزباين يشوفون هاي الصفحة مكتوبة من أجور التوصيل والدفع عند الاستلام وأرقام تواصلك. تتحدّث وحدها لما تغيّرها، وما توعد بشي انت ما حددته.",
-            ku: "کڕیاران ئەم پەڕەیە دەبینن کە لە کرێی گەیاندن و پارەدان لە کاتی وەرگرتن و ژمارەکانی پەیوەندیت نووسراوە. کاتێک دەیانگۆڕیت خۆی نوێ دەبێتەوە، و هیچ بەڵێنێک نادات کە تۆ دیارت نەکردووە.",
+            en: "Shoppers see this page written from your delivery fees, cash on delivery and contact numbers. It updates by itself when you change them.",
+            ar: "الزباين يشوفون هاي الصفحة مكتوبة من أجور التوصيل والدفع عند الاستلام وأرقام تواصلك. تتحدّث وحدها لما تغيّرها.",
+            ku: "کڕیاران ئەم پەڕەیە دەبینن کە لە کرێی گەیاندن و پارەدان لە کاتی وەرگرتن و ژمارەکانی پەیوەندیت نووسراوە. کاتێک دەیانگۆڕیت خۆی نوێ دەبێتەوە.",
+        },
+        // Shipping page, while some governorate has no fee of the shop's.
+        default_fees: {
+            en: "Where you have not set a delivery fee, this page states the platform's default fee, the one the checkout charges there. Set your own under «Delivery fees».",
+            ar: "المحافظات اللي ما حددت إلها أجرة توصيل، هاي الصفحة تكتب إلها أجرة المنصة الافتراضية، وهي نفسها اللي تنحسب على الزبون بالسلة. حدد أجورك من «أجور التوصيل».",
+            ku: "بۆ ئەو پارێزگایانەی کرێی گەیاندنت بۆ دیاری نەکردوون، ئەم پەڕەیە کرێی بنەڕەتی پلاتفۆرمەکە دەنووسێت، هەمان ئەو کرێیەی لە سەبەتەکەدا لە کڕیار وەردەگیرێت. کرێکانی خۆت لە «کرێی گەیاندن» دیاری بکە.",
         },
         returns_no_window: {
-            en: "You have not set a return window, so this page promises no returns. If you take orders back, write your own text.",
-            ar: "ما حددت مدة إرجاع، فالصفحة ما توعد بإرجاع. إذا تقبل ترجيع الطلبات، اكتب نصّك.",
-            ku: "ماوەی گەڕاندنەوەت دیار نەکردووە، بۆیە ئەم پەڕەیە بەڵێنی گەڕاندنەوە نادات. ئەگەر داواکاری وەردەگریتەوە، دەقی خۆت بنووسە.",
+            en: "This page names no return window. If you take orders back, write your own text and say for how long.",
+            ar: "هاي الصفحة ما تذكر مدة إرجاع. إذا تقبل ترجيع الطلبات، اكتب نصّك وحدد بيه المدة.",
+            ku: "ئەم پەڕەیە ماوەی گەڕاندنەوە ناڵێت. ئەگەر داواکاری وەردەگریتەوە، دەقی خۆت بنووسە و ماوەکەی تێدا دیاری بکە.",
         },
         status_pending: { en: "Not reviewed yet", ar: "بعدك ما راجعتها", ku: "هێشتا نەتپشکنیوە" },
         status_accepted: { en: "You accepted it", ar: "اعتمدتها", ku: "پەسەندت کرد" },

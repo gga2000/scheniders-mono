@@ -12,6 +12,7 @@ import {
   merchantPolicyText,
   policyKindForPage,
   policyReviewState,
+  usesPlatformDeliveryFee,
   withBuiltPolicy,
   type PolicyFacts,
   type PolicyKind,
@@ -119,6 +120,15 @@ describe("buildPolicyPage — the shipping page states what checkout charges", (
     expect(body_md).toContain("أجرة التوصيل 5,000 د.ع لكل المحافظات، ويصير التوصيل مجاني إذا مجموع طلبك 75,000 د.ع أو أكثر.");
     expect(computeDeliveryFee(74_999, 1)).toBe(5_000);
     expect(computeDeliveryFee(75_000, 1)).toBe(0);
+  });
+
+  it("knows when it states the platform's fee for a governorate the shop set none for", () => {
+    expect(usesPlatformDeliveryFee(facts())).toBe(true);
+    const baghdadOnly: GovernorateShippingConfig = { rates: { BG: { fee_iqd: 3_000 } } };
+    expect(usesPlatformDeliveryFee(facts({ commerce: { shipping: baghdadOnly } }))).toBe(true);
+    const everywhere: GovernorateShippingConfig = { default_rate: { fee_iqd: 4_000 } };
+    expect(usesPlatformDeliveryFee(facts({ commerce: { shipping: everywhere } }))).toBe(false);
+    expect(buildPolicyPage("shipping", facts({ commerce: { shipping: everywhere } }), "ar").body_md).not.toContain("5,000");
   });
 
   it("says free everywhere for a free default rate", () => {

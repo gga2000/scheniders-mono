@@ -17,6 +17,7 @@ function render(ui: React.ReactElement) {
     return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 import type { SectionInstance } from "@scheniders/shared";
+import type { PolicyFacts } from "@scheniders/shared/policy-pages";
 
 vi.mock("@/lib/supabase", () => ({
     supabase: {
@@ -275,9 +276,9 @@ describe("SectionEditPanel — policy page review card", () => {
     function policy(base: Record<string, unknown>): SectionInstance {
         return { id: "sec-policy-1", type: "policy_content", enabled: true, base };
     }
-    function renderOn(pageId: string, instance: SectionInstance, onChange = vi.fn()) {
+    function renderOn(pageId: string, instance: SectionInstance, onChange = vi.fn(), pageFacts: PolicyFacts = facts) {
         render(
-            <EditorPolicyProvider value={{ pageId, facts }}>
+            <EditorPolicyProvider value={{ pageId, facts: pageFacts }}>
                 <SectionEditPanel instance={instance} onChange={onChange} onClose={() => {}} activeLocale="en" />
             </EditorPolicyProvider>,
         );
@@ -322,9 +323,28 @@ describe("SectionEditPanel — policy page review card", () => {
         expect(next.base.body_md_i18n).toEqual({});
     });
 
-    it("says the returns page promises no returns while no window is set", () => {
+    it("says the returns page names no return window, without sending the merchant to a setting", () => {
         renderOn("policy_returns", policy({ heading_i18n: {}, body_md_i18n: {} }));
-        expect(screen.getByTestId("policy-review-returns-hint")).toBeTruthy();
+        const hint = screen.getByTestId("policy-review-returns-hint");
+        // No screen sets a return window: the hint points at none.
+        expect(hint.textContent).not.toMatch(/have not set/);
+        expect(screen.queryByTestId("policy-review-default-fees")).toBeNull();
+    });
+
+    it("says the shipping page states the platform's fees while the shop set none, and claims no more", () => {
+        renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }));
+        expect(screen.getByTestId("policy-review-default-fees")).toBeTruthy();
+        // The page also promises delivery everywhere and a confirmation,
+        // which no setting holds: the card never says it promises only
+        // what the merchant set.
+        expect(screen.getByTestId("policy-review-card").textContent).not.toMatch(/promises nothing/);
+    });
+
+    it("names no default fee once the shop set its own", () => {
+        const withFees: PolicyFacts = { ...facts, commerce: { shipping: { default_rate: { fee_iqd: 4_000 } } } };
+        renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }), vi.fn(), withFees);
+        expect(screen.getByTestId("policy-review-card")).toBeTruthy();
+        expect(screen.queryByTestId("policy-review-default-fees")).toBeNull();
     });
 
     it("shows no card for the same section on the about page", () => {

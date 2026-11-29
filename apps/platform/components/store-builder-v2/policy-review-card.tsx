@@ -22,6 +22,7 @@ import {
     hasMerchantPolicyText,
     hasReturnWindow,
     policyReviewState,
+    usesPlatformDeliveryFee,
     type PolicyFacts,
     type PolicyKind,
 } from "@scheniders/shared/policy-pages";
@@ -131,6 +132,11 @@ export function PolicyReviewCard({
             <p className="text-xs leading-relaxed text-muted-foreground">
                 {t(STRINGS.policy_review.built_body, locale)}
             </p>
+            {kind === "shipping" && usesPlatformDeliveryFee(facts) ? (
+                <p data-testid="policy-review-default-fees" className="text-xs leading-relaxed text-foreground/80">
+                    {t(STRINGS.policy_review.default_fees, locale)}
+                </p>
+            ) : null}
             {kind === "returns" && !hasReturnWindow(facts) ? (
                 <p data-testid="policy-review-returns-hint" className="text-xs leading-relaxed text-foreground/80">
                     {t(STRINGS.policy_review.returns_no_window, locale)}

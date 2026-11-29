@@ -669,6 +669,14 @@ export function hasReturnWindow(facts: PolicyFacts): boolean {
   return returnWindowDays(facts) !== null;
 }
 
+/** True when the shipping page states the platform's flat fee for some
+ *  governorate: the shop set no fee there (neither its own rate nor a
+ *  default rate), so that is the fee the checkout charges (chargeFor). */
+export function usesPlatformDeliveryFee(facts: PolicyFacts): boolean {
+  const shipping = facts.commerce?.shipping;
+  return IRAQ_GOVERNORATES.some((g) => resolveShippingRate(shipping, g.code) === null);
+}
+
 /* ─────────────────────────────────────────────────────────────────── */
 /* Pages                                                               */
 /* ─────────────────────────────────────────────────────────────────── */
