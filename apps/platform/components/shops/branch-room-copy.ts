@@ -37,7 +37,8 @@ export function branchRoomCopy(status: BranchStatus, room: BranchRoom, t: Transl
         case "room":
             return {
                 headline: t("shops.branches.inUse", { used: room.used, limit: room.limit }),
-                details: room.price === null ? [] : [t("shops.branches.nextPrice", { price: formatIQD(room.price, language) })],
+                // What a branch past the limit costs; the next shop itself takes a free one.
+                details: room.price === null ? [] : [t("shops.branches.price", { price: formatIQD(room.price, language) })],
                 action: null,
                 askOwner: null,
             };

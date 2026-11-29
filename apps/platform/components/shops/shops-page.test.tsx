@@ -167,7 +167,9 @@ describe("Till › Shops branch allowance", () => {
         state.shops = [shop({})];
         renderPage();
 
-        expect(plain(strip())).toContain("1 من 2 شغالة.");
+        // The whole strip: the count and what a branch past the limit costs, never a raw key.
+        expect(plain(strip())).toBe("فروع الكاشير · 1 من 2 شغالة.كل فرع إضافي: 15,000 د.ع بالشهر.");
+        expect(plain(strip())).not.toContain("shops.branches.");
         expect(strip().getAttribute("data-room")).toBe("room");
         fireEvent.click(screen.getByRole("button", { name: /إضافة محل/ }));
         expect(screen.getByTestId("shop-form")).toBeTruthy();
@@ -192,6 +194,17 @@ describe("Till › Shops branch allowance", () => {
         expect(plain(strip())).toContain("Each extra branch: IQD 15,000 a month.");
         expect(plain(strip())).toContain("Nothing is taken now. It is paid with your plan.");
         expect(within(strip()).getByRole("link", { name: "Add a branch" })).toBeTruthy();
+    });
+
+    it("reads in English with a branch free too", async () => {
+        localStorage.setItem("schneiders_language", "en");
+        state.branches = { data: status({ used: 1, limit: 2 }), isError: false };
+        state.shops = [shop({})];
+        renderPage();
+
+        await waitFor(() => expect(plain(strip())).toContain("1 of 2 open."));
+        expect(plain(strip())).toContain("Each extra branch: IQD 15,000 a month.");
+        expect(plain(strip())).not.toContain("shops.branches.");
     });
 
     it("switching a shop back on with no branch left explains the cost instead of trying", () => {
