@@ -46,46 +46,41 @@ interface GeminiGenerationConfig extends GenerationConfig {
     thinkingConfig?: { thinkingLevel: "low" };
 }
 
-export interface GeminiModel {
+interface GeminiModel {
     name: string;
     generationConfig?: GeminiGenerationConfig;
 }
 
-const LOW_THINKING: GeminiGenerationConfig = { thinkingConfig: { thinkingLevel: "low" } };
-
 /*
- * Each list is tried in order; the next model answers when one fails or runs
- * out of time. Models are pinned: on 29 Nov the gemini-flash-latest alias
- * (Google's newest Flash) answered "high demand" or hung past 30 s on 4 of 4
- * reads, while gemini-3.5-flash-lite read the same voice order, every field
- * right, in 0.8 to 1.4 s. (2.0 Flash is shut down; 2.5 Flash routes to 3.5
- * Flash-Lite from 1 Dec 2026.)
+ * Pinned models, not the gemini-flash-latest alias (Google's newest Flash,
+ * hot-swapped). On 29 Nov every pinned or aliased model had stretches of
+ * "high demand" (503 after ~11 s) or hangs, and the fastest one changed
+ * within minutes: 3.5 Flash-Lite read a voice order in 0.8 s, then 6 to 12 s
+ * and a 503, while 3.6 Flash answered the same order in 1.7 s. So the second
+ * model is not only a fallback: it starts as soon as the first is slow (see
+ * GEMINI_SECOND_MODEL_AFTER_MS) and the first good answer wins.
+ *
+ * 3.6 Flash thinks "medium" by default; reading an order or writing down a
+ * voice note is copying, not reasoning, so "low" (Google: "minimizes latency
+ * and cost"). Flash-Lite thinks minimally by default. (2.0 Flash is shut
+ * down; 2.5 Flash routes to 3.5 Flash-Lite from 1 Dec 2026.)
  */
-
-/**
- * Writing down what was said («احجي الطلب», the text-box mic): copying, not
- * reasoning, so Flash-Lite (Google's fastest) goes first, with 3.6 Flash
- * behind it.
- */
-export const LISTENING_MODELS: GeminiModel[] = [
-    { name: "gemini-3.5-flash-lite" },
-    { name: "gemini-3.6-flash", generationConfig: LOW_THINKING },
-];
-
-/**
- * Reading a chat screenshot: Flash-Lite misread «البصرة» as «البصري» in a
- * test chat, so 3.6 Flash goes first, thinking "low" (Google: "minimizes
- * latency and cost"; its default is "medium").
- */
-const READING_MODELS: GeminiModel[] = [
-    { name: "gemini-3.6-flash", generationConfig: LOW_THINKING },
+const MODELS: GeminiModel[] = [
+    { name: "gemini-3.6-flash", generationConfig: { thinkingConfig: { thinkingLevel: "low" } } },
     { name: "gemini-3.5-flash-lite" },
 ];
 
 /**
- * How long one model may take before we move to the next. A normal read is
- * 1 to 10 seconds; on 28 Nov the first call after a billing top-up hung for
- * 3 minutes, and without a limit the merchant watches a spinner that long.
+ * When the second model starts if the first has not answered. A normal read
+ * takes 1 to 3 seconds; past this, waiting on a busy model costs the merchant
+ * more than a second paid read (~1 IQD) costs Fermi.
+ */
+export const GEMINI_SECOND_MODEL_AFTER_MS = 4_000;
+
+/**
+ * How long one model may take before it is given up. On 28 Nov the first call
+ * after a billing top-up hung for 3 minutes; without a limit the merchant
+ * watches a spinner that long.
  */
 export const GEMINI_MODEL_TIMEOUT_MS = 30_000;
 
@@ -93,41 +88,84 @@ export const GEMINI_MODEL_TIMEOUT_MS = 30_000;
 export type GeminiPart = string | { inlineData: { data: string; mimeType: string } };
 
 /**
- * Sends one request, falling back through `models`, and returns the reply with
- * any markdown code fence removed. Throws when the key is missing or every
- * model fails; callers log the detail and never return it to the browser.
+ * Sends one request and returns the reply with any markdown code fence
+ * removed. The first model is asked at once; the second when the first fails
+ * or has not answered within GEMINI_SECOND_MODEL_AFTER_MS. The first good
+ * answer wins and the other request is cancelled. `json` asks Google for a
+ * JSON reply: on 29 Nov 3.6 Flash answered an order prompt in prose without it.
+ * Throws when the key is missing or every model fails; callers log the detail
+ * and never return it to the browser.
  */
-export async function generateGeminiText(parts: GeminiPart[], models: GeminiModel[] = READING_MODELS): Promise<string> {
+export async function generateGeminiText(parts: GeminiPart[], { json = false }: { json?: boolean } = {}): Promise<string> {
     if (!process.env.GEMINI_API_KEY) {
         throw new Error("GEMINI_API_KEY is not configured");
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-    let result;
     const errors: string[] = [];
-    for (const { name, generationConfig } of models) {
+    const cancels: AbortController[] = [];
+
+    const ask = async ({ name, generationConfig }: GeminiModel, cancel: AbortController): Promise<string> => {
         const startedAt = Date.now();
         try {
             const model = genAI.getGenerativeModel(
-                { model: name, generationConfig },
+                { model: name, generationConfig: json ? { ...generationConfig, responseMimeType: "application/json" } : generationConfig },
                 { baseUrl: providerBaseUrls.GEMINI_API_BASE_URL, timeout: GEMINI_MODEL_TIMEOUT_MS },
             );
-            result = await model.generateContent(parts);
+            const result = await model.generateContent(parts, { signal: cancel.signal });
+            const text = result.response.text();
             console.log(`[gemini] used ${name} in ${Date.now() - startedAt} ms`);
-            break;
+            return text;
         } catch (error) {
-            const msg = (error as Error).message || String(error);
-            errors.push(`${name}: ${msg}`);
-            console.warn(`[gemini] ${name} failed after ${Date.now() - startedAt} ms: ${msg}`);
+            // A request we cancelled because the other model answered first
+            // is not a failure.
+            if (!cancel.signal.aborted) {
+                const msg = (error as Error).message || String(error);
+                errors.push(`${name}: ${msg}`);
+                console.warn(`[gemini] ${name} failed after ${Date.now() - startedAt} ms: ${msg}`);
+            }
+            throw error;
         }
-    }
+    };
 
-    if (!result) {
-        throw new Error(`All Gemini models failed.\n${errors.join("\n")}`);
-    }
+    const text = await new Promise<string>((resolve, reject) => {
+        let next = 0;
+        let running = 0;
+        let settled = false;
+        let secondModelTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const text = (await result.response).text();
+        const finish = (outcome: () => void) => {
+            settled = true;
+            clearTimeout(secondModelTimer);
+            cancels.forEach((cancel) => cancel.abort());
+            outcome();
+        };
+
+        const startNext = () => {
+            if (settled || next >= MODELS.length) return;
+            const choice = MODELS[next];
+            next += 1;
+            running += 1;
+            clearTimeout(secondModelTimer);
+            secondModelTimer = setTimeout(startNext, GEMINI_SECOND_MODEL_AFTER_MS);
+            const cancel = new AbortController();
+            cancels.push(cancel);
+            ask(choice, cancel).then(
+                (reply) => {
+                    if (!settled) finish(() => resolve(reply));
+                },
+                () => {
+                    running -= 1;
+                    if (settled) return;
+                    if (next < MODELS.length) startNext();
+                    else if (running === 0) finish(() => reject(new Error(`All Gemini models failed.\n${errors.join("\n")}`)));
+                },
+            );
+        };
+
+        startNext();
+    });
+
     return text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
 }
 
@@ -135,9 +173,9 @@ export async function extractOrderFromImage(
     buffer: Buffer,
     mimeType: string
 ): Promise<ExtractedOrder> {
-    const text = await generateGeminiText([
-        PROMPT,
-        { inlineData: { data: buffer.toString("base64"), mimeType } },
-    ]);
+    const text = await generateGeminiText(
+        [PROMPT, { inlineData: { data: buffer.toString("base64"), mimeType } }],
+        { json: true },
+    );
     return JSON.parse(text) as ExtractedOrder;
 }
