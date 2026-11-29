@@ -119,17 +119,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           id="meta-pixel"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window,document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-${metaAdvancedMatchingJs(visitorExternalId, tenantId)}
-fbq('init', '${escapeJs(meta)}', am);
-fbq('track', 'PageView');`,
+            __html: metaPixelJs(meta, visitorExternalId, tenantId),
           }}
         />
       )}
@@ -139,11 +129,7 @@ fbq('track', 'PageView');`,
           id="tiktok-pixel"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `!function (w, d, t) {
-w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
-${tiktokIds.map((id) => `ttq.load('${escapeJs(id)}');`).join("\n")}
-ttq.page();
-}(window, document, 'ttq');`,
+            __html: tiktokPixelJs(tiktokIds),
           }}
         />
       )}
@@ -187,6 +173,38 @@ snaptr('track', 'PAGE_VIEW');`,
       {(meta || tiktokIds.length > 0) && tenantId && <PendingPurchasePixel tenantId={tenantId} />}
     </>
   );
+}
+
+/**
+ * Runs `go` once the page has finished loading and the phone is idle (5 s at
+ * the latest). The pixel libraries are the biggest scripts a shopper's phone
+ * downloads and runs while the order form is still getting ready, so only
+ * their download waits for this; the small `fbq` / `ttq` stubs are set up
+ * right away, which means every event fired before the library arrives is
+ * queued and replayed by it. Nothing is dropped, and page views and
+ * purchases reach Meta and TikTok a second or two later at most.
+ */
+export const WHEN_IDLE_JS = `function whenIdle(go){function run(){if(window.requestIdleCallback)window.requestIdleCallback(go,{timeout:5000});else setTimeout(go,2000)}if(document.readyState==='complete')run();else window.addEventListener('load',run,{once:true})}`;
+
+/** Meta's standard snippet; only the fbevents.js download waits for idle. */
+export function metaPixelJs(pixelId: string, visitorExternalId?: string | null, tenantId?: string): string {
+  return `${WHEN_IDLE_JS}
+(function(f,b){if(f.fbq)return;var n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
+whenIdle(function(){var t=b.createElement('script');t.async=!0;t.src='https://connect.facebook.net/en_US/fbevents.js';var s=b.getElementsByTagName('script')[0];s.parentNode.insertBefore(t,s)})}(window,document));
+${metaAdvancedMatchingJs(visitorExternalId, tenantId)}
+fbq('init', '${escapeJs(pixelId)}', am);
+fbq('track', 'PageView');`;
+}
+
+/** TikTok's standard snippet; only the events.js download waits for idle. */
+export function tiktokPixelJs(pixelIds: readonly string[]): string {
+  return `${WHEN_IDLE_JS}
+!function (w, d, t) {
+w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};whenIdle(function(){var s=d.createElement("script");s.type="text/javascript",s.async=!0,s.src=r+"?sdkid="+e+"&lib="+t;var f=d.getElementsByTagName("script")[0];f.parentNode.insertBefore(s,f)})};
+${pixelIds.map((id) => `ttq.load('${escapeJs(id)}');`).join("\n")}
+ttq.page();
+}(window, document, 'ttq');`;
 }
 
 /**
