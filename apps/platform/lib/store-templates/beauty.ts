@@ -230,12 +230,14 @@ function buildBeauty(): StoreTemplate {
                     align: "reading",
                     images: [],
                 }),
+                // The store's best sellers, not products picked to go with
+                // this one, so the title promises no pairing.
                 s("product_grid", {
                     mode: "auto",
                     query: { sort: "bestsellers", limit: 2, exclude_out_of_stock: true },
                     card_style: "catalog",
                     card_tint: true,
-                    heading_i18n: { ar: "يكمّله", en: "Goes with it", ku: "تەواوی دەکات" },
+                    heading_i18n: { ar: "ممكن يعجبج", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" },
                 }),
                 routine(),
                 s("accordion_richtext", {
