@@ -25,6 +25,7 @@ import {
     BookOpen,
     Watch,
     UtensilsCrossed,
+    Gift,
     Package,
     ShieldCheck,
     Lightbulb,
@@ -68,6 +69,7 @@ const BUSINESS_TYPE_ICONS: Record<string, LucideIcon> = {
     BookOpen,
     Watch,
     UtensilsCrossed,
+    Gift,
     Package,
 };
 

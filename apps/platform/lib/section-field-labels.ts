@@ -11,6 +11,7 @@
 // an English-only label.
 // =====================================================================
 
+import { GIFT_OCCASION_LABELS } from "@scheniders/shared";
 import type { EditorString } from "@/lib/editor-i18n";
 
 /** Field labels, keyed by the schema key without its `_i18n` suffix. */
@@ -211,6 +212,15 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     catalog_search: { en: "Search box", ar: "خانة البحث", ku: "خانەی گەڕان" },
     catalog_toolbar: { en: "Category chips and filters", ar: "أزرار الفئات والفلاتر", ku: "دوگمەی پۆل و فلتەرەکان" },
     single_wide: { en: "One photo at full width", ar: "صورة وحدة بكامل العرض", ku: "یەک وێنە بە پانی تەواو" },
+    occasions: { en: "Occasions", ar: "المناسبات", ku: "بۆنەکان" },
+    occasion: { en: "Occasion", ar: "المناسبة", ku: "بۆنە" },
+    hidden: { en: "Hide it", ar: "إخفاء", ku: "شاردنەوە" },
+    teaser_heading: { en: "Card teaser heading", ar: "عنوان إعلان الكارت", ku: "سەردێڕی ڕیکلامی کارت" },
+    teaser_body: { en: "Card teaser line", ar: "سطر إعلان الكارت", ku: "دێڕی ڕیکلامی کارت" },
+    teaser_card: { en: "Words on the sample card", ar: "الكلام على الكارت التجريبي", ku: "قسەکانی سەر کارتی نموونە" },
+    pay_by_transfer: { en: "Sender can pay first by transfer", ar: "المرسل يكدر يدفع قبل بالتحويل", ku: "نێرەر دەتوانێت پێشتر بە گواستنەوە پارە بدات" },
+    transfer_hint: { en: "How you take a transfer", ar: "شلون تستلم التحويل", ku: "چۆن گواستنەوە وەردەگریت" },
+    pay_on_delivery: { en: "Receiver can pay on delivery", ar: "المستلم يكدر يدفع عند الاستلام", ku: "وەرگر دەتوانێت لە کاتی وەرگرتن پارە بدات" },
     show_cutoff: { en: "Show today's order cut-off", ar: "إظهار آخر وقت لطلبات اليوم", ku: "کۆتا کاتی داواکاری ئەمڕۆ پیشان بدە" },
     show_finish: { en: "Offer \"fill the rest for me\"", ar: "زر «كمّلها إلي»", ku: "دوگمەی «بۆم پڕبکەرەوە»" },
     box_tab: { en: "Box tab label", ar: "اسم تبويب العلبة", ku: "ناوی تابی قوتوو" },
@@ -327,6 +337,8 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
 
 /** Option labels for segmented controls and selects. */
 export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
+    // Gift occasions (occasion_picker, gift_flow): the storefront's own names.
+    ...GIFT_OCCASION_LABELS,
     // FAQ answer kinds (faq_contact_split product mode)
     text: { en: "Written answer", ar: "إجابة مكتوبة", ku: "وەڵامی نووسراو" },
     attribute: { en: "From a product detail", ar: "من تفاصيل المنتج", ku: "لە وردەکاری بەرهەم" },

@@ -7,6 +7,7 @@ import { OrderCustomerCard } from "./order-customer-card";
 import { OrderItemsEditor } from "./order-items-editor";
 import { OrderNotes } from "./order-notes";
 import { OrderAdProfit } from "./order-ad-profit";
+import { OrderGiftBlock } from "./order-gift-block";
 import { SplitOrderDialog } from "./split-order-dialog";
 import { CreateOrderModal } from "./create-order-modal";
 import { XCircle } from "lucide-react";
@@ -77,6 +78,9 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                                 onRequestEdit={handleEdit}
                                 onContactRecorded={recordContact}
                             />
+
+                            {/* The gift: card, sender, receiver, who pays, print */}
+                            {!isEditing && <OrderGiftBlock order={order} />}
 
                             {/* Products Card */}
                             <OrderItemsEditor

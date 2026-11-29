@@ -31,6 +31,7 @@ export const BUSINESS_TYPE_IDS = [
     "books",
     "accessories",
     "food",
+    "gifts",
     "other",
 ] as const;
 
@@ -392,6 +393,15 @@ export const BUSINESS_TYPES: BusinessType[] = [
         industry: /food|beverage|طعام/i,
         examples: examples(["قهوة عربية 500 غم", "Arabic coffee 500 g"], ["قهوة، حلويات", "Coffee, sweets"], "coffee", ["الوزن", "Weight"]),
         presets: [WEIGHT],
+    },
+    {
+        id: "gifts",
+        label_i18n: { ar: "ورد وهدايا", en: "Flowers & gifts" },
+        icon: "Gift",
+        pack_id: "gifts",
+        industry: /flower|gift|ورد|هدايا/i,
+        examples: examples(["باقة جوري وردي", "Pink rose bouquet"], ["باقات، علب هدايا", "Bouquets, gift boxes"], "bouquets", ["اللون", "Colour"]),
+        presets: [COLOURS],
     },
     {
         id: "other",

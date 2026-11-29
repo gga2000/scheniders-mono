@@ -18,7 +18,7 @@
 // ../scheniders-words.ts and reach only Scheniders' store.
 // =====================================================================
 
-import type { I18nString } from "@scheniders/shared";
+import type { GiftOccasionId, I18nString } from "@scheniders/shared";
 
 export interface PackFaqItem {
     q_i18n: I18nString;
@@ -153,4 +153,7 @@ export interface ContentPack {
      * NEUTRAL_HEADINGS (./headings), never another pack's or store's.
      */
     headings?: PackHeadings;
+    /** Ready card messages per occasion (the gift flow's chips). Absent →
+     *  the gift flow keeps its own neutral set. */
+    gift_messages?: { occasion: GiftOccasionId; text_i18n: I18nString }[];
 }
