@@ -1,4 +1,4 @@
--- 20261129235920: a stolen session cannot move the account to another email
+-- 20261129224828: a stolen session cannot move the account to another email
 -- or give it another phone. Each statement below is what the auth server
 -- writes, as its own role.
 

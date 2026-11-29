@@ -24,7 +24,7 @@
 --   role writes it; an unchanged hash, a cleared one, and the random one
 --   stored when an invited account opens its invite pass without a row; new
 --   accounts and other columns are not touched; nobody but the service role
---   reaches auth_password_writes (20261129235910).
+--   reaches auth_password_writes (20261129224752).
 
 \set ON_ERROR_STOP 1
 
@@ -322,7 +322,7 @@ END;
 $guard$;
 
 -- ---------------------------------------------------------------------------
--- The permission is for the request that asked (20261129235910, review rounds 3 and 4).
+-- The permission is for the request that asked (20261129224752, review rounds 3 and 4).
 -- A thief looping PUT /auth/v1/user with another session's token gets past
 -- the first check in the moment between the app writing the owner's row and
 -- the owner's change. The auth server stores the hash and signs out every

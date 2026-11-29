@@ -15,7 +15,7 @@ type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 /**
  * The database's permission for this account to gain a Google sign-in whose
  * email is not the account's own (or is missing or unverified), for the next
- * 5 minutes (the OAuth round trip; migration 20261129235920: a trigger on
+ * 5 minutes (the OAuth round trip; migration 20261129224828: a trigger on
  * auth.identities spends it, and refuses such an identity without one). The
  * account's expired rows go first.
  */
@@ -40,7 +40,7 @@ async function allowGoogleLink(service: ServiceClient, userId: string): Promise<
  * is not the account's own is linked only within 5 minutes of this route's
  * permission, so a thief with the session's token cannot link their own
  * Google straight on the auth server and then move the account to its email
- * (migration 20261129235920). A Google account with the account's own email,
+ * (migration 20261129224828). A Google account with the account's own email,
  * verified by Google, links either way, as Supabase's automatic linking does. After a
  * forgot-password reset the new-password page lists the linked accounts, to
  * remove one the owner did not add (components/auth/reset-other-sign-ins.tsx).
