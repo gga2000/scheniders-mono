@@ -184,6 +184,37 @@ describe("FillLight", () => {
         expect(landingsOf(orbFlights())[2]).toEqual([12, 238]);
     });
 
+    it("lands on the choice now picked in a set of choices", async () => {
+        instant = true;
+        const view = render(
+            <div data-testid="scroller">
+                <FillLight fill={NO_FILL} />
+                <div data-testid="pay" className="relative isolate">
+                    <button type="button" aria-pressed={false}>cod</button>
+                    <button type="button" aria-pressed>prepaid</button>
+                    <FillMark field="payment_status" />
+                </div>
+            </div>,
+        );
+        place(screen.getByTestId("scroller"), 0, 0, 600, 400);
+        place(screen.getByTestId("pay"), 0, 200, 200, 30);
+        place(screen.getByText("prepaid"), 100, 200, 80, 30);
+        view.rerender(
+            <div data-testid="scroller">
+                <FillLight fill={{ run: 1, source: "voice", fields: ["payment_status"] }} />
+                <div data-testid="pay" className="relative isolate">
+                    <button type="button" aria-pressed={false}>cod</button>
+                    <button type="button" aria-pressed>prepaid</button>
+                    <FillMark field="payment_status" />
+                </div>
+            </div>,
+        );
+        await flush();
+        expect(translate(orbFlights()[0].keyframes[0])).toEqual([140, 215]);
+        expect((on("payment_status", "ring")?.element as HTMLElement).style.inset).toBe("0px 20px 0px 100px");
+        expect(on("payment_status", "veil")).toBeUndefined();
+    });
+
     it("skips a field scrolled out of sight", async () => {
         instant = true;
         fill(FILL, 900);

@@ -15,22 +15,27 @@ vi.mock("@/lib/rate-limit", () => ({
     consumeRateLimit: vi.fn(async () => ({ allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 0 })),
     rateLimitHeaders: () => ({}),
 }));
-vi.mock("@/lib/voice/order-from-voice", () => ({
+vi.mock("@/lib/voice/order-from-voice", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/voice/order-from-voice")>()),
     extractOrderFromVoice: vi.fn(),
 }));
 
 import { POST } from "./route";
 import { verifyAccessToken } from "@/lib/supabase-server";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { extractOrderFromVoice } from "@/lib/voice/order-from-voice";
+import { extractOrderFromVoice, type VoiceOrder } from "@/lib/voice/order-from-voice";
 
 /** First bytes of a WebM (EBML) recording, padded past the 12-byte sniff. */
 const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-const HEARD = { customer_name: "حيدر", phone: "07701234567", secondary_phone: "", city: "بغداد", address: "الكرادة", notes: "" };
+const HEARD: VoiceOrder = {
+    customer_name: "حيدر", phone: "07701234567", secondary_phone: "", city: "بغداد", address: "الكرادة", notes: "",
+    internal_notes: "", payment: "", delivery: "", source: "", items: [{ ref: 1, quantity: 2 }],
+};
 
-function req(audio: Blob | null, auth = "Bearer tok"): Request {
+function req(audio: Blob | null, auth = "Bearer tok", catalogue?: string): Request {
     const form = new FormData();
     if (audio) form.set("audio", new File([audio], "order", { type: "audio/webm" }));
+    if (catalogue !== undefined) form.set("catalogue", catalogue);
     const headers: Record<string, string> = {};
     if (auth) headers.Authorization = auth;
     return new Request("http://x/api/orders/analyze-voice", { method: "POST", headers, body: form });
@@ -94,6 +99,17 @@ describe("POST /api/orders/analyze-voice", () => {
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual({ success: true, data: HEARD });
         expect(vi.mocked(extractOrderFromVoice).mock.calls[0][1]).toBe("audio/webm");
+    });
+
+    it("sends the shop's product names along, trimmed to what one listen may carry", async () => {
+        vi.mocked(extractOrderFromVoice).mockResolvedValue(HEARD);
+        const many = Array.from({ length: 450 }, (_, index) => `قميص ${index}`);
+        await POST(req(new Blob([WEBM]), "Bearer tok", JSON.stringify(["  تيشيرت   أسود - M ", ...many])) as never);
+        const sent = vi.mocked(extractOrderFromVoice).mock.calls[0][2] ?? [];
+        expect(sent[0]).toBe("تيشيرت أسود - M");
+        expect(sent).toHaveLength(400);
+        await POST(req(new Blob([WEBM]), "Bearer tok", "not json") as never);
+        expect(vi.mocked(extractOrderFromVoice).mock.calls[1][2]).toEqual([]);
     });
 
     it("502s without the upstream detail when Gemini fails", async () => {

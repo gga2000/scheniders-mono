@@ -9,6 +9,7 @@ import { formatScheduledDate } from "@/lib/order-format-utils";
 import { ORDER_SOURCES } from "./use-create-order-model";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { CreateOrderVoiceStrip } from "./create-order-voice-strip";
+import { FillMark } from "./fill-effect";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
@@ -128,11 +129,12 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                 {/* Source - moved here from customer section */}
                 <div className="space-y-1">
                     <Label className="text-[11px] text-muted">{t("orders.create.source")}</Label>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="relative isolate flex flex-wrap gap-1">
                         {ORDER_SOURCES.map((source) => (
                             <button
                                 key={source.id}
                                 type="button"
+                                aria-pressed={formData.source === source.id}
                                 onClick={() => updateField("source", source.id)}
                                 className={cn(
                                     "flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border text-[11px] font-medium transition-all",
@@ -146,6 +148,7 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                                 <span className="hidden sm:inline">{t(source.labelKey)}</span>
                             </button>
                         ))}
+                        <FillMark field="source" />
                     </div>
                 </div>
             </div>

@@ -3,7 +3,19 @@
 import { useLayoutEffect, useRef } from "react";
 
 /** The fields voice and the screenshot reader fill, in the order the light visits them. */
-export const FILL_ORDER = ["customer_name", "phone", "secondary_phone", "city", "address_details", "notes"] as const;
+export const FILL_ORDER = [
+    "source",
+    "customer_name",
+    "phone",
+    "secondary_phone",
+    "city",
+    "address_details",
+    "payment_status",
+    "delivery_slot",
+    "items",
+    "notes",
+    "internal_notes",
+] as const;
 export type FillField = (typeof FILL_ORDER)[number];
 
 /** Where a fill came from: the light leaves from that chip, marked [data-fill-origin]. */
@@ -19,7 +31,7 @@ export interface AutoFill {
 export const NO_FILL: AutoFill = { run: 0, source: "voice", fields: [] };
 
 /** The fields a fill wrote (non-empty values), in FILL_ORDER. */
-export function filledFields(values: Partial<Record<FillField, string>>): FillField[] {
+export function filledFields(values: Partial<Record<FillField, string | undefined>>): FillField[] {
     return FILL_ORDER.filter((field) => (values[field]?.trim() ?? "") !== "");
 }
 
@@ -176,22 +188,26 @@ interface Landing {
 }
 
 /**
- * Lays the field's ring over its control and its veil over the words, and
- * says where the light should touch down: where the words start. Null when
- * the field is scrolled out of sight.
+ * Lays the field's ring over its control (or the choice now picked) and its
+ * veil over the words, and says where the light should touch down: where the
+ * words start, or the middle of a choice. Null when the field is scrolled out
+ * of sight.
  */
 function landingFor(ring: HTMLElement, view: View): Landing | null {
     const wrapper = ring.parentElement;
     if (!wrapper) return null;
-    const control = wrapper.querySelector<Control>("input, textarea, select");
-    const box = (control ?? wrapper).getBoundingClientRect();
+    // A text field's control sits right in its wrapper; a set of choices
+    // lands on the one now chosen, a list on its [data-fill-target].
+    const control = wrapper.querySelector<Control>(":scope > input, :scope > textarea, :scope > select");
+    const target = control ?? wrapper.querySelector<HTMLElement>('[data-fill-target], [aria-pressed="true"]') ?? wrapper;
+    const box = target.getBoundingClientRect();
     if (!inView(box, view)) return null;
     const frame = wrapper.getBoundingClientRect();
+    const style = getComputedStyle(target);
     ring.style.inset = insetWithin(frame, box);
+    ring.style.borderRadius = style.borderRadius;
     if (!control) return { ring, veil: null, point: { x: box.left + box.width / 2, y: box.top + box.height / 2 } };
 
-    const style = getComputedStyle(control);
-    ring.style.borderRadius = style.borderRadius;
     const lineHeight = px(style.lineHeight) || px(style.fontSize) * 1.4;
     const y = control instanceof HTMLTextAreaElement
         ? box.top + px(style.borderTopWidth) + px(style.paddingTop) + lineHeight / 2
@@ -351,8 +367,10 @@ function playFill(layer: HTMLElement, scroller: HTMLElement, fill: AutoFill): ()
 
 /**
  * Marks a field the fill light can land on. Goes inside the field's wrapper
- * (`relative isolate`), after its input, textarea or select and before any
- * button over it. Never takes a click.
+ * (`relative isolate`): after the input, textarea or select it holds directly
+ * and before any button over it; or after a set of choices, whose picked one
+ * has aria-pressed; or after a list marked [data-fill-target]. Never takes a
+ * click.
  */
 export function FillMark({ field }: { field: FillField }) {
     return (
