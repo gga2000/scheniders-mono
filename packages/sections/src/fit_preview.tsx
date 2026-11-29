@@ -3,10 +3,11 @@
 // =====================================================================
 // The Showroom product page's answer to "will it fit my home?": the
 // piece's photo standing on a floor line next to a 170 cm person, both
-// at one scale taken from the piece's real width and height. A button
-// draws the width line under it and the height line beside it with the
-// numbers, and shows the depth as a tag. Picking a size that has its own
-// size redraws it. Labelled "approximate preview".
+// at one scale taken from the piece's real width and height. The button
+// beside the heading draws the width line under the piece and the height
+// line beside it with their numbers, and the depth under the frame.
+// Picking a size that has its own size redraws it. Labelled "approximate
+// preview"; kept to the product page's column on a wide screen.
 //
 // Real only: the size is the merchant's (products.dimensions_json, or a
 // size option's own cm); without a width and a height the section renders

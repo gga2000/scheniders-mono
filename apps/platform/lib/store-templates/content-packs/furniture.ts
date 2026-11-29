@@ -1,9 +1,10 @@
 // Furniture and home content pack (Showroom, T5) — copy, starter rooms and
-// the attributes shoppers filter by. Says only what every store on the
-// platform does (pay on delivery, see it before you pay, the fee before you
-// confirm). No delivery times, warranty, assembly or workshop story: a
-// store shows those only from what the merchant writes (the making time
-// comes from each product's own days). No invented reviews.
+// the attributes shoppers filter by. Any template can carry it, so it says
+// only what every store on the platform does, on any page design: cash on
+// delivery, the fee before you confirm, tracking, a question before you
+// order. No check at the door (the merchant's own switch), delivery times,
+// warranty, assembly or workshop story, and nothing about a drawing or a
+// making time that only some templates show. No invented reviews.
 import type { ContentPack } from "./types";
 
 export const furniturePack: ContentPack = {
@@ -17,23 +18,23 @@ export const furniturePack: ContentPack = {
     hero: {
         headline_i18n: { ar: "اختار قطعتك وشوفها ببيتك.", en: "Pick your piece and picture it at home." },
         sub_i18n: {
-            ar: "شوف كل قطعة بالغرفة، وقيسها قبل ما تطلب، وادفع عند الاستلام.",
-            en: "See each piece in a room, check its size before you order, and pay on delivery.",
+            ar: "قيس مكانها قبل ما تطلب، وادفع كاش لما توصلك.",
+            en: "Measure its spot before you order, and pay in cash when it arrives.",
         },
         cta_label_i18n: { ar: "شوف القطع", en: "See the pieces" },
     },
     story: {
         title_i18n: { ar: "منو احنا؟", en: "Who we are" },
         body_i18n: {
-            ar: "متجر أثاث عراقي. نعرض كل قطعة بقياسها حتى تعرف شلون تجي ببيتك، وتدفع بعد ما تشوفها.",
-            en: "An Iraqi furniture store. We show every piece with its size so you know how it fits your home, and you pay after you see it.",
+            ar: "متجر أثاث عراقي. نجاوبك عن القياس واللون وأي تفصيل قبل ما تطلب، والدفع كاش لما توصلك.",
+            en: "An Iraqi furniture store. We answer you about the size, the colour or any detail before you order, and you pay in cash when it arrives.",
         },
     },
     about: {
         title_i18n: { ar: "منو احنا", en: "Who we are" },
         body_i18n: {
-            ar: "نعرض كل قطعة بقياسها، ونجاوبك قبل ما تطلب. تشوفها قبل ما تدفع.",
-            en: "We show every piece with its size and answer you before you order. You see it before you pay.",
+            ar: "نجاوبك عن أي قطعة قبل ما تطلب، والدفع كاش لما توصلك.",
+            en: "We answer you about any piece before you order, and you pay in cash when it arrives.",
         },
     },
     founder: {
@@ -42,8 +43,8 @@ export const furniturePack: ContentPack = {
     },
     pillars: [
         {
-            title_i18n: { ar: "تشوفها قبل ما تدفع", en: "See it before you pay" },
-            body_i18n: { ar: "الدفع عند الاستلام، بعد ما تشوف القطعة بعينك.", en: "Cash on delivery, after you see the piece yourself." },
+            title_i18n: { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
+            body_i18n: { ar: "تدفع كاش لما توصلك القطعة. ما تدفع شي مقدماً.", en: "You pay in cash when the piece arrives. Nothing up front." },
         },
         {
             title_i18n: { ar: "اسأل قبل ما تطلب", en: "Ask before you order" },
@@ -59,30 +60,30 @@ export const furniturePack: ContentPack = {
     ],
     trust: [
         { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
-        { ar: "تشوفها قبل ما تدفع", en: "See it before you pay" },
-        { ar: "أجرة التوصيل واضحة قبل الطلب", en: "Delivery fee shown before you order" },
+        { ar: "يوصلك لباب البيت", en: "Door delivery" },
+        { ar: "تتابع طلبك برقمه", en: "Track your order" },
         { ar: "اسألنا قبل ما تطلب", en: "Ask us before you order" },
     ],
     faq: [
         {
             q_i18n: { ar: "شلون أعرف القطعة تجي ببيتي؟", en: "How do I know a piece fits my home?" },
             a_i18n: {
-                ar: "القطعة اللي مكتوب قياسها تلكاها بصفحتها مرسومة جنب شخص طوله 170 سم. قيس مكانها بالبيت وقارن.",
-                en: "A piece with its size has a drawing on its page next to a 170 cm person. Measure its place at home and compare.",
+                ar: "قيس مكانها بالبيت وقارنه بقياس القطعة. إذا القياس مو مكتوب أو عندك سؤال، راسلنا ونجاوبك.",
+                en: "Measure its spot at home and compare it with the piece's size. If the size is not listed or you have a question, message us and we answer.",
             },
         },
         {
             q_i18n: { ar: "أكدر أدفع عند الاستلام؟", en: "Can I pay on delivery?" },
             a_i18n: {
-                ar: "نعم، تدفع كاش للمندوب بعد ما تشوف القطعة.",
-                en: "Yes, you pay the courier in cash after you see the piece.",
+                ar: "نعم، تدفع كاش للمندوب لما توصلك القطعة.",
+                en: "Yes, you pay the courier in cash when the piece arrives.",
             },
         },
         {
             q_i18n: { ar: "شكد ياخذ التوصيل؟", en: "How long does delivery take?" },
             a_i18n: {
-                ar: "حسب المحافظة والقطعة. القطعة اللي تنصنع حسب الطلب مكتوب مدة صنعها بصفحتها.",
-                en: "It depends on the governorate and the piece. A made-to-order piece shows its making time on its page.",
+                ar: "حسب المحافظة والقطعة. اسألنا عن أي قطعة ونخبرك.",
+                en: "It depends on the governorate and the piece. Ask us about any piece and we tell you.",
             },
         },
     ],
@@ -104,15 +105,17 @@ export const furniturePack: ContentPack = {
     ],
     delivery: {
         sla_i18n: { ar: "مدة التوصيل حسب المحافظة", en: "Delivery time depends on the governorate" },
+        // The check-at-the-door line of the older designs' delivery promise;
+        // the merchant's own switch turns it off.
         inspection_i18n: { ar: "تشوف القطعة قبل ما تدفع", en: "See the piece before you pay" },
-        reassurance_i18n: { ar: "تشوفها قبل ما تدفع، والدفع عند الاستلام", en: "See it before you pay; cash on delivery" },
+        reassurance_i18n: { ar: "الدفع عند الاستلام، وأجرة التوصيل قبل ما تأكد", en: "Cash on delivery; the delivery fee shows before you confirm" },
     },
     pdp_policies: [
         {
             title_i18n: { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
             body_i18n: {
-                ar: "تدفع كاش للمندوب بعد ما تشوف القطعة. ما تدفع شي مقدماً.",
-                en: "You pay the courier in cash after you see the piece. Nothing up front.",
+                ar: "تدفع كاش للمندوب لما توصلك القطعة. ما تدفع شي مقدماً.",
+                en: "You pay the courier in cash when the piece arrives. Nothing up front.",
             },
         },
         {
@@ -156,7 +159,7 @@ export const furniturePack: ContentPack = {
             cta_label_i18n: { ar: "شوف الغرفة", en: "See the room" },
         },
     ],
-    tagline_i18n: { ar: "قطع لبيتك، تشوفها قبل ما تدفع.", en: "Pieces for your home, seen before you pay." },
+    tagline_i18n: { ar: "قطع لبيتك، والدفع لما توصلك.", en: "Pieces for your home, paid for when they arrive." },
     testimonials: [],
     categories: [
         { slug: "living-room", name_i18n: { ar: "غرفة الكعدة", en: "Living room" } },

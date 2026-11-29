@@ -115,19 +115,31 @@ function CategoryGridRender({
     const byId = new Map(ctx.products.map((p) => [p.id, p]));
     const pieceOf = (c: Category): string | null =>
       (ctx.category_product_ids?.[c.id] ?? []).map((id) => byId.get(id)?.image_url).find((u): u is string => !!u) ?? null;
+    // Desktop: every room at once in the content box, three across (four
+    // on a wide screen when there are four or more), starting on the
+    // reading side; a phone swipes through them.
+    const columns = items.length >= 4 ? "md:grid-cols-3 lg:grid-cols-4" : "md:grid-cols-3";
     return (
       <section data-category-rooms className="py-bk-md">
-        <div className="mx-auto max-w-3xl px-5">
-          {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
-          {heading && <h2 className="font-bk-display text-[31px] font-semibold leading-[1.4] text-bk-ink">{heading}</h2>}
+        <div className="px-5 md:px-4">
+          <div className="mx-auto max-w-6xl">
+            {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
+            {heading && <h2 className="font-bk-display text-[31px] font-semibold leading-[1.4] text-bk-ink">{heading}</h2>}
+          </div>
         </div>
-        <div
-          className={cn(
-            "mx-auto mt-4 flex max-w-3xl snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]",
-            // LTR document: the first room sits on the reading side by class.
-            readsRtl(locale) && "flex-row-reverse",
-          )}
-        >
+        <div className="md:px-4">
+          <div
+            data-rooms-row
+            className={cn(
+              "mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]",
+              "md:mx-auto md:grid md:max-w-6xl md:snap-none md:overflow-visible md:px-0 md:pb-0",
+              columns,
+              // LTR document: the row takes the reading direction, so the
+              // first room sits on the right in Arabic and the rest scroll
+              // in from the left (a reversed row would hide its overflow).
+              readsRtl(locale) && "[direction:rtl]",
+            )}
+          >
           {items.map((c, i) => {
             const name = pickName(c, locale);
             const photo = c.image_url ?? null;
@@ -139,7 +151,7 @@ function CategoryGridRender({
                 data-room={c.slug}
                 data-room-photo={photo ? "room" : piece ? "piece" : "none"}
                 className={cn(
-                  "group relative block aspect-[3/4] w-[74%] max-w-[300px] shrink-0 snap-center overflow-hidden rounded-[2rem] bg-bk-surface-alt",
+                  "group relative block aspect-[3/4] w-[74%] max-w-[300px] shrink-0 snap-center overflow-hidden rounded-[2rem] bg-bk-surface-alt md:w-auto md:max-w-none",
                   PRESSABLE,
                 )}
                 style={photo ? undefined : { background: SHOWROOM_WARM_PANEL }}
@@ -150,7 +162,7 @@ function CategoryGridRender({
                     alt=""
                     fill
                     priority={i === 0}
-                    sizes="(max-width: 640px) 74vw, 300px"
+                    sizes="(max-width: 767px) 74vw, (max-width: 1279px) 34vw, 380px"
                     unoptimized={!isOptimizableImageHost(photo)}
                     className="object-cover transition-transform duration-1000 motion-reduce:transition-none group-hover:scale-[1.06] group-active:scale-[1.06]"
                   />
@@ -168,7 +180,7 @@ function CategoryGridRender({
                       src={piece}
                       alt=""
                       fill
-                      sizes="(max-width: 640px) 66vw, 270px"
+                      sizes="(max-width: 767px) 66vw, (max-width: 1279px) 30vw, 340px"
                       unoptimized={!isOptimizableImageHost(piece)}
                       className="object-contain drop-shadow-[0_14px_16px_color-mix(in_srgb,var(--bk-ink)_22%,transparent)] transition-transform duration-1000 motion-reduce:transition-none group-hover:scale-[1.04] group-active:scale-[1.04]"
                     />
@@ -183,6 +195,7 @@ function CategoryGridRender({
               </StoreLink>
             );
           })}
+          </div>
         </div>
       </section>
     );

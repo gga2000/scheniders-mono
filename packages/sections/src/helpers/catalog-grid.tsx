@@ -172,6 +172,7 @@ export function CatalogGrid({
   stickyRail = false,
   partial = false,
   toolbar = true,
+  gridClassName = "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
 }: {
   items: CatalogItem[];
   categories: Category[];
@@ -205,6 +206,9 @@ export function CatalogGrid({
   /** Draw the chips, sort and filter controls. Off, the grid still answers
    *  the page's search and need tiles (Beauty), with nothing of its own. */
   toolbar?: boolean;
+  /** The cards' grid. By default two across on a phone, up to five on a
+   *  wide screen; Showroom's big pieces take one, then two. */
+  gridClassName?: string;
 }) {
   const allProducts = useMemo(() => items.map((i) => i.product), [items]);
   const cardById = useMemo(
@@ -801,7 +805,7 @@ export function CatalogGrid({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className={gridClassName}>
           {page.map((product) => (
             <Fragment key={product.id}>{cardById.get(product.id)}</Fragment>
           ))}

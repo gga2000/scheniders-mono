@@ -155,12 +155,12 @@ describe("store templates", () => {
             }
             // A room hero opens on the merchant's own room photo: each dot
             // and every showroom card leads to the piece's page, and the
-            // question goes to WhatsApp from the pill that follows the scroll.
+            // question goes to WhatsApp from «اسألنا» in the header.
             if (home[0]?.type === "shop_the_look") {
                 expect((home[0].base as Record<string, unknown>).layout, `${tpl.id} room hero`).toBe("hero");
                 const grid = home.find((s) => s.type === "product_grid");
                 expect((grid?.base as Record<string, unknown>).card_style, `${tpl.id} grid`).toBe("showroom");
-                expect(home.some((s) => s.type === "ask_pill"), `${tpl.id} ask pill`).toBe(true);
+                expect((tpl.globals.header?.base as Record<string, unknown> | undefined)?.ask_label_i18n, `${tpl.id} ask`).toBeDefined();
                 continue;
             }
             const hero = home.find((s) => s.type.startsWith("hero_"));

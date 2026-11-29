@@ -641,6 +641,7 @@ function ProductGridRender({
               stickyRail={props.catalog_sticky_rail === true}
               partial={!category && ctx.products_partial === true}
               toolbar={props.catalog_toolbar !== false}
+              gridClassName={showroomCards ? pillGridCls : undefined}
             />
           </div>
         ) : props.enable_filters ? (

@@ -85,9 +85,8 @@ const OPTION_TYPE_CONFIG: Record<
 // Helpers
 // ---------------------------------------------------------------------------
 
-
 const METADATA_INPUT =
-    "w-28 px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
+    "px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
 
 /** A size value's own outer size, in cm (read by pieceSizeFromMeta). */
 const SIZE_CM_FIELDS = ["width_cm", "depth_cm", "height_cm"] as const;
@@ -258,7 +257,9 @@ function SortableValueChip({
                 <div
                     className="absolute top-full left-0 mt-1 z-50 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg shadow-lg p-3 space-y-2"
                     onBlur={(e) => {
-                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEditingMeasurement(false);
+                        // Closes when the focus leaves the popover, not when it moves between its boxes.
+                        const next = e.relatedTarget;
+                        if (!(next instanceof Node) || !e.currentTarget.contains(next)) setEditingMeasurement(false);
                     }}
                     onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === "Escape") setEditingMeasurement(false);
@@ -271,7 +272,7 @@ function SortableValueChip({
                         placeholder={t("products.vo.measurementPh")}
                         aria-label={t("products.vo.measurement")}
                         autoFocus
-                        className={METADATA_INPUT}
+                        className={`${METADATA_INPUT} w-28`}
                     />
                     <div className="grid grid-cols-3 gap-1.5">
                         {SIZE_CM_FIELDS.map((f) => (
@@ -280,10 +281,11 @@ function SortableValueChip({
                                 <input
                                     type="number"
                                     inputMode="decimal"
-                                    min={0}
+                                    min={1}
+                                    step="any"
                                     value={metadata?.[f] ?? ""}
                                     onChange={(e) => onMetadataEdit({ [f]: cmValue(e.target.value) })}
-                                    className={METADATA_INPUT}
+                                    className={`${METADATA_INPUT} mt-0.5 block w-16`}
                                 />
                             </label>
                         ))}

@@ -20,13 +20,17 @@ const STRINGS = {
   depth: { ar: "العمق {cm}", en: "Depth {cm}", ku: "قووڵی {cm}" },
   height: { ar: "الارتفاع {cm}", en: "Height {cm}", ku: "بەرزی {cm}" },
   drawn_size: { ar: "مرسومة بحجم {label}", en: "Drawn at the {label} size", ku: "بە قەبارەی {label} کێشراوە" },
-  piece_alt: { ar: "{name} من قدّام", en: "{name} from the front", ku: "{name} لە پێشەوە" },
+  cm: { ar: "{n} سم", en: "{n} cm", ku: "{n} سم" },
+  fit_alt: {
+    ar: "{name}، مرسومة بقياسها جنب شخص طوله {cm} سم",
+    en: "{name}, drawn to scale next to a {cm} cm person",
+    ku: "{name}، بە قەبارەی خۆی لە تەنیشت کەسێکی {cm} سم کێشراوە",
+  },
   ask: { ar: "اسألنا", en: "Ask us", ku: "پرسیار بکە" },
   ask_message: { ar: "مرحبا، عندي سؤال عن {name}", en: "Hi, I have a question about {name}", ku: "سڵاو، پرسیارێکم هەیە دەربارەی {name}" },
   ask_store: { ar: "مرحبا، عندي سؤال", en: "Hi, I have a question", ku: "سڵاو، پرسیارێکم هەیە" },
   see_piece: { ar: "شوف القطعة", en: "See the piece", ku: "پارچەکە ببینە" },
   spot: { ar: "شوف {name}", en: "See {name}", ku: "{name} ببینە" },
-  step: { ar: "الخطوة {n}", en: "Step {n}", ku: "هەنگاوی {n}" },
 } as const;
 
 export type ShowroomStringKey = keyof typeof STRINGS;
