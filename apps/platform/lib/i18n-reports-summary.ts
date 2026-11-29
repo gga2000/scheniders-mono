@@ -80,9 +80,20 @@ const en: Record<string, string> = {
     "reports.insight.hour.evening": "{h} PM",
     "reports.insight.slowestCity": "Slowest delivery: {city}, {days} days",
     "reports.insight.topChannel": "{pct}% of your orders came from {channel}",
-    "reports.insight.noChannels": "No order carries an ad channel yet",
-    "reports.insight.noChannel": "No channel",
     "reports.insight.team": "Who worked the most",
+
+    "reports.sources.hint": "An order counts under the ad it came from, or under where it was entered (the store, WhatsApp, by hand) when it has no ad. Every order is in one row.",
+    "reports.sources.subtitle": "How much each ad and each source brought in from delivered orders",
+    "reports.sources.subtitleNoMoney": "Orders by ad and by source",
+    "reports.sources.adShare": "{pct}% of your orders came from an ad",
+    "reports.sources.col.source": "Source",
+    "reports.sources.col.orders": "Orders",
+    "reports.sources.col.delivery": "Delivered",
+    "reports.sources.col.money": "Money from delivered",
+    "reports.sources.col.perOrder": "Per order",
+    "reports.sources.deliveryHint": "Delivered out of delivered plus refused. Orders still on their way don't count.",
+    "reports.sources.other": "Other",
+    "reports.team.col.member": "Member",
 };
 
 const ar: Record<string, string> = {
@@ -176,9 +187,20 @@ const ar: Record<string, string> = {
     "reports.insight.hour.evening": "{h} بالليل",
     "reports.insight.slowestCity": "أبطأ توصيل: {city}، {days} يوم",
     "reports.insight.topChannel": "{pct}% من طلباتك جت من {channel}",
-    "reports.insight.noChannels": "بعد ماكو طلب عليه قناة إعلانية",
-    "reports.insight.noChannel": "بدون قناة",
     "reports.insight.team": "مين اشتغل أكثر",
+
+    "reports.sources.hint": "الطلب ينحسب بالإعلان اللي جاء منه، ولو ماكو إعلان ينحسب بمكان إدخاله (المتجر، واتساب، يدوي). كل طلب بصف واحد.",
+    "reports.sources.subtitle": "شكد جابت كل إعلان وكل مصدر من الطلبات اللي توصلت",
+    "reports.sources.subtitleNoMoney": "الطلبات حسب الإعلان والمصدر",
+    "reports.sources.adShare": "{pct}% من طلباتك جت من إعلان",
+    "reports.sources.col.source": "المصدر",
+    "reports.sources.col.orders": "الطلبات",
+    "reports.sources.col.delivery": "التسليم",
+    "reports.sources.col.money": "فلوس اللي توصلت",
+    "reports.sources.col.perOrder": "لكل طلب",
+    "reports.sources.deliveryHint": "المسلّم من (المسلّم + المرفوض). الطلبات اللي بعدها بالطريق ما تنحسب.",
+    "reports.sources.other": "غيرها",
+    "reports.team.col.member": "الموظف",
 };
 
 export function reportsSummaryTranslations(locale: Locale): Record<string, string> {

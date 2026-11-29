@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { formatWhole } from "@/components/finances/summary/money";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { channelLabel, resolveChannel } from "@/lib/ad-attribution";
-import type { ChannelPerformanceSummary } from "@/lib/analytics/channel-metrics";
+import type { OrderSourceRow, OrderSources } from "@/lib/analytics/order-sources";
 import type { CityPerformanceMetrics, TimeAnalysisMetrics } from "@/lib/analytics/reports-calculations";
 import type { EmployeeActivityMetrics } from "@/hooks/use-employee-metrics";
 import type { ReportsTab } from "@/components/reports/reports-tabs";
@@ -15,7 +15,7 @@ import { oneDecimal } from "./duration";
 interface InsightCardsProps {
     time: TimeAnalysisMetrics;
     cities: CityPerformanceMetrics[];
-    channels: ChannelPerformanceSummary;
+    sources: OrderSources;
     team: { employees: EmployeeActivityMetrics[]; loading: boolean };
     onOpenTab: (tab: ReportsTab) => void;
 }
@@ -34,10 +34,10 @@ interface Row {
 /**
  * One finding per topic, each opening the tab that holds its detail. The
  * sentence is written from the numbers (the busiest hour, the slowest
- * governorate, the channel with the most orders, the busiest teammate), so the
+ * governorate, the source with the most orders, the busiest teammate), so the
  * summary says what a merchant would have had to dig for.
  */
-export function InsightCards({ time, cities, channels, team, onOpenTab }: InsightCardsProps) {
+export function InsightCards({ time, cities, sources, team, onOpenTab }: InsightCardsProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
 
@@ -55,16 +55,13 @@ export function InsightCards({ time, cities, channels, team, onOpenTab }: Insigh
         .slice(0, TOP_ROWS)
         .map((c) => ({ key: c.city, label: c.city, value: c.deliveryRate ?? 0, shown: c.deliveryRate === null ? "—" : `${Math.round(c.deliveryRate)}%` }));
 
-    const topChannel = channels.channels.reduce<ChannelPerformanceSummary["channels"][number] | null>(
-        (best, c) => (!best || c.orders > best.orders ? c : best),
-        null,
-    );
-    const channelName = (channel: string | null) =>
-        channel === null ? t("reports.insight.noChannel") : channelLabel({ channel: resolveChannel(channel), source: channel }) ?? channel;
-    const channelRows: Row[] = [...channels.channels, ...(channels.unattributed ? [channels.unattributed] : [])]
+    const topSource = sources.rows.reduce<OrderSourceRow | null>((best, r) => (!best || r.orders > best.orders ? r : best), null);
+    const sourceName = (row: OrderSourceRow) =>
+        row.kind === "channel" ? channelLabel({ channel: resolveChannel(row.key), source: row.key }) ?? row.key : t(`reports.source.name.${row.key}`, row.key);
+    const sourceRows: Row[] = [...sources.rows]
         .sort((a, b) => b.orders - a.orders)
         .slice(0, TOP_ROWS)
-        .map((c) => ({ key: c.channel ?? "none", label: channelName(c.channel), value: c.orders, shown: formatWhole(c.orders) }));
+        .map((r) => ({ key: `${r.kind}:${r.key}`, label: sourceName(r), value: r.orders, shown: formatWhole(r.orders) }));
 
     const teamRows: Row[] = [...team.employees]
         .sort((a, b) => b.totalActions - a.totalActions)
@@ -103,14 +100,14 @@ export function InsightCards({ time, cities, channels, team, onOpenTab }: Insigh
                 icon={Megaphone}
                 topic={t("reports.tab.sources")}
                 headline={
-                    topChannel && channels.totalOrders > 0
-                        ? t("reports.insight.topChannel", { pct: Math.round((topChannel.orders / channels.totalOrders) * 100), channel: channelName(topChannel.channel) })
-                        : t("reports.insight.noChannels")
+                    topSource && sources.totalOrders > 0
+                        ? t("reports.insight.topChannel", { pct: Math.round(topSource.share), channel: sourceName(topSource) })
+                        : t("reports.insight.none")
                 }
                 onOpen={() => onOpenTab("sources")}
                 testId="sources"
             >
-                <Bars rows={channelRows} max={Math.max(1, ...channelRows.map((r) => r.value))} color="bg-[#4f63d8]" dir={dir} />
+                <Bars rows={sourceRows} max={Math.max(1, ...sourceRows.map((r) => r.value))} color="bg-[#4f63d8]" dir={dir} />
             </Card>
             <Card
                 icon={Users}

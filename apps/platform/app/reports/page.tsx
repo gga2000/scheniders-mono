@@ -14,8 +14,8 @@ import { useBatchAnalytics } from "@/hooks/use-batch-analytics";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { splitReportOrders } from "@/lib/analytics/report-order-facts";
 import { calculateKPIs, calculateOrderFunnel, calculateReturnAnalytics } from "@/lib/analytics/reports-calculations";
-import { calculateSourcePerformance, calculatePeriodComparison } from "@/lib/analytics/source-metrics";
-import { calculateChannelPerformance } from "@/lib/analytics/channel-metrics";
+import { calculatePeriodComparison } from "@/lib/analytics/source-metrics";
+import { calculateOrderSources } from "@/lib/analytics/order-sources";
 import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
 import { presetRange, weekStartFor } from "@/lib/orders/date-presets";
 import { exportReportsToCSV, exportReportsToExcel, printOperationalReport } from "@/lib/reports-export";
@@ -40,8 +40,7 @@ const TimeAnalysis = dynamic(() => import("@/components/reports/time-analysis").
 const CityPerformance = dynamic(() => import("@/components/reports/city-performance").then((m) => ({ default: m.CityPerformance })), { loading: panel("h-96") });
 const RejectionBreakdown = dynamic(() => import("@/components/reports/rejection-breakdown").then((m) => ({ default: m.RejectionBreakdown })), { loading: panel("h-[506px]") });
 const ReturnBreakdown = dynamic(() => import("@/components/reports/return-breakdown").then((m) => ({ default: m.ReturnBreakdown })), { loading: panel("h-96") });
-const ChannelPerformance = dynamic(() => import("@/components/reports/channel-performance").then((m) => ({ default: m.ChannelPerformance })), { loading: panel("h-64") });
-const SourcePerformance = dynamic(() => import("@/components/reports/source-performance").then((m) => ({ default: m.SourcePerformance })), { loading: panel("h-64") });
+const SourcesTable = dynamic(() => import("@/components/reports/sources-table").then((m) => ({ default: m.SourcesTable })), { loading: panel("h-64") });
 const TrueEmployeePerformance = dynamic(() => import("@/components/reports/true-employee-performance").then((m) => ({ default: m.TrueEmployeePerformance })), { loading: panel("h-64") });
 const BatchAnalytics = dynamic(() => import("@/components/reports/batch-analytics").then((m) => ({ default: m.BatchAnalytics })), { loading: panel("h-64") });
 
@@ -95,8 +94,7 @@ function ReportsContent() {
     // Delivered money now and before, on the same rule as the rest of the page.
     const periodComparison = useMemo(() => calculatePeriodComparison(current, previous), [current, previous]);
     const returnAnalytics = useMemo(() => calculateReturnAnalytics(returns, current), [returns, current]);
-    const channels = useMemo(() => calculateChannelPerformance(current, canReveal), [current, canReveal]);
-    const sourceMetrics = useMemo(() => calculateSourcePerformance(current), [current]);
+    const sources = useMemo(() => calculateOrderSources(current, canReveal), [current, canReveal]);
 
     const employees = useEmployeeMetrics(dateRange);
     const batches = useBatchAnalytics(dateRange);
@@ -201,7 +199,7 @@ function ReportsContent() {
                                 <InsightCards
                                     time={metrics.timeAnalysis}
                                     cities={metrics.cityPerformance}
-                                    channels={channels}
+                                    sources={sources}
                                     team={{ employees: employees.employees, loading: employees.loading }}
                                     onOpenTab={openTab}
                                 />
@@ -225,12 +223,7 @@ function ReportsContent() {
                             </div>
                         )}
 
-                        {activeTab === "sources" && (
-                            <div className="space-y-5">
-                                <ChannelPerformance data={channels} />
-                                <SourcePerformance data={sourceMetrics} />
-                            </div>
-                        )}
+                        {activeTab === "sources" && <SourcesTable data={sources} />}
 
                         {activeTab === "team" && (
                             <TrueEmployeePerformance
