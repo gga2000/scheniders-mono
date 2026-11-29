@@ -18,9 +18,13 @@
 
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import checkout_form from "./checkout_form";
 import checkout_order_summary from "./checkout_order_summary";
 import order_confirmation from "./order_confirmation";
+import pdp_buy_box from "./pdp_buy_box";
+import type { Product, Tenant } from "./types";
 
 const SECTIONS = [
   "trust_strip",
@@ -83,4 +87,59 @@ describe("checkout and thank-you defaults promise no door check", () => {
       }
     });
   }
+});
+
+/** The product page's buy box carries the door check in its COD card, not
+ *  in its defaults, so it is checked as shoppers see it. */
+describe("the buy box promises the door check only while the shop allows it", () => {
+  const product: Product = {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "عطر",
+    price: 25000,
+    stock_quantity: 10,
+    reserved_quantity: 0,
+    is_archived: false,
+  };
+  const tenant = (inspect: boolean | undefined): Tenant => ({
+    id: "77777777-7777-4777-8777-777777777777",
+    business_name: "متجر",
+    slug: "shop",
+    status: "active",
+    branding: {},
+    store_config_v2: {
+      enabled_locales: ["ar", "en"],
+      ...(inspect === undefined ? {} : { commerce: { returns_policy: { inspect_before_paying: inspect } } }),
+    },
+  });
+  const render = (inspect: boolean | undefined, locale: "ar" | "en"): string =>
+    renderToStaticMarkup(
+      createElement(pdp_buy_box.render, {
+        props: pdp_buy_box.defaultProps,
+        ctx: {
+          tenant: tenant(inspect),
+          runtime: { page_id: "product", breakpoint: "mobile", locale, audience_segments: [], ab_test_arms: {}, now: new Date("2026-11-29T00:00:00Z") },
+          products: [],
+          categories: [],
+          product,
+        },
+      }),
+    );
+
+  for (const locale of ["ar", "en"] as const) {
+    it(`says nothing of inspecting before paying when the switch is unset or off (${locale})`, () => {
+      for (const inspect of [undefined, false]) {
+        const html = render(inspect, locale);
+        // The COD card itself still shows.
+        expect(html).toContain(locale === "ar" ? "الدفع عند الاستلام" : "Pay cash on delivery");
+        for (const pattern of DOOR_CHECK) {
+          expect(pattern.test(html), `pdp_buy_box (${locale}, inspect ${String(inspect)}) matches ${pattern}`).toBe(false);
+        }
+      }
+    });
+  }
+
+  it("keeps the door-check line for a shop that switched it on", () => {
+    expect(render(true, "ar")).toContain("افحص قبل الدفع");
+    expect(render(true, "en")).toContain("Inspect before paying");
+  });
 });

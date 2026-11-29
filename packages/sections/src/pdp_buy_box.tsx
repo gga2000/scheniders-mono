@@ -4,7 +4,8 @@
 // The PDP conversion hub, in the Candy Bento lockup:
 //   • white info card — On-Sale/New badge, title, optional rating, price +
 //     compare-at + "-X% WOW!" sticker
-//   • butter CodCard — glorified cash-on-delivery (24h + pay-cash + inspect)
+//   • butter CodCard — glorified cash-on-delivery (24h + pay-cash, and
+//     inspect-before-paying only while the store's door check is on)
 //   • dashed options card — SIZE pills (size-like variants), OPTION pills
 //     (the rest), QTY stepper, "Size Guide" link
 //   • inline add-to-cart + WhatsApp
