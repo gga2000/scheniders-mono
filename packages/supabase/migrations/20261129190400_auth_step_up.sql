@@ -74,6 +74,26 @@ alter table public.auth_password_writes enable row level security;
 revoke all on public.auth_password_writes from public, anon, authenticated;
 grant all on public.auth_password_writes to service_role;
 
+-- One-time permission to link a sign-in (Google) whose email is not the
+-- account's own, written by /api/auth/link-google once the owner proved it
+-- is them, just before the browser goes to Google. 10 minutes: the OAuth
+-- round trip. 20261129190420 adds the trigger on auth.identities that spends
+-- it and refuses such a link without it; until then nothing reads these rows.
+create table public.auth_identity_links (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    created_at timestamptz not null default now(),
+    expires_at timestamptz not null default (now() + interval '10 minutes'),
+    constraint auth_identity_links_window check (expires_at > created_at and expires_at <= created_at + interval '10 minutes')
+);
+
+create index auth_identity_links_user_idx on public.auth_identity_links (user_id, expires_at);
+
+alter table public.auth_identity_links enable row level security;
+
+revoke all on public.auth_identity_links from public, anon, authenticated;
+grant all on public.auth_identity_links to service_role;
+
 -- A passkey can now also answer "prove it is you" for a signed-in user.
 -- Only widens what is allowed: every row the deployed code writes still fits.
 alter table public.passkey_challenges drop constraint passkey_challenges_purpose_check;
