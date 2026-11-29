@@ -9,7 +9,7 @@ import type {
   LocaleCode,
   StoreContactConfig,
 } from "@scheniders/shared";
-import type { SectionRenderContext } from "../_types";
+import type { ClientSectionContext } from "../_types";
 import type { Product } from "../types";
 import type { SelectedVariant } from "../helpers/variant-store";
 import type { Props } from "../pdp_direct_order";
@@ -43,7 +43,7 @@ export interface FieldA11yCore {
 
 export interface ExpressModel {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
   product: Product;
   locale: LocaleCode;
   s: (key: keyof typeof STRINGS) => string;

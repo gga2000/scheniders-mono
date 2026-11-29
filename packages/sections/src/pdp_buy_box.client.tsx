@@ -36,7 +36,7 @@ import { cn } from "./helpers/utils";
 import { formatPrice, formatSavings } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_buy_box";
 
 interface ProductVariantLite {
@@ -55,7 +55,7 @@ export function PdpBuyBoxRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const product = ctx.product;
   const locale = ctx.runtime.locale;

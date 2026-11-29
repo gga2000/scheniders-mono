@@ -20,7 +20,7 @@ import { BrandMark, MaterialIcon, TrustPill } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
 import { chromeString } from "./helpers/chrome-strings";
 import { resolveTenantPhone, whatsappDigits } from "./helpers/whatsapp";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./site_footer";
 import {
   InfoPanelNewsletterForm,
@@ -36,7 +36,7 @@ export function SiteFooterRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const name = ctx.tenant.business_name;

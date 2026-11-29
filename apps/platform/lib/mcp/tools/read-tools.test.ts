@@ -117,7 +117,7 @@ describe("read tools", () => {
         asCaller("admin");
         const text = await call("find_customer", { phone: "0770111" });
         expect(text).toContain('2 customer(s) match');
-        expect(text).toContain("Huda 07701113333");
+        expect(text).toContain('"Huda" 07701113333');
     });
 
     it("list_products finds low stock past the first page of the catalog", async () => {

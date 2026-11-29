@@ -24,7 +24,8 @@ import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { giftExtras, giftProducts, toGiftItem } from "./helpers/gift-items";
-import { GiftFlowClient, type ReadyMessage } from "./gift_flow.client";
+import type { ReadyMessage } from "./gift_flow.client";
+import { GiftFlowClient } from "./gift_flow.lazy";
 
 const messageSchema = z.object({
   occasion: z.enum(GIFT_OCCASION_IDS),

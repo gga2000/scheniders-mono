@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./search_bar_live";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { useCartBump } from "./helpers/cart-bump";
 import { CATALOG_GRID_SELECTOR, useCatalogQuery } from "./helpers/catalog-query";
 import { MaterialIcon } from "./helpers/primitives";
+import { readsRtl } from "./helpers/reading";
 import { souqString } from "./helpers/souq-strings";
 import { StoreLink, useStoreBase } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
@@ -23,8 +24,24 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-export function SearchBarLiveRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+export function SearchBarLiveRender({
+  props,
+  ctx,
+  hintNames,
+  partial,
+}: {
+  props: Props;
+  ctx: ClientSectionContext;
+  /** The store's category names for the hint, read on the server. */
+  hintNames: readonly string[];
+  /** The page holds a capped sample of the store, not all of it. */
+  partial: boolean;
+}) {
   const locale = ctx.runtime.locale;
+  // The document is LTR in every locale, so the bar flips by class: in
+  // Arabic the field starts on the right, its glyph on the right, the clear
+  // button and the cart on the left.
+  const rtl = readsRtl(locale);
   const base = useStoreBase();
   const pageQuery = useCatalogQuery((s) => s.query);
   const setPageQuery = useCatalogQuery((s) => s.setQuery);
@@ -59,7 +76,7 @@ export function SearchBarLiveRender({ props, ctx }: { props: Props; ctx: Section
   }, [props.sticky]);
 
   // The hint names the store's own categories, one at a time.
-  const names = ctx.categories.map((c) => c.name.trim()).filter(Boolean).slice(0, 6);
+  const names = hintNames;
   const [hintIndex, setHintIndex] = useState(0);
   useEffect(() => {
     if (names.length < 2 || prefersReducedMotion()) return;
@@ -92,7 +109,7 @@ export function SearchBarLiveRender({ props, ctx }: { props: Props; ctx: Section
     const q = text.trim();
     // Filter in place only when the grid below holds the whole store; a
     // capped home list hands the search to the results page.
-    if (!ctx.products_partial && document.querySelector(CATALOG_GRID_SELECTOR)) {
+    if (!partial && document.querySelector(CATALOG_GRID_SELECTOR)) {
       setPageQuery(text);
       (document.activeElement as HTMLElement | null)?.blur();
       return;
@@ -112,10 +129,10 @@ export function SearchBarLiveRender({ props, ctx }: { props: Props; ctx: Section
       className="px-bk-md py-bk-xs"
       style={{ backgroundColor: "var(--bk-surface, #f2f4f8)" }}
     >
-      <div className="mx-auto flex max-w-3xl items-center gap-bk-xs">
+      <div className={cn("mx-auto flex max-w-6xl items-center gap-bk-xs", rtl && "flex-row-reverse")}>
         <form role="search" onSubmit={onSubmit} className="relative min-w-0 flex-1">
           <span
-            className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2"
+            className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2", rtl ? "right-4" : "left-4")}
             style={{ color: "var(--bk-ink-soft, rgb(14 20 32 / 0.6))" }}
           >
             <MaterialIcon name="search" className="block text-2xl" />
@@ -125,11 +142,20 @@ export function SearchBarLiveRender({ props, ctx }: { props: Props; ctx: Section
             inputMode="search"
             enterKeyHint="search"
             data-search-live-input
+            // The hint mixes Arabic with category names that may be Latin
+            // («دوّر على Apple»); the field's own direction keeps them in order.
+            dir={rtl ? "rtl" : "ltr"}
             value={text}
             onChange={(e) => onType(e.target.value)}
             placeholder={hint}
             aria-label={souqString("search", locale)}
-            className="h-12 w-full border py-3 pe-11 ps-12 font-bk-body text-base outline-none focus-visible:ring-2 focus-visible:ring-bk-primary"
+            className={cn(
+              "h-12 w-full border py-3 font-bk-body text-base outline-none focus-visible:ring-2 focus-visible:ring-bk-primary",
+              // The clear button below is the only one: the browser's own
+              // would sit beside it on desktop.
+              "[&::-webkit-search-cancel-button]:hidden",
+              rtl ? "pl-11 pr-12" : "pl-12 pr-11",
+            )}
             style={{
               backgroundColor: "var(--bk-surface-alt, #ffffff)",
               color: "var(--bk-ink, #0e1420)",
@@ -148,7 +174,8 @@ export function SearchBarLiveRender({ props, ctx }: { props: Props; ctx: Section
               }}
               aria-label={souqString("search_clear", locale)}
               className={cn(
-                "absolute end-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full",
+                "absolute top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full",
+                rtl ? "left-1.5" : "right-1.5",
                 PRESSABLE,
               )}
               style={{ color: "var(--bk-ink-soft, rgb(14 20 32 / 0.6))" }}
@@ -174,7 +201,8 @@ export function SearchBarLiveRender({ props, ctx }: { props: Props; ctx: Section
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-bk-body text-[11px] font-bold tabular-nums",
+                  "absolute -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-bk-body text-[11px] font-bold tabular-nums",
+                  rtl ? "-left-1" : "-right-1",
                   "transition-transform duration-bk-fast motion-reduce:transition-none",
                   bumped && "scale-125",
                 )}

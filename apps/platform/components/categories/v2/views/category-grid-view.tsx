@@ -12,6 +12,8 @@ import { CategoryScopeControl } from "@/components/products/category-scope-contr
 
 interface CategoryGridViewProps {
   categories: Category[];
+  /** Shown when `categories` is empty (no categories yet vs. none match the filters). */
+  emptyText: string;
   productCountMap: Record<string, number>;
   /** Write controls render only when their handler is passed (read-only users get none). */
   onEdit?: (c: Category) => void;
@@ -23,6 +25,7 @@ interface CategoryGridViewProps {
 
 export function CategoryGridView({
   categories,
+  emptyText,
   productCountMap,
   onEdit,
   onToggleVisibility,
@@ -38,7 +41,7 @@ export function CategoryGridView({
   if (categories.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-[var(--card-border)] p-12 text-center text-muted">
-        No categories match your filters.
+        {emptyText}
       </div>
     );
   }

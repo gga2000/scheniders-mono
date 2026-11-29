@@ -120,11 +120,11 @@ describe("STRINGS dictionary", () => {
 describe("sectionCount", () => {
     it("uses the Arabic number forms", () => {
         expect(sectionCount(1, "ar")).toBe("قسم واحد");
-        expect(sectionCount(2, "ar")).toBe("قسمان");
+        expect(sectionCount(2, "ar")).toBe("قسمين");
         expect(sectionCount(5, "ar")).toBe("5 أقسام");
         expect(sectionCount(10, "ar")).toBe("10 أقسام");
-        expect(sectionCount(11, "ar")).toBe("11 قسماً");
-        expect(sectionCount(0, "ar")).toBe("لا أقسام");
+        expect(sectionCount(11, "ar")).toBe("11 قسم");
+        expect(sectionCount(0, "ar")).toBe("ماكو أقسام");
     });
     it("pluralises English", () => {
         expect(sectionCount(1, "en")).toBe("1 section");

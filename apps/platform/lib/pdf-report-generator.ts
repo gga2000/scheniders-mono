@@ -137,7 +137,7 @@ export async function generatePDFReport(options: PDFReportOptions): Promise<void
     doc.setFont("helvetica", "bold");
     doc.setFontSize(42);
     doc.setTextColor(...COLORS.accent);
-    doc.text("SCHNEIDER", pageWidth / 2, 105, { align: "center" });
+    doc.text("FERMI", pageWidth / 2, 105, { align: "center" });
 
     // Report title
     doc.setFontSize(16);
@@ -223,7 +223,7 @@ export async function generatePDFReport(options: PDFReportOptions): Promise<void
         doc.setFont("helvetica", "normal");
         doc.setFontSize(7);
         doc.setTextColor(...COLORS.darkGray);
-        doc.text("Scheniders — Internal Report", margin, footerY);
+        doc.text("Fermi — Internal Report", margin, footerY);
         doc.text(`Page ${pageNum}${totalPages ? ` of ${totalPages}` : ""}`, pageWidth - margin, footerY, { align: "right" });
         doc.text(genDate, pageWidth / 2, footerY, { align: "center" });
     };
@@ -514,6 +514,6 @@ export async function generatePDFReport(options: PDFReportOptions): Promise<void
     // SAVE PDF
     // ============================================
     const dateSuffix = new Date().toISOString().split("T")[0];
-    const filename = `Scheniders_Report_${dateSuffix}.pdf`;
+    const filename = `Fermi_Report_${dateSuffix}.pdf`;
     doc.save(filename);
 }

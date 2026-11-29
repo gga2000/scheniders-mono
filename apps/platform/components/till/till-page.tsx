@@ -349,7 +349,7 @@ export function TillPage() {
                     {activeShops.length === 0 ? (
                         <>
                             <p className="text-lg font-semibold text-foreground">{t("till.top.noShops")}</p>
-                            <Link href="/till/shops" className="inline-flex h-12 items-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-[#EFFF00] dark:text-[#121212]">
+                            <Link href="/till/shops" className="inline-flex h-12 items-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-[#E5243B] dark:text-white">
                                 {t("till.shops.addFirst")}
                             </Link>
                         </>
@@ -650,7 +650,7 @@ function TillFrame({
                                 {t("till.top.today", { n: today.count, count: today.count })}
                             </span>
                             {goal ? (
-                                <span className="whitespace-nowrap rounded-full bg-[#EFFF00]/15 px-2 py-0.5 text-xs font-bold tabular-nums text-[#EFFF00]" dir="auto">
+                                <span className="whitespace-nowrap rounded-full bg-[#E5243B]/15 px-2 py-0.5 text-xs font-bold tabular-nums text-[#E5243B]" dir="auto">
                                     {t("till.top.goalPct", { pct: Math.min(999, Math.round((today.total / goal) * 100)) })}
                                 </span>
                             ) : null}
@@ -697,7 +697,7 @@ function GoalBar({ goal, total }: { goal: number; total: number }) {
             aria-label={label}
             title={label}
         >
-            <div className={cn("h-full transition-[width] duration-700", pct >= 100 ? "bg-[#8FE3A8]" : "bg-[#EFFF00]")} style={{ width: `${pct}%` }} />
+            <div className={cn("h-full transition-[width] duration-700", pct >= 100 ? "bg-[#8FE3A8]" : "bg-[#E5243B]")} style={{ width: `${pct}%` }} />
         </div>
     );
 }
@@ -717,7 +717,7 @@ function ClockChip({ clock, chip }: { clock: NonNullable<Parameters<typeof TillF
                 type="button"
                 disabled={clock.pending}
                 onClick={() => clock.onSet(true)}
-                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[#EFFF00] px-4 text-sm font-bold text-[#121212] disabled:opacity-60"
+                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white disabled:opacity-60"
             >
                 <Clock3 className="h-4 w-4" aria-hidden="true" />
                 {t("till.clock.in")}
@@ -930,7 +930,7 @@ function TillSettings({
                             void install.prompt();
                             setInstall(null);
                         }}
-                        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-4 text-sm font-semibold text-white dark:bg-[#EFFF00] dark:text-[#121212]"
+                        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-4 text-sm font-semibold text-white dark:bg-[#E5243B] dark:text-white"
                     >
                         <Download className="h-4 w-4" aria-hidden="true" />
                         {t("till.settings.install")}
@@ -957,7 +957,7 @@ function PrefSwitch({ on, onChange, icon, label }: { on: boolean; onChange: () =
                 {icon}
                 {label}
             </span>
-            <span aria-hidden="true" className={cn("flex h-7 w-12 items-center rounded-full p-1 transition-colors", on ? "justify-end bg-[var(--ink)] dark:bg-[#EFFF00]" : "justify-start bg-stone-400 dark:bg-white/25")}>
+            <span aria-hidden="true" className={cn("flex h-7 w-12 items-center rounded-full p-1 transition-colors", on ? "justify-end bg-[var(--ink)] dark:bg-[#E5243B]" : "justify-start bg-stone-400 dark:bg-white/25")}>
                 <span className="h-5 w-5 rounded-full bg-white shadow-sm dark:bg-zinc-900" />
             </span>
         </button>

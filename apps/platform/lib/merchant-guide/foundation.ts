@@ -63,3 +63,36 @@ export function nextFoundationStep(status: FoundationStatus, logoLater = false):
 export function foundationDoneCount(status: FoundationStatus): number {
     return FOUNDATION_STEPS.filter((step) => status[step]).length;
 }
+
+/** A card of the basics: one of the three steps, or the practice after the first product. */
+export type BasicsCard = FoundationStep | "practice";
+
+/**
+ * Where «رجوع» goes from a basics card (Ali, 29 Nov: back on every step).
+ * It retraces the way the merchant came: the welcome questions before the
+ * first step, the practice (or the product, once the practice is done)
+ * before opening. A logo put off for later comes back once the product and
+ * its practice are done, so from there «رجوع» goes to the product; before
+ * that, the shop step is still the first one, and goes to the welcome.
+ */
+export function cardBefore(card: BasicsCard, { logoLater, practiceDone }: { logoLater: boolean; practiceDone: boolean }): BasicsCard | "welcome" {
+    const afterProduct: BasicsCard = practiceDone ? "product" : "practice";
+    switch (card) {
+        case "shop":
+            return logoLater && practiceDone ? "product" : "welcome";
+        case "product":
+            return "shop";
+        case "practice":
+            return "product";
+        case "open":
+            return logoLater ? "shop" : afterProduct;
+    }
+}
+
+/**
+ * Whether a step can be shown again over `next`: one that is finished, or
+ * one the merchant passed on the way (the shop step whose logo was put off).
+ */
+export function canRevisit(step: FoundationStep, next: FoundationStep, status: FoundationStatus): boolean {
+    return step !== next && (status[step] || FOUNDATION_STEPS.indexOf(step) < FOUNDATION_STEPS.indexOf(next));
+}

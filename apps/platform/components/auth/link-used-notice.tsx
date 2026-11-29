@@ -39,7 +39,7 @@ export function LinkUsedNotice({ onContinue }: { onContinue: () => void }) {
                 <div className="mt-3 rounded-xl border border-[#ECE8DD] bg-white p-3" data-testid="login-link-used-signed-in">
                     <p dir={dir} className="text-left text-[12.5px] text-[#8A847A]">{t("login.linkUsed.signedIn")}</p>
                     <div className="mt-2 flex items-center gap-2.5">
-                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1E1E1E] text-[#EFFF00]">
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1E1E1E] text-[#E5243B]">
                             <Store className="h-4 w-4" aria-hidden />
                         </span>
                         <div className="min-w-0">
@@ -55,7 +55,7 @@ export function LinkUsedNotice({ onContinue }: { onContinue: () => void }) {
                             className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] px-3 text-[13.5px] font-semibold text-white hover:bg-black disabled:opacity-60 transition"
                             data-testid="login-link-used-switch"
                         >
-                            <LogOut className="h-4 w-4 text-[#EFFF00]" aria-hidden />
+                            <LogOut className="h-4 w-4 text-[#E5243B]" aria-hidden />
                             <span dir={dir}>{t("login.linkUsed.switch")}</span>
                         </button>
                         <button

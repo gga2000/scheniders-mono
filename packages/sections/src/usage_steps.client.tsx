@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { beautyString } from "./helpers/beauty-strings";
+import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
 
 export function UsageStepsClient({
@@ -19,14 +20,20 @@ export function UsageStepsClient({
   const both = morning.length > 0 && night.length > 0;
   const [when, setWhen] = useState<"am" | "pm">(morning.length > 0 ? "am" : "pm");
   const steps = when === "am" ? morning : night;
+  const rtl = readsRtl(locale);
 
   return (
     <section data-usage-steps className="px-bk-md py-bk-md">
-      <div className="mx-auto max-w-3xl">
-        {heading && <h2 className="mb-bk-sm font-bk-display text-xl font-black text-bk-ink">{heading}</h2>}
+      {/* The product page's buy column. The document is LTR in every
+          locale, so in Arabic the block takes a right-to-left direction of
+          its own: the switch starts on the right with «الصبح», and each step
+          number sits before its words on the right. */}
+      <div className={cn("mx-auto max-w-xl", rtl && "[direction:rtl] text-right")}>
+        {heading && <h2 className="mb-bk-sm font-bk-display text-xl font-black text-bk-ink text-balance">{heading}</h2>}
         {both && (
           <div
             role="group"
+            aria-label={heading || undefined}
             className="mb-bk-sm inline-flex gap-1 rounded-full p-1"
             style={{ backgroundColor: "var(--bk-surface-alt, #f7efe9)" }}
           >

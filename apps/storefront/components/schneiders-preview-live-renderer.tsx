@@ -30,7 +30,7 @@ import type {
   RuntimeContext,
   SectionInstance,
 } from "@scheniders/shared";
-import { RenderSection } from "@scheniders/sections";
+import { RenderSection, pageRuntime } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
@@ -161,18 +161,25 @@ export function SchneidersPreviewLiveRenderer({
           .filter((inst): inst is SectionInstance => inst !== null && isSectionEnabled(inst, runtime))
       : [];
 
+  // The page's own sections render as the live page renders them
+  // (RenderPage), knowing what else is on the page; the header and footer
+  // with the plain runtime, as storefront-globals renders them.
+  const pageSections = pageConfig.sections.filter((s) => s.enabled);
+  const sectionRuntime = pageRuntime(runtime, pageSections);
+  const render = (instance: SectionInstance, sectionOf: RuntimeContext) => (
+    <RenderSection
+      key={instance.id}
+      instance={instance}
+      runtime={sectionOf}
+      renderCtx={renderCtx}
+    />
+  );
+
   return (
     <>
-      {[...chrome(TOP_SLOTS), ...pageConfig.sections.filter((s) => s.enabled), ...chrome(BOTTOM_SLOTS)].map(
-        (instance) => (
-          <RenderSection
-            key={instance.id}
-            instance={instance}
-            runtime={runtime}
-            renderCtx={renderCtx}
-          />
-        ),
-      )}
+      {chrome(TOP_SLOTS).map((instance) => render(instance, runtime))}
+      {pageSections.map((instance) => render(instance, sectionRuntime))}
+      {chrome(BOTTOM_SLOTS).map((instance) => render(instance, runtime))}
     </>
   );
 }

@@ -23,7 +23,8 @@
 import { z } from "zod";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpGalleryRender } from "./pdp_gallery.client";
+import { PdpGalleryRender } from "./pdp_gallery.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const aspectSchema = z.enum(["square", "portrait", "auto"]);
 
@@ -40,6 +41,11 @@ const schema = z.object({
   /** Sit the photos on the product's own soft colour (its `tint`
    *  attribute, or a steady one picked from its id) instead of white. */
   stage_tint: z.boolean().optional(),
+  /** "plain": the calm catalogue gallery (Souq). No stickers on the photo
+   *  (the plain product header says the saving and the stock), quiet
+   *  thumbnails kept to the photo's column, and the thumbnails and the
+   *  carousel start on the reader's side. Absent: unchanged. */
+  look: z.enum(["plain"]).optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -64,7 +70,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
-  render: PdpGalleryRender,
+  render: withClientContext(PdpGalleryRender),
 };
 
 registerSection(definition);

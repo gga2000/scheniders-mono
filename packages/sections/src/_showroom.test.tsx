@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StoreBaseProvider } from "./helpers/store-context";
-import { fitLayout, shownSize, PERSON_CM } from "./helpers/fit-scale";
+import { FIT_LABEL_EDGE, fitLayout, labelStart, placeFit, shownSize, PERSON_CM } from "./helpers/fit-scale";
 import shop_the_look from "./shop_the_look";
 import product_grid from "./product_grid";
 import pdp_info_block from "./pdp_info_block";
@@ -134,6 +134,20 @@ describe("showroom cards", () => {
     expect(chairCard).not.toContain("data-showroom-tag");
   });
 
+  it("stand one big piece per row on a phone in the catalogue too", () => {
+    const html = renderSection(product_grid, {
+      ...product_grid.defaultProps,
+      mode: "auto",
+      card_style: "showroom",
+      catalog_controls: true,
+      catalog_page_size: 12,
+      query: { sort: "newest", limit: 48, sold_out_last: true },
+    });
+    expect(html).toContain('data-showroom-card="sofa"');
+    expect(html).toContain('class="grid grid-cols-1 gap-3.5 md:grid-cols-2"');
+    expect(html).not.toContain("xl:grid-cols-5");
+  });
+
   it("lists only the piece's own room on its page", () => {
     const html = renderSection(
       product_grid,
@@ -159,6 +173,20 @@ describe("calm product title", () => {
     expect(renderSection(pdp_info_block, calm, { product: sofa })).toContain("data-pdp-lead");
     expect(renderSection(pdp_info_block, calm, { product: chair })).not.toContain("data-pdp-lead");
   });
+
+  it("keeps to the product page's column and reads from the reader's side", () => {
+    const calm = { ...pdp_info_block.defaultProps, layout: "calm" as const };
+    const html = renderSection(pdp_info_block, calm, { product: sofa });
+    expect(html).toContain("max-w-xl");
+    expect(html).toContain("[direction:rtl]");
+    expect(html).not.toContain("flex-row-reverse");
+  });
+
+  it("says no \"only a few left\" beside a making time", () => {
+    const calm = { ...pdp_info_block.defaultProps, layout: "calm" as const, show_stock_urgency: true };
+    expect(renderSection(pdp_info_block, calm, { product: { ...chair, stock_quantity: 2 } })).toContain("باقي 2 بس");
+    expect(renderSection(pdp_info_block, calm, { product: { ...sofa, stock_quantity: 2 } })).not.toContain("باقي");
+  });
 });
 
 describe("will it fit?", () => {
@@ -170,6 +198,37 @@ describe("will it fit?", () => {
     expect(fit.pieceWidth + fit.personWidth).toBeLessThanOrEqual(280.5);
     expect(fit.personHeight).toBeLessThanOrEqual(200);
     expect(fit.pieceHeight / fit.personHeight).toBeCloseTo(85 / 170, 2);
+  });
+
+  it("stands the two centred, with no label touching the person or the other label", () => {
+    const labels = { person: 76, height: 104 };
+    const pieces = [
+      { width_cm: 230, depth_cm: 96, height_cm: 85 }, // a long sofa
+      { width_cm: 30, depth_cm: 30, height_cm: 165 }, // a floor lamp
+      { width_cm: 50, depth_cm: 4, height_cm: 170 }, // a standing mirror
+      { width_cm: 45, depth_cm: 45, height_cm: 50 }, // a stool
+      { width_cm: 120, depth_cm: 60, height_cm: 220 }, // a wardrobe
+      { width_cm: 400, depth_cm: 180, height_cm: 75 }, // a corner sofa
+    ];
+    for (const frame of [358, 576]) {
+      for (const size of pieces) {
+        const at = placeFit(size, { width: frame, height: 214 }, labels);
+        expect(at, `${size.width_cm} in ${frame}`).not.toBeNull();
+        if (!at) continue;
+        const personEnd = at.personStart + at.personWidth;
+        const youStart = labelStart(at.personStart + at.personWidth / 2, labels.person, frame);
+        const tallStart = labelStart(at.heightLineAt, labels.height, frame);
+        expect(tallStart, `${size.width_cm} in ${frame}`).toBeGreaterThanOrEqual(Math.max(personEnd, youStart + labels.person) + 7.5);
+        // Inside the frame, the height line included, and centred.
+        expect(youStart).toBeGreaterThanOrEqual(FIT_LABEL_EDGE);
+        expect(tallStart + labels.height).toBeLessThanOrEqual(frame - FIT_LABEL_EDGE);
+        expect(at.personStart).toBeGreaterThanOrEqual(20);
+        expect(at.heightLineAt + 6).toBeLessThanOrEqual(frame - 6);
+        expect(at.personStart).toBeCloseTo(frame - (at.pieceStart + at.pieceWidth), 5);
+        // Still one scale for both.
+        expect(at.pieceHeight / at.personHeight).toBeCloseTo((size.height_cm ?? 0) / PERSON_CM, 2);
+      }
+    }
   });
 
   it("draws nothing without a height or a box", () => {
@@ -217,6 +276,18 @@ describe("order timeline", () => {
   it("promises nothing the platform does not do", () => {
     const words = JSON.stringify(order_timeline.defaultProps.steps);
     expect(words).not.toMatch(/ضمان|warranty|تركيب|assembl|ساعة|hour|خلال \d|within/i);
+    // A check at the door is the merchant's own switch, never a default.
+    expect(words).not.toMatch(/قبل ما تدفع|before you pay|تشوفه|see it|افتح|inspect/i);
+  });
+
+  it("keeps the light block to the product page's column and the band to the content box", () => {
+    const light = renderSection(order_timeline, { ...order_timeline.defaultProps, tone: "light" }, { product: sofa });
+    expect(light).toContain("max-w-xl");
+    const dark = renderSection(order_timeline, order_timeline.defaultProps);
+    expect(dark).toContain("max-w-6xl");
+    // Its words beside the steps on a wide screen, from the reading side.
+    expect(dark).toContain("md:grid-cols-2");
+    expect(dark).toContain("[direction:rtl]");
   });
 });
 
@@ -224,5 +295,9 @@ describe("ask pill", () => {
   it("renders nothing without the store's WhatsApp number", () => {
     expect(renderSection(ask_pill, ask_pill.defaultProps)).toBe("");
     expect(renderSection(ask_pill, ask_pill.defaultProps, { tenant: withWhatsapp as never })).toContain("wa.me/");
+  });
+
+  it("puts its icon on the reading side in Arabic", () => {
+    expect(renderSection(ask_pill, ask_pill.defaultProps, { tenant: withWhatsapp as never })).toContain("[direction:rtl]");
   });
 });

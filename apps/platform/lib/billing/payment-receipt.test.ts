@@ -45,7 +45,7 @@ describe("paymentReceiptDocument", () => {
 
     it("falls back to our brand name until the legal name is set, and escapes what shops and staff typed", () => {
         const html = paymentReceiptDocument({ ...RECEIPT, legalName: "  ", storeName: "<b>x</b>", displayId: null });
-        expect(html).toContain('<div class="brand">شنايدر</div>');
+        expect(html).toContain('<div class="brand">فيرمي</div>');
         expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
         expect(html).not.toContain("<b>x</b>");
         expect(paymentReceiptDocument({ ...RECEIPT, legalName: "<i>L</i>" })).toContain("&lt;i&gt;L&lt;/i&gt;");

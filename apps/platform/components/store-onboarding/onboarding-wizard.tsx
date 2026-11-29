@@ -42,7 +42,7 @@ import {
     X,
     type LucideIcon,
 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { LOGO_MAX_BYTES, uploadTenantAsset } from "@/lib/tenant-asset-upload";
 import { resolveContentPack } from "@/lib/store-templates/content-packs";
 import { storeCopySchema, containsFabricatedClaim, type StoreCopy } from "@/lib/store-copy";
 import { z } from "zod";
@@ -540,8 +540,6 @@ function BasicsStep({
     );
 }
 
-const LOGO_MAX_BYTES = 2 * 1024 * 1024;
-
 function LogoField({
     tenantId,
     logoUrl,
@@ -566,21 +564,9 @@ function LogoField({
                 setError(t("wizard.logo.errorSize"));
                 return;
             }
-            const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-            // Mirrors the brand-kit uploader: a tenant-scoped, unique path in
-            // `tenant-assets`. The timestamp keeps every upload a fresh INSERT
-            // (the bucket policy is insert-only — an overwrite 400s).
-            const path = `${tenantId}/onboarding-logo-${Date.now()}.${ext}`;
             setUploading(true);
             try {
-                const { error: upErr } = await supabase.storage
-                    .from("tenant-assets")
-                    .upload(path, file, { upsert: true });
-                if (upErr) throw upErr;
-                const {
-                    data: { publicUrl },
-                } = supabase.storage.from("tenant-assets").getPublicUrl(path);
-                onChange(publicUrl);
+                onChange(await uploadTenantAsset(tenantId, file, "onboarding-logo"));
             } catch {
                 setError(t("wizard.logo.errorUpload"));
             } finally {

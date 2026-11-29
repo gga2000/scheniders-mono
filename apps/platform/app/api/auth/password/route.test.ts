@@ -28,7 +28,7 @@ const USER = { id: "user-1", email: "owner@shop.iq" };
 function request(body: unknown) {
     return new NextRequest("https://app.test/api/auth/password", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: "https://app.test", "sec-fetch-site": "same-origin" },
         body: JSON.stringify(body),
     });
 }
@@ -54,6 +54,30 @@ describe("POST /api/auth/password", () => {
         const res = await POST(request({ password: "Layla2024!" }));
         expect(await res.json()).toEqual({ success: true, data: { weak: false } });
         expect(recordPasswordStrength).toHaveBeenCalledWith({ service: true }, "user-1", "Layla2024!");
+    });
+
+    it("refuses a write a store page sends with the app's cookie, before reading the session", async () => {
+        // Stores live on <slug>.usefermi.com, the app's own site, so the
+        // browser adds the cookie to a store script's request (audit, 29 Nov 2026).
+        const res = await POST(
+            new NextRequest("https://app.test/api/auth/password", {
+                method: "POST",
+                headers: { "content-type": "text/plain", origin: "https://shop1.app.test", "sec-fetch-site": "same-site" },
+                body: JSON.stringify({ password: "attacker-pass" }),
+            }),
+        );
+        expect(res.status).toBe(403);
+        expect(await res.json()).toMatchObject({ code: "cross_site" });
+        expect(getUser).not.toHaveBeenCalled();
+        expect(updateUser).not.toHaveBeenCalled();
+    });
+
+    it("never gives a look-only support view a password of its own", async () => {
+        getUser.mockResolvedValue({ data: { user: { ...USER, app_metadata: { support_viewer: true } } }, error: null });
+        const res = await POST(request({ password: "layla2024" }));
+        expect(res.status).toBe(403);
+        expect(await res.json()).toMatchObject({ code: "support_view" });
+        expect(updateUser).not.toHaveBeenCalled();
     });
 
     it("needs a signed-in account", async () => {

@@ -23,7 +23,8 @@ import { formatPrice } from "./helpers/format";
 import { cardName } from "./helpers/product-name";
 import { unitsLeft } from "./helpers/stock";
 import { boutiqueString } from "./helpers/boutique-strings";
-import { HeroStoriesClient, type Story } from "./hero_stories.client";
+import type { Story } from "./hero_stories.client";
+import { HeroStoriesClient } from "./hero_stories.lazy";
 
 const schema = z.object({
   slides: z

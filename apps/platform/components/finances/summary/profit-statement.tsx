@@ -83,7 +83,9 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
     const showLeft = !loss && statement.sales > 0 && leftShare > 0;
     const perThousand = statement.margin === null ? null : Math.round(Math.abs(statement.margin) * 1000);
     const shown = statement.lines.filter((line) => line.amount !== 0);
-    const empty = statement.lines.filter((line) => line.amount === 0);
+    // With no sale and no cost at all the net profit is a plain zero, so naming every empty line as a
+    // reason it may be too high says nothing; the empty card above the statement already explains it.
+    const empty = statement.sales === 0 && shown.length === 0 ? [] : statement.lines.filter((line) => line.amount === 0);
     // The share column, costs then what is left: whole percents that add up to 100 (as in the products
     // table) when every part is a whole point or more; otherwise each one on its own, a small one with a decimal.
     const shareParts = [...shown.map((line) => line.share), statement.margin ?? 0];
@@ -136,7 +138,8 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
         >
             <div className={cn(ROW, "py-[11px]")} data-line="sales">
                 <span className="text-left text-[15px] font-bold text-foreground" dir={dir}>{t("fin.line.sales")}</span>
-                <span className="h-[30px] rounded-[9px] bg-stone-900 dark:bg-stone-100" />
+                {/* With nothing sold the bar is the bare track the cost rows draw on, not a full dark bar for zero. */}
+                <span className={cn("h-[30px] rounded-[9px]", statement.sales > 0 ? "bg-stone-900 dark:bg-stone-100" : "bg-stone-500/10")} />
                 <span className="whitespace-nowrap text-right text-[13px] tabular-nums text-muted" dir={dir}>
                     {t("fin.strip.sales.note", { n: formatWhole(statement.orders), count: statement.orders })}
                 </span>

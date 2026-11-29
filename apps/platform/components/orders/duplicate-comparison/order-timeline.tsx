@@ -56,7 +56,7 @@ export function OrderTimeline({
                 <div
                   className={cn(
                     baseCls,
-                    "bg-[var(--pastel-yellow)]/30 border-[var(--pastel-yellow)]/50 dark:bg-[rgba(239,255,0,0.1)] dark:border-[rgba(239,255,0,0.3)]",
+                    "bg-[var(--pastel-yellow)]/30 border-[var(--pastel-yellow)]/50 dark:bg-[rgba(229,36,59,0.1)] dark:border-[rgba(229,36,59,0.3)]",
                   )}
                 >
                   {inner}

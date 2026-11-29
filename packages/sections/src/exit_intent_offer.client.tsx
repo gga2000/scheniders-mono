@@ -18,7 +18,7 @@
 import { useEffect, useState } from "react";
 import { resolveI18n } from "@scheniders/shared";
 import { BentoCard, ChunkyButton, MaterialIcon, ScribbleHeading } from "./helpers/primitives";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./exit_intent_offer";
 
 const SUPPRESS_KEY = "schn:exit_intent:dismissed";
@@ -28,7 +28,7 @@ export function ExitIntentOfferRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);

@@ -4,7 +4,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { CATALOG_GRID_SELECTOR, useCatalogQuery, type CatalogNeed } from "./helpers/catalog-query";
 import { MaterialIcon } from "./helpers/primitives";
 import { beautyString } from "./helpers/beauty-strings";
-import { readingAlignClass, readsRtl } from "./helpers/reading";
+import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
 
 export interface NeedTile {
@@ -44,8 +44,11 @@ export function NeedTilesClient({
 
   return (
     <div data-need-tiles className="px-bk-md py-bk-sm">
-      <div className="mx-auto max-w-3xl">
-        <div className={cn("mb-bk-xs flex min-h-11 items-center justify-between gap-bk-sm", rtl && "flex-row-reverse")}>
+      {/* The catalogue's own width, and in Arabic its own direction: the
+          heading and the first tile start on the right, «امسحي» sits at the
+          far end, like the grid they narrow. */}
+      <div className={cn("mx-auto max-w-6xl", rtl && "[direction:rtl]")}>
+        <div className="mb-bk-xs flex min-h-11 items-center justify-between gap-bk-sm">
           {heading && <h2 className="font-bk-display text-xl font-black text-bk-ink text-balance">{heading}</h2>}
           {need && (
             <button
@@ -71,10 +74,10 @@ export function NeedTilesClient({
                 aria-pressed={on}
                 onClick={() => pick(tile)}
                 className={cn(
-                  "flex min-h-[5.5rem] flex-col gap-1 p-bk-sm",
-                  // The document is LTR, so `start` is the left edge in
-                  // every locale; the reading edge comes from the locale.
-                  readingAlignClass(locale),
+                  // `start` is the reading side here: the box above sets
+                  // the direction.
+                  "flex min-h-[5.5rem] flex-col items-start gap-1 p-bk-sm",
+                  rtl ? "text-right" : "text-left",
                   wide && "col-span-2 sm:col-span-1",
                   PRESSABLE,
                 )}
@@ -85,7 +88,7 @@ export function NeedTilesClient({
                   boxShadow: on ? "inset 0 0 0 2px var(--bk-ink, #2b1f23)" : undefined,
                 }}
               >
-                <span className={cn("flex w-full items-center justify-between", rtl && "flex-row-reverse")}>
+                <span className="flex w-full items-center justify-between">
                   <MaterialIcon name={tile.icon} className="text-2xl" />
                   {on && <MaterialIcon name="check_circle" className="text-xl" />}
                 </span>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { useLanguage } from "@/hooks/use-language";
 
 // Live Activity Ticker notification
@@ -43,7 +43,7 @@ export function LiveActivityTicker({ notifications }: { notifications: TickerNot
                                 {notif.message}
                             </p>
                             <span className="text-[10px] text-[#9A9A9A] dark:text-gray-500 shrink-0">
-                                {formatDistanceToNow(notif.timestamp, { addSuffix: true, locale: language === "ar" ? ar : undefined })}
+                                {formatDistanceToNow(notif.timestamp, { addSuffix: true, locale: language === "ar" ? arIQ : undefined })}
                             </span>
                         </div>
                     </motion.div>

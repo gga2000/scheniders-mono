@@ -60,3 +60,14 @@ describe("VariantOptionsBuilder ready sizes and colours (B10)", () => {
         expect(within(presets).getByText("اللون")).toBeTruthy();
     });
 });
+
+describe("VariantOptionsBuilder option type labels", () => {
+    it("names the type through the dictionary, never a raw key or English word", () => {
+        const onChange = renderBuilder([{ name: "", values: ["S"], values_metadata: [] }]);
+        fireEvent.click(screen.getByText("products.variants.typeCustom"));
+        fireEvent.click(screen.getByText("products.variants.typeColor"));
+        const named = onChange.mock.calls.map((c) => (c[0] as ProductOptionFormData[])[0]?.name);
+        expect(named).toContain("products.variants.typeColor");
+        expect(named).not.toContain("Color");
+    });
+});

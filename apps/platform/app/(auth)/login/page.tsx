@@ -120,7 +120,7 @@ function markPasskeyOfferSeen() {
 
 const FIELD_CLASS =
     "w-full h-[52px] pl-11 rounded-2xl bg-white border text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 transition";
-const FIELD_OK = "border-[#E2DCCF] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:ring-[#EFFF00]/50";
+const FIELD_OK = "border-[#E2DCCF] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:ring-[#E5243B]/50";
 const FIELD_BAD = "border-[#E5243B] focus:border-[#E5243B] focus:ring-[#E5243B]/15";
 
 function FieldError({ id, message }: { id: string; message: string | null }) {
@@ -137,7 +137,7 @@ function LastUsedBadge({ floating = false }: { floating?: boolean }) {
     const { t } = useLanguage();
     return (
         <span
-            className={`rounded-full bg-[#EFFF00] px-2 py-1 text-[10.5px] font-semibold leading-none text-[#1E1E1E] ${
+            className={`rounded-full bg-[#E5243B] px-2 py-1 text-[10.5px] font-semibold leading-none text-white ${
                 floating ? "absolute -top-2.5 right-3 shadow-[0_2px_6px_rgba(30,30,30,0.12)]" : ""
             }`}
         >
@@ -321,7 +321,7 @@ function LoginForm() {
     if (offeringPasskey) {
         return (
             <div className="text-center">
-                <span className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-[#1E1E1E] text-[#EFFF00]">
+                <span className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-[#1E1E1E] text-[#E5243B]">
                     <Fingerprint className="h-8 w-8" aria-hidden />
                 </span>
                 <h1 dir={dir} className="mt-5 font-[family-name:var(--font-fermi-display),var(--font-geist-sans)] text-[24px] font-bold leading-snug text-[#1E1E1E]">
@@ -334,7 +334,7 @@ function LoginForm() {
                     disabled={busy}
                     className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#1E1E1E] text-[15px] font-semibold text-white hover:bg-black active:scale-[0.99] disabled:opacity-60 transition"
                 >
-                    {busy ? <ButtonSpinner /> : <Fingerprint className="h-[18px] w-[18px] text-[#EFFF00]" aria-hidden />}
+                    {busy ? <ButtonSpinner /> : <Fingerprint className="h-[18px] w-[18px] text-[#E5243B]" aria-hidden />}
                     <span>{t("login.passkeyOffer.yes")}</span>
                 </button>
                 <button
@@ -567,7 +567,7 @@ function LoginForm() {
                                 >
                                     <span>{t("login.submit")}</span>
                                     {/* Points the way the text reads. */}
-                                    <ArrowRight className={`h-[18px] w-[18px] text-[#EFFF00] transition-transform ${dir === "rtl" ? "rotate-180 group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5"}`} aria-hidden />
+                                    <ArrowRight className={`h-[18px] w-[18px] text-[#E5243B] transition-transform ${dir === "rtl" ? "rotate-180 group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5"}`} aria-hidden />
                                 </motion.span>
                             )}
                         </AnimatePresence>
@@ -577,7 +577,7 @@ function LoginForm() {
 
             <p dir={dir} className="mt-8 text-center text-[14px] text-[#8A847A]">
                 {t("login.noAccount")}{" "}
-                <Link href="/signup" className="font-semibold text-[#1E1E1E] underline decoration-[#EFFF00] decoration-[3px] underline-offset-4 hover:decoration-[#1E1E1E]">
+                <Link href="/signup" className="font-semibold text-[#1E1E1E] underline decoration-[#E5243B] decoration-[3px] underline-offset-4 hover:decoration-[#1E1E1E]">
                     {t("login.signUp", { count: TRIAL_DAYS })}
                 </Link>
             </p>

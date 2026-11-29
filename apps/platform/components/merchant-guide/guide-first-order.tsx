@@ -11,17 +11,20 @@
 // The back arrow re-reads a finished stop; Next returns to the current one.
 // =====================================================================
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CheckCheck, ExternalLink, FlaskConical, Loader2, MessageCircle, Truck } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAutoSend } from "@/hooks/use-auto-send";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { toast } from "@/hooks/use-toast";
 import {
     FIRST_ORDER_PLACES,
     FIRST_ORDER_STOPS,
     STATUS_WALK,
+    dispatchPlace,
     firstOrderDoneCount,
     firstOrderView,
     type FirstOrderCourier,
@@ -30,15 +33,17 @@ import {
     type FirstOrderRecord,
     type FirstOrderStop,
 } from "@/lib/merchant-guide/first-order";
+import { menuStop } from "@/lib/merchant-guide/route";
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
 import { cn } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
+import { useGuideSetup } from "./guide-setup-store";
 import { GuideNote } from "./guide-note";
 import { GuidePill } from "./guide-pill";
 import { GuideSpotlight } from "./guide-spotlight";
 import { useGuideVoice } from "./use-guide-voice";
 import { usePracticeOrderActions, usePracticeOrders, useStoreOrderLink } from "./use-merchant-guide-data";
-import { useTargetBox } from "./use-target-rect";
+import { useFirstTargetBox, useTargetBox } from "./use-target-rect";
 import { useMissingAfterGrace } from "./use-missing-after-grace";
 
 type Patch = (patch: FirstOrderRecord) => void;
@@ -156,6 +161,7 @@ export function GuideFirstOrder({
                     onToggleSound={onToggleSound}
                     pillLeft={pillLeft}
                     onSeen={(stop) => onPatch({ seen: [...(record?.seen ?? []), stop] })}
+                    courier={record?.courier}
                     onCourier={(courier) => onPatch({ courier })}
                 />
             );
@@ -174,6 +180,7 @@ function FirstOrderStopCard({
     onToggleSound,
     pillLeft,
     onSeen,
+    courier,
     onCourier,
 }: {
     stop: FirstOrderStop;
@@ -189,6 +196,8 @@ function FirstOrderStopCard({
     onToggleSound: () => void;
     pillLeft: number;
     onSeen: (stop: FirstOrderReadStop) => void;
+    /** Who delivers, as picked on the courier stop. */
+    courier: FirstOrderCourier | undefined;
     onCourier: (courier: FirstOrderCourier) => void;
 }) {
     const { t } = useLanguage();
@@ -196,15 +205,37 @@ function FirstOrderStopCard({
     const pathname = usePathname() ?? "/";
     const router = useRouter();
     const autoSend = useAutoSend();
+    const phone = useIsMobile();
+    const sidebarCollapsed = useSidebarCollapsed();
     const [minimized, setMinimized] = useState(false);
     const place = FIRST_ORDER_PLACES[stop];
+    const target = stop === "dispatch" ? dispatchPlace(courier) : { selector: place.selector, line: place.line };
 
     // A stop with nothing to light up (the store order, the courier) happens on any page.
-    const onPage = place.selector === null || pathname.startsWith(place.path);
-    const box = useTargetBox(onPage && !minimized ? place.selector : null);
-    const missing = useMissingAfterGrace(place.selector, box !== null);
+    const onPage = target.selector === null || pathname.startsWith(place.path);
+    const box = useTargetBox(onPage && !minimized ? target.selector : null);
+    const missing = useMissingAfterGrace(target.selector, box !== null);
+
+    // Off the stop's page, the light walks there through the menu, the way
+    // the basics do: the merchant clicks it and learns where it lives
+    // (new-merchant test, 29 Nov: the desk stop jumped there). A plain link
+    // shows only when the menu can't be found.
+    const way = !onPage && !review ? menuStop(place.menu, { pathname, phone, sidebarCollapsed, emptyRead: false }) : null;
+    const wayHit = useFirstTargetBox(way && !minimized ? way.targets.map((w) => w.selector) : null);
+    const wayTarget = way && wayHit && wayHit.index >= 0 ? (way.targets[wayHit.index] ?? null) : null;
+    const lostWay = useMissingAfterGrace(way ? way.id : null, wayHit !== null);
+
     const autoOff = !review && stop === "whatsapp" && !autoSend.isLoading && !autoSend.enabled;
-    const line: GuideLineId = autoOff ? "fo.whatsappOff" : place.line;
+    const line: GuideLineId = way ? (wayTarget?.line ?? way.idle) : autoOff ? "fo.whatsappOff" : target.line;
+
+    // The desk ticks only practice orders while this stop practises there.
+    const setPracticeDesk = useGuideSetup((s) => s.setPracticeDesk);
+    const practisingOnDesk = stop === "dispatch" && !review && pathname.startsWith(place.path);
+    useEffect(() => {
+        if (!practisingOnDesk) return;
+        setPracticeDesk(true);
+        return () => setPracticeDesk(false);
+    }, [practisingOnDesk, setPracticeDesk]);
     const voice = useGuideVoice(line, lineText(line, locale), locale, soundOn && !minimized);
 
     const label = t("guide.phase.firstOrder");
@@ -225,20 +256,26 @@ function FirstOrderStopCard({
                 ? { label: t("guide.fo.switchOn"), onClick: autoSend.toggle, busy: autoSend.isToggling || autoSend.isLoading }
                 : undefined;
 
+    const lit = way ? (wayHit?.box ?? null) : box;
+    const raised = lit !== null && !!wayTarget?.raised;
+
     return (
         <>
-            {box && <GuideSpotlight box={box} />}
+            {lit && <GuideSpotlight box={lit} raised={raised} />}
             <GuideCoachCard
                 heading={heading}
                 voice={voice}
                 soundOn={soundOn}
                 onToggleSound={onToggleSound}
                 checkText={t(place.checkKey)}
-                box={box}
+                box={lit}
                 dockLeft={pillLeft}
                 onBack={onBack}
-                onGo={!onPage && !review ? () => router.push(place.path) : undefined}
+                waitingFor={way ? "click" : undefined}
+                onLost={lostWay ? () => router.push(place.path) : undefined}
+                raised={raised}
                 next={next}
+                later={stop === "whatsapp" && onPage && !review ? { label: t("guide.fo.notNow"), onClick: () => onSeen("whatsapp") } : undefined}
                 done={review}
                 onMinimize={() => setMinimized(true)}
             >
@@ -253,7 +290,7 @@ function FirstOrderStopCard({
                                 router.push("/prime");
                             }}
                             data-testid="merchant-guide-courier-prime"
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                         >
                             {t("guide.fo.courierPrime")}
                         </button>
@@ -261,7 +298,7 @@ function FirstOrderStopCard({
                             type="button"
                             onClick={() => onCourier("other")}
                             data-testid="merchant-guide-courier-other"
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]"
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                         >
                             <Truck className="h-4 w-4" aria-hidden="true" />
                             <span dir={dir}>{t("guide.fo.courierOther")}</span>
@@ -281,14 +318,10 @@ function FirstOrderStopCard({
                             <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             {t(autoSend.enabled ? "guide.fo.autoOn" : "guide.fo.autoOff")}
                         </span>
-                        <button
-                            type="button"
-                            onClick={() => onSeen("whatsapp")}
-                            data-testid="merchant-guide-not-now"
-                            className="justify-self-start text-xs text-neutral-400 underline-offset-2 hover:text-white hover:underline"
-                        >
-                            {t("guide.fo.notNow")}
-                        </button>
+                        {/* The switch is the shop's real one: say so before it is pressed (new-merchant test, 29 Nov). */}
+                        <p dir={dir} className="text-left text-xs text-neutral-300">
+                            {t("guide.fo.autoNote")}
+                        </p>
                     </>
                 )}
                 {stop === "dispatch" && onPage && !review && (
@@ -314,7 +347,7 @@ function StoreOrderButton() {
     const dir = useTextDir();
     const link = useStoreOrderLink(true);
     const CLASS =
-        "inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#EFFF00] px-4 text-sm font-bold text-neutral-900 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+        "inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#E5243B] px-4 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
     if (link.isError) {
         return (
             <button type="button" onClick={() => void link.refetch()} className={CLASS}>
@@ -351,7 +384,7 @@ function StatusWalk() {
             {STATUS_WALK.map((status, i) => (
                 <li key={status} className="flex items-center gap-2">
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] tabular-nums text-neutral-300">{i + 1}</span>
-                    <span className={cn("font-semibold", status === "completed" && "text-[#EFFF00]")}>{t(`orders.status.${status}`)}</span>
+                    <span className={cn("font-semibold", status === "completed" && "text-[#E5243B]")}>{t(`orders.status.${status}`)}</span>
                     <span className="text-neutral-400">{t(`guide.fo.status.${status}`)}</span>
                 </li>
             ))}

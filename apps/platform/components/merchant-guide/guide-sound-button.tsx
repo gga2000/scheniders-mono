@@ -27,7 +27,7 @@ export function GuideSoundButton({
             aria-pressed={soundOn}
             title={label}
             className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFFF00]",
+                "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]",
                 tone === "dark"
                     ? "border-white/20 text-white hover:bg-white/10"
                     : "border-[var(--card-border)] text-foreground hover:bg-[var(--background)]",

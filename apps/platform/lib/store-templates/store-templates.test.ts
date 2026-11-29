@@ -20,14 +20,15 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly thirteen directions with unique ids", () => {
-        // Eighth: Souq (T4), search-first for shops with many products.
-        // Ninth: Beauty (T3), each product on its own colour.
-        // Tenth: Boutique (T2), clothing picked by colour and size.
-        // Eleventh: Menu (T6), one scrolling menu for food sellers.
-        // Twelfth: Showroom (T5), furniture shown in a room and to size.
-        // Thirteenth: Gifts (T8), a card written for someone else.
-        expect(STORE_TEMPLATES).toHaveLength(13);
+    it("ships exactly fourteen directions with unique ids", () => {
+        // Eighth: One Product (T1), the first of the "how the store sells"
+        // templates. Ninth: Souq (T4), search-first for shops with many products.
+        // Tenth: Beauty (T3), each product on its own colour.
+        // Eleventh: Boutique (T2), clothing picked by colour and size.
+        // Twelfth: Menu (T6), one scrolling menu for food sellers.
+        // Thirteenth: Showroom (T5), furniture shown in a room and to size.
+        // Fourteenth: Gifts (T8), a card written for someone else.
+        expect(STORE_TEMPLATES).toHaveLength(14);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -157,12 +158,12 @@ describe("store templates", () => {
             }
             // A room hero opens on the merchant's own room photo: each dot
             // and every showroom card leads to the piece's page, and the
-            // question goes to WhatsApp from the pill that follows the scroll.
+            // question goes to WhatsApp from «اسألنا» in the header.
             if (home[0]?.type === "shop_the_look") {
                 expect((home[0].base as Record<string, unknown>).layout, `${tpl.id} room hero`).toBe("hero");
                 const grid = home.find((s) => s.type === "product_grid");
                 expect((grid?.base as Record<string, unknown>).card_style, `${tpl.id} grid`).toBe("showroom");
-                expect(home.some((s) => s.type === "ask_pill"), `${tpl.id} ask pill`).toBe(true);
+                expect((tpl.globals.header?.base as Record<string, unknown> | undefined)?.ask_label_i18n, `${tpl.id} ask`).toBeDefined();
                 continue;
             }
             const hero = home.find((s) => s.type.startsWith("hero_"));

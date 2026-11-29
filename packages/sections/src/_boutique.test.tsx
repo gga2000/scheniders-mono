@@ -9,9 +9,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { EditorialCard } from "./helpers/editorial-card";
 import { colourHex, optionRows, productAxes, variantForPicks } from "./helpers/variant-axes";
+import { lookPieces } from "./helpers/boutique-strings";
 import hero_stories, { resolveStories } from "./hero_stories";
 import shop_the_look, { resolveLook } from "./shop_the_look";
 import pdp_variants from "./pdp_variants";
+import product_grid from "./product_grid";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Product, ProductOptionSummary, ProductVariant } from "./types";
 
@@ -269,5 +271,74 @@ describe("colour and size picker", () => {
     });
     const props = { ...pdp_variants.defaultProps, layout: "axes" as const };
     expect(renderSection(pdp_variants, props, { product: flat })).not.toContain("data-variant-axes");
+  });
+});
+
+describe("reading side and widths", () => {
+  const en = { ...runtime, locale: "en" as const };
+  const look = {
+    ...shop_the_look.defaultProps,
+    image_url: "https://cdn.example.com/look.jpg",
+    hotspots: [
+      { product_id: "a", x: 30, y: 40 },
+      { product_id: "b", x: 70, y: 80 },
+    ],
+  };
+  const pieces = [product("a"), product("b")];
+
+  it("the look keeps to one column on a wide screen and reads from the right in Arabic", () => {
+    const ar = renderSection(shop_the_look, look, { products: pieces });
+    expect(ar).toMatch(/data-look-column[^>]*max-w-xl[^>]*\[direction:rtl\]/);
+    expect(ar).not.toContain("flex-row-reverse");
+    const english = renderSection(shop_the_look, look, { products: pieces, runtime: en });
+    expect(english).toContain("max-w-xl");
+    expect(english).not.toContain("[direction:rtl]");
+  });
+
+  it("counts the look's pieces in Arabic's own number forms", () => {
+    expect(renderSection(shop_the_look, look, { products: pieces })).toContain("قطعتين بالإطلالة");
+    expect(lookPieces(3, "ar")).toBe("3 قطع بالإطلالة");
+    expect(lookPieces(11, "ar")).toBe("11 قطعة بالإطلالة");
+    expect(lookPieces(1, "en")).toBe("1 piece in the look");
+    expect(lookPieces(4, "en")).toBe("4 pieces in the look");
+  });
+
+  it("the colour and size picker keeps to the buy column, first colour on the right in Arabic", () => {
+    const props = { ...pdp_variants.defaultProps, layout: "axes" as const };
+    const ar = renderSection(pdp_variants, props, { product: coat });
+    expect(ar).toMatch(/max-w-xl[^"]*\[direction:rtl\]/);
+    expect(renderSection(pdp_variants, props, { product: coat, runtime: en })).not.toContain("[direction:rtl]");
+  });
+
+  it("editorial cards fill from the right in Arabic, inside the content box, with the price leading", () => {
+    const props = {
+      ...product_grid.defaultProps,
+      card_style: "editorial" as const,
+      heading_i18n: { ar: "وصل جديد", en: "New in" },
+      query: { sort: "newest" as const, limit: 8 },
+      see_all_href: "/products",
+    };
+    const products = ["a", "b", "c", "d", "e", "f"].map((id) => product(id));
+    const ar = renderSection(product_grid, props, { products });
+    expect(ar).toContain('data-catalog-width="true" class="mx-auto max-w-6xl"');
+    expect(ar).toMatch(/class="grid[^"]*lg:grid-cols-4 \[direction:rtl\]"/);
+    expect(ar).not.toContain("xl:grid-cols-5");
+    expect(ar).not.toContain("flex-row-reverse");
+    // "See all" points onward the reading way.
+    expect(ar).toContain("arrow_back");
+    const english = renderSection(product_grid, props, { products, runtime: en });
+    expect(english).not.toContain("[direction:rtl]");
+    expect(english).toContain("arrow_forward");
+  });
+
+  it("a short row of editorial cards keeps card size", () => {
+    const props = {
+      ...product_grid.defaultProps,
+      card_style: "editorial" as const,
+      query: { sort: "bestsellers" as const, limit: 4 },
+    };
+    const ar = renderSection(product_grid, props, { products: ["a", "b", "c", "d"].map((id) => product(id)) });
+    expect(ar).toContain("md:grid-cols-4");
+    expect(ar).not.toContain("lg:grid-cols-4");
   });
 });

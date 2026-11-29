@@ -12,9 +12,10 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
+import { readsRtl } from "./helpers/reading";
 import { askLink, showroomString } from "./helpers/showroom-strings";
 import { resolveTenantWhatsapp } from "./helpers/whatsapp";
-import { AskPillClient } from "./ask_pill.client";
+import { AskPillClient } from "./ask_pill.lazy";
 
 const schema = z.object({
   label_i18n: i18nStringSchema,
@@ -31,7 +32,7 @@ function AskPillRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
   const href = askLink(resolveTenantWhatsapp(ctx.tenant), showroomString("ask_store", locale));
   const label = resolveI18n(props.label_i18n, locale);
   if (!href || !label) return null;
-  return <AskPillClient href={href} label={label} />;
+  return <AskPillClient href={href} label={label} rtl={readsRtl(locale)} />;
 }
 
 const definition: SectionDefinition<Props> = {

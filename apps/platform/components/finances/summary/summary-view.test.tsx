@@ -67,10 +67,15 @@ const refetch = vi.fn();
 const query = (data: FinanceSummary | undefined, over: Record<string, unknown> = {}) =>
     ({ data, isError: false, isPlaceholderData: false, refetch, ...over }) as unknown as UseQueryResult<FinanceSummary>;
 
-function renderView(current: UseQueryResult<FinanceSummary>, previous: UseQueryResult<FinanceSummary> | null = null, onOpenTab = vi.fn()) {
+function renderView(
+    current: UseQueryResult<FinanceSummary>,
+    previous: UseQueryResult<FinanceSummary> | null = null,
+    onOpenTab = vi.fn(),
+    shopStartDay: string | null = null,
+) {
     render(
         <LanguageProvider>
-            <SummaryView current={current} previous={previous} onOpenTab={onOpenTab} />
+            <SummaryView current={current} previous={previous} onOpenTab={onOpenTab} shopStartDay={shopStartDay} />
         </LanguageProvider>,
     );
     return onOpenTab;
@@ -496,7 +501,7 @@ describe("SummaryView", () => {
         expect(byTestId("failed-cost")?.textContent).toContain("80,000");
         // the hundred squares are named: 17 came back, 83 were accepted
         expect(byTestId("returned-parcels")?.textContent).toContain("انرفضت: 17 من 100");
-        expect(byTestId("returned-parcels")?.textContent).toContain("استلمها الزبائن: 83 من 100");
+        expect(byTestId("returned-parcels")?.textContent).toContain("استلمها الزباين: 83 من 100");
         // every refused order, whatever date filter the merchant left on Orders
         expect(byTestId("returned-parcels")?.querySelector("a")?.getAttribute("href")).toBe("/orders?status=rejected&dates=all");
         expect(byTestId("failed-fee")).toBeNull();
@@ -806,6 +811,26 @@ describe("SummaryView", () => {
         expect(byTestId("money-route")).not.toBeNull();
         expect(line("ads")?.textContent).toContain("−60,000");
         expect(stat("profit_per_order")).toBe("—");
+    });
+
+    it("tells a new shop that nothing was delivered yet, with no full dark bar and no too-high note for zero", () => {
+        const nothing = summary({
+            sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 },
+            refunds: { count: 0, amount: 0 },
+            expenses: [],
+            courier: { prime_fee: 0, prime_parcels: 0, file_fee: 0, file_orders: 0 },
+            products: [],
+        });
+        // The period starts before the shop opened: a longer one cannot help.
+        renderView(query(nothing), null, vi.fn(), "2026-11-02");
+        expect(byTestId("summary-empty")?.textContent).toContain("بعده ما تسلّم أي طلب");
+        expect(byTestId("summary-empty")?.textContent).not.toContain("فترة أطول");
+        expect(line("sales")?.querySelector(".bg-stone-900")).toBeNull();
+        expect(byTestId("statement-quiet")).toBeNull();
+        cleanup();
+        // An older shop on a quiet period is still asked for a longer one.
+        renderView(query(nothing), null, vi.fn(), "2026-01-15");
+        expect(byTestId("summary-empty")?.textContent).toContain("فترة أطول");
     });
 
     it("opens the courier payment file import from the money card and reads the figures again after it", async () => {

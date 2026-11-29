@@ -52,7 +52,7 @@ const params = { params: Promise.resolve({ id: ID }) };
 function post(path: string, body: unknown, headers: Record<string, string> = {}) {
     return new NextRequest(`https://app.test${path}`, {
         method: "POST",
-        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.9", ...headers },
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.9", origin: "https://app.test", "sec-fetch-site": "same-origin", ...headers },
         body: JSON.stringify(body),
     });
 }

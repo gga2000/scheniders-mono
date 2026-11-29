@@ -19,7 +19,8 @@ import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { giftProducts, toGiftItem } from "./helpers/gift-items";
-import { OccasionPickerClient, type OccasionTile } from "./occasion_picker.client";
+import type { OccasionTile } from "./occasion_picker.client";
+import { OccasionPickerClient } from "./occasion_picker.lazy";
 
 const occasionSchema = z.object({
   occasion: z.enum(GIFT_OCCASION_IDS),

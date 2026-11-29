@@ -36,11 +36,12 @@ import {
 } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { whatsappDigits } from "./helpers/whatsapp";
+import { narrowColumnClass } from "./helpers/buy-column";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { readsRtl } from "./pdp_express/text";
-import { AccordionRichtextQuiet } from "./accordion_richtext.client";
+import { AccordionRichtextQuiet } from "./accordion_richtext.lazy";
 import type { QuietCallRow } from "./accordion_richtext.client";
 import { GuaranteeCard } from "./accordion_richtext.guarantee";
 
@@ -99,6 +100,10 @@ const schema = z.object({
   /** "chapter" renders the cards / quiet heading with ChapterHeading.
    *  Absent = today's heading. */
   heading_style: z.enum(["section", "chapter"]).optional().catch(undefined),
+  /** Quiet layout only: on a wide screen the list keeps to the buy box's
+   *  centred column instead of the page's full width. Absent = full width,
+   *  byte-identical. */
+  column: z.boolean().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -215,6 +220,7 @@ function AccordionRichtextRender({
     return (
       <AccordionRichtextQuiet
         heading={heading}
+        column={props.column === true ? narrowColumnClass(ctx.runtime) : undefined}
         chapterLocale={props.heading_style === "chapter" ? locale : undefined}
         items={props.items.map((it) => ({
           title: resolveI18n(it.title_i18n, locale),
