@@ -203,5 +203,7 @@ export function usePrimeLink() {
         [token],
     );
 
-    return { connected: connection.connected, branchName: connection.branchName, send };
+    // `checked` is true only once the server answered: until then (or when
+    // the status call failed) the link is unknown, not missing.
+    return { connected: connection.connected, branchName: connection.branchName, checked: connection.checked, send };
 }
