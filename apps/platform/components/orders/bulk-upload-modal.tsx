@@ -19,14 +19,15 @@ import {
     Package,
 } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { authedFetch } from "@/lib/authed-fetch";
 import { calculateTotal } from "@/lib/order-utils";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
 import type { CreateOrderInput, CreateOrderResult } from "@/types/order";
-import { bulkOrderInput, bulkRowGaps, bulkRowRead, isBulkRowReady, newBulkRow, type BulkRow } from "./bulk-upload-rows";
+import { GovernorateOptions } from "./governorate-options";
+import { bulkOrderInput, bulkRowGaps, bulkRowRead, bulkRowWarnings, isBulkRowReady, newBulkRow, type BulkRow } from "./bulk-upload-rows";
 
 /** The fields the merchant can correct on a row. */
 type BulkRowField = "customer_name" | "phone" | "secondary_phone" | "city" | "address" | "notes";
@@ -42,11 +43,14 @@ interface BulkUploadModalProps {
  * Many chat screenshots at once: each is read like New Order's screenshot
  * (the customer, and the store's products the chat names), the merchant
  * corrects the rows, and Create makes an order of every row that lacks
- * nothing. A row with a gap (no name, a phone that is not an Iraqi mobile, no
- * product of the store) says so and stays, as does one whose order failed.
+ * nothing. A row with a gap (what New Order asks of a delivery order: a name,
+ * an Iraqi mobile, the governorate, the address, a product of the store) says
+ * so in red and stays, as does one whose order failed. A second number that
+ * is not a mobile is said in amber and does not stop the order.
  */
 export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProps) {
     const { t } = useLanguage();
+    const textDir = useTextDir();
     const [rows, setRows] = useState<BulkRow[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
@@ -246,6 +250,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                     {rows.map((item) => {
                                         const read = item.status === "success";
                                         const gaps = read ? bulkRowGaps(t, item) : {};
+                                        const warnings = read ? bulkRowWarnings(t, item) : {};
                                         const locked = item.status === "processing" || isCreating;
                                         return (
                                         <div
@@ -284,7 +289,8 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                                     value={item.customer_name}
                                                     onChange={(e) => handleUpdateField(item.id, 'customer_name', e.target.value)}
                                                     placeholder={t("orders.bulk.customerName")}
-                                                    className="h-9 text-sm"
+                                                    className={cn("h-9 text-sm", gaps.customer_name && "border-red-400")}
+                                                    aria-invalid={gaps.customer_name ? true : undefined}
                                                     disabled={locked}
                                                 />
                                                 <Input
@@ -300,22 +306,32 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                                     value={item.secondary_phone}
                                                     onChange={(e) => handleUpdateField(item.id, 'secondary_phone', e.target.value)}
                                                     placeholder={t("orders.create.secondPhone")}
-                                                    className="h-9 text-sm font-mono"
+                                                    className={cn("h-9 text-sm font-mono", warnings.secondary_phone && "border-amber-400")}
                                                     dir="ltr"
                                                     disabled={locked}
                                                 />
-                                                <Input
+                                                {/* New Order's governorate list, so every order made has a governorate a courier knows. */}
+                                                <select
                                                     value={item.city}
                                                     onChange={(e) => handleUpdateField(item.id, 'city', e.target.value)}
-                                                    placeholder={t("orders.bulk.governorate")}
-                                                    className="h-9 text-sm"
+                                                    aria-label={t("orders.bulk.governorate")}
+                                                    aria-invalid={gaps.city ? true : undefined}
+                                                    className={cn(
+                                                        "h-9 w-full rounded-xl border-2 border-white/10 bg-white/5 px-3 text-sm text-foreground transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-50",
+                                                        !item.city && "text-muted-foreground",
+                                                        gaps.city && "border-red-400"
+                                                    )}
                                                     disabled={locked}
-                                                />
+                                                >
+                                                    <option value="" disabled>{t("orders.create.pickGovernorate")}</option>
+                                                    <GovernorateOptions />
+                                                </select>
                                                 <Input
                                                     value={item.address}
                                                     onChange={(e) => handleUpdateField(item.id, 'address', e.target.value)}
                                                     placeholder={t("orders.bulk.address")}
-                                                    className="h-9 text-sm col-span-2"
+                                                    className={cn("h-9 text-sm col-span-2", gaps.address && "border-red-400")}
+                                                    aria-invalid={gaps.address ? true : undefined}
                                                     disabled={locked}
                                                 />
                                                 <Input
@@ -340,10 +356,18 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                                         </span>
                                                     </div>
                                                 )}
+                                                {/* Red: the order is not made until it is fixed. */}
                                                 {Object.entries(gaps).map(([field, gap]) => (
+                                                    <div key={field} className="col-span-full flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400">
+                                                        <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                                                        <span dir={textDir}>{gap}</span>
+                                                    </div>
+                                                ))}
+                                                {/* Amber: worth a look, the order is still made. */}
+                                                {Object.entries(warnings).map(([field, warning]) => (
                                                     <div key={field} className="col-span-full flex items-center gap-1.5 text-xs text-[#8A4B00] dark:text-amber-300">
-                                                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                                                        <span>{gap}</span>
+                                                        <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                                                        <span dir={textDir}>{warning}</span>
                                                     </div>
                                                 ))}
                                                 {item.error && (

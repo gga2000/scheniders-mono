@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { toOmsGovernorateCode } from "@scheniders/shared";
 import { OrderSchema } from "@/lib/schemas";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
-import { BULK_INTERNAL_NOTE, bulkOrderInput, bulkRowGaps, bulkRowRead, isBulkRowReady, newBulkRow } from "./bulk-upload-rows";
+import { BULK_INTERNAL_NOTE, bulkOrderInput, bulkRowGaps, bulkRowRead, bulkRowWarnings, isBulkRowReady, newBulkRow } from "./bulk-upload-rows";
 
 const t = (key: string, vars?: Record<string, string | number>) => (vars ? `${key} ${JSON.stringify(vars)}` : key);
 
@@ -50,6 +51,30 @@ describe("bulk upload rows", () => {
         expect(isBulkRowReady(short, bulkRowGaps(t, short))).toBe(false);
         // The merchant types the number in Arabic digits with spaces: it is read as the mobile it is.
         expect(bulkRowGaps(t, { ...short, phone: "٠٧٧٠ ٠٠٠ ٠٠٠٣" })).toEqual({});
+    });
+
+    it("asks for the governorate and the address, as New Order does for a delivery order", () => {
+        const nowhere = row({ city: "", address: "  " });
+        expect(bulkRowGaps(t, nowhere)).toEqual({ city: "orders.create.errCity", address: "orders.create.errAddress" });
+        expect(isBulkRowReady(nowhere, bulkRowGaps(t, nowhere))).toBe(false);
+        // A place that is no governorate is not one either: the order would get no governorate code.
+        expect(bulkRowGaps(t, row({ city: "xyz" }))).toEqual({ city: "orders.create.errCity" });
+    });
+
+    it("sends the governorate by the name New Order's list stores, so the order gets its code", () => {
+        const najaf = row({ city: "النجف الاشرف" });
+        expect(bulkRowGaps(t, najaf)).toEqual({});
+        expect(bulkOrderInput(najaf).city).toBe("النجف");
+        expect(toOmsGovernorateCode(bulkOrderInput(najaf).city ?? "")).toBe("NJF");
+    });
+
+    it("says in amber that a second number is not a mobile, and still makes the order", () => {
+        const second = row({ secondary_phone: "077012345678" });
+        expect(bulkRowWarnings(t, second)).toEqual({ secondary_phone: 'orders.create.readPhoneLong {"count":1}' });
+        expect(bulkRowGaps(t, second)).toEqual({});
+        expect(isBulkRowReady(second, bulkRowGaps(t, second))).toBe(true);
+        expect(bulkRowWarnings(t, row({ secondary_phone: "" }))).toEqual({});
+        expect(bulkRowWarnings(t, row({ secondary_phone: "+964 780 111 2222" }))).toEqual({});
     });
 
     it("makes the order the products read, priced at their subtotal, that the order rules accept", () => {

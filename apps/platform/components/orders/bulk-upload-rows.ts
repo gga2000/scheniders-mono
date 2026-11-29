@@ -1,4 +1,5 @@
 import type { CreateOrderInput, PickedOrderLine } from "@/types/order";
+import { findExactGovernorate } from "@/lib/address-validator";
 import { calculateTotal, normalizeIraqiPhone, phoneIssue } from "@/lib/order-utils";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
 import { readPhoneMessage } from "@/lib/orders/read-phone-message";
@@ -71,12 +72,14 @@ export function bulkRowRead(row: BulkRow, read: ScreenshotOrder): BulkRow {
 }
 
 /** What keeps a row from becoming an order, by field. */
-export type BulkRowGaps = Partial<Record<"customer_name" | "phone" | "lines", string>>;
+export type BulkRowGaps = Partial<Record<"customer_name" | "phone" | "city" | "address" | "lines", string>>;
 
 /**
- * What keeps a read row from becoming an order, by the rules the order is
- * checked against on create: a customer name, an Iraqi mobile (what is wrong
- * with the number, as New Order says it under the phone) and at least one of
+ * What keeps a read row from becoming an order: what New Order asks of a
+ * delivery order before it creates one (handleCreate), in its words. A
+ * customer name; an Iraqi mobile (what is wrong with the number, as New Order
+ * says it under the phone); a governorate, so the order gets its
+ * governorate code and a courier can take it; an address; and at least one of
  * the store's products. Empty when nothing is missing.
  */
 export function bulkRowGaps(t: Translate, row: BulkRow): BulkRowGaps {
@@ -85,8 +88,23 @@ export function bulkRowGaps(t: Translate, row: BulkRow): BulkRowGaps {
     return {
         ...(row.customer_name.trim() ? {} : { customer_name: t("orders.create.errName") }),
         ...(phoneGap ? { phone: phoneGap } : {}),
+        ...(findExactGovernorate(row.city) ? {} : { city: t("orders.create.errCity") }),
+        ...(row.address.trim() ? {} : { address: t("orders.create.errAddress") }),
         ...(row.lines.length > 0 ? {} : { lines: t("orders.bulk.noProducts") }),
     };
+}
+
+/** What the merchant should check on a row, by field, though it does not stop the order. */
+export type BulkRowWarnings = Partial<Record<"secondary_phone", string>>;
+
+/**
+ * A second number that is not an Iraqi mobile: said the way New Order says it
+ * in amber under its second number. Optional, so the order is still made.
+ */
+export function bulkRowWarnings(t: Translate, row: BulkRow): BulkRowWarnings {
+    const secondary = normalizeIraqiPhone(row.secondary_phone);
+    const warning = secondary ? readPhoneMessage(t, secondary, phoneIssue(secondary)) : null;
+    return warning ? { secondary_phone: warning } : {};
 }
 
 /** A row that was read and lacks nothing, so Create makes its order. */
@@ -97,7 +115,9 @@ export function isBulkRowReady(row: BulkRow, gaps: BulkRowGaps): boolean {
 /**
  * The order a ready row makes: the products read at their own prices, no
  * discount and no delivery fee (New Order's defaults), so `price` is the
- * lines' subtotal. It starts as a new order for the team to confirm.
+ * lines' subtotal. The governorate goes by the name New Order's list stores,
+ * which the server turns into its code. It starts as a new order for the
+ * team to confirm.
  */
 export function bulkOrderInput(row: BulkRow): CreateOrderInput {
     const secondary = normalizeIraqiPhone(row.secondary_phone);
@@ -105,8 +125,8 @@ export function bulkOrderInput(row: BulkRow): CreateOrderInput {
         customer_name: row.customer_name.trim(),
         phone: normalizeIraqiPhone(row.phone),
         secondary_phone: secondary || undefined,
-        city: row.city,
-        address_details: row.address,
+        city: findExactGovernorate(row.city)?.nameAr ?? row.city,
+        address_details: row.address.trim(),
         items: row.lines,
         notes: row.notes,
         internal_notes: BULK_INTERNAL_NOTE,
