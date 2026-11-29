@@ -6575,6 +6575,8 @@ export const en: Record<string, string> = {
     "team.page.live": "Live",
     "team.page.offline": "Offline",
     "team.page.refresh": "Refresh data",
+    "team.page.invite": "Invite a teammate",
+    "team.page.inviteSettings": "Roles and permissions: Settings › Team",
     "team.page.today": "Today",
     "team.page.week": "Week",
     "team.page.month": "Month",

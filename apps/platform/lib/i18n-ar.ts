@@ -7366,6 +7366,8 @@ export const ar: Record<string, string> = {
     "team.page.live": "مباشر",
     "team.page.offline": "غير متصل",
     "team.page.refresh": "تحديث البيانات",
+    "team.page.invite": "دعوة عضو",
+    "team.page.inviteSettings": "الأدوار والصلاحيات: الإعدادات › الفريق",
     "team.page.today": "اليوم",
     "team.page.week": "الأسبوع",
     "team.page.month": "الشهر",
