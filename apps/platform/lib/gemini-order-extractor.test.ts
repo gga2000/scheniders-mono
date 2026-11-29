@@ -2,14 +2,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const gemini = vi.hoisted(() => ({
-    models: [] as { model: string; timeout: number | undefined }[],
+    models: [] as { model: string; generationConfig: unknown; timeout: number | undefined }[],
     replies: [] as Array<() => Promise<{ response: { text: () => string } }>>,
 }));
 
 vi.mock("@google/generative-ai", () => ({
     GoogleGenerativeAI: class {
-        getGenerativeModel(params: { model: string }, options?: { timeout?: number }) {
-            gemini.models.push({ model: params.model, timeout: options?.timeout });
+        getGenerativeModel(params: { model: string; generationConfig?: unknown }, options?: { timeout?: number }) {
+            gemini.models.push({ model: params.model, generationConfig: params.generationConfig, timeout: options?.timeout });
             const reply = gemini.replies.shift();
             return { generateContent: () => (reply ? reply() : Promise.reject(new Error("no reply"))) };
         }
@@ -31,10 +31,16 @@ afterEach(() => {
 });
 
 describe("generateGeminiText", () => {
-    it("gives every model a time limit", async () => {
+    it("asks the current Flash to think little, with a time limit", async () => {
         gemini.replies.push(answer("{}"));
         await generateGeminiText(["prompt"]);
-        expect(gemini.models).toEqual([{ model: "gemini-flash-latest", timeout: GEMINI_MODEL_TIMEOUT_MS }]);
+        expect(gemini.models).toEqual([
+            {
+                model: "gemini-flash-latest",
+                generationConfig: { thinkingConfig: { thinkingLevel: "low" } },
+                timeout: GEMINI_MODEL_TIMEOUT_MS,
+            },
+        ]);
     });
 
     it("moves to the next model when one runs out of time", async () => {
@@ -43,6 +49,7 @@ describe("generateGeminiText", () => {
         });
         gemini.replies.push(answer('```json\n{"phone":"07701234567"}\n```'));
         await expect(generateGeminiText(["prompt"])).resolves.toBe('{"phone":"07701234567"}');
-        expect(gemini.models.map((m) => m.model)).toEqual(["gemini-flash-latest", "gemini-2.5-flash"]);
+        expect(gemini.models.map((m) => m.model)).toEqual(["gemini-flash-latest", "gemini-3.5-flash-lite"]);
+        expect(gemini.models[1].timeout).toBe(GEMINI_MODEL_TIMEOUT_MS);
     });
 });
