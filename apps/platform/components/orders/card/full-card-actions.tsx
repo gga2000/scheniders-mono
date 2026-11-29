@@ -8,6 +8,7 @@ import { FollowUpCueBadge } from "../follow-up-cue-badge";
 import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle, Truck, RotateCcw, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { PrimeTrackToggle } from "./prime-track-toggle";
+import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 
 /** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
 export function FullCardActions({ m }: { m: OrderCardModel }) {
@@ -355,7 +356,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                     onStatusUpdate(order.id, "confirmed");
                                 }}
                                 data-next-step={order.status === "contacted" ? "confirmed" : undefined}
-                                data-guide={order.guide_practice ? "practice-confirm" : undefined}
+                                data-guide={guideConfirmTarget(order) ? "practice-confirm" : undefined}
                                 disabled={isLoading}
                                 className="w-10 h-10 rounded-xl bg-[var(--pastel-green)] text-green-800 hover:bg-[var(--pastel-green-dark)] transition-all flex items-center justify-center disabled:opacity-50"
                                 title={t("orders.tip.markConfirmed")}
