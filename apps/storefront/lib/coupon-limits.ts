@@ -3,7 +3,7 @@
 // =====================================================================
 // The database counts a code's uses and refuses the order, under the store's
 // order lock, when the buyer's phone already used a once-per-phone code or
-// the code has no uses left (migration 20261129190300_coupon_use_limits). It
+// the code has no uses left (migration 20261129211435_coupon_use_limits). It
 // says which with the error's HINT. Nothing is placed: the shopper is told
 // plainly, and removes the code to order at the full price, rather than an
 // order going through without the discount the cart showed.

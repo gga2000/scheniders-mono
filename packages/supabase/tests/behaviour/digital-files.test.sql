@@ -2,7 +2,7 @@
 -- digital-files: behaviour test
 -- =============================================================================
 --
--- WHAT THIS PROVES (after 20261129190900_digital_files_private_bucket)
+-- WHAT THIS PROVES (after 20261129215259_digital_files_private_bucket)
 --   Bucket:
 --     * digital-files is private, 100 MB per file, and takes no type that
 --       renders as a web page (no HTML, no SVG).

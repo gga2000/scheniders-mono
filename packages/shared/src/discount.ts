@@ -57,7 +57,7 @@ export function discountUsageLimits(d: DiscountCode): DiscountUsageLimits {
 }
 
 /** What create_storefront_order checks and records for an applied code
- *  (`_order_data.coupon`, migration 20261129190300_coupon_use_limits). A type
+ *  (`_order_data.coupon`, migration 20261129211435_coupon_use_limits). A type
  *  alias, not an interface, so it fits the RPC's Json argument. */
 export type DiscountRedemption = {
   /** discountCodeKey of the merchant's configured code (the matched

@@ -499,7 +499,7 @@ UPDATE public.orders SET phone = '+964 780 000 7012'
 UPDATE public.orders SET status = 'in_transit'
  WHERE tenant_id = 'c0000000-0000-4000-8000-000000000009' AND phone = '07800007013' AND deleted_at IS NULL;
 SELECT pg_temp.check((SELECT count(*) = 12 FROM public.trial_customer_left), 'each change that takes a customer away is queued');
--- E-07 (20261129190807): the queue holds the customer's digest, never the phone.
+-- E-07 (20261129214917): the queue holds the customer's digest, never the phone.
 SELECT pg_temp.check(
   NOT EXISTS (SELECT 1 FROM public.trial_customer_left WHERE phone IS NOT NULL OR digest IS NULL)
   AND EXISTS (SELECT 1 FROM public.trial_customer_left
@@ -591,7 +591,7 @@ SELECT pg_temp.check(
   AND (SELECT bool_and(def LIKE '%''' || s || '''::text%') FROM statuses, screens),
   'the trigger screens on every column trial_counts_order reads and every status it counts');
 
--- Security week B-01 (20261129190801): trial_check_run and
+-- Security week B-01 (20261129213537): trial_check_run and
 -- trial_customer_overlap run only inside the database (the triggers and the
 -- sweep above, as the owner). Called straight as an API role they are refused
 -- inside, even with the grants opened.

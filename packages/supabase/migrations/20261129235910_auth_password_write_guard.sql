@@ -2,7 +2,7 @@
 -- before: the code on main sets passwords without the permission row these
 -- triggers ask for, so with them in place main's /api/auth/password and the
 -- staff console's password reset would be refused. Needs
--- 20261129190400_auth_step_up.sql (the auth_password_writes table) first.
+-- 20261129215356_auth_step_up.sql (the auth_password_writes table) first.
 --
 -- EMERGENCY (every password change failing): run
 --   drop trigger if exists auth_users_check_password_write_session on auth.users;

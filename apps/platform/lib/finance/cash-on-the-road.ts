@@ -15,7 +15,7 @@ const RoadParcelSchema = z.object({
 
 /**
  * get_cash_on_the_road()'s answer: the shop's parcels on the road now and
- * what they add up to. One rule in SQL (migration 20261129190600), read by
+ * what they add up to. One rule in SQL (migration 20261129211559), read by
  * Advanced Finances and by the Finances strip, so the two pages show one figure.
  */
 export const CashOnTheRoadSchema = z.object({

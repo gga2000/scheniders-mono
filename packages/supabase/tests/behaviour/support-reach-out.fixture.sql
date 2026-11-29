@@ -158,7 +158,7 @@ CREATE TABLE public.notifications (
 DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET check_function_bodies = off', current_database()); END $$;
 
 -- support_request_begin and support_request_finish check their caller
--- (20261129190803): the service role unless a test sets test.role.
+-- (20261129213721): the service role unless a test sets test.role.
 CREATE SCHEMA IF NOT EXISTS auth;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$

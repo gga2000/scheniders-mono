@@ -258,7 +258,7 @@ describe("POST /api/auth/password", () => {
         });
     });
 
-    describe("the database's permission for the new password (20261129190410)", () => {
+    describe("the database's permission for the new password (20261129235910)", () => {
         it("is written for this account and this session once the proof is spent, before the auth server is asked, and withdrawn after", async () => {
             signIn({});
             proof = { token: "tok" };

@@ -1,4 +1,4 @@
--- 20261129190420: a stolen session cannot move the account to another email
+-- 20261129235920: a stolen session cannot move the account to another email
 -- or give it another phone. Each statement below is what the auth server
 -- writes, as its own role.
 
@@ -296,7 +296,7 @@ BEGIN
 END;
 $phones$;
 
--- 20261129190405: a store login promoted to staff keeps only its email way in, and no session.
+-- 20261129215420: a store login promoted to staff keeps only its email way in, and no session.
 INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at) VALUES
   ('a0000000-0000-4000-8000-000000000041', 'promoted@shop.iq', '$2a$10$promotedpromotedpromoO', now()),
   ('a0000000-0000-4000-8000-000000000042', 'bystander@shop.iq', NULL, now());

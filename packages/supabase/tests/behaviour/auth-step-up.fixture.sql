@@ -1,6 +1,6 @@
 -- Throwaway Postgres database shaped like the live objects the step-up
--- migrations (20261129190400_auth_step_up.sql and
--- 20261129190410_auth_password_write_guard.sql) touch: auth.users with the
+-- migrations (20261129215356_auth_step_up.sql and
+-- 20261129235910_auth_password_write_guard.sql) touch: auth.users with the
 -- columns they read, auth.sessions, the auth server's role, and
 -- passkey_challenges as it is live (constraints copied from the live
 -- project, 2026-11-29).

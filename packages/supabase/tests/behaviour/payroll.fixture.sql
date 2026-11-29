@@ -17,7 +17,7 @@ $$;
 CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
 $$;
--- support_view_tenant() checks the token's sign-in here (20261129190701); no look exists in this suite.
+-- support_view_tenant() checks the token's sign-in here (20261129211707); no look exists in this suite.
 CREATE TABLE auth.sessions (
     id uuid PRIMARY KEY,
     user_id uuid NOT NULL

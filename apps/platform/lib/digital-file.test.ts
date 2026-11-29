@@ -62,7 +62,7 @@ describe("digitalFileRef / digitalFilePathOf", () => {
 
 describe("the digital-files bucket", () => {
     const migration = readFileSync(
-        join(__dirname, "../../../packages/supabase/migrations/20261129190900_digital_files_private_bucket.sql"),
+        join(__dirname, "../../../packages/supabase/migrations/20261129215259_digital_files_private_bucket.sql"),
         "utf8",
     );
 

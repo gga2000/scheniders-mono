@@ -1,7 +1,7 @@
 -- APPLY RIGHT AFTER DEPLOYING sec/auth (platform), never before: main's
 -- /api/auth/link-google does not exist, so with this in place linking a
 -- Google account whose email is not the account's own would be refused.
--- Needs 20261129190400_auth_step_up.sql (the auth_identity_links table) first.
+-- Needs 20261129215356_auth_step_up.sql (the auth_identity_links table) first.
 --
 -- EMERGENCY (sign-ins or linking failing on these triggers): run
 --   drop trigger if exists auth_identities_guard_link on auth.identities;

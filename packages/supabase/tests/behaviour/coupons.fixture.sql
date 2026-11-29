@@ -1,6 +1,6 @@
 -- Throwaway Postgres 16 database shaped like the live objects the discount
 -- code use limits touch (security week #7, migration
--- 20261129190300_coupon_use_limits): tenants and orders (only the columns
+-- 20261129211435_coupon_use_limits): tenants and orders (only the columns
 -- create_storefront_order, coupon_order_counts and the merge functions read),
 -- order_status_history for order_was_delivered, and order_merge_log. Columns
 -- copied from the live project (information_schema, 2026-11-29).

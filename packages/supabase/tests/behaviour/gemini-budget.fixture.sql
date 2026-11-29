@@ -1,5 +1,5 @@
 -- Throwaway Postgres database for consume_gemini_budget
--- (20261129190500_consume_gemini_budget.sql): the rate-limit table as it is
+-- (20261129211530_consume_gemini_budget.sql): the rate-limit table as it is
 -- live (information_schema and pg_class, 2026-11-29): its primary key, its
 -- window index, row level security on with no policy, and no table grants for
 -- anon or authenticated. Supabase's default privileges are stood in, so the

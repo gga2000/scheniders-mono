@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * moved stock twice, undo_return restored it twice. Both must lock the order row
  * first, and process_return must refuse an order whose return is already live.
  * Migrations apply in version order, so the newest file defining a function is live.
- * That file can define other functions too (20261129190800 restates both of these
+ * That file can define other functions too (20261129212151 to 20261129213356 restate both of these
  * and 46 more), so each check reads the function's own definition, not the file.
  */
 const dir = path.resolve(__dirname, "../../../packages/supabase/migrations");

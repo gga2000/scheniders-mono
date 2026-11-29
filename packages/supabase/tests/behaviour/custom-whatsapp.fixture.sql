@@ -1,6 +1,6 @@
 -- Throwaway Postgres 16 database shaped like the live objects the paid custom
 -- WhatsApp messages touch (20261126142528_custom_whatsapp_templates.sql and
--- 20261129190805_custom_whatsapp_take_down_and_link_fold.sql, applied whole
+-- 20261129213945_custom_whatsapp_take_down_and_link_fold.sql, applied whole
 -- by custom-whatsapp.migrations): shops, staff, notifications and delivery
 -- receipts. Columns copied from the live project (information_schema,
 -- 2026-11-29); tables carry only what the functions read. auth.role(),

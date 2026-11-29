@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * the transaction in three round trips: concurrent top-ups lost credit, and a failed
  * log insert left money added with no ledger row.
  * Migrations apply in version order, so the newest file defining the function is live.
- * That file can define other functions too (20261129190800 restates 48), so each
+ * That file can define other functions too (20261129212151 to 20261129213356 restate 48), so each
  * check reads this function's own definition, not the whole file.
  */
 const dir = path.resolve(__dirname, "../../../packages/supabase/migrations");

@@ -24,7 +24,7 @@
 --     * the same request id converts once and answers the first result with
 --       `repeat`; the id used for another action is refused; a refusal is not
 --       kept, so the same id may ask again.
---   Who did it (B-02, 20261129190802):
+--   Who did it (B-02, 20261129213657):
 --     * only an active super admin in admin_users converts (support staff, a
 --       super admin who left, an unknown id and no id are refused), and the
 --       staff log takes the email from admin_users, never from the caller.
@@ -146,7 +146,7 @@ BEGIN
     SELECT count(*) INTO _n FROM public.subscriptions WHERE tenant_id = _id AND status = 'active'
        AND current_period_end = now() + interval '365 days' AND auto_renew AND plan = 'starter';
     PERFORM pg_temp.check('no sub: wanted one active subscription for a year, got ' || _n, _n = 1);
-    -- B-02 (20261129190802): the email is the staff member's in admin_users.
+    -- B-02 (20261129213657): the email is the staff member's in admin_users.
     PERFORM pg_temp.check('no sub: the log took the caller''s email, not admin_users''',
         (SELECT actor_email FROM public.admin_activity_logs WHERE tenant_id = _id AND action = 'convert_trial') = 'boss@example.com');
     PERFORM pg_temp.check('no sub: a new subscription has no renewal to turn back on',
@@ -214,7 +214,7 @@ BEGIN
     PERFORM pg_temp.check('a merchant converted a trial', _n = 0);
 END $$;
 
--- Who did it (B-02, 20261129190802) ------------------------------------------------
+-- Who did it (B-02, 20261129213657) ------------------------------------------------
 -- Only an active super admin converts; anyone else is refused before any write.
 DO $$
 DECLARE

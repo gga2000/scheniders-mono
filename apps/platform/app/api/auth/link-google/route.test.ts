@@ -104,7 +104,7 @@ describe("POST /api/auth/link-google (a step-up before Google is linked)", () =>
     });
 });
 
-describe("POST /api/auth/link-google and the database's permission for the link (20261129190420)", () => {
+describe("POST /api/auth/link-google and the database's permission for the link (20261129235920)", () => {
     it("writes it for this account once the proof is spent, after clearing the account's expired ones", async () => {
         liveProof = true;
         expect((await post({ step_up_token: "tok" })).status).toBe(200);

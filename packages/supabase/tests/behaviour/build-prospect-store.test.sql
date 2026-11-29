@@ -335,7 +335,7 @@ BEGIN
     WHERE admin_user_id = noor AND lead_id = c1 AND tenant_id = shop.id AND status = 'pending'
       AND commission_config_id = 'e0000000-0000-4000-8000-000000000001' AND amount_earned = 0;
     IF n <> 1 THEN RAISE EXCEPTION 'owner commission missing'; END IF;
-    -- B-05 (20261129190810): the commission month is the Baghdad month.
+    -- B-05 (20261129215020): the commission month is the Baghdad month.
     IF (SELECT period_start <> date_trunc('month', now() AT TIME ZONE 'Asia/Baghdad')::date
                OR period_end <> (date_trunc('month', now() AT TIME ZONE 'Asia/Baghdad') + interval '1 month' - interval '1 day')::date
           FROM public.admin_employee_commissions WHERE lead_id = c1) THEN

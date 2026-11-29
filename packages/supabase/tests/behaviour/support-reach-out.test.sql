@@ -336,7 +336,7 @@ BEGIN
     PERFORM pg_temp.check('request id: the service role cannot begin', has_function_privilege('service_role', 'public.support_request_begin(uuid,text,uuid,uuid)', 'EXECUTE'));
 END $$;
 
--- Round 23 (6), then security week B-08 (20261129190803): the same id and
+-- Round 23 (6), then security week B-08 (20261129213721): the same id and
 -- step on another conversation is refused (support_request_reused) and writes
 -- nothing there; it used to answer with the first conversation's result. The
 -- console makes a new random id for each ask (the conversation, the words), so
@@ -392,7 +392,7 @@ END $$;
 
 -- A row kept before targets were kept (no target_id) answers a retry of its
 -- step for any target as a repeat, as before the change; another step is
--- still refused (B-08 transition rows, 20261129190803).
+-- still refused (B-08 transition rows, 20261129213721).
 DO $$
 DECLARE
     rid uuid := gen_random_uuid();
@@ -416,7 +416,7 @@ BEGIN
         (SELECT target_id FROM public.support_staff_requests WHERE request_id = rid) IS NULL);
 END $$;
 
--- Only the service role (B-01, 20261129190803): a caller with another role
+-- Only the service role (B-01, 20261129213721): a caller with another role
 -- is refused inside, whatever the grants say.
 DO $$
 DECLARE

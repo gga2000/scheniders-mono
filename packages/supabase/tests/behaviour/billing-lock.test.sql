@@ -1338,7 +1338,7 @@ BEGIN
     PERFORM dblink_disconnect('b');
 END $$;
 
--- Security week B-01 (20261129190801): settle_billing_lock and
+-- Security week B-01 (20261129213537): settle_billing_lock and
 -- billing_lock_snapshot check their caller inside, whatever the grants say.
 -- Our server passes; a member of the shop passes (pay_billing_lock and
 -- billing_lock_status keep the merchant's JWT); anyone else is refused, and

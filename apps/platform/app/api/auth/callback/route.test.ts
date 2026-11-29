@@ -55,7 +55,7 @@ describe("auth callback next param", () => {
 
 describe("auth callback after linking Google", () => {
     it("sends a link the auth server refused back to Settings, and reports it with no email or token", async () => {
-        // The database's refusal (20261129190420), as the auth server passes it on.
+        // The database's refusal (20261129235920), as the auth server passes it on.
         const loc = await callback(
             `${LINK_RETURN}&error=server_error&error_code=unexpected_failure&error_description=${encodeURIComponent("Error creating identity")}`,
         );

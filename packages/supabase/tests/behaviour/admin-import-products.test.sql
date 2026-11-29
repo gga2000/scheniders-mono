@@ -20,7 +20,7 @@
 --   an image the product already has is skipped, so a second call adds
 --   nothing twice and writes no log line;
 --   only links to this product's gallery in our own project's product-images
---   bucket go on it (B-06, 20261129190802): another project, bucket, folder,
+--   bucket go on it (B-06, 20261129213657): another project, bucket, folder,
 --   product or a nested path is refused;
 --   only an active staff member in admin_users imports, and the staff log
 --   takes the email from admin_users, never from the caller (B-02);

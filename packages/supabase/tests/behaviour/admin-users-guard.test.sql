@@ -8,7 +8,7 @@
 --   support staff come and go freely;
 --   a switched-off super admin does not count;
 --   one statement that removes every super admin at once is refused.
---   deactivated_at (20261129190700, audit E-02): stamped when a login is
+--   deactivated_at (20261129211638, audit E-02): stamped when a login is
 --   switched off, cleared when it is switched back on (an upsert too), a
 --   leave date the statement gives is kept, a later edit of a switched-off
 --   row leaves it, and an active login never holds one.

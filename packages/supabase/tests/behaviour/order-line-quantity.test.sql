@@ -4,11 +4,11 @@
 -- result, so psql -v ON_ERROR_STOP=1 fails.
 --
 -- Rules under test:
---   G#5 (20261129190808): an order line of quantity 0 or 0.5 is refused
+--   G#5 (20261129214938): an order line of quantity 0 or 0.5 is refused
 --   like a negative one (23514); 1 and more go in; a quantity that is not a plain
 --   number keeps its old behaviour; another shop's product or variant is
 --   still refused; an order whose items do not change is not judged again;
---   D-06 (20261129190809): the guide's answers and phases are kept under
+--   D-06 (20261129214952): the guide's answers and phases are kept under
 --   16 KB each.
 
 \set ON_ERROR_STOP 1

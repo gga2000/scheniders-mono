@@ -54,7 +54,7 @@ export const monthEndSchema = z.object({
   /**
    * Whether the count can no longer change: the month's renewals run the day
    * after it ends, so the database says final only once that run has passed
-   * (20261129190806, security week E-06). A database without the field
+   * (20261129214846, security week E-06). A database without the field
    * treats every ended month as final, as before.
    */
   final: z.boolean().optional(),
@@ -88,7 +88,7 @@ export interface BonusMonth {
 /**
  * A team member's time on the team: when their staff login was made, whether
  * it is on now, and when it was switched off (admin_users.deactivated_at,
- * 20261129190700). `leftAt` is null while the login is on, and also for a
+ * 20261129211638). `leftAt` is null while the login is on, and also for a
  * login switched off before that migration, when the moment is not known.
  */
 export interface TeamMember {

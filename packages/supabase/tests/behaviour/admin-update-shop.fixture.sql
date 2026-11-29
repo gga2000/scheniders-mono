@@ -28,7 +28,7 @@ $$;
 -- public.admin_activity_logs (the staff log) comes from admin-merchant-list.fixture.sql.
 
 -- Staff: admin_users comes from admin-merchant-list.fixture.sql; email as
--- live (information_schema 2026-11-29). staff_actor_email (20261129190802)
+-- live (information_schema 2026-11-29). staff_actor_email (20261129213657)
 -- checks the staff member and takes the email from here.
 -- a: super admin. b: support staff. c: a super admin who left the team.
 ALTER TABLE public.admin_users ADD COLUMN IF NOT EXISTS email text;

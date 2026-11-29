@@ -21,7 +21,7 @@
 --       points the viewer at the shop; end closes it;
 --     * a session can never be longer than 30 minutes;
 --     * anon and authenticated cannot run start, end or the table check.
---   Sign-out (audit F-02, 20261129190701):
+--   Sign-out (audit F-02, 20261129211707):
 --     * start ends every sign-in the staff member's viewer held before the
 --       look, and no one else's; a refused start ends none;
 --     * end signs that viewer out, whether a look was still running or not,

@@ -152,7 +152,7 @@ BEGIN
     PERFORM pg_temp.check('request id: same note back ' || again::text, again ->> 'id' = first_ ->> 'id' AND (again ->> 'repeat')::boolean);
 END $$;
 
--- Security week B-08 (20261129190803): the id keeps its conversation, and the
+-- Security week B-08 (20261129213721): the id keeps its conversation, and the
 -- same id for another conversation is refused and writes nothing there.
 DO $$
 DECLARE
@@ -169,7 +169,7 @@ BEGIN
         NOT EXISTS (SELECT 1 FROM public.support_case_notes WHERE case_id = '00000000-0000-4000-8000-0000000000d2' AND body = 'For one case'));
 END $$;
 
--- Security week B-01 (20261129190804): only the service role adds a note,
+-- Security week B-01 (20261129213810): only the service role adds a note,
 -- whatever the grants say.
 DO $$
 DECLARE

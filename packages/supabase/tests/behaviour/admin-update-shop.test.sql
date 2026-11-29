@@ -501,7 +501,7 @@ BEGIN
     PERFORM pg_temp.check('extend: a merchant ran it', _n = 0);
 END $$;
 
--- Who did it (B-02, 20261129190802): only an active super admin may give free
+-- Who did it (B-02, 20261129213657): only an active super admin may give free
 -- days, and the staff log takes the email from admin_users, never the caller.
 DO $$
 DECLARE

@@ -6,16 +6,18 @@ import { describe, expect, it } from "vitest";
  * Security week (29 Nov), B-03: a session with no JWT has no role, and
  *     coalesce(auth.role(), 'service_role') <> 'service_role'
  * turned that NULL into 'service_role', so such a session passed as our
- * server. Migration 20261129190800_service_role_check_one_form states every
+ * server. Migrations 20261129212151 to 20261129213356
+ * (service_role_check_one_form_1_of_10 to _10_of_10) state every
  * such function again with auth.role() IS DISTINCT FROM 'service_role'. A
  * later migration that copies an older body would bring the hole back, so no
- * migration from that one on may contain the old form outside a comment.
+ * migration from the first of them on may contain the old form outside a
+ * comment.
  */
 
 const MIGRATIONS_DIR = path.resolve(__dirname, "../../../packages/supabase/migrations");
 
-/** The migration that made the strict check the only form. */
-const STRICT_FROM = "20261129190800";
+/** The first of the ten migrations that made the strict check the only form. */
+const STRICT_FROM = "20261129212151";
 
 /** The old check, however it is spaced or cast: NULL counts as the service role. */
 const OLD_FORM =
@@ -49,7 +51,7 @@ describe("service-role check (B-03)", () => {
     expect(all.some(({ file }) => file.startsWith(`${STRICT_FROM}_`))).toBe(true);
   });
 
-  it("has no migration from 20261129190800 on with the old form", () => {
+  it("has no migration from 20261129212151 on with the old form", () => {
     expect(all.filter(({ file, sql }) => file >= STRICT_FROM && OLD_FORM.test(sql)).map(({ file }) => file)).toEqual([]);
   });
 });

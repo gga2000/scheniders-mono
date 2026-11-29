@@ -112,7 +112,7 @@ async function ensureViewer(supabase: AdminDb, adminId: string, adminName: strin
  * merchant sees the visit in Settings > Support activity: support_view_start
  * writes its support_view staff log row in the same step as the look, and
  * ends every sign-in the viewer held before it (audit F-02,
- * 20261129190701), so a window or device left signed in from an earlier
+ * 20261129211707), so a window or device left signed in from an earlier
  * look cannot read this one. The link made here signs in after that.
  */
 export async function POST(request: NextRequest) {

@@ -127,7 +127,7 @@ BEGIN
         RAISE EXCEPTION 'two months back: %', ends;
     END IF;
 
-    -- E-06 (20261129190806): a month is final once its wait day and the daily
+    -- E-06 (20261129214846): a month is final once its wait day and the daily
     -- renewal after it (24 hours and an hour of slack) are over; before that
     -- a shop renewing on its wait day can still count.
     IF (ends->0->>'final')::boolean IS NOT TRUE OR (ends->1->>'final')::boolean IS NOT TRUE

@@ -2,16 +2,16 @@
 -- code on main does not meet:
 -- 1. link_prime_request refuses a store's own link to an EXISTING Prime
 --    account until a WhatsApp code to the phone on that account proved it
---    (code_verified_login, kept by prime_link_code_check in 20261129190200).
+--    (code_verified_login, kept by prime_link_code_check in 20261129211322).
 --    Staff approvals (approve_prime_link_request, which passes _approved_by)
---    are not affected. The new-account guard of 20261129190200 stays, and
+--    are not affected. The new-account guard of 20261129211322 stays, and
 --    so does its strict service-role check (B-03).
 -- 2. prime_account_taken: another store's open request holds an account only
 --    once it proved it (a code) or we created it for that store, so typing
 --    someone's phone first no longer pushes its owner to staff review. Main
 --    has no code, so there an unproved ask must keep holding the account.
 --
--- APPLY ORDER: 20261129190200 first (any time before the deploy), then this
+-- APPLY ORDER: 20261129211322 first (any time before the deploy), then this
 -- migration right after the sec/prime code is deployed.
 -- NOT backward compatible with the code on main: that code links an existing
 -- account straight after Prime lists it, with no code, so from this migration
@@ -19,7 +19,7 @@
 -- account is refused (the Prime page answers "could not reach us", the cron
 -- reports each refused request). Nothing is linked wrongly in that window.
 --
--- Rollback: link_prime_request as in 20261129190200_prime_link_code_proof.sql;
+-- Rollback: link_prime_request as in 20261129211322_prime_link_code_proof.sql;
 --   prime_account_taken as in 20261116034713_prime_self_serve_connect.sql.
 
 -- 2. Who holds an account: a store linked to it, or one whose open request

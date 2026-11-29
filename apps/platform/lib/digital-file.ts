@@ -2,7 +2,7 @@
  * A digital product's file lives in the private `digital-files` bucket, one
  * folder per shop: `<tenant_id>/<uuid>.<ext>`. Its link alone opens nothing:
  * a member who may edit the shop's products opens it through a signed link
- * that runs out (migration 20261129190900_digital_files_private_bucket.sql).
+ * that runs out (migration 20261129215259_digital_files_private_bucket.sql).
  *
  * The product keeps the file in `download_url` as the object's authenticated
  * storage URL, which needs a signed link or a session to read. A link the

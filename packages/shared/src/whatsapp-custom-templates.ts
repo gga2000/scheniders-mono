@@ -83,7 +83,7 @@ const EDGE_SPACE = /^[ \t\r\n]+|[ \t\r\n]+$/g;
 /*
  * The link check reads a folded copy of the text, so a link dressed up to slip
  * past it is still a link; custom_whatsapp_template_problem folds the same way,
- * step for step (20261129190805, where each step is explained):
+ * step for step (20261129213945, where each step is explained):
  *   1. NFKC; 2. invisible characters go; 3. look-alike dots become ".";
  *   4. Cyrillic and Greek look-alike letters become Latin; 5. the Arabic words
  *   for dot (نقطة, دوت) become "dot" and كوم "com"; 6. a bracketed dot closes

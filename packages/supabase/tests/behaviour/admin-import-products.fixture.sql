@@ -158,7 +158,7 @@ CREATE TABLE public.admin_activity_logs (
 );
 
 -- Staff (live columns, information_schema 2026-11-29). staff_actor_email
--- (20261129190802) checks the staff member and takes the email from here.
+-- (20261129213657) checks the staff member and takes the email from here.
 -- Noor: support staff. Sara: super admin. Ali left the team.
 CREATE TABLE public.admin_users (
     user_id uuid PRIMARY KEY,

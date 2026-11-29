@@ -30,13 +30,13 @@ CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb
 $$;
 -- app_metadata as the auth server keeps it: the console flags a viewer
--- account support_viewer (20261129190701 signs out only such accounts).
+-- account support_viewer (20261129211707 signs out only such accounts).
 CREATE TABLE auth.users (
     id uuid PRIMARY KEY,
     raw_app_meta_data jsonb
 );
 -- Sign-in sessions, as live: support_view_start and support_view_end end the
--- viewer's, and support_view_tenant needs the token's own (20261129190701).
+-- viewer's, and support_view_tenant needs the token's own (20261129211707).
 CREATE TABLE auth.sessions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id uuid NOT NULL
