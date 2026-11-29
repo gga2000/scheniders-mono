@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeServiceClient } from "@/lib/testing/fake-service-client";
+import { accessTokenWith, TEST_SESSION_ID, TEST_USER } from "@/lib/testing/signed-in-session";
 
 vi.mock("@/lib/env", () => ({
     env: { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" },
@@ -9,6 +11,8 @@ const verifyOtp = vi.fn();
 vi.mock("@supabase/ssr", () => ({
     createServerClient: () => ({ auth: { verifyOtp } }),
 }));
+let fake = fakeServiceClient(() => ({}));
+vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => fake.client }));
 
 import { NextRequest } from "next/server";
 import { GET } from "./route";
@@ -22,6 +26,7 @@ describe("auth confirm (email link) route", () => {
     beforeEach(() => {
         verifyOtp.mockReset();
         verifyOtp.mockResolvedValue({ data: { user: null }, error: null });
+        fake = fakeServiceClient(() => ({}));
     });
 
     it("verifies a reset link and opens the reset page", async () => {
@@ -50,5 +55,35 @@ describe("auth confirm (email link) route", () => {
 
     it("never leaves the site through next", async () => {
         expect(await redirectFor("token_hash=h&type=signup&next=//evil.com")).toBe("https://app.test/orders");
+    });
+
+    describe("the links that may set a password without the old one (audit A-03)", () => {
+        const opened = () => ({
+            data: { user: TEST_USER, session: { access_token: accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "otp", timestamp: 1 }] }) } },
+            error: null,
+        });
+        const grants = () => fake.calls.filter((call) => call.table === "auth_step_up_proofs" && call.op === "insert").map((call) => call.payload);
+
+        it("records the reset or invite link against the session it just opened", async () => {
+            for (const type of ["recovery", "invite"]) {
+                fake = fakeServiceClient(() => ({}));
+                verifyOtp.mockResolvedValueOnce(opened());
+                await redirectFor(`token_hash=h&type=${type}&next=/reset-password`);
+                expect(grants()).toEqual([expect.objectContaining({ user_id: TEST_USER.id, session_id: TEST_SESSION_ID, method: type })]);
+            }
+        });
+
+        it("records nothing for a sign-in, sign-up or email-change link", async () => {
+            for (const type of ["magiclink", "signup", "email", "email_change"]) {
+                verifyOtp.mockResolvedValueOnce(opened());
+                await redirectFor(`token_hash=h&type=${type}&next=/orders`);
+            }
+            expect(fake.calls).toEqual([]);
+        });
+
+        it("fails loudly when a reset link opened no session to record", async () => {
+            verifyOtp.mockResolvedValueOnce({ data: { user: TEST_USER, session: null }, error: null });
+            await expect(GET(new NextRequest("https://app.test/api/auth/confirm?token_hash=h&type=recovery"))).rejects.toThrow("recovery link opened no session");
+        });
     });
 });

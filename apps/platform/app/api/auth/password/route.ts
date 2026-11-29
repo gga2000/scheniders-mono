@@ -8,6 +8,15 @@ import { recordPasswordStrength } from "@/lib/password-reminder";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { isSupportViewer, refuseCrossSiteWrite, SUPPORT_VIEWER_ACCOUNT } from "@/lib/auth/own-page-write";
+import {
+    readSignedInSession,
+    releaseStepUpProof,
+    signedInWithPasswordJustNow,
+    spendEmailLinkGrant,
+    spendStepUpProof,
+    STEP_UP_REQUIRED,
+    type SignedInSession,
+} from "@/lib/auth/step-up";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +25,62 @@ const CHANGE_WINDOW_SECONDS = 10 * 60;
 
 const bodySchema = z.object({
     password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+    /** From /api/auth/step-up, when this session had to prove itself first. */
+    step_up_token: z.string().min(1).max(200).optional(),
 });
 
+type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
+
+/** Why this session may set the password: "recovery" is the forgot-password link. */
+type ChangeProof = { via: "recovery" | "invite" | "step_up"; id: string } | { via: "fresh_sign_in"; id: null };
+
 /**
- * POST /api/auth/password { password }: sets a new password on the signed-in
- * account (the new-password page, after a reset link or from the weak
- * password reminder). Supabase holds it to its own rules; any password it
- * takes is accepted here, and one called weak keeps a reminder a week on
- * (lib/password-reminder.ts) while a stronger one clears it.
+ * Whether this session may set the password now (lib/auth/step-up.ts): the
+ * reset or invite link it was opened with, a proof it was just handed, or a
+ * password sign-in moments ago. The first two are spent here.
+ */
+async function proofForChange(service: ServiceClient, session: SignedInSession, token: string | undefined): Promise<ChangeProof | null> {
+    const grant = await spendEmailLinkGrant(service, session);
+    if (grant) return { via: grant.kind, id: grant.id };
+    if (token) {
+        const spent = await spendStepUpProof(service, session, token);
+        if (spent) return { via: "step_up", id: spent };
+    }
+    if (signedInWithPasswordJustNow(session)) return { via: "fresh_sign_in", id: null };
+    return null;
+}
+
+type SessionClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+/**
+ * After a forgot-password reset, nothing a thief may have set up from a
+ * stolen session outlives the new password: every other session is signed
+ * out and the passkeys go (the owner adds their own again). Answers how many
+ * passkeys went; null when they could not be removed (reported, and the page
+ * tells the owner to remove them in Settings).
+ */
+async function lockOutOthers(client: SessionClient, service: ServiceClient, userId: string): Promise<number | null> {
+    const { error: othersError } = await client.auth.signOut({ scope: "others" });
+    if (othersError) {
+        reportOrderError(new Error(`other sessions not signed out after a password reset: ${othersError.message}`), { operation: "password-reset-sessions" });
+    }
+    const { data, error } = await service.from("user_passkeys").delete().eq("user_id", userId).select("id");
+    if (error) {
+        reportOrderError(new Error(`passkeys not removed after a password reset: ${error.message}`), { operation: "password-reset-passkeys" });
+        return null;
+    }
+    return z.array(z.object({ id: z.string() })).parse(data).length;
+}
+
+/**
+ * POST /api/auth/password { password, step_up_token? }: sets a new password
+ * on the signed-in account (the new-password page, after a reset link or from
+ * the weak password reminder). A session that did not come from the reset
+ * link proves itself first (step_up_required). Supabase holds the password
+ * to its own rules; one called weak keeps a reminder a week on
+ * (lib/password-reminder.ts) while a stronger one clears it. Supabase's
+ * "password changed" security email tells the owner, once it is switched on
+ * in Authentication > Emails.
  */
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const crossSite = refuseCrossSiteWrite(request);
@@ -32,12 +89,12 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     if (!parsed.success) {
         return NextResponse.json({ success: false, code: "invalid" }, { status: 400 });
     }
-    const { password } = parsed.data;
+    const { password, step_up_token: stepUpToken } = parsed.data;
 
-    const session = await createSupabaseServerClient();
-    const { data: auth } = await session.auth.getUser();
-    const user = auth.user;
-    if (!user) return NextResponse.json({ success: false, code: "unauthorized" }, { status: 401 });
+    const client = await createSupabaseServerClient();
+    const session = await readSignedInSession(client);
+    if (!session) return NextResponse.json({ success: false, code: "unauthorized" }, { status: 401 });
+    const { user } = session;
     if (isSupportViewer(user)) {
         return NextResponse.json({ success: false, code: "support_view", error: SUPPORT_VIEWER_ACCOUNT }, { status: 403 });
     }
@@ -48,8 +105,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         return NextResponse.json({ success: false, code: "too_many" }, { status: 429, headers: rateLimitHeaders(limit, CHANGE_LIMIT) });
     }
 
-    const { error } = await session.auth.updateUser({ password });
+    const service = createSupabaseServiceClient();
+    const proof = await proofForChange(service, session, stepUpToken);
+    if (!proof) return NextResponse.json({ success: false, code: STEP_UP_REQUIRED }, { status: 403 });
+
+    const { error } = await client.auth.updateUser({ password });
     if (error) {
+        // Nothing changed, so the proof can be used for the next try.
+        if (proof.id) await releaseStepUpProof(service, proof.id);
         if (isAuthWeakPasswordError(error)) {
             return NextResponse.json({ success: false, code: "weak_password", reasons: error.reasons }, { status: 422 });
         }
@@ -64,14 +127,19 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         return NextResponse.json({ success: false, code: "failed", error: error.message }, { status: 400 });
     }
 
+    const passkeysRemoved = proof.via === "recovery" ? await lockOutOthers(client, service, user.id) : 0;
+
     // The password is changed: a reminder that could not be saved is the
     // team's to fix, never a reason to tell the owner it failed.
     try {
-        await recordPasswordStrength(createSupabaseServiceClient(), user.id, password);
+        await recordPasswordStrength(service, user.id, password);
     } catch (reminderError) {
         reportOrderError(reminderError, { operation: "password-reminder-record" });
     }
-    return NextResponse.json({ success: true, data: { weak: passwordIsWeak(password) } }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+        { success: true, data: { weak: passwordIsWeak(password), passkeys_removed: passkeysRemoved } },
+        { headers: { "Cache-Control": "no-store" } },
+    );
 }
 
 export const POST = withFailureReport("api/auth/password POST", handlePOST);

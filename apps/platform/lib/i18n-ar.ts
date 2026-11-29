@@ -5,6 +5,7 @@ import { orderStatusTranslations } from "@/lib/order-status-labels";
 import { teamTranslations } from "@/lib/i18n-team";
 import { orderHistoryTranslations } from "@/lib/i18n-order-history";
 import { shieldTranslations } from "@/lib/i18n-shield";
+import { stepUpTranslations } from "@/lib/i18n-step-up";
 import { tillTranslations } from "@/lib/i18n-till";
 import { guideTranslations } from "@/lib/i18n-guide";
 import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
@@ -19,6 +20,7 @@ export const ar: Record<string, string> = {
     ...teamTranslations("ar"),
     ...orderHistoryTranslations("ar"),
     ...shieldTranslations("ar"),
+    ...stepUpTranslations("ar"),
     ...tillTranslations("ar"),
     ...guideTranslations("ar"),
     ...computerSetupTranslations("ar"),

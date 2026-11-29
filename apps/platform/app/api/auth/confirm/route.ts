@@ -5,6 +5,8 @@ import { env } from '@/lib/env';
 import { provisionInvitedUserIfNeeded } from '@/lib/team-provisioning';
 import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
+import { recordEmailLinkGrant, sessionClaims } from '@/lib/auth/step-up';
+import { createSupabaseServiceClient } from '@/lib/supabase-server';
 
 /**
  * Email link handler (password reset, sign-up confirm, email change).
@@ -58,6 +60,16 @@ async function handleGET(request: NextRequest) {
                     name: meta?.full_name ?? meta?.name ?? null,
                     emailConfirmed: Boolean(u.email_confirmed_at),
                 });
+                // A reset or invite link opens the new-password page, which may
+                // then set a password without the old one (lib/auth/step-up.ts).
+                // Recorded here, against the session the link just opened:
+                // nothing in that session's token tells it apart from a
+                // computer or passkey sign-in (all say amr "otp").
+                if (type.data === 'recovery' || type.data === 'invite') {
+                    const claims = data.session ? sessionClaims(data.session.access_token) : null;
+                    if (!claims) throw new Error(`${type.data} link opened no session`);
+                    await recordEmailLinkGrant(createSupabaseServiceClient(), { userId: u.id, sessionId: claims.session_id }, type.data);
+                }
             }
             return response;
         }
