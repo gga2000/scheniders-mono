@@ -116,8 +116,8 @@ export function describeDevice(userAgent: string, touch = false): DeviceDescript
 }
 
 const CITY_MAX = 80;
-/** Letters (any script), then letters, digits, spaces and the punctuation place names use. */
-const CITY_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\p{N} .'’()-]*$/u;
+/** Letters (any script), then letters, digits, spaces and the punctuation place names use ("Ba`qubah"). */
+const CITY_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\p{N} .'’`()-]*$/u;
 
 /**
  * The city Vercel's edge put in x-vercel-ip-city ("Baghdad"), which it sends
@@ -139,6 +139,70 @@ export function cityFromHeader(raw: string | null): string | null {
 }
 
 /**
+ * Arabic names of Iraqi cities as the IP lookup spells them in Latin letters,
+ * for the ones whose name is not their governorate's (governorateLabel has
+ * those): "Mosul" is in Nineveh, "Kut" in Wasit. Keys are written as
+ * iraqiCityKey leaves them: lower case, no leading "Al"/"An"/"As"…, no
+ * apostrophes or hyphens. Spellings seen from geo-IP data are listed side by
+ * side.
+ */
+const IRAQI_CITY_AR: Readonly<Record<string, string>> = {
+    baghdad: "بغداد",
+    basra: "البصرة", basrah: "البصرة",
+    erbil: "أربيل", arbil: "أربيل", irbil: "أربيل", hawler: "أربيل",
+    mosul: "الموصل", mawsil: "الموصل",
+    sulaymaniyah: "السليمانية", sulaymaniya: "السليمانية", sulaimaniyah: "السليمانية", sulaimani: "السليمانية", slemani: "السليمانية",
+    kirkuk: "كركوك",
+    najaf: "النجف",
+    karbala: "كربلاء", kerbala: "كربلاء",
+    nasiriyah: "الناصرية", nasiriya: "الناصرية", nasriyah: "الناصرية",
+    kut: "الكوت",
+    hillah: "الحلة", hilla: "الحلة",
+    ramadi: "الرمادي",
+    samawah: "السماوة", samawa: "السماوة",
+    diwaniyah: "الديوانية", diwaniya: "الديوانية",
+    baqubah: "بعقوبة", baquba: "بعقوبة", baqouba: "بعقوبة",
+    amarah: "العمارة", amara: "العمارة",
+    tikrit: "تكريت",
+    fallujah: "الفلوجة", falluja: "الفلوجة",
+    zakho: "زاخو",
+    duhok: "دهوك", dohuk: "دهوك", dahuk: "دهوك", dihok: "دهوك",
+    halabja: "حلبجة",
+    samarra: "سامراء",
+    kufa: "الكوفة", kufah: "الكوفة",
+    "tal afar": "تلعفر", talafar: "تلعفر",
+    zubayr: "الزبير", zubair: "الزبير",
+    "umm qasr": "أم قصر",
+    khanaqin: "خانقين",
+    ranya: "رانية", raniyah: "رانية",
+    koya: "كويه", koysinjaq: "كويه",
+    soran: "سوران",
+    chamchamal: "جمجمال",
+    haditha: "حديثة", hadithah: "حديثة",
+    hit: "هيت",
+    qaim: "القائم",
+    balad: "بلد",
+    musayyib: "المسيب",
+    shatra: "الشطرة", shatrah: "الشطرة",
+    "ali al gharbi": "علي الغربي",
+};
+
+function iraqiCityKey(city: string): string {
+    return city
+        .toLowerCase()
+        .replace(/['’`ʿʾ]/g, "")
+        .replace(/-/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^(al|an|as|ar|ad|az|at|ash|el) /, "");
+}
+
+/** The Arabic name of an Iraqi city given in Latin letters ("Al Kut" → «الكوت»), or null for one not listed. */
+export function iraqiCityArabic(city: string): string | null {
+    return IRAQI_CITY_AR[iraqiCityKey(city)] ?? null;
+}
+
+/**
  * Where the computer asked from, in the reader's language: the city (an Iraqi
  * one in Arabic for Arabic), with the country when that is not Iraq, or the
  * country alone. Null when neither is known.
@@ -146,8 +210,9 @@ export function cityFromHeader(raw: string | null): string | null {
 export function describePlace(city: string | null, country: string | null, language: string): string | null {
     const countryName = country ? (new Intl.DisplayNames([language], { type: "region" }).of(country) ?? country) : null;
     if (!city) return countryName;
-    const cityName = governorateLabel(city, language);
-    if (!countryName || country === "IQ") return cityName;
+    const inIraq = country === null || country === "IQ";
+    const cityName = (language === "ar" && inIraq ? iraqiCityArabic(city) : null) ?? governorateLabel(city, language);
+    if (!countryName || inIraq) return cityName;
     return `${cityName}${language === "ar" ? "، " : ", "}${countryName}`;
 }
 

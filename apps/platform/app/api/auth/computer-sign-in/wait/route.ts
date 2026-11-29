@@ -5,7 +5,7 @@ import { reportOrderError } from "@/lib/order-telemetry";
 import { requestIp } from "@/lib/request-ip";
 import { secretTicketMatches } from "@/lib/secret-ticket";
 import { SIGN_IN_COLLECT_MS, computerSignInState } from "@/lib/computer-sign-in";
-import { sendComputerSignInNotice } from "@/lib/computer-sign-in-notice";
+import { deliverComputerSignInNotice, planComputerSignInNotice } from "@/lib/computer-sign-in-notice";
 import { COMPUTER_SIGN_INS, NO_STORE, readComputerSignIn, spendLimits } from "@/lib/computer-sign-in-server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
@@ -96,13 +96,20 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         return answer("failed");
     }
 
-    // After the answer, so the computer is never kept waiting on WhatsApp.
-    const notice = { userId, city: row.city, country: row.country, at: new Date(now) };
-    after(() =>
-        sendComputerSignInNotice(admin, notice).catch((error: unknown) => {
-            reportOrderError(error, { operation: "computer-sign-in-notice" });
-        }),
-    );
+    // Who to tell is read now, before the new session can move the account to
+    // another shop; a notice that cannot be planned never stops the sign-in.
+    const planned = await planComputerSignInNotice(admin, { userId, city: row.city, country: row.country, at: new Date(now) }).catch((error: unknown) => {
+        reportOrderError(error, { operation: "computer-sign-in-notice" });
+        return null;
+    });
+    // Sent after the answer, so the computer is never kept waiting on WhatsApp.
+    if (planned) {
+        after(() =>
+            deliverComputerSignInNotice(planned).catch((error: unknown) => {
+                reportOrderError(error, { operation: "computer-sign-in-notice", tenantId: planned.tenantId });
+            }),
+        );
+    }
     return answer("signed_in");
 }
 

@@ -25,9 +25,10 @@ export const signupWhatsAppQuery = queryOptions({
 
 /**
  * «WhatsApp at signup» (Fermi B11): the code a new owner proves their number
- * with, and the welcome with the store link and the short video. Each stays
- * off until Interakt approves its template under the name shown. Super
- * admins switch them.
+ * with, the welcome with the store link and the short video, and the notice a
+ * shop's owner gets after a computer signs in by QR (security audit A-02).
+ * Each stays off until Interakt approves its template under the name shown.
+ * Super admins switch them.
  */
 export function SignupWhatsAppCard({ canEdit }: { canEdit: boolean }) {
   const queryClient = useQueryClient();
@@ -48,7 +49,7 @@ export function SignupWhatsAppCard({ canEdit }: { canEdit: boolean }) {
           <MessageCircle className="w-4 h-4 text-foreground/70" />
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-foreground">WhatsApp at signup</h2>
+          <h2 className="text-sm font-semibold text-foreground">WhatsApp at signup and sign-in</h2>
           <p className="text-xs text-foreground/70">
             Sent from our own number and paid by us, never by the shop. Turn each on only after Interakt approves its template.{" "}
             {canEdit ? "" : "Only a super admin can change them."}
@@ -124,7 +125,11 @@ function SignupWhatsAppForm({
 }) {
   const editable = canEdit && !loading;
   const [form, setForm] = useState<SignupWhatsAppSettings>(saved);
-  const dirty = form.phone_code !== saved.phone_code || form.welcome !== saved.welcome || form.welcome_video_url !== saved.welcome_video_url;
+  const dirty =
+    form.phone_code !== saved.phone_code ||
+    form.welcome !== saved.welcome ||
+    form.welcome_video_url !== saved.welcome_video_url ||
+    form.sign_in_notice !== saved.sign_in_notice;
   const valid = signupWhatsAppSettingsSchema.safeParse(form);
 
   return (
@@ -166,6 +171,14 @@ function SignupWhatsAppForm({
         />
         <span className="text-xs text-foreground/70">The 60-second video sent in the welcome. An https link.</span>
       </label>
+      <Switch
+        checked={form.sign_in_notice}
+        disabled={!editable}
+        onChange={(on) => setForm((prev) => ({ ...prev, sign_in_notice: on }))}
+        title="Tell the owner when a computer signs in by QR"
+        hint={`After a computer signs in to a shop by scanning the code, the shop's owner mobile gets where and when, at most 3 an hour per number and per shop. Template: ${PLATFORM_WHATSAPP_TEMPLATES.computerSignInNotice.name} (Utility, Arabic).`}
+        testId="signup-whatsapp-sign-in-notice"
+      />
       {canEdit && (
         <div className="flex items-center justify-end gap-3">
           {!loading && !valid.success && <span className="text-xs text-[var(--ink-red)]">{valid.error.issues[0]?.message}</span>}

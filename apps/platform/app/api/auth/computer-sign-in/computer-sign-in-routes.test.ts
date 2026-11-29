@@ -87,7 +87,8 @@ function liveTable(): LiveChain {
 const getUserById = vi.fn();
 const generateLink = vi.fn();
 const verifyOtp = vi.fn();
-const sendNotice = vi.fn();
+const planNotice = vi.fn();
+const deliverNotice = vi.fn();
 const reportOrderError = vi.fn();
 const caller = vi.hoisted(() => ({ current: null as unknown }));
 const later = vi.hoisted(() => [] as (() => unknown)[]);
@@ -102,7 +103,10 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: (...args: unknown[]) => reportOrderError(...args) }));
 vi.mock("@/lib/auth/require-request-caller", () => ({ requireRequestCaller: () => Promise.resolve(caller.current) }));
-vi.mock("@/lib/computer-sign-in-notice", () => ({ sendComputerSignInNotice: (...args: unknown[]) => sendNotice(...args) }));
+vi.mock("@/lib/computer-sign-in-notice", () => ({
+    planComputerSignInNotice: (...args: unknown[]) => planNotice(...args),
+    deliverComputerSignInNotice: (...args: unknown[]) => deliverNotice(...args),
+}));
 vi.mock("next/server", async (importOriginal) => ({
     ...(await importOriginal<typeof import("next/server")>()),
     after: (task: () => unknown) => later.push(task),
@@ -148,6 +152,7 @@ function blankRow(): Row {
         approved_at: null,
         declined_at: null,
         decline_reason: null,
+        answered_number: null,
         used_at: null,
     };
 }
@@ -155,6 +160,8 @@ function blankRow(): Row {
 function row(fields: Row = {}) {
     return { ...blankRow(), browser: "Chrome", os: "Windows", country: "IQ", city: "Baghdad", match_choices: [12, 47, 85], ...fields };
 }
+
+const PLANNED = { tenantId: "t1", phone: "07701234567", bodyValues: ["بغداد", "4:21 العصر"] };
 
 const approved = () => row({ approved_user_id: USER, approved_at: new Date(Date.now() - 1000).toISOString() });
 
@@ -169,7 +176,8 @@ beforeEach(() => {
     getUserById.mockResolvedValue({ data: { user: { id: USER, email: "owner@shop.test" } }, error: null });
     generateLink.mockResolvedValue({ data: { properties: { hashed_token: "hashed" } }, error: null });
     verifyOtp.mockResolvedValue({ data: {}, error: null });
-    sendNotice.mockResolvedValue(undefined);
+    planNotice.mockResolvedValue(PLANNED);
+    deliverNotice.mockResolvedValue(undefined);
 });
 
 describe("drawMatchNumbers", () => {
@@ -261,20 +269,37 @@ describe("POST /api/auth/computer-sign-in/wait", () => {
         expect(generateLink).toHaveBeenCalledWith({ type: "magiclink", email: "owner@shop.test" });
         expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "hashed", type: "magiclink" });
 
-        // The notice waits until after the answer.
-        expect(sendNotice).not.toHaveBeenCalled();
+        // Who to tell was settled before the answer went out; only the send waits for after it.
+        expect(planNotice).toHaveBeenCalledWith(expect.anything(), { userId: USER, city: "Baghdad", country: "IQ", at: expect.any(Date) });
+        expect(deliverNotice).not.toHaveBeenCalled();
         expect(later).toHaveLength(1);
         await later[0]();
-        expect(sendNotice).toHaveBeenCalledWith(expect.anything(), { userId: USER, city: "Baghdad", country: "IQ", at: expect.any(Date) });
+        expect(deliverNotice).toHaveBeenCalledWith(PLANNED);
     });
 
-    it("a notice that fails is reported and leaves the sign-in as it is", async () => {
+    it("no notice due (switch off, staff, no owner mobile) queues nothing", async () => {
         results.push({ data: approved(), error: null }, { data: { approved_user_id: USER }, error: null });
-        sendNotice.mockRejectedValue(new Error("shop not read"));
+        planNotice.mockResolvedValue(null);
         const res = await wait(post("/api/auth/computer-sign-in/wait", { id: ID, secret: ticket }));
         expect(await res.json()).toEqual({ success: true, data: { state: "signed_in" } });
-        await later[0]();
+        expect(later).toHaveLength(0);
+        expect(reportOrderError).not.toHaveBeenCalled();
+    });
+
+    it("a notice that cannot be planned or sent is reported and leaves the sign-in as it is", async () => {
+        results.push({ data: approved(), error: null }, { data: { approved_user_id: USER }, error: null });
+        planNotice.mockRejectedValue(new Error("shop not read"));
+        const res = await wait(post("/api/auth/computer-sign-in/wait", { id: ID, secret: ticket }));
+        expect(await res.json()).toEqual({ success: true, data: { state: "signed_in" } });
+        expect(later).toHaveLength(0);
         expect(reportOrderError).toHaveBeenCalledWith(expect.objectContaining({ message: "shop not read" }), { operation: "computer-sign-in-notice" });
+
+        results.push({ data: approved(), error: null }, { data: { approved_user_id: USER }, error: null });
+        planNotice.mockResolvedValue(PLANNED);
+        deliverNotice.mockRejectedValue(new Error("network down"));
+        expect((await (await wait(post("/api/auth/computer-sign-in/wait", { id: ID, secret: ticket }))).json()).data.state).toBe("signed_in");
+        await later[0]();
+        expect(reportOrderError).toHaveBeenCalledWith(expect.objectContaining({ message: "network down" }), { operation: "computer-sign-in-notice", tenantId: "t1" });
     });
 
     it("a second ask that loses the spend gets no session and sends no notice", async () => {
@@ -337,7 +362,7 @@ describe("/api/auth/computer-sign-in/<id> from the phone", () => {
         expect(await res.json()).toEqual({ success: true, data: { answer: "yes" } });
         expect(queries).toHaveLength(1);
         const update = queries[0];
-        expect(update[0]).toEqual(["update", expect.objectContaining({ approved_user_id: USER })]);
+        expect(update[0]).toEqual(["update", { approved_user_id: USER, approved_at: expect.any(String), answered_number: 47 }]);
         expect(update).toContainEqual(["eq", "match_number", 47]);
         expect(update).toContainEqual(["is", "approved_at", null]);
         expect(update).toContainEqual(["is", "declined_at", null]);
@@ -350,7 +375,7 @@ describe("/api/auth/computer-sign-in/<id> from the phone", () => {
         const res = await reply(post(`/api/auth/computer-sign-in/${ID}`, { answer: "yes", number: 12 }), params);
         expect(await res.json()).toEqual({ success: true, data: { answer: "wrong_number" } });
         const close = queries[1];
-        expect(close[0]).toEqual(["update", { declined_at: expect.any(String), decline_reason: "wrong_number" }]);
+        expect(close[0]).toEqual(["update", { declined_at: expect.any(String), decline_reason: "wrong_number", answered_number: 12 }]);
         expect(close).toContainEqual(["neq", "match_number", 12]);
         expect(close).toContainEqual(["is", "approved_at", null]);
         expect(close).toContainEqual(["is", "declined_at", null]);
@@ -419,16 +444,23 @@ describe("one code, from the computer to the phone and back", () => {
         expect(later).toHaveLength(0);
     });
 
+    it("a code made before number match (no number) cannot be approved with any number", async () => {
+        live.on = true;
+        live.row = { ...blankRow(), browser: "Chrome", os: "Windows" };
+        for (const number of [10, 47, 99]) expect((await pick(number)).status).toBe(410);
+        expect(live.row).toMatchObject({ approved_at: null, approved_user_id: null, declined_at: null, answered_number: null });
+    });
+
     it("the right number opens the computer once, then the owner is sent a notice", async () => {
         const { number, secret } = await newCode();
         expect(await (await pick(number)).json()).toEqual({ success: true, data: { answer: "yes" } });
-        expect(live.row).toMatchObject({ approved_user_id: USER, declined_at: null });
+        expect(live.row).toMatchObject({ approved_user_id: USER, declined_at: null, answered_number: number });
 
         const first = await (await wait(post("/api/auth/computer-sign-in/wait", { id: ID, secret }))).json();
         expect(first.data.state).toBe("signed_in");
+        expect(planNotice).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ userId: USER, city: "Baghdad", country: "IQ" }));
         await Promise.all(later.map((task) => task()));
-        expect(sendNotice).toHaveBeenCalledTimes(1);
-        expect(sendNotice).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ userId: USER, city: "Baghdad", country: "IQ" }));
+        expect(deliverNotice).toHaveBeenCalledTimes(1);
 
         const second = await (await wait(post("/api/auth/computer-sign-in/wait", { id: ID, secret }))).json();
         expect(second.data.state).toBe("used");

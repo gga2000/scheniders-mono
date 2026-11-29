@@ -102,9 +102,9 @@ export interface PlatformWhatsAppTemplate {
  * Templates Fermi sends as itself, not for a shop (Fermi B11): to a new
  * owner at signup, and to a shop's owner after a computer signs in by QR. No
  * shop pays them, so they never go in whatsapp_logs (which charges the shop's
- * wallet and counts in its trial). The signup ones keep their message ids in
- * signup_phone_codes and are off until staff switch them on in the console's
- * Settings, after Interakt approves them under exactly this name and language.
+ * wallet and counts in its trial); the signup ones keep their message ids in
+ * signup_phone_codes. Each is off until staff switch it on in the console's
+ * Settings, after Interakt approves it under exactly this name and language.
  */
 export const PLATFORM_WHATSAPP_TEMPLATES = {
     /** Meta authentication template: the code in the body and on its copy-code button. */
@@ -112,9 +112,9 @@ export const PLATFORM_WHATSAPP_TEMPLATES = {
     /** {{1}} the store's name, {{2}} its link, {{3}} the short how-to video. */
     welcome: { name: "merchant_welcome_v1", category: "utility", language: "ar" },
     /**
-     * After every computer sign-in by QR (apps/platform/lib/computer-sign-in-notice.ts),
-     * always on: «دخل واحد لمتجرك من حاسبة، {{1}}، {{2}}. مو انت؟ افتح التطبيق
-     * واطلع من كل الأجهزة.» {{1}} where it signed in from, {{2}} the Baghdad time.
+     * After a computer signs in by QR (apps/platform/lib/computer-sign-in-notice.ts):
+     * «دخل واحد لمتجرك من حاسبة، {{1}}، {{2}}. مو انت؟ افتح التطبيق واطلع من كل
+     * الأجهزة.» {{1}} where it signed in from, {{2}} the Baghdad time.
      */
     computerSignInNotice: { name: "computer_sign_in_notice_v1", category: "utility", language: "ar" },
 } as const satisfies Record<string, PlatformWhatsAppTemplate>;

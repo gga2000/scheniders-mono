@@ -103,11 +103,13 @@ async function handlePOST(request: NextRequest, { params }: Params): Promise<Nex
     }
 
     // The number is compared by the UPDATE itself, so the right one never
-    // leaves the database and two answers at once cannot both win.
+    // leaves the database and two answers at once cannot both win. The pick
+    // is kept too: the table refuses an approval whose pick is not the
+    // computer's number, whatever code sends it.
     const picked = body.data.number;
     const { data: approved, error: approveError } = await admin
         .from(COMPUTER_SIGN_INS)
-        .update({ approved_user_id: caller.userId, approved_at: at })
+        .update({ approved_user_id: caller.userId, approved_at: at, answered_number: picked })
         .eq("id", id.data)
         .eq("match_number", picked)
         .is("approved_at", null)
@@ -122,7 +124,7 @@ async function handlePOST(request: NextRequest, { params }: Params): Promise<Nex
     // not the computer's. An open code with the wrong number is closed now.
     const { data: declined, error: declineError } = await admin
         .from(COMPUTER_SIGN_INS)
-        .update({ declined_at: at, decline_reason: "wrong_number" })
+        .update({ declined_at: at, decline_reason: "wrong_number", answered_number: picked })
         .eq("id", id.data)
         .neq("match_number", picked)
         .is("approved_at", null)

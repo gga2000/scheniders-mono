@@ -7,6 +7,7 @@ import {
     computerSignInState,
     describeDevice,
     describePlace,
+    iraqiCityArabic,
     isPhoneScreen,
 } from "./computer-sign-in";
 
@@ -95,6 +96,7 @@ describe("cityFromHeader", () => {
         expect(cityFromHeader("S%C3%A3o%20Paulo")).toBe("São Paulo");
         expect(cityFromHeader("%D8%A8%D8%BA%D8%AF%D8%A7%D8%AF")).toBe("بغداد");
         expect(cityFromHeader("  Al%20Kut ")).toBe("Al Kut");
+        expect(cityFromHeader("Ba%60qubah")).toBe("Ba`qubah");
     });
 
     it("drops nothing, a broken encoding, or anything that is not a place name", () => {
@@ -118,5 +120,38 @@ describe("describePlace", () => {
     it("falls back to the country, then to nothing", () => {
         expect(describePlace(null, "IQ", "en")).toBe("Iraq");
         expect(describePlace(null, null, "ar")).toBeNull();
+    });
+});
+
+describe("iraqiCityArabic", () => {
+    it("names Iraqi cities whose name is not their governorate's, however the IP lookup spells them", () => {
+        expect(iraqiCityArabic("Mosul")).toBe("الموصل");
+        expect(iraqiCityArabic("Nasiriyah")).toBe("الناصرية");
+        expect(iraqiCityArabic("An Nasiriyah")).toBe("الناصرية");
+        expect(iraqiCityArabic("Al Kut")).toBe("الكوت");
+        expect(iraqiCityArabic("Al-Hillah")).toBe("الحلة");
+        expect(iraqiCityArabic("Ar Ramadi")).toBe("الرمادي");
+        expect(iraqiCityArabic("As Samawah")).toBe("السماوة");
+        expect(iraqiCityArabic("Ad Diwaniyah")).toBe("الديوانية");
+        expect(iraqiCityArabic("Ba`qubah")).toBe("بعقوبة");
+        expect(iraqiCityArabic("Al Amarah")).toBe("العمارة");
+        expect(iraqiCityArabic("Tikrit")).toBe("تكريت");
+        expect(iraqiCityArabic("Al Fallujah")).toBe("الفلوجة");
+        expect(iraqiCityArabic("Zakho")).toBe("زاخو");
+        expect(iraqiCityArabic("Dihok")).toBe("دهوك");
+        expect(iraqiCityArabic("As Sulaymaniyah")).toBe("السليمانية");
+        expect(iraqiCityArabic("Tal Afar")).toBe("تلعفر");
+    });
+
+    it("leaves a city it does not know", () => {
+        expect(iraqiCityArabic("Berlin")).toBeNull();
+        expect(iraqiCityArabic("")).toBeNull();
+    });
+
+    it("is used for an Iraqi place on the phone and in the notice, not for a city abroad", () => {
+        expect(describePlace("Mosul", "IQ", "ar")).toBe("الموصل");
+        expect(describePlace("Al Kut", null, "ar")).toBe("الكوت");
+        expect(describePlace("Mosul", "IQ", "en")).toBe("Mosul");
+        expect(describePlace("Hit", "US", "ar")).toBe("Hit، الولايات المتحدة");
     });
 });
