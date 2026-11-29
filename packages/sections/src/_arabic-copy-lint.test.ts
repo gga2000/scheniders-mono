@@ -18,6 +18,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CONTACT_LINE_STRINGS } from "@scheniders/shared";
+import { buildPolicyPage, type PolicyFacts, type PolicyKind } from "@scheniders/shared/policy-pages";
 import { COPY_ACTIONS, lintArabicCopy, type CopyRuleId } from "./_copy-terms";
 import { STRING_TABLE_FILES, stringTableEntries } from "./_string-tables";
 import * as REDESIGN from "./_pdp-redesign-fixtures";
@@ -140,6 +141,37 @@ describe("Arabic copy lint — the redesign's tenant copy", () => {
     const texts: { path: string; text: string }[] = [];
     for (const [name, value] of Object.entries(REDESIGN)) walk(value, name, texts);
     for (const v of VERBATIM) expect(texts.some((t) => v.path.test(t.path)), v.why).toBe(true);
+  });
+});
+
+describe("Arabic copy lint — the policy pages written from the shop's settings", () => {
+  const KINDS: PolicyKind[] = ["shipping", "returns", "privacy", "terms"];
+  // A bare shop, and one that set everything a policy page can say.
+  const SHOPS: PolicyFacts[] = [
+    { shopName: "", commerce: null, whatsapp: null, phone: null },
+    {
+      shopName: "بيت الحقائب",
+      commerce: {
+        shipping: {
+          default_rate: { fee_iqd: 6_000, free_threshold_iqd: 100_000, eta_hours: 72 },
+          rates: { BG: { fee_iqd: 3_000, eta_hours: 24 }, BA: { fee_iqd: 0 } },
+        },
+        returns_policy: { window_days: 7, inspect_before_paying: true },
+        socials: { email: "hello@example.com" },
+      },
+      whatsapp: "07802301677",
+      phone: "07712345678",
+    },
+  ];
+
+  it("break no rule of the term sheet", () => {
+    const hits = SHOPS.flatMap((facts, i) =>
+      KINDS.flatMap((kind) => {
+        const page = buildPolicyPage(kind, facts, "ar");
+        return lintArabicCopy(`${page.heading}\n${page.body_md}`, "chrome").map((h) => `${kind}#${i}: ${h.rule} «${h.match}»`);
+      }),
+    );
+    expect(hits).toEqual([]);
   });
 });
 

@@ -11,11 +11,15 @@
 // =====================================================================
 
 import type { EditorString } from "@/lib/editor-i18n";
-import type { LocaleCode } from "@scheniders/shared";
+import type { LocaleCode, RuleStatus } from "@scheniders/shared";
 
 export interface CheckCopy {
     message: EditorString;
     fix?: EditorString;
+    /** The words for a check that warns where it can also fail, when the
+     *  two mean different things: a policy page that is empty fails, one
+     *  written from the shop's settings that nobody read yet warns. */
+    warn?: { message: EditorString; fix?: EditorString };
 }
 
 export const CHECK_COPY: Record<string, CheckCopy> = {
@@ -27,6 +31,14 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             ku: "پەڕەی سیاسەتی تایبەتمەندێتی بەتاڵە — پلاتفۆرمەکانی ڕیکلام پێویستیان پێیەتی.",
         },
         fix: { en: "Edit privacy policy", ar: "عدّل سياسة الخصوصية", ku: "سیاسەتی تایبەتمەندێتی دەستکاری بکە" },
+        warn: {
+            message: {
+                en: "Privacy policy is written from your shop's settings, and you have not read it yet.",
+                ar: "سياسة الخصوصية مكتوبة من إعدادات متجرك، وبعدك ما قريتها.",
+                ku: "سیاسەتی تایبەتمەندێتی لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە و هێشتا نەتخوێندۆتەوە.",
+            },
+            fix: { en: "Review privacy policy", ar: "راجع سياسة الخصوصية", ku: "سیاسەتی تایبەتمەندێتی بپشکنە" },
+        },
     },
     shipping_policy_has_content: {
         message: {
@@ -35,6 +47,14 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             ku: "پەڕەی سیاسەتی گەیاندن بەتاڵە — پلاتفۆرمەکانی ڕیکلام پێویستیان پێیەتی.",
         },
         fix: { en: "Edit shipping policy", ar: "عدّل سياسة الشحن", ku: "سیاسەتی گەیاندن دەستکاری بکە" },
+        warn: {
+            message: {
+                en: "Shipping policy is written from your shop's settings, and you have not read it yet.",
+                ar: "سياسة الشحن مكتوبة من إعدادات متجرك، وبعدك ما قريتها.",
+                ku: "سیاسەتی گەیاندن لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە و هێشتا نەتخوێندۆتەوە.",
+            },
+            fix: { en: "Review shipping policy", ar: "راجع سياسة الشحن", ku: "سیاسەتی گەیاندن بپشکنە" },
+        },
     },
     returns_policy_has_content: {
         message: {
@@ -43,6 +63,14 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             ku: "پەڕەی سیاسەتی گەڕاندنەوە بەتاڵە — پلاتفۆرمەکانی ڕیکلام پێویستیان پێیەتی.",
         },
         fix: { en: "Edit returns policy", ar: "عدّل سياسة الإرجاع", ku: "سیاسەتی گەڕاندنەوە دەستکاری بکە" },
+        warn: {
+            message: {
+                en: "Returns policy is written from your shop's settings, and you have not read it yet.",
+                ar: "سياسة الإرجاع مكتوبة من إعدادات متجرك، وبعدك ما قريتها.",
+                ku: "سیاسەتی گەڕاندنەوە لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە و هێشتا نەتخوێندۆتەوە.",
+            },
+            fix: { en: "Review returns policy", ar: "راجع سياسة الإرجاع", ku: "سیاسەتی گەڕاندنەوە بپشکنە" },
+        },
     },
     terms_has_content: {
         message: {
@@ -51,6 +79,14 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             ku: "پەڕەی مەرج و ڕێساکان بەتاڵە — پلاتفۆرمەکانی ڕیکلام پێویستیان پێیەتی.",
         },
         fix: { en: "Edit terms", ar: "عدّل الشروط", ku: "مەرجەکان دەستکاری بکە" },
+        warn: {
+            message: {
+                en: "Terms & conditions are written from your shop's settings, and you have not read them yet.",
+                ar: "الشروط والأحكام مكتوبة من إعدادات متجرك، وبعدك ما قريتها.",
+                ku: "مەرج و ڕێساکان لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراون و هێشتا نەتخوێندوونەتەوە.",
+            },
+            fix: { en: "Review terms", ar: "راجع الشروط", ku: "مەرجەکان بپشکنە" },
+        },
     },
 
     /* ── Ad compliance ────────────────────────────────────────────── */
@@ -328,13 +364,23 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     },
 };
 
-/** Localized message for a check, falling back to the engine's English. */
+/** The copy for a check in the state it is in (see CheckCopy.warn). */
+function copyFor(checkId: string, status: RuleStatus | undefined): CheckCopy | undefined {
+    const copy = CHECK_COPY[checkId];
+    if (!copy || status !== "warn" || !copy.warn) return copy;
+    return { message: copy.warn.message, fix: copy.warn.fix ?? copy.fix };
+}
+
+/** Localized message for a check, falling back to the engine's English.
+ *  Pass the check's status: some checks say different things when they
+ *  warn and when they fail. */
 export function checkCopyMessage(
     checkId: string,
     engineMessage: string | undefined,
     locale: LocaleCode,
+    status?: RuleStatus,
 ): string {
-    const copy = CHECK_COPY[checkId];
+    const copy = copyFor(checkId, status);
     if (!copy) return engineMessage ?? "";
     return copy.message[locale] ?? copy.message.en;
 }
@@ -344,8 +390,9 @@ export function checkCopyFixLabel(
     checkId: string,
     engineLabel: string | undefined,
     locale: LocaleCode,
+    status?: RuleStatus,
 ): string | undefined {
-    const copy = CHECK_COPY[checkId]?.fix;
+    const copy = copyFor(checkId, status)?.fix;
     if (!copy) return engineLabel;
     return copy[locale] ?? copy.en;
 }
@@ -357,10 +404,10 @@ export function checkCopyFixLabel(
  * of the truth.
  */
 export const CHECK_PASSED_COPY: Record<string, EditorString> = {
-    privacy_policy_has_content: { en: "Privacy policy page is filled in.", ar: "صفحة سياسة الخصوصية كاملة.", ku: "پەڕەی سیاسەتی تایبەتمەندێتی تەواوە." },
-    shipping_policy_has_content: { en: "Shipping policy page is filled in.", ar: "صفحة سياسة الشحن كاملة.", ku: "پەڕەی سیاسەتی گەیاندن تەواوە." },
-    returns_policy_has_content: { en: "Returns policy page is filled in.", ar: "صفحة سياسة الإرجاع كاملة.", ku: "پەڕەی سیاسەتی گەڕاندنەوە تەواوە." },
-    terms_has_content: { en: "Terms & conditions page is filled in.", ar: "صفحة الشروط والأحكام كاملة.", ku: "پەڕەی مەرج و ڕێساکان تەواوە." },
+    privacy_policy_has_content: { en: "Privacy policy page is ready.", ar: "صفحة سياسة الخصوصية جاهزة.", ku: "پەڕەی سیاسەتی تایبەتمەندێتی ئامادەیە." },
+    shipping_policy_has_content: { en: "Shipping policy page is ready.", ar: "صفحة سياسة الشحن جاهزة.", ku: "پەڕەی سیاسەتی گەیاندن ئامادەیە." },
+    returns_policy_has_content: { en: "Returns policy page is ready.", ar: "صفحة سياسة الإرجاع جاهزة.", ku: "پەڕەی سیاسەتی گەڕاندنەوە ئامادەیە." },
+    terms_has_content: { en: "Terms & conditions page is ready.", ar: "صفحة الشروط والأحكام جاهزة.", ku: "پەڕەی مەرج و ڕێساکان ئامادەیە." },
     contact_phone_set: { en: "A contact phone shows on your store.", ar: "رقم تلفون للتواصل ظاهر بمتجرك.", ku: "ژمارەی تەلەفۆنی پەیوەندی لە فرۆشگاکەت دیارە." },
     whatsapp_number_set: { en: "Your WhatsApp number is set.", ar: "رقم واتساب متجرك مظبوط.", ku: "ژمارەی واتساپی فرۆشگاکەت دانراوە." },
     pixel_or_gtm_configured: { en: "Ad tracking is set up.", ar: "تتبع الإعلانات شغّال.", ku: "شوێنکەوتنی ڕیکلام ڕێکخراوە." },

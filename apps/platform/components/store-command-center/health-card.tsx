@@ -195,7 +195,7 @@ export function HealthCard({ config, healthContext, isBrandNew = false, locale }
                                 }
                             />
                             <p className="text-xs text-foreground flex-1">
-                                {checkCopyMessage(check.id, check.message ?? check.id, locale)}
+                                {checkCopyMessage(check.id, check.message ?? check.id, locale, check.status)}
                                 {check.fix_action?.go_to.kind === "section" ? (
                                     <span className="block text-[11px] text-muted-foreground">
                                         {tFormat(STRINGS.health.on_page, locale, {
@@ -209,8 +209,8 @@ export function HealthCard({ config, healthContext, isBrandNew = false, locale }
                                 /* The chip stays a compact "Fix"; the specific localized
                                  * action ("Edit privacy policy") is exposed as its
                                  * accessible name so the target is never ambiguous. */
-                                aria-label={checkCopyFixLabel(check.id, check.fix_action?.label, locale)}
-                                title={checkCopyFixLabel(check.id, check.fix_action?.label, locale)}
+                                aria-label={checkCopyFixLabel(check.id, check.fix_action?.label, locale, check.status)}
+                                title={checkCopyFixLabel(check.id, check.fix_action?.label, locale, check.status)}
                                 className="shrink-0 rounded-lg bg-(--background-soft) px-2 py-1 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground"
                             >
                                 {t(STRINGS.command_center.health_fix, locale)}

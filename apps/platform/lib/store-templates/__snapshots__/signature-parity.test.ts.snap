@@ -1864,10 +1864,7 @@ Address: Iraq - Baghdad - Zayouna",
               "ar": "السياسات",
               "en": "Policies",
             },
-            "heading_i18n": {
-              "ar": "سياستنا",
-              "en": "Our policy",
-            },
+            "heading_i18n": {},
             "last_updated_label_i18n": {
               "ar": "آخر تحديث",
               "en": "Last updated",

@@ -34,6 +34,7 @@ vi.mock("@/hooks/use-toast", () => ({
 }));
 
 import { SectionEditPanel } from "./section-edit-panel";
+import { EditorPolicyProvider } from "@/lib/editor-policy-context";
 
 function heroInstance(overrides: Partial<SectionInstance> = {}): SectionInstance {
     return {
@@ -259,5 +260,74 @@ describe("SectionEditPanel focusField", () => {
         expect(scrolled).toHaveLength(1);
         expect((scrolled[0] as HTMLElement).dataset.testid).toMatch(/^auto-form-(?:\w+\.)*image_url(?:-|$)/);
         expect(onDone).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("SectionEditPanel — policy page review card", () => {
+    const facts = {
+        shopName: "بيت الحقائب",
+        commerce: null,
+        whatsapp: "07802301677",
+        phone: "07802301677",
+    };
+    function policy(base: Record<string, unknown>): SectionInstance {
+        return { id: "sec-policy-1", type: "policy_content", enabled: true, base };
+    }
+    function renderOn(pageId: string, instance: SectionInstance, onChange = vi.fn()) {
+        render(
+            <EditorPolicyProvider value={{ pageId, facts }}>
+                <SectionEditPanel instance={instance} onChange={onChange} onClose={() => {}} activeLocale="en" />
+            </EditorPolicyProvider>,
+        );
+        return onChange;
+    }
+    const SEEDED = { heading_i18n: { ar: "سياستنا", en: "Our policy" }, body_md_i18n: { ar: "## نظرة عامة\n\nنوصّل في كل العراق بنظام الدفع عند الاستلام مع فحص مجاني عند الوصول.\n\n## ماذا يشمل ذلك\n\n- فحص مجاني عند التسليم\n- شحن بنفس اليوم داخل بغداد\n- **إرجاع خلال 14 يوماً** للمنتجات غير المفتوحة\n- الدفع عند الاستلام في كل المحافظات\n\n## كيف تتواصل معنا\n\nنحن متواجدون عبر واتساب أو صفحة التواصل — نردّ خلال يوم عمل واحد." } };
+
+    it("stands in for the seeded text's fields and accepts the written policy", () => {
+        const onChange = renderOn("policy_shipping", policy(SEEDED));
+        const card = screen.getByTestId("policy-review-card");
+        expect(card.getAttribute("data-state")).toBe("pending");
+        // The seeded «سياستنا» text is nothing shoppers see: no fields for it.
+        expect(screen.queryByTestId("auto-form-essential.heading_i18n-root")).toBeNull();
+        expect(screen.queryByTestId("auto-form-essential.body_md_i18n-root")).toBeNull();
+        // The accept stamp is the platform's, never a field.
+        expect(screen.queryAllByTestId(/reviewed_at/)).toHaveLength(0);
+        fireEvent.click(screen.getByTestId("policy-review-accept"));
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(Number.isNaN(Date.parse(String(next.base.reviewed_at)))).toBe(false);
+        expect(next.base.body_md_i18n).toEqual(SEEDED.body_md_i18n);
+    });
+
+    it("copies the written policy into the fields to start the merchant's own", () => {
+        const onChange = renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {}, reviewed_at: "2026-11-29T10:00:00.000Z" }));
+        expect(screen.getByTestId("policy-review-card").getAttribute("data-state")).toBe("accepted");
+        expect(screen.queryByTestId("policy-review-accept")).toBeNull();
+        fireEvent.click(screen.getByTestId("policy-review-write-own"));
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        const body = next.base.body_md_i18n as Record<string, string>;
+        expect(body.ar).toContain("أجرة التوصيل 5,000 د.ع لكل المحافظات");
+        expect(body.en).toContain("Delivery costs 5,000 IQD to every governorate");
+        expect(next.base.heading_i18n).toEqual({ ar: "الشحن والتوصيل", en: "Shipping & delivery" });
+    });
+
+    it("shows the merchant's own text in the fields, with a way back to the written policy", () => {
+        const onChange = renderOn("policy_returns", policy({ heading_i18n: { en: "Returns" }, body_md_i18n: { en: "7 days, unopened." } }));
+        expect(screen.getByTestId("policy-review-card").getAttribute("data-state")).toBe("own");
+        expect(screen.getByTestId("auto-form-essential.body_md_i18n-root")).toBeTruthy();
+        fireEvent.click(screen.getByTestId("policy-review-use-built"));
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(next.base.heading_i18n).toEqual({});
+        expect(next.base.body_md_i18n).toEqual({});
+    });
+
+    it("says the returns page promises no returns while no window is set", () => {
+        renderOn("policy_returns", policy({ heading_i18n: {}, body_md_i18n: {} }));
+        expect(screen.getByTestId("policy-review-returns-hint")).toBeTruthy();
+    });
+
+    it("shows no card for the same section on the about page", () => {
+        renderOn("about", policy({ heading_i18n: {}, body_md_i18n: { en: "Our story" } }));
+        expect(screen.queryByTestId("policy-review-card")).toBeNull();
+        expect(screen.getByTestId("auto-form-essential.body_md_i18n-root")).toBeTruthy();
     });
 });

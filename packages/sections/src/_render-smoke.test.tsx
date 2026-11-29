@@ -239,8 +239,15 @@ describe("pdp_direct_order stock urgency threshold (P1-4)", () => {
 // ── Phase 1C (signature audit): commerce sections tokenised ──
 
 describe("policy_content (P1-9, P3-11)", () => {
+  const shop = {
+    id: "t1",
+    business_name: "Bag House",
+    store_config: { contact: { whatsapp_number: "07802301677", phone_number: null } },
+    store_config_v2: { commerce: {} },
+  };
   function renderPolicy(
     extra: Partial<typeof policy_content.defaultProps>,
+    page_id = "policy_shipping",
   ): string {
     const Render = policy_content.render;
     return renderToStaticMarkup(
@@ -249,17 +256,58 @@ describe("policy_content (P1-9, P3-11)", () => {
         { base: "", children: null },
         React.createElement(Render, {
           props: { ...policy_content.defaultProps, ...extra },
-          ctx: renderCtx,
+          ctx: { ...renderCtx, tenant: shop, runtime: { ...runtime, page_id } },
         } as never),
       ),
     );
   }
 
-  it("renders the policy title as the page h1 with an eyebrow", () => {
+  it("renders the page's own policy, written from the shop's settings, under the page h1", () => {
     const html = renderPolicy({});
-    expect(html).toMatch(/<h1[^>]*>Our policy<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Shipping &amp; delivery<\/h1>/);
     expect(html).toContain("Policies");
+    expect(html).toContain("Delivery costs 5,000 IQD to every governorate");
+    expect(html).toContain('href="https://wa.me/9647802301677"');
     expect(html).not.toContain("scribble-underline");
+    // Click-to-edit would flatten the built markdown into one line.
+    expect(html).not.toContain('data-i18n-field="body_md_i18n"');
+    expect(renderPolicy({}, "policy_privacy")).toMatch(/<h1[^>]*>Privacy policy<\/h1>/);
+  });
+
+  it("shows the policy built from settings in place of the text every store was seeded with", () => {
+    const html = renderPolicy({
+      heading_i18n: { en: "Our policy", ar: "سياستنا" },
+      body_md_i18n: {
+        en: "## Overview\n\nWe deliver across Iraq with cash on delivery and a free inspection on arrival.\n\n## What's included\n\n- Free inspection on delivery\n- Same-day Baghdad shipping\n- **14-day returns** on unopened items\n- Cash on delivery across every governorate\n\n## How to contact us\n\nReach out on WhatsApp or via the contact page — we reply within one business day.",
+      },
+    });
+    expect(html).not.toContain("Our policy");
+    expect(html).not.toContain("Same-day");
+    expect(html).not.toContain("14-day");
+    expect(html).toContain("Shipping &amp; delivery");
+  });
+
+  it("keeps the merchant's own text word for word", () => {
+    const html = renderPolicy({
+      heading_i18n: { en: "How we ship" },
+      body_md_i18n: { en: "We ship on **Saturdays**." },
+    });
+    expect(html).toMatch(/<h1[^>]*>How we ship<\/h1>/);
+    expect(html).toContain("<strong>Saturdays</strong>");
+    expect(html).not.toContain("Delivery costs");
+    expect(html).toContain('data-i18n-field="body_md_i18n"');
+  });
+
+  it("writes nothing of its own on the about and contact pages", () => {
+    expect(renderPolicy({}, "about")).toBe("");
+    const contact = renderPolicy(
+      { heading_i18n: { en: "Our policy", ar: "سياستنا" }, body_md_i18n: { en: "Call us any day." } },
+      "contact",
+    );
+    expect(contact).toContain("Call us any day.");
+    // The seeded «Our policy» title above a contact block said nothing true.
+    expect(contact).not.toContain("Our policy");
+    expect(contact).not.toMatch(/<h[12]/);
   });
 
   it("hides the last-updated line without a date, and formats it when set", () => {
@@ -282,6 +330,12 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).not.toContain("javascript:");
     expect(html).toContain("this");
+  });
+
+  it("reads a malformed accept stamp as unset instead of dropping the section", () => {
+    const parsed = policy_content.schema.safeParse({ ...policy_content.defaultProps, reviewed_at: 5 });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.reviewed_at).toBeUndefined();
   });
 });
 

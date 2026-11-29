@@ -13,7 +13,8 @@
 // Fields and who reads them:
 //   id                      newsletter_inline, product_reviews, site_footer,
 //                           checkout_form, pdp_direct_order, order_tracker
-//   business_name           site_header, site_footer, brand_story
+//   business_name           site_header, site_footer, brand_story,
+//                           policy_content (the policy pages' shop name)
 //   branding.logo_url       site_header, site_footer
 //                           Both resolve from the rendered config's brand kit
 //                           identity first (the shop name and logo the merchant
@@ -32,7 +33,10 @@
 //                           order_confirmation (contact: the call card),
 //                           helpers/whatsapp (contact: resolveTrackerContact;
 //                           commerce.whatsapp_number: first choice for every
-//                           WhatsApp CTA, last fallback for call CTAs)
+//                           WhatsApp CTA, last fallback for call CTAs),
+//                           policy_content (shipping, returns_policy,
+//                           delivery_promise, socials.email: the policy pages
+//                           written from the shop's settings)
 //   store_config_v2.enabled_locales
 //                           helpers/locale-switch (site_header locale switch)
 //   slug, status, contact_email, city

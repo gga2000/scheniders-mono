@@ -36,7 +36,7 @@ import {
 import { useStorefrontUrlState } from "@/hooks/use-storefront-url";
 import { showUndoToast } from "./undo-toast";
 import { useEditorCoEditors } from "@/hooks/use-editor-co-editors";
-import { healthContextFor, type TenantContactFields } from "@/lib/health-context";
+import { healthContextFor, policyFactsFor, type TenantContactFields } from "@/lib/health-context";
 import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
 import { PageTree, getPageLabel, type SettingsSectionId } from "./page-tree";
 import { PreviewModal } from "./preview-modal";
@@ -64,6 +64,7 @@ import { EditorModeProvider, type EditorMode } from "@/lib/editor-mode-context";
 import { useGuideSetup, useGuideSetupActive } from "@/components/merchant-guide/guide-setup-store";
 import { EditorLinkTargetsProvider } from "@/lib/editor-link-targets-context";
 import { EditorStoreLocalesProvider } from "@/lib/editor-store-locales-context";
+import { EditorPolicyProvider, type EditorPolicyContextValue } from "@/lib/editor-policy-context";
 import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preferences";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { PublishConfirmSheet } from "./publish-confirm-sheet";
@@ -1436,6 +1437,12 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         () => runHealthChecks(builder.config, healthContext),
         [builder.config, healthContext],
     );
+    // The facts the policy pages are written from, for the policy section's
+    // review card (the same the storefront reads, from the config edited).
+    const policyContext = useMemo<EditorPolicyContextValue>(
+        () => ({ pageId: builder.active_page, facts: policyFactsFor(tenant, builder.config) }),
+        [builder.active_page, tenant, builder.config],
+    );
     const healthBlocking = useMemo(
         () => blockingChecks(healthReport),
         [healthReport],
@@ -1458,7 +1465,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         // Health screen and publish sheet via lib/health-check-copy.
         const messages = healthBlocking
             .slice(0, 3)
-            .map((c) => checkCopyMessage(c.id, c.message ?? c.id, builder.active_locale));
+            .map((c) => checkCopyMessage(c.id, c.message ?? c.id, builder.active_locale, c.status));
         const more =
             healthBlocking.length > 3
                 ? tFormat(STRINGS.publish.blocked_tooltip_more, builder.active_locale, {
@@ -1688,6 +1695,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 defaultLocale={builder.config.default_locale}
                 enabledLocales={builder.config.enabled_locales}
             >
+            <EditorPolicyProvider value={policyContext}>
             <DndContext
                 sensors={dnd_sensors}
                 onDragStart={handleDndDragStart}
@@ -1850,6 +1858,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     {tenant.business_name}
                 </span>
             </DndContext>
+            </EditorPolicyProvider>
             </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>
             </EditorModeProvider>
@@ -1865,6 +1874,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 defaultLocale={builder.config.default_locale}
                 enabledLocales={builder.config.enabled_locales}
             >
+        <EditorPolicyProvider value={policyContext}>
         <DndContext
             sensors={dnd_sensors}
             onDragStart={handleDndDragStart}
@@ -2309,6 +2319,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             </span>
         </div>
         </DndContext>
+        </EditorPolicyProvider>
         </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>
         </EditorModeProvider>

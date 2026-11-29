@@ -14,6 +14,7 @@
 import type { LocaleCode, PageId, SectionInstance, StoreConfigV2 } from "./types/store-config-v2";
 import { SUPPORTED_LOCALES } from "./types/store-config-v2";
 import { brandKitContrast } from "./brand-kit-vars";
+import { policyReviewState } from "./policy-pages";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Public types                                                        */
@@ -376,14 +377,35 @@ function check(
     return { id, category, weight, evaluate };
 }
 
+/**
+ * A policy page counts as written when every policy section the shopper
+ * sees holds the merchant's own text or a policy they accepted. A section
+ * with neither shows the policy written from the shop's settings
+ * (policy-pages): honest, but nobody has read it yet — a warning that
+ * opens the section, where the merchant accepts it or writes their own.
+ * Hidden sections show the shopper nothing, so they never count.
+ */
 function policyHasContent(cfg: StoreConfigV2, page_id: PageId, label: string): CheckResult {
-    const sections = pageSections(cfg, page_id);
+    const sections = livePageSections(cfg, page_id);
     if (sections.length === 0) {
         return {
             status: "fail",
             message: `${label} page has no content — required for ad platforms.`,
             blocks_publish: true,
             fix_action: fixPage(page_id, `Edit ${label}`),
+        };
+    }
+    const unread = sections.find(
+        (s) => s.type === "policy_content" && policyReviewState(s.base) === "pending",
+    );
+    if (unread) {
+        return {
+            status: "warn",
+            message: `${label} page shows the policy written from your settings — read it, then accept it or write your own.`,
+            fix_action: {
+                label: `Review ${label}`,
+                go_to: { kind: "section", page_id, section_id: unread.id },
+            },
         };
     }
     return { status: "pass" };

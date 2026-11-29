@@ -4,7 +4,7 @@ import { resolveSchneidersConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories } from "@/lib/queries";
 import {
-  pickV2Page,
+  pickPolicyPage,
   buildRuntimeContext,
   resolveV2PageMetadata,
 } from "@/lib/storefront-runtime";
@@ -49,7 +49,7 @@ export default async function ReturnsPolicy({
   if (!tenant) notFound();
 
   const v2 = tenant.store_config_v2 ?? null;
-  const v2Page = pickV2Page(v2, "policy_returns");
+  const v2Page = pickPolicyPage(v2, "policy_returns");
   if (v2 && v2Page) {
     const categories = await listCategories(tenant.id);
     const runtime = buildRuntimeContext({

@@ -372,6 +372,48 @@ describe("HealthChecklistScreen", () => {
         expect(screen.getByTestId("health-simple-advanced-hatch")).toBeTruthy();
     });
 
+    it("counts a policy page written from the shop's settings only once the merchant accepts it", () => {
+        const cfg = healthyConfig();
+        const shipping = cfg.pages.find((p) => p.page_id === "policy_shipping");
+        if (!shipping) throw new Error("the empty config has a shipping policy page");
+        // The seeded section with no text of the merchant's own: shoppers
+        // see the policy written from the settings, nobody has read it.
+        shipping.sections = [
+            { id: "ship-1", type: "policy_content", enabled: true, base: { heading_i18n: {}, body_md_i18n: {} } },
+        ];
+        const onSelectSection = vi.fn();
+        render(
+            <HealthChecklistScreen
+                config={cfg}
+                tenantName="Test"
+                onSelectSetting={() => {}}
+                onSelectPage={() => {}}
+                onSelectSection={onSelectSection}
+            />,
+        );
+        expect(screen.getByTestId("health-launch-step-policies").dataset.done).toBe("false");
+        fireEvent.click(screen.getByTestId("health-launch-fix-policies"));
+        expect(onSelectSection).toHaveBeenCalledWith("policy_shipping", "ship-1", undefined);
+        const row = screen.getByTestId("health-check-row-shipping_policy_has_content");
+        expect(row.dataset.status).toBe("warn");
+        expect(row.textContent ?? "").toMatch(/written from your shop's settings/);
+        expect(row.textContent ?? "").toMatch(/Review shipping policy/);
+        cleanup();
+
+        // Accepted: the step is done.
+        shipping.sections[0].base = { ...shipping.sections[0].base, reviewed_at: "2026-11-29T10:00:00.000Z" };
+        render(
+            <HealthChecklistScreen
+                config={cfg}
+                tenantName="Test"
+                onSelectSetting={() => {}}
+                onSelectPage={() => {}}
+                hasPublished={false}
+            />,
+        );
+        expect(screen.getByTestId("health-launch-step-policies").dataset.done).toBe("true");
+    });
+
     it("'Fix these first' banner is absent when no blocking failures exist", () => {
         const cfg = healthyConfig();
         render(

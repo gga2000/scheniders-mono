@@ -32,7 +32,9 @@ import type {
     VariantCondition,
     VisibilityRule,
 } from "@scheniders/shared";
+import { policyKindForPage, policyReviewState } from "@scheniders/shared/policy-pages";
 import { cn } from "@/lib/utils";
+import { useEditorPolicyContext } from "@/lib/editor-policy-context";
 import {
     getManifestEntry,
     sectionDisplayName,
@@ -44,6 +46,7 @@ import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { summarizeVariantConditions } from "@/lib/variant-summary";
 import { AutoForm } from "./auto-form";
 import { BlockLayersPanel } from "./block-layers-panel";
+import { PolicyReviewCard } from "./policy-review-card";
 import { VariantList, rewritePriorities } from "./variant-list";
 import {
     VariantAddWizard,
@@ -96,6 +99,11 @@ export interface SectionEditPanelProps {
     focusField?: string | null;
     onFocusFieldDone?: () => void;
 }
+
+/** While a policy page shows the text written from the shop's settings,
+ *  its heading and body fields hold nothing shoppers see (empty, or the
+ *  copy every store was once seeded with): the review card stands in. */
+const POLICY_TEXT_FIELDS = ["heading_i18n", "body_md_i18n"] as const;
 
 /**
  * The first rendered part of a field's form control. AutoForm ids read
@@ -194,6 +202,11 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
     const [wizardOpen, setWizardOpen] = useState<boolean>(false);
     const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
     const [visibilityWizardKind, setVisibilityWizardKind] = useState<VariantKind | null>(null);
+
+    const policy = useEditorPolicyContext();
+    const policyKind =
+        instance.type === "policy_content" && policy ? policyKindForPage(policy.pageId) : null;
+    const policyBuilt = policyKind !== null && policyReviewState(instance.base) !== "own";
 
     const manifest = useMemo(() => getManifestEntry(instance.type), [instance.type]);
     const sectionName = manifest ? sectionDisplayName(manifest, locale) : instance.type;
@@ -349,6 +362,15 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                     <h3 className="text-left! mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground/80">
                         {t(STRINGS.section_edit.tab_properties, locale)}
                     </h3>
+                    {policyKind && policy ? (
+                        <PolicyReviewCard
+                            kind={policyKind}
+                            instance={instance}
+                            onChange={onChange}
+                            facts={policy.facts}
+                            locale={locale}
+                        />
+                    ) : null}
                     {manifest ? (
                         <AutoForm
                             schema={manifest.schema}
@@ -360,6 +382,7 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                             sectionInstance={instance}
                             onInstanceChange={onChange}
                             activeBreakpoint={activeBreakpoint}
+                            hiddenFields={policyBuilt ? POLICY_TEXT_FIELDS : undefined}
                         />
                     ) : (
                         <div

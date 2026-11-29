@@ -170,6 +170,53 @@ describe("runHealthChecks — adding policies pushes ad_compliance to 100", () =
     });
 });
 
+describe("runHealthChecks — a policy page counts once the merchant owns its text", () => {
+    const SEEDED = {
+        heading_i18n: { ar: "سياستنا", en: "Our policy" },
+        body_md_i18n: {
+            en: "## Overview\n\nWe deliver across Iraq with cash on delivery and a free inspection on arrival.\n\n## What's included\n\n- Free inspection on delivery\n- Same-day Baghdad shipping\n- **14-day returns** on unopened items\n- Cash on delivery across every governorate\n\n## How to contact us\n\nReach out on WhatsApp or via the contact page — we reply within one business day.",
+        },
+    };
+    const shipping = (cfg: StoreConfigV2) =>
+        runHealthChecks(cfg).checks.find((c) => c.id === "shipping_policy_has_content");
+
+    it("warns while the page shows the policy written from settings, and opens that section", () => {
+        for (const base of [{ heading_i18n: {}, body_md_i18n: {} }, SEEDED]) {
+            const cfg = fullyPopulatedConfig();
+            const policy = s("policy_content", base);
+            setPage(cfg, "policy_shipping", [policy]);
+            const check = shipping(cfg);
+            expect(check?.status).toBe("warn");
+            expect(check?.blocks_publish).toBeFalsy();
+            expect(check?.fix_action?.go_to).toEqual({ kind: "section", page_id: "policy_shipping", section_id: policy.id });
+        }
+    });
+
+    it("passes once the merchant accepted it or wrote their own", () => {
+        const accepted = fullyPopulatedConfig();
+        setPage(accepted, "policy_shipping", [s("policy_content", { ...SEEDED, reviewed_at: "2026-11-29T10:00:00.000Z" })]);
+        expect(shipping(accepted)?.status).toBe("pass");
+        const own = fullyPopulatedConfig();
+        setPage(own, "policy_shipping", [s("policy_content", { body_md_i18n: { ar: "نوصّل خلال يومين." } })]);
+        expect(shipping(own)?.status).toBe("pass");
+    });
+
+    it("fails when every section on the page is hidden: shoppers see nothing", () => {
+        const cfg = fullyPopulatedConfig();
+        setPage(cfg, "policy_shipping", [{ ...s("policy_content", { body_md_i18n: { ar: "نصّي" } }), enabled: false }]);
+        expect(shipping(cfg)?.status).toBe("fail");
+    });
+
+    it("ignores a hidden unread section next to the merchant's own", () => {
+        const cfg = fullyPopulatedConfig();
+        setPage(cfg, "policy_shipping", [
+            s("policy_content", { body_md_i18n: { ar: "نصّي" } }),
+            { ...s("policy_content", SEEDED), enabled: false },
+        ]);
+        expect(shipping(cfg)?.status).toBe("pass");
+    });
+});
+
 describe("runHealthChecks — home_has_content (EC11)", () => {
     it("blocks publish when the home page has zero sections", () => {
         const cfg = fullyPopulatedConfig();

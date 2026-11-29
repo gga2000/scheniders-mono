@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
 import { runHealthChecks } from "@scheniders/shared/health-rules";
-import { healthContextFor } from "./health-context";
+import { healthContextFor, policyFactsFor } from "./health-context";
 
 const statusOf = (report: ReturnType<typeof runHealthChecks>, id: string) =>
     report.checks.find((c) => c.id === id)?.status;
@@ -40,5 +40,32 @@ describe("healthContextFor", () => {
         const report = runHealthChecks(cfg, ctx);
         expect(statusOf(report, "whatsapp_number_set")).toBe("warn");
         expect(statusOf(report, "contact_phone_set")).toBe("warn");
+    });
+});
+
+describe("policyFactsFor", () => {
+    it("reads what the storefront's policy pages are written from", () => {
+        const cfg = emptyStoreConfigV2();
+        cfg.brand_kit.identity.name = "  بيت الحقائب ";
+        cfg.commerce = { shipping: { default_rate: { fee_iqd: 4_000 } } };
+        const facts = policyFactsFor(
+            {
+                business_name: "Signup name",
+                contact_fields: { store_config: { contact: { whatsapp_number: "07802301677" } }, contact_phone: "07712345678" },
+            },
+            cfg,
+        );
+        // The brand kit name wins over the signup name, as in the header.
+        expect(facts.shopName).toBe("بيت الحقائب");
+        expect(facts.commerce).toBe(cfg.commerce);
+        expect(facts.whatsapp).toBe("07802301677");
+        expect(facts.phone).toBe("07712345678");
+    });
+
+    it("falls back to the signup name, and to no numbers outside the editor", () => {
+        const facts = policyFactsFor({ business_name: "Bag House" }, emptyStoreConfigV2());
+        expect(facts.shopName).toBe("Bag House");
+        expect(facts.whatsapp).toBeNull();
+        expect(facts.phone).toBeNull();
     });
 });

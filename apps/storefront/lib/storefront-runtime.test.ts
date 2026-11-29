@@ -3,6 +3,7 @@ import type { StoreConfigV2, PageConfig } from "@scheniders/shared";
 import {
   buildRuntimeContext,
   deriveCatalogPage,
+  pickPolicyPage,
   pickV2Page,
   resolveOrderNumber,
   resolveSearchQuery,
@@ -130,6 +131,32 @@ describe("pickV2Page", () => {
   it("returns null (no crash) when a page's sections is non-array — EC7", () => {
     const page = { page_id: "home", sections: {} } as unknown as PageConfig;
     expect(pickV2Page(makeV2([page]), "home")).toBeNull();
+  });
+});
+
+describe("pickPolicyPage", () => {
+  it("returns the merchant's page when it has sections", () => {
+    const page: PageConfig = {
+      page_id: "policy_returns",
+      sections: [{ id: "a", type: "about_block", enabled: true, base: {} }],
+    };
+    expect(pickPolicyPage(makeV2([page]), "policy_returns")).toBe(page);
+  });
+  it("shows the policy built from settings on an empty or missing page, never the legacy page", () => {
+    const empty: PageConfig = { page_id: "policy_shipping", sections: [], meta: { noindex: true } };
+    for (const v2 of [makeV2([empty]), makeV2([])]) {
+      const page = pickPolicyPage(v2, "policy_shipping");
+      expect(page?.page_id).toBe("policy_shipping");
+      expect(page?.sections).toEqual([
+        { id: "policy_shipping-built", type: "policy_content", enabled: true, base: {} },
+      ]);
+    }
+    // The page's own SEO settings still apply.
+    expect(pickPolicyPage(makeV2([empty]), "policy_shipping")?.meta).toEqual({ noindex: true });
+  });
+  it("keeps the legacy fallback for a store without a builder config", () => {
+    expect(pickPolicyPage(null, "policy_terms")).toBeNull();
+    expect(pickPolicyPage({ pages: "oops" } as unknown as StoreConfigV2, "policy_terms")).toBeNull();
   });
 });
 
