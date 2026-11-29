@@ -362,6 +362,10 @@ export interface GovernorateShippingConfig {
   default_rate?: GovernorateShippingRate;
 }
 
+/** The largest cap a code can have: create_storefront_order takes up to nine
+ *  digits and refuses anything bigger, which would fail every order. */
+export const DISCOUNT_MAX_USES = 999_999_999;
+
 /**
  * A coupon / discount code as the store config holds it. The uses are counted
  * in the database (coupon_redemptions, checked by create_storefront_order).
@@ -387,8 +391,9 @@ export const discountCodeSchema = z.object({
    *  code is once per phone unless the merchant turns it off. */
   once_per_phone: z.boolean().optional(),
   /** Most uses across all customers. Missing = no cap. An order that ends
-   *  cancelled or rejected before delivery gives its use back. */
-  max_uses: z.number().int().min(0).optional(),
+   *  cancelled or rejected before delivery gives its use back. At most
+   *  DISCOUNT_MAX_USES. */
+  max_uses: z.number().int().min(0).max(DISCOUNT_MAX_USES).optional(),
 });
 
 export type DiscountCode = z.infer<typeof discountCodeSchema>;

@@ -22,10 +22,15 @@
 -- Without the key nothing is checked or recorded: the code deployed before
 -- this migration keeps working unchanged.
 --
--- Which uses count (coupon_redemptions_counted): an order that ends cancelled
--- or rejected before it was delivered gives its use back; so does a deleted
--- order and a test order (draft view). The rows are never deleted for that:
--- the view leaves them out, so an order that comes back to life counts again.
+-- Which uses count (coupon_order_counts, through coupon_redemptions_counted):
+-- an order that ends cancelled or rejected before it was delivered gives its
+-- use back; so does a deleted order and a test order (draft view). An order
+-- merged into another (merge_orders_atomic sets it rejected with
+-- rejection_reason 'duplicate_merged' and moves its discount onto the kept
+-- order) keeps its use for as long as the kept order counts; an unmerge
+-- (unmerge_orders_atomic) gives it back its own status and its own rule. The
+-- rows are never deleted for any of that: the count leaves them out, so an
+-- order that comes back to life counts again.
 --
 -- The phone is the order's, keyed with loyalty_phone_key: the same key this
 -- function's duplicate guard, referral_check, the loyalty ledger and the order
@@ -39,8 +44,9 @@
 CREATE TABLE IF NOT EXISTS public.coupon_redemptions (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id        uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-    -- The code as the customer typed it, trimmed and lower-cased: codes are
-    -- case-insensitive, so WELCOME10 and welcome10 share their uses.
+    -- The merchant's configured code, trimmed and lower-cased (discountCodeKey
+    -- of the matched definition): codes are case-insensitive, so a code saved
+    -- as WELCOME10 and one saved as welcome10 share their uses.
     code_lower       text NOT NULL CHECK (code_lower <> '' AND length(code_lower) <= 64),
     -- loyalty_phone_key of the order's phone.
     phone_normalized text NOT NULL CHECK (phone_normalized ~ '^07[0-9]{9}$'),
@@ -63,19 +69,64 @@ ALTER TABLE public.coupon_redemptions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.coupon_redemptions FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.coupon_redemptions TO service_role;
 
--- One rule for "this use still counts", shared by the checkout's check and the
--- editor's count.
+-- One rule for "this order's coupon use still counts", shared by the
+-- checkout's check and the editor's count.
+CREATE OR REPLACE FUNCTION public.coupon_order_counts(_order_id uuid, _tenant_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  _o record;
+  _keep uuid;
+  _hops integer := 0;
+BEGIN
+  LOOP
+    SELECT o.id, o.status, o.rejection_reason, o.deleted_at, o.is_test, o.delivered_at
+      INTO _o
+      FROM public.orders o
+     WHERE o.id = _order_id AND o.tenant_id = _tenant_id;
+    IF NOT FOUND THEN
+      RETURN false;
+    END IF;
+
+    IF _o.status IN ('cancelled', 'rejected') AND _o.rejection_reason = 'duplicate_merged' THEN
+      -- Merged away: its items and its discount now sit on the kept order,
+      -- so the use counts while that order counts (which may itself have been
+      -- merged into a third).
+      SELECT l.keep_order_id INTO _keep
+        FROM public.order_merge_log l
+       WHERE l.archive_order_id = _o.id
+         AND l.tenant_id = _tenant_id
+         AND l.undone_at IS NULL
+       ORDER BY l.merged_at DESC
+       LIMIT 1;
+      -- A merge from before merges were logged names no kept order, and no
+      -- real chain is 20 merges long: either way the use keeps counting.
+      IF _keep IS NULL OR _hops >= 20 THEN
+        RETURN true;
+      END IF;
+      _order_id := _keep;
+      _hops := _hops + 1;
+    ELSE
+      RETURN _o.deleted_at IS NULL
+         AND NOT coalesce(_o.is_test, false)
+         AND (_o.status NOT IN ('cancelled', 'rejected')
+              OR public.order_was_delivered(_o.id, _o.delivered_at));
+    END IF;
+  END LOOP;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.coupon_order_counts(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.coupon_order_counts(uuid, uuid) TO service_role;
+
 CREATE OR REPLACE VIEW public.coupon_redemptions_counted
 WITH (security_invoker = true) AS
 SELECT r.tenant_id, r.code_lower, r.phone_normalized, r.order_id, r.created_at
   FROM public.coupon_redemptions r
-  JOIN public.orders o ON o.id = r.order_id AND o.tenant_id = r.tenant_id
- WHERE o.deleted_at IS NULL
-   AND NOT coalesce(o.is_test, false)
-   AND CASE WHEN o.status IN ('cancelled', 'rejected')
-            THEN public.order_was_delivered(o.id, o.delivered_at)
-            ELSE true
-       END;
+ WHERE public.coupon_order_counts(r.order_id, r.tenant_id);
 
 REVOKE ALL ON TABLE public.coupon_redemptions_counted FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.coupon_redemptions_counted TO service_role;
@@ -99,7 +150,6 @@ DECLARE
   _coupon_once boolean;
   _coupon_max integer;
   _coupon_used integer;
-  _coupon_used_by_phone integer;
   _result jsonb;
 BEGIN
   IF coalesce(auth.role(), 'service_role') <> 'service_role' THEN
@@ -130,7 +180,7 @@ BEGIN
     _coupon_once := (_coupon->>'once_per_phone')::boolean;
     IF jsonb_typeof(_coupon->'max_uses') = 'number' THEN
       IF (_coupon->>'max_uses') !~ '^[0-9]{1,9}$' THEN
-        RAISE EXCEPTION 'create_storefront_order: coupon max_uses must be a whole number' USING ERRCODE = '22023';
+        RAISE EXCEPTION 'create_storefront_order: coupon max_uses must be a whole number up to 999999999' USING ERRCODE = '22023';
       END IF;
       _coupon_max := (_coupon->>'max_uses')::integer;
     END IF;
@@ -193,20 +243,33 @@ BEGIN
   END IF;
 
   -- Coupon limits. A refusal rolls back the whole call (the lock slot above
-  -- included); the checkout shows the shopper why (COUPON_* hints).
+  -- included); the checkout shows the shopper why (COUPON_* hints). Nested
+  -- under the coupon test so a checkout without a code never plans a query
+  -- on the uses.
   IF _coupon IS NOT NULL THEN
-    SELECT count(*), count(*) FILTER (WHERE c.phone_normalized = _phone_key)
-      INTO _coupon_used, _coupon_used_by_phone
-      FROM public.coupon_redemptions_counted c
-     WHERE c.tenant_id = _tenant_id
-       AND c.code_lower = _coupon_code;
-    IF _coupon_once AND _coupon_used_by_phone > 0 THEN
+    IF _coupon_once AND EXISTS (
+      SELECT 1
+        FROM public.coupon_redemptions_counted c
+       WHERE c.tenant_id = _tenant_id
+         AND c.code_lower = _coupon_code
+         AND c.phone_normalized = _phone_key
+    ) THEN
       RAISE EXCEPTION 'This phone has already used this coupon'
         USING ERRCODE = 'P0001', HINT = 'COUPON_USED_BY_PHONE';
     END IF;
-    IF _coupon_max IS NOT NULL AND _coupon_used >= _coupon_max THEN
-      RAISE EXCEPTION 'This coupon has no uses left'
-        USING ERRCODE = 'P0001', HINT = 'COUPON_USED_UP';
+    -- The total is counted only for a capped code, and only up to the cap:
+    -- past it, more rows change nothing.
+    IF _coupon_max IS NOT NULL THEN
+      SELECT count(*) INTO _coupon_used
+        FROM (SELECT 1
+                FROM public.coupon_redemptions_counted c
+               WHERE c.tenant_id = _tenant_id
+                 AND c.code_lower = _coupon_code
+               LIMIT _coupon_max) capped;
+      IF _coupon_used >= _coupon_max THEN
+        RAISE EXCEPTION 'This coupon has no uses left'
+          USING ERRCODE = 'P0001', HINT = 'COUPON_USED_UP';
+      END IF;
     END IF;
   END IF;
 

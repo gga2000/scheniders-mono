@@ -18,6 +18,7 @@ import { useCallback } from "react";
 import { Switch } from "@scheniders/ui/switch";
 import { Plus, Trash2, Ticket } from "lucide-react";
 import {
+    DISCOUNT_MAX_USES,
     discountCodeKey,
     discountUsageLimits,
     type DiscountCode,
@@ -45,13 +46,14 @@ function num(v: string): number | undefined {
     return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
-/** Parse a use cap: whole uses (a fraction rounds down, a negative is 0), or
+/** Parse a use cap: whole uses (a fraction rounds down, a negative is 0, more
+ *  than DISCOUNT_MAX_USES is held to it, as checkout refuses a bigger cap), or
  *  undefined when blank, which means no cap. */
 function parseUseCap(v: string): number | undefined {
     const t = v.trim();
     if (t === "") return undefined;
     const n = Number(t);
-    return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : undefined;
+    return Number.isFinite(n) ? Math.min(DISCOUNT_MAX_USES, Math.max(0, Math.floor(n))) : undefined;
 }
 
 /** «انستعمل 37 مرة من 200», or just the count when there is no cap. */
@@ -300,6 +302,7 @@ export function DiscountsScreen({
                                             <input
                                                 type="number"
                                                 min={0}
+                                                max={DISCOUNT_MAX_USES}
                                                 step={1}
                                                 dir="ltr"
                                                 data-testid={`discount-max-uses-${i}`}

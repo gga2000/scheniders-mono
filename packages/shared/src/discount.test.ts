@@ -6,7 +6,7 @@ import {
   discountUsageLimits,
   findActiveDiscount,
 } from "./discount";
-import { discountCodeSchema, type DiscountCode } from "./types/store-config-v2";
+import { DISCOUNT_MAX_USES, discountCodeSchema, type DiscountCode } from "./types/store-config-v2";
 
 const NOW = new Date("2026-06-20T12:00:00Z");
 
@@ -110,6 +110,21 @@ describe("discount use limits", () => {
     expect(discountUsageLimits(empty).maxUses).toBeNull();
   });
 
+  it("holds a cap above the largest one to the largest, so no order fails on it", () => {
+    for (const max_uses of [1_000_000_000, 1e20, Number.MAX_SAFE_INTEGER]) {
+      const d = { code: "A", kind: "fixed", value: 1, max_uses } as unknown as DiscountCode;
+      expect(discountUsageLimits(d).maxUses).toBe(DISCOUNT_MAX_USES);
+      expect(String(discountRedemption(d).max_uses)).toMatch(/^[0-9]{1,9}$/);
+    }
+    expect(DISCOUNT_MAX_USES).toBe(999_999_999);
+    expect(discountUsageLimits({ code: "A", kind: "fixed", value: 1, max_uses: DISCOUNT_MAX_USES }).maxUses).toBe(
+      DISCOUNT_MAX_USES,
+    );
+    // Not a whole number is still unreadable, however big.
+    const inf = { code: "A", kind: "fixed", value: 1, max_uses: Number.POSITIVE_INFINITY } as unknown as DiscountCode;
+    expect(discountUsageLimits(inf).maxUses).toBe(0);
+  });
+
   it("anything but an explicit false keeps once per phone on", () => {
     const d = { code: "A", kind: "fixed", value: 1, once_per_phone: "no" } as unknown as DiscountCode;
     expect(discountUsageLimits(d).oncePerPhone).toBe(true);
@@ -151,6 +166,12 @@ describe("discountCodeSchema", () => {
   it("refuses a cap that is not a whole number of uses", () => {
     expect(discountCodeSchema.safeParse({ code: "W", kind: "fixed", value: 1, max_uses: -1 }).success).toBe(false);
     expect(discountCodeSchema.safeParse({ code: "W", kind: "fixed", value: 1, max_uses: 1.5 }).success).toBe(false);
+    expect(
+      discountCodeSchema.safeParse({ code: "W", kind: "fixed", value: 1, max_uses: 999_999_999 }).success,
+    ).toBe(true);
+    expect(
+      discountCodeSchema.safeParse({ code: "W", kind: "fixed", value: 1, max_uses: 1_000_000_000 }).success,
+    ).toBe(false);
     expect(
       discountCodeSchema.safeParse({ code: "W", kind: "fixed", value: 1, once_per_phone: "yes" }).success,
     ).toBe(false);

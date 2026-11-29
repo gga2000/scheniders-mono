@@ -10,7 +10,7 @@
 // order lock.
 // =====================================================================
 
-import { discountCodeSchema, type DiscountCode } from "./types/store-config-v2";
+import { DISCOUNT_MAX_USES, discountCodeSchema, type DiscountCode } from "./types/store-config-v2";
 
 export interface DiscountResult {
   /** The matched code, in its configured casing. */
@@ -35,15 +35,23 @@ export interface DiscountUsageLimits {
 /**
  * The use limits of a code. Once per phone is on unless the merchant turned it
  * off, so a code saved before the switch existed is once per phone too. A cap
- * left empty is no cap; a cap that is set but unreadable counts as 0 (the code
- * cannot be used) rather than as no cap.
+ * left empty is no cap; a whole number above DISCOUNT_MAX_USES is held to it
+ * (the database refuses a bigger one, which would fail every order); any other
+ * cap that is set but unreadable counts as 0 (the code cannot be used) rather
+ * than as no cap.
  */
 export function discountUsageLimits(d: DiscountCode): DiscountUsageLimits {
   const raw: unknown = d.max_uses;
   let maxUses: number | null = null;
   if (raw !== undefined && raw !== null) {
     const cap = discountCodeSchema.shape.max_uses.safeParse(raw);
-    maxUses = cap.success && cap.data !== undefined ? cap.data : 0;
+    if (cap.success && cap.data !== undefined) {
+      maxUses = cap.data;
+    } else if (typeof raw === "number" && Number.isInteger(raw) && raw > DISCOUNT_MAX_USES) {
+      maxUses = DISCOUNT_MAX_USES;
+    } else {
+      maxUses = 0;
+    }
   }
   return { oncePerPhone: d.once_per_phone !== false, maxUses };
 }
@@ -52,6 +60,8 @@ export function discountUsageLimits(d: DiscountCode): DiscountUsageLimits {
  *  (`_order_data.coupon`, migration 20261129190300_coupon_use_limits). A type
  *  alias, not an interface, so it fits the RPC's Json argument. */
 export type DiscountRedemption = {
+  /** discountCodeKey of the merchant's configured code (the matched
+   *  definition), not of what the shopper typed. */
   code_lower: string;
   once_per_phone: boolean;
   max_uses: number | null;

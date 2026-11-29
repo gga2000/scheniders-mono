@@ -14,6 +14,9 @@
 --   an order that ends cancelled or rejected before delivery gives its use
 --   back, so do a deleted order and a test order; one delivered and then
 --   rejected keeps counting;
+--   an order merged into another (rejected 'duplicate_merged') keeps its use
+--   while the kept order counts, and counts once again on its own after an
+--   unmerge; an older merge with no log keeps counting;
 --   another store's uses never count, even for the same code and phone;
 --   a same-key resend answers its order and records no second use;
 --   a store paused for billing still says BILLING_PAUSED;
@@ -130,6 +133,38 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
+-- Only a capped code has its total counted, and only up to the cap: a busy
+-- uncapped code costs the checkout nothing per earlier use. Measured as calls
+-- of coupon_order_counts (the per-use rule) inside this transaction.
+-- ---------------------------------------------------------------------------
+CREATE FUNCTION pg_temp.rule_calls() RETURNS bigint LANGUAGE sql AS $$
+  SELECT coalesce(sum(calls), 0) FROM pg_stat_xact_user_functions
+   WHERE schemaname = 'public' AND funcname = 'coupon_order_counts';
+$$;
+
+DO $$
+DECLARE
+  _a constant uuid := '40000000-0000-4000-8000-00000000000a';
+  _before bigint;
+BEGIN
+  PERFORM set_config('track_functions', 'pl', true);
+  PERFORM public.test_shop_order(_a, '07715000001', pg_temp.coupon('busy'));
+  PERFORM public.test_shop_order(_a, '07715000002', pg_temp.coupon('busy'));
+  PERFORM public.test_shop_order(_a, '07715000003', pg_temp.coupon('busy'));
+
+  _before := pg_temp.rule_calls();
+  PERFORM pg_temp.check(public.test_shop_refusal(_a, '07715000004', pg_temp.coupon('busy')) = 'placed'
+      AND pg_temp.rule_calls() = _before,
+    'cost: an uncapped code checks no earlier use of other phones');
+
+  -- The merchant now caps it at 2, below the 4 uses it already has.
+  _before := pg_temp.rule_calls();
+  PERFORM pg_temp.check(public.test_shop_refusal(_a, '07715000005', pg_temp.coupon('busy', true, 2)) = 'COUPON_USED_UP'
+      AND pg_temp.rule_calls() - _before = 2,
+    'cost: a capped code counts its uses only up to the cap');
+END $$;
+
+-- ---------------------------------------------------------------------------
 -- What gives a use back.
 -- ---------------------------------------------------------------------------
 DO $$
@@ -179,6 +214,87 @@ BEGIN
   VALUES ((_o->>'id')::uuid, _a, 'delivered', 'cancelled');
   PERFORM pg_temp.check(public.test_shop_refusal(_a, '07720000008', pg_temp.coupon('kept2')) = 'COUPON_USED_BY_PHONE',
     'kept: an order whose history shows it delivered keeps its use');
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- Merged orders. merge_orders_atomic moves the merged-away order's items and
+-- discount onto the kept order and sets the merged-away one rejected
+-- ('duplicate_merged'): that must not hand the use back. Its use counts while
+-- the kept order counts; an unmerge gives it back its own status.
+-- ---------------------------------------------------------------------------
+CREATE FUNCTION pg_temp.counted(p_tenant uuid, p_code text) RETURNS bigint LANGUAGE sql AS $$
+  SELECT count(*) FROM public.coupon_redemptions_counted WHERE tenant_id = p_tenant AND code_lower = p_code;
+$$;
+
+DO $$
+DECLARE
+  _a constant uuid := '40000000-0000-4000-8000-00000000000a';
+  _dup jsonb;
+  _keep jsonb;
+  _keep2 jsonb;
+  _merge jsonb;
+  _legacy jsonb;
+BEGIN
+  -- The shopper orders with the code, then again without it; the merchant
+  -- merges the coupon order into the second one.
+  _dup := public.test_shop_order(_a, '07725000001', pg_temp.coupon('merge1', true, 1));
+  _keep := public.test_shop_order(_a, '07725000001', NULL);
+  _merge := public.merge_orders_atomic((_keep->>'id')::uuid, (_dup->>'id')::uuid, _a, 'test');
+  PERFORM pg_temp.check(
+    (SELECT status = 'rejected' AND rejection_reason = 'duplicate_merged' FROM public.orders WHERE id = (_dup->>'id')::uuid),
+    'merge: the merged-away order is rejected as duplicate_merged');
+  PERFORM pg_temp.check(public.test_shop_refusal(_a, '+964 772 500 0001', pg_temp.coupon('merge1', true, 1)) = 'COUPON_USED_BY_PHONE',
+    'merge: a merged-away coupon order still refuses the same phone');
+  PERFORM pg_temp.check(public.test_shop_refusal(_a, '07725000002', pg_temp.coupon('merge1', true, 1)) = 'COUPON_USED_UP',
+    'merge: a merged-away coupon order still holds its place in the cap');
+  PERFORM pg_temp.check(pg_temp.counted(_a, 'merge1') = 1, 'merge: it counts once');
+
+  -- The use follows the kept order: cancelled before delivery, it frees it.
+  UPDATE public.orders SET status = 'cancelled' WHERE id = (_keep->>'id')::uuid;
+  PERFORM pg_temp.check(pg_temp.counted(_a, 'merge1') = 0,
+    'merge: cancelling the kept order before delivery gives the use back');
+  UPDATE public.orders SET status = 'new' WHERE id = (_keep->>'id')::uuid;
+
+  -- Unmerged: the order is its own again and still counts exactly once.
+  PERFORM public.unmerge_orders_atomic((_merge->>'merge_log_id')::uuid, _a);
+  PERFORM pg_temp.check(
+    (SELECT status = 'new' AND rejection_reason IS NULL FROM public.orders WHERE id = (_dup->>'id')::uuid),
+    'unmerge: the order gets its own status back');
+  PERFORM pg_temp.check(pg_temp.counted(_a, 'merge1') = 1
+      AND pg_temp.uses(_a, 'merge1') = 1,
+    'unmerge: the use still counts exactly once');
+  PERFORM pg_temp.check(public.test_shop_refusal(_a, '07725000001', pg_temp.coupon('merge1', true, 1)) = 'COUPON_USED_BY_PHONE'
+      AND public.test_shop_refusal(_a, '07725000003', pg_temp.coupon('merge1', true, 1)) = 'COUPON_USED_UP',
+    'unmerge: the same phone and the cap still see the one use');
+  -- The undone merge no longer ties it to the order it was merged into.
+  UPDATE public.orders SET status = 'cancelled' WHERE id = (_keep->>'id')::uuid;
+  PERFORM pg_temp.check(pg_temp.counted(_a, 'merge1') = 1,
+    'unmerge: the other order''s cancellation no longer frees it');
+
+  -- Merged twice over: the use follows the chain to the order that is left.
+  _dup := public.test_shop_order(_a, '07725000004', pg_temp.coupon('merge2'));
+  _keep := public.test_shop_order(_a, '07725000004', NULL);
+  _keep2 := public.test_shop_order(_a, '07725000004', NULL);
+  PERFORM public.merge_orders_atomic((_keep->>'id')::uuid, (_dup->>'id')::uuid, _a, 'test');
+  PERFORM public.merge_orders_atomic((_keep2->>'id')::uuid, (_keep->>'id')::uuid, _a, 'test');
+  PERFORM pg_temp.check(public.test_shop_refusal(_a, '07725000004', pg_temp.coupon('merge2')) = 'COUPON_USED_BY_PHONE',
+    'merge chain: the use counts while the last kept order counts');
+  UPDATE public.orders SET status = 'rejected' WHERE id = (_keep2->>'id')::uuid;
+  PERFORM pg_temp.check(pg_temp.counted(_a, 'merge2') = 0,
+    'merge chain: rejecting the last kept order before delivery gives it back');
+
+  -- A merge from before merges were logged names no kept order: it keeps counting.
+  _legacy := public.test_shop_order(_a, '07725000005', pg_temp.coupon('merge3'));
+  UPDATE public.orders SET status = 'rejected', rejection_reason = 'duplicate_merged', is_archived = true
+   WHERE id = (_legacy->>'id')::uuid;
+  PERFORM pg_temp.check(public.test_shop_refusal(_a, '07725000005', pg_temp.coupon('merge3')) = 'COUPON_USED_BY_PHONE',
+    'merge: an unlogged older merge keeps its use');
+
+  -- A plain rejection still frees it (the rule is the merge, not the status).
+  _legacy := public.test_shop_order(_a, '07725000006', pg_temp.coupon('merge4'));
+  UPDATE public.orders SET status = 'rejected', rejection_reason = 'out_of_stock' WHERE id = (_legacy->>'id')::uuid;
+  PERFORM pg_temp.check(pg_temp.counted(_a, 'merge4') = 0,
+    'merge: another rejection reason still gives the use back');
 END $$;
 
 -- ---------------------------------------------------------------------------

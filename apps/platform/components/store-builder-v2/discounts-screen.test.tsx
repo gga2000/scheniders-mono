@@ -4,7 +4,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
-import type { LocaleCode, StoreConfigV2, DiscountCode } from "@scheniders/shared";
+import { discountCodeSchema, type LocaleCode, type StoreConfigV2, type DiscountCode } from "@scheniders/shared";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { EditorLocaleProvider } from "@/lib/editor-locale-context";
 
@@ -119,6 +119,19 @@ describe("DiscountsScreen use limits", () => {
         expect(field.value).toBe("200");
         fireEvent.change(field, { target: { value: "" } });
         expect(applyLast(capped.setConfig, capped.config).commerce?.discounts?.[0].max_uses).toBeUndefined();
+    });
+
+    it("holds a huge cap to the largest checkout accepts", () => {
+        const { builder, setConfig, config } = makeBuilder([{ code: "W", kind: "fixed", value: 5000 }]);
+        renderScreen(builder);
+        const cap = screen.getByTestId("discount-max-uses-0");
+        expect(cap.getAttribute("max")).toBe("999999999");
+        fireEvent.change(cap, { target: { value: "99999999999999" } });
+        const saved = applyLast(setConfig, config).commerce?.discounts?.[0].max_uses;
+        expect(saved).toBe(999_999_999);
+        expect(discountCodeSchema.safeParse({ code: "W", kind: "fixed", value: 5000, max_uses: saved }).success).toBe(
+            true,
+        );
     });
 
     it("asks the store's counts through the member-checked read", async () => {
