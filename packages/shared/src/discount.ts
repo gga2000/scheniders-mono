@@ -10,7 +10,8 @@
 // order lock.
 // =====================================================================
 
-import { DISCOUNT_MAX_USES, discountCodeSchema, type DiscountCode } from "./types/store-config-v2";
+import { DISCOUNT_MAX_USES } from "./types/store-config-v2";
+import type { DiscountCode } from "./types/discount-code";
 
 export interface DiscountResult {
   /** The matched code, in its configured casing. */
@@ -44,9 +45,8 @@ export function discountUsageLimits(d: DiscountCode): DiscountUsageLimits {
   const raw: unknown = d.max_uses;
   let maxUses: number | null = null;
   if (raw !== undefined && raw !== null) {
-    const cap = discountCodeSchema.shape.max_uses.safeParse(raw);
-    if (cap.success && cap.data !== undefined) {
-      maxUses = cap.data;
+    if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0 && raw <= DISCOUNT_MAX_USES) {
+      maxUses = raw;
     } else if (typeof raw === "number" && Number.isInteger(raw) && raw > DISCOUNT_MAX_USES) {
       maxUses = DISCOUNT_MAX_USES;
     } else {
