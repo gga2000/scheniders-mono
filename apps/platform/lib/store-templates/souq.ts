@@ -20,17 +20,16 @@
 // until there is real content; stock words come from real stock.
 // =====================================================================
 
+import type { SectionInstance } from "@scheniders/shared";
 import type { StoreTemplate } from "./types";
-import { commercePages, makeSectionFactory } from "./common";
+import { commercePages, makeSectionFactory, storyPages } from "./common";
 import { generalPack } from "./content-packs/general";
 import { trustIcon } from "./content-packs";
-import { resolvePackHeadings } from "./content-packs/headings";
 
 export const SOUQ_ID = "souq";
 
 const s = makeSectionFactory(SOUQ_ID);
 const pack = generalPack;
-const H = resolvePackHeadings(pack);
 
 const ALL_PRODUCTS = { ar: "كل المنتجات", en: "All products", ku: "هەموو بەرهەمەکان" };
 
@@ -55,7 +54,13 @@ function catalogGrid(overrides: Record<string, unknown> = {}) {
 /** The sticky search with the cart beside it. */
 const searchBar = () => s("search_bar_live", { show_cart: true, sticky: true });
 
+/** The header draws no cart (the search bar does), so every page a shopper
+ *  browses or reads opens on the bar; cart and checkout keep their flow. */
+const withSearch = (stack: SectionInstance[] | undefined) => [searchBar(), ...(stack ?? [])];
+
 function buildSouq(): StoreTemplate {
+    const story = storyPages(s, pack);
+    const commerce = commercePages(s, { productCardStyle: "catalog" });
     return {
         id: SOUQ_ID,
         version: 1,
@@ -132,6 +137,7 @@ function buildSouq(): StoreTemplate {
                 // The promises row: every promise on screen, icon and words.
                 s("trust_strip", {
                     style: "soft",
+                    wide: "row",
                     pills: pack.trust.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })),
                 }),
                 s("cart_bar"),
@@ -176,9 +182,15 @@ function buildSouq(): StoreTemplate {
                     heading_i18n: { ar: "ممكن يعجبك", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" },
                 }),
             ],
-            about: [s("brand_story"), s("pillars_grid")],
-            faq: [s("faq_accordion", { heading_i18n: H.faq.title_i18n, items: [...pack.faq, ...pack.faq_orders] })],
-            ...commercePages(s),
+            ...commerce,
+            about: withSearch(story.about),
+            faq: withSearch(story.faq),
+            contact: withSearch(story.contact),
+            track: withSearch(commerce.track),
+            policy_shipping: withSearch(commerce.policy_shipping),
+            policy_returns: withSearch(commerce.policy_returns),
+            policy_privacy: withSearch(commerce.policy_privacy),
+            policy_terms: withSearch(commerce.policy_terms),
             // The results page reads `?q=` into the same bar and grid, so a
             // search from the product page lands on the same catalogue.
             search: [searchBar(), catalogGrid({ heading_i18n: undefined }), s("cart_bar")],

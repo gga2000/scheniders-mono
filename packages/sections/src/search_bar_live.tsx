@@ -56,7 +56,22 @@ const definition: SectionDefinition<Props> = {
     ar: "حقل بحث كبير يبقى فوك ويفلتر المنتجات وانت تكتب، ويمّه زر السلة.",
   },
   thumbnail: "/sections/search_bar_live.svg",
-  valid_on: ["home", "category", "search", "product"],
+  // Every page a shopper browses or reads, so a store that keeps its cart
+  // beside the search keeps it in reach; cart and checkout have their own.
+  valid_on: [
+    "home",
+    "category",
+    "search",
+    "product",
+    "about",
+    "faq",
+    "contact",
+    "track",
+    "policy_shipping",
+    "policy_returns",
+    "policy_privacy",
+    "policy_terms",
+  ],
   schema,
   defaultProps,
   stickyWrapper: (props) => props.sticky === true,

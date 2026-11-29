@@ -16,7 +16,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice } from "@scheniders/shared";
 import { stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
 import { trackPixel } from "./helpers/pixels";
-import { ChunkyButton, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
+import { ChunkyButton, ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { useCart } from "./helpers/cart-store";
 import { VariantSelect } from "./helpers/variant-select";
 import { formatPrice } from "./helpers/format";
@@ -186,12 +186,12 @@ export function PdpAddToCartRender({
           : primaryLabel}
       </ChunkyButton>
       {whatsappHref && (
-        <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
-          <ChunkyButton type="button" bg="mint" size="lg" fullWidth>
-            <WhatsAppIcon className="w-5 h-5" />
-            {whatsappLabel}
-          </ChunkyButton>
-        </a>
+        // One link styled as the button, not a button inside a link: one
+        // stop for the keyboard and one name for a screen reader.
+        <ChunkyLink href={whatsappHref} target="_blank" rel="noopener noreferrer" bg="mint" size="lg" fullWidth>
+          <WhatsAppIcon className="w-5 h-5" />
+          {whatsappLabel}
+        </ChunkyLink>
       )}
     </div>
   );

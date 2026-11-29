@@ -242,7 +242,9 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
     if (tiles.length === 0) return null;
     return (
       <Section density="dense">
-        <div className="mx-auto max-w-3xl">
+        {/* The product page's buy column: the tiles line up with the price
+            and the buttons above them. */}
+        <div className="mx-auto max-w-xl">
           {heading ? <SectionHeader title={heading} /> : null}
           <dl data-spec-tiles className={cn("grid grid-cols-2 gap-bk-xs sm:grid-cols-4", readingDir)}>
             {tiles.map((attr) => {
@@ -295,7 +297,7 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
     if (props.layout === "table_folded") {
       return (
         <Section density="dense">
-          <div className="mx-auto max-w-3xl">
+          <div className="mx-auto max-w-xl">
             <details
               data-specs-folded
               open={!props.start_collapsed}

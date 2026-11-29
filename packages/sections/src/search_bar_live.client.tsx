@@ -129,7 +129,7 @@ export function SearchBarLiveRender({
       className="px-bk-md py-bk-xs"
       style={{ backgroundColor: "var(--bk-surface, #f2f4f8)" }}
     >
-      <div className={cn("mx-auto flex max-w-3xl items-center gap-bk-xs", rtl && "flex-row-reverse")}>
+      <div className={cn("mx-auto flex max-w-6xl items-center gap-bk-xs", rtl && "flex-row-reverse")}>
         <form role="search" onSubmit={onSubmit} className="relative min-w-0 flex-1">
           <span
             className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2", rtl ? "right-4" : "left-4")}

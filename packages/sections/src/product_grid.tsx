@@ -411,8 +411,8 @@ function ProductGridRender({
       ),
     );
 
-    return (
-      <Section>
+    const content = (
+      <>
         {category ? (
           <div className="mb-bk-lg">
             <p className="font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-sm">
@@ -596,6 +596,21 @@ function ProductGridRender({
               <MaterialIcon name="arrow_forward" className="text-base" />
             </StoreLink>
           </div>
+        )}
+      </>
+    );
+
+    return (
+      <Section>
+        {catalogCards ? (
+          // On a wide screen the catalogue keeps to the page's content box,
+          // the same one as the search bar, the category tiles and the
+          // footer, instead of running to the screen's edges.
+          <div data-catalog-width className="mx-auto max-w-6xl">
+            {content}
+          </div>
+        ) : (
+          content
         )}
       </Section>
     );

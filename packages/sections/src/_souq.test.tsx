@@ -18,6 +18,8 @@ import cart_bar from "./cart_bar";
 import category_grid from "./category_grid";
 import pdp_info_block from "./pdp_info_block";
 import pdp_gallery from "./pdp_gallery";
+import brand_story from "./brand_story";
+import faq_contact_split from "./faq_contact_split";
 import { pageNeedsProductAttributes } from "./index";
 import type { SectionRenderContext } from "./_types";
 import type { Category, Product } from "./types";
@@ -374,3 +376,91 @@ describe("product page, plain look", () => {
     expect(html).toMatch(/mx-auto max-w-xl \[direction:rtl\]/);
   });
 });
+
+describe("about page: brand_story, plain look", () => {
+  const STORY = brand_story.schema.parse({
+    title_i18n: { ar: "منو احنا؟", en: "Who we are" },
+    paragraphs_i18n: { ar: "متجر عراقي.\n\nالدفع عند الاستلام.", en: "An Iraqi store.\n\nCash on delivery." },
+    link_label_i18n: { ar: "تصفح المنتجات", en: "Browse products" },
+    link_href: "/products",
+    look: "plain",
+  });
+  const about = { ...runtime, page_id: "about" as const };
+  const ar = renderSection(brand_story, STORY, { runtime: about });
+  const en = renderSection(brand_story, STORY, { runtime: { ...about, locale: "en" } });
+
+  it("leads the About page with its h1, on the reader's side", () => {
+    expect(ar).toMatch(/<h1 data-i18n-field="title_i18n"[^>]*>منو احنا؟<\/h1>/);
+    expect(ar).toContain("items-end text-right");
+    expect(en).toContain("items-start text-left");
+    expect(renderSection(brand_story, STORY)).toMatch(/<h2 data-i18n-field="title_i18n"/);
+  });
+
+  it("draws one paragraph per blank-line block, and one button with the arrow on the reading side", () => {
+    expect(ar.match(/<p class="font-bk-body text-base/g)).toHaveLength(2);
+    expect(ar).toMatch(/<a [^>]*class="[^"]*flex-row-reverse[^"]*" href="\/products"/);
+    expect(ar).toContain("chevron_left");
+    expect(en).toContain("chevron_right");
+    expect(en).not.toContain("flex-row-reverse");
+  });
+
+  it("has no sticker, no tilt and no stand-in panel, and no picture until there is one", () => {
+    for (const html of [ar, en]) {
+      expect(html).not.toMatch(/rotate|auto_awesome|bento|<img/);
+    }
+    const withPhoto = renderSection(brand_story, { ...STORY, accent_image_url: "https://example.com/shop.jpg" }, { runtime: about });
+    expect(withPhoto).toContain("md:grid-cols-2");
+    expect(withPhoto).toContain("md:order-first");
+    expect(withPhoto).toContain("<img");
+  });
+
+  it("is absent from defaultProps, and a bad value falls back to the default look", () => {
+    expect(brand_story.defaultProps).not.toHaveProperty("look");
+    expect(brand_story.schema.parse({ ...STORY, look: "fancy" }).look).toBeUndefined();
+  });
+});
+
+describe("brand_story defaults", () => {
+  const about = { ...runtime, page_id: "about" as const };
+
+  it("tell no sample brand's story: no name, place or founding year the merchant never wrote", () => {
+    const d = brand_story.defaultProps;
+    expect(d.eyebrow_i18n).toBeUndefined();
+    const words = JSON.stringify([d.title_i18n, d.paragraphs_i18n]);
+    expect(words).not.toMatch(/Schneiders|شنايدرز|Karrada|الكرّادة|20\d\d/);
+  });
+
+  it("never link the About page to itself", () => {
+    const html = renderSection(brand_story, brand_story.defaultProps, { runtime: about });
+    expect(html).not.toContain('href="/about"');
+    const home = renderSection(brand_story, brand_story.defaultProps);
+    expect(home).toContain('href="/about"');
+  });
+});
+
+describe("faq page: compact list with a page title", () => {
+  const FAQ = faq_contact_split.schema.parse({
+    eyebrow_i18n: { ar: "أسئلة وأجوبة" },
+    title_i18n: { ar: "الأسئلة الأكثر شيوعاً", en: "Frequently asked questions" },
+    sub_i18n: { ar: "أجوبة أكثر الأسئلة اللي توصلنا", en: "Answers to the questions we hear most" },
+    compact: true,
+    column: true,
+    items: [{ q_i18n: { ar: "شكد يطول التوصيل؟" }, a_i18n: { ar: "يومين." } }],
+    contact: { title_i18n: { ar: "عندك أسئلة ثانية؟" }, sub_i18n: { ar: "راسلنا." }, cta_label_i18n: { ar: "تواصل ويانا" }, whatsapp_number: "" },
+  });
+  const faqPage = { ...runtime, page_id: "faq" as const };
+
+  it("titles the page with its h1 at the chapter scale, the sub line under it", () => {
+    const html = renderSection(faq_contact_split, FAQ, { runtime: faqPage });
+    expect(html).toMatch(/<h1 data-i18n-field="title_i18n" class="[^"]*text-bk-chapter[^"]*">الأسئلة الأكثر شيوعاً<\/h1>/);
+    expect(html).toContain("أجوبة أكثر الأسئلة اللي توصلنا");
+    expect(html).toContain("items-end text-right");
+  });
+
+  it("keeps the sub line off a list that does not lead its page", () => {
+    const html = renderSection(faq_contact_split, FAQ, { runtime: { ...runtime, page_id: "product" } });
+    expect(html).not.toContain("<h1");
+    expect(html).not.toContain("أجوبة أكثر الأسئلة اللي توصلنا");
+  });
+});
+

@@ -106,7 +106,9 @@ function CategoryGridRender({
   if (props.layout === "tiles") {
     return (
       <div data-category-tiles className="px-bk-md py-bk-xs">
-        <div className="mx-auto max-w-3xl">
+        {/* The page's content box: the search bar above and the catalogue
+            below keep to the same one. */}
+        <div className="mx-auto max-w-6xl">
           {heading && (
             <h2 className="mb-bk-xs font-bk-display text-lg font-black text-bk-ink">{heading}</h2>
           )}

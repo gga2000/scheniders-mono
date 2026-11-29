@@ -25,7 +25,6 @@ import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { readsRtl } from "./pdp_express/text";
 import { displayNameOf } from "./pdp_express/identity-label";
 import { FaqContactCompact } from "./faq_contact_split.compact";
 import { FaqProductView, resolveProductFaq, type ContactRowData } from "./faq_contact_split.product";
@@ -50,8 +49,9 @@ const schema = z.object({
    * Opt-in compact presentation for the product page: a start-aligned
    * heading, one hairline-ruled list of closed native rows, and the contact
    * card folded into one tinted row ending in the WhatsApp pill (see
-   * `./faq_contact_split.compact.tsx`). It overrides `layout`; the eyebrow,
-   * the sub line and the three icon images are not drawn. Unset (every
+   * `./faq_contact_split.compact.tsx`). It overrides `layout`; the eyebrow
+   * and the three icon images are not drawn, and the sub line only under
+   * the title of /faq or /contact, where the list leads the page. Unset (every
    * existing config) renders exactly as before; a malformed value parses to
    * undefined instead of dropping the section.
    */
@@ -98,7 +98,8 @@ const schema = z.object({
   contact_style: z.enum(["card", "row"]).optional().catch(undefined),
   /** "chapter": the product FAQ's and the compact layout's heading at the
    *  chapter scale. The cards/ledger header (eyebrow, centred title, sub)
-   *  and a page-leading h1 keep theirs. */
+   *  keeps its own; a compact list that leads its page always takes the
+   *  chapter scale. */
   heading_style: z.enum(["section", "chapter"]).optional().catch(undefined),
   items: z
     .array(
@@ -262,6 +263,7 @@ function FaqContactSplit({
     return (
       <FaqContactCompact
         title={title}
+        sub={sub}
         column={props.column === true}
         headingAs={headingAs}
         groupName={groupName}
@@ -271,8 +273,8 @@ function FaqContactSplit({
             ? { title: contactTitle, sub: contactSub, ctaLabel, href: waHref }
             : null
         }
-        rtl={readsRtl(locale)}
-        chapterLocale={props.heading_style === "chapter" && headingAs === "h2" ? locale : undefined}
+        locale={locale}
+        chapter={props.heading_style === "chapter"}
       />
     );
   }
