@@ -18,7 +18,8 @@ function providerName(provider: string, t: (key: string) => string): string {
  * phone), each with who it belongs to and a Remove. The new password does
  * not take these off, and a thief who held a session may have linked their
  * own Google account, so the owner is told plainly to remove what they did
- * not add. Shows nothing when there is none.
+ * not add. The account's only way in, and one with the account's own email,
+ * stay (lib/sign-in-identities.ts). Shows nothing when there is none.
  */
 export function ResetOtherSignIns() {
     const { t } = useLanguage();
@@ -111,7 +112,9 @@ export function ResetOtherSignIns() {
                                 )}
                             </button>
                         ) : (
-                            <p dir={dir} className="max-w-[9rem] shrink-0 text-[12px] text-[#8A847A]">{t("pwreset.done.otherOnly")}</p>
+                            <p dir={dir} className="max-w-[9rem] shrink-0 text-[12px] text-[#8A847A]">
+                                {t(signIn.usesAccountEmail ? "pwreset.done.otherAccountEmail" : "pwreset.done.otherOnly")}
+                            </p>
                         )}
                     </li>
                 ))}

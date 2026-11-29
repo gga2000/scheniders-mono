@@ -16,9 +16,9 @@ vi.mock("@/lib/sign-in-identities", () => ({
 
 import { ResetOtherSignIns } from "./reset-other-sign-ins";
 
-function google(removable = true): OtherSignIn {
+function google(removable = true, usesAccountEmail = false): OtherSignIn {
     const identity = { id: "g1", identity_id: "g1", user_id: "u1", provider: "google", identity_data: { email: "someone@gmail.com" } };
-    return { identity, provider: "google", account: "someone@gmail.com", addedAt: "2026-11-28T10:00:00Z", removable };
+    return { identity, provider: "google", account: "someone@gmail.com", addedAt: "2026-11-28T10:00:00Z", removable, usesAccountEmail };
 }
 
 afterEach(() => {
@@ -57,6 +57,14 @@ describe("ResetOtherSignIns (after a forgot-password reset)", () => {
         render(<ResetOtherSignIns />);
         expect(await screen.findByText("pwreset.done.otherOnly")).toBeTruthy();
         expect(screen.queryByText("pwreset.done.otherRemove")).toBeNull();
+    });
+
+    it("offers no Remove for the owner's own Google account, and says it uses the account's email", async () => {
+        loadOtherSignIns.mockResolvedValue([google(false, true)]);
+        render(<ResetOtherSignIns />);
+        expect(await screen.findByText("pwreset.done.otherAccountEmail")).toBeTruthy();
+        expect(screen.queryByText("pwreset.done.otherRemove")).toBeNull();
+        expect(screen.queryByText("pwreset.done.otherOnly")).toBeNull();
     });
 
     it("shows nothing for an account with no other way in", async () => {
