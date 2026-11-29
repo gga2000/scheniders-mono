@@ -8,6 +8,9 @@
  * 4. Learning from manual corrections
  */
 
+import { IRAQ_GOVERNORATES } from "@scheniders/shared";
+import type { Locale } from "@/lib/i18n";
+
 // =============================================
 // TYPES
 // =============================================
@@ -17,6 +20,7 @@ export interface Governorate {
     nameAr: string;     // Primary Arabic name
     nameEn: string;     // English name
     alternativeName?: string; // Well-known alternative Arabic name (e.g., الناصرية for ذي قار)
+    alternativeNameEn?: string; // The same alternative name in Latin letters (Nasiriyah)
     aliases: string[];  // All variants: Arabic, English, Kurdish, common misspellings
 }
 
@@ -59,6 +63,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'ذي قار',
         nameEn: 'Dhi Qar',
         alternativeName: 'الناصرية',
+        alternativeNameEn: 'Nasiriyah',
         aliases: [
             'ذي قار', 'ذيقار', 'الناصرية', 'ناصرية', 'الناصريه', 'ناصريه',
             'nasiriyah', 'nasiriya', 'dhi qar', 'dhiqar', 'thi qar'
@@ -69,6 +74,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'ديالى',
         nameEn: 'Diyala',
         alternativeName: 'بعقوبة',
+        alternativeNameEn: 'Baqubah',
         aliases: [
             'ديالى', 'ديالا', 'دياله', 'بعقوبة', 'بعقوبه',
             'diyala', 'diyalah', 'baqubah', 'baquba'
@@ -79,6 +85,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'واسط',
         nameEn: 'Wasit',
         alternativeName: 'الكوت',
+        alternativeNameEn: 'Kut',
         aliases: [
             'واسط', 'كوت', 'الكوت', 'الكوت واسط',
             'wasit', 'kut', 'koot', 'al-kut'
@@ -107,6 +114,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'بابل',
         nameEn: 'Babylon',
         alternativeName: 'الحلة',
+        alternativeNameEn: 'Hillah',
         aliases: [
             'بابل', 'الحلة', 'حلة', 'الحله', 'حله', 'بابل الحلة',
             'babylon', 'babel', 'hilla', 'hillah', 'al-hilla'
@@ -153,6 +161,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'المثنى',
         nameEn: 'Muthanna',
         alternativeName: 'السماوة',
+        alternativeNameEn: 'Samawah',
         aliases: [
             'المثنى', 'مثنى', 'السماوة', 'سماوة', 'السماوه', 'سماوه',
             'muthanna', 'al-muthanna', 'samawah', 'samawa'
@@ -163,6 +172,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'صلاح الدين',
         nameEn: 'Saladin',
         alternativeName: 'تكريت',
+        alternativeNameEn: 'Tikrit',
         aliases: [
             'صلاح الدين', 'صلاحالدين', 'تكريت', 'تكريت صلاح الدين',
             'saladin', 'salahaddin', 'salah al-din', 'tikrit', 'tikreet'
@@ -173,6 +183,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'الأنبار',
         nameEn: 'Anbar',
         alternativeName: 'الرمادي',
+        alternativeNameEn: 'Ramadi',
         aliases: [
             'الأنبار', 'الانبار', 'أنبار', 'انبار', 'الرمادي', 'رمادي', 'الرماديه',
             'الفلوجة', 'فلوجة', 'الفلوجه',
@@ -195,6 +206,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'نينوى',
         nameEn: 'Nineveh',
         alternativeName: 'الموصل',
+        alternativeNameEn: 'Mosul',
         aliases: [
             'نينوى', 'نينوا', 'موصل', 'الموصل', 'الموصول',
             'nineveh', 'ninawa', 'mosul', 'al-mosul', 'mûsil'
@@ -205,6 +217,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'القادسية',
         nameEn: 'Qadisiyah',
         alternativeName: 'الديوانية',
+        alternativeNameEn: 'Diwaniyah',
         aliases: [
             'القادسية', 'قادسية', 'الديوانية', 'ديوانية', 'الديوانيه', 'ديوانيه',
             'qadisiyah', 'qadisiyyah', 'diwaniyah', 'diwaniya', 'al-diwaniyah'
@@ -215,6 +228,7 @@ export const GOVERNORATES: Governorate[] = [
         nameAr: 'ميسان',
         nameEn: 'Maysan',
         alternativeName: 'العمارة',
+        alternativeNameEn: 'Amarah',
         aliases: [
             'ميسان', 'عمارة', 'العمارة', 'العماره', 'عماره', 'عمارة ميسان',
             'maysan', 'amara', 'amarah', 'al-amarah'
@@ -642,15 +656,55 @@ export function getAllGovernorateCodes(): Array<{ code: string; nameAr: string; 
 }
 
 /**
- * The one governorate <option> list for order forms (new-order and edit-order modals):
- * value is the Arabic name stored in `orders.city`, label is numbered with the capital
- * in parentheses — "2. ذي قار (الناصرية)". Both modals render this so they can't drift.
+ * Where each governorate sits in a list the merchant picks from: the shared
+ * Iraq list (packages/shared IRAQ_GOVERNORATES), the order the shop's own
+ * checkout and its delivery-fee settings already use. Baghdad and Basra lead,
+ * the two places most orders go (41% and 12% of live orders, 29 Nov 2026).
+ * GOVERNORATES keeps its own order: address detection takes the first alias
+ * that matches, so reordering it would change which governorate an address
+ * resolves to.
  */
-export function getGovernorateSelectOptions(): Array<{ code: string; value: string; label: string }> {
-    return getAllGovernorateCodes().map((gov, index) => ({
+const PICK_ORDER = new Map<string, number>(IRAQ_GOVERNORATES.map((g, index) => [g.oms_code, index]));
+
+/** Every governorate once, in the order pickers list them (see PICK_ORDER). */
+export function getGovernoratesInPickOrder(): Governorate[] {
+    const rank = (gov: Governorate) => PICK_ORDER.get(gov.code) ?? PICK_ORDER.size;
+    const seen = new Set<string>();
+    return GOVERNORATES
+        .filter((gov) => {
+            if (seen.has(gov.code)) return false;
+            seen.add(gov.code);
+            return true;
+        })
+        .sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * A governorate as a picker names it, in the reader's language, with its
+ * capital in parentheses where people often say the capital instead
+ * (customers write «الناصرية» for ذي قار, and couriers list both):
+ * «ذي قار (الناصرية)», "Dhi Qar (Nasiriyah)".
+ */
+export function governoratePickLabel(gov: Governorate, locale: Locale): string {
+    const name = locale === 'en' ? gov.nameEn : gov.nameAr;
+    const capital = locale === 'en' ? gov.alternativeNameEn : gov.alternativeName;
+    return capital ? `${name} (${capital})` : name;
+}
+
+/**
+ * The one governorate <option> list for order forms (the new-order and
+ * edit-order modals, and the dispatch desk's fix row): value is the Arabic
+ * name stored in `orders.city`, label is the name with its capital
+ * (governoratePickLabel) in the pick order. No numbers in front: they were
+ * list positions with no meaning (no courier or postal code), and with every
+ * label starting with a digit the select's type-to-jump could not find a
+ * governorate by its name.
+ */
+export function getGovernorateSelectOptions(locale: Locale = 'ar'): Array<{ code: string; value: string; label: string }> {
+    return getGovernoratesInPickOrder().map((gov) => ({
         code: gov.code,
         value: gov.nameAr,
-        label: `${index + 1}. ${gov.nameAr}${gov.alternativeName ? ` (${gov.alternativeName})` : ''}`,
+        label: governoratePickLabel(gov, locale),
     }));
 }
 
