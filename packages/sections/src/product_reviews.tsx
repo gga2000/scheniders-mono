@@ -16,7 +16,7 @@ import { z } from "zod";
 import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { ProductReviewsRender } from "./product_reviews.client";
+import { ProductReviewsRender } from "./product_reviews.lazy";
 import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({

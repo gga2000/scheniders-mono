@@ -15,7 +15,7 @@ import { CenteredSectionHeader, Section } from "./helpers/primitives";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { TestimonialStage } from "./testimonial_cards.client";
+import { TestimonialStage } from "./testimonial_cards.lazy";
 
 const schema = z.object({
   eyebrow_i18n: i18nStringSchema,

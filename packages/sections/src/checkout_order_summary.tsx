@@ -10,7 +10,7 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { CheckoutOrderSummaryRender } from "./checkout_order_summary.client";
+import { CheckoutOrderSummaryRender } from "./checkout_order_summary.lazy";
 import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({

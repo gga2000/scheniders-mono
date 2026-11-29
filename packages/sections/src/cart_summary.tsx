@@ -12,7 +12,7 @@ import { z } from "zod";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { CartSummaryRender } from "./cart_summary.client";
+import { CartSummaryRender } from "./cart_summary.lazy";
 import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({

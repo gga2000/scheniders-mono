@@ -113,10 +113,32 @@ describe("section definitions", () => {
       const render = /\brender: ([A-Za-z]+),/.exec(src)?.[1];
       if (!render) continue;
       const fromClient = new RegExp(
-        `import \\{[^}]*\\b${render}\\b[^}]*\\} from "\\./[a-z_]+\\.client"`,
+        `import \\{[^}]*\\b${render}\\b[^}]*\\} from "\\./[a-z_]+\\.(client|lazy)"`,
       ).test(src);
       const type = file.replace(/\.tsx$/, "");
       if (fromClient && !READS_CATALOGUE_IN_BROWSER.has(type)) offenders.push(type);
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------
+// Guard: server-side section files reach browser code through the
+// `.lazy` module (next/dynamic), so a page downloads only the sections it
+// shows. Header and footer are on every page and load with it.
+// ---------------------------------------------------------------------
+const ON_EVERY_PAGE = new Set(["site_header", "site_footer"]);
+
+describe("section browser code", () => {
+  it("is imported through its .lazy module", () => {
+    const dir = __dirname;
+    const offenders: string[] = [];
+    for (const file of readdirSync(dir)) {
+      if (!file.endsWith(".tsx") || /\.(test|client|lazy)\./.test(file)) continue;
+      const src = readFileSync(join(dir, file), "utf8");
+      for (const m of src.matchAll(/^import \{[^}]*\} from "\.\/([a-z_]+)\.client";$/gm)) {
+        if (!ON_EVERY_PAGE.has(m[1] ?? "")) offenders.push(`${file} -> ${m[1]}.client`);
+      }
     }
     expect(offenders).toEqual([]);
   });

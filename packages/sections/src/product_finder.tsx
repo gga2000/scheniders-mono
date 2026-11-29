@@ -16,7 +16,7 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { ProductFinderRender } from "./product_finder.client";
+import { ProductFinderRender } from "./product_finder.lazy";
 
 const answerSchema = z.object({
   label_i18n: i18nStringSchema,
