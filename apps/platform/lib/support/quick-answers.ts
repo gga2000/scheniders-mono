@@ -19,7 +19,7 @@ export interface QuickAnswer {
 export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     {
         id: "wallet_topup",
-        question: { ar: "كيف أشحن محفظتي؟", en: "How do I top up my wallet?" },
+        question: { ar: "شلون أشحن محفظتي؟", en: "How do I top up my wallet?" },
         answer: {
             ar: "من الإعدادات، الفواتير: حوّل المبلغ بزين كاش أو كي كارد إلى الرقم الظاهر، وارفع صورة الوصل. نفعّل خلال ساعة بأوقات الدوام.",
             en: "In Settings, Billing: send the amount by Zain Cash or Qi Card to the number shown, then upload the receipt. We approve it within an hour during working hours.",
@@ -39,9 +39,9 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "add_product",
-        question: { ar: "كيف أضيف منتج؟", en: "How do I add a product?" },
+        question: { ar: "شلون أضيف منتج؟", en: "How do I add a product?" },
         answer: {
-            ar: "من المنتجات اضغط إضافة منتج: الاسم، صورة وحدة على الأقل، السعر بالدينار، والكمية بالمخزون، ثم احفظ.",
+            ar: "من المنتجات اضغط إضافة منتج: الاسم، صورة وحدة على الأقل، السعر بالدينار، والكمية بالمخزون، وبعدين احفظ.",
             en: "In Products press Add product: the name, at least one photo, the price in dinars and the quantity in stock, then save.",
         },
         href: "/products/new",
@@ -49,7 +49,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "team",
-        question: { ar: "كيف أضيف موظف؟", en: "How do I add a staff member?" },
+        question: { ar: "شلون أضيف موظف؟", en: "How do I add a staff member?" },
         answer: {
             ar: "من الإعدادات، الفريق: ادعُ الموظف واختر دوره وصلاحياته.",
             en: "In Settings, Team: invite them and choose their role and permissions.",
@@ -59,7 +59,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "prime",
-        question: { ar: "كيف أرسل الطلبات لبرايم؟", en: "How do I send orders to Prime?" },
+        question: { ar: "شلون أرسل الطلبات لبرايم؟", en: "How do I send orders to Prime?" },
         answer: {
             ar: "اربط برايم من صفحة برايم، وبعدها ترسل الطلبات له مباشرة بدل ملف الإكسل.",
             en: "Link Prime from the Prime page; then orders go to them directly instead of an Excel file.",
@@ -69,9 +69,9 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "print_labels",
-        question: { ar: "كيف أطبع ملصقات الشحن؟", en: "How do I print shipping labels?" },
+        question: { ar: "شلون أطبع ملصقات الشحن؟", en: "How do I print shipping labels?" },
         answer: {
-            ar: "من صفحة الطباعة اختر الطلبات واطبعها دفعة وحدة. شكل الملصق تغيّره من الإعدادات، الطباعة.",
+            ar: "من صفحة الطباعة اختار الطلبات واطبعها دفعة وحدة. شكل الملصق تغيّره من الإعدادات، الطباعة.",
             en: "On the Printing page pick the orders and print them in one batch. Change the label in Settings, Printing.",
         },
         href: "/printing",
@@ -79,7 +79,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "order_status",
-        question: { ar: "كيف أغيّر حالة الطلب؟", en: "How do I change an order's status?" },
+        question: { ar: "شلون أغيّر حالة الطلب؟", en: "How do I change an order's status?" },
         answer: {
             ar: "من صفحة الطلبات اضغط على حالة الطلب ببطاقته واختر الحالة الجديدة.",
             en: "On the Orders page press the status on the order's card and pick the new one.",
@@ -89,7 +89,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "store_look",
-        question: { ar: "كيف أغيّر شكل متجري؟", en: "How do I change how my store looks?" },
+        question: { ar: "شلون أغيّر شكل متجري؟", en: "How do I change how my store looks?" },
         answer: {
             ar: "من محرر المتجر غيّر الثيم والأقسام والصور والألوان.",
             en: "In the store editor change the theme, sections, photos and colors.",
@@ -99,9 +99,9 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "blacklist",
-        question: { ar: "كيف أحظر زبون مزعج؟", en: "How do I block an annoying customer?" },
+        question: { ar: "شلون أحظر زبون مزعج؟", en: "How do I block an annoying customer?" },
         answer: {
-            ar: "من الإعدادات، القائمة السوداء: أضف رقمه، وما يقدر يطلب منك بعد.",
+            ar: "من الإعدادات، القائمة السوداء: ضيف رقمه، وما يكدر يطلب منك بعد.",
             en: "In Settings, Blacklist: add their number and they can no longer order from you.",
         },
         href: "/settings?section=blacklist",
@@ -109,7 +109,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "expense",
-        question: { ar: "كيف أسجّل مصروف؟", en: "How do I record an expense?" },
+        question: { ar: "شلون أسجّل مصروف؟", en: "How do I record an expense?" },
         answer: {
             ar: "من المالية، المصاريف: اضغط إضافة مصروف. ينحسب من صافي ربحك.",
             en: "In Finances, Expenses: press Add expense. It comes off your net profit.",
@@ -119,9 +119,9 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "order_alerts",
-        question: { ar: "كيف توصلني رسالة واتساب عند كل طلب جديد؟", en: "How do I get a WhatsApp message for every new order?" },
+        question: { ar: "شلون توصلني رسالة واتساب عند كل طلب جديد؟", en: "How do I get a WhatsApp message for every new order?" },
         answer: {
-            ar: "من الإعدادات، تنبيهات الموظفين: أضف رقم الموبايل وشغّل التنبيه عند الطلبات الجديدة.",
+            ar: "من الإعدادات، تنبيهات الموظفين: ضيف رقم الموبايل وشغّل التنبيه عند الطلبات الجديدة.",
             en: "In Settings, Staff alerts: add the mobile number and turn on the alert for new orders.",
         },
         href: "/settings?section=staff-alerts",
@@ -129,9 +129,9 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "order_reasons",
-        question: { ar: "كيف أغيّر أسباب الإلغاء والرفض؟", en: "How do I change the cancel and reject reasons?" },
+        question: { ar: "شلون أغيّر أسباب الإلغاء والرفض؟", en: "How do I change the cancel and reject reasons?" },
         answer: {
-            ar: "من الإعدادات، أسباب الطلبات: أضف السبب أو عدّله أو احذفه.",
+            ar: "من الإعدادات، أسباب الطلبات: ضيف السبب أو عدّله أو احذفه.",
             en: "In Settings, Order reasons: add, edit or remove a reason.",
         },
         href: "/settings?section=order-reasons",
@@ -139,7 +139,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "customers",
-        question: { ar: "وين أشوف زبائني وطلباتهم؟", en: "Where do I see my customers and their orders?" },
+        question: { ar: "وين أشوف زبايني وطلباتهم؟", en: "Where do I see my customers and their orders?" },
         answer: {
             ar: "من صفحة العملاء: كل زبون برقمه، واضغط عليه حتى تشوف كل طلباته.",
             en: "On the Customers page: every customer by phone number; press one to see all their orders.",

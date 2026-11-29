@@ -10,8 +10,9 @@
 --   a trial or internal shop, a test / practice / stock-take / till order is
 --   never charged; delivered -> completed is not a second charge; a delivery
 --   that is undone gets its fee back, and delivered again is charged again;
---   a charge that would pass the -10,000 IQD overdraft is declined, and the
---   delivery itself still goes through.
+--   the fee is written past the old -10,000 IQD line too (fee audit F-01):
+--   the shop owes it, and the delivery itself always goes through; every
+--   other charge keeps that line.
 
 \set ON_ERROR_STOP 1
 
@@ -112,10 +113,38 @@ INSERT INTO public.orders (tenant_id, order_id, status) VALUES
 SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000b') = 1000, 'trial shop not charged');
 SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000c') = 1000, 'internal shop not charged');
 
--- 8. Past the overdraft: the charge is declined, the delivery still stands.
+-- 8. Past the old -10,000 line (fee audit F-01): the fee is still written,
+--    the shop owes it, the delivery still stands.
 INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
   ('a0000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-00000000000d', '2001', 'in_transit');
 UPDATE public.orders SET status = 'delivered' WHERE id = 'a0000000-0000-4000-8000-000000000004';
 SELECT pg_temp.check((SELECT status FROM public.orders WHERE id = 'a0000000-0000-4000-8000-000000000004') = 'delivered', 'delivery is never blocked by billing');
-SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000d') = -9990, 'declined charge leaves the balance');
-SELECT pg_temp.check(pg_temp.charges('10000000-0000-4000-8000-00000000000d') = 0, 'declined charge writes no transaction');
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000d') = -10045, 'the fee is charged past the line');
+SELECT pg_temp.check(
+  (SELECT reference_id = 'delivered:a0000000-0000-4000-8000-000000000004' AND amount_iqd = -55 AND balance_after_iqd = -10045
+     FROM public.wallet_transactions WHERE tenant_id = '10000000-0000-4000-8000-00000000000d'),
+  'and written to the ledger with the balance after it');
+-- Undoing it gives the fee back, as for any shop.
+UPDATE public.orders SET status = 'return_pending' WHERE id = 'a0000000-0000-4000-8000-000000000004';
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000d') = -9990, 'an undone delivery in debt gives the fee back');
+
+-- 9. Every other charge keeps the -10,000 line (charge_wallet_core).
+SELECT pg_temp.check((public.charge_wallet_core('10000000-0000-4000-8000-00000000000d'::uuid, 100, 'x', 'other:1')->>'success')::boolean = false,
+  'a chosen charge past the line is still refused');
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000d') = -9990, 'and leaves the balance');
+SELECT pg_temp.check((public.charge_wallet_core('10000000-0000-4000-8000-00000000000a'::uuid, 100, 'x', 'other:2')->>'success')::boolean,
+  'a chosen charge inside the line is written');
+
+-- 10. A plan with its own per-order price (Business, 40) charges that price.
+INSERT INTO public.plan_limits VALUES ('professional', 40);
+INSERT INTO public.tenants VALUES ('10000000-0000-4000-8000-00000000000e', 'professional', 'active');
+INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES ('10000000-0000-4000-8000-00000000000e', 0);
+INSERT INTO public.orders (tenant_id, order_id, status) VALUES ('10000000-0000-4000-8000-00000000000e', 'b1', 'delivered');
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000e') = -40, 'Business pays 40, from an empty wallet too');
+
+-- 11. The demo store is never charged, even through the usage path.
+INSERT INTO public.tenants (id, plan, status, is_demo) VALUES ('10000000-0000-4000-8000-00000000000f', 'starter', 'active', true);
+INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES ('10000000-0000-4000-8000-00000000000f', 75000);
+INSERT INTO public.orders (tenant_id, order_id, status) VALUES ('10000000-0000-4000-8000-00000000000f', 'd1', 'delivered');
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000f') = 75000, 'demo store not charged');
+SELECT pg_temp.check(pg_temp.charges('10000000-0000-4000-8000-00000000000f') = 0, 'demo store has no fee row');

@@ -71,7 +71,7 @@ export function validatePhoneDetailed(phone: string | undefined | null): PhoneVa
             formattedNumber: cleaned,
             error: 'invalid_prefix',
             errorMessage: 'Phone must start with 07',
-            errorMessageAr: 'يجب أن يبدأ الرقم بـ 07',
+            errorMessageAr: 'لازم الرقم يبدي بـ 07',
         };
     }
 

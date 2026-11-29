@@ -17,7 +17,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    void import("@sentry/nextjs").then((Sentry) =>
+    void import("@/lib/sentry-browser").then((Sentry) =>
       Sentry.captureException(error, { tags: { boundary: "global-error" } }),
     );
   }, [error]);

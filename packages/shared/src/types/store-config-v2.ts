@@ -602,7 +602,8 @@ export interface StoreTemplateStamp {
   /**
    * "signup": the default look every new store is published with, so its
    * address is never blank. The merchant has not run onboarding yet; the
-   * wizard may still seed over it (seed_store_config_v2_draft).
+   * wizard may still seed over it (seed_store_config_v2_draft). The
+   * merchant's own publish drops it (publish_store_config_v2).
    */
   source?: "signup";
 }

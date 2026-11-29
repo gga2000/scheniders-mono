@@ -135,7 +135,7 @@ const ar: Record<string, string> = {
     "plans.dialog.short": "محفظتك ناقصها {amount}. اشحنها وارجع.",
     "plans.dialog.confirm": "تأكيد",
     "plans.dialog.cancel": "إلغاء",
-    "plans.dialog.error": "صار خطأ. حاول مرة ثانية.",
+    "plans.dialog.error": "صار خطأ. جرّب مرة ثانية.",
     "plans.done.pick": "تمام. بعد التجربة تدفع على {plan}.",
     "plans.done.pickLocked": "تمام. ادفع حتى تبدي {plan}.",
     "plans.done.keep": "تمام. تبقى على {plan}.",
@@ -157,7 +157,7 @@ const ar: Record<string, string> = {
     "plans.refuse.on_hold": "متجرك موقوف. تواصل معنا.",
     "plans.refuse.exempt": "هذا المتجر معفى من الرسوم.",
     "plans.refuse.no_subscription": "ما لقينا اشتراك متجرك. تواصل معنا.",
-    "plans.refuse.charge_failed": "ما انخصم من المحفظة. حاول مرة ثانية.",
+    "plans.refuse.charge_failed": "ما انخصم من المحفظة. جرّب مرة ثانية.",
 
     "addons.title": "الإضافات",
     "addons.subtitle": "مبلغ شهري فوق باقتك. الزيادة تبدي هسه وتنحسب عن باقي الشهر. التقليل يبدي هسه بدون استرجاع.",

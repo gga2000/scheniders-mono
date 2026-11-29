@@ -44,8 +44,9 @@ export function ProductInventorySection({ formData, updateField, reservedQuantit
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* The setup guide lights this field alone, not the whole box. */}
-                <div data-guide="product-stock">
+                {/* The setup guide lights this field alone, not the whole box; self-start
+                    keeps the light as tall as the field, not the grid row (new-merchant test, 29 Nov). */}
+                <div data-guide="product-stock" className="self-start">
                     <label htmlFor="product-stock" className="block text-sm font-medium text-foreground mb-2">
                         {t("products.ed.stock")}
                     </label>

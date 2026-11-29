@@ -12,7 +12,7 @@ export default function Error({
   useEffect(() => {
     // Imported here, not at the top: a static import would put the whole SDK
     // in every page's bundle. Same module instance instrumentation-client inits.
-    void import("@sentry/nextjs").then((Sentry) =>
+    void import("@/lib/sentry-browser").then((Sentry) =>
       Sentry.captureException(error, { tags: { boundary: "app-error" } }),
     );
   }, [error]);

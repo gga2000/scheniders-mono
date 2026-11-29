@@ -27,11 +27,11 @@ describe("t() singular forms", () => {
         localStorage.setItem("schneiders_language", "ar");
         const { result } = renderHook(() => useLanguage(), { wrapper });
         const t = result.current.t;
-        expect(t("customers.broadcast.recipients", { count: 1 })).toBe("إلى عميل واحد");
-        expect(t("customers.broadcast.recipients", { count: 2 })).toBe("إلى عميلَين");
-        expect(t("customers.broadcast.recipients", { count: 5 })).toBe("إلى 5 عملاء");
-        expect(t("customers.broadcast.recipients", { count: 12 })).toBe("إلى 12 عميل");
-        expect(t("customers.broadcast.recipients", { count: 100 })).toBe("إلى 100 عميل");
+        expect(t("customers.broadcast.recipients", { count: 1 })).toBe("لزبون واحد");
+        expect(t("customers.broadcast.recipients", { count: 2 })).toBe("لزبونين");
+        expect(t("customers.broadcast.recipients", { count: 5 })).toBe("لـ 5 زباين");
+        expect(t("customers.broadcast.recipients", { count: 12 })).toBe("لـ 12 زبون");
+        expect(t("customers.broadcast.recipients", { count: 100 })).toBe("لـ 100 زبون");
         expect(t("customers.banner.rateBase", { count: 5 })).toBe("نسبة التوصيل · 5 طلبات خالصة");
     });
 
@@ -130,6 +130,6 @@ describe("t() singular forms", () => {
     it("picks no plural form when the count is not a number", () => {
         localStorage.setItem("schneiders_language", "ar");
         const { result } = renderHook(() => useLanguage(), { wrapper });
-        expect(result.current.t("customers.broadcast.recipients", { count: "2" })).toBe("إلى 2 عميل");
+        expect(result.current.t("customers.broadcast.recipients", { count: "2" })).toBe("لـ 2 زبون");
     });
 });
