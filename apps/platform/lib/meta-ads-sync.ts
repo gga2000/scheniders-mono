@@ -5,6 +5,9 @@ import { META_EXPENSE_CATEGORY, META_EXPENSE_SOURCE, planMetaExpenses } from "@/
 /** Meta revises recent days (late conversions, refunds), so re-pull a rolling window. */
 const SYNC_WINDOW_DAYS = 7;
 
+/** A shop that has just connected gets this much history, so its page opens with numbers instead of a week. */
+export const FIRST_SYNC_WINDOW_DAYS = 90;
+
 export interface MetaAdsConnection {
     tenant_id: string;
     ad_account_id: string;
@@ -77,9 +80,10 @@ export async function syncMetaAdsForTenant(
     db: ReturnType<typeof createSupabaseServiceClient>,
     conn: MetaAdsConnection,
     now: Date = new Date(),
+    windowDays: number = SYNC_WINDOW_DAYS,
 ): Promise<SyncOutcome> {
     const until = isoDay(now);
-    const since = isoDay(new Date(now.getTime() - SYNC_WINDOW_DAYS * 86_400_000));
+    const since = isoDay(new Date(now.getTime() - windowDays * 86_400_000));
 
     try {
         const days = await fetchCampaignInsights({

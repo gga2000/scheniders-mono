@@ -48,7 +48,7 @@ describe("t() singular forms", () => {
         expect(t("till.cart.items", { count: 11 })).toBe("11 قطعة");
         expect(t("orders.card.inTransitDays", { count: 2 })).toBe("يومين بالتوصيل");
         expect(t("orders.card.inTransitDays", { count: 14 })).toBe("14 يوم بالتوصيل");
-        expect(t("ads.coverage", { with: 3, count: 7, pct: 43 })).toBe("3 من 7 طلبات إعلانية بهاي الفترة بيه معرّف الإعلان (43%).");
+        expect(t("adsPage.link.health", { with: 3, count: 7 })).toBe("3 من 7 طلبات إعلانية نعرف يا إعلان جابها.");
     });
 
     it("says the order cadence with the Arabic form its number takes", () => {
