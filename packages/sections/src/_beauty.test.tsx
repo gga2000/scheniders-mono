@@ -19,6 +19,7 @@ import { routineTotals } from "./product_bundles.routine";
 import product_attributes from "./product_attributes";
 import usage_steps, { stepsFrom } from "./usage_steps";
 import pdp_gallery from "./pdp_gallery";
+import image_gallery from "./image_gallery";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Category, Product } from "./types";
 
@@ -288,5 +289,16 @@ describe("usage_steps", () => {
 
   it("renders nothing until the merchant writes a how-to", () => {
     expect(renderSection(usage_steps, usage_steps.defaultProps, { product: product("c") })).toBe("");
+  });
+});
+
+describe("one editorial photo", () => {
+  const one = [{ url: "https://cdn.example.com/texture.jpg" }];
+
+  it("takes the full width only when the template asks", () => {
+    const props = { ...image_gallery.defaultProps, layout: "carousel" as const, images: one };
+    expect(renderSection(image_gallery, { ...props, single_wide: true })).toContain("aspect-[4/5]");
+    // Every other store keeps its swipe row, byte for byte.
+    expect(renderSection(image_gallery, props)).not.toContain("aspect-[4/5]");
   });
 });

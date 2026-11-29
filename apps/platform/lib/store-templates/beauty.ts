@@ -166,7 +166,7 @@ function buildBeauty(): StoreTemplate {
                 needTiles(),
                 tintedGrid(),
                 // One editorial photo, once the merchant adds it.
-                s("image_gallery", { heading_i18n: undefined, layout: "carousel", images: [] }),
+                s("image_gallery", { heading_i18n: undefined, layout: "carousel", single_wide: true, images: [] }),
                 routine(),
                 s("trust_strip", {
                     style: "soft",
@@ -208,7 +208,7 @@ function buildBeauty(): StoreTemplate {
                     heading_i18n: { ar: "شلون تستخدمينه", en: "How to use it", ku: "چۆن بەکاری بهێنیت" },
                 }),
                 // The texture photo, once the merchant adds it.
-                s("image_gallery", { heading_i18n: undefined, layout: "carousel", images: [] }),
+                s("image_gallery", { heading_i18n: undefined, layout: "carousel", single_wide: true, images: [] }),
                 s("product_grid", {
                     mode: "auto",
                     query: { sort: "bestsellers", limit: 2, exclude_out_of_stock: true },

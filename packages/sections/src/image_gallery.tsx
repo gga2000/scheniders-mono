@@ -80,6 +80,9 @@ const schema = z.object({
    *  expand button. An unknown stored value falls back to "grid" (the
    *  default) instead of dropping the section. */
   layout: z.enum(["masonry", "grid", "carousel", "stack"]).catch("grid"),
+  /** Carousel: one picture takes the full width instead of sitting alone
+   *  in a swipe row (Beauty's editorial photo). Unset = the row as before. */
+  single_wide: z.boolean().optional(),
   images: z.array(
     z.object({
       url: z.string().describe("image"),
@@ -456,6 +459,7 @@ function ImageGallery({
   // comment answers, not by product.
   const images =
     props.layout === "stack" ? withUrl : orderGalleryImages(withUrl, props.order, ctx.product?.id);
+  const wide = props.single_wide === true && images.length === 1;
   if (!images.length) {
     if (!isUntouchedDefaultImages(props.images)) return null;
     return (
@@ -540,19 +544,16 @@ function ImageGallery({
             id={trackId}
             className="flex gap-bk-md overflow-x-auto pb-2 snap-x snap-mandatory scroll-px-4 scroll-smooth motion-reduce:scroll-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4"
           >
-            {/* One picture is not a row to swipe: it takes the full width. */}
+            {/* One picture is not a row to swipe: opted in, it takes the full width. */}
             {images.map((img, i) => (
               <div
                 key={i}
-                className={cn(
-                  "shrink-0 snap-start",
-                  images.length === 1 ? "w-full max-w-xl" : "w-[220px] sm:w-[280px]",
-                )}
+                className={wide ? "w-full max-w-xl shrink-0 snap-start" : "w-[220px] shrink-0 sm:w-[280px] snap-start"}
               >
                 <ImgCard
                   img={img}
-                  aspect={images.length === 1 ? "aspect-[4/5]" : "aspect-[3/4]"}
-                  sizes={images.length === 1 ? "(max-width: 640px) 100vw, 576px" : sizes}
+                  aspect={wide ? "aspect-[4/5]" : "aspect-[3/4]"}
+                  sizes={wide ? "(max-width: 640px) 100vw, 576px" : sizes}
                   locale={locale}
                 />
               </div>
