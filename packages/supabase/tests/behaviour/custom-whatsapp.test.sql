@@ -7,8 +7,12 @@
 --   B-07: a link dressed up to slip past the check is still a link
 --         (fullwidth letters and dots, invisible characters, look-alike dots,
 --         "(.)", "[dot]", " dot ", a space before the dot, Cyrillic letters);
+--         short links with a path, word endings at the end of the text,
+--         "wa. me/", the Arabic words for dot and com, more look-alike dots
+--         and invisible characters, "-dot-" and "{store_name}.com" are links;
 --         plain Arabic sentences are not links, nor plain words around
---         " dot " or a spaced full stop ("polka dot dress", "IQD . Thanks");
+--         " dot " or a spaced full stop ("polka dot dress", "IQD . Thanks",
+--         "S . M . L", "polka dot co-ord set");
 --         the same cases are in
 --         packages/shared/src/whatsapp-custom-templates.test.ts;
 --   B-01: the price answers only our server or someone in the shop; the
@@ -76,6 +80,35 @@ BEGIN
     ('المجموع 25000 IQD . Thanks من {store_name} هسه', NULL),
     ('شوف {store_name} shop dot company هنا', NULL),
     ('هلا {customer_name} . هذا {store_name} يسلم عليك', NULL),
+    ('شوف {store_name} على youtu dot be/x هنا', 'link'),
+    ('شوف {store_name} على linktr dot ee/x هنا', 'link'),
+    ('شوف {store_name} على rb dot gy/x هنا', 'link'),
+    ('شوف {store_name} على is dot gd/x هنا', 'link'),
+    ('شوف {store_name} على shorturl dot at/x هنا', 'link'),
+    ('شوف {store_name} على lnk dot to/x هنا', 'link'),
+    ('زورونا من {store_name} على example dot shop', 'link'),
+    ('زورونا من {store_name} على example . store', 'link'),
+    ('زورونا من {store_name} على example dot online', 'link'),
+    ('زورونا من {store_name} على example .app', 'link'),
+    ('شوف {store_name} على example dot site/x هنا', 'link'),
+    ('راسل {store_name} على wa. me/9647701234567 هنا', 'link'),
+    ('زورونا من {store_name} على example. com', 'link'),
+    ('شوف {store_name} على fermi دوت كوم هنا', 'link'),
+    ('شوف {store_name} على example نقطة com هنا', 'link'),
+    ('شوف {store_name} على shop' || chr(8729) || 'com هنا', 'link'),
+    ('شوف {store_name} على shop' || chr(8901) || 'com هنا', 'link'),
+    ('شوف {store_name} على shop' || chr(1632) || 'com هنا', 'link'),
+    ('شوف {store_name} على shop' || chr(1776) || 'com هنا', 'link'),
+    ('شوف {store_name} على shop.' || chr(847) || 'com هنا', 'link'),
+    ('شوف {store_name} على shop' || chr(65039) || '.com هنا', 'link'),
+    ('شوف {store_name} على shop.' || chr(133) || 'com هنا', 'link'),
+    ('شوف {store_name} على example-dot-com هنا', 'link'),
+    ('هلا {customer_name} زورونا على {store_name}.com هسه', 'link'),
+    ('عدنا قياسات S . M . L من {store_name} هسه', NULL),
+    ('عدنا polka dot co-ord set من {store_name} هسه', NULL),
+    ('المجموع 25000 IQD . To order من {store_name} هسه', NULL),
+    ('نقطة استلام {store_name} قريبة منك هسه', NULL),
+    ('خصم ١٠٪ من {store_name} هسه', NULL),
     ('شكراً لطلبك من {store_name}. نوصلك باجر', NULL),
     ('طلبك من {store_name} رقم {order_number}. شكراً', NULL),
     ('هلا {customer_name}. هذا {store_name} يسلم عليك', NULL)) AS x(body, want)
