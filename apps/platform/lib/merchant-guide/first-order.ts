@@ -110,6 +110,29 @@ export const FIRST_ORDER_PLACES: Record<FirstOrderStop, { path: string; selector
     },
 };
 
+/**
+ * The guide's confirm stop lights this order's confirm control: a practice
+ * order, or the test order the merchant placed on their own store, still to
+ * confirm. The stop says "this is a test order from your shop", so the store
+ * order (the newest, on top) is the one lit, not a practice card below it
+ * (new-merchant test, 29 Nov).
+ */
+export function guideConfirmTarget(order: { status: string; guide_practice?: boolean; is_test?: boolean; source?: string | null }): boolean {
+    const practice = order.guide_practice === true || (order.is_test === true && order.source === "storefront");
+    return practice && (order.status === "new" || order.status === "contacted");
+}
+
+/**
+ * Where the dispatch stop points. With another company the labels come off
+ * the printer button: the ship button makes a Prime file, which that
+ * merchant has no use for (new-merchant test, 29 Nov).
+ */
+export function dispatchPlace(courier: FirstOrderCourier | undefined): { selector: string; line: GuideLineId } {
+    return courier === "other"
+        ? { selector: '[data-guide="desk-print-only"]', line: "fo.dispatchOther" }
+        : { selector: FIRST_ORDER_PLACES.dispatch.selector ?? '[data-guide="desk-print"]', line: FIRST_ORDER_PLACES.dispatch.line };
+}
+
 export function practiceConfirmed(orders: readonly PracticeOrder[]): boolean {
     return orders.some((o) => CONFIRMED_OR_PAST.has(o.status));
 }

@@ -11,7 +11,7 @@
 // The back arrow re-reads a finished stop; Next returns to the current one.
 // =====================================================================
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CheckCheck, ExternalLink, FlaskConical, Loader2, MessageCircle, Truck } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -22,6 +22,7 @@ import {
     FIRST_ORDER_PLACES,
     FIRST_ORDER_STOPS,
     STATUS_WALK,
+    dispatchPlace,
     firstOrderDoneCount,
     firstOrderView,
     type FirstOrderCourier,
@@ -33,6 +34,7 @@ import {
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
 import { cn } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
+import { useGuideSetup } from "./guide-setup-store";
 import { GuideNote } from "./guide-note";
 import { GuidePill } from "./guide-pill";
 import { GuideSpotlight } from "./guide-spotlight";
@@ -156,6 +158,7 @@ export function GuideFirstOrder({
                     onToggleSound={onToggleSound}
                     pillLeft={pillLeft}
                     onSeen={(stop) => onPatch({ seen: [...(record?.seen ?? []), stop] })}
+                    courier={record?.courier}
                     onCourier={(courier) => onPatch({ courier })}
                 />
             );
@@ -174,6 +177,7 @@ function FirstOrderStopCard({
     onToggleSound,
     pillLeft,
     onSeen,
+    courier,
     onCourier,
 }: {
     stop: FirstOrderStop;
@@ -189,6 +193,8 @@ function FirstOrderStopCard({
     onToggleSound: () => void;
     pillLeft: number;
     onSeen: (stop: FirstOrderReadStop) => void;
+    /** Who delivers, as picked on the courier stop. */
+    courier: FirstOrderCourier | undefined;
     onCourier: (courier: FirstOrderCourier) => void;
 }) {
     const { t } = useLanguage();
@@ -198,13 +204,23 @@ function FirstOrderStopCard({
     const autoSend = useAutoSend();
     const [minimized, setMinimized] = useState(false);
     const place = FIRST_ORDER_PLACES[stop];
+    const target = stop === "dispatch" ? dispatchPlace(courier) : { selector: place.selector, line: place.line };
 
     // A stop with nothing to light up (the store order, the courier) happens on any page.
-    const onPage = place.selector === null || pathname.startsWith(place.path);
-    const box = useTargetBox(onPage && !minimized ? place.selector : null);
-    const missing = useMissingAfterGrace(place.selector, box !== null);
+    const onPage = target.selector === null || pathname.startsWith(place.path);
+    const box = useTargetBox(onPage && !minimized ? target.selector : null);
+    const missing = useMissingAfterGrace(target.selector, box !== null);
     const autoOff = !review && stop === "whatsapp" && !autoSend.isLoading && !autoSend.enabled;
-    const line: GuideLineId = autoOff ? "fo.whatsappOff" : place.line;
+    const line: GuideLineId = autoOff ? "fo.whatsappOff" : target.line;
+
+    // The desk ticks only practice orders while this stop practises there.
+    const setPracticeDesk = useGuideSetup((s) => s.setPracticeDesk);
+    const practisingOnDesk = stop === "dispatch" && !review && pathname.startsWith(place.path);
+    useEffect(() => {
+        if (!practisingOnDesk) return;
+        setPracticeDesk(true);
+        return () => setPracticeDesk(false);
+    }, [practisingOnDesk, setPracticeDesk]);
     const voice = useGuideVoice(line, lineText(line, locale), locale, soundOn && !minimized);
 
     const label = t("guide.phase.firstOrder");
@@ -239,6 +255,7 @@ function FirstOrderStopCard({
                 onBack={onBack}
                 onGo={!onPage && !review ? () => router.push(place.path) : undefined}
                 next={next}
+                later={stop === "whatsapp" && onPage && !review ? { label: t("guide.fo.notNow"), onClick: () => onSeen("whatsapp") } : undefined}
                 done={review}
                 onMinimize={() => setMinimized(true)}
             >
@@ -281,14 +298,10 @@ function FirstOrderStopCard({
                             <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             {t(autoSend.enabled ? "guide.fo.autoOn" : "guide.fo.autoOff")}
                         </span>
-                        <button
-                            type="button"
-                            onClick={() => onSeen("whatsapp")}
-                            data-testid="merchant-guide-not-now"
-                            className="justify-self-start text-xs text-neutral-400 underline-offset-2 hover:text-white hover:underline"
-                        >
-                            {t("guide.fo.notNow")}
-                        </button>
+                        {/* The switch is the shop's real one: say so before it is pressed (new-merchant test, 29 Nov). */}
+                        <p dir={dir} className="text-left text-xs text-neutral-300">
+                            {t("guide.fo.autoNote")}
+                        </p>
                     </>
                 )}
                 {stop === "dispatch" && onPage && !review && (

@@ -35,10 +35,17 @@ interface GuideSetupState {
     bottomInset: number;
     /** «نشر» pressed in the store editor during the basics' last step; null otherwise. */
     openRequest: GuideOpenRequest | null;
+    /**
+     * The guide's dispatch practice is on the desk: it ticks only the practice
+     * orders, so a real confirmed order never ships with them by one click
+     * (new-merchant test, 29 Nov). A real order can still be ticked by hand.
+     */
+    practiceDesk: boolean;
     setStep: (step: FoundationStep | null) => void;
     setProductDraft: (draft: GuideProductDraft | null) => void;
     setBottomInset: (px: number) => void;
     setOpenRequest: (request: GuideOpenRequest | null) => void;
+    setPracticeDesk: (on: boolean) => void;
 }
 
 export const useGuideSetup = create<GuideSetupState>((set) => ({
@@ -46,10 +53,12 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     productDraft: null,
     bottomInset: 0,
     openRequest: null,
+    practiceDesk: false,
     setStep: (step) => set({ step }),
     setProductDraft: (productDraft) => set({ productDraft }),
     setBottomInset: (bottomInset) => set({ bottomInset }),
     setOpenRequest: (openRequest) => set({ openRequest }),
+    setPracticeDesk: (practiceDesk) => set({ practiceDesk }),
 }));
 
 /** The guide's pill, notes and list rest this far above the bottom edge. */
