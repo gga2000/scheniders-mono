@@ -27,7 +27,7 @@ import { catalogueOrderLines, linesNotInOrder, orderCatalogue } from "@/lib/orde
 import type { OrderReadSource } from "@/lib/orders/order-read";
 import type { DeliverySlot } from "@/lib/orders/delivery-slot";
 import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
-import { readPhoneMessage } from "./read-phone-message";
+import { readPhoneMessage } from "@/lib/orders/read-phone-message";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (

@@ -1,7 +1,7 @@
 import type { CreateOrderInput, PickedOrderLine } from "@/types/order";
 import { calculateTotal, normalizeIraqiPhone, phoneIssue } from "@/lib/order-utils";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
-import { readPhoneMessage } from "./create-order/read-phone-message";
+import { readPhoneMessage } from "@/lib/orders/read-phone-message";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
