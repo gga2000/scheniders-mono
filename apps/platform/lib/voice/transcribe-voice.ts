@@ -1,4 +1,4 @@
-import { generateGeminiText } from "@/lib/gemini-order-extractor";
+import { generateGeminiText, LISTENING_MODELS } from "@/lib/gemini-order-extractor";
 
 /**
  * The text-box mic in browsers without a free speech service: Gemini writes
@@ -35,6 +35,6 @@ export function typedText(reply: string): string {
 }
 
 export async function transcribeVoice(audio: Buffer, mimeType: string, language: TypingLanguage): Promise<string> {
-    const reply = await generateGeminiText([PROMPT[language], { inlineData: { data: audio.toString("base64"), mimeType } }]);
+    const reply = await generateGeminiText([PROMPT[language], { inlineData: { data: audio.toString("base64"), mimeType } }], LISTENING_MODELS);
     return typedText(reply);
 }
