@@ -17,8 +17,13 @@
 // title (packages/sections toSectionTenant, apps/storefront/lib/seo.ts).
 // =====================================================================
 
-/** The most characters a shop name may have (store editor brand kit, setup guide, Settings). */
-export const SHOP_NAME_MAX = 80;
+/**
+ * The most characters a shop name may have: what sign-up accepts, and what
+ * the one identity save (Settings, the setup guide) accepts, so a name a shop
+ * signed up with can always be saved again. set_shop_identity checks the same
+ * number (migration shop_identity_one_source).
+ */
+export const SHOP_NAME_MAX = 120;
 
 /** A shop name as it is saved: trimmed, one space for any run of spaces. */
 export function normalizeShopName(raw: string): string {

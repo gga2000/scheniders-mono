@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextResponse } from "next/server";
+import { SHOP_NAME_MAX } from "@scheniders/shared";
 
 import type { RequestCaller } from "@/lib/auth/require-request-caller";
 
@@ -115,7 +116,7 @@ describe("PATCH /api/tenant/identity", () => {
             [{ name: 42 }, 400],
             [{}, 422],
             [{ name: "   " }, 422],
-            [{ name: "x".repeat(81) }, 422],
+            [{ name: "x".repeat(121) }, 422],
             [{ logo_url: "javascript:alert(1)" }, 422],
             [{ logo_url: "data:image/png;base64,AAAA" }, 422],
         ];
@@ -124,8 +125,23 @@ describe("PATCH /api/tenant/identity", () => {
             expect(res.status, JSON.stringify(body)).toBe(status);
         }
         expect(state.rpc).not.toHaveBeenCalled();
-        const ok = await PATCH(patch({ name: "x".repeat(80) }));
+        const ok = await PATCH(patch({ name: "x".repeat(120) }));
         expect(ok.status).toBe(200);
+    });
+
+    it("says why a name is refused, so the screen can say it", async () => {
+        await expect((await PATCH(patch({ name: "x".repeat(121) }))).json()).resolves.toMatchObject({
+            success: false,
+            reason: "name_too_long",
+            max: 120,
+        });
+        await expect((await PATCH(patch({ name: "  " }))).json()).resolves.toMatchObject({ success: false, reason: "name_empty" });
+        expect(state.rpc).not.toHaveBeenCalled();
+    });
+
+    it("takes any name sign-up took", async () => {
+        const res = await PATCH(patch({ name: "ب".repeat(SHOP_NAME_MAX) }));
+        expect(res.status).toBe(200);
     });
 
     it("answers 423 for a paused shop without saving", async () => {

@@ -116,6 +116,13 @@ export function shopIdentityEdits(shown: ShopIdentity, form: { name: string; log
     };
 }
 
+/** What Settings says when the name and logo were refused (the other details were saved). */
+export function identityRefusalText(err: ShopIdentitySaveError, t: (key: string, vars?: Record<string, string | number>) => string): string {
+    if (err.reason === "no_store_config") return t("settings.biz.identityNoStore");
+    if (err.reason === "name_too_long") return t("settings.biz.identityNameTooLong", { max: SHOP_NAME_MAX });
+    return t("settings.biz.identityFailed");
+}
+
 /** What the form shows as saved once an identity save answers: the server's values, the rest as they were. */
 export function identityAfterSave(shown: ShopIdentity, saved: SavedShopIdentity): ShopIdentity {
     return {
@@ -244,7 +251,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
             if (err instanceof ShopIdentitySaveError) {
                 // The other details were saved before the name and logo.
                 queryClient.invalidateQueries({ queryKey: ["tenant", tenantId] });
-                toast.error(t(err.reason === "no_store_config" ? "settings.biz.identityNoStore" : "settings.biz.identityFailed"));
+                toast.error(identityRefusalText(err, t));
                 return;
             }
             toast.error(t("settings.biz.saveFailed"), err.message);

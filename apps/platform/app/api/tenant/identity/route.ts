@@ -82,8 +82,11 @@ async function handlePATCH(request: Request): Promise<NextResponse> {
     if (name === undefined && logo === undefined) {
         return refuse(422, "Nothing to save", { reason: "empty" });
     }
-    if (name !== undefined && (name.length === 0 || name.length > SHOP_NAME_MAX)) {
-        return refuse(422, "Invalid shop name", { reason: "name" });
+    if (name !== undefined && name.length === 0) {
+        return refuse(422, "The shop name is empty", { reason: "name_empty" });
+    }
+    if (name !== undefined && name.length > SHOP_NAME_MAX) {
+        return refuse(422, "The shop name is too long", { reason: "name_too_long", max: SHOP_NAME_MAX });
     }
     if (logo && !isLogoAddress(logo)) {
         return refuse(422, "Invalid logo address", { reason: "logo" });

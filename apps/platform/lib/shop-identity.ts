@@ -31,8 +31,8 @@ export interface SavedShopIdentity {
     draft: boolean;
 }
 
-/** Why a save was refused. */
-export type ShopIdentityRefusal = "no_store_config" | "invalid" | "locked" | "paused" | "forbidden" | "failed";
+/** Why a save was refused. `name_too_long`: longer than SHOP_NAME_MAX (packages/shared). */
+export type ShopIdentityRefusal = "no_store_config" | "name_too_long" | "invalid" | "locked" | "paused" | "forbidden" | "failed";
 
 export class ShopIdentitySaveError extends Error {
     constructor(
@@ -55,11 +55,12 @@ const replySchema = z.union([
             draft: z.boolean(),
         }),
     }),
-    z.object({ success: z.literal(false), code: z.string().optional() }),
+    z.object({ success: z.literal(false), code: z.string().optional(), reason: z.string().optional() }),
 ]);
 
-function refusalFor(status: number, code: string | undefined): ShopIdentityRefusal {
+function refusalFor(status: number, code: string | undefined, reason: string | undefined): ShopIdentityRefusal {
     if (code === "no_store_config") return "no_store_config";
+    if (reason === "name_too_long") return "name_too_long";
     if (status === 400 || status === 422) return "invalid";
     if (status === 402) return "locked";
     if (status === 423) return "paused";
@@ -127,8 +128,8 @@ export async function saveShopIdentity(queryClient: QueryClient, tenantId: strin
     });
     const reply = replySchema.safeParse(await res.json().catch(() => null));
     if (!res.ok || !reply.success || !reply.data.success) {
-        const code = reply.success && !reply.data.success ? reply.data.code : undefined;
-        throw new ShopIdentitySaveError(refusalFor(res.status, code), res.status);
+        const refusal = reply.success && !reply.data.success ? reply.data : undefined;
+        throw new ShopIdentitySaveError(refusalFor(res.status, refusal?.code, refusal?.reason), res.status);
     }
 
     const { data } = reply.data;

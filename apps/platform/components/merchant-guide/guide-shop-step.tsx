@@ -3,12 +3,13 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2 } from "lucide-react";
-import type { StoreConfigV2 } from "@scheniders/shared";
+import { SHOP_NAME_MAX, type StoreConfigV2 } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { foundationDoneCount, FOUNDATION_STEPS, type FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { lineText, type GuideLocale } from "@/lib/merchant-guide/script";
 import { FOUNDATION_LABELS } from "@/lib/merchant-guide/steps";
+import { ShopIdentitySaveError } from "@/lib/shop-identity";
 import { LOGO_TYPES, logoProblem, uploadTenantAsset } from "@/lib/tenant-asset-upload";
 import { cn } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
@@ -154,8 +155,16 @@ export function GuideShopStep({
                     : []),
             ]);
             after?.();
-        } catch {
-            toast.error(t("guide.shop.saveFailed"));
+        } catch (err) {
+            // The one save says why it refused: a shop with no store yet, or a name too long.
+            const reason = err instanceof ShopIdentitySaveError ? err.reason : null;
+            toast.error(
+                reason === "no_store_config"
+                    ? t("guide.shop.noStore")
+                    : reason === "name_too_long"
+                      ? t("guide.shop.nameTooLong", { max: SHOP_NAME_MAX })
+                      : t("guide.shop.saveFailed"),
+            );
         } finally {
             setSaving(false);
         }

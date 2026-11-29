@@ -70,7 +70,8 @@ describe("saveShopIdentity", () => {
     it("throws the reason the server refused, and refreshes nothing", async () => {
         const cases: [number, unknown, string][] = [
             [409, { success: false, code: "no_store_config" }, "no_store_config"],
-            [422, { success: false, reason: "name" }, "invalid"],
+            [422, { success: false, reason: "name_too_long", max: 120 }, "name_too_long"],
+            [422, { success: false, reason: "name_empty" }, "invalid"],
             [402, { success: false, code: "billing_locked" }, "locked"],
             [423, { code: "TENANT_PAUSED" }, "paused"],
             [403, { success: false, error: "This action requires an administrator." }, "forbidden"],

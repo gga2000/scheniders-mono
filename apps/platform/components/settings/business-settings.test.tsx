@@ -14,7 +14,8 @@ vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.
 
 import { recorded, respond, resetRecording } from "@/lib/__fixtures__/recording-supabase";
 import { toast } from "@/hooks/use-toast";
-import { BusinessSettings, identityAfterSave, shopIdentityEdits, shownShopIdentity, storeColors } from "./business-settings";
+import { ShopIdentitySaveError } from "@/lib/shop-identity";
+import { BusinessSettings, identityAfterSave, identityRefusalText, shopIdentityEdits, shownShopIdentity, storeColors } from "./business-settings";
 
 afterEach(() => {
     cleanup();
@@ -192,6 +193,16 @@ describe("shopIdentityEdits", () => {
         // Changing it back to the first name is a change again.
         expect(shopIdentityEdits(after, { name: "بيت الحقائب", logoUrl: "https://cdn.example/bags.png" })).toEqual({ name: "بيت الحقائب" });
         expect(identityAfterSave(after, { logoUrl: null, live: true, draft: true })).toEqual({ name: "Bags House", logoUrl: null });
+    });
+});
+
+describe("identityRefusalText", () => {
+    const t = (key: string, vars?: Record<string, string | number>) => (vars ? `${key} ${JSON.stringify(vars)}` : key);
+
+    it("says why the name and logo were not saved, after the rest was", () => {
+        expect(identityRefusalText(new ShopIdentitySaveError("no_store_config", 409), t)).toBe("settings.biz.identityNoStore");
+        expect(identityRefusalText(new ShopIdentitySaveError("name_too_long", 422), t)).toBe('settings.biz.identityNameTooLong {"max":120}');
+        expect(identityRefusalText(new ShopIdentitySaveError("failed", 500), t)).toBe("settings.biz.identityFailed");
     });
 });
 

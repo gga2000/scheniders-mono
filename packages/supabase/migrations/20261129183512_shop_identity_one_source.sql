@@ -105,8 +105,9 @@ BEGIN
   IF p_name IS NOT NULL AND v_name IS NULL THEN
     RAISE EXCEPTION 'the shop name is empty' USING ERRCODE = '22023';
   END IF;
-  IF char_length(v_name) > 80 THEN
-    RAISE EXCEPTION 'the shop name is longer than 80 characters' USING ERRCODE = '22023';
+  -- SHOP_NAME_MAX (packages/shared shop-identity.ts), what sign-up accepts.
+  IF char_length(v_name) > 120 THEN
+    RAISE EXCEPTION 'the shop name is longer than 120 characters' USING ERRCODE = '22023';
   END IF;
   IF v_logo IS NOT NULL AND (char_length(v_logo) > 2048 OR v_logo !~* '^https?://') THEN
     RAISE EXCEPTION 'the logo must be a web address' USING ERRCODE = '22023';

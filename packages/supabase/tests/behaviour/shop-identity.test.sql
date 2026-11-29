@@ -120,7 +120,7 @@ DECLARE
 BEGIN
   FOREACH v_case SLICE 1 IN ARRAY ARRAY[
     ARRAY['   ', 'false', NULL],
-    ARRAY[repeat('x', 81), 'false', NULL],
+    ARRAY[repeat('x', 121), 'false', NULL],
     ARRAY[NULL, 'true', 'javascript:alert(1)'],
     ARRAY[NULL, 'false', NULL]
   ] LOOP
@@ -135,8 +135,8 @@ SELECT pg_temp.check(
   (SELECT business_name = 'بيت الحقائب' FROM public.tenants WHERE id = '10000000-0000-4000-8000-00000000000a'),
   'refused input left the shop as it was');
 SELECT pg_temp.check(
-  public.set_shop_identity('10000000-0000-4000-8000-00000000000a', repeat('x', 80), false, NULL)->>'name' = repeat('x', 80),
-  'a name of exactly 80 characters is saved');
+  public.set_shop_identity('10000000-0000-4000-8000-00000000000a', repeat('x', 120), false, NULL)->>'name' = repeat('x', 120),
+  'a name of exactly 120 characters, the most sign-up takes, is saved');
 SELECT public.set_shop_identity('10000000-0000-4000-8000-00000000000a', 'بيت الحقائب', false, NULL);
 
 -- Only the platform's route (service role) may call the save.

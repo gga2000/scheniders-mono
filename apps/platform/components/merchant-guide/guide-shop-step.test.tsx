@@ -20,6 +20,9 @@ vi.mock("@/lib/authed-fetch", () => ({
     authedFetch: (input: string, init: RequestInit) => fetch(input, init),
 }));
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { error: toastError, success: vi.fn() }) }));
+
 /** Each `tenants` row update the card asked the database for: table, row, store id. */
 const updates = vi.hoisted(() => vi.fn<(table: string, row: unknown, id: string) => { error: { message: string } | null }>());
 vi.mock("@/lib/supabase", () => ({
@@ -39,6 +42,7 @@ const named = (logo?: string) =>
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
+    toastError.mockReset();
     upload.mockReset();
     updates.mockReset();
     updates.mockReturnValue({ error: null });
@@ -164,6 +168,23 @@ describe("GuideShopStep: name and logo on the card", () => {
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(saveButton().disabled).toBe(false));
         expect(onReturn).not.toHaveBeenCalled();
+        expect(toastError).toHaveBeenLastCalledWith("guide.shop.saveFailed");
+    });
+
+    it("says why when the shop has no store yet, or the name is too long", async () => {
+        upload.mockResolvedValue(LOGO);
+        renderShop({ revisit: true });
+        pickLogo(png());
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ success: false, code: "no_store_config" }), { status: 409 }));
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(toastError).toHaveBeenLastCalledWith("guide.shop.noStore"));
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        fetchMock.mockResolvedValueOnce(
+            new Response(JSON.stringify({ success: false, reason: "name_too_long", max: 120 }), { status: 422 }),
+        );
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(toastError).toHaveBeenLastCalledWith("guide.shop.nameTooLong"));
     });
 
     it("a store with no identity yet gets the sign-up name with the logo", async () => {
