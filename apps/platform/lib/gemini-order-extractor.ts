@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI, SchemaType, type GenerationConfig, type ResponseSchema } from "@google/generative-ai";
 import { z } from "zod";
+import { GeminiTicket } from "@/lib/gemini-budget";
 import { providerBaseUrls } from "./env";
 
 const PROMPT = `
@@ -98,7 +99,8 @@ export async function geminiAudioSeconds(audio: Buffer, mimeType: string): Promi
 /**
  * When the second model starts if the first has not answered. A normal read
  * takes 1 to 3 seconds; past this, waiting on a busy model costs the merchant
- * more than a second paid read (~1 IQD) costs Fermi.
+ * more than a second paid request (~1 IQD) costs Fermi. The second request is
+ * spent from the daily budget like the first.
  */
 export const GEMINI_SECOND_MODEL_AFTER_MS = 4_000;
 
@@ -151,13 +153,18 @@ function replyShape(reply: string): string {
  * reply `read` refuses) or has not answered within
  * GEMINI_SECOND_MODEL_AFTER_MS. The other request is then cancelled. Any
  * markdown code fence is removed before `read` sees the reply.
+ * The ticket is the first request, counted in the platform's daily budget
+ * (spendGeminiCall), and pays for that request only. The second model is a
+ * second paid request: another unit is spent for the same store before it
+ * starts, and it is not started when the budget refuses that unit.
  * Throws when the key is missing or every model fails; callers log the detail
  * and never return it to the browser.
  */
-export async function askGemini<T>(parts: GeminiPart[], { read, responseSchema }: GeminiAsk<T>): Promise<T> {
+export async function askGemini<T>(ticket: GeminiTicket, parts: GeminiPart[], { read, responseSchema }: GeminiAsk<T>): Promise<T> {
     if (!process.env.GEMINI_API_KEY) {
         throw new Error("GEMINI_API_KEY is not configured");
     }
+    GeminiTicket.redeem(ticket);
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const errors: string[] = [];
@@ -199,8 +206,21 @@ export async function askGemini<T>(parts: GeminiPart[], { read, responseSchema }
         }
     };
 
+    /** Spends one more unit of the budget for a model after the first; false when it is refused. */
+    const payForAnother = async (name: string): Promise<boolean> => {
+        const spend = await GeminiTicket.spendAnother(ticket);
+        if (!spend.ok) {
+            errors.push(`${name}: not started, the budget refused it (${spend.code})`);
+            console.warn(`[gemini] ${name} not started: the budget refused it (${spend.code})`);
+            return false;
+        }
+        GeminiTicket.redeem(spend.ticket);
+        return true;
+    };
+
     return new Promise<T>((resolve, reject) => {
         let next = 0;
+        // Models asked, or being paid for, that have not failed yet.
         let running = 0;
         let settled = false;
         let secondModelTimer: ReturnType<typeof setTimeout> | undefined;
@@ -212,24 +232,47 @@ export async function askGemini<T>(parts: GeminiPart[], { read, responseSchema }
             outcome();
         };
 
-        const startNext = () => {
-            if (settled || next >= MODELS.length) return;
-            const choice = MODELS[next];
-            next += 1;
-            running += 1;
-            clearTimeout(secondModelTimer);
+        const failed = () => {
+            running -= 1;
+            if (settled) return;
+            if (next < MODELS.length) startNext();
+            else if (running === 0) finish(() => reject(new Error(`All Gemini models failed.\n${errors.join("\n")}`)));
+        };
+
+        const launch = (choice: GeminiModel) => {
             secondModelTimer = setTimeout(startNext, GEMINI_SECOND_MODEL_AFTER_MS);
             const cancel = new AbortController();
             cancels.push(cancel);
-            ask(choice, cancel).then(
-                (value) => {
-                    if (!settled) finish(() => resolve(value));
-                },
-                () => {
-                    running -= 1;
+            ask(choice, cancel).then((value) => {
+                if (!settled) finish(() => resolve(value));
+            }, failed);
+        };
+
+        const startNext = () => {
+            if (settled || next >= MODELS.length) return;
+            const choice = MODELS[next];
+            const first = next === 0;
+            next += 1;
+            running += 1;
+            clearTimeout(secondModelTimer);
+            if (first) {
+                launch(choice);
+                return;
+            }
+            // A unit spent here is not given back if the first model answers
+            // while it is being spent: the budget may count one request too
+            // many, never one too few.
+            payForAnother(choice.name).then(
+                (paid) => {
                     if (settled) return;
-                    if (next < MODELS.length) startNext();
-                    else if (running === 0) finish(() => reject(new Error(`All Gemini models failed.\n${errors.join("\n")}`)));
+                    if (paid) launch(choice);
+                    else failed();
+                },
+                (error: unknown) => {
+                    const msg = error instanceof Error ? error.message : String(error);
+                    errors.push(`${choice.name}: not started, the budget could not be read (${msg})`);
+                    console.error(`[gemini] ${choice.name} not started: the budget could not be read: ${msg}`);
+                    failed();
                 },
             );
         };
@@ -260,10 +303,11 @@ export function parseImageOrder(reply: string): ExtractedOrder {
 }
 
 export async function extractOrderFromImage(
+    ticket: GeminiTicket,
     buffer: Buffer,
     mimeType: string
 ): Promise<ExtractedOrder> {
-    return askGemini([PROMPT, { inlineData: { data: buffer.toString("base64"), mimeType } }], {
+    return askGemini(ticket, [PROMPT, { inlineData: { data: buffer.toString("base64"), mimeType } }], {
         read: parseImageOrder,
         responseSchema: IMAGE_ORDER_SCHEMA,
     });

@@ -23,3 +23,16 @@ export const VOICE_ORDER_DAILY_LIMIT = 100;
  */
 export const VOICE_CATALOGUE_MAX_LINES = 400;
 export const VOICE_CATALOGUE_MAX_CHARS = 120;
+
+/**
+ * The most the product list may add to a request: every line at the cap, at
+ * 3 bytes a character (Arabic takes 2), plus its quotes and comma. The route
+ * refuses a body declared bigger than the recording cap plus this before
+ * reading it.
+ */
+export const VOICE_CATALOGUE_MAX_BYTES = VOICE_CATALOGUE_MAX_LINES * (VOICE_CATALOGUE_MAX_CHARS * 3 + 3);
+
+/** One product line as Gemini reads it: spaces collapsed, cut to the cap. The browser and the server cut alike. */
+export function voiceCatalogueLabel(text: string): string {
+    return text.replace(/\s+/g, " ").trim().slice(0, VOICE_CATALOGUE_MAX_CHARS);
+}

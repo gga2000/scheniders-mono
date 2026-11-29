@@ -2,10 +2,11 @@ import { SchemaType, type ResponseSchema } from "@google/generative-ai";
 import { z } from "zod";
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
 import { askGemini } from "@/lib/gemini-order-extractor";
+import type { GeminiTicket } from "@/lib/gemini-budget";
 import { findExactGovernorate } from "@/lib/address-validator";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
 import { DeliverySlotSchema, type DeliverySlot } from "@/lib/orders/delivery-slot";
-import { VOICE_CATALOGUE_MAX_CHARS, VOICE_CATALOGUE_MAX_LINES } from "@/lib/voice/voice-order-limits";
+import { VOICE_CATALOGUE_MAX_LINES, voiceCatalogueLabel } from "@/lib/voice/voice-order-limits";
 
 /**
  * «احجي الطلب»: the merchant says the order out loud on New Order, Gemini
@@ -33,7 +34,7 @@ Fields:
   Map a city or area to its governorate (الناصرية = ذي قار، الديوانية = القادسية، الكوت = واسط، العمارة = ميسان، السماوة = المثنى، الحلة = بابل، الرمادي = الأنبار، الموصل = نينوى، تكريت = صلاح الدين، بعقوبة = ديالى، الكرادة = بغداد).
   "" if no place is said.
 - address: the rest of the location (district, street, nearest landmark), in Arabic, without the governorate name.
-- items: the products ordered, picked from the shop's list below by number, with how many (1 if no number is said).
+- items: the products ordered, picked from the shop's list below by number. quantity is how many were said; null when no number is said for that product (never guess 1).
   Pick a line only when it clearly matches what was said, size and colour included. When unsure which line, leave it out and put what was said in notes.
 - payment: "prepaid" if the customer already paid or transferred (مدفوع، محوّل، دافع، واصل الحساب)، "cod" if they pay on delivery (عند الاستلام، كاش وقت التوصيل)، else "".
 - delivery: when the customer wants the parcel: "morning" (الصبح، 9 to 12)، "afternoon" (الظهر، 12 to 4)، "evening" (العصر أو المسا، 4 to 8)، or a 24-hour clock time "HH:MM" if an exact hour is said (الساعة ستة العصر = "18:00")، else "".
@@ -47,7 +48,7 @@ ${products}
 Never guess or invent: a field that was not said is "" (items: []).
 If the recording has no speech, every field is "" and items is [].
 Reply ONLY with JSON, no markdown:
-{"customer_name":"","phone":"","secondary_phone":"","city":"","address":"","items":[{"ref":1,"quantity":1}],"payment":"","delivery":"","source":"","internal_notes":"","notes":""}
+{"customer_name":"","phone":"","secondary_phone":"","city":"","address":"","items":[{"ref":1,"quantity":2},{"ref":3,"quantity":null}],"payment":"","delivery":"","source":"","internal_notes":"","notes":""}
 `;
 }
 
@@ -77,7 +78,9 @@ const VOICE_ORDER_SCHEMA: ResponseSchema = {
             type: SchemaType.ARRAY,
             items: {
                 type: SchemaType.OBJECT,
-                properties: { ref: { type: SchemaType.INTEGER }, quantity: { type: SchemaType.INTEGER } },
+                // Always present, null when no number was said, so the
+                // reply tells "said no number" apart from "said one".
+                properties: { ref: { type: SchemaType.INTEGER }, quantity: { type: SchemaType.INTEGER, nullable: true } },
                 required: ["ref", "quantity"],
             },
         },
@@ -85,13 +88,13 @@ const VOICE_ORDER_SCHEMA: ResponseSchema = {
     required: [...TEXT_FIELDS, "items"],
 };
 
-
-const VoiceItem = z.object({ ref: z.number().int(), quantity: z.number().int().catch(1) });
+const VoiceItem = z.object({ ref: z.number().int(), quantity: z.number().int().nullable().catch(null) });
 
 /** A product said, as a line of the catalogue the recording came with (counted from 1). */
 export interface VoiceOrderItem {
     ref: number;
-    quantity: number;
+    /** How many were said; null when no number was said (audit E-08: the form then keeps its own). */
+    quantity: number | null;
 }
 
 export interface VoiceOrder {
@@ -120,15 +123,20 @@ function deliveryOf(said: string): DeliverySlot | "" {
     return parsed.success ? parsed.data : "";
 }
 
-/** The lines picked, each line once with its quantities added up, kept to 1 to 99 pieces. */
+/**
+ * The lines picked, each line once with the numbers said for it added up,
+ * kept to 1 to 99 pieces; null when no number was said for the line at all.
+ */
 function itemsOf(said: unknown[], catalogueSize: number): VoiceOrderItem[] {
-    const quantities = new Map<number, number>();
+    const quantities = new Map<number, number | null>();
     for (const entry of said) {
         const item = VoiceItem.safeParse(entry);
         if (!item.success || item.data.ref < 1 || item.data.ref > catalogueSize) continue;
-        quantities.set(item.data.ref, (quantities.get(item.data.ref) ?? 0) + Math.max(1, item.data.quantity));
+        const before = quantities.get(item.data.ref) ?? null;
+        const now = item.data.quantity === null ? null : Math.max(1, item.data.quantity);
+        quantities.set(item.data.ref, before === null ? now : before + (now ?? 0));
     }
-    return [...quantities].map(([ref, quantity]) => ({ ref, quantity: Math.min(99, quantity) }));
+    return [...quantities].map(([ref, quantity]) => ({ ref, quantity: quantity === null ? null : Math.min(99, quantity) }));
 }
 
 /**
@@ -168,10 +176,10 @@ export function isEmptyVoiceOrder(order: VoiceOrder): boolean {
 export const VoiceCatalogue = z
     .array(z.string())
     .catch([])
-    .transform((lines) => lines.slice(0, VOICE_CATALOGUE_MAX_LINES).map((line) => line.replace(/\s+/g, " ").trim().slice(0, VOICE_CATALOGUE_MAX_CHARS)));
+    .transform((lines) => lines.slice(0, VOICE_CATALOGUE_MAX_LINES).map(voiceCatalogueLabel));
 
-export async function extractOrderFromVoice(audio: Buffer, mimeType: string, catalogue: readonly string[] = []): Promise<VoiceOrder> {
-    return askGemini([promptFor(catalogue), { inlineData: { data: audio.toString("base64"), mimeType } }], {
+export async function extractOrderFromVoice(ticket: GeminiTicket, audio: Buffer, mimeType: string, catalogue: readonly string[]): Promise<VoiceOrder> {
+    return askGemini(ticket, [promptFor(catalogue), { inlineData: { data: audio.toString("base64"), mimeType } }], {
         read: (reply) => parseVoiceOrder(reply, catalogue.length),
         responseSchema: VOICE_ORDER_SCHEMA,
     });

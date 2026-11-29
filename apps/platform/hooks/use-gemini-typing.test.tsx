@@ -68,6 +68,15 @@ describe("useGeminiTyping", () => {
         expect(onFailure).toHaveBeenCalledWith("limit");
     });
 
+    it("says why when the Gemini budget refuses, even on a 429", async () => {
+        authedFetch.mockResolvedValueOnce(
+            new Response(JSON.stringify({ success: false, code: "gemini_store_day" }), { status: 429, headers: { "content-type": "application/json" } }),
+        );
+        const { onFailure } = setup();
+        await finishRecording();
+        expect(onFailure).toHaveBeenCalledWith("gemini_store_day");
+    });
+
     it("says it failed when the server can't read it", async () => {
         authedFetch.mockResolvedValueOnce(new Response("{}", { status: 502 }));
         const { onFailure } = setup();
