@@ -54,13 +54,13 @@ describe("CustomersFinanceTab", () => {
                 granularity="week"
             />,
         );
-        expect(screen.getByText("الزبائن النشطون")).toBeTruthy();
+        expect(screen.getByText("الزباين النشطين")).toBeTruthy();
         expect(screen.getByText("Ahmed")).toBeTruthy();
         expect(screen.queryByText("Active customers")).toBeNull();
     });
 
     it("renders with no orders", () => {
         render(<CustomersFinanceTab orders={[]} period={period} compareRange={null} granularity="week" />);
-        expect(screen.getByText("الزبائن النشطون")).toBeTruthy();
+        expect(screen.getByText("الزباين النشطين")).toBeTruthy();
     });
 });

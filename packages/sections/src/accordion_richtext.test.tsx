@@ -271,6 +271,16 @@ describe("quiet layout", () => {
   });
 });
 
+describe("quiet layout column", () => {
+  const QUIET: AccordionProps = { ...LIVE_POLICIES, layout: "quiet" };
+  const outer = (html: string) => /^<section class="([^"]+)"/.exec(html)?.[1] ?? "";
+
+  it("keeps the list to the buy box's centred column only when asked", () => {
+    expect(outer(render({ ...QUIET, column: true }))).toContain("mx-auto max-w-2xl");
+    expect(outer(render(QUIET))).not.toContain("max-w-2xl");
+  });
+});
+
 describe("toggleOpen", () => {
   it("exclusive", () => {
     expect(toggleOpen([], 2, true)).toEqual([2]);

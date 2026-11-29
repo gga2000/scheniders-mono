@@ -115,6 +115,10 @@ import age_picker from "./age_picker";
 import age_grid from "./age_grid";
 import kids_buy from "./kids_buy";
 
+// One Product family (single-product funnel: colour block, pinned story)
+import hero_color_block from "./hero_color_block";
+import scroll_story from "./scroll_story";
+
 export {
   getSection,
   listSections,
@@ -208,6 +212,8 @@ export const BUILTIN_SECTIONS = [
   post_purchase_offer,
   product_attributes,
   product_finder,
+  hero_color_block,
+  scroll_story,
   search_bar_live,
   cart_bar,
   hero_color_field,
@@ -229,5 +235,5 @@ export const BUILTIN_SECTIONS = [
   kids_buy,
 ];
 
-export { RenderSection, RenderPage } from "./RenderSection";
+export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";
 export { setFunnelSink, type FunnelEvent, type FunnelEventType } from "./helpers/pixels";

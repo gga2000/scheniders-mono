@@ -11,6 +11,20 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/app/actions/checkout", () => ({
   submitCheckout: vi.fn(),
 }));
+// The order route writes its analytics rows with `after`, once the shopper has
+// the answer. Keep each callback so a test can run them like the platform does.
+const afterCallbacks = vi.hoisted(() => [] as Array<() => unknown>);
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (cb: () => unknown) => {
+    afterCallbacks.push(cb);
+  },
+}));
+
+async function runAfter(): Promise<void> {
+  const pending = afterCallbacks.splice(0);
+  for (const cb of pending) await cb();
+}
 
 import { cookies } from "next/headers";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -164,6 +178,7 @@ describe("checkout order from draft view", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    afterCallbacks.length = 0;
     vi.stubEnv("PREVIEW_TOKEN_SECRET", SECRET);
     vi.mocked(submitCheckout).mockResolvedValue({ success: true, total: 1000 });
     mockInsert.mockResolvedValue({ error: null });
@@ -174,15 +189,13 @@ describe("checkout order from draft view", () => {
               eq: () => ({
                 single: async () => ({
                   data: {
-                    store_config_v2: {
-                      experiments: [
-                        {
-                          id: "exp",
-                          status: "running",
-                          arms: [{ id: "arm", traffic_pct: 100 }],
-                        },
-                      ],
-                    },
+                    experiments: [
+                      {
+                        id: "exp",
+                        status: "running",
+                        arms: [{ id: "arm", traffic_pct: 100 }],
+                      },
+                    ],
                   },
                   error: null,
                 }),
@@ -200,6 +213,7 @@ describe("checkout order from draft view", () => {
   it("records the experiment conversion for a shopper", async () => {
     jar(undefined);
     expect((await post()).status).toBe(200);
+    await runAfter();
     const writtenTables = mockInsert.mock.calls.map(([table]) => table);
     expect(writtenTables.filter((t) => t === "store_config_experiment_events")).toHaveLength(1);
     // The first-party purchase funnel counts the same shopper's order.
@@ -210,6 +224,7 @@ describe("checkout order from draft view", () => {
     jar(signPreviewToken({ tenant_id: TENANT_ID }, SECRET, 600));
     const res = await post();
     expect(res.status).toBe(200);
+    await runAfter();
     expect(mockInsert).not.toHaveBeenCalled();
     // The order itself still goes through with the unchanged payload.
     expect(submitCheckout).toHaveBeenCalledTimes(1);

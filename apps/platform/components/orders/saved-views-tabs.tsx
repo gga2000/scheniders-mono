@@ -68,12 +68,12 @@ export function SavedViewsTabs({
                 className={cn(
                     "flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 shadow-sm border",
                     isOpen
-                        ? "bg-white/80 ring-2 ring-primary/20 border-primary/30 text-primary dark:bg-[#2A2A2A] dark:border-[rgba(239,255,0,0.3)] dark:ring-[rgba(239,255,0,0.15)] dark:text-[#EFFF00]"
+                        ? "bg-white/80 ring-2 ring-primary/20 border-primary/30 text-primary dark:bg-[#2A2A2A] dark:border-[rgba(229,36,59,0.3)] dark:ring-[rgba(229,36,59,0.15)] dark:text-[#E5243B]"
                         : "bg-white/60 backdrop-blur-md border-white/20 text-muted-foreground hover:bg-white/80 hover:text-foreground dark:bg-[#1E1E1E] dark:border-[#333333] dark:text-[#A1A1A1] dark:hover:bg-[#2A2A2A] dark:hover:text-white dark:hover:border-[#555]"
                 )}
             >
                 {activePresetId === null ? (
-                    <Star className="w-4 h-4 text-[#EFFF00] fill-[#EFFF00] drop-shadow-[0_0_4px_rgba(239,255,0,0.25)]" />
+                    <Star className="w-4 h-4 text-[#E5243B] fill-[#E5243B] drop-shadow-[0_0_4px_rgba(229,36,59,0.25)]" />
                 ) : (
                     <Bookmark className="w-4 h-4 text-amber-500 fill-amber-500" />
                 )}
@@ -111,7 +111,7 @@ export function SavedViewsTabs({
                                 className={cn(
                                     "flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all",
                                     activePresetId === null
-                                        ? "bg-primary/10 text-primary dark:bg-[rgba(239,255,0,0.1)] dark:text-[#EFFF00]"
+                                        ? "bg-primary/10 text-primary dark:bg-[rgba(229,36,59,0.1)] dark:text-[#E5243B]"
                                         : "hover:bg-black/5 text-foreground dark:hover:bg-white/5 dark:text-[#D4D4D4]"
                                 )}
                             >
@@ -133,7 +133,7 @@ export function SavedViewsTabs({
                                         className={cn(
                                             "group flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all relative overflow-hidden",
                                             activePresetId === preset.id
-                                                ? "bg-amber-500/10 text-amber-700 dark:bg-[rgba(239,255,0,0.1)] dark:text-[#EFFF00]"
+                                                ? "bg-amber-500/10 text-amber-700 dark:bg-[rgba(229,36,59,0.1)] dark:text-[#E5243B]"
                                                 : "hover:bg-black/5 text-foreground dark:hover:bg-white/5 dark:text-[#D4D4D4]"
                                         )}
                                     >

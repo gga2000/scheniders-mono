@@ -217,6 +217,12 @@ export const EXPRESS_STRINGS = {
     ku: "سەبەتەکەت زۆرترین بڕی تێدایە کە دەتوانیت داوای بکەیت",
   },
   viewCart: { en: "View cart", ar: "شوف السلة", ku: "سەبەتەکە ببینە" },
+  // Offer cards (offer_cards): one card per real price break.
+  offerTitle: { en: "How many do you want?", ar: "كم واحد تريد؟", ku: "چەند دانەت دەوێت؟" },
+  offerOne: { en: "1 piece", ar: "قطعة وحدة", ku: "1 دانە" },
+  offerMany: { en: "{count} pieces", ar: "{count} قطع", ku: "{count} دانە" },
+  offerEach: { en: "{price} each", ar: "القطعة بـ {price}", ku: "هەر دانەیەک {price}" },
+  offerSaves: { en: "Save {amount}", ar: "توفّر {amount}", ku: "{amount} پاشەکەوت دەکەیت" },
 } as const;
 
 export type ExpressStringKey = keyof typeof EXPRESS_STRINGS;

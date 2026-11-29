@@ -108,6 +108,8 @@ export const dashboardMetricsSchema = z.object({
         projectedOrders: z.number(),
         projectedRevenue: z.number().nullable(),
         daysElapsed: z.number(),
+        /** Days the shop was open this month, which the pace is taken over (migration 20261129164102). */
+        daysOfData: z.number(),
         daysInMonth: z.number(),
         ordersThisMonth: z.number(),
         revenueThisMonth: z.number().nullable(),

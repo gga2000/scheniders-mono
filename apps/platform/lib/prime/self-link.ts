@@ -36,6 +36,8 @@ export type PrimeNewMerchantRow = PrimeLinkRequestRow & {
     new_state: string;
     new_login_id: string;
     new_shop_name: string;
+    /** When this cron sent the create call; null until then (and after the store changes the request). */
+    create_sent_at: string | null;
 };
 
 /**
@@ -156,12 +158,13 @@ function hasPrimeLogin(merchants: PrimeMerchantAccount[], loginId: string): bool
 
 /**
  * Create the Prime account an approved new-account request asks for, then
- * link the store to it as for an existing account. Safe to run again: an
- * account Prime already lists under the login (made by an earlier run whose
- * answer was lost) is linked, not created twice. Prime refusing the login
- * (taken) waits on the store; any other refusal waits on our team
- * (create_failed) and is thrown for the report. Prime being down waits for the
- * next run.
+ * link the store to it as for an existing account. Safe to run again: once the
+ * create call was sent (create_sent_at), an account Prime lists under the login
+ * is our earlier run's whose answer was lost, and is linked, not created twice.
+ * Before that, a login Prime already lists belongs to someone else: it waits on
+ * the store (login_taken) and is never linked. Prime refusing the login waits
+ * on the store too; any other refusal waits on our team (create_failed) and is
+ * thrown for the report. Prime being down waits for the next run.
  */
 export async function createPrimeMerchantForRequest(
     db: ServiceDb,
@@ -177,12 +180,18 @@ export async function createPrimeMerchantForRequest(
         return { outcome: "prime_down" };
     };
     const listed = async (): Promise<boolean> => hasPrimeLogin(await client.merchants(), request.new_login_id);
+    // Only a create we sent can have made the login; before that it is someone else's.
+    const sentBefore = request.create_sent_at !== null;
 
     let exists: boolean;
     try {
         exists = await listed();
     } catch (err) {
         return down(err);
+    }
+    if (exists && !sentBefore) {
+        await save({ outcome: "login_taken" });
+        return { outcome: "login_taken" };
     }
     if (!exists) {
         if (!key) throw new Error("PRIME_LOGIN_KEY is not set: cannot open the saved Prime password");
@@ -196,6 +205,13 @@ export async function createPrimeMerchantForRequest(
             throw new Error("No saved Prime password for this request's login");
         }
         const password = openPrimePassword(saved.password_sealed, request.tenant_id, key);
+        // Marked before the call: if its answer is lost, the next run knows the login may be ours.
+        const { error: markError } = await db
+            .from("prime_link_requests")
+            .update({ create_sent_at: new Date().toISOString() })
+            .eq("id", request.id)
+            .is("linked_at", null);
+        if (markError) throw new Error(`prime_link_requests update failed: ${markError.message}`);
         try {
             await client.createMerchant({
                 name: request.new_name,
@@ -209,7 +225,7 @@ export async function createPrimeMerchantForRequest(
             if (isPrimeUnreachable(err)) return down(err);
             const taken = err instanceof PrimeApiError && err.code === PRIME_LOGIN_TAKEN;
             let ours = false;
-            if (taken) {
+            if (taken && sentBefore) {
                 // Taken by our own earlier try whose answer was lost: carry on and link it.
                 try {
                     ours = await listed();
@@ -241,12 +257,13 @@ type RecheckRow = PrimeLinkRequestRow & {
     new_login_id: string | null;
     new_shop_name: string | null;
     approved_at: string | null;
+    create_sent_at: string | null;
 };
 
 /** The account to create, when the request is a complete, approved new-account request. */
 function newMerchantRow(row: RecheckRow): PrimeNewMerchantRow | null {
     if (!row.approved_at || !row.new_name || !row.new_state || !row.new_login_id || !row.new_shop_name) return null;
-    return { id: row.id, tenant_id: row.tenant_id, prime_phone: row.prime_phone, new_name: row.new_name, new_state: row.new_state, new_login_id: row.new_login_id, new_shop_name: row.new_shop_name };
+    return { id: row.id, tenant_id: row.tenant_id, prime_phone: row.prime_phone, new_name: row.new_name, new_state: row.new_state, new_login_id: row.new_login_id, new_shop_name: row.new_shop_name, create_sent_at: row.create_sent_at };
 }
 
 /**
@@ -265,7 +282,7 @@ export async function recheckPrimeLinkRequests(
     const before = new Date(nowMs - PRIME_LINK_RECHECK_MS).toISOString();
     const { data, error } = await db
         .from("prime_link_requests")
-        .select("id, tenant_id, prime_phone, kind, new_name, new_state, new_login_id, new_shop_name, approved_at")
+        .select("id, tenant_id, prime_phone, kind, new_name, new_state, new_login_id, new_shop_name, approved_at, create_sent_at")
         .is("linked_at", null)
         .or(`outcome.is.null,outcome.in.(${PRIME_LINK_RECHECKED.join(",")})`)
         .or(`checked_at.is.null,checked_at.lt.${before}`)

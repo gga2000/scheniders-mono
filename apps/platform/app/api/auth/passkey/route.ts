@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
+import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,8 @@ async function handleGET(): Promise<NextResponse> {
 
 /** DELETE /api/auth/passkey?id=…: removes one of the signed-in user's own passkeys. */
 async function handleDELETE(request: NextRequest): Promise<NextResponse> {
+    const crossSite = refuseCrossSiteWrite(request);
+    if (crossSite) return crossSite;
     const userId = await signedInUserId();
     if (!userId) return NextResponse.json({ success: false, error: "unauthorized" }, { status: 401 });
     const id = z.string().uuid().safeParse(new URL(request.url).searchParams.get("id"));

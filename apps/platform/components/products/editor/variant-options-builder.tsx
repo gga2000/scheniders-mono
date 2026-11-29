@@ -65,24 +65,28 @@ interface VariantOptionsBuilderProps {
 const MAX_OPTION_GROUPS = 5;
 const COMBINATION_WARNING_THRESHOLD = 100;
 
+/**
+ * `labelKey` names the type in the merchant's language. Picking a named type
+ * on an unnamed option also uses that label as the option name (the name the
+ * shopper sees), so it is never a hardcoded English word.
+ */
 const OPTION_TYPE_CONFIG: Record<
     VariantOptionType,
-    { icon: typeof Palette; defaultName: string }
+    { icon: typeof Palette; labelKey: string; namesOption: boolean }
 > = {
-    color: { icon: Palette, defaultName: "Color" },
-    size: { icon: Ruler, defaultName: "Size" },
-    material: { icon: Layers, defaultName: "Material" },
-    style: { icon: Sparkles, defaultName: "Style" },
-    custom: { icon: SquareAsterisk, defaultName: "" },
+    color: { icon: Palette, labelKey: "products.variants.typeColor", namesOption: true },
+    size: { icon: Ruler, labelKey: "products.variants.typeSize", namesOption: true },
+    material: { icon: Layers, labelKey: "products.variants.typeMaterial", namesOption: true },
+    style: { icon: Sparkles, labelKey: "products.variants.typeStyle", namesOption: true },
+    custom: { icon: SquareAsterisk, labelKey: "products.variants.typeCustom", namesOption: false },
 };
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-
 const METADATA_INPUT =
-    "w-28 px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
+    "px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
 
 /** A size value's own outer size, in cm (read by pieceSizeFromMeta). */
 const SIZE_CM_FIELDS = ["width_cm", "depth_cm", "height_cm"] as const;
@@ -253,7 +257,9 @@ function SortableValueChip({
                 <div
                     className="absolute top-full left-0 mt-1 z-50 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg shadow-lg p-3 space-y-2"
                     onBlur={(e) => {
-                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEditingMeasurement(false);
+                        // Closes when the focus leaves the popover, not when it moves between its boxes.
+                        const next = e.relatedTarget;
+                        if (!(next instanceof Node) || !e.currentTarget.contains(next)) setEditingMeasurement(false);
                     }}
                     onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === "Escape") setEditingMeasurement(false);
@@ -266,7 +272,7 @@ function SortableValueChip({
                         placeholder={t("products.vo.measurementPh")}
                         aria-label={t("products.vo.measurement")}
                         autoFocus
-                        className={METADATA_INPUT}
+                        className={`${METADATA_INPUT} w-28`}
                     />
                     <div className="grid grid-cols-3 gap-1.5">
                         {SIZE_CM_FIELDS.map((f) => (
@@ -275,10 +281,11 @@ function SortableValueChip({
                                 <input
                                     type="number"
                                     inputMode="decimal"
-                                    min={0}
+                                    min={1}
+                                    step="any"
                                     value={metadata?.[f] ?? ""}
                                     onChange={(e) => onMetadataEdit({ [f]: cmValue(e.target.value) })}
-                                    className={METADATA_INPUT}
+                                    className={`${METADATA_INPUT} mt-0.5 block w-16`}
                                 />
                             </label>
                         ))}
@@ -418,8 +425,8 @@ function SortableOptionGroup({
     const handleTypeSelect = (type: VariantOptionType) => {
         onUpdateType(type);
         const config = OPTION_TYPE_CONFIG[type];
-        if (config.defaultName && !option.name) {
-            onUpdateName(config.defaultName);
+        if (config.namesOption && !option.name) {
+            onUpdateName(t(config.labelKey));
         }
         setTypeDropdownOpen(false);
     };
@@ -456,8 +463,8 @@ function SortableOptionGroup({
                                 className="flex items-center gap-1.5 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground hover:bg-[var(--background)] transition-colors"
                             >
                                 <TypeIcon className="w-4 h-4 text-muted" />
-                                <span className="capitalize text-xs">
-                                    {t(`products.variants.type.${optionType}`) || optionType}
+                                <span className="text-xs">
+                                    {t(OPTION_TYPE_CONFIG[optionType].labelKey)}
                                 </span>
                                 <ChevronDown className="w-3 h-3 text-muted" />
                             </button>
@@ -480,9 +487,7 @@ function SortableOptionGroup({
                                                     }`}
                                                 >
                                                     <Icon className="w-4 h-4" />
-                                                    <span className="capitalize">
-                                                        {t(`products.variants.type.${type}`) || type}
-                                                    </span>
+                                                    <span>{t(config.labelKey)}</span>
                                                 </button>
                                             );
                                         }

@@ -31,11 +31,11 @@ import { useCart } from "./helpers/cart-store";
 import { isOptimizableImageHost } from "./helpers/image";
 import { chromeString } from "./helpers/chrome-strings";
 import { LocaleSwitch, readEnabledLocales } from "./helpers/locale-switch";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./site_header";
 import { OverlayHeader } from "./site_header.overlay";
 import { MobileMenuSheet, useMenuSheet, type NavLink } from "./site_header.menu";
-import { buildDrawerCategories } from "./site_header.drawer-data";
+import type { DrawerCategory } from "./site_header.drawer";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { askLink, showroomString } from "./helpers/showroom-strings";
 
@@ -53,9 +53,13 @@ const circleBtnStyle = {
 export function SiteHeaderRender({
   props,
   ctx,
+  drawerCategories,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
+  /** The overlay drawer's category rows, worked out on the server from
+   *  the catalogue (site_header.tsx), so the catalogue stays there. */
+  drawerCategories: DrawerCategory[];
 }) {
   const locale = ctx.runtime.locale;
   const [open, setOpen] = useState(false);
@@ -114,11 +118,7 @@ export function SiteHeaderRender({
       return (
         <OverlayHeader
           drawer={{
-            categories: buildDrawerCategories(
-              ctx.categories,
-              ctx.products,
-              ctx.category_product_ids,
-            ),
+            categories: drawerCategories,
             whatsappHref: overlayWhatsapp
               ? `https://wa.me/${whatsappDigits(overlayWhatsapp)}`
               : null,
@@ -144,6 +144,7 @@ export function SiteHeaderRender({
             : showroomString("ask_store", locale),
         )
       : null;
+    const badge = resolveI18n(props.badge_i18n, locale).trim();
     const pillIconBtn =
       "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full " +
       "transition-opacity duration-bk-fast motion-reduce:transition-none hover:opacity-70 active:opacity-60";
@@ -168,6 +169,18 @@ export function SiteHeaderRender({
         >
           {/* Inline-start: mobile menu toggle + desktop nav links */}
           <div className="flex min-w-0 items-center gap-1">
+            {badge && (
+              <span
+                className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full px-3 font-body text-xs font-bold"
+                style={{
+                  backgroundColor: "var(--bk-primary, #ffd84a)",
+                  color: "var(--bk-on-primary, var(--bk-ink, #1a1a1a))",
+                }}
+              >
+                <MaterialIcon name="payments" className="text-base" />
+                {badge}
+              </span>
+            )}
             {hasSheet && (
               <button
                 ref={toggleRef}

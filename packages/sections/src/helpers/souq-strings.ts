@@ -15,6 +15,8 @@ const STRINGS = {
   less: { ar: "نقّص واحد", en: "One less", ku: "یەک کەم" },
   in_cart: { ar: "{count} بالسلة", en: "{count} in cart", ku: "{count} لە سەبەتە" },
   choose: { ar: "اختار", en: "Choose", ku: "هەڵبژێرە" },
+  // A box is filled in the builder, never added empty (helpers/box).
+  fill_box: { ar: "عبّيها", en: "Fill it", ku: "پڕی بکە" },
   left: { ar: "باقي {count}", en: "{count} left", ku: "{count} ماوە" },
   sold_out: { ar: "خلص", en: "Sold out", ku: "نەما" },
   search: { ar: "دوّر على منتج", en: "Search products", ku: "بەدوای بەرهەمدا بگەڕێ" },
@@ -22,7 +24,6 @@ const STRINGS = {
   search_clear: { ar: "امسح البحث", en: "Clear search", ku: "سڕینەوەی گەڕان" },
   open_cart: { ar: "افتح السلة", en: "Open cart", ku: "سەبەتە بکەرەوە" },
   view_cart: { ar: "عرض السلة", en: "View cart", ku: "سەبەتە ببینە" },
-  items: { ar: "{count} قطعة", en: "{count} items", ku: "{count} پارچە" },
   finder_open: { ar: "جاوب", en: "Answer", ku: "وەڵام بدەرەوە" },
   finder_close: { ar: "سكّر", en: "Close", ku: "داخستن" },
   finder_reason: { ar: "يناسبك لأنك اخترت: {reasons}", en: "Fits because you chose: {reasons}", ku: "گونجاوە چونکە هەڵتبژارد: {reasons}" },
@@ -39,4 +40,14 @@ export function souqString(
   let out: string = entry[locale] ?? entry.ar;
   for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(String(v));
   return out;
+}
+
+/** «قطعة وحدة», «قطعتين», «3 قطع», «11 قطعة»: Arabic counts its nouns by
+ *  the number, so a count is never one word pattern with the digit in it. */
+export function itemsLabel(count: number, locale: LocaleCode): string {
+  if (locale === "en") return count === 1 ? "1 item" : `${count} items`;
+  if (locale === "ku") return `${count} پارچە`;
+  if (count === 1) return "قطعة وحدة";
+  if (count === 2) return "قطعتين";
+  return count >= 3 && count <= 10 ? `${count} قطع` : `${count} قطعة`;
 }

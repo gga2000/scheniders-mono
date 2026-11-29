@@ -10,8 +10,8 @@
    Palette
      surfaces  #0f0e0d page · #1b1a18 panel · #242320 card · #2d2c29 raised
      text      #f0eee9 · muted #a8a59e / #8f8d86
-     yellow    #efff00 solid only on primary actions; selected states use
-               rgba(239,255,0,.12) tint + yellow text + .4 hairline
+     yellow    #E5243B solid only on primary actions; selected states use
+               rgba(229,36,59,.12) tint + yellow text + .4 hairline
      status    equal-lightness tints: new #f2ad73, contacted #e2be6e,
                confirmed #8cd59b, transit #7fc6d9, delivered #a3b0ec,
                purple #b9a6dd, red #eb827b
@@ -39,7 +39,7 @@ html.dark:has(.orders-page) .orders-page button.bg-orange-500{background:#2a2723
 /* --- i11 --- */
 /* i11 order number chip: neutral, not blue */
 html.dark:has(.orders-page) .orders-page .orders-card-surface span[class~="dark:text-[#00E5FF]"]{background:rgba(255,255,255,.045)!important;color:#e4e2db!important;border-color:rgba(255,255,255,.09)!important;font-variant-numeric:tabular-nums}
-html.dark:has(.orders-page) .orders-page .orders-card-surface span[class~="dark:text-[#00E5FF]"]:hover{color:#efff00!important;border-color:rgba(239,255,0,.35)!important}
+html.dark:has(.orders-page) .orders-page .orders-card-surface span[class~="dark:text-[#00E5FF]"]:hover{color:#E5243B!important;border-color:rgba(229,36,59,.35)!important}
 /* --- i12 --- */
 /* i12 table view gets a real dark theme (today it is a white table with white text) */
 html.dark:has(.orders-page) .orders-page [role="table"]{background:#1f1e1b!important;border-color:rgba(255,255,255,.07)!important}
@@ -112,11 +112,11 @@ html.dark:has(.orders-page) div.fixed.top-24[class*="left-1/2"] button svg{width
 /* i19 selection mode: bulk action bars in dark tints, not 13 light pastel pills; no light banner */
 html.dark:has(.orders-page) .orders-page .orders-search-panel button[class*="bg-[var(--pastel-"],html.dark:has(.orders-page) .orders-page .orders-search-panel button[class*="-100 "],html.dark:has(.orders-page) .orders-page .orders-search-panel button[class$="-100"],html.dark:has(.orders-page) div.fixed.bottom-6 button[class*="-100"]{background:#2a2926!important;color:#d9d6cf!important;border:1px solid #3a3833!important}
 html.dark:has(.orders-page) .orders-page .orders-search-panel button[class*="bg-red-100"],html.dark:has(.orders-page) div.fixed.bottom-6 button[class*="bg-red-100"],html.dark:has(.orders-page) .orders-page .orders-search-panel button[class*="pastel-pink"]{color:#f0a39d!important;border-color:rgba(235,130,123,.35)!important}
-html.dark:has(.orders-page) .orders-page .orders-search-panel button[class*="pastel-green"],html.dark:has(.orders-page) div.fixed.bottom-6 button[class*="bg-green-100"]{background:#efff00!important;color:#14140a!important;border-color:#efff00!important}
+html.dark:has(.orders-page) .orders-page .orders-search-panel button[class*="pastel-green"],html.dark:has(.orders-page) div.fixed.bottom-6 button[class*="bg-green-100"]{background:#E5243B!important;color:#ffffff!important;border-color:#E5243B!important}
 html.dark:has(.orders-page) div.fixed.bottom-6 > div.bg-white{background:#242320!important;border-color:#3a3833!important;box-shadow:0 20px 50px -12px rgba(0,0,0,.9)!important}
-html.dark:has(.orders-page) .orders-page [class*="bg-blue-50"][class*="rounded"]:has(button),html.dark:has(.orders-page) .orders-page div[class*="bg-blue-50"][class*="border-blue"]{background:rgba(239,255,0,.06)!important;border-color:rgba(239,255,0,.25)!important;color:#f0eee9!important}
+html.dark:has(.orders-page) .orders-page [class*="bg-blue-50"][class*="rounded"]:has(button),html.dark:has(.orders-page) .orders-page div[class*="bg-blue-50"][class*="border-blue"]{background:rgba(229,36,59,.06)!important;border-color:rgba(229,36,59,.25)!important;color:#f0eee9!important}
 html.dark:has(.orders-page) .orders-page div[class*="bg-blue-50"] *{color:#e8e6e1!important}
-html.dark:has(.orders-page) .orders-page .orders-card-surface[class*="ring-"]{--tw-ring-color:rgba(239,255,0,.55)!important}
+html.dark:has(.orders-page) .orders-page .orders-card-surface[class*="ring-"]{--tw-ring-color:rgba(229,36,59,.55)!important}
 /* --- i2 --- */
 /* i2 soft white text */
 html.dark:has(.orders-page){--foreground:#f0eee9;--foreground-muted:#a3a19a;--foreground-subtle:#7f7d77;}
@@ -124,8 +124,8 @@ html.dark:has(.orders-page) body,html.dark:has(.orders-page) [class~="text-white
 html.dark:has(.orders-page) [class~="dark:text-[#A1A1A1]"],html.dark:has(.orders-page) [class~="dark:text-[#D4D4D4]"]{color:#a3a19a!important}
 /* --- i20 --- */
 /* i20: grid view calm + pastel tabs neutral */
-html.dark:has(.orders-page) button.flex-1.h-7[class*="bg-[var(--primary)]"]{background:#2d2c29!important;color:#efff00!important;border:1px solid #3a3833!important;box-shadow:none!important}
-html.dark:has(.orders-page) button.flex-1.h-7[class*="bg-[var(--primary)]"]:hover{background:#34332f!important;border-color:rgba(239,255,0,.35)!important}
+html.dark:has(.orders-page) button.flex-1.h-7[class*="bg-[var(--primary)]"]{background:#2d2c29!important;color:#E5243B!important;border:1px solid #3a3833!important;box-shadow:none!important}
+html.dark:has(.orders-page) button.flex-1.h-7[class*="bg-[var(--primary)]"]:hover{background:#34332f!important;border-color:rgba(229,36,59,.35)!important}
 html.dark:has(.orders-page) button.flex-1.h-7:not([class*="bg-[var(--primary)]"]){background:#242320!important;border:1px solid #302e2b!important;color:#a3a19a!important}
 /* unselected status tabs carrying pastel fills */
 /* grid status pills: tinted bg, coloured text */
@@ -175,7 +175,7 @@ html.dark:has(.orders-page) [role=row][aria-selected=true],html.dark:has(.orders
 html.dark:has(.orders-page) div[class*="dark:bg-[#1a1a2e]"]:not(#z){background:#1b1a18!important;border-color:#302e2b!important;box-shadow:0 24px 48px -12px rgba(0,0,0,.6)!important}
 html.dark:has(.orders-page) div[class*="dark:from-[#151528]"]:not(#z){background:#161513!important;border-color:#302e2b!important}
 html.dark:has(.orders-page) div[class*="dark:from-[#151528]"] *[class*="text-lime"],html.dark:has(.orders-page) div[class*="dark:from-[#151528]"] svg{color:#a3a19a!important}
-html.dark:has(.orders-page) button[class*="from-lime-400"][class*="to-[#EFFF00]"]:not(#z){background:#efff00!important;color:#11110f!important;box-shadow:none!important}
+html.dark:has(.orders-page) button[class*="from-lime-400"][class*="to-[#E5243B]"]:not(#z){background:#E5243B!important;color:#ffffff!important;box-shadow:none!important}
 html.dark:has(.orders-page) div[class*="dark:bg-[#1a1a2e]"] button[class*="hover:bg-lime-100"]:not([class*="from-lime"]):hover{background:#2d2c29!important;color:#f0eee9!important}
 html.dark:has(.orders-page) div[class*="dark:bg-[#1a1a2e]"] button[class*="rounded-xl"][class*="border"]:not([class*="from-lime"]){background:#242320!important;border-color:#3a3833!important;color:#d9d6cf!important}
 /* notifications panel */
@@ -189,11 +189,11 @@ html.dark:has(.orders-page) div.rounded-full.shadow-sm.bg-red-200,html.dark:has(
 html.dark:has(.orders-page) button.rounded-full.bg-foreground[class*="text-[var(--card-bg)]"]{background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833}
 /* dialogs: solid white pills/buttons become raised graphite */
 html.dark:has(.orders-page) [role=dialog] .bg-foreground:not(#z),html.dark:has(.orders-page) [role=dialog] [class*="bg-white"]:not([class*="dark:bg"]):not(img):not(#z){background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833!important}
-html.dark:has(.orders-page) [role=dialog] .bg-foreground svg{color:#efff00!important}
+html.dark:has(.orders-page) [role=dialog] .bg-foreground svg{color:#E5243B!important}
 /* order window status chips: one neutral surface, colour lives in text/icon only; current status = yellow ring */
 html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"]:not(#z){background:#242320!important;border:1px solid #34322e!important;box-shadow:none!important}
 html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"]:not(#z):hover{background:#2d2c29!important}
-html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2:not(#z){background:#2d2c29!important;border:1px solid #efff00!important;--tw-ring-color:transparent!important;--tw-ring-offset-width:0!important}
+html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2:not(#z){background:#2d2c29!important;border:1px solid #E5243B!important;--tw-ring-color:transparent!important;--tw-ring-offset-width:0!important}
 html.dark:has(.orders-page) [role=dialog] .bg-foreground ~ span,html.dark:has(.orders-page) [role=dialog] button[class*="rounded-full"] span{opacity:1}
 /* --- i23 --- */
 /* i23: night tuning — alerts warm-red not fire-engine, no glows, header calm */
@@ -201,16 +201,16 @@ html.dark:has(.orders-page) span.rounded-full.bg-red-500.text-white:not(#z){back
 html.dark:has(.orders-page) button.w-10.h-10.rounded-full[class*="var(--button-success)_14%"]:not(#z){background:#1f1e1b!important;border-color:#34322e!important;color:#8cd59b!important}
 html.dark:has(.orders-page) div.p-2.rounded-full[class*="dark:bg-[var(--primary)]"]:not(#z){box-shadow:none!important}
 html.dark:has(.orders-page) .orders-page [class*="dark:shadow-[0_0_"]:not(#z){box-shadow:none!important}
-html.dark:has(.orders-page) .orders-page [class*="shadow-[0_0_15px_rgba(239,255,0"]:not(#z){box-shadow:none!important}
+html.dark:has(.orders-page) .orders-page [class*="shadow-[0_0_15px_rgba(229,36,59"]:not(#z){box-shadow:none!important}
 /* R13 fixes */
 /* colour only where attention is needed: fresh age chip, ref chip, source chip go neutral */
 html.dark:has(.orders-page) .orders-card-surface span.rounded.bg-emerald-100.text-emerald-700:not(#z),html.dark:has(.orders-page) span.px-1\.5.rounded.bg-emerald-100.text-emerald-700:not(#z){background:#2d2c29!important;color:#a8a59e!important}
 /* cool grey/slate avatars warmed */
 html.dark:has(.orders-page) div.rounded-full[class*="dark:bg-gray-800"]:not(#z),html.dark:has(.orders-page) div.rounded-full[class*="dark:bg-slate-800"]:not(#z){background:#2d2c29!important;border-color:#3a3833!important;color:#a8a59e!important}
 /* the "new order" button is yellow in every header state */
-html.dark:has(.orders-page) button.rounded-xl[class*="bg-[var(--button-success)]"].text-sm:not(#z){background:#efff00!important;color:#11110f!important;box-shadow:none!important}
+html.dark:has(.orders-page) button.rounded-xl[class*="bg-[var(--button-success)]"].text-sm:not(#z){background:#E5243B!important;color:#ffffff!important;box-shadow:none!important}
 /* checkboxes: yellow when checked */
-html.dark:has(.orders-page) input[type=checkbox]{accent-color:#efff00;color-scheme:dark}
+html.dark:has(.orders-page) input[type=checkbox]{accent-color:#E5243B;color-scheme:dark}
 /* selected cards: same 1px yellow border, no glow */
 html.dark:has(.orders-page) .orders-card-surface[class*="ring"],html.dark:has(.orders-page) [data-selected=true] .orders-card-surface{box-shadow:none!important}
 /* duplicate band neutral; only the icon carries amber-orange */
@@ -228,7 +228,7 @@ html.dark:has(.orders-page) [role=dialog] .h-2\.5.rounded-full > .bg-red-500{bac
 html.dark:has(.orders-page) [role=dialog] .h-2\.5.rounded-full > .bg-amber-400{background:#c9a45e!important}
 html.dark:has(.orders-page) [role=dialog] .h-2\.5.rounded-full > .bg-emerald-500{background:#6fb07e!important}
 html.dark:has(.orders-page) [role=dialog] .h-2\.5.rounded-full > [class*="foreground-muted"]{background:#55534d!important}
-html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#z){border:1px solid rgba(239,255,0,.55)!important;box-shadow:none!important}
+html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#z){border:1px solid rgba(229,36,59,.55)!important;box-shadow:none!important}
 html.dark:has(.orders-page) .orders-card-surface:not(:has(input[type=checkbox]:checked)):not(#z){box-shadow:none!important}
 /* --- i25 --- */
 /* i25: Ali yes 2026-11-05 — fewer boxes, one status signal, no dot grid, quiet order-window statuses */
@@ -245,7 +245,7 @@ html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*=
 html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"]:is([class*="red"],[class*="rose"]):not(.ring-2) svg{color:#eb827b!important}
 html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2:not(#z){color:#f0eee9!important}
 /* KPI pills: icon discs become graphite with coloured icon, so solid yellow is left for actions */
-html.dark:has(.orders-page) .orders-toolbar-pill > div.rounded-full:first-child:not(#z){background:#2d2c29!important;box-shadow:none!important;color:#efff00!important}
+html.dark:has(.orders-page) .orders-toolbar-pill > div.rounded-full:first-child:not(#z){background:#2d2c29!important;box-shadow:none!important;color:#E5243B!important}
 html.dark:has(.orders-page) .orders-toolbar-pill > div.rounded-full:first-child svg{color:inherit!important}
 html.dark:has(.orders-page) .orders-toolbar-pill:nth-of-type(2) > div.rounded-full:first-child:not(#z){color:#7fc6d9!important}
 /* --- i26 --- */
@@ -257,7 +257,7 @@ html.dark:has(.orders-page) div.h-1\.5.w-full.flex-shrink-0.overflow-hidden:not(
 html.dark:has(.orders-page) .orders-toolbar-group:has(button.bg-amber-100[class*="p-2.5"]) button[class*="p-2.5"]:is(.bg-white,.bg-purple-100):not(#z){background:transparent!important;color:#a3a19a!important}
 html.dark:has(.orders-page) .orders-toolbar-group:has(button.bg-amber-100[class*="p-2.5"]) button[class*="p-2.5"]:is(.bg-white,.bg-purple-100) svg{color:#a3a19a!important}
 /* date picker: quick-pick uses selected style, solid yellow only on Apply */
-html.dark:has(.orders-page) button.w-full.rounded-xl.text-left[class*="from-lime-400"]:not(#z){background:#2d2c29!important;color:#efff00!important}
+html.dark:has(.orders-page) button.w-full.rounded-xl.text-left[class*="from-lime-400"]:not(#z){background:#2d2c29!important;color:#E5243B!important}
 /* action tray: no box, no dead space */
 html.dark:has(.orders-page) div.rounded-2xl[class*="md:min-w-[280px]"][class*="dark:bg-[#1A1A1A]"]:not(#z){background:transparent!important;border-color:transparent!important;min-width:0!important;gap:4px!important}
 /* small badges: muted, not alarm red */
@@ -265,7 +265,7 @@ html.dark:has(.orders-page) span.rounded-full.bg-red-500.text-white:not(.px-1\.5
 html.dark:has(.orders-page) span.rounded-full.bg-red-500.px-1\.5:not(#z){background:#3b2522!important;color:#f0a99f!important}
 html.dark:has(.orders-page) span.absolute.rounded-full.w-4.h-4.border:not(#z){border-color:#3a3833!important;background:#1b1a18!important}
 /* order window main action yellow */
-html.dark:has(.orders-page) [role=dialog] button[class*="bg-[var(--button-success)]"].px-6:not(#z){background:#efff00!important;color:#11110f!important;box-shadow:none!important}
+html.dark:has(.orders-page) [role=dialog] button[class*="bg-[var(--button-success)]"].px-6:not(#z){background:#E5243B!important;color:#ffffff!important;box-shadow:none!important}
 html.dark:has(.orders-page) [role=dialog] button[class*="bg-[var(--button-success)]"].px-6 svg{color:#11110f!important}
 /* back-to-top clears floating bulk bar */
 html.dark:has(.orders-page) body:has(div.fixed.bottom-6 button) div.fixed.top-24[class*="left-1/2"]{bottom:96px!important}
@@ -298,7 +298,7 @@ html.dark:has(.orders-page) div.z-50.rounded-md.border.text-popover-foreground:n
 html.dark:has(.orders-page) div.z-50.rounded-md.border.text-popover-foreground div[class*="bg-[var(--background)]"]:not(#z){background:#242320!important}
 /* empty chips: count decides, whatever the status */
 /* yellow back to its role */
-html.dark:has(.orders-page) svg.lucide-star[class*="text-[#EFFF00]"]{color:#c9c6bf!important;fill:#c9c6bf!important;filter:none!important}
+html.dark:has(.orders-page) svg.lucide-star[class*="text-[#E5243B]"]{color:#c9c6bf!important;fill:#c9c6bf!important;filter:none!important}
 html.dark:has(.orders-page) [role=dialog] button[class*="pin"] svg,html.dark:has(.orders-page) [role=dialog] .bg-foreground svg{color:#f0eee9!important}
 html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b){border:1px solid #3a3935!important;background:#2a2926!important}
 /* KPI pills: equal-lightness tints */
@@ -332,8 +332,8 @@ html.dark:has(.orders-page) span.rounded-lg.border.bg-amber-100.text-amber-800 s
 html.dark:has(.orders-page) span.rounded.border[class*="text-[#B4533F]"]:not(#z){color:#d9d6cf!important;border-color:#3a3833!important;background:#242320!important}
 html.dark:has(.orders-page) span.rounded.border[class*="text-[#B4533F]"] svg{color:#f2ad73!important}
 /* one selected token: yellow tint + yellow text (stock "all", date quick pick) */
-html.dark:has(.orders-page) [role=dialog] button.rounded-full.bg-foreground:not(#a):not(#b),html.dark:has(.orders-page) button.w-full.rounded-xl.text-left[class*="from-lime-400"]:not(#a):not(#b){background:rgba(239,255,0,.12)!important;color:#efff00!important;box-shadow:inset 0 0 0 1px rgba(239,255,0,.35)!important}
-html.dark:has(.orders-page) [role=dialog] button.rounded-full.bg-foreground *{color:#efff00!important}
+html.dark:has(.orders-page) [role=dialog] button.rounded-full.bg-foreground:not(#a):not(#b),html.dark:has(.orders-page) button.w-full.rounded-xl.text-left[class*="from-lime-400"]:not(#a):not(#b){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.35)!important}
+html.dark:has(.orders-page) [role=dialog] button.rounded-full.bg-foreground *{color:#E5243B!important}
 /* bell feed icons neutral */
 html.dark:has(.orders-page) div[class*="group/row"] svg{color:#a8a59e!important}
 /* toolbar + filter panel: fill not border */
@@ -343,32 +343,32 @@ html.dark:has(.orders-page) [role=row] [role=cell] svg[class*="trending"],html.d
 /* --- i3 --- */
 /* i3 yellow only for main action, selected state, active icon; no glows */
 html.dark:has(.orders-page) *{--tw-shadow-color:initial}
-html.dark:has(.orders-page) [class*="rgba(239,255,0"]{box-shadow:none!important}
+html.dark:has(.orders-page) [class*="rgba(229,36,59"]{box-shadow:none!important}
 html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-green"],
 html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-teal"],
 html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-emerald"]{background:#282724!important;color:#8cd59b!important;border:1px solid rgba(140,213,155,.22)!important;box-shadow:none!important}
-html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-green"]:hover{background:#efff00!important;color:#14140a!important}
+html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-green"]:hover{background:#E5243B!important;color:#ffffff!important}
 html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"]:not([class*="text-white"]):hover{color:#f0eee9!important;border-color:rgba(255,255,255,.2)!important}
 /* active toolbar chip: neutral raised chip, yellow icon. Never a darkened yellow (it turns khaki) */
-html.dark:has(.orders-page) .orders-page .orders-toolbar-group button[class*="dark:bg-[var(--primary)]"][class*="p-2.5"]{background:#2c2b28!important;color:#efff00!important;box-shadow:inset 0 0 0 1px #3a3833!important}
-html.dark:has(.orders-page) .orders-page .orders-toolbar-group button[class*="rgba(239,255,0,0.1)"]{background:#2c2b28!important;color:#efff00!important;border-color:#3a3833!important}
+html.dark:has(.orders-page) .orders-page .orders-toolbar-group button[class*="dark:bg-[var(--primary)]"][class*="p-2.5"]{background:#2c2b28!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px #3a3833!important}
+html.dark:has(.orders-page) .orders-page .orders-toolbar-group button[class*="rgba(229,36,59,0.1)"]{background:#2c2b28!important;color:#E5243B!important;border-color:#3a3833!important}
 html.dark:has(.orders-page) ::-webkit-scrollbar-thumb:hover{background:#4a4944}
 html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-blue"],html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-purple"],html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-indigo"]{background:#282724!important;color:#7fc6d9!important;border:1px solid rgba(127,198,217,.22)!important}
-html.dark:has(.orders-page) .orders-page [class~="dark:bg-[rgba(239,255,0,0.1)]"]{background:#2c2b28!important;border-color:#3a3833!important;color:#f0eee9!important;box-shadow:none!important}
-html.dark:has(.orders-page) .orders-page [class~="dark:bg-[rgba(239,255,0,0.1)]"] svg{color:#efff00!important}
-html.dark:has(.orders-page) .orders-page button[class~="dark:bg-[#EFFF00]/5"]{background:#2c2b28!important;border-color:#3a3833!important}
-html.dark:has(.orders-page) .orders-page button[class~="dark:bg-[#EFFF00]/5"] svg{color:#efff00!important}
-html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class~="dark:bg-[rgba(239,255,0,0.1)]"]{background:#2d2c29!important;color:#efff00!important;border:1px solid #3a3833!important;box-shadow:none!important}
-html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class~="dark:bg-yellow-500/10"]{background:#2d2c29!important;color:#efff00!important;border:1px solid rgba(239,255,0,.35)!important}
+html.dark:has(.orders-page) .orders-page [class~="dark:bg-[rgba(229,36,59,0.1)]"]{background:#2c2b28!important;border-color:#3a3833!important;color:#f0eee9!important;box-shadow:none!important}
+html.dark:has(.orders-page) .orders-page [class~="dark:bg-[rgba(229,36,59,0.1)]"] svg{color:#E5243B!important}
+html.dark:has(.orders-page) .orders-page button[class~="dark:bg-[#E5243B]/5"]{background:#2c2b28!important;border-color:#3a3833!important}
+html.dark:has(.orders-page) .orders-page button[class~="dark:bg-[#E5243B]/5"] svg{color:#E5243B!important}
+html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class~="dark:bg-[rgba(229,36,59,0.1)]"]{background:#2d2c29!important;color:#E5243B!important;border:1px solid #3a3833!important;box-shadow:none!important}
+html.dark:has(.orders-page) .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class~="dark:bg-yellow-500/10"]{background:#2d2c29!important;color:#E5243B!important;border:1px solid rgba(229,36,59,.35)!important}
 /* --- i30 --- */
 /* i30: R24 fixes */
 /* selected filter + date cell: tint recipe (solid yellow only for actions) */
-html.dark:has(.orders-page) button.h-9.w-9.rounded-xl[class*="from-lime-400"]:not(#a):not(#b){background:rgba(239,255,0,.12)!important;color:#efff00!important;box-shadow:inset 0 0 0 1px rgba(239,255,0,.4)!important}
+html.dark:has(.orders-page) button.h-9.w-9.rounded-xl[class*="from-lime-400"]:not(#a):not(#b){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.4)!important}
 /* Returns: neutral secondary */
 html.dark:has(.orders-page) button.rounded-xl.bg-orange-500.font-bold:not(#a):not(#b):not(#c){background:#242320!important;color:#f0eee9!important;border:1px solid #3a3833!important;box-shadow:none!important}
 html.dark:has(.orders-page) button.rounded-xl.bg-orange-500.font-bold:not(#a):not(#b):not(#c) svg{color:#a8a59e!important}
 /* selected cards follow the selected rule */
-html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c){border:1px solid rgba(239,255,0,.35)!important;background:color-mix(in srgb,#242320 96%,#efff00)!important}
+html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c){border:1px solid rgba(229,36,59,.35)!important;background:color-mix(in srgb,#242320 96%,#E5243B)!important}
 /* order window: grey until active */
 html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"]:not(.ring-2):not(#a):not(#b):not(#c),html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"]:not(.ring-2):not(#a):not(#b):not(#c) svg{color:#a8a49c!important}
 html.dark:has(.orders-page) [role=dialog] button.w-7.h-7.rounded-lg:not([class*="bg-[var(--ink)]"]):not(#a):not(#b){background:transparent!important;color:#8f8d86!important}
@@ -394,11 +394,11 @@ html.dark:has(.orders-page) span.font-mono.tabular-nums[class*="dark:text-red-40
 /* stock tiles neutral, colour in the number only */
 html.dark:has(.orders-page) [role=dialog] [class*="rounded-xl"][class*="border"]:is([class*="emerald"],[class*="red"]):not(button):not(#a):not(#b){background:#242320!important;border-color:#34322e!important}
 /* every toggle uses the selected recipe */
-html.dark:has(.orders-page) [role=dialog] button.rounded-full[class*="bg-foreground"]:not(#a):not(#b),html.dark:has(.orders-page) [role=dialog] button.rounded-full[class*="bg-[var(--ink)]"]:not(#a){background:rgba(239,255,0,.12)!important;color:#efff00!important;box-shadow:inset 0 0 0 1px rgba(239,255,0,.4)!important}
-html.dark:has(.orders-page) [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"]:not(#a):not(#b){background:rgba(239,255,0,.12)!important;color:#efff00!important;box-shadow:inset 0 0 0 1px rgba(239,255,0,.4)!important}
-html.dark:has(.orders-page) [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"] svg{color:#efff00!important}
+html.dark:has(.orders-page) [role=dialog] button.rounded-full[class*="bg-foreground"]:not(#a):not(#b),html.dark:has(.orders-page) [role=dialog] button.rounded-full[class*="bg-[var(--ink)]"]:not(#a){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.4)!important}
+html.dark:has(.orders-page) [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"]:not(#a):not(#b){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.4)!important}
+html.dark:has(.orders-page) [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"] svg{color:#E5243B!important}
 /* selected cards: crisp hairline, no olive wash */
-html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c):not(#d){background:#242320!important;border:1px solid rgba(239,255,0,.6)!important}
+html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c):not(#d){background:#242320!important;border:1px solid rgba(229,36,59,.6)!important}
 /* order window close: neutral */
 html.dark:has(.orders-page) [role=dialog] button[class*="bg-red"][class*="rounded"]:has(svg[class*="lucide-x"]):not(#a){background:#2d2c29!important;color:#d9d6cf!important;border-color:#3a3833!important}
 html.dark:has(.orders-page) [role=dialog] button[class*="bg-red"]:has(svg[class*="lucide-x"]) svg{color:#d9d6cf!important}
@@ -409,7 +409,7 @@ html.dark:has(.orders-page) button.flex-1.h-7:not(#a):not(#b){flex:0 0 40px!impo
 html.dark:has(.orders-page) button.flex-1.h-7:first-of-type{margin-inline-start:auto}
 html.dark:has(.orders-page) .orders-card-surface div.justify-end[class*="md:min-w-[280px]"] > *{flex-shrink:0}
 html.dark:has(.orders-page) .orders-card-surface div.text-right.flex-shrink-0 [class*="rounded-full"]{white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
-html.dark:has(.orders-page) button.rounded-full.text-xs[class*="bg-(--ink)"]:not(#a){background:rgba(239,255,0,.12)!important;color:#efff00!important;box-shadow:inset 0 0 0 1px rgba(239,255,0,.4)!important}
+html.dark:has(.orders-page) button.rounded-full.text-xs[class*="bg-(--ink)"]:not(#a){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.4)!important}
 html.dark:has(.orders-page) .orders-card-surface div.flex-1.min-w-0.space-y-2 .text-sm > div{white-space:nowrap}
 html.dark:has(.orders-page) .orders-card-surface div.flex-1.min-w-0.space-y-2 .text-sm > div.flex-1{overflow:hidden;text-overflow:ellipsis}
 html.dark:has(.orders-page) .orders-card-surface div.space-y-1.flex-shrink-0 span{white-space:nowrap}
@@ -419,11 +419,11 @@ html.dark:has(.orders-page) .orders-card-surface div.space-y-1.flex-shrink-0 > d
 /* --- i33 --- */
 /* i33: R26 fixes */
 /* export/Prime toggle on: selected recipe, not blue */
-html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl.bg-slate-800:not(#a):not(#b){background:rgba(239,255,0,.12)!important;color:#efff00!important;box-shadow:inset 0 0 0 1px rgba(239,255,0,.4)!important}
-html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl.bg-slate-800 svg{color:#efff00!important}
+html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl.bg-slate-800:not(#a):not(#b){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.4)!important}
+html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl.bg-slate-800 svg{color:#E5243B!important}
 /* checkboxes: tint fill + yellow tick, not a solid neon block */
 html.dark:has(.orders-page) input[type=checkbox]{appearance:none;-webkit-appearance:none;width:16px;height:16px;border-radius:4px;border:1px solid #55534d;background:#1b1a18;display:inline-grid;place-content:center;cursor:pointer}
-html.dark:has(.orders-page) input[type=checkbox]:checked{background:rgba(239,255,0,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23efff00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;border-color:rgba(239,255,0,.6)}
+html.dark:has(.orders-page) input[type=checkbox]:checked{background:rgba(229,36,59,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23E5243B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;border-color:rgba(229,36,59,.6)}
 /* bell status chips = card pill tints */
 html.dark:has(.orders-page) div[class*="group/row"] .rounded-full.shadow-sm.bg-blue-200:not(#a){background:rgba(163,176,236,.14)!important;color:#a3b0ec!important;box-shadow:none!important}
 html.dark:has(.orders-page) div[class*="group/row"] .rounded-full.shadow-sm[class*="pastel-mint"]:not(#a){background:rgba(127,198,217,.14)!important;color:#7fc6d9!important;box-shadow:none!important}
@@ -450,10 +450,10 @@ html.dark:has(.orders-page) .orders-card-surface div.text-right.flex-shrink-0 [c
 /* toolbar icon toggles: yellow icon only, no tinted tile */
 html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl:not(.bg-amber-100):not(.bg-white):not(.bg-purple-100):not(#a):not(#b):not(#c){background:transparent!important;box-shadow:none!important}
 /* order window: current status in yellow text */
-html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2:not(#a):not(#b):not(#c),html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2 svg{color:#efff00!important}
-html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2:not(#a):not(#b):not(#c){background:rgba(239,255,0,.12)!important;border-color:rgba(239,255,0,.4)!important}
+html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2:not(#a):not(#b):not(#c),html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2 svg{color:#E5243B!important}
+html.dark:has(.orders-page) [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2:not(#a):not(#b):not(#c){background:rgba(229,36,59,.12)!important;border-color:rgba(229,36,59,.4)!important}
 /* calendar: today = dot only */
-html.dark:has(.orders-page) button.h-9.w-9 span.absolute.rounded-full{background:#efff00!important;box-shadow:none!important}
+html.dark:has(.orders-page) button.h-9.w-9 span.absolute.rounded-full{background:#E5243B!important;box-shadow:none!important}
 /* --- i35 --- */
 /* R28: table columns fit the 1288px frame so status is never clipped */
 /* table product chips: neutral body, product colour kept only as the left bracket (same as cards) */
@@ -468,7 +468,7 @@ html.dark:has(.orders-page) .orders-card-surface div.text-right.flex-shrink-0 [c
 html.dark:has(.orders-page) div[class*="group/row"] .rounded-full.shadow-sm.bg-blue-200:not(#a):not(#b){background:rgba(127,198,217,.14)!important;color:#7fc6d9!important}
 html.dark:has(.orders-page) div[class*="group/row"] .rounded-full.shadow-sm[class*="pastel-mint"]:not(#a):not(#b){background:rgba(163,176,236,.14)!important;color:#a3b0ec!important}
 /* selected cards: full recipe = faint tint + hairline */
-html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c):not(#d):not(#e){background:color-mix(in oklab,#efff00 5%,#1b1a18)!important;border:1px solid rgba(239,255,0,.38)!important}
+html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c):not(#d):not(#e){background:color-mix(in oklab,#E5243B 5%,#1b1a18)!important;border:1px solid rgba(229,36,59,.38)!important}
 /* stock tiles: softer */
 html.dark:has(.orders-page) [role=dialog] [class*="rounded-xl"][class*="border"][class*="emerald"]:not(button):not(#z):not(#y){background:rgba(140,213,155,.07)!important;border-color:rgba(140,213,155,.18)!important}
 html.dark:has(.orders-page) [role=dialog] [class*="rounded-xl"][class*="border"][class*="red"]:not(button):not(#z):not(#y){background:rgba(235,130,123,.08)!important;border-color:rgba(235,130,123,.2)!important}
@@ -481,12 +481,12 @@ html.dark:has(.orders-page) div.grid.items-center.overflow-hidden.group.relative
 /* table checkboxes visible */
 html.dark:has(.orders-page) div.grid.items-center.overflow-hidden.group.relative input[type=checkbox]:not(#a){outline:1px solid #5a5750;outline-offset:-1px;border-radius:4px}
 /* selected cards: cleaner yellow, no olive */
-html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:color-mix(in oklch,#efff00 3%,#1d1d1b)!important;border:1px solid rgba(239,255,0,.45)!important}
+html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:color-mix(in oklch,#E5243B 3%,#1d1d1b)!important;border:1px solid rgba(229,36,59,.45)!important}
 /* grid toolbar: expand + returns match card view */
 html.dark:has(.orders-page) button.rounded-xl[class*="bg-[var(--background)]"][class*="border-[var(--card-border)]"].text-muted:not(#a){background:#2d2c29!important;border-color:#3a3833!important;color:#cfcac2!important}
 html.dark:has(.orders-page) button.rounded-xl.bg-orange-500:not(#a):not(#b):not(#c){border:1px solid #3a3833!important;box-shadow:none!important}
 /* dialog segmented / tabs: selected recipe */
-html.dark:has(.orders-page) [role=dialog] [role=tablist] [data-state=active]:not(#a),html.dark:has(.orders-page) [role=dialog] button[aria-pressed=true]:not(#a){background:rgba(239,255,0,.12)!important;color:#efff00!important;box-shadow:inset 0 0 0 1px rgba(239,255,0,.4)!important}
+html.dark:has(.orders-page) [role=dialog] [role=tablist] [data-state=active]:not(#a),html.dark:has(.orders-page) [role=dialog] button[aria-pressed=true]:not(#a){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.4)!important}
 /* transit: bluer teal so it never reads as confirmed green */
 /* table status: per-status pastel text on its own tint */
 html.dark:has(.orders-page) div.grid.items-center.overflow-hidden.group.relative button.w-full.rounded-lg.font-bold[class*="pastel-green"]:not(#a):not(#b):not(#c){color:#8cd59b!important}
@@ -542,8 +542,8 @@ html.dark:has(.orders-page) button[class*="bg-[#E5484D]"]{background:rgba(235,13
 html.dark:has(.orders-page) button[class~="dark:bg-rose-500/15"]{background:rgba(230,148,187,.10)!important;color:#ebb0cb!important;border-color:rgba(230,148,187,.22)!important}
 html.dark:has(.orders-page) button[class*="ring-emerald-400/50"]{--tw-ring-color:rgba(140,213,155,.35)!important;box-shadow:none!important}
 html.dark:has(.orders-page) [class~="dark:hover:border-[rgba(0,255,255,0.4)]"]:hover{border-color:rgba(255,255,255,.2)!important}
-html.dark:has(.orders-page) .orders-page input[type="text"]:focus{border-color:rgba(239,255,0,.45)!important;box-shadow:0 0 0 3px rgba(239,255,0,.10)!important}
-html.dark:has(.orders-page) .orders-page .orders-search-panel:focus-within svg{color:#efff00}
+html.dark:has(.orders-page) .orders-page input[type="text"]:focus{border-color:rgba(229,36,59,.45)!important;box-shadow:0 0 0 3px rgba(229,36,59,.10)!important}
+html.dark:has(.orders-page) .orders-page .orders-search-panel:focus-within svg{color:#E5243B}
 /* --- i5 --- */
 html.dark:has(.orders-page) [class~="dark:bg-[#FF6A00]"]{background:#f2ad73!important}
 html.dark:has(.orders-page) [class~="dark:bg-[#EFFF00]"]{background:#e2be6e!important}
@@ -557,8 +557,8 @@ html.dark:has(.orders-page) [class~="dark:bg-[#FF8C69]"]{background:#e39a78!impo
 /* kill the blurred neon glow drawn outside each card's left edge */
 /* --- i6 --- */
 /* i6 selected tab: one style, solid yellow + dark text, no glow, no scale */
-html.dark:has(.orders-page) .orders-page button[class*="bg-primary"][class*="border-primary"]{background:#efff00!important;color:#14140a!important;border-color:#efff00!important;box-shadow:none!important;transform:none!important}
-html.dark:has(.orders-page) .orders-page button[class*="bg-primary"][class*="border-primary"] span:last-child{background:rgba(20,20,10,.14)!important;color:#14140a!important}
+html.dark:has(.orders-page) .orders-page button[class*="bg-primary"][class*="border-primary"]{background:#E5243B!important;color:#ffffff!important;border-color:#E5243B!important;box-shadow:none!important;transform:none!important}
+html.dark:has(.orders-page) .orders-page button[class*="bg-primary"][class*="border-primary"] span:last-child{background:rgba(255,255,255,.2)!important;color:#ffffff!important}
 /* --- i7 --- */
 /* i7 group labels neutral */
 html.dark:has(.orders-page) .orders-page .orders-toolbar-group>span{color:#8f8d86!important;letter-spacing:.02em}
@@ -586,7 +586,7 @@ html.dark:has(.orders-page) button.rounded-xl.bg-orange-500 svg:not(#a){color:#a
 
 /* --- build 4: live critic round 34 --- */
 /* Bell panel filter tabs: the active one uses the selected recipe. */
-html.dark:has(.orders-page) div.z-50 button.rounded-full.bg-foreground:not(#a):not(#b){background:rgba(239,255,0,.12)!important;color:#efff00!important;border:1px solid rgba(239,255,0,.4)!important;box-shadow:none!important}
+html.dark:has(.orders-page) div.z-50 button.rounded-full.bg-foreground:not(#a):not(#b){background:rgba(229,36,59,.12)!important;color:#E5243B!important;border:1px solid rgba(229,36,59,.4)!important;box-shadow:none!important}
 /* Duplicate bar: its cancel is a quiet button, not brand yellow; the
    abandoned badge is the same neutral as the abandoned filter chip. */
 html.dark:has(.orders-page) button.rounded-lg.border[class*="border-amber-300"][class*="text-amber-800"]:not(#a):not(#b){border-color:#3a3833!important;color:#cfcac2!important;background:transparent!important}
@@ -602,7 +602,7 @@ html.dark:has(.orders-page) [role=dialog] i.bg-emerald-500:not(#a){background:#5
 html.dark:has(.orders-page) .orders-card-surface button.bg-emerald-500[class*="w-10"]:not(#a):not(#b):not(#c){background:transparent!important;border:1px solid #34322e!important;border-radius:12px!important;color:#a8a59e!important;box-shadow:none!important}
 html.dark:has(.orders-page) .orders-card-surface button.bg-emerald-500[class*="w-10"]:hover:not(#a):not(#b):not(#c){background:#2d2c29!important;color:#8cd59b!important}
 /* Toolbar: active toggles get the full selected recipe (tint + yellow icon + hairline). */
-html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl[class*="dark:bg-[var(--primary)]"]:not(#a):not(#b):not(#c){background:rgba(239,255,0,.12)!important;color:#efff00!important;box-shadow:inset 0 0 0 1px rgba(239,255,0,.4)!important}
+html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl[class*="dark:bg-[var(--primary)]"]:not(#a):not(#b):not(#c){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.4)!important}
 /* "Ship via Prime" is an action, not a toggle: neutral icon button. */
 html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl.bg-slate-800:not(#a):not(#b):not(#c){background:transparent!important;color:#cfcac2!important;box-shadow:none!important}
 html.dark:has(.orders-page) .orders-toolbar-group button.p-2\.5.rounded-xl.bg-slate-800:hover:not(#a):not(#b):not(#c){background:#2d2c29!important;color:#f0eee9!important}
@@ -642,7 +642,7 @@ html.dark:has(.orders-page) .orders-page{padding-bottom:96px!important}
    Hooks: data-chip, data-status, data-status-dot, data-source,
    data-ad-channel, data-age, data-product-line (--product-hue).
    ================================================================ */
-html.dark:has(.orders-page){--new-2:oklch(0.215 0.020 52);--new-3:oklch(0.255 0.055 52);--new-4:oklch(0.295 0.072 52);--new-5:oklch(0.335 0.086 52);--new-6:oklch(0.395 0.104 52);--new-7:oklch(0.47 0.124 52);--new-8:oklch(0.58 0.143 52);--new-9:oklch(0.76 0.196 52);--new-10:oklch(0.8 0.189 52);--new-11:oklch(0.845 0.152 52);--new-12:oklch(0.935 0.065 52);--contacted-2:oklch(0.215 0.020 80);--contacted-3:oklch(0.255 0.055 80);--contacted-4:oklch(0.295 0.072 80);--contacted-5:oklch(0.335 0.086 80);--contacted-6:oklch(0.395 0.104 80);--contacted-7:oklch(0.47 0.124 80);--contacted-8:oklch(0.58 0.143 80);--contacted-9:oklch(0.76 0.196 80);--contacted-10:oklch(0.8 0.189 80);--contacted-11:oklch(0.845 0.152 80);--contacted-12:oklch(0.935 0.065 80);--confirmed-2:oklch(0.215 0.020 142);--confirmed-3:oklch(0.255 0.055 142);--confirmed-4:oklch(0.295 0.072 142);--confirmed-5:oklch(0.335 0.086 142);--confirmed-6:oklch(0.395 0.104 142);--confirmed-7:oklch(0.47 0.124 142);--confirmed-8:oklch(0.58 0.143 142);--confirmed-9:oklch(0.76 0.196 142);--confirmed-10:oklch(0.8 0.189 142);--confirmed-11:oklch(0.845 0.152 142);--confirmed-12:oklch(0.935 0.065 142);--transit-2:oklch(0.215 0.020 255);--transit-3:oklch(0.255 0.055 255);--transit-4:oklch(0.295 0.072 255);--transit-5:oklch(0.335 0.086 255);--transit-6:oklch(0.395 0.104 255);--transit-7:oklch(0.47 0.124 255);--transit-8:oklch(0.58 0.143 255);--transit-9:oklch(0.76 0.196 255);--transit-10:oklch(0.8 0.189 255);--transit-11:oklch(0.845 0.152 255);--transit-12:oklch(0.935 0.065 255);--delivered-2:oklch(0.215 0.020 200);--delivered-3:oklch(0.255 0.055 200);--delivered-4:oklch(0.295 0.072 200);--delivered-5:oklch(0.335 0.086 200);--delivered-6:oklch(0.395 0.104 200);--delivered-7:oklch(0.47 0.124 200);--delivered-8:oklch(0.58 0.143 200);--delivered-9:oklch(0.76 0.196 200);--delivered-10:oklch(0.8 0.189 200);--delivered-11:oklch(0.845 0.152 200);--delivered-12:oklch(0.935 0.065 200);--completed-2:oklch(0.215 0.007 165);--completed-3:oklch(0.255 0.019 165);--completed-4:oklch(0.295 0.025 165);--completed-5:oklch(0.335 0.030 165);--completed-6:oklch(0.395 0.036 165);--completed-7:oklch(0.47 0.043 165);--completed-8:oklch(0.58 0.049 165);--completed-9:oklch(0.76 0.068 165);--completed-10:oklch(0.8 0.065 165);--completed-11:oklch(0.845 0.054 165);--completed-12:oklch(0.935 0.023 165);--abandoned-2:oklch(0.215 0.010 40);--abandoned-3:oklch(0.255 0.027 40);--abandoned-4:oklch(0.295 0.036 40);--abandoned-5:oklch(0.335 0.043 40);--abandoned-6:oklch(0.395 0.052 40);--abandoned-7:oklch(0.47 0.062 40);--abandoned-8:oklch(0.58 0.072 40);--abandoned-9:oklch(0.76 0.099 40);--abandoned-10:oklch(0.8 0.094 40);--abandoned-11:oklch(0.845 0.075 40);--abandoned-12:oklch(0.935 0.032 40);--cancelled-2:oklch(0.215 0.010 22);--cancelled-3:oklch(0.255 0.027 22);--cancelled-4:oklch(0.295 0.036 22);--cancelled-5:oklch(0.335 0.043 22);--cancelled-6:oklch(0.395 0.052 22);--cancelled-7:oklch(0.47 0.062 22);--cancelled-8:oklch(0.58 0.072 22);--cancelled-9:oklch(0.76 0.099 22);--cancelled-10:oklch(0.8 0.094 22);--cancelled-11:oklch(0.845 0.075 22);--cancelled-12:oklch(0.935 0.032 22);--rejected-2:oklch(0.215 0.010 0);--rejected-3:oklch(0.255 0.027 0);--rejected-4:oklch(0.295 0.036 0);--rejected-5:oklch(0.335 0.043 0);--rejected-6:oklch(0.395 0.052 0);--rejected-7:oklch(0.47 0.062 0);--rejected-8:oklch(0.58 0.072 0);--rejected-9:oklch(0.76 0.099 0);--rejected-10:oklch(0.8 0.094 0);--rejected-11:oklch(0.845 0.075 0);--rejected-12:oklch(0.935 0.032 0);--returned-2:oklch(0.215 0.016 350);--returned-3:oklch(0.255 0.044 350);--returned-4:oklch(0.295 0.057 350);--returned-5:oklch(0.335 0.069 350);--returned-6:oklch(0.395 0.083 350);--returned-7:oklch(0.47 0.099 350);--returned-8:oklch(0.58 0.114 350);--returned-9:oklch(0.76 0.157 350);--returned-10:oklch(0.8 0.151 350);--returned-11:oklch(0.845 0.122 350);--returned-12:oklch(0.935 0.052 350);--problem-2:oklch(0.215 0.023 25);--problem-3:oklch(0.255 0.062 25);--problem-4:oklch(0.295 0.082 25);--problem-5:oklch(0.335 0.099 25);--problem-6:oklch(0.395 0.120 25);--problem-7:oklch(0.47 0.142 25);--problem-8:oklch(0.58 0.165 25);--problem-9:oklch(0.76 0.225 25);--problem-10:oklch(0.8 0.216 25);--problem-11:oklch(0.845 0.175 25);--problem-12:oklch(0.935 0.075 25);--warn-2:oklch(0.215 0.020 70);--warn-3:oklch(0.255 0.055 70);--warn-4:oklch(0.295 0.072 70);--warn-5:oklch(0.335 0.086 70);--warn-6:oklch(0.395 0.104 70);--warn-7:oklch(0.47 0.124 70);--warn-8:oklch(0.58 0.143 70);--warn-9:oklch(0.76 0.196 70);--warn-10:oklch(0.8 0.189 70);--warn-11:oklch(0.845 0.152 70);--warn-12:oklch(0.935 0.065 70);--grey-2:oklch(0.215 0.002 70);--grey-3:oklch(0.255 0.005 70);--grey-4:oklch(0.295 0.007 70);--grey-5:oklch(0.335 0.008 70);--grey-6:oklch(0.395 0.010 70);--grey-7:oklch(0.47 0.011 70);--grey-8:oklch(0.58 0.013 70);--grey-9:oklch(0.76 0.016 70);--grey-10:oklch(0.8 0.016 70);--grey-11:oklch(0.845 0.013 70);--grey-12:oklch(0.935 0.005 70);--brand-2:oklch(0.215 0.020 115);--brand-3:oklch(0.255 0.042 115);--brand-4:oklch(0.295 0.055 115);--brand-5:oklch(0.335 0.066 115);--brand-6:oklch(0.395 0.080 115);--brand-7:oklch(0.47 0.095 115);--brand-8:oklch(0.58 0.110 115);--brand-9:oklch(0.76 0.135 115);--brand-10:oklch(0.8 0.130 115);--brand-11:oklch(0.845 0.105 115);--brand-12:oklch(0.935 0.045 115);--facebook-2:oklch(0.215 0.020 258);--facebook-3:oklch(0.255 0.055 258);--facebook-4:oklch(0.295 0.072 258);--facebook-5:oklch(0.335 0.086 258);--facebook-6:oklch(0.395 0.104 258);--facebook-7:oklch(0.47 0.124 258);--facebook-8:oklch(0.58 0.143 258);--facebook-9:oklch(0.76 0.196 258);--facebook-10:oklch(0.8 0.189 258);--facebook-11:oklch(0.845 0.152 258);--facebook-12:oklch(0.935 0.065 258);--instagram-2:oklch(0.215 0.020 350);--instagram-3:oklch(0.255 0.055 350);--instagram-4:oklch(0.295 0.072 350);--instagram-5:oklch(0.335 0.086 350);--instagram-6:oklch(0.395 0.104 350);--instagram-7:oklch(0.47 0.124 350);--instagram-8:oklch(0.58 0.143 350);--instagram-9:oklch(0.76 0.196 350);--instagram-10:oklch(0.8 0.189 350);--instagram-11:oklch(0.845 0.152 350);--instagram-12:oklch(0.935 0.065 350);--snapchat-2:oklch(0.215 0.020 105);--snapchat-3:oklch(0.255 0.055 105);--snapchat-4:oklch(0.295 0.072 105);--snapchat-5:oklch(0.335 0.086 105);--snapchat-6:oklch(0.395 0.104 105);--snapchat-7:oklch(0.47 0.124 105);--snapchat-8:oklch(0.58 0.143 105);--snapchat-9:oklch(0.76 0.196 105);--snapchat-10:oklch(0.8 0.189 105);--snapchat-11:oklch(0.845 0.152 105);--snapchat-12:oklch(0.935 0.065 105);--google-2:oklch(0.215 0.020 262);--google-3:oklch(0.255 0.055 262);--google-4:oklch(0.295 0.072 262);--google-5:oklch(0.335 0.086 262);--google-6:oklch(0.395 0.104 262);--google-7:oklch(0.47 0.124 262);--google-8:oklch(0.58 0.143 262);--google-9:oklch(0.76 0.196 262);--google-10:oklch(0.8 0.189 262);--google-11:oklch(0.845 0.152 262);--google-12:oklch(0.935 0.065 262);--youtube-2:oklch(0.215 0.020 27);--youtube-3:oklch(0.255 0.055 27);--youtube-4:oklch(0.295 0.072 27);--youtube-5:oklch(0.335 0.086 27);--youtube-6:oklch(0.395 0.104 27);--youtube-7:oklch(0.47 0.124 27);--youtube-8:oklch(0.58 0.143 27);--youtube-9:oklch(0.76 0.196 27);--youtube-10:oklch(0.8 0.189 27);--youtube-11:oklch(0.845 0.152 27);--youtube-12:oklch(0.935 0.065 27);--whatsapp-2:oklch(0.215 0.020 150);--whatsapp-3:oklch(0.255 0.055 150);--whatsapp-4:oklch(0.295 0.072 150);--whatsapp-5:oklch(0.335 0.086 150);--whatsapp-6:oklch(0.395 0.104 150);--whatsapp-7:oklch(0.47 0.124 150);--whatsapp-8:oklch(0.58 0.143 150);--whatsapp-9:oklch(0.76 0.196 150);--whatsapp-10:oklch(0.8 0.189 150);--whatsapp-11:oklch(0.845 0.152 150);--whatsapp-12:oklch(0.935 0.065 150);--lightfunnels-2:oklch(0.215 0.020 300);--lightfunnels-3:oklch(0.255 0.055 300);--lightfunnels-4:oklch(0.295 0.072 300);--lightfunnels-5:oklch(0.335 0.086 300);--lightfunnels-6:oklch(0.395 0.104 300);--lightfunnels-7:oklch(0.47 0.124 300);--lightfunnels-8:oklch(0.58 0.143 300);--lightfunnels-9:oklch(0.76 0.196 300);--lightfunnels-10:oklch(0.8 0.189 300);--lightfunnels-11:oklch(0.845 0.152 300);--lightfunnels-12:oklch(0.935 0.065 300);--new-on:oklch(.2 0.050 52);--contacted-on:oklch(.2 0.050 80);--confirmed-on:oklch(.2 0.050 142);--transit-on:oklch(.2 0.050 255);--delivered-on:oklch(.2 0.050 200);--completed-on:oklch(.2 0.017 165);--abandoned-on:oklch(.2 0.025 40);--cancelled-on:oklch(.2 0.025 22);--rejected-on:oklch(.2 0.025 0);--returned-on:oklch(.2 0.040 350);--problem-on:oklch(.2 0.057 25);--warn-on:oklch(.2 0.050 70);--grey-on:oklch(.2 0.006 70);--brand-on:oklch(.2 0.050 115);--facebook-on:oklch(.2 0.050 258);--instagram-on:oklch(.2 0.050 350);--snapchat-on:oklch(.2 0.050 105);--google-on:oklch(.2 0.050 262);--youtube-on:oklch(.2 0.050 27);--whatsapp-on:oklch(.2 0.050 150);--lightfunnels-on:oklch(.2 0.050 300);--brand-9:#efff00;--brand-on:#14140a}
+html.dark:has(.orders-page){--new-2:oklch(0.215 0.020 52);--new-3:oklch(0.255 0.055 52);--new-4:oklch(0.295 0.072 52);--new-5:oklch(0.335 0.086 52);--new-6:oklch(0.395 0.104 52);--new-7:oklch(0.47 0.124 52);--new-8:oklch(0.58 0.143 52);--new-9:oklch(0.76 0.196 52);--new-10:oklch(0.8 0.189 52);--new-11:oklch(0.845 0.152 52);--new-12:oklch(0.935 0.065 52);--contacted-2:oklch(0.215 0.020 80);--contacted-3:oklch(0.255 0.055 80);--contacted-4:oklch(0.295 0.072 80);--contacted-5:oklch(0.335 0.086 80);--contacted-6:oklch(0.395 0.104 80);--contacted-7:oklch(0.47 0.124 80);--contacted-8:oklch(0.58 0.143 80);--contacted-9:oklch(0.76 0.196 80);--contacted-10:oklch(0.8 0.189 80);--contacted-11:oklch(0.845 0.152 80);--contacted-12:oklch(0.935 0.065 80);--confirmed-2:oklch(0.215 0.020 142);--confirmed-3:oklch(0.255 0.055 142);--confirmed-4:oklch(0.295 0.072 142);--confirmed-5:oklch(0.335 0.086 142);--confirmed-6:oklch(0.395 0.104 142);--confirmed-7:oklch(0.47 0.124 142);--confirmed-8:oklch(0.58 0.143 142);--confirmed-9:oklch(0.76 0.196 142);--confirmed-10:oklch(0.8 0.189 142);--confirmed-11:oklch(0.845 0.152 142);--confirmed-12:oklch(0.935 0.065 142);--transit-2:oklch(0.215 0.020 255);--transit-3:oklch(0.255 0.055 255);--transit-4:oklch(0.295 0.072 255);--transit-5:oklch(0.335 0.086 255);--transit-6:oklch(0.395 0.104 255);--transit-7:oklch(0.47 0.124 255);--transit-8:oklch(0.58 0.143 255);--transit-9:oklch(0.76 0.196 255);--transit-10:oklch(0.8 0.189 255);--transit-11:oklch(0.845 0.152 255);--transit-12:oklch(0.935 0.065 255);--delivered-2:oklch(0.215 0.020 200);--delivered-3:oklch(0.255 0.055 200);--delivered-4:oklch(0.295 0.072 200);--delivered-5:oklch(0.335 0.086 200);--delivered-6:oklch(0.395 0.104 200);--delivered-7:oklch(0.47 0.124 200);--delivered-8:oklch(0.58 0.143 200);--delivered-9:oklch(0.76 0.196 200);--delivered-10:oklch(0.8 0.189 200);--delivered-11:oklch(0.845 0.152 200);--delivered-12:oklch(0.935 0.065 200);--completed-2:oklch(0.215 0.007 165);--completed-3:oklch(0.255 0.019 165);--completed-4:oklch(0.295 0.025 165);--completed-5:oklch(0.335 0.030 165);--completed-6:oklch(0.395 0.036 165);--completed-7:oklch(0.47 0.043 165);--completed-8:oklch(0.58 0.049 165);--completed-9:oklch(0.76 0.068 165);--completed-10:oklch(0.8 0.065 165);--completed-11:oklch(0.845 0.054 165);--completed-12:oklch(0.935 0.023 165);--abandoned-2:oklch(0.215 0.010 40);--abandoned-3:oklch(0.255 0.027 40);--abandoned-4:oklch(0.295 0.036 40);--abandoned-5:oklch(0.335 0.043 40);--abandoned-6:oklch(0.395 0.052 40);--abandoned-7:oklch(0.47 0.062 40);--abandoned-8:oklch(0.58 0.072 40);--abandoned-9:oklch(0.76 0.099 40);--abandoned-10:oklch(0.8 0.094 40);--abandoned-11:oklch(0.845 0.075 40);--abandoned-12:oklch(0.935 0.032 40);--cancelled-2:oklch(0.215 0.010 22);--cancelled-3:oklch(0.255 0.027 22);--cancelled-4:oklch(0.295 0.036 22);--cancelled-5:oklch(0.335 0.043 22);--cancelled-6:oklch(0.395 0.052 22);--cancelled-7:oklch(0.47 0.062 22);--cancelled-8:oklch(0.58 0.072 22);--cancelled-9:oklch(0.76 0.099 22);--cancelled-10:oklch(0.8 0.094 22);--cancelled-11:oklch(0.845 0.075 22);--cancelled-12:oklch(0.935 0.032 22);--rejected-2:oklch(0.215 0.010 0);--rejected-3:oklch(0.255 0.027 0);--rejected-4:oklch(0.295 0.036 0);--rejected-5:oklch(0.335 0.043 0);--rejected-6:oklch(0.395 0.052 0);--rejected-7:oklch(0.47 0.062 0);--rejected-8:oklch(0.58 0.072 0);--rejected-9:oklch(0.76 0.099 0);--rejected-10:oklch(0.8 0.094 0);--rejected-11:oklch(0.845 0.075 0);--rejected-12:oklch(0.935 0.032 0);--returned-2:oklch(0.215 0.016 350);--returned-3:oklch(0.255 0.044 350);--returned-4:oklch(0.295 0.057 350);--returned-5:oklch(0.335 0.069 350);--returned-6:oklch(0.395 0.083 350);--returned-7:oklch(0.47 0.099 350);--returned-8:oklch(0.58 0.114 350);--returned-9:oklch(0.76 0.157 350);--returned-10:oklch(0.8 0.151 350);--returned-11:oklch(0.845 0.122 350);--returned-12:oklch(0.935 0.052 350);--problem-2:oklch(0.215 0.023 25);--problem-3:oklch(0.255 0.062 25);--problem-4:oklch(0.295 0.082 25);--problem-5:oklch(0.335 0.099 25);--problem-6:oklch(0.395 0.120 25);--problem-7:oklch(0.47 0.142 25);--problem-8:oklch(0.58 0.165 25);--problem-9:oklch(0.76 0.225 25);--problem-10:oklch(0.8 0.216 25);--problem-11:oklch(0.845 0.175 25);--problem-12:oklch(0.935 0.075 25);--warn-2:oklch(0.215 0.020 70);--warn-3:oklch(0.255 0.055 70);--warn-4:oklch(0.295 0.072 70);--warn-5:oklch(0.335 0.086 70);--warn-6:oklch(0.395 0.104 70);--warn-7:oklch(0.47 0.124 70);--warn-8:oklch(0.58 0.143 70);--warn-9:oklch(0.76 0.196 70);--warn-10:oklch(0.8 0.189 70);--warn-11:oklch(0.845 0.152 70);--warn-12:oklch(0.935 0.065 70);--grey-2:oklch(0.215 0.002 70);--grey-3:oklch(0.255 0.005 70);--grey-4:oklch(0.295 0.007 70);--grey-5:oklch(0.335 0.008 70);--grey-6:oklch(0.395 0.010 70);--grey-7:oklch(0.47 0.011 70);--grey-8:oklch(0.58 0.013 70);--grey-9:oklch(0.76 0.016 70);--grey-10:oklch(0.8 0.016 70);--grey-11:oklch(0.845 0.013 70);--grey-12:oklch(0.935 0.005 70);--brand-2:oklch(0.215 0.020 22);--brand-3:oklch(0.255 0.042 22);--brand-4:oklch(0.295 0.055 22);--brand-5:oklch(0.335 0.066 22);--brand-6:oklch(0.395 0.080 22);--brand-7:oklch(0.47 0.095 22);--brand-8:oklch(0.58 0.110 22);--brand-9:#E5243B;--brand-10:oklch(0.8 0.130 22);--brand-11:oklch(0.845 0.105 22);--brand-12:oklch(0.935 0.045 22);--facebook-2:oklch(0.215 0.020 258);--facebook-3:oklch(0.255 0.055 258);--facebook-4:oklch(0.295 0.072 258);--facebook-5:oklch(0.335 0.086 258);--facebook-6:oklch(0.395 0.104 258);--facebook-7:oklch(0.47 0.124 258);--facebook-8:oklch(0.58 0.143 258);--facebook-9:oklch(0.76 0.196 258);--facebook-10:oklch(0.8 0.189 258);--facebook-11:oklch(0.845 0.152 258);--facebook-12:oklch(0.935 0.065 258);--instagram-2:oklch(0.215 0.020 350);--instagram-3:oklch(0.255 0.055 350);--instagram-4:oklch(0.295 0.072 350);--instagram-5:oklch(0.335 0.086 350);--instagram-6:oklch(0.395 0.104 350);--instagram-7:oklch(0.47 0.124 350);--instagram-8:oklch(0.58 0.143 350);--instagram-9:oklch(0.76 0.196 350);--instagram-10:oklch(0.8 0.189 350);--instagram-11:oklch(0.845 0.152 350);--instagram-12:oklch(0.935 0.065 350);--snapchat-2:oklch(0.215 0.020 105);--snapchat-3:oklch(0.255 0.055 105);--snapchat-4:oklch(0.295 0.072 105);--snapchat-5:oklch(0.335 0.086 105);--snapchat-6:oklch(0.395 0.104 105);--snapchat-7:oklch(0.47 0.124 105);--snapchat-8:oklch(0.58 0.143 105);--snapchat-9:oklch(0.76 0.196 105);--snapchat-10:oklch(0.8 0.189 105);--snapchat-11:oklch(0.845 0.152 105);--snapchat-12:oklch(0.935 0.065 105);--google-2:oklch(0.215 0.020 262);--google-3:oklch(0.255 0.055 262);--google-4:oklch(0.295 0.072 262);--google-5:oklch(0.335 0.086 262);--google-6:oklch(0.395 0.104 262);--google-7:oklch(0.47 0.124 262);--google-8:oklch(0.58 0.143 262);--google-9:oklch(0.76 0.196 262);--google-10:oklch(0.8 0.189 262);--google-11:oklch(0.845 0.152 262);--google-12:oklch(0.935 0.065 262);--youtube-2:oklch(0.215 0.020 27);--youtube-3:oklch(0.255 0.055 27);--youtube-4:oklch(0.295 0.072 27);--youtube-5:oklch(0.335 0.086 27);--youtube-6:oklch(0.395 0.104 27);--youtube-7:oklch(0.47 0.124 27);--youtube-8:oklch(0.58 0.143 27);--youtube-9:oklch(0.76 0.196 27);--youtube-10:oklch(0.8 0.189 27);--youtube-11:oklch(0.845 0.152 27);--youtube-12:oklch(0.935 0.065 27);--whatsapp-2:oklch(0.215 0.020 150);--whatsapp-3:oklch(0.255 0.055 150);--whatsapp-4:oklch(0.295 0.072 150);--whatsapp-5:oklch(0.335 0.086 150);--whatsapp-6:oklch(0.395 0.104 150);--whatsapp-7:oklch(0.47 0.124 150);--whatsapp-8:oklch(0.58 0.143 150);--whatsapp-9:oklch(0.76 0.196 150);--whatsapp-10:oklch(0.8 0.189 150);--whatsapp-11:oklch(0.845 0.152 150);--whatsapp-12:oklch(0.935 0.065 150);--lightfunnels-2:oklch(0.215 0.020 300);--lightfunnels-3:oklch(0.255 0.055 300);--lightfunnels-4:oklch(0.295 0.072 300);--lightfunnels-5:oklch(0.335 0.086 300);--lightfunnels-6:oklch(0.395 0.104 300);--lightfunnels-7:oklch(0.47 0.124 300);--lightfunnels-8:oklch(0.58 0.143 300);--lightfunnels-9:oklch(0.76 0.196 300);--lightfunnels-10:oklch(0.8 0.189 300);--lightfunnels-11:oklch(0.845 0.152 300);--lightfunnels-12:oklch(0.935 0.065 300);--new-on:oklch(.2 0.050 52);--contacted-on:oklch(.2 0.050 80);--confirmed-on:oklch(.2 0.050 142);--transit-on:oklch(.2 0.050 255);--delivered-on:oklch(.2 0.050 200);--completed-on:oklch(.2 0.017 165);--abandoned-on:oklch(.2 0.025 40);--cancelled-on:oklch(.2 0.025 22);--rejected-on:oklch(.2 0.025 0);--returned-on:oklch(.2 0.040 350);--problem-on:oklch(.2 0.057 25);--warn-on:oklch(.2 0.050 70);--grey-on:oklch(.2 0.006 70);--brand-on:#FFFFFF;--facebook-on:oklch(.2 0.050 258);--instagram-on:oklch(.2 0.050 350);--snapchat-on:oklch(.2 0.050 105);--google-on:oklch(.2 0.050 262);--youtube-on:oklch(.2 0.050 27);--whatsapp-on:oklch(.2 0.050 150);--lightfunnels-on:oklch(.2 0.050 300)}
 /* filter tabs */
 html.dark:has(.orders-page) button[data-chip="new"]:not(#a):not(#b):not(#c):not(#d):not(#e){background:var(--new-3)!important;border:1px solid var(--new-6)!important;color:var(--new-11)!important;box-shadow:none!important;opacity:1!important;transform:none!important}
 html.dark:has(.orders-page) button[data-chip="new"]:not(#a):not(#b):not(#c):not(#d):not(#e):hover{background:var(--new-4)!important;border-color:var(--new-7)!important}
@@ -891,10 +891,10 @@ html.dark:has(.orders-page) [data-status-edge="no_response"]:not(#a):not(#b):not
 html.dark:has(.orders-page) [data-status-edge="suspended"]:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){--edge:oklch(0.74 0.060 70);--edge-glow:0}
 /* l2 depth and light: darker page, lifted cards with a light top edge and
    a shadow below, faint status glow on pills, card edge lights on hover. */
-html.dark:has(.orders-page) main:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:radial-gradient(1200px 500px at 70% -120px,color-mix(in oklab,#efff00 5%,transparent),transparent 70%),#0c0b0a!important}
+html.dark:has(.orders-page) main:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:radial-gradient(1200px 500px at 70% -120px,color-mix(in oklab,#E5243B 5%,transparent),transparent 70%),#0c0b0a!important}
 html.dark:has(.orders-page) .orders-card-surface:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background-color:#1c1b19!important;border:1px solid rgba(255,255,255,.055)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 0 rgba(0,0,0,.6),0 12px 28px -14px rgba(0,0,0,.9)!important;transition:box-shadow .18s ease,border-color .18s ease}
 html.dark:has(.orders-page) .orders-card-surface:hover:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){border-color:rgba(255,255,255,.11)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 18px 36px -14px rgba(0,0,0,.95)!important}
-html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background-color:color-mix(in oklch,#efff00 4%,#1c1b19)!important;border-color:rgba(239,255,0,.45)!important}
+html.dark:has(.orders-page) .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background-color:color-mix(in oklch,#E5243B 4%,#1c1b19)!important;border-color:rgba(229,36,59,.45)!important}
 html.dark:has(.orders-page) .orders-search-panel:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:#161513!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.05)!important}
 html.dark:has(.orders-page) .orders-card-surface [data-status="pending_checkout"]:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:var(--abandoned-3)!important;color:var(--abandoned-12)!important;box-shadow:inset 0 0 0 1px var(--abandoned-7),0 0 14px -4px color-mix(in oklab,var(--abandoned-9) 50%,transparent)!important}
 html.dark:has(.orders-page) .orders-card-surface [data-status="new"]:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:var(--new-3)!important;color:var(--new-12)!important;box-shadow:inset 0 0 0 1px var(--new-7),0 0 14px -4px color-mix(in oklab,var(--new-9) 50%,transparent)!important}

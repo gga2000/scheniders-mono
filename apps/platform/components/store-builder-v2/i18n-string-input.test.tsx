@@ -30,8 +30,8 @@ describe("I18nStringInput — tuck-away", () => {
         expect(screen.queryByTestId("i18n-input-input-en")).toBeNull();
         expect(screen.queryByTestId("i18n-input-input-ku")).toBeNull();
         const toggle = screen.getByTestId("i18n-input-translations-toggle");
-        expect(toggle.textContent).toContain("الإنجليزية مكتملة");
-        expect(toggle.textContent).toContain("الكردية مكتملة");
+        expect(toggle.textContent).toContain("الإنجليزية كاملة");
+        expect(toggle.textContent).toContain("الكردية كاملة");
     });
 
     it("shows missing fill state for empty locales", () => {
@@ -44,8 +44,8 @@ describe("I18nStringInput — tuck-away", () => {
             />,
         );
         const toggle = screen.getByTestId("i18n-input-translations-toggle");
-        expect(toggle.textContent).toContain("الإنجليزية غير مترجمة");
-        expect(toggle.textContent).toContain("الكردية غير مترجمة");
+        expect(toggle.textContent).toContain("الإنجليزية مو مترجمة");
+        expect(toggle.textContent).toContain("الكردية مو مترجمة");
     });
 
     it("names no missing language when the field is empty everywhere", () => {
@@ -147,7 +147,7 @@ describe("I18nStringInput — store languages", () => {
             </EditorStoreLocalesProvider>,
         );
         const toggle = screen.getByTestId("i18n-input-translations-toggle");
-        expect(toggle.textContent).toContain("الإنجليزية غير مترجمة");
+        expect(toggle.textContent).toContain("الإنجليزية مو مترجمة");
         expect(toggle.textContent).not.toContain("الكردية");
     });
 

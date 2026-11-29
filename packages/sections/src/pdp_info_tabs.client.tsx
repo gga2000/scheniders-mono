@@ -16,7 +16,7 @@
 import { useState } from "react";
 import { resolveI18n } from "@scheniders/shared";
 import { BentoCard, Section } from "./helpers/primitives";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_info_tabs";
 
 function renderRich(text: string): React.ReactNode {
@@ -38,7 +38,7 @@ export function PdpInfoTabsRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const product = ctx.product;

@@ -24,8 +24,9 @@ function canRecord(): boolean {
 
 /**
  * Records one voice clip from the microphone: `start` asks for the mic and
- * records, `stop` (or `maxSeconds`) ends it and hands the clip to `onDone`.
- * A clip under a second is dropped as a slip of the finger.
+ * records, `stop` (or `maxSeconds`) ends it and hands the clip to `onDone`,
+ * `cancel` ends it and throws the clip away. A clip under a second is
+ * dropped as a slip of the finger.
  */
 export function useVoiceRecorder({ maxSeconds, onDone, onFailure }: {
     maxSeconds: number;
@@ -53,8 +54,8 @@ export function useVoiceRecorder({ maxSeconds, onDone, onFailure }: {
         return () => window.clearInterval(id);
     }, [recording, maxSeconds]);
 
-    // Closing the form mid-recording lets go of the microphone and drops the
-    // clip: nobody is left to read it.
+    // Cancelling, or closing the form mid-recording, lets go of the microphone
+    // and drops the clip: nobody is left to read it.
     useEffect(() => {
         if (!recording) return;
         return () => {
@@ -99,5 +100,9 @@ export function useVoiceRecorder({ maxSeconds, onDone, onFailure }: {
         if (recording && recording.recorder.state === "recording") recording.recorder.stop();
     }, [recording]);
 
-    return { supported, recording: recording !== null, seconds, start, stop };
+    // Letting go of the recording is enough: the effect above stops it
+    // without handing the clip on.
+    const cancel = useCallback(() => setRecording(null), []);
+
+    return { supported, recording: recording !== null, seconds, start, stop, cancel };
 }

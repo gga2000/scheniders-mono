@@ -93,15 +93,18 @@ export type TimelineStage = (typeof TIMELINE_STAGES)[number];
 const ar = (s: string, en: string): I18nString => ({ ar: s, en });
 
 export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pick<OrderStatusNarrative, "title_i18n" | "body_i18n">> & OrderStatusNarrative>> = {
+  // The same promise as the thank-you page: the shop calls to confirm. A
+  // WhatsApp message comes only when the shop turned auto-send on, and then
+  // the order moves to awaiting_confirmation, which says so.
   placed: {
     title_i18n: ar("طلبك وصلنا", "We have your order"),
     body_i18n: ar(
-      "فريقنا راح يتواصل وياك عبر واتساب حتى يأكد الطلب.",
-      "Our team will reach you on WhatsApp to confirm it.",
+      "فريقنا راح يتصل بيك حتى يأكد الطلب والعنوان.",
+      "Our team will call you to confirm the order and address.",
     ),
     next_i18n: ar(
-      "ما وصلتك رسالة؟ اتصل بينا على {contact}.",
-      "No message yet? Call us on {contact}.",
+      "ما اتصلنا بيك بعد؟ اتصل بينا على {contact}.",
+      "Haven't heard from us? Call us on {contact}.",
     ),
     cta: { kind: "phone", label_i18n: ar("اتصل بينا", "Call us") },
   },

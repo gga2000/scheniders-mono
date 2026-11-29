@@ -3420,34 +3420,37 @@ export type Database = {
       }
       meta_ads_connections: {
         Row: {
-          access_token: string
+          access_token: string | null
           ad_account_id: string
           created_at: string
           is_active: boolean
           last_error: string | null
           last_synced_at: string | null
+          link_kind: string
           tenant_id: string
           updated_at: string
           usd_to_iqd: number
         }
         Insert: {
-          access_token: string
+          access_token?: string | null
           ad_account_id: string
           created_at?: string
           is_active?: boolean
           last_error?: string | null
           last_synced_at?: string | null
+          link_kind?: string
           tenant_id: string
           updated_at?: string
           usd_to_iqd: number
         }
         Update: {
-          access_token?: string
+          access_token?: string | null
           ad_account_id?: string
           created_at?: string
           is_active?: boolean
           last_error?: string | null
           last_synced_at?: string | null
+          link_kind?: string
           tenant_id?: string
           updated_at?: string
           usd_to_iqd?: number
@@ -9844,6 +9847,10 @@ export type Database = {
           _to?: string
           _until_time?: string
         }
+        Returns: Json
+      }
+      get_orders_per_day: {
+        Args: { _from: string; _tenant_id: string; _to: string }
         Returns: Json
       }
       get_store_overview: {

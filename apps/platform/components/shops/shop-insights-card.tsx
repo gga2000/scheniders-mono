@@ -35,7 +35,7 @@ export function ShopInsightsCard({ shops }: { shops: Shop[] }) {
                             onClick={() => setDays(d)}
                             className={cn(
                                 "h-9 rounded-full px-3 text-sm font-semibold tabular-nums",
-                                days === d ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "text-foreground",
+                                days === d ? "bg-[var(--ink)] text-white dark:bg-[#E5243B] dark:text-white" : "text-foreground",
                             )}
                         >
                             {t("till.insights.days", { count: d })}
@@ -116,7 +116,7 @@ function BusyHours({
                                 aria-pressed={shopId === id}
                                 className={cn(
                                     "h-9 rounded-full border px-3 text-xs font-semibold",
-                                    shopId === id ? "border-transparent bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "border-[var(--card-border)] text-foreground",
+                                    shopId === id ? "border-transparent bg-[var(--ink)] text-white dark:bg-[#E5243B] dark:text-white" : "border-[var(--card-border)] text-foreground",
                                 )}
                                 dir="auto"
                             >
@@ -235,7 +235,7 @@ function TopList({
                                 <span className="shrink-0 tabular-nums text-muted">{item.pieces}</span>
                             </span>
                             <span className="h-1.5 rounded-full bg-[var(--card-border)]/50">
-                                <span className="block h-full rounded-full bg-[var(--ink)] dark:bg-[#EFFF00]" style={{ width: `${(item.pieces / max) * 100}%` }} />
+                                <span className="block h-full rounded-full bg-[var(--ink)] dark:bg-[#E5243B]" style={{ width: `${(item.pieces / max) * 100}%` }} />
                             </span>
                         </li>
                     ))}

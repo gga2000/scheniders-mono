@@ -971,7 +971,7 @@ export function VariantMatrixTable({
                                     <SortableHeader
                                         sortConfig={sortConfig}
                                         onSort={toggleSort}
-                                        label={`${t("products.vm.price")} (IQD)`}
+                                        label={`${t("products.vm.price")} (${t("common.iqd")})`}
                                         sortKey="price"
                                         className="text-left"
                                     />
@@ -979,7 +979,7 @@ export function VariantMatrixTable({
                                         <SortableHeader
                                             sortConfig={sortConfig}
                                             onSort={toggleSort}
-                                            label={`${t("products.vm.cost")} (IQD)`}
+                                            label={`${t("products.vm.cost")} (${t("common.iqd")})`}
                                             sortKey="cost"
                                             className="text-left"
                                         />

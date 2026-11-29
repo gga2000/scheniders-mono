@@ -120,7 +120,7 @@ export function AuthCardHeading({ icon, title, subtitle }: { icon: React.ReactNo
     const dir = useTextDir();
     return (
         <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-3">
-            <span className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[#1E1E1E] text-[#EFFF00] shrink-0">
+            <span className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[#1E1E1E] text-[#E5243B] shrink-0">
                 {icon}
             </span>
             <div>

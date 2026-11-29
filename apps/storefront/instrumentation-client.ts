@@ -12,7 +12,7 @@ initBotId({
 // and stays out of the shared-runtime bundle budget. Errors thrown before it
 // loads are not reported; server errors are unaffected (instrumentation.ts).
 function loadSentry() {
-  void Promise.all([import("@sentry/nextjs"), import("@scheniders/shared/sentry-scrub")]).then(
+  void Promise.all([import("@/lib/sentry-browser"), import("@scheniders/shared/sentry-scrub")]).then(
     ([Sentry, { baseSentryOptions }]) => {
       Sentry.init({
         ...baseSentryOptions({

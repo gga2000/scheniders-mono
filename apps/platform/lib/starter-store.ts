@@ -20,7 +20,7 @@ import type {
     SectionInstance,
     StoreConfigV2,
 } from "@scheniders/shared";
-import { STORE_TEMPLATES, applyStoreTemplate, getStoreTemplate } from "./store-templates";
+import { STORE_TEMPLATES, applyStoreTemplate, getStoreTemplate, packForTemplate } from "./store-templates";
 import { SOFT_LIGHT_ID } from "./store-templates/soft-light";
 import { SOUQ_ID } from "./store-templates/souq";
 import { BEAUTY_ID } from "./store-templates/beauty";
@@ -226,7 +226,9 @@ export function buildStarterStoreConfigV2(
     // ── Content pack (UX-11 / W6.1) ─────────────────────────────────
     // After the direction so it overlays every seeded section; before
     // name-personalization so the brand-label stamp always wins.
-    const basePack = resolveContentPack(input.packId ?? input.industryId);
+    // The pack as this direction can truthfully use it, then the
+    // merchant's own voice over it.
+    const basePack = packForTemplate(template, resolveContentPack(input.packId ?? input.industryId));
     const pack = input.copy ? applyStoreCopy(basePack, input.copy) : basePack;
     applyContentPack(cfg, pack);
     // A pack's starting size chart lands unreviewed: the store suggests no

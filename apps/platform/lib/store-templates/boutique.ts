@@ -6,8 +6,8 @@
 // play one after the other, tap to go back or forward, hold to pause.
 // The new pieces follow as tall editorial cards that already show which
 // sizes are left and which colours exist; one photo of a whole outfit
-// lets the shopper tap each piece on it. On the product page she picks a
-// colour and the photo paints itself in that colour, then a size, and
+// lets the shopper tap each piece on it. On the product page the shopper
+// picks a colour and the photo paints itself in that colour, then a size, and
 // only the sizes that exist in that colour stay open; the size guide
 // sits folded right under the pickers.
 //
@@ -25,23 +25,21 @@
 // =====================================================================
 
 import type { StoreTemplate } from "./types";
-import { commercePages, makeSectionFactory } from "./common";
+import { commercePages, makeSectionFactory, storyPages } from "./common";
 import { fashionPack } from "./content-packs/fashion";
 import { trustIcon } from "./content-packs";
-import { resolvePackHeadings } from "./content-packs/headings";
 
 export const BOUTIQUE_ID = "boutique";
 
 const s = makeSectionFactory(BOUTIQUE_ID);
 const pack = fashionPack;
-const H = resolvePackHeadings(pack);
 
 const NEW_IN = { ar: "وصل جديد", en: "New in", ku: "تازە گەیشتووە" };
 
 /** Shop by department: one row of small photo tiles, each a link. */
-const departments = (heading = true) =>
+const departments = () =>
     s("category_grid", {
-        heading_i18n: heading ? { ar: "تسوّق حسب القسم", en: "Shop by department", ku: "بەپێی بەش بکڕە" } : undefined,
+        heading_i18n: { ar: "تسوّق حسب القسم", en: "Shop by department", ku: "بەپێی بەش بکڕە" },
         layout: "tiles",
         columns: 4,
         limit: 8,
@@ -132,15 +130,18 @@ function buildBoutique(): StoreTemplate {
                     see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },
                 }),
                 look(),
+                // The promises in one row inside the content box on a wide
+                // screen, two by two on a phone.
                 s("trust_strip", {
                     style: "soft",
+                    wide: "row",
                     pills: pack.trust.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })),
                 }),
             ],
+            // A department opens on its own title, then the full catalogue:
+            // chips, sort and filters over its pieces, in the same editorial
+            // cards. Department tiles above it sat over the page's title.
             category: [
-                departments(false),
-                // The full catalogue: chips, sort and filters over the
-                // department's pieces, in the same editorial cards.
                 editorialGrid({
                     heading_i18n: undefined,
                     query: { sort: "newest", limit: 48, sold_out_last: true },
@@ -150,14 +151,17 @@ function buildBoutique(): StoreTemplate {
             ],
             product: [
                 // A colour pick paints the photo in that colour's own image.
+                // The calm look: no stickers on the photos, and the name and
+                // price read from the reader's side.
                 s("pdp_gallery", {
                     layout: "carousel",
                     show_zoom: true,
                     show_thumbnails: true,
                     aspect: "portrait",
                     stage_tint: false,
+                    look: "plain",
                 }),
-                s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false }),
+                s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
                 // Colour as swatches, size as chips; a size with no variant
                 // in the chosen colour is struck through.
                 s("pdp_variants", { layout: "axes", low_stock_threshold: 3 }),
@@ -169,31 +173,53 @@ function buildBoutique(): StoreTemplate {
                     heading_i18n: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
                     start_collapsed: true,
                 }),
+                // The button adds the piece to the bag, so it says so: «اطلب
+                // هسه» read as an order placed, and the piece sat in the bag.
                 s("pdp_add_to_cart", {
-                    primary_label_i18n: { ar: "اطلب هسه", en: "Order now", ku: "ئێستا داوا بکە" },
+                    primary_label_i18n: { ar: "أضف للسلة", en: "Add to bag", ku: "بخە ناو سەبەتە" },
                     show_quantity_picker: false,
                     sticky_on_mobile: true,
                 }),
-                // Fabric and fit, from the merchant's own values.
+                // Fabric and fit, from the merchant's own values: the same
+                // quiet block as the size guide above, open.
                 s("product_attributes", {
-                    layout: "table",
+                    layout: "table_folded",
                     attribute_keys: ["material", "fit", "season"],
                     heading_i18n: { ar: "القماش والقصّة", en: "Fabric and fit", ku: "قوماش و بڕین" },
+                    start_collapsed: false,
                 }),
                 look(),
+                // The store's best sellers, not pieces picked to match this
+                // one, so the title promises no pairing.
                 editorialGrid({
                     query: { sort: "bestsellers", limit: 4, exclude_out_of_stock: true },
-                    heading_i18n: { ar: "يلبق وياه", en: "Goes with it", ku: "لەگەڵی دەگونجێت" },
+                    heading_i18n: { ar: "ممكن يعجبك", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" },
                 }),
                 s("accordion_richtext", {
                     layout: "quiet",
                     heading_i18n: undefined,
+                    column: true,
                     items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
                 }),
             ],
-            about: [s("brand_story"), s("pillars_grid")],
-            faq: [s("faq_accordion", { heading_i18n: H.faq.title_i18n, items: [...pack.faq, ...pack.faq_orders] })],
-            ...commercePages(s),
+            // The shared commerce pages, with Boutique's own card under the
+            // thank-you note.
+            ...commercePages(s, { productCardStyle: "editorial" }),
+            // A search lands on the same editorial catalogue, with its own
+            // field (filled from `?q=`), its count, sort and department chips.
+            search: [
+                editorialGrid({
+                    heading_i18n: undefined,
+                    query: { sort: "newest", limit: 48, sold_out_last: true },
+                    catalog_controls: true,
+                    catalog_search: true,
+                    catalog_page_size: 12,
+                }),
+            ],
+            // The pack's own story in one calm column with a way back to the
+            // pieces, every question as one quiet list, and a contact page
+            // for the footer's «تواصل معنا».
+            ...storyPages(s, pack),
         },
     };
 }

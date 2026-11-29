@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { fetchAccountBilling, META_BILLING_THRESHOLD_USD } from "@/lib/meta-ads";
+import { linkToken } from "@/lib/meta-ads-partner";
 import { withFailureReport } from "@/lib/job-monitor";
 
 export const dynamic = "force-dynamic";
@@ -18,15 +19,16 @@ async function handleGET(request: NextRequest) {
 
     const { data, error } = await createSupabaseServiceClient()
         .from("meta_ads_connections")
-        .select("ad_account_id, access_token, usd_to_iqd")
+        .select("ad_account_id, link_kind, access_token, usd_to_iqd")
         .eq("tenant_id", caller.tenantId)
         .eq("is_active", true)
         .maybeSingle();
     if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
-    if (!data) return NextResponse.json({ success: true, billing: null });
+    const accessToken = data ? linkToken(data) : null;
+    if (!data || !accessToken) return NextResponse.json({ success: true, billing: null });
 
     try {
-        const account = await fetchAccountBilling({ adAccountId: data.ad_account_id, accessToken: data.access_token });
+        const account = await fetchAccountBilling({ adAccountId: data.ad_account_id, accessToken });
         if (account.currency !== "USD") return NextResponse.json({ success: true, billing: null });
         const iqd = (usd: number) => Math.round(usd * data.usd_to_iqd);
         const leftUsd = Math.max(0, META_BILLING_THRESHOLD_USD - account.balance);

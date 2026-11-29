@@ -7,7 +7,8 @@
 // Next moves on (the last stop says Finish). A piece that isn't on the page
 // right now (no low stock, no flags yet) still gets its line: the card docks
 // in the corner and says the piece shows up once there is something to show.
-// The back arrow re-reads the stops before; Next walks forward again.
+// «رجوع» re-reads the stops before, and so does a tap on a seen stop in the
+// track across the card's top; Next walks forward again.
 // =====================================================================
 
 import { useState } from "react";
@@ -19,6 +20,7 @@ import { nextTourStop, type TourRecord, type TourStop } from "@/lib/merchant-gui
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
 import { GuideSpotlight } from "./guide-spotlight";
+import type { GuideTrackStep } from "./guide-track";
 import { useGuideVoice } from "./use-guide-voice";
 import { useMissingAfterGrace } from "./use-missing-after-grace";
 import { useTargetBox } from "./use-target-rect";
@@ -43,6 +45,7 @@ export function GuideTour({
     pillLeft,
     onNext,
     onBack,
+    track,
     saving,
 }: {
     /** The phase's name: "Money", "Your pages"… */
@@ -57,6 +60,8 @@ export function GuideTour({
     onNext: () => void;
     /** To the stop before; null on the first one. */
     onBack: (() => void) | null;
+    /** The phase's stops across the card's top. */
+    track?: { steps: readonly GuideTrackStep[]; labels: boolean };
     saving: boolean;
 }) {
     const { t } = useLanguage();
@@ -90,6 +95,7 @@ export function GuideTour({
                 box={box}
                 dockLeft={pillLeft}
                 onBack={onBack}
+                track={track}
                 onGo={!onPage ? () => router.push(stop.href) : undefined}
                 next={onPage ? { label: t(last ? "guide.fo.finish" : "guide.next"), onClick: onNext, busy: saving } : undefined}
                 onMinimize={() => setMinimized(true)}
@@ -128,6 +134,7 @@ export function GuideTourSteps({
     pillLeft: number;
     saving: boolean;
 }) {
+    const { t } = useLanguage();
     const [viewing, setViewing] = useState<string | null>(null);
     const current = nextTourStop(stops, record);
     if (!current) return null;
@@ -139,6 +146,16 @@ export function GuideTourSteps({
         if (index < currentIndex) setViewing(index + 1 < currentIndex ? stops[index + 1].id : null);
         else onSee(stop);
     };
+    // Seen stops open again on a tap; the first unseen one is where the merchant stopped.
+    const track = {
+        labels: false,
+        steps: stops.map((s, i): GuideTrackStep => ({
+            key: s.id,
+            label: t(s.labelKey),
+            state: i === index ? "now" : i < currentIndex ? "done" : "todo",
+            onOpen: i === index || i > currentIndex ? undefined : () => setViewing(i === currentIndex ? null : s.id),
+        })),
+    };
     return (
         <GuideTour
             {...card}
@@ -148,6 +165,7 @@ export function GuideTourSteps({
             count={stops.length}
             onNext={onNext}
             onBack={index > 0 ? () => setViewing(stops[index - 1].id) : null}
+            track={stops.length > 1 ? track : undefined}
         />
     );
 }

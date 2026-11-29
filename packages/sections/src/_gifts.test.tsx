@@ -1,18 +1,20 @@
 // The Gifts pieces: the occasion tiles and their honesty, the gift row, the
-// gift flow's teaser and product button, the payment choices a store
-// allows, the ready messages, and the live card's escaping and 140 cap.
-// (Static markup only; this package has no DOM library.)
+// gift flow's teaser and product button (with a size or colour to pick
+// first), the extras, the payment choices a store allows, the ready
+// messages, the catalogue's gift cards, and the live card's escaping and
+// 140 cap. (Static markup only; this package has no DOM library.)
 
 import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GIFT_ANONYMOUS_SIGNATURE, GIFT_MESSAGE_MAX, normalizeGiftMessage } from "@scheniders/shared";
 import { StoreBaseProvider } from "./helpers/store-context";
-import { giftProducts, toGiftItem } from "./helpers/gift-items";
+import { giftExtras, giftProducts, toGiftItem } from "./helpers/gift-items";
 import { giftString } from "./helpers/gift-strings";
 import occasion_picker, { resolveOccasionTiles } from "./occasion_picker";
 import gift_flow, { giftPayers, readyMessages } from "./gift_flow";
-import { LiveCard, emptyForm, messagesFor } from "./gift_flow.client";
+import product_grid from "./product_grid";
+import { LiveCard, emptyForm, messagesFor, whenText } from "./gift_flow.client";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Product } from "./types";
 
@@ -36,6 +38,14 @@ const white = product("white", { occasions: ["baby", "grad", "love"], image_url:
 const tulips = product("tulips", { occasions: ["baby"], stock_quantity: 0 });
 const candles = product("candles", { gift_addon: true, price: 35000, occasions: ["birthday"] });
 const shirt = product("shirt", { sold_by_variant: true, occasions: ["grad"] });
+const sized = product("sized", {
+  occasions: ["birthday"],
+  variants: [
+    { id: "sized-s", product_id: "sized", name: "صغيرة", price: 30000, stock_quantity: 4 },
+    { id: "sized-l", product_id: "sized", name: "كبيرة", price: 60000, stock_quantity: 0 },
+  ],
+});
+const box = product("box", { box_slots: 4, box_category_id: "chocolates" });
 
 const runtime = {
   page_id: "home" as const,
@@ -66,7 +76,17 @@ describe("gift items", () => {
   it("leaves the extras out of the gifts and puts what is in stock first", () => {
     expect(giftProducts(ctxWith().products).map((p) => p.id)).toEqual(["peony", "white", "shirt", "tulips"]);
     expect(toGiftItem(shirt, "ar").soldByVariant).toBe(true);
+    expect(toGiftItem(sized, "ar").soldByVariant).toBe(true);
     expect(toGiftItem(tulips, "ar").soldOut).toBe(true);
+  });
+
+  it("offers as an extra only what is bought as it is", () => {
+    const sizedExtra = { ...sized, id: "sized-extra", gift_addon: true };
+    const boxExtra = { ...box, id: "box-extra", gift_addon: true };
+    const shirtExtra = { ...shirt, id: "shirt-extra", gift_addon: true };
+    // The checkout refuses a line without its size or colour, and a box
+    // is filled in its builder: neither fits the sheet's one tap.
+    expect(giftExtras([candles, sizedExtra, boxExtra, shirtExtra]).map((p) => p.id)).toEqual(["candles"]);
   });
 });
 
@@ -95,6 +115,16 @@ describe("occasion_picker", () => {
     expect(baby).toEqual({ id: "baby", label: "مولود جديد", image: "https://cdn.example.com/tulips.webp" });
   });
 
+  it("draws the first gifts the merchant set, with a way on to every gift", () => {
+    const many = Array.from({ length: 5 }, (_, i) => product(`g${i}`, { occasions: ["birthday"] }));
+    const html = renderSection(occasion_picker, { ...occasion_picker.defaultProps, limit: 3 }, { products: many });
+    expect(html.match(/data-gift-card="/g)).toHaveLength(3);
+    expect(html).toMatch(/<a[^>]*data-gift-see-all[^>]*href="\/products"/);
+    expect(html).toContain(giftString("see_all", "ar"));
+    // A store whose gifts all fit has no such link.
+    expect(renderSection(occasion_picker, occasion_picker.defaultProps)).not.toContain("data-gift-see-all");
+  });
+
   it("draws the tiles, the 'all gifts' line and a card for every gift", () => {
     const html = renderSection(occasion_picker, occasion_picker.defaultProps);
     expect(html).toContain('id="occasion"');
@@ -110,10 +140,20 @@ describe("occasion_picker", () => {
     expect(html).toMatch(/data-gift-card="tulips"[\s\S]*?خلصت/);
   });
 
-  it("runs the tiles and the row from the right in Arabic only", () => {
-    expect(renderSection(occasion_picker, occasion_picker.defaultProps)).toMatch(/data-gift-rail[^>]*class="[^"]*flex-row-reverse/);
+  it("reads from the right in Arabic by direction, never a reversed row", () => {
+    // A reversed row would leave the rest of the scrolling row out of reach.
+    const ar = renderSection(occasion_picker, occasion_picker.defaultProps);
+    expect(ar).toMatch(/data-occasion-picker[^>]*class="[^"]*\[direction:rtl\]/);
+    expect(ar).not.toContain("flex-row-reverse");
     const en = renderSection(occasion_picker, occasion_picker.defaultProps, { runtime: { ...runtime, locale: "en" } });
-    expect(en).not.toMatch(/data-gift-rail[^>]*class="[^"]*flex-row-reverse/);
+    expect(en).not.toContain("[direction:rtl]");
+    expect(en).not.toContain("flex-row-reverse");
+  });
+
+  it("lays the gifts out as a grid on a wide screen, in the content box", () => {
+    const html = renderSection(occasion_picker, occasion_picker.defaultProps);
+    expect(html).toMatch(/data-gift-rail[^>]*class="[^"]*md:grid[^"]*lg:grid-cols-4/);
+    expect(html).toContain("max-w-6xl");
   });
 
   it("renders nothing for a store with no gifts", () => {
@@ -141,6 +181,17 @@ describe("gift_flow", () => {
     expect(readyMessages({ messages: [{ occasion: "eid", text_i18n: { ar: "  " } }] }, "ar")).toEqual([]);
   });
 
+  it("says the day and the window with the language's own comma", () => {
+    const today = { offset: 0, weekday: "sun" as const, from: "10:00", to: "13:00" };
+    const thursday = { offset: 4, weekday: "thu" as const, from: "17:00", to: "20:00" };
+    expect(whenText(today, "ar")).toBe("اليوم، 10 إلى 1 الظهر");
+    expect(whenText(today, "en")).toBe("Today, 10 am–1 pm");
+    // Inside the thank-you sentence: "It reaches Sara today, 10 am–1 pm."
+    expect(whenText(today, "en", true)).toBe("today, 10 am–1 pm");
+    expect(whenText(thursday, "en", true)).toBe("Thursday, 5–8 pm");
+    expect(whenText(today, "ar", true)).toBe("اليوم، 10 إلى 1 الظهر");
+  });
+
   it("every default ready message fits on the card", () => {
     for (const m of gift_flow.defaultProps.messages) {
       for (const text of Object.values(m.text_i18n ?? {})) expect(Array.from(text ?? "").length).toBeLessThanOrEqual(GIFT_MESSAGE_MAX);
@@ -154,12 +205,81 @@ describe("gift_flow", () => {
     expect(html).not.toContain("data-gift-cta");
   });
 
-  it("draws «أهدي» for the product on its page, and nothing for a product bought by variant or an extra", () => {
+  it("draws the teaser's button only where it leads somewhere", () => {
+    const write = giftString("write_card", "ar");
+    // A gift that can be sent now: the button opens the sheet for it.
+    expect(renderSection(gift_flow, gift_flow.defaultProps)).toContain(write);
+    // Every gift sold out or sold in sizes, and no occasion picker to go
+    // to: a button would do nothing, so there is none.
+    const unsendable = { products: [tulips, shirt] };
+    expect(renderSection(gift_flow, gift_flow.defaultProps, unsendable)).not.toContain(write);
+    // With the occasion picker on the page, it takes the shopper to those gifts.
+    const withPicker = { ...unsendable, runtime: { ...runtime, page_section_types: ["occasion_picker", "gift_flow"] } };
+    expect(renderSection(gift_flow, gift_flow.defaultProps, withPicker)).toContain(write);
+  });
+
+  it("draws «أهدي» for the product on its page, an extra included, in the page's column", () => {
     const html = renderSection(gift_flow, gift_flow.defaultProps, { product: peony });
     expect(html).toContain("data-gift-cta");
     expect(html).toContain(giftString("give_name", "ar", { name: peony.name }));
-    expect(renderSection(gift_flow, gift_flow.defaultProps, { product: shirt })).not.toContain("data-gift-cta");
-    expect(renderSection(gift_flow, gift_flow.defaultProps, { product: candles })).not.toContain("data-gift-cta");
+    expect(html).toMatch(/data-gift-cta[^>]*>\s*<div class="mx-auto max-w-xl"/);
+    // A box of chocolates or a balloon is a gift on its own too.
+    expect(renderSection(gift_flow, gift_flow.defaultProps, { product: candles })).toContain(giftString("give_name", "ar", { name: candles.name }));
+    // A box is filled in its builder, not sent from the sheet.
+    expect(renderSection(gift_flow, gift_flow.defaultProps, { product: box })).toBe("");
+  });
+
+  it("sends a gift in sizes or colours as the one picked, never the product alone", () => {
+    const page = { ...runtime, page_id: "product" as const };
+    // No picker on the page: its own list under the button, nothing chosen
+    // for the shopper, the sold-out option closed.
+    const alone = renderSection(gift_flow, gift_flow.defaultProps, { product: sized, runtime: page });
+    expect(alone).toContain("data-gift-cta");
+    expect(alone).toMatch(/<select[^>]*>[\s\S]*صغيرة[\s\S]*<\/select>/);
+    expect(alone).toMatch(/<option value="sized-l" disabled="">/);
+    expect(alone).not.toMatch(/<option value="sized-[sl]"[^>]*selected/);
+    // In Arabic the list reads from the right (the document stays LTR).
+    expect(alone).toMatch(/<div class="[^"]*\[direction:rtl\][^"]*"><label/);
+    // Units held by unpaid orders are not for sale.
+    const held = { ...sized, variants: (sized.variants ?? []).map((v) => ({ ...v, reserved_quantity: v.stock_quantity })) };
+    expect(renderSection(gift_flow, gift_flow.defaultProps, { product: held, runtime: page })).toMatch(/<option value="sized-s" disabled="">/);
+    // The button stays live, so a tap can point at the choice and say why.
+    expect(alone).not.toMatch(/<button[^>]*disabled=""[^>]*>[^<]*<svg[\s\S]*?أهدي/);
+    // The page's picker owns the choice when it is there.
+    const withPicker = renderSection(gift_flow, gift_flow.defaultProps, {
+      product: sized,
+      runtime: { ...page, page_section_types: ["pdp_gallery", "pdp_variants", "gift_flow"] },
+    });
+    expect(withPicker).toContain("data-gift-cta");
+    expect(withPicker).not.toContain("<select");
+    // Every size or colour sold out: it says so and offers nothing.
+    const gone = { ...sized, variants: (sized.variants ?? []).map((v) => ({ ...v, stock_quantity: 0 })) };
+    expect(renderSection(gift_flow, gift_flow.defaultProps, { product: gone, runtime: page })).toContain(giftString("sold_out", "ar"));
+  });
+});
+
+describe("the catalogue's gift cards", () => {
+  const grid = (over: Partial<SectionRenderContext> = {}) =>
+    renderSection(
+      product_grid,
+      { ...product_grid.defaultProps, card_style: "catalog", card_action: "gift", heading_i18n: undefined },
+      { products: [peony, shirt, box], ...over },
+    );
+
+  it("opens each gift's page with «أهديها» and adds nothing to a cart", () => {
+    const html = grid();
+    const peonyOpen = html.match(/<a[^>]*data-gift-open="peony"[^>]*>/)?.[0] ?? "";
+    expect(peonyOpen).toContain('href="/products/peony"');
+    expect(html.match(/data-gift-open="/g)).toHaveLength(2);
+    expect(html).toContain(giftString("give_it", "ar"));
+    // A gift in sizes or colours opens its page the same way.
+    expect(html).toContain('data-gift-open="shirt"');
+    expect(html).not.toContain("data-catalog-add");
+  });
+
+  it("leaves every other catalogue card as it was", () => {
+    const html = renderSection(product_grid, { ...product_grid.defaultProps, card_style: "catalog" }, { products: [peony] });
+    expect(html).not.toContain("data-gift-open");
   });
 });
 

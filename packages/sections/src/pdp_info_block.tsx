@@ -30,6 +30,11 @@ const schema = z.object({
    *  time beside it when the product is made to order. Absent = the
    *  original block, byte-identical. */
   layout: z.enum(["calm"]).optional().catch(undefined),
+  /** "plain": the calm catalogue header (Souq). The name as a plain title,
+   *  a flat sale tag, the price with the old one struck beside it and the
+   *  saving, the stock words, in one column that starts on the reader's
+   *  side. Absent: the Candy Bento header, unchanged. */
+  look: z.enum(["plain"]).optional().catch(undefined),
 });
 
 type Props = z.infer<typeof schema>;
@@ -73,33 +78,100 @@ function PdpInfoBlockRender({
     const kicker = ctx.categories.find((c) => c.id === product.category_id)?.name ?? "";
     const lead = leadTimeLine(product, locale);
     const price = formatPriceParts(product.price, locale);
+    const rtl = readsRtl(locale);
+    // The product page's column on a wide screen. The document is LTR in
+    // every locale: the column takes the reader's direction, and its lines
+    // keep to the page language's side, so an Arabic name on an English
+    // page lines up with the price under it.
     return (
-      <section data-pdp-info="calm" className="px-[22px] pb-2 pt-6">
-        {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
-        <h1 className="font-bk-display text-[32px] font-semibold leading-[1.35] text-bk-ink text-balance">{product.name}</h1>
-        {product.short_description && (
-          <p className="mt-1 font-bk-body text-[14.5px] leading-[1.85] text-bk-ink-soft">{product.short_description}</p>
-        )}
-        <div className={cn("mt-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-1", readsRtl(locale) && "flex-row-reverse")}>
-          <bdi className="whitespace-nowrap font-bk-body text-[27px] font-semibold tabular-nums text-bk-ink">
-            {price.amount}
-            <small className="ms-1 text-[0.6em] font-medium">{price.currency}</small>
-          </bdi>
-          {onSale && product.compare_at_price != null && (
-            <bdi className="font-bk-body text-base text-bk-ink-soft line-through">{formatPrice(product.compare_at_price, locale)}</bdi>
+      <section data-pdp-info="calm" className="px-[22px] pb-2 pt-6 md:px-4">
+        <div className={cn("mx-auto max-w-xl", rtl ? "text-right [direction:rtl]" : "text-left [direction:ltr]")}>
+          {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
+          <h1 className="font-bk-display text-[32px] font-semibold leading-[1.35] text-bk-ink text-balance">{product.name}</h1>
+          {product.short_description && (
+            <p className="mt-1 font-bk-body text-[14.5px] leading-[1.85] text-bk-ink-soft">{product.short_description}</p>
           )}
-          {lead && (
-            <span data-pdp-lead data-i18n-field className="font-bk-body text-[13px] font-medium text-bk-ink-soft">
-              {lead}
-            </span>
+          <div className="mt-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <bdi className="whitespace-nowrap font-bk-body text-[27px] font-semibold tabular-nums text-bk-ink">
+              {price.amount}
+              <small className="ms-1 text-[0.6em] font-medium">{price.currency}</small>
+            </bdi>
+            {onSale && product.compare_at_price != null && (
+              <bdi className="font-bk-body text-base text-bk-ink-soft line-through">{formatPrice(product.compare_at_price, locale)}</bdi>
+            )}
+            {lead && (
+              <span data-pdp-lead data-i18n-field className="font-bk-body text-[13px] font-medium text-bk-ink-soft">
+                {lead}
+              </span>
+            )}
+          </div>
+          {props.show_stock_urgency && lowStock != null && !lead && (
+            <p className="mt-1 font-bk-body text-sm font-semibold text-bk-primary">
+              {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
+            </p>
           )}
         </div>
-        {props.show_stock_urgency && lowStock != null && (
-          <p className="mt-1 font-bk-body text-sm font-semibold text-bk-primary">
-            {locale !== "en" ? `بقي ${lowStock} فقط` : `Only ${lowStock} left`}
-          </p>
-        )}
       </section>
+    );
+  }
+  if (props.look === "plain") {
+    const rtl = readsRtl(locale);
+    const saving = onSale
+      ? formatSavings(product.compare_at_price ?? 0, product.price, locale)
+      : null;
+    // The document is LTR in every locale: the column takes the reader's
+    // direction, so the price starts on the right in Arabic. The title is
+    // aligned by the page's language, not its own words, so an English
+    // product name still lines up with the Arabic price under it.
+    return (
+      <Section density="dense">
+        <div
+          data-pdp-info-plain
+          className={cn("mx-auto flex max-w-xl flex-col gap-bk-xs", rtl ? "[direction:rtl]" : "[direction:ltr]")}
+        >
+          {onSale && saleLabel && (
+            <span
+              className="self-start rounded-full px-2.5 py-1 font-bk-body text-xs font-bold"
+              style={{ backgroundColor: "var(--bk-primary-soft, #e6edff)", color: "var(--bk-primary, #1f5bff)" }}
+            >
+              {saleLabel}
+            </span>
+          )}
+          <h1
+            className={cn(
+              "font-bk-display text-2xl font-black leading-tight text-bk-ink text-balance sm:text-3xl",
+              rtl ? "text-right" : "text-left",
+            )}
+          >
+            {product.name}
+          </h1>
+          <div className="flex flex-wrap items-baseline gap-x-bk-sm gap-y-1">
+            <bdi className="font-bk-display text-3xl font-black tabular-nums text-bk-ink">
+              {formatPrice(product.price, locale)}
+            </bdi>
+            {onSale && product.compare_at_price != null && (
+              <s className="font-bk-body text-base tabular-nums text-bk-ink-soft">
+                <bdi>{formatPrice(product.compare_at_price, locale)}</bdi>
+              </s>
+            )}
+            {saving && (
+              <span className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-success, #14804a)" }}>
+                {locale !== "en" ? `وفّر ${saving}` : `Save ${saving}`}
+              </span>
+            )}
+          </div>
+          {props.show_stock_urgency && lowStock != null && (
+            <p className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger, #b54708)" }}>
+              {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
+            </p>
+          )}
+          {props.show_sku && product.sku && (
+            <p className="font-bk-body text-xs text-bk-ink-soft">
+              {locale !== "en" ? "الرمز" : "SKU"}: <bdi>{product.sku}</bdi>
+            </p>
+          )}
+        </div>
+      </Section>
     );
   }
 

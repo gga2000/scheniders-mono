@@ -45,8 +45,9 @@ export function ShowroomCard({
   const lead = leadTimeLine(product, locale);
   const price = formatPriceParts(product.price, locale);
   const tag = soldOut ? souqString("sold_out", locale) : product.made_to_order ? showroomString("made_to_order", locale) : null;
-  // The document is LTR in every locale: the Arabic row flips with a class
-  // and each line takes its direction (and so its edge) from its words.
+  // The document is LTR in every locale: the Arabic row takes the reading
+  // direction with a class and each line its direction (and so its edge)
+  // from its words.
   const rtl = readsRtl(locale);
 
   return (
@@ -65,7 +66,7 @@ export function ShowroomCard({
           {tag}
         </span>
       )}
-      <span className="relative mx-auto block h-[170px] w-[88%]">
+      <span className="relative mx-auto block h-[170px] w-[88%] md:h-[230px]">
         {product.image_url && (
           <Image
             src={product.image_url}
@@ -81,7 +82,7 @@ export function ShowroomCard({
           />
         )}
       </span>
-      <span className={cn("mt-3 flex items-end justify-between gap-2.5", rtl && "flex-row-reverse")}>
+      <span className={cn("mt-3 flex items-end justify-between gap-2.5", rtl && "[direction:rtl]")}>
         <span className="min-w-0">
           <b data-i18n-field className="block font-bk-display text-[23px] font-semibold leading-[1.4] text-bk-ink">{name}</b>
           {size && <span data-showroom-size data-i18n-field className="block font-bk-body text-[12.5px] font-medium text-bk-ink-soft">{size}</span>}
@@ -102,40 +103,43 @@ export function ShowroomCard({
  */
 export function ProductList({ products, locale, heading }: { products: Product[]; locale: LocaleCode; heading: string }) {
   const rtl = readsRtl(locale);
+  // The product page's column on a wide screen, read from the reader's side.
   return (
     <section data-product-list className="px-4 py-bk-md">
-      {heading && <h2 className="mb-2.5 font-bk-display text-lg font-semibold text-bk-ink">{heading}</h2>}
-      <div className="grid gap-2">
-        {products.map((p) => {
-          const price = formatPriceParts(p.price, locale);
-          const soldOut = editorialUnitsLeft(p) <= 0;
-          return (
-            <StoreLink
-              key={p.id}
-              href={`/products/${encodeURIComponent(p.slug ?? p.id)}`}
-              data-list-row={p.id}
-              className={cn("flex min-w-0 items-center gap-3 rounded-[1.4rem] bg-bk-surface-alt p-2.5", rtl ? "flex-row-reverse pl-4" : "pr-4", PRESSABLE)}
-            >
-              <span className="relative block h-[66px] w-[86px] shrink-0 overflow-hidden rounded-2xl" style={{ background: SHOWROOM_WARM_PANEL }}>
-                {p.image_url && (
-                  <Image src={p.image_url} alt="" fill sizes="86px" unoptimized={!isOptimizableImageHost(p.image_url)} className={cn("object-contain p-1.5", soldOut && "opacity-60 grayscale")} />
-                )}
-              </span>
-              <span className={cn("flex min-w-0 flex-1 flex-col", rtl ? "items-end" : "items-start")}>
-                <b data-i18n-field className="block max-w-full truncate font-bk-display text-[17px] font-semibold text-bk-ink">{cardName(p)}</b>
-                {soldOut ? (
-                  <span className="font-bk-body text-[13px] font-semibold text-bk-ink-soft">{souqString("sold_out", locale)}</span>
-                ) : (
-                  <bdi className="whitespace-nowrap font-bk-body text-[14px] font-semibold tabular-nums text-bk-ink">
-                    {price.amount}
-                    <small className="ms-1 text-[0.7em] font-medium">{price.currency}</small>
-                  </bdi>
-                )}
-              </span>
-              <MaterialIcon name="chevron_left" className={cn("text-xl text-bk-ink-soft", !rtl && "rotate-180")} />
-            </StoreLink>
-          );
-        })}
+      <div className={cn("mx-auto max-w-xl", rtl && "[direction:rtl]")}>
+        {heading && <h2 className="mb-2.5 font-bk-display text-lg font-semibold text-bk-ink">{heading}</h2>}
+        <div className="grid gap-2">
+          {products.map((p) => {
+            const price = formatPriceParts(p.price, locale);
+            const soldOut = editorialUnitsLeft(p) <= 0;
+            return (
+              <StoreLink
+                key={p.id}
+                href={`/products/${encodeURIComponent(p.slug ?? p.id)}`}
+                data-list-row={p.id}
+                className={cn("flex min-w-0 items-center gap-3 rounded-[1.4rem] bg-bk-surface-alt p-2.5", rtl ? "pl-4" : "pr-4", PRESSABLE)}
+              >
+                <span className="relative block h-[66px] w-[86px] shrink-0 overflow-hidden rounded-2xl" style={{ background: SHOWROOM_WARM_PANEL }}>
+                  {p.image_url && (
+                    <Image src={p.image_url} alt="" fill sizes="86px" unoptimized={!isOptimizableImageHost(p.image_url)} className={cn("object-contain p-1.5", soldOut && "opacity-60 grayscale")} />
+                  )}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col items-start">
+                  <b data-i18n-field className="block max-w-full truncate font-bk-display text-[17px] font-semibold text-bk-ink">{cardName(p)}</b>
+                  {soldOut ? (
+                    <span className="font-bk-body text-[13px] font-semibold text-bk-ink-soft">{souqString("sold_out", locale)}</span>
+                  ) : (
+                    <bdi className="whitespace-nowrap font-bk-body text-[14px] font-semibold tabular-nums text-bk-ink">
+                      {price.amount}
+                      <small className="ms-1 text-[0.7em] font-medium">{price.currency}</small>
+                    </bdi>
+                  )}
+                </span>
+                <MaterialIcon name="chevron_left" className={cn("text-xl text-bk-ink-soft", !rtl && "rotate-180")} />
+              </StoreLink>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

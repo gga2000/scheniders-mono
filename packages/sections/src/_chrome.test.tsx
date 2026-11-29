@@ -279,6 +279,12 @@ describe("heading ownership", () => {
     expect(renderOn(policy_content, "policy_returns")).toContain("<h1");
   });
 
+  it("policy_content sets its title and chip on the reader's side: right in Arabic", () => {
+    const ar = renderOn(policy_content, "policy_returns");
+    expect(ar).toMatch(/class="[^"]*items-end text-right[^"]*"><span[^>]*data-i18n-field="eyebrow_i18n"/);
+    expect(ar).not.toContain("items-start text-start");
+  });
+
   it("policy_content steps down on the contact page, which already has one", () => {
     const html = renderOn(policy_content, "contact");
     expect(html).not.toContain("<h1");

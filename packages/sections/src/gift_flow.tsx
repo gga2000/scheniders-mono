@@ -13,7 +13,10 @@
 // the receiver is only the courier's contact (shared `deliveryContact`).
 //
 // On the home page it draws the card-writer teaser and opens for the gift a
-// rail card names. On a product page it draws «أهديها» for that product.
+// rail card names. On a product page it draws «أهديها» for that product;
+// a product sold in sizes or colours is sent as the one the shopper picks
+// (the page's picker, or a plain list under the button when the page has
+// none), never as the product alone, which the checkout would refuse.
 // Nothing is invented: the messages are the merchant's, the payment
 // choices are the ones they allow, and the days come from their schedule.
 // =====================================================================
@@ -23,8 +26,11 @@ import { GIFT_ANONYMOUS_SIGNATURE, GIFT_OCCASION_IDS, resolveI18n, type GiftPaye
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
+import { isBoxProduct } from "./helpers/box";
 import { giftExtras, giftProducts, toGiftItem } from "./helpers/gift-items";
-import { GiftFlowClient, type ReadyMessage } from "./gift_flow.client";
+import { pickerOnPage } from "./helpers/variant-store";
+import type { ReadyMessage } from "./gift_flow.client";
+import { GiftFlowClient } from "./gift_flow.lazy";
 
 const messageSchema = z.object({
   occasion: z.enum(GIFT_OCCASION_IDS),
@@ -101,11 +107,12 @@ const MAX_FLOW_ITEMS = 48;
 function GiftFlowRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
   const product = ctx.product;
-  const gifts = product ? [product] : giftProducts(ctx.products).slice(0, MAX_FLOW_ITEMS);
-  const items = gifts.filter((p) => !p.gift_addon && !p.box_slots).map((p) => toGiftItem(p, locale));
-  // On a product page, a product sold by its variants is bought with the
-  // page's own picker; the sheet has none.
-  if (product && (items.length === 0 || items[0]?.soldByVariant)) return null;
+  // A box is filled in its builder; the sheet sends one finished gift. An
+  // extra is a gift too on its own page (a box of chocolates, a balloon).
+  if (product && isBoxProduct(product)) return null;
+  const items = (product ? [product] : giftProducts(ctx.products).slice(0, MAX_FLOW_ITEMS)).map((p) =>
+    toGiftItem(p, locale),
+  );
   const commerce = ctx.tenant.store_config_v2?.commerce;
   const schedule = commerce?.delivery_schedule?.enabled === true ? commerce.delivery_schedule : null;
   return (
@@ -114,6 +121,20 @@ function GiftFlowRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
       tenantId={ctx.tenant.id}
       locale={locale}
       items={items}
+      // Only what the choice reads, not the whole product.
+      variantSource={
+        product && items[0]?.soldByVariant
+          ? {
+              id: product.id,
+              variants: product.variants,
+              sold_by_variant: product.sold_by_variant,
+              stock_quantity: product.stock_quantity,
+              reserved_quantity: product.reserved_quantity,
+            }
+          : null
+      }
+      pickerOnPage={pickerOnPage(ctx.runtime)}
+      occasionOnPage={!product && (ctx.runtime.page_section_types?.includes("occasion_picker") ?? false)}
       extras={giftExtras(ctx.products)
         .filter((p) => p.id !== product?.id)
         .slice(0, 3)
