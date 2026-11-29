@@ -5636,6 +5636,8 @@ export const en: Record<string, string> = {
     "settings.biz.logoUploaded": "Logo uploaded",
     "settings.biz.saved": "Business settings saved",
     "settings.biz.saveFailed": "Failed to save",
+    "settings.biz.identityNoStore": "The rest was saved, but not the business name and logo: your store isn't built yet. Build it from Store, then try again.",
+    "settings.biz.identityFailed": "The rest was saved, but we couldn't save the business name and logo. Try again.",
     "settings.biz.subtitle": "Manage your business profile and branding",
     "settings.biz.save": "Save changes",
     "settings.biz.planName": "{plan} plan",

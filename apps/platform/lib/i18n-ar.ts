@@ -6363,6 +6363,8 @@ export const ar: Record<string, string> = {
     "settings.biz.logoUploaded": "انرفع الشعار",
     "settings.biz.saved": "انحفظت إعدادات المتجر",
     "settings.biz.saveFailed": "ما انحفظ",
+    "settings.biz.identityNoStore": "انحفظت باقي المعلومات، بس ما كدرنا نحفظ اسم المتجر وشعاره لأن متجرك بعده ما انبنى. ابني متجرك من «المتجر» وبعدين جرّب مرة ثانية.",
+    "settings.biz.identityFailed": "انحفظت باقي المعلومات، بس ما كدرنا نحفظ اسم المتجر وشعاره. جرّب مرة ثانية.",
     "settings.biz.subtitle": "معلومات متجرك وهويته",
     "settings.biz.save": "احفظ التغييرات",
     "settings.biz.planName": "الباقة: {plan}",

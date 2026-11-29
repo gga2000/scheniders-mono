@@ -15,6 +15,11 @@ vi.mock("@/lib/tenant-asset-upload", async (importOriginal) => ({
     uploadTenantAsset: upload,
 }));
 
+// The card saves through the shop's one name-and-logo save (lib/shop-identity).
+vi.mock("@/lib/authed-fetch", () => ({
+    authedFetch: (input: string, init: RequestInit) => fetch(input, init),
+}));
+
 /** Each `tenants` row update the card asked the database for: table, row, store id. */
 const updates = vi.hoisted(() => vi.fn<(table: string, row: unknown, id: string) => { error: { message: string } | null }>());
 vi.mock("@/lib/supabase", () => ({
@@ -28,6 +33,7 @@ vi.mock("@/lib/supabase", () => ({
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const LOGO = "https://cdn.example/tenant-assets/logo.png";
 const OPEN: FoundationStatus = { shop: false, product: false, open: false };
+const SAVED = { success: true, data: { name: "Perfume Palace", set_logo: true, logo_url: LOGO, live: true, draft: false } };
 const named = (logo?: string) =>
     ({ brand_kit: { identity: { name: "Perfume House", ...(logo ? { logo_url: logo } : {}) } } }) as unknown as StoreConfigV2;
 
@@ -36,7 +42,7 @@ beforeEach(() => {
     upload.mockReset();
     updates.mockReset();
     updates.mockReturnValue({ error: null });
-    fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    fetchMock = vi.fn(async () => new Response(JSON.stringify(SAVED), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     URL.createObjectURL = vi.fn(() => "blob:preview");
     URL.revokeObjectURL = vi.fn();
@@ -53,6 +59,7 @@ interface More {
     onLater?: () => void;
     onReturn?: () => void;
     working?: StoreConfigV2 | null;
+    businessName?: string;
 }
 
 function renderShop(more: More = {}) {
@@ -68,7 +75,7 @@ function renderShop(more: More = {}) {
                 onLater={more.onLater ?? (() => {})}
                 status={OPEN}
                 working={more.working === undefined ? named() : more.working}
-                businessName="lmi"
+                businessName={more.businessName ?? "lmi"}
                 locale="en"
                 soundOn={false}
                 onToggleSound={() => {}}
@@ -87,8 +94,8 @@ const pickLogo = (file: File): void => {
     fireEvent.change(screen.getByTestId("merchant-guide-shop-logo-input"), { target: { files: [file] } });
 };
 const png = (): File => new File(["x"], "logo.png", { type: "image/png" });
-/** The body of each patch the card sent. */
-const patches = (): { tenant_id: string; is_draft: boolean; path: string[]; value: unknown }[] =>
+/** The body of each save the card sent. */
+const saves = (): { name?: string; logo_url?: string | null }[] =>
     fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
 
 describe("GuideShopStep: name and logo on the card", () => {
@@ -104,7 +111,7 @@ describe("GuideShopStep: name and logo on the card", () => {
         expect((screen.getByTestId("merchant-guide-shop-name") as HTMLInputElement).value).toBe("lmi");
     });
 
-    it("holds Save until a logo is in, then saves both into the store draft", async () => {
+    it("holds Save until a logo is in, then saves both in one go", async () => {
         upload.mockResolvedValue(LOGO);
         const { invalidate } = renderShop();
         expect(saveButton().disabled).toBe(true);
@@ -114,59 +121,59 @@ describe("GuideShopStep: name and logo on the card", () => {
         expect(upload).toHaveBeenCalledWith(TENANT, expect.any(File), "brand-identity-logo");
         fireEvent.click(saveButton());
         await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["merchant-guide-shop", TENANT] }));
-        expect(patches()).toEqual([
-            { tenant_id: TENANT, is_draft: true, path: ["brand_kit", "identity", "name"], value: "Perfume Palace" },
-            { tenant_id: TENANT, is_draft: true, path: ["brand_kit", "identity", "logo_url"], value: LOGO },
-        ]);
-        expect(fetchMock.mock.calls[0][0]).toBe("/api/store-config-v2/patch");
+        expect(saves()).toEqual([{ name: "Perfume Palace", logo_url: LOGO }]);
+        expect(fetchMock.mock.calls[0][0]).toBe("/api/tenant/identity");
+        expect((fetchMock.mock.calls[0][1] as RequestInit).method).toBe("PATCH");
     });
 
-    it("renames the shop itself too, and reads every place that shows its name again", async () => {
+    it("renames the shop itself in the same save, and reads every place that shows its name again", async () => {
         upload.mockResolvedValue(LOGO);
         const { invalidate } = renderShop();
         fireEvent.change(screen.getByTestId("merchant-guide-shop-name"), { target: { value: "Perfume Palace" } });
         pickLogo(png());
         await waitFor(() => expect(saveButton().disabled).toBe(false));
         fireEvent.click(saveButton());
-        await waitFor(() => expect(updates).toHaveBeenCalledTimes(1));
-        expect(updates).toHaveBeenCalledWith("tenants", { business_name: "Perfume Palace" }, TENANT);
         await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tenant", TENANT] }));
+        // No second write: the identity save renames the shop's own row too.
+        expect(updates).not.toHaveBeenCalled();
+        expect(saves()).toEqual([{ name: "Perfume Palace", logo_url: LOGO }]);
         expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tenant-store", TENANT] });
         expect(invalidate).toHaveBeenCalledWith({ queryKey: ["auth-store-name", TENANT] });
     });
 
-    it("leaves the shop's name alone when it already is what the card says", async () => {
+    it("sends only the logo when the name is already the shop's everywhere", async () => {
         upload.mockResolvedValue(LOGO);
-        const { invalidate } = renderShop({ working: null });
+        const { invalidate } = renderShop({ businessName: "Perfume House" });
         pickLogo(png());
         await waitFor(() => expect(saveButton().disabled).toBe(false));
         fireEvent.click(saveButton());
         await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["merchant-guide-shop", TENANT] }));
-        expect(updates).not.toHaveBeenCalled();
-        expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["tenant", TENANT] });
+        expect(saves()).toEqual([{ logo_url: LOGO }]);
     });
 
-    it("says so when the shop's name wasn't saved", async () => {
+    it("says so when the save is refused, and stays on the step", async () => {
         upload.mockResolvedValue(LOGO);
-        updates.mockReturnValue({ error: { message: "only a tenant admin can change business settings" } });
+        fetchMock.mockResolvedValue(
+            new Response(JSON.stringify({ success: false, error: "This action requires an administrator." }), { status: 403 }),
+        );
         const onReturn = vi.fn();
         renderShop({ revisit: true, onReturn });
         pickLogo(png());
         await waitFor(() => expect(saveButton().disabled).toBe(false));
         fireEvent.click(saveButton());
-        await waitFor(() => expect(updates).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(saveButton().disabled).toBe(false));
         expect(onReturn).not.toHaveBeenCalled();
     });
 
-    it("a store with no identity yet gets it whole", async () => {
+    it("a store with no identity yet gets the sign-up name with the logo", async () => {
         upload.mockResolvedValue(LOGO);
         renderShop({ working: null });
         pickLogo(png());
         await waitFor(() => expect(saveButton().disabled).toBe(false));
         fireEvent.click(saveButton());
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-        expect(patches()[0]).toMatchObject({ path: ["brand_kit", "identity"], value: { name: "lmi", logo_url: LOGO } });
+        expect(saves()).toEqual([{ name: "lmi", logo_url: LOGO }]);
     });
 
     it("turns away a file that isn't a picture, without uploading it", () => {
@@ -200,7 +207,7 @@ describe("GuideShopStep: no logo yet", () => {
         fireEvent.change(screen.getByTestId("merchant-guide-shop-name"), { target: { value: "Perfume Palace" } });
         fireEvent.click(screen.getByTestId("merchant-guide-later"));
         await waitFor(() => expect(onLater).toHaveBeenCalledTimes(1));
-        expect(patches()).toEqual([{ tenant_id: TENANT, is_draft: true, path: ["brand_kit", "identity", "name"], value: "Perfume Palace" }]);
+        expect(saves()).toEqual([{ name: "Perfume Palace" }]);
     });
 
     it("comes back by itself as the last thing before opening", () => {

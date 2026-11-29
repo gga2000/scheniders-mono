@@ -13,7 +13,7 @@ vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: 
 vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 import { respond, resetRecording } from "@/lib/__fixtures__/recording-supabase";
-import { BusinessSettings, storeColors } from "./business-settings";
+import { BusinessSettings, shopIdentityEdits, shownShopIdentity, storeColors } from "./business-settings";
 
 afterEach(() => {
     cleanup();
@@ -49,6 +49,65 @@ describe("BusinessSettings", () => {
         expect(screen.getByDisplayValue("shop@example.com")).toBeTruthy();
         // The colours show read-only (they are edited in the store editor).
         expect(screen.getByText("#111111")).toBeTruthy();
+    });
+
+    it("opens with the name and logo the live store shows, not the sign-up name (shop #100167)", async () => {
+        respond((q) => (q.target === "tenants"
+            ? {
+                data: {
+                    id: TENANT, business_name: "lm", contact_email: null, contact_phone: null, city: null, address: null,
+                    branding: { logo_url: null },
+                    store_config: null,
+                    store_config_v2: { brand_kit: { identity: { name: "بيت الحقائب", logo_url: "https://cdn.example/bags.png" } } },
+                },
+                error: null,
+            }
+            : { data: null, error: null }));
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        render(
+            <QueryClientProvider client={client}>
+                <LanguageProvider>
+                    <BusinessSettings />
+                </LanguageProvider>
+            </QueryClientProvider>,
+        );
+        expect(await screen.findByDisplayValue("بيت الحقائب")).toBeTruthy();
+        expect(screen.queryByDisplayValue("lm")).toBeNull();
+    });
+});
+
+describe("shopIdentityEdits", () => {
+    const tenant = {
+        business_name: "lm",
+        branding: { logo_url: null },
+        store_config_v2: { brand_kit: { identity: { name: "بيت الحقائب", logo_url: "https://cdn.example/bags.png" } } },
+        store_config_v2_draft: null,
+    };
+
+    it("shows the live identity first, the tenant row after", () => {
+        expect(shownShopIdentity(tenant)).toEqual({ name: "بيت الحقائب", logoUrl: "https://cdn.example/bags.png" });
+        expect(shownShopIdentity({ ...tenant, store_config_v2: null })).toEqual({ name: "lm", logoUrl: null });
+    });
+
+    it("saves what the form shows into every place that still differs", () => {
+        // Nothing typed, but the tenant row still holds the sign-up name and no logo.
+        expect(shopIdentityEdits(tenant, { name: "بيت الحقائب", logoUrl: "https://cdn.example/bags.png" })).toEqual({
+            name: "بيت الحقائب",
+            logoUrl: "https://cdn.example/bags.png",
+        });
+    });
+
+    it("saves nothing about the name and logo when every place already agrees", () => {
+        const inStep = { ...tenant, business_name: "بيت الحقائب", branding: { logo_url: "https://cdn.example/bags.png" } };
+        expect(shopIdentityEdits(inStep, { name: " بيت  الحقائب ", logoUrl: "https://cdn.example/bags.png" })).toEqual({});
+        expect(shopIdentityEdits(inStep, { name: "بيت الحقائب", logoUrl: null })).toEqual({ logoUrl: null });
+        expect(shopIdentityEdits(inStep, { name: "Bags", logoUrl: "https://cdn.example/bags.png" })).toEqual({ name: "Bags" });
+    });
+
+    it("compares a shop with no store config with its tenant row only", () => {
+        const noStore = { business_name: "lm", branding: null, store_config_v2: null, store_config_v2_draft: null };
+        expect(shopIdentityEdits(noStore, { name: "lm", logoUrl: null })).toEqual({});
+        expect(shopIdentityEdits(noStore, { name: "Bags", logoUrl: null })).toEqual({ name: "Bags" });
     });
 });
 

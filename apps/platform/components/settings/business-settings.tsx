@@ -20,6 +20,7 @@ import {
     Trash2,
 } from "lucide-react";
 import { storeAddress } from "@scheniders/shared/store-address";
+import { normalizeShopName, resolveShopIdentity, SHOP_NAME_MAX, type ShopIdentity } from "@scheniders/shared";
 import { supabase } from "@/lib/supabase";
 import { env } from "@/lib/env";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -29,6 +30,7 @@ import { ContactSupportButton } from "@/components/support/contact-support-butto
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
 import { StorefrontPreview } from "@/components/settings/storefront-preview";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
+import { saveShopIdentity, ShopIdentitySaveError, type ShopIdentityChange } from "@/lib/shop-identity";
 
 /** Where the store's colours are edited: the store editor's brand screen, the one the storefront reads. */
 export const STORE_COLORS_EDIT_HREF = "/store/edit?screen=brand_kit";
@@ -43,9 +45,8 @@ interface TenantData {
         contact?: { whatsapp_number?: string | null } | null;
         [key: string]: unknown;
     } | null;
-    store_config_v2: {
-        brand_kit?: { colors?: { primary?: string; secondary?: string; accent?: string } | null } | null;
-    } | null;
+    store_config_v2: StoreConfigSlice | null;
+    store_config_v2_draft?: StoreConfigSlice | null;
     city: string | null;
     address: string | null;
     branding: {
@@ -53,6 +54,14 @@ interface TenantData {
         primary_color?: string;
         secondary_color?: string;
         [key: string]: unknown;
+    } | null;
+}
+
+/** The parts of a store config this screen reads: the colours, and the shop's name and logo. */
+interface StoreConfigSlice {
+    brand_kit?: {
+        colors?: { primary?: string; secondary?: string; accent?: string } | null;
+        identity?: { name?: string; logo_url?: string } | null;
     } | null;
 }
 
@@ -76,6 +85,39 @@ export function storeColors(tenant: Pick<TenantData, "store_config_v2" | "brandi
         ? [kit.primary, kit.secondary, kit.accent]
         : [tenant.branding?.primary_color, tenant.branding?.secondary_color];
     return picked.filter((c): c is string => typeof c === "string" && c.trim() !== "");
+}
+
+type IdentityParts = Pick<TenantData, "business_name" | "branding" | "store_config_v2" | "store_config_v2_draft">;
+
+/** The name and logo this screen shows: the live store's, else the account's (the storefront's rule). */
+export function shownShopIdentity(tenant: IdentityParts): ShopIdentity {
+    const identity = tenant.store_config_v2?.brand_kit?.identity;
+    return resolveShopIdentity({
+        identityName: identity?.name,
+        identityLogoUrl: identity?.logo_url,
+        businessName: tenant.business_name,
+        brandingLogoUrl: tenant.branding?.logo_url,
+    });
+}
+
+/**
+ * What saving this form changes about the name and logo: each one the
+ * merchant changed, or that a place it is kept in (the live store, the tenant
+ * row) still holds differently, so a save leaves them all saying what the
+ * form showed. A shop with no store config is compared with its tenant row
+ * only: there is nowhere else to keep them, and the save refuses it.
+ */
+export function shopIdentityEdits(tenant: IdentityParts, form: { name: string; logoUrl: string | null }): ShopIdentityChange {
+    const name = normalizeShopName(form.name);
+    const live = tenant.store_config_v2?.brand_kit?.identity;
+    const hasStore = Boolean(tenant.store_config_v2 ?? tenant.store_config_v2_draft);
+    const columnLogo = tenant.branding?.logo_url?.trim() || null;
+    const names = hasStore ? [live?.name?.trim() ?? "", tenant.business_name.trim()] : [tenant.business_name.trim()];
+    const logos = hasStore ? [live?.logo_url?.trim() || null, columnLogo] : [columnLogo];
+    return {
+        ...(name && names.some((n) => n !== name) ? { name } : {}),
+        ...(logos.some((l) => l !== form.logoUrl) ? { logoUrl: form.logoUrl } : {}),
+    };
 }
 
 const INPUT =
@@ -121,7 +163,8 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
     const queryClient = useQueryClient();
     const { t } = useLanguage();
 
-    const [businessName, setBusinessName] = useState(tenant.business_name || "");
+    const shown = shownShopIdentity(tenant);
+    const [businessName, setBusinessName] = useState(shown.name);
     const [contactEmail, setContactEmail] = useState(tenant.contact_email || "");
     const [contactPhone, setContactPhone] = useState(tenant.contact_phone || "");
     const [whatsappNumber, setWhatsappNumber] = useState(
@@ -129,7 +172,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
     );
     const [city, setCity] = useState(tenant.city || "");
     const [address, setAddress] = useState(tenant.address || "");
-    const [logoUrl, setLogoUrl] = useState(tenant.branding?.logo_url || null);
+    const [logoUrl, setLogoUrl] = useState(shown.logoUrl);
     const [isUploadingLogo, setIsUploadingLogo] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -160,7 +203,6 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
             const { error } = await supabase
                 .from("tenants")
                 .update({
-                    business_name: businessName.trim(),
                     contact_email: contactEmail.trim() || null,
                     contact_phone: contactPhone.trim() || null,
                     // Universal storefront WhatsApp number — every WhatsApp CTA
@@ -175,19 +217,29 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                     },
                     city: city.trim() || null,
                     address: address.trim() || null,
-                    // Only the logo is edited here; the colours stay as they are
-                    // (they are changed in the store editor, STORE_COLORS_EDIT_HREF).
-                    branding: { ...(tenant.branding ?? {}), logo_url: logoUrl },
                     updated_at: new Date().toISOString(),
                 })
                 .eq("id", tenantId);
             if (error) throw error;
+            // The name and logo go through the one identity save, so the live
+            // store, the editor's draft and the tenant row change together
+            // (the colours stay in the store editor, STORE_COLORS_EDIT_HREF).
+            const identity = shopIdentityEdits(tenant, { name: businessName, logoUrl });
+            if (identity.name !== undefined || identity.logoUrl !== undefined) {
+                await saveShopIdentity(queryClient, tenantId, identity);
+            }
         },
         onSuccess: () => {
             toast.success(t("settings.biz.saved"));
             queryClient.invalidateQueries({ queryKey: ["tenant", tenantId] });
         },
         onError: (err: Error) => {
+            if (err instanceof ShopIdentitySaveError) {
+                // The other details were saved before the name and logo.
+                queryClient.invalidateQueries({ queryKey: ["tenant", tenantId] });
+                toast.error(t(err.reason === "no_store_config" ? "settings.biz.identityNoStore" : "settings.biz.identityFailed"));
+                return;
+            }
             toast.error(t("settings.biz.saveFailed"), err.message);
         },
     });
@@ -240,6 +292,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                                 type="text"
                                 value={businessName}
                                 onChange={(e) => setBusinessName(e.target.value)}
+                                maxLength={SHOP_NAME_MAX}
                                 className={INPUT}
                                 placeholder={t("settings.biz.namePh")}
                             />

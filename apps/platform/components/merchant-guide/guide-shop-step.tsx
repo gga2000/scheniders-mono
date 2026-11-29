@@ -28,8 +28,9 @@ const NAME_MAX = 80;
  * It used to walk the merchant to the store editor through the «المتجر»
  * tab, but on a brand-new shop that tab opens the store picker, where the
  * guide is hidden, and the guide seemed to vanish (Ali, 29 Nov). One upload
- * doesn't need a page: it saves into the store draft, the same place the
- * editor writes, and ticks the step there and then.
+ * doesn't need a page: it saves through the shop's one name-and-logo save
+ * (the live store, the editor's draft when there is one, and the shop's own
+ * name), and ticks the step there and then.
  */
 export function GuideShopStep({
     tenantId,
@@ -144,7 +145,7 @@ export function GuideShopStep({
     const save = async (after?: () => void): Promise<void> => {
         setSaving(true);
         try {
-            await saveShopDetails(tenantId, working, change);
+            await saveShopDetails(queryClient, tenantId, change);
             // The step ticks from the shop itself: read it again now, not in a few seconds.
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) }),

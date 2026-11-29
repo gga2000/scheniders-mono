@@ -195,6 +195,17 @@ describe("storeContactFrom", () => {
         })).toEqual({ name: "عطور الكرادة", whatsapp: "07801234567" });
     });
 
+    it("names the store as its live store does, not by its sign-up name", () => {
+        expect(storeContactFrom({
+            business_name: "lm",
+            identity_name: "بيت الحقائب",
+            contact_phone: "07701111111",
+            store_config: null,
+        })?.name).toBe("بيت الحقائب");
+        expect(storeContactFrom({ business_name: "lm", identity_name: " ", contact_phone: "07701111111", store_config: null })?.name)
+            .toBe("lm");
+    });
+
     it("falls back to the account contact phone", () => {
         expect(storeContactFrom({ business_name: "متجر", contact_phone: "07701111111", store_config: null })?.whatsapp)
             .toBe("07701111111");
