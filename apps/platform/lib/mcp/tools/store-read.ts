@@ -13,6 +13,7 @@ import {
     baghdadToday,
     iqd,
     orderLine,
+    shopperText,
     type OrderSummaryRow,
 } from "@/lib/mcp/format";
 import type { Order } from "@/types/order";
@@ -170,7 +171,7 @@ export function registerStoreReadTools(server: McpServer): void {
             if (!exact) {
                 return [
                     `${byPhone.size} customer(s) match "${term}". Ask again with one full phone:`,
-                    ...[...byPhone.values()].slice(0, 15).map((list) => `  ${list[0].customer_name} ${list[0].phone} — ${list.length} order(s)`),
+                    ...[...byPhone.values()].slice(0, 15).map((list) => `  ${shopperText(list[0].customer_name, 80)} ${list[0].phone} — ${list.length} order(s)`),
                 ].join("\n");
             }
 
@@ -220,7 +221,7 @@ export function registerStoreReadTools(server: McpServer): void {
             const c = totals.data;
             const t = trust.data;
             return [
-                `Customer: ${list[0].customer_name} | ${list[0].phone}`,
+                `Customer: ${shopperText(list[0].customer_name, 80)} | ${list[0].phone}`,
                 c
                     ? `Orders: ${c.total_orders} (delivered ${c.completed_count}, rejected ${c.rejected_count}, no answer ${c.no_response_count}, ` +
                       `cancelled ${c.cancelled_count}, returns ${c.returned_count})${canSeeMoney(caller) ? `, total spent ${iqd(Number(c.total_spent))}` : ""}`

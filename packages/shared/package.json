@@ -30,7 +30,8 @@
     "./trial-report": "./src/trial-report.ts",
     "./ssrf": "./src/ssrf.ts",
     "./public-fetch": "./src/public-fetch.ts",
-    "./refund-words": "./src/refund-words.ts"
+    "./refund-words": "./src/refund-words.ts",
+    "./same-origin": "./src/same-origin.ts"
   },
   "scripts": {
     "test": "vitest run"

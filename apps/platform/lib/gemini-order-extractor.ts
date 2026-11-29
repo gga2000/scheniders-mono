@@ -58,10 +58,42 @@ interface GeminiModel {
  * and cost"). Flash-Lite thinks minimally by default. (2.0 Flash is shut
  * down; 2.5 Flash routes to 3.5 Flash-Lite from 1 Dec 2026.)
  */
+/**
+ * The most one reply may run to, thinking included. Every reader's answer is
+ * a few hundred tokens (an order's fields, a voice note's words, capped at
+ * 2,000 characters); the cap keeps a reply that runs on from running up the
+ * bill.
+ */
+export const GEMINI_MAX_OUTPUT_TOKENS = 8_192;
+
 const MODELS: GeminiModel[] = [
-    { name: "gemini-3.6-flash", generationConfig: { thinkingConfig: { thinkingLevel: "low" } } },
-    { name: "gemini-3.5-flash-lite" },
+    { name: "gemini-3.6-flash", generationConfig: { maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS, thinkingConfig: { thinkingLevel: "low" } } },
+    { name: "gemini-3.5-flash-lite", generationConfig: { maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS } },
 ];
+
+/** Google bills audio at 32 tokens a second. */
+const AUDIO_TOKENS_PER_SECOND = 32;
+
+/**
+ * How long a recording plays, as Google measures it, for a file our own
+ * reader (lib/voice/recording-seconds.ts) could not count. Counting tokens is
+ * free; it is asked before a paid listen so a long recording is refused
+ * unheard. Throws when Google cannot be asked: the caller refuses the
+ * recording then, never sends it unmeasured.
+ */
+export async function geminiAudioSeconds(audio: Buffer, mimeType: string): Promise<number> {
+    if (!process.env.GEMINI_API_KEY) {
+        throw new Error("GEMINI_API_KEY is not configured");
+    }
+    const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel(
+        { model: MODELS[0].name },
+        { baseUrl: providerBaseUrls.GEMINI_API_BASE_URL, timeout: GEMINI_MODEL_TIMEOUT_MS },
+    );
+    const { totalTokens } = await model.countTokens({
+        contents: [{ role: "user", parts: [{ inlineData: { data: audio.toString("base64"), mimeType } }] }],
+    });
+    return totalTokens / AUDIO_TOKENS_PER_SECOND;
+}
 
 /**
  * When the second model starts if the first has not answered. A normal read
@@ -149,7 +181,9 @@ export async function askGemini<T>(parts: GeminiPart[], { read, responseSchema }
             try {
                 value = read(reply);
             } catch (error) {
-                throw new Error(`reply could not be read (${(error as Error).message}); shape ${replyShape(reply)}`);
+                // The error's name only: a JSON.parse message quotes the start
+                // of the reply, which can be a customer's name or phone.
+                throw new Error(`reply could not be read (${(error as Error).name}); shape ${replyShape(reply)}`);
             }
             console.log(`[gemini] used ${name} in ${Date.now() - startedAt} ms`);
             return value;

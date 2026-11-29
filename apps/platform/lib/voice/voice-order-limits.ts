@@ -9,7 +9,8 @@ export const VOICE_ORDER_MAX_SECONDS = 60;
 /**
  * Largest recording accepted. The recorder makes ~32 kbit/s Opus or AAC, so a
  * full minute is ~240 KB; 2 MB leaves room for browsers that ignore the bit
- * rate and still bounds what one request can bill to the Gemini key.
+ * rate. Size does not bound the bill (Gemini bills by length): the route
+ * also measures the recording and refuses one past VOICE_ORDER_MAX_SECONDS.
  */
 export const VOICE_ORDER_MAX_BYTES = 2_097_152;
 

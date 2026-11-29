@@ -7,6 +7,7 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordIsWeak } from "@/lib/
 import { recordPasswordStrength } from "@/lib/password-reminder";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
+import { isSupportViewer, refuseCrossSiteWrite, SUPPORT_VIEWER_ACCOUNT } from "@/lib/auth/own-page-write";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,8 @@ const bodySchema = z.object({
  * (lib/password-reminder.ts) while a stronger one clears it.
  */
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
+    const crossSite = refuseCrossSiteWrite(request);
+    if (crossSite) return crossSite;
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
         return NextResponse.json({ success: false, code: "invalid" }, { status: 400 });
@@ -35,6 +38,9 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const { data: auth } = await session.auth.getUser();
     const user = auth.user;
     if (!user) return NextResponse.json({ success: false, code: "unauthorized" }, { status: 401 });
+    if (isSupportViewer(user)) {
+        return NextResponse.json({ success: false, code: "support_view", error: SUPPORT_VIEWER_ACCOUNT }, { status: 403 });
+    }
 
     const limit = await consumeRateLimit(`password-change:${user.id}`, CHANGE_LIMIT, CHANGE_WINDOW_SECONDS);
     if (limit.error) reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "password-change-rate-limit" });
