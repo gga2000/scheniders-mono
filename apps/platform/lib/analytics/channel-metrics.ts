@@ -6,10 +6,11 @@
 // groups by the ad network the customer actually clicked, so the budget question
 // ("is Instagram or TikTok carrying us?") has an answer on the reports page.
 //
-// The rows come from a dedicated server query over the report's date range
-// (hooks/use-channel-performance.ts), not from the shared orders list: that list
-// is a date window of the book, so aggregating it would silently report whatever
-// happened to be loaded.
+// The rows are the report's own orders (hooks/use-report-orders.ts), so the
+// channels count exactly the orders the rest of the reports page counts: the
+// same days (arrived or scheduled), and no in-person stock takes. A separate
+// query by creation date used to give the card its own, slightly different
+// total (6,272,000 beside 6,343,500 on the same page).
 // =============================================
 
 import { z } from "zod";
@@ -20,7 +21,7 @@ import { z } from "zod";
  */
 const REALIZED_STATUSES = new Set(["delivered", "completed"]);
 
-/** One order as the channel query returns it. `price` is absent for viewers without money access. */
+/** One order as the channels read it. `price` is absent (or ignored) for viewers without money access. */
 export const channelFactSchema = z.object({
     ad_channel: z.string().nullable(),
     status: z.string(),

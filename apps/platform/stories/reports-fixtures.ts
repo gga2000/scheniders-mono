@@ -15,6 +15,7 @@ const CITIES: [string, string][] = [
 const REASONS = ["Customer refused", "Wrong address", "Price objection", "Not reachable", "Changed mind", "Found cheaper", "Late delivery", "Fake order"];
 const STATUSES = ["new", "contacted", "confirmed", "no_response", "cancelled", "in_transit", "delivered", "delivered", "delivered", "completed", "rejected"];
 const SOURCES = ["lightfunnels", "whatsapp", "manual", "meta"];
+const AD_CHANNELS = ["facebook", "instagram", "tiktok", null, null];
 
 /** Orders spread over `days` days ending `end`. */
 export function buildReportFixtures(end: Date, days: number, count: number, seed = 7): ReportOrder[] {
@@ -44,6 +45,7 @@ export function buildReportFixtures(end: Date, days: number, count: number, seed
             refund_status: null,
             is_replacement: null,
             order_id: null,
+            ad_channel: AD_CHANNELS[i % AD_CHANNELS.length],
             notes: isReturn ? "استرجاع: منتج تالف | ..." : null,
             price: isReturn ? -(20000 + Math.floor(r() * 5) * 10000) : 20000 + Math.floor(r() * 8) * 5000,
         };

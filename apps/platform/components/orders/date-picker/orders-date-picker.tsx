@@ -31,6 +31,8 @@ interface OrdersDatePickerProps {
     /** The pick the merchant chose last, so it stays lit when two picks share a range. */
     preset?: string | null;
     onDateChange: (from: string | undefined, to: string | undefined, preset?: string) => void;
+    /** Show «كل الطلبات», which clears the range. Reports always need a range, so they turn it off. */
+    allowAll?: boolean;
 }
 
 const WIDE_KEY = "ordersDatePickerWide";
@@ -68,7 +70,7 @@ const ordered = (a: string, b: string): DayRange => (a <= b ? [a, b] : [b, a]);
  * double-click shows one day, and a click on «من» or «إلى» changes only that
  * end. Days are Baghdad days, as the list counts them.
  */
-export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: OrdersDatePickerProps) {
+export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allowAll = true }: OrdersDatePickerProps) {
     const { t, language } = useLanguage();
     const weekStart = weekStartFor(language);
     const [today] = useState(() => baghdadDayKey());
@@ -364,13 +366,13 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange }: Ord
                                 </p>
                             ))}
                         </div>
-                        <button
+                        {allowAll && <button
                             type="button"
                             onClick={() => onDateChange(undefined, undefined, undefined)}
                             className="rounded-xl border border-black/[0.08] px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-black/[0.03] hover:text-foreground active:scale-[0.97] dark:border-white/10 dark:hover:bg-white/[0.05]"
                         >
                             {t("orders.dateLabel.all")}
-                        </button>
+                        </button>}
                         <button
                             type="button"
                             disabled={!from}
