@@ -237,4 +237,16 @@ describe("where a sized product's stock is changed", () => {
         const button = lang === "ar" ? `«${dict["products.tools.count"]}»` : dict["products.tools.count"];
         expect(dict["products.stock.bySizeHint"]).toContain(button);
     });
+
+    it("calls a variant a size or a colour, as the order picker does: a bag sold in colours has no sizes", () => {
+        const { ar, en } = translations;
+        expect(ar["orders.productPicker.pickVariant"]).toContain("المقاس أو اللون");
+        expect(ar["products.count.bySize"]).toContain("مقاس أو لون");
+        expect(ar["products.count.search"]).toContain("مقاس أو لون");
+        expect(ar["products.stock.bySizeHint"]).toContain("المقاسات أو الألوان");
+        expect(en["orders.productPicker.pickVariant"]).toContain("size or colour");
+        expect(en["products.count.bySize"]).toContain("size or colour");
+        expect(en["products.count.search"]).toContain("sizes or colours");
+        expect(en["products.stock.bySizeHint"]).toContain("size or colour");
+    });
 });
