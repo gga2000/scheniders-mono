@@ -13,7 +13,7 @@ import { z } from "zod";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { ExitIntentOfferRender } from "./exit_intent_offer.client";
+import { ExitIntentOfferRender } from "./exit_intent_offer.lazy";
 import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({

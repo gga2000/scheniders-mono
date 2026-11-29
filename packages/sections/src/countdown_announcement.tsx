@@ -18,7 +18,7 @@ import { z } from "zod";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { CountdownAnnouncement } from "./countdown_announcement.client";
+import { CountdownAnnouncement } from "./countdown_announcement.lazy";
 import { withClientContext } from "./helpers/client-context";
 import { COUNTDOWN_MODES } from "./helpers/countdown";
 

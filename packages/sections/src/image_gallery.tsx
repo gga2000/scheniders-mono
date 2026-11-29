@@ -64,7 +64,7 @@ import { CarouselArrows } from "./helpers/carousel-arrows";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { chromeString } from "./helpers/chrome-strings";
 import { i18nStringOptional } from "./_schema";
-import { GalleryViewer } from "./image_gallery.client";
+import { GalleryViewer } from "./image_gallery.lazy";
 import { ProofStack } from "./image_gallery.proofstack";
 import { STACK_SIZES } from "./image-gallery-crop";
 import { VIEWER_STRINGS, fillAlt, fillCount } from "./image-gallery-viewer-strings";

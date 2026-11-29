@@ -30,7 +30,7 @@ import { z } from "zod";
 import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { OrderConfirmationRender } from "./order_confirmation.client";
+import { OrderConfirmationRender } from "./order_confirmation.lazy";
 import { withClientContext } from "./helpers/client-context";
 
 /* ─── Props ─────────────────────────────────────────────────────────── */

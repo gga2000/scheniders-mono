@@ -10,7 +10,7 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpAddToCartRender } from "./pdp_add_to_cart.client";
+import { PdpAddToCartRender } from "./pdp_add_to_cart.lazy";
 import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({

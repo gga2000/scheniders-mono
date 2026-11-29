@@ -11,7 +11,7 @@ import { z } from "zod";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { ProductBundlesRender } from "./product_bundles.client";
+import { ProductBundlesRender } from "./product_bundles.lazy";
 
 const schema = z.object({ heading_i18n: i18nStringOptional });
 export type Props = z.infer<typeof schema>;

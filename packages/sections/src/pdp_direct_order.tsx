@@ -28,7 +28,7 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpDirectOrderRender } from "./pdp_direct_order.client";
+import { PdpDirectOrderRender } from "./pdp_direct_order.lazy";
 import { withClientContext } from "./helpers/client-context";
 import { COUNTDOWN_MODES } from "./helpers/countdown";
 

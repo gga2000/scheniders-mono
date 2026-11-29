@@ -11,7 +11,7 @@
 import { z } from "zod";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpVariantsRender } from "./pdp_variants.client";
+import { PdpVariantsRender } from "./pdp_variants.lazy";
 import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({

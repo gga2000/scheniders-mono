@@ -20,7 +20,7 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { CheckoutFormRender } from "./checkout_form.client";
+import { CheckoutFormRender } from "./checkout_form.lazy";
 import { withClientContext } from "./helpers/client-context";
 
 // "card" / "fastpay" stay in the enum so stored configs parse; the form
