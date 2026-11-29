@@ -16,7 +16,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { BookingHeroChip } from "./booking_hero.client";
+import { BookingHeroChip } from "./booking_hero.lazy";
 import { bookingServices, storeBookingSettings } from "./helpers/booking-services";
 import { BOOKING_CSS } from "./helpers/booking-ui";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -70,7 +70,7 @@ function BookingHeroRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
   const chip = props.show_next && settings && services.length > 0;
 
   return (
-    <section data-booking-hero className="px-[18px] pt-[84px]">
+    <section data-booking-hero className="mx-auto max-w-4xl px-[18px] pt-[84px]">
       <style href="bk-booking" precedence="bk-sections">
         {BOOKING_CSS}
       </style>
@@ -79,7 +79,7 @@ function BookingHeroRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
       <h1
         className={cn(
           "flex flex-wrap gap-x-[0.27em] font-bk-display text-[40px] font-bold leading-[1.35] tracking-[-0.01em] text-bk-ink",
-          rtl && "flex-row-reverse",
+          rtl && "[direction:rtl]",
         )}
       >
         {words.map((w, i) => (

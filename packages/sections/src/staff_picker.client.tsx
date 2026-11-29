@@ -62,12 +62,12 @@ export function StaffPickerClient({
   ];
 
   return (
-    <section data-staff-picker aria-labelledby={headingId} className="px-[18px] pt-[34px]">
+    <section data-staff-picker aria-labelledby={headingId} className="mx-auto max-w-2xl px-[18px] pt-[34px]">
       <StepHeading n={2} heading={heading} sub={sub} id={headingId} locale={locale} />
       <div
         role="group"
         aria-labelledby={headingId}
-        className={cn("-mx-[18px] flex gap-2 overflow-x-auto px-[18px] pb-1 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", rtl && "flex-row-reverse")}
+        className={cn("-mx-[18px] flex gap-2 overflow-x-auto px-[18px] pb-1 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", rtl && "[direction:rtl]")}
       >
         {chips.map((c) => {
           const on = choice === c.id;
@@ -82,7 +82,7 @@ export function StaffPickerClient({
               onClick={() => setChoice(c.id)}
               className={cn(
                 "flex h-[52px] flex-none items-center gap-2 rounded-full bg-bk-surface-alt font-bk-body text-sm font-semibold text-bk-ink transition-[box-shadow] duration-300 disabled:opacity-40 motion-reduce:transition-none",
-                rtl ? "flex-row-reverse pl-4 pr-2 text-right" : "pl-2 pr-4 text-left",
+                rtl ? "[direction:rtl] pl-4 pr-2 text-right" : "pl-2 pr-4 text-left",
               )}
               style={{ boxShadow: on ? "inset 0 0 0 2px var(--bk-primary, #0f766e)" : "inset 0 0 0 1.5px var(--bk-divider, #d7e4df)" }}
             >

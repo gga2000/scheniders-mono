@@ -57,7 +57,7 @@ export function BookingHeroChip({
       aria-live="polite"
       className={cn(
         "absolute inset-x-3.5 bottom-3.5 flex items-center gap-3 p-3 disabled:cursor-default",
-        rtl ? "flex-row-reverse pr-4 text-right" : "pl-4 text-left",
+        rtl ? "[direction:rtl] pr-4 text-right" : "pl-4 text-left",
       )}
       style={{ ...GLASS_STYLE, borderRadius: 26 }}
     >

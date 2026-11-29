@@ -12,11 +12,14 @@
 // button opens the product page instead; a box opens the box builder.
 // A gift shop's cards (`action: "gift"`) add nothing to a cart: the corner
 // says «أهديها» and opens the gift's page, where the card is written.
+// A booking shop's cards (`action: "book"`) add nothing either: the corner
+// says «احجز» and opens the booking with that service already chosen.
 // =====================================================================
 
 import Image from "next/image";
-import type { LocaleCode } from "@scheniders/shared";
+import { isBookableService, type LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
+import { bookingString } from "./booking-strings";
 import { boxBuilderPath, isBoxProduct } from "./box";
 import { CatalogCardAdd } from "./catalog-card-add";
 import { formatPrice } from "./format";
@@ -48,13 +51,16 @@ export function CatalogCard({
   priority?: boolean;
   /** The photo sits on the product's own tint (Beauty) instead of grey. */
   tinted?: boolean;
-  /** "gift": the corner opens the product page to send it as a gift. */
-  action?: "add" | "gift";
+  /** "gift": the corner opens the product page to send it as a gift.
+   *  "book": the corner opens the booking with this service chosen. */
+  action?: "add" | "gift" | "book";
 }) {
   const href = `/products/${encodeURIComponent(product.slug ?? product.id)}`;
+  // A service is a time, not a stock count: it is never sold out or "low".
+  const service = isBookableService(product);
   const left = unitsLeft(product);
-  const soldOut = left <= 0;
-  const low = !soldOut && lowStockThreshold != null && left <= lowStockThreshold;
+  const soldOut = !service && left <= 0;
+  const low = !soldOut && !service && lowStockThreshold != null && left <= lowStockThreshold;
   const spec = keySpecLine(product.attributes, keySpecKey, locale);
   const name = cardName(product);
   const compareAt = product.compare_at_price;
@@ -135,6 +141,16 @@ export function CatalogCard({
                   <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
                 </svg>
                 {giftString("give_it", locale)}
+              </StoreLink>
+            ) : action === "book" && isBookableService(product) ? (
+              <StoreLink
+                href={`/?service=${encodeURIComponent(product.id)}#book`}
+                data-booking-book={product.id}
+                aria-label={bookingString("pick_service", locale, { name })}
+                className={cn("inline-flex min-h-11 items-center rounded-full px-4 font-bk-body text-sm font-bold", PRESSABLE)}
+                style={{ backgroundColor: "var(--bk-primary, #1f5bff)", color: "var(--bk-on-primary, #ffffff)" }}
+              >
+                {bookingString("book", locale)}
               </StoreLink>
             ) : product.sold_by_variant ? (
               <StoreLink

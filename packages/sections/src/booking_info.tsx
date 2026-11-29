@@ -89,7 +89,7 @@ function Tile({ icon, title, sub, href, rtl }: { icon: string; title: string; su
       </p>
     </>
   );
-  const cls = cn("flex items-center gap-3 p-3.5", rtl ? "flex-row-reverse text-right" : "text-left");
+  const cls = cn("flex items-center gap-3 p-3.5", rtl ? "[direction:rtl] text-right" : "text-left");
   const style = { borderRadius: 22, background: "var(--bk-primary-soft, #e4f0eb)" };
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" data-booking-tile className={cls} style={style}>
@@ -115,7 +115,7 @@ function BookingInfoRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
   const tiles = props.show_pay || (props.show_change && changeHref);
 
   return (
-    <div data-booking-info>
+    <div data-booking-info className="mx-auto max-w-2xl">
       {tiles && (
         <div className="grid gap-2 px-[18px] pt-[30px]">
           {props.show_pay && <Tile icon={ICONS.cash} title={bookingString("tile_pay", locale)} sub={bookingString("tile_pay_sub", locale)} rtl={rtl} />}
@@ -138,12 +138,12 @@ function BookingInfoRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
           {hoursRows(settings).map((row, i) => (
             <div
               key={row.from}
-              className={cn("flex justify-between gap-3 py-2 font-bk-body text-[13.5px]", rtl && "flex-row-reverse", i > 0 && "border-t")}
+              className={cn("flex justify-between gap-3 py-2 font-bk-body text-[13.5px]", rtl && "[direction:rtl]", i > 0 && "border-t")}
               style={i > 0 ? { borderColor: "rgb(20 38 36 / 0.08)" } : undefined}
             >
               <span data-i18n-field>{daysLabel(row, locale)}</span>
               {row.hours ? (
-                <span className={cn("flex gap-1", rtl && "flex-row-reverse")}>
+                <span className={cn("flex gap-1", rtl && "[direction:rtl]")}>
                   <TimeWords start={row.hours.open} locale={locale} />
                   <span aria-hidden>-</span>
                   <TimeWords start={row.hours.close} locale={locale} />

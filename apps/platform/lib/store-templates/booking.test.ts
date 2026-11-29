@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getSection } from "@scheniders/sections";
-import { bookingTemplate } from "./booking";
-import { resolveContentPack } from "./content-packs";
+import { adaptBookingPack, bookingTemplate } from "./booking";
+import { CONTENT_PACKS, resolveContentPack } from "./content-packs";
 import { bookingPack } from "./content-packs/booking";
 import { recommendedTemplateForVertical } from "@/lib/starter-store";
 import { packIdFor } from "@/lib/business-types";
@@ -10,6 +10,9 @@ import { STORE_TEMPLATES } from "./index";
 
 const home = bookingTemplate.pages.home ?? [];
 const product = bookingTemplate.pages.product ?? [];
+const search = bookingTemplate.pages.search ?? [];
+const base = (stack: typeof home, type: string) =>
+    stack.find((s) => s.type === type)?.base as Record<string, unknown> | undefined;
 
 describe("booking template", () => {
     it("is the hero with the next free time, services, who, day and time, the facts and the bar", () => {
@@ -30,6 +33,37 @@ describe("booking template", () => {
     it("books from a service's page, with no cart on it", () => {
         expect(product.map((s) => s.type)).toEqual(["pdp_gallery", "pdp_info_block", "booking_service", "accordion_richtext"]);
         expect(bookingTemplate.globals.header?.base).toMatchObject({ show_cart: false });
+    });
+
+    it("keeps its own promises over any niche pack's", () => {
+        for (const niche of CONTENT_PACKS) {
+            const adapted = adaptBookingPack(niche);
+            const words = JSON.stringify([
+                adapted.trust,
+                adapted.trust_bottom,
+                adapted.pdp_policies,
+                adapted.faq,
+                adapted.faq_orders,
+                adapted.story,
+                adapted.tagline_i18n,
+            ]);
+            expect(words, niche.id).not.toMatch(/توصيل|شحن|delivery|shipping|courier|مندوب|إرجاع|return|قبل ما تدفع|before you pay|واتساب|whatsapp|تذكير|remind|عربون|deposit/i);
+            // The niche's own categories stay.
+            expect(adapted.categories, niche.id).toEqual(niche.categories);
+        }
+    });
+
+    it("is one column on a wide screen, books from the search, and fills About, FAQ and Contact", () => {
+        expect(base(product, "pdp_gallery")?.look).toBe("plain");
+        expect(base(product, "pdp_info_block")?.layout).toBe("calm");
+        expect(base(product, "accordion_richtext")?.column).toBe(true);
+        // A service's card says «احجز» and adds nothing to a cart.
+        expect(search.map((s) => s.type)).toEqual(["product_grid"]);
+        expect(base(search, "product_grid")).toMatchObject({ card_style: "catalog", card_action: "book", catalog_search: true });
+        expect((bookingTemplate.pages.about ?? []).map((s) => s.type)).toEqual(["brand_story", "trust_strip"]);
+        expect(base(bookingTemplate.pages.about ?? [], "brand_story")?.link_href).toBe("/#book");
+        expect((bookingTemplate.pages.faq ?? []).map((s) => s.type)).toEqual(["faq_contact_split"]);
+        expect((bookingTemplate.pages.contact ?? []).map((s) => s.type)).toEqual(["faq_contact_split"]);
     });
 
     it("promises nothing it cannot back", () => {
@@ -66,7 +100,7 @@ describe("booking template", () => {
     });
 
     it("every section's props parse against the section's own schema", () => {
-        for (const stack of [home, product]) {
+        for (const stack of [home, product, search, bookingTemplate.pages.category ?? []]) {
             for (const s of stack) {
                 const def = getSection(s.type);
                 expect(def, s.type).toBeDefined();

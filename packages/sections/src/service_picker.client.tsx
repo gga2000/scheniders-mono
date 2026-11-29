@@ -51,7 +51,7 @@ export function ServicePickerClient({
   const price = chosen.reduce((n, s) => n + s.price, 0);
 
   return (
-    <section id="book" data-service-picker aria-labelledby={headingId} className="px-[18px] pt-[34px]">
+    <section id="book" data-service-picker aria-labelledby={headingId} className="mx-auto max-w-2xl px-[18px] pt-[34px]">
       <StepHeading n={1} heading={heading} sub={sub} id={headingId} locale={locale} />
       <div className="grid gap-2.5">
         {services.map((s, i) => {
@@ -67,7 +67,7 @@ export function ServicePickerClient({
               onClick={() => toggle(s.id)}
               className={cn(
                 "flex w-full items-center gap-3 bg-bk-surface-alt py-2 transition-[box-shadow,background-color] duration-300 motion-reduce:transition-none",
-                rtl ? "flex-row-reverse pl-3.5 pr-2 text-right" : "pl-2 pr-3.5 text-left",
+                rtl ? "[direction:rtl] pl-3.5 pr-2 text-right" : "pl-2 pr-3.5 text-left",
                 !showImages || !s.image ? (rtl ? "pr-4" : "pl-4") : null,
               )}
               style={
@@ -92,9 +92,9 @@ export function ServicePickerClient({
                     {s.line}
                   </small>
                 )}
-                <span className={cn("mt-1 flex items-center gap-2", rtl && "flex-row-reverse")}>
+                <span className={cn("mt-1 flex items-center gap-2", rtl && "[direction:rtl]")}>
                   <span
-                    className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 font-bk-body text-xs font-semibold", rtl && "flex-row-reverse")}
+                    className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 font-bk-body text-xs font-semibold", rtl && "[direction:rtl]")}
                     style={{ background: "var(--bk-primary-soft, #e4f0eb)", color: "var(--bk-primary-active, #0b5a54)" }}
                   >
                     <Icon d={ICONS.clock} className="size-[13px]" />
@@ -124,7 +124,7 @@ export function ServicePickerClient({
       <div
         data-booking-tally
         aria-live="polite"
-        className={cn("mt-2.5 flex items-center justify-between px-4 py-3 font-bk-body text-[13.5px] font-semibold text-bk-ink", rtl && "flex-row-reverse")}
+        className={cn("mt-2.5 flex items-center justify-between px-4 py-3 font-bk-body text-[13.5px] font-semibold text-bk-ink", rtl && "[direction:rtl]")}
         style={{ borderRadius: 20, background: "var(--bk-accent, #f3ece2)", color: "var(--bk-on-accent, #142624)" }}
       >
         <span data-i18n-field>

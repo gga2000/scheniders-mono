@@ -15,7 +15,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { BookingSlotsClient } from "./booking_slots.client";
+import { BookingSlotsClient } from "./booking_slots.lazy";
 import { bookingServices, storeBookingSettings } from "./helpers/booking-services";
 import { bookingString } from "./helpers/booking-strings";
 import { BOOKING_CSS } from "./helpers/booking-ui";

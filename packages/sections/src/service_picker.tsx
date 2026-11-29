@@ -15,7 +15,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { ServicePickerClient } from "./service_picker.client";
+import { ServicePickerClient } from "./service_picker.lazy";
 import { bookingServices } from "./helpers/booking-services";
 import { bookingString } from "./helpers/booking-strings";
 import { BOOKING_CSS } from "./helpers/booking-ui";

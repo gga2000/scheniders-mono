@@ -64,6 +64,7 @@ export function BookingSlotsClient({
   const query = useSlotQuery(services, settings);
   const headingId = useId();
   const sectionRef = useRef<HTMLElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   const rtl = readsRtl(locale);
 
   const days = query ? daySummaries(query) : [];
@@ -80,6 +81,18 @@ export function BookingSlotsClient({
     if (query && current && start !== null && !startFree) setStart(null);
   }, [query, current, start, startFree, setStart]);
 
+  // The chosen day (the hero chip may pick one a week out) is brought into
+  // view inside the strip, without moving the page.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const chosen = strip?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (!strip || !chosen) return;
+    const s = strip.getBoundingClientRect();
+    const c = chosen.getBoundingClientRect();
+    if (c.left < s.left) strip.scrollLeft -= s.left - c.left + 18;
+    else if (c.right > s.right) strip.scrollLeft += c.right - s.right + 18;
+  }, [current, query]);
+
   // The hero chip asks for the grid: bring it into view.
   useEffect(() => {
     if (focusTick === 0) return;
@@ -92,12 +105,12 @@ export function BookingSlotsClient({
   const sub = chosen ? bookingString("when_fits", locale, { n: minutes }) : bookingString("when_sub", locale);
 
   return (
-    <section ref={sectionRef} id="book-when" data-booking-slots aria-labelledby={headingId} className="scroll-mt-[70px] px-[18px] pt-[34px]">
+    <section ref={sectionRef} id="book-when" data-booking-slots aria-labelledby={headingId} className="mx-auto max-w-2xl scroll-mt-[70px] px-[18px] pt-[34px]">
       <StepHeading n={staffCount >= 2 ? 3 : 2} heading={heading} sub={sub} id={headingId} locale={locale} />
       {status === "error" ? (
         <Empty>{bookingString("load_failed", locale)}</Empty>
       ) : !query ? (
-        <div aria-busy className={cn("-mx-[18px] flex gap-2 overflow-hidden px-[18px] pb-1.5 pt-0.5", rtl && "flex-row-reverse")}>
+        <div aria-busy className={cn("-mx-[18px] flex gap-2 overflow-hidden px-[18px] pb-1.5 pt-0.5", rtl && "[direction:rtl]")}>
           <span className="sr-only">{bookingString("loading_times", locale)}</span>
           {Array.from({ length: 6 }, (_, i) => (
             <i key={i} className="h-[82px] w-[62px] flex-none animate-pulse rounded-[22px] bg-bk-surface-alt motion-reduce:animate-none" />
@@ -106,9 +119,10 @@ export function BookingSlotsClient({
       ) : (
         <>
           <div
+            ref={stripRef}
             role="group"
             aria-label={heading}
-            className={cn("-mx-[18px] flex gap-2 overflow-x-auto px-[18px] pb-1.5 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", rtl && "flex-row-reverse")}
+            className={cn("-mx-[18px] flex gap-2 overflow-x-auto px-[18px] pb-1.5 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", rtl && "[direction:rtl]")}
           >
             {days.map((d) => {
               const on = d.date === current;
@@ -150,7 +164,7 @@ export function BookingSlotsClient({
                 if (list.length === 0) return null;
                 return (
                   <div key={part}>
-                    <p className={cn("mx-1 mb-2 mt-3.5 flex items-center gap-1.5 font-bk-body text-[12.5px] font-semibold text-bk-ink-soft", rtl && "flex-row-reverse")}>
+                    <p className={cn("mx-1 mb-2 mt-3.5 flex items-center gap-1.5 font-bk-body text-[12.5px] font-semibold text-bk-ink-soft", rtl && "[direction:rtl]")}>
                       <Icon d={part === "evening" ? ICONS.moon : ICONS.sun} className="size-4" />
                       <span data-i18n-field>{dayPartWord(part, locale)}</span>
                     </p>
@@ -201,12 +215,12 @@ export function BookingSlotsClient({
             </div>
           )}
           {showLegend && (
-            <div className={cn("mx-1 mt-2.5 flex gap-3.5 font-bk-body text-[11.5px] text-bk-ink-soft", rtl && "flex-row-reverse")}>
-              <span className={cn("flex items-center gap-1.5", rtl && "flex-row-reverse")}>
+            <div className={cn("mx-1 mt-2.5 flex gap-3.5 font-bk-body text-[11.5px] text-bk-ink-soft", rtl && "[direction:rtl]")}>
+              <span className={cn("flex items-center gap-1.5", rtl && "[direction:rtl]")}>
                 <i className="size-3 rounded" style={{ background: "var(--bk-primary-soft, #e4f0eb)" }} />
                 <span data-i18n-field>{bookingString("free", locale)}</span>
               </span>
-              <span className={cn("flex items-center gap-1.5", rtl && "flex-row-reverse")}>
+              <span className={cn("flex items-center gap-1.5", rtl && "[direction:rtl]")}>
                 <i className="size-3 rounded" style={{ boxShadow: "inset 0 0 0 1.5px var(--bk-divider, #d7e4df)" }} />
                 <span data-i18n-field>{bookingString("booked", locale)}</span>
               </span>

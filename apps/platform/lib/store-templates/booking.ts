@@ -19,21 +19,42 @@
 // =====================================================================
 
 import type { StoreTemplate } from "./types";
-import { commercePages, makeSectionFactory } from "./common";
+import { commercePages, makeSectionFactory, storyPages } from "./common";
 import { bookingPack } from "./content-packs/booking";
-import { resolvePackHeadings } from "./content-packs/headings";
+import type { ContentPack } from "./content-packs/types";
 
 export const BOOKING_ID = "booking";
 
 const s = makeSectionFactory(BOOKING_ID);
-const pack = bookingPack;
-const H = resolvePackHeadings(pack);
+
+/**
+ * The pack a new Booking store is given: its niche's categories and starter
+ * services, with Booking's own promises, story, policies, questions and
+ * footer line, so no pack promises a parcel, a delivery or a return for a
+ * shop that sells a time.
+ */
+export function adaptBookingPack(niche: ContentPack): ContentPack {
+    return {
+        ...niche,
+        story: bookingPack.story,
+        trust: bookingPack.trust,
+        trust_bottom: bookingPack.trust,
+        pdp_policies: bookingPack.pdp_policies,
+        faq: bookingPack.faq,
+        faq_orders: bookingPack.faq_orders,
+        tagline_i18n: bookingPack.tagline_i18n,
+    };
+}
+
+const pack = adaptBookingPack(bookingPack);
+const BOOK_NOW = { ar: "احجز هسه", en: "Book now", ku: "ئێستا بگرە" };
 
 function buildBooking(): StoreTemplate {
     return {
         id: BOOKING_ID,
         version: 1,
         name_i18n: { en: "Booking", ar: "حجوزات" },
+        adaptPack: adaptBookingPack,
         description_i18n: {
             en: "For salons, barbers and clinics: the page opens on your next free time, the shopper picks services (their minutes add up), who, and a day and time that really fits, and pays at your shop.",
             ar: "للصالونات والحلاقين والعيادات: الصفحة تفتح على أقرب وكت فاضي، الزبون يختار الخدمات (دقايقها تنجمع)، ويّا منو، ويوم ووكت يكفي فعلاً، ويدفع بمحلك.",
@@ -91,25 +112,43 @@ function buildBooking(): StoreTemplate {
             // who, a time and the bar. No cart cards for a time.
             category: [s("service_picker"), s("staff_picker"), s("booking_slots"), s("booking_bar")],
             product: [
+                // One column on a wide screen, like the booking button under it.
                 s("pdp_gallery", {
-                    layout: "carousel",
-                    show_zoom: false,
-                    show_thumbnails: false,
+                    layout: "stacked",
+                    show_zoom: true,
+                    show_thumbnails: true,
                     aspect: "square",
                     stage_tint: true,
+                    look: "plain",
                 }),
-                s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false }),
+                s("pdp_info_block", { layout: "calm", show_stock_urgency: false, show_5_star_rating: false, show_sku: false }),
                 // Minutes, price and «احجز هالخدمة» to the booking on home.
                 s("booking_service"),
                 s("accordion_richtext", {
                     layout: "quiet",
                     heading_i18n: undefined,
+                    column: true,
                     items: pack.pdp_policies.map((p) => ({ ...p })),
                 }),
             ],
-            about: [s("brand_story"), s("pillars_grid")],
-            faq: [s("faq_accordion", { heading_i18n: H.faq.title_i18n, items: [...pack.faq, ...pack.faq_orders] })],
-            ...commercePages(s),
+            // The story in one calm column with a way to the booking, every
+            // question as one quiet list, and a contact page for the footer.
+            ...storyPages(s, pack, { link: { label_i18n: BOOK_NOW, href: "/#book" } }),
+            ...commercePages(s, { productCardStyle: "catalog", trust: pack.trust.slice(0, 3) }),
+            // The search: the catalogue's cards with «احجز» on each service
+            // (nothing goes to a cart) and the search field (from `?q=`).
+            search: [
+                s("product_grid", {
+                    mode: "auto",
+                    card_style: "catalog",
+                    card_action: "book",
+                    query: { sort: "newest", limit: 48 },
+                    heading_i18n: undefined,
+                    catalog_controls: true,
+                    catalog_page_size: 12,
+                    catalog_search: true,
+                }),
+            ],
         },
     };
 }

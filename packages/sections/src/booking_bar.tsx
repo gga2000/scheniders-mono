@@ -13,7 +13,7 @@
 import { z } from "zod";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { BookingBarClient } from "./booking_bar.client";
+import { BookingBarClient } from "./booking_bar.lazy";
 import { bookingServices, storeBookingSettings } from "./helpers/booking-services";
 import { BOOKING_CSS } from "./helpers/booking-ui";
 

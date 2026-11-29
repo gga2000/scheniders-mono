@@ -446,6 +446,7 @@ export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
     invite: { en: "Small card that opens it", ar: "كرت صغير يفتحه", ku: "کارتێکی بچووک" },
     catalog: { en: "Catalogue card", ar: "كرت الكتالوج", ku: "کارتی کاتالۆگ" },
     gift: { en: "Gift it (opens the gift's page)", ar: "أهديها (يفتح صفحة الهدية)", ku: "بیکە بە دیاری (پەڕەی دیارییەکە دەکاتەوە)" },
+    book: { en: "Book it (opens the booking with this service chosen)", ar: "احجز (يفتح الحجز والخدمة مختارة)", ku: "بیگرە (حجزەکە دەکاتەوە و خزمەتگوزارییەکە هەڵبژێردراوە)" },
     white: { en: "White", ar: "أبيض", ku: "سپی" },
     hash_only: { en: "Only from a link", ar: "من رابط بس", ku: "تەنها لە بەستەرەوە" },
     guarantee_card: { en: "Guarantee card", ar: "بطاقة الضمان", ku: "کارتی گەرەنتی" },

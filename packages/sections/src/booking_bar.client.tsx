@@ -103,14 +103,14 @@ function Ticket({ t, today, locale }: { t: TicketData; today: string; locale: Lo
       </div>
       <div className="grid gap-1.5 px-[18px] pb-3.5 pt-3 font-bk-body text-[13.5px] text-bk-ink">
         {t.lines.map((l, i) => (
-          <div key={i} className={cn("flex items-baseline justify-between gap-2.5", rtl && "flex-row-reverse")}>
+          <div key={i} className={cn("flex items-baseline justify-between gap-2.5", rtl && "[direction:rtl]")}>
             <span data-i18n-field>
               {l.name} <small className="text-bk-ink-soft">({bookingString("minutes", locale, { n: l.minutes })})</small>
             </span>
             <PriceTag amount={l.price} locale={locale} />
           </div>
         ))}
-        <div className={cn("mt-0.5 flex items-baseline justify-between gap-2.5 border-t-[1.5px] border-dashed pt-2 font-semibold", rtl && "flex-row-reverse")} style={{ borderColor: "var(--bk-divider, #d7e4df)" }}>
+        <div className={cn("mt-0.5 flex items-baseline justify-between gap-2.5 border-t-[1.5px] border-dashed pt-2 font-semibold", rtl && "[direction:rtl]")} style={{ borderColor: "var(--bk-divider, #d7e4df)" }}>
           <span data-i18n-field>{bookingString("pay_there", locale)}</span>
           <PriceTag amount={t.total} locale={locale} className="text-[19px]" />
         </div>
@@ -119,7 +119,7 @@ function Ticket({ t, today, locale }: { t: TicketData; today: string; locale: Lo
   );
 }
 
-function Sheet({ open, onClose, title, locale, children }: { open: boolean; onClose: () => void; title: string; locale: LocaleCode; children: ReactNode }) {
+function Sheet({ open, onClose, title, locale, step, children }: { open: boolean; onClose: () => void; title: string; locale: LocaleCode; step: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const rtl = readsRtl(locale);
@@ -137,6 +137,10 @@ function Sheet({ open, onClose, title, locale, children }: { open: boolean; onCl
     if (dialog.open) dialog.close();
     return undefined;
   }, [open]);
+  // Each step of the sheet (the form, the taken times, the ticket) starts at its top.
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = 0;
+  }, [step]);
   return (
     <dialog
       ref={ref}
@@ -149,21 +153,25 @@ function Sheet({ open, onClose, title, locale, children }: { open: boolean; onCl
       className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-bk-surface p-0 text-bk-ink backdrop:bg-[rgba(20,38,36,0.45)] [scrollbar-width:none] sm:mx-auto sm:max-w-md"
       style={{ borderRadius: "34px 34px 0 0" }}
     >
-      <div className="px-[18px] pb-[22px] pt-2.5">
-        <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded bg-bk-divider" />
-        <div className={cn("mb-2.5 flex items-center justify-between", rtl && "flex-row-reverse")}>
-          <h2 id={titleId} data-i18n-field className="font-bk-display text-[22px] font-semibold leading-snug">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={bookingString("close", locale)}
-            className="grid size-9 place-items-center rounded-full"
-            style={{ background: "var(--bk-primary-soft, #e4f0eb)" }}
-          >
-            <Icon d={ICONS.close} className="size-[15px]" />
-          </button>
+      <div className="px-[18px] pb-[22px]">
+        {/* The grip, the title and the close button stay in view while the
+            form scrolls under them. */}
+        <div data-booking-sheet-head className="sticky top-0 z-10 -mx-[18px] bg-bk-surface px-[18px] pb-2.5 pt-2.5">
+          <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded bg-bk-divider" />
+          <div className={cn("flex items-center justify-between", rtl && "[direction:rtl]")}>
+            <h2 id={titleId} data-i18n-field className="font-bk-display text-[22px] font-semibold leading-snug">
+              {title}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={bookingString("close", locale)}
+              className="grid size-9 place-items-center rounded-full"
+              style={{ background: "var(--bk-primary-soft, #e4f0eb)" }}
+            >
+              <Icon d={ICONS.close} className="size-[15px]" />
+            </button>
+          </div>
         </div>
         {children}
       </div>
@@ -421,7 +429,7 @@ export function BookingBarClient({
         <button type="button" data-booking-confirm onClick={confirm} disabled={busy} className={bigButton} style={primary}>
           {status === "sending" ? bookingString("sending", locale) : status === "checking" ? bookingString("checking", locale) : bookingString("confirm", locale)}
         </button>
-        <p className={cn("mt-3 flex items-start gap-2 font-bk-body text-[12.5px] leading-[1.7] text-bk-ink-soft", rtl && "flex-row-reverse text-right")}>
+        <p className={cn("mt-3 flex items-start gap-2 font-bk-body text-[12.5px] leading-[1.7] text-bk-ink-soft", rtl && "[direction:rtl] text-right")}>
           <Icon d={ICONS.shield} className="mt-0.5 size-[17px] text-bk-success" />
           <span data-i18n-field>{bookingString("pay_calm", locale)}</span>
         </p>
@@ -441,7 +449,7 @@ export function BookingBarClient({
         aria-hidden={chosen.length === 0}
         className={cn(
           "fixed inset-x-3 bottom-[max(14px,env(safe-area-inset-bottom,0px))] z-40 mx-auto flex max-w-xl items-center gap-2.5 p-2 transition-transform duration-500 motion-reduce:transition-none",
-          rtl ? "flex-row-reverse pr-4" : "pl-4",
+          rtl ? "[direction:rtl] pr-4" : "pl-4",
           chosen.length > 0 ? "translate-y-0" : "pointer-events-none translate-y-[140%]",
         )}
         style={{ ...GLASS_STYLE, borderRadius: 30, transitionTimingFunction: "cubic-bezier(.22,.9,.24,1)" }}
@@ -475,7 +483,7 @@ export function BookingBarClient({
           {ready ? bookingString("book", locale) : bookingString("pick_time", locale)}
         </button>
       </div>
-      <Sheet open={open} onClose={close} title={title} locale={locale}>
+      <Sheet open={open} onClose={close} title={title} locale={locale} step={phase.kind}>
         {sheetBody}
         {phase.kind === "form" && status === "unconfirmed" && !error && (
           <p role="alert" className={cn("mx-1 mt-2 font-bk-body text-[12.5px] font-semibold text-bk-danger", align)}>

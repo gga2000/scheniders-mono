@@ -75,7 +75,7 @@ export function StepHeading({
 }) {
   const rtl = readsRtl(locale);
   return (
-    <div data-booking-reveal className={cn("mb-3 flex items-center gap-2.5", rtl && "flex-row-reverse")}>
+    <div data-booking-reveal className={cn("mb-3 flex items-center gap-2.5", rtl && "[direction:rtl]")}>
       <b
         aria-hidden
         className="grid size-[30px] flex-none place-items-center rounded-full font-bk-body text-sm font-bold tabular-nums"

@@ -92,8 +92,8 @@ export const bookingPack: ContentPack = {
         {
             q_i18n: { ar: "أكدر أغيّر أو ألغي موعدي؟", en: "Can I change or cancel my booking?" },
             a_i18n: {
-                ar: "نعم، راسلنا على واتساب قبل الموعد، ونغيّره أو نلغيه.",
-                en: "Yes, message us on WhatsApp before the time and we change or cancel it.",
+                ar: "نعم، راسلنا قبل الموعد، ونغيّره أو نلغيه.",
+                en: "Yes, message us before your time and we change or cancel it.",
             },
         },
     ],
@@ -129,8 +129,8 @@ export const bookingPack: ContentPack = {
         {
             title_i18n: { ar: "تغيير أو إلغاء", en: "Change or cancel" },
             body_i18n: {
-                ar: "راسلنا على واتساب قبل الموعد، ونغيّره أو نلغيه.",
-                en: "Message us on WhatsApp before the time and we change or cancel it.",
+                ar: "راسلنا قبل الموعد، ونغيّره أو نلغيه.",
+                en: "Message us before your time and we change or cancel it.",
             },
         },
     ],

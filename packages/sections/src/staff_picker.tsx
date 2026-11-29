@@ -13,7 +13,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { StaffPickerClient } from "./staff_picker.client";
+import { StaffPickerClient } from "./staff_picker.lazy";
 import { bookingServices, storeBookingSettings } from "./helpers/booking-services";
 import { bookingString } from "./helpers/booking-strings";
 
