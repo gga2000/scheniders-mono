@@ -14,10 +14,11 @@ import type { CreateOrderModel } from "./use-create-order-model";
 import { PrimeDistrictField } from "../prime-district-field";
 import { PrimePhoneHint } from "./prime-phone-hint";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
+import { FillEffect, fillEffectFor } from "./fill-effect";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
-    const { getBlacklistEntry, t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, secondaryPhoneInput } = m;
+    const { getBlacklistEntry, t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, secondaryPhoneInput, autoFill } = m;
     return (
         <>
             {/* Customer Information — Card */}
@@ -31,7 +32,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                         {/* Customer Name */}
                         <div className="space-y-1">
                             <Label className="text-[11px] text-muted">{t("orders.create.customerName")} <span className="text-red-500">*</span></Label>
-                            <div className="relative">
+                            <div className="relative isolate">
                                 <Input
                                     value={formData.customer_name}
                                     onChange={(e) => updateField("customer_name", e.target.value)}
@@ -44,6 +45,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     )}
                                     data-error={!!errors.customer_name}
                                 />
+                                <FillEffect {...fillEffectFor(autoFill, "customer_name")} />
                                 <VoiceMicButton
                                     value={formData.customer_name}
                                     onValueChange={(next) => updateField("customer_name", next)}
@@ -59,23 +61,26 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                 <Phone className="h-3 w-3" />
                                 {t("orders.create.phone")} {orderType === "delivery" ? <span className="text-red-500">*</span> : <span className="text-gray-400">{t("orders.create.optional")}</span>}
                             </Label>
-                            <Input
-                                {...phoneInput}
-                                onBlur={() => {
-                                    if (formData.phone) {
-                                        updateField("phone", normalizeIraqiPhone(formData.phone));
-                                    }
-                                }}
-                                placeholder="07XX XXX XXXX"
-                                dir="ltr"
-                                inputMode="tel"
-                                autoComplete="tel"
-                                className={cn(
-                                    "h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono transition-all",
-                                    errors.phone && "field-error animate-shake"
-                                )}
-                                data-error={!!errors.phone}
-                            />
+                            <div className="relative isolate">
+                                <Input
+                                    {...phoneInput}
+                                    onBlur={() => {
+                                        if (formData.phone) {
+                                            updateField("phone", normalizeIraqiPhone(formData.phone));
+                                        }
+                                    }}
+                                    placeholder="07XX XXX XXXX"
+                                    dir="ltr"
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    className={cn(
+                                        "h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono transition-all",
+                                        errors.phone && "field-error animate-shake"
+                                    )}
+                                    data-error={!!errors.phone}
+                                />
+                                <FillEffect {...fillEffectFor(autoFill, "phone")} />
+                            </div>
                             {errors.phone ? <p className="field-error-text">{errors.phone}</p> : <PrimePhoneHint phone={formData.phone} delivery={orderType === "delivery"} />}
                             {/* Blacklist warning */}
                             {(() => {
@@ -105,26 +110,29 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                 <Phone className="h-3 w-3" />
                                 {t("orders.create.secondPhone")} <span className="text-gray-400">{t("orders.create.optional")}</span>
                             </Label>
-                            <Input
-                                {...secondaryPhoneInput}
-                                onBlur={() => {
-                                    if (formData.secondary_phone) {
-                                        updateField("secondary_phone", normalizeIraqiPhone(formData.secondary_phone));
-                                    }
-                                }}
-                                placeholder="07XX XXX XXXX"
-                                dir="ltr"
-                                inputMode="tel"
-                                autoComplete="tel"
-                                className="h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono"
-                            />
+                            <div className="relative isolate">
+                                <Input
+                                    {...secondaryPhoneInput}
+                                    onBlur={() => {
+                                        if (formData.secondary_phone) {
+                                            updateField("secondary_phone", normalizeIraqiPhone(formData.secondary_phone));
+                                        }
+                                    }}
+                                    placeholder="07XX XXX XXXX"
+                                    dir="ltr"
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    className="h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono"
+                                />
+                                <FillEffect {...fillEffectFor(autoFill, "secondary_phone")} />
+                            </div>
                         </div>
 
                         {/* Governorate (City) - Hidden for shop orders */}
                         {orderType === "delivery" && (
                             <div className="space-y-1">
                                 <Label className="text-[11px] text-muted">{t("orders.create.governorate")}</Label>
-                                <div className="relative">
+                                <div className="relative isolate">
                                     <select
                                         value={formData.city}
                                         onChange={(e) => updateField("city", e.target.value)}
@@ -138,6 +146,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                         <option value="" disabled>{t("orders.create.pickGovernorate")}</option>
                                         <GovernorateOptions />
                                     </select>
+                                    <FillEffect {...fillEffectFor(autoFill, "city")} />
                                     {errors.city && <p className="field-error-text">{errors.city}</p>}
                                     <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
@@ -154,7 +163,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                 <MapPin className="h-3 w-3" />
                                 {t("orders.create.fullAddress")}
                             </Label>
-                            <div className="relative">
+                            <div className="relative isolate">
                                 <Textarea
                                     value={formData.address_details}
                                     onChange={(e) => updateField("address_details", e.target.value)}
@@ -166,6 +175,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     )}
                                     data-error={!!errors.address_details}
                                 />
+                                <FillEffect {...fillEffectFor(autoFill, "address_details")} />
                                 <VoiceMicButton
                                     value={formData.address_details ?? ""}
                                     onValueChange={(next) => updateField("address_details", next)}

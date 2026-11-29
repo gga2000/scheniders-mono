@@ -5318,7 +5318,7 @@ export const ar: Record<string, string> = {
     "products.export.report.stock": "المخزون",
     "products.export.report.sold": "المباع",
     "products.export.report.revenue": "الإيرادات",
-    "products.export.report.footer": "فريق شنايدر - نظام إدارة المنتجات",
+    "products.export.report.footer": "فريق فيرمي - نظام إدارة المنتجات",
 
     // Notifications
     "products.alerts.title": "الإشعارات",
@@ -8305,7 +8305,7 @@ export const ar: Record<string, string> = {
     // ── Support: the Help button and the chat with our support team ──
     "support.trigger.title": "المساعدة",
     "support.trigger.unread": "المساعدة، ردود جديدة: {n}",
-    "support.title": "دعم شنايدر",
+    "support.title": "دعم فيرمي",
     "support.voice.add": "رسالة صوتية",
     "support.voice.stop": "إيقاف",
     "support.voice.saving": "دا نحفظ...",
@@ -8395,7 +8395,7 @@ export const ar: Record<string, string> = {
     "support.placeholder": "اكتب رسالتك",
     "support.send": "إرسال",
     "support.attached": "يندز ويا رسالتك:",
-    "support.staffName": "{name} · دعم شنايدر",
+    "support.staffName": "{name} · دعم فيرمي",
     "support.seen": "شافها {name} · {time}",
     "support.why.question": "شنو اللي صار؟",
     "support.why.hint": "رجّعنا فتحنا سؤالك. هذا يخلي الفريق يعرف شنو يصلّح.",

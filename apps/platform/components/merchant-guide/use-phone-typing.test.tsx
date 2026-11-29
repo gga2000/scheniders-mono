@@ -17,6 +17,9 @@ function Probe() {
             <span data-testid="typing">{String(usePhoneTyping())}</span>
             <input data-testid="name" />
             <input data-testid="tick" type="checkbox" />
+            <div data-testid="merchant-guide-card">
+                <input data-testid="card-field" />
+            </div>
         </>
     );
 }
@@ -44,6 +47,15 @@ describe("usePhoneTyping (the guide's card steps aside for the keyboard)", () =>
         act(() => screen.getByTestId("name").focus());
         act(() => screen.getByTestId("name").blur());
         expect(screen.getByTestId("typing").textContent).toBe("false");
+    });
+
+    it("stays false for a field on the guide card itself (the shop's name)", () => {
+        setWidth(390);
+        render(<Probe />);
+        act(() => screen.getByTestId("card-field").focus());
+        expect(screen.getByTestId("typing").textContent).toBe("false");
+        act(() => screen.getByTestId("name").focus());
+        expect(screen.getByTestId("typing").textContent).toBe("true");
     });
 
     it("stays false on a computer", () => {

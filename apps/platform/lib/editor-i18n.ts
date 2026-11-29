@@ -1332,9 +1332,9 @@ export const STRINGS = {
             ku: "دۆمەین بەستراوەتەوە. بڕوانامەی SSL ئامادە دەکرێت، چەند خولەکێک دەخایەنێت.",
         },
         domain_toast_ssl_misconfigured: {
-            en: "Domain verified, but its DNS does not point to Scheniders yet.",
-            ar: "تم التحقق من النطاق، لكن إعدادات DNS لا تشير إلى شنايدر بعد.",
-            ku: "دۆمەین پشتڕاست کرایەوە، بەڵام DNS هێشتا ئاماژە بە Scheniders ناکات.",
+            en: "Domain verified, but its DNS does not point to Fermi yet.",
+            ar: "تم التحقق من النطاق، لكن إعدادات DNS لا تشير إلى فيرمي بعد.",
+            ku: "دۆمەین پشتڕاست کرایەوە، بەڵام DNS هێشتا ئاماژە بە Fermi ناکات.",
         },
         domain_toast_verify_failed: { en: "Verification failed", ar: "فشل التحقق", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
         domain_toast_not_pointing: { en: "Not verified yet. Make sure the CNAME (or A) record is saved; DNS can take up to 48 hours.", ar: "لم يتم التحقق بعد. تأكد من حفظ سجل CNAME (أو A)؛ قد يستغرق DNS حتى 48 ساعة.", ku: "هێشتا پشتڕاست نەکراوەتەوە. دڵنیابە تۆماری CNAME (یان A) پاشەکەوت کراوە؛ DNS دەکرێت تا ٤٨ کاتژمێر بخایەنێت." },

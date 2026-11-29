@@ -3639,3 +3639,83 @@ html[lang="ar"] .till-screen .tracking-wide {
 }
 .shader-hero-rise { animation: shader-hero-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .shader-hero-rise { animation: none; } }
+
+/* ============================================
+   Voice and screenshot fill animation
+   (components/orders/create-order/fill-effect.tsx plays these once per fill)
+   ============================================ */
+@property --fill-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --fill-wipe { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+.fill-glow-ring,
+.fill-glow-halo,
+.fill-glow-veil,
+.fill-plate,
+.fill-caret {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.fill-glow-ring,
+.fill-glow-halo {
+  inset: -2px;
+  border-radius: 10px;
+  background: conic-gradient(from var(--fill-angle), #a855f7, #ec4899, #6366f1, #22d3ee, #a855f7);
+}
+/* The ring is only the 1.5px edge of the gradient. */
+.fill-glow-ring {
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* The halo sits behind the field (its wrapper is isolated), so only its soft edge shows. */
+.fill-glow-halo {
+  z-index: -1;
+  filter: blur(10px);
+}
+/* The veil blurs the new words, then slides off from the side they are read from
+   (data-side: the side the text starts; right unless set to left). */
+.fill-glow-veil {
+  inset: 0;
+  border-radius: 8px;
+  background: rgb(168 85 247 / 0.06);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  -webkit-mask-image: linear-gradient(to left, transparent var(--fill-wipe), #000 calc(var(--fill-wipe) + 30%));
+  mask-image: linear-gradient(to left, transparent var(--fill-wipe), #000 calc(var(--fill-wipe) + 30%));
+}
+.fill-glow-veil[data-side="left"] {
+  -webkit-mask-image: linear-gradient(to right, transparent var(--fill-wipe), #000 calc(var(--fill-wipe) + 30%));
+  mask-image: linear-gradient(to right, transparent var(--fill-wipe), #000 calc(var(--fill-wipe) + 30%));
+}
+/* C: the ring is a solid pulse where the light lands. */
+.fill-glow-ring[data-style="light"] {
+  background: #a855f7;
+}
+/* A: the plate stands in for the field's background and border while its letters type in. */
+.fill-plate {
+  inset: 0;
+  z-index: -1;
+  border-style: solid;
+  border-color: transparent;
+}
+.fill-caret {
+  width: 2px;
+  border-radius: 1px;
+  background: #a855f7;
+}
+/* C: the light that flies from the chip to each field. */
+.fill-light-orb {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2147483000;
+  background: #a855f7;
+  box-shadow: 0 0 0 3px rgb(168 85 247 / 0.25), 0 0 18px 4px rgb(168 85 247 / 0.55);
+}

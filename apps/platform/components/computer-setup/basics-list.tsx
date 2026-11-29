@@ -7,7 +7,7 @@
 import { Check } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { FOUNDATION_STEPS, type FoundationStatus } from "@/lib/merchant-guide/foundation";
-import { FOUNDATION_PLACES } from "@/lib/merchant-guide/steps";
+import { FOUNDATION_LABELS } from "@/lib/merchant-guide/steps";
 import { cn } from "@/lib/utils";
 
 export function BasicsList({ status, loadFailed, onRetry }: { status: FoundationStatus | null; loadFailed: boolean; onRetry: () => void }) {
@@ -47,7 +47,7 @@ export function BasicsList({ status, loadFailed, onRetry }: { status: Foundation
                                     {ok && <Check className="h-3.5 w-3.5 text-[#E5243B] dark:text-[#1E1E1E]" strokeWidth={3} aria-hidden />}
                                 </span>
                                 <span className={cn(ok || isNext ? "text-foreground" : "text-muted-foreground", ok && "font-medium")}>
-                                    {t(FOUNDATION_PLACES[step].labelKey)}
+                                    {t(FOUNDATION_LABELS[step].labelKey)}
                                 </span>
                             </li>
                         );

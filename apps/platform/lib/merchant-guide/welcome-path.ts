@@ -5,7 +5,7 @@
 // name the welcome greets.
 
 import { FOUNDATION_STEPS, type FoundationStep } from "./foundation";
-import { FOUNDATION_PLACES } from "./steps";
+import { FOUNDATION_LABELS } from "./steps";
 import { TOUR_PHASES, phaseAvailable, type GuideShopFacts } from "./tours";
 
 /** About how long the three basics take a first-time merchant. */
@@ -45,7 +45,7 @@ export function welcomePath(answers: { inShop: boolean | null; staff: boolean | 
             id: "basics",
             labelKey: "guide.phase.foundation",
             minutes: BASICS_MINUTES,
-            steps: FOUNDATION_STEPS.map((id) => ({ id, labelKey: FOUNDATION_PLACES[id].labelKey })),
+            steps: FOUNDATION_STEPS.map((id) => ({ id, labelKey: FOUNDATION_LABELS[id].labelKey })),
             added: false,
         },
         { id: "first_order", labelKey: "guide.phase.firstOrder", minutes: FIRST_ORDER_MINUTES, steps: [], added: false },
