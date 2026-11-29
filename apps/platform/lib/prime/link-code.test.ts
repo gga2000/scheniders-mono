@@ -1,0 +1,205 @@
+import { createHash } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
+import { fakeServiceClient, type FakeCall, type FakeResult } from "@/lib/testing/fake-service-client";
+import type { createSupabaseServiceClient } from "@/lib/supabase-server";
+
+const send = vi.fn();
+const env = vi.hoisted(() => ({ SUPABASE_SERVICE_ROLE_KEY: "service-role-root" as string | undefined }));
+vi.mock("@/lib/env", () => ({ env }));
+vi.mock("@/lib/interakt", () => ({ sendPlatformTemplate: (...args: unknown[]) => send(...args) }));
+vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
+
+import {
+    checkPrimeLinkCode,
+    hashPrimeLinkCode,
+    markPrimeLinkCodeLocked,
+    primeLinkCodeLocked,
+    primeLinkCodeState,
+    sendPrimeLinkCode,
+    type PrimeCodeRequest,
+} from "./link-code";
+
+type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
+
+const TENANT = "11111111-1111-4111-8111-111111111111";
+const REQUEST: PrimeCodeRequest = { id: "req-1", tenant_id: TENANT, prime_login_id: "07701234567", code_phone: "07709998888" };
+const NOW = Date.parse("2026-11-29T12:00:00Z");
+
+function db(respond: (call: FakeCall) => FakeResult = () => ({}), rpc?: (name: string, args: unknown) => FakeResult) {
+    const fake = fakeServiceClient(respond, { rpc });
+    return { ...fake, db: fake.client as unknown as ServiceDb };
+}
+
+/** The latest code row, as prime_link_codes keeps it. */
+const latest = (fields: Record<string, unknown> = {}) => ({
+    created_at: new Date(NOW - 18_000).toISOString(),
+    expires_at: new Date(NOW + 60_000).toISOString(),
+    attempts: 0,
+    verified_at: null,
+    phone: "07709998888",
+    prime_login_id: "07701234567",
+    ...fields,
+});
+
+beforeEach(() => {
+    send.mockReset();
+    env.SUPABASE_SERVICE_ROLE_KEY = "service-role-root";
+});
+
+describe("hashPrimeLinkCode", () => {
+    it("ties the code to the request, the account and the phone", () => {
+        const hash = hashPrimeLinkCode(REQUEST, "123456");
+        expect(hash).toMatch(/^[0-9a-f]{64}$/);
+        expect(hashPrimeLinkCode({ ...REQUEST, prime_login_id: "+9647701234567" }, "123456")).toBe(hash);
+        expect(hashPrimeLinkCode({ ...REQUEST, id: "req-2" }, "123456")).not.toBe(hash);
+        expect(hashPrimeLinkCode({ ...REQUEST, prime_login_id: "07801234567" }, "123456")).not.toBe(hash);
+        expect(hashPrimeLinkCode({ ...REQUEST, code_phone: "07801234567" }, "123456")).not.toBe(hash);
+        expect(hashPrimeLinkCode(REQUEST, "123457")).not.toBe(hash);
+    });
+
+    it("is keyed by the server's secret: a code row cannot be guessed back by hashing the million codes", () => {
+        const hash = hashPrimeLinkCode(REQUEST, "123456");
+        const plain = createHash("sha256").update(`prime-link:req-1:07701234567:07709998888:123456`).digest("hex");
+        expect(hash).not.toBe(plain);
+        env.SUPABASE_SERVICE_ROLE_KEY = "another-root";
+        expect(hashPrimeLinkCode(REQUEST, "123456")).not.toBe(hash);
+    });
+
+    it("refuses to hash without the secret", () => {
+        env.SUPABASE_SERVICE_ROLE_KEY = undefined;
+        expect(() => hashPrimeLinkCode(REQUEST, "123456")).toThrow("SUPABASE_SERVICE_ROLE_KEY");
+    });
+});
+
+describe("primeLinkCodeLocked and markPrimeLinkCodeLocked", () => {
+    it("asks the database whether the account's codes are locked", async () => {
+        const d = db(undefined, () => ({ data: true }));
+        expect(await primeLinkCodeLocked(d.db, "07701234567")).toBe(true);
+        expect(d.rpcCalls).toEqual([{ name: "prime_link_code_locked", args: { _login: "07701234567" } }]);
+        expect(await primeLinkCodeLocked(db(undefined, () => ({ data: false })).db, "07701234567")).toBe(false);
+    });
+
+    it("an answer that is not a yes or no is an error, not 'open'", async () => {
+        await expect(primeLinkCodeLocked(db(undefined, () => ({ data: 3 })).db, "07701234567")).rejects.toThrow();
+        await expect(primeLinkCodeLocked(db(undefined, () => ({ error: { message: "down" } })).db, "07701234567")).rejects.toThrow("down");
+    });
+
+    it("keeps this store's open request as code_locked, never needs_review", async () => {
+        const d = db();
+        await markPrimeLinkCodeLocked(d.db, REQUEST);
+        expect(d.calls[0]).toMatchObject({ table: "prime_link_requests", op: "update", payload: { outcome: "code_locked" } });
+        expect(d.calls[0]?.filters).toEqual(
+            expect.arrayContaining([
+                { method: "eq", args: ["id", "req-1"] },
+                { method: "eq", args: ["tenant_id", TENANT] },
+                { method: "is", args: ["linked_at", null] },
+            ]),
+        );
+    });
+});
+
+describe("primeLinkCodeState", () => {
+    const stateWith = (row: unknown) => primeLinkCodeState(db(() => ({ data: row })).db, REQUEST, NOW);
+
+    it("no code yet: one can go now", async () => {
+        expect(await stateWith(null)).toEqual({ sent: false, resendIn: 0, sentAt: null });
+    });
+
+    it("a code sent 18 seconds ago can be typed, and the next one waits 42 seconds", async () => {
+        const row = latest();
+        expect(await stateWith(row)).toEqual({ sent: true, resendIn: 42, sentAt: row.created_at });
+    });
+
+    it.each([
+        ["expired", { expires_at: new Date(NOW - 1).toISOString() }],
+        ["locked after five wrong tries", { attempts: 5 }],
+        ["already used", { verified_at: new Date(NOW - 5_000).toISOString() }],
+        ["for another phone", { phone: "07801234567" }],
+        ["for another account", { prime_login_id: "07801234567" }],
+    ])("a code %s cannot be typed", async (_label, fields) => {
+        expect((await stateWith(latest(fields))).sent).toBe(false);
+    });
+
+    it("reads only this request's codes in this store", async () => {
+        const d = db(() => ({ data: null }));
+        await primeLinkCodeState(d.db, REQUEST, NOW);
+        expect(d.calls[0]?.table).toBe("prime_link_codes");
+        expect(d.calls[0]?.filters).toEqual(
+            expect.arrayContaining([
+                { method: "eq", args: ["request_id", "req-1"] },
+                { method: "eq", args: ["tenant_id", TENANT] },
+            ]),
+        );
+    });
+});
+
+describe("sendPrimeLinkCode", () => {
+    const sendDb = () =>
+        db((call) => (call.table === "prime_link_codes" && call.op === "insert" ? { data: { id: "code-1" } } : {}));
+
+    it("keeps only the hash, sends the signup template to the phone on the account, and keeps the message id", async () => {
+        send.mockResolvedValue({ success: true, messageId: "msg-1" });
+        const d = sendDb();
+        expect(await sendPrimeLinkCode(d.db, REQUEST)).toEqual({ ok: true });
+
+        const insert = d.calls.find((c) => c.op === "insert")?.payload as Record<string, unknown>;
+        const code = (send.mock.calls[0]?.[0] as { bodyValues: string[] }).bodyValues[0] ?? "";
+        expect(code).toMatch(/^\d{6}$/);
+        expect(insert).toMatchObject({
+            request_id: "req-1",
+            tenant_id: TENANT,
+            prime_login_id: "07701234567",
+            phone: "07709998888",
+            code_hash: hashPrimeLinkCode(REQUEST, code),
+        });
+        expect(JSON.stringify(insert)).not.toContain(`"${code}"`);
+        expect(send).toHaveBeenCalledWith({
+            phone: "07709998888",
+            template: PLATFORM_WHATSAPP_TEMPLATES.signupCode,
+            bodyValues: [code],
+            buttonValues: { "0": [code] },
+            label: "prime-link-code",
+        });
+        expect(d.calls.find((c) => c.op === "update")?.payload).toEqual({ message_id: "msg-1" });
+    });
+
+    it("a send WhatsApp refuses removes the record, so the store can ask again at once", async () => {
+        send.mockResolvedValue({ success: false, error: "template not approved" });
+        const d = sendDb();
+        expect(await sendPrimeLinkCode(d.db, REQUEST)).toEqual({ ok: false, error: "template not approved" });
+        const removed = d.calls.find((c) => c.op === "delete");
+        expect(removed?.table).toBe("prime_link_codes");
+        expect(removed?.filters).toContainEqual({ method: "eq", args: ["id", "code-1"] });
+    });
+
+    it("sends nothing when the code cannot be recorded", async () => {
+        const d = db(() => ({ error: { message: "boom" } }));
+        await expect(sendPrimeLinkCode(d.db, REQUEST)).rejects.toThrow("Prime link code not recorded");
+        expect(send).not.toHaveBeenCalled();
+    });
+});
+
+describe("checkPrimeLinkCode", () => {
+    it("asks the database with the hash, never the code", async () => {
+        const d = db(undefined, () => ({ data: "ok" }));
+        expect(await checkPrimeLinkCode(d.db, REQUEST, "123456")).toBe("ok");
+        expect(d.rpcCalls).toEqual([
+            {
+                name: "prime_link_code_check",
+                args: { _request_id: "req-1", _tenant_id: TENANT, _code_hash: hashPrimeLinkCode(REQUEST, "123456") },
+            },
+        ]);
+    });
+
+    it("passes on 'account_locked': the account's codes are locked", async () => {
+        const d = db(undefined, () => ({ data: "account_locked" }));
+        expect(await checkPrimeLinkCode(d.db, REQUEST, "123456")).toBe("account_locked");
+        await expect(checkPrimeLinkCode(db(undefined, () => ({ data: "review" })).db, REQUEST, "123456")).rejects.toThrow();
+    });
+
+    it("an answer it does not know is an error, not a pass", async () => {
+        const d = db(undefined, () => ({ data: "maybe" }));
+        await expect(checkPrimeLinkCode(d.db, REQUEST, "123456")).rejects.toThrow();
+    });
+});

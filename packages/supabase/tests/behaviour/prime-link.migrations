@@ -1,1 +1,4 @@
 20261116034713_prime_self_serve_connect.sql
+20261126173600_prime_new_merchant_requests.sql
+20261129162004_prime_new_account_create_sent_at.sql
+20261129190200_prime_link_code_proof.sql
