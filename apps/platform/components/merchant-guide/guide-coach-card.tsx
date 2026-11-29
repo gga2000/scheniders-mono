@@ -67,7 +67,7 @@ export interface GuideCoachCardProps {
     onGo?: () => void;
     /** A stop that only explains: the merchant moves on with this button. */
     next?: { label: string; onClick: () => void; busy?: boolean };
-    /** A way to put the step off for now, shown while the card waits («بعدين» on the logo). */
+    /** A way to put the step off for now («بعدين» on the logo): a quiet link beside the button, or the button itself while the card waits. */
     later?: { label: string; onClick: () => void };
     /** What the card waits for when it has no button: the step to tick, or the merchant's click on the light. */
     waitingFor?: "step" | "click";
@@ -210,7 +210,17 @@ export function GuideCoachCard({
                         {part.index + 1}/{part.count}
                     </span>
                 )}
-                <div className="ml-auto flex items-center gap-2">
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    {later && (next || onGo) && (
+                        <button
+                            type="button"
+                            onClick={later.onClick}
+                            data-testid="merchant-guide-later"
+                            className="inline-flex h-10 items-center rounded-full px-2 text-xs text-neutral-400 underline decoration-white/30 underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                        >
+                            <span dir={dir}>{later.label}</span>
+                        </button>
+                    )}
                     {onGo ? (
                         <button type="button" onClick={onGo} data-testid="merchant-guide-go" className={cn(primary, "px-4")}>
                             <span dir={dir}>{t("guide.takeMeThere")}</span>

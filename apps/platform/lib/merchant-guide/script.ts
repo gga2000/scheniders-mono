@@ -35,13 +35,9 @@ export const GUIDE_LINES = {
         ar: "تمام، يلا نبدي بالأساس. ثلاث خطوات وتخلص.",
         en: "Great, let's start with the basics. Three steps and you're done.",
     },
-    "shop.name": {
-        ar: "أول شي نسمي محلك. اكتب اسمه مثل ما تريد الزباين يشوفوه.",
-        en: "First, name your shop. Type it the way you want customers to see it.",
-    },
-    "shop.logo": {
-        ar: "هسه حط اللوگو مالتك. أي صورة واضحة تمشي.",
-        en: "Now add your logo. Any clear picture works.",
+    "shop.card": {
+        ar: "حط اسم محلك واللوگو هنا، ويطلعن فوگ بمحلك.",
+        en: "Put your shop's name and logo here. They show at the top of your shop.",
     },
     "shop.logoLast": {
         ar: "باقي اللوگو بس. حطه هسه ونفتح محلك.",
@@ -82,14 +78,6 @@ export const GUIDE_LINES = {
     "route.customize": {
         ar: "اضغط «تخصيص» حتى ينفتح محرر المتجر.",
         en: "Click Customize to open the store editor.",
-    },
-    "route.brandKit": {
-        ar: "اسم محلك واللوگو هنا. اضغط «هوية العلامة».",
-        en: "Your shop's name and logo live here. Click Style & branding.",
-    },
-    "route.editorMenu": {
-        ar: "اضغط زر القائمة فوق. بيه إعدادات محلك.",
-        en: "Tap the menu button at the top. Your shop's settings are in it.",
     },
     "route.screenBack": {
         ar: "ارجع للمحرر من سهم الرجوع.",
