@@ -205,8 +205,16 @@ export function useGuideShop(tenantId: string | null, enabled: boolean, watching
 
 /** What the guide card changes on the shop: its name, its logo, or both. */
 export interface ShopDetailsChange {
+    /** The name the storefront shows (the store config's brand name). */
     name?: string;
     logoUrl?: string;
+    /** The shop's own name, which Settings, the store editor's header and the Store page show. */
+    businessName?: string;
+}
+
+/** Everything on screen that shows the shop's own name, to read again once it changes. */
+export function shopNameKeys(tenantId: string): readonly (readonly unknown[])[] {
+    return [["tenant", tenantId], ["tenant-store", tenantId], ["auth-store-name", tenantId]];
 }
 
 /**
@@ -215,8 +223,21 @@ export interface ShopDetailsChange {
  * the same way and publishing takes them live. Each field is its own small
  * patch, so nothing else in the draft is written over. The patch route
  * checks the signed-in member may edit this store.
+ *
+ * The name is the shop's own name too, as in Settings: without it the
+ * editor's header and the Store page kept the sign-up name after the shop
+ * opened (new-merchant test, 29 Nov).
  */
 export async function saveShopDetails(tenantId: string, working: StoreConfigV2 | null, change: ShopDetailsChange): Promise<void> {
+    await saveDraftShopDetails(tenantId, working, change);
+    if (change.businessName !== undefined) {
+        // Only a store admin may rename the shop; the database refuses anyone else.
+        const { error } = await supabase.from("tenants").update({ business_name: change.businessName }).eq("id", tenantId);
+        if (error) throw error;
+    }
+}
+
+async function saveDraftShopDetails(tenantId: string, working: StoreConfigV2 | null, change: ShopDetailsChange): Promise<void> {
     const fields: Record<string, string> = {};
     if (change.name !== undefined) fields.name = change.name;
     if (change.logoUrl !== undefined) fields.logo_url = change.logoUrl;
