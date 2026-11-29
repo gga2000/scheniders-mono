@@ -1439,9 +1439,15 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     );
     // The facts the policy pages are written from, for the policy section's
     // review card (the same the storefront reads, from the config edited).
+    // The page is the one being edited: opening a custom page keeps
+    // `active_page` at the system page opened before it, and a custom page
+    // is never a policy page (the storefront renders it under its slug).
     const policyContext = useMemo<EditorPolicyContextValue>(
-        () => ({ pageId: builder.active_page, facts: policyFactsFor(tenant, builder.config) }),
-        [builder.active_page, tenant, builder.config],
+        () => ({
+            pageId: editTarget.kind === "custom" ? null : editTarget.page_id,
+            facts: policyFactsFor(tenant, builder.config),
+        }),
+        [editTarget, tenant, builder.config],
     );
     const healthBlocking = useMemo(
         () => blockingChecks(healthReport),

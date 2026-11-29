@@ -17,8 +17,9 @@ import { createContext, useContext } from "react";
 import type { PolicyFacts } from "@scheniders/shared/policy-pages";
 
 export interface EditorPolicyContextValue {
-    /** The page whose sections the panel edits. */
-    pageId: string;
+    /** The system page whose sections the panel edits; null on a custom
+     *  page, which is never a policy page. */
+    pageId: string | null;
     facts: PolicyFacts;
 }
 
