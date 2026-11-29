@@ -7420,6 +7420,8 @@ export const en: Record<string, string> = {
     "voice.noSpeech": "We didn't hear anything. Try again a bit closer to the mic.",
     "voice.offline": "Voice typing needs internet. Check the connection and try again.",
     "voice.failed": "Couldn't listen right now. Try again.",
+    "voice.reading": "Typing...",
+    "voice.limit": "Voice typing is used up for today. It's back tomorrow.",
     "voice.order.title": "Say the order, we fill it in",
     "voice.order.hint": "Name, phone, governorate and address. Up to a minute.",
     "voice.order.listening": "Listening. Click to stop",
