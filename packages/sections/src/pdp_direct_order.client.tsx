@@ -74,7 +74,7 @@ import {
   readOrderDraft,
   writeOrderDraft,
 } from "./helpers/order-draft";
-import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
+import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import {
   BentoCard,
   ChunkyButton,
@@ -95,7 +95,7 @@ import {
 } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { ContactLine } from "./helpers/contact-line";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_direct_order";
 // Value import from our own definition half: `defaultProps` needs the same
 // constant, and the definition module cannot import it from here (a value
@@ -385,7 +385,7 @@ export function PdpDirectOrderRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const product = ctx.product;
   const locale = ctx.runtime.locale;
@@ -954,6 +954,9 @@ export function PdpDirectOrderRender({
       return;
     initiateFired.current = true;
     setInteracted(true);
+    // The shopper has started the order: load the order route now, while
+    // they type, not when they press the button.
+    warmOrderRoute(ORDER_ENDPOINT);
     trackPixel(
       "InitiateCheckout",
       pixelContentsFromItems([
@@ -1100,7 +1103,7 @@ export function PdpDirectOrderRender({
     // key — when an attempt is not answered (helpers/submit-order). The
     // server answers a key it has seen with that order, so the resend is a
     // status check, never a second order.
-    const outcome = await postOrderWithResubmit("/api/checkout/orders", body, {
+    const outcome = await postOrderWithResubmit(ORDER_ENDPOINT, body, {
       onResubmit: () => setStatus("checking"),
     });
     if (outcome.kind === "unconfirmed") {
@@ -1164,6 +1167,8 @@ export function PdpDirectOrderRender({
               price: i.price,
             })),
             subtotal,
+            // The receipt's delivery line, as the server recorded it.
+            delivery_fee: data.deliveryFee ?? null,
             total: data.total ?? subtotal,
             ts: Date.now(),
           }),

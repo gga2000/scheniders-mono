@@ -242,7 +242,7 @@ class OffScreen {
 const scrolled: Element[] = [];
 /** Every request answers `{}`, except the order itself, which never does
  *  (the order stays "being placed"). */
-const pendingOrder = (url: string) =>
+const pendingOrder = (url: string, _init?: RequestInit) =>
   url === "/api/checkout/orders" ? new Promise<Response>(() => {}) : Promise.resolve(new Response("{}"));
 const fetchMock = vi.fn(pendingOrder);
 
@@ -285,7 +285,9 @@ function fillAll(q: ReturnType<typeof mount>["q"]) {
   fireEvent.change(q('input[name="address"]'), { target: { value: "المنصور" } });
 }
 
-const ordersCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/checkout/orders");
+/** Order POSTs; the GET that warms the order route on first focus is not an order. */
+const ordersCalls = () =>
+  fetchMock.mock.calls.filter(([url, init]) => url === "/api/checkout/orders" && init?.method === "POST");
 
 /** jsdom does not navigate; a link tap is only a click event here. */
 function stopNavigation(e: MouseEvent) {

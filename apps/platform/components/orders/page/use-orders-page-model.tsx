@@ -38,9 +38,12 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { dropFirstLoadHold, raiseFirstLoadHold } from "@/lib/first-load-hold";
 import { usePermission } from "@/hooks/use-permission";
+import { useTenantHasOrders } from "@/hooks/use-tenant-has-orders";
 import { PERMISSIONS } from "@/lib/permissions";
 import { drillDays } from "@/lib/orders-date-label";
 import { useRecordContact } from "@/hooks/use-record-contact";
+import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
+import { orderListTotal } from "@/lib/order-money";
 import type { VirtualizedOrderList } from "@/components/orders/virtualized-order-list";
 
 /** All state, data and handlers of the orders page; app/orders/page.tsx and its sections render from this. */
@@ -66,6 +69,8 @@ export function useOrdersPageModel() {
 
     // Stamps who opened a WhatsApp chat from a card (template sends are stamped server-side).
     const recordContact = useRecordContact();
+    // Cards of a shop that normally charges delivery say «توصيل مجاني» when an order has none.
+    const shopChargesDelivery = useShopChargesDelivery();
 
     const {
 
@@ -393,14 +398,19 @@ export function useOrdersPageModel() {
 
 
 
-    // A tenant with no orders at all must not be told its filters matched nothing.
-    // `hasFilters` counts the date range, so "no filters" here means the full window.
-    const emptyStateHasFilters = !!(filters.dateFrom || filters.dateTo || filters.city || filters.product || filters.priority);
-    const isFirstRun = (orders?.length ?? 0) === 0 && !filters.searchQuery && !emptyStateHasFilters;
     // The date window alone is not "filters": the date button already names it, and on
     // Today it is the default (round 16 critic: an empty Today said «الفلاتر مفعّلة»).
     const emptyStateFiltered = !!(filters.city || filters.product || filters.priority);
     const emptyStatePeriodOnly = !emptyStateFiltered && !!(filters.dateFrom || filters.dateTo);
+    // A tenant with no orders at all must not be told its filters matched nothing, nor
+    // to pick a longer period: the list opens on Today, so an empty window is only a
+    // first run when the shop has never had an order.
+    const hasAnyOrder = useTenantHasOrders();
+    const isFirstRun = (orders?.length ?? 0) === 0
+        && !filters.searchQuery
+        && !emptyStateFiltered
+        && !showArchived
+        && (!emptyStatePeriodOnly || hasAnyOrder === false);
 
     // ARCH-6: the order store is module-level, so an open modal, a bulk
     // selection or a half-finished inline edit outlived this page and came back
@@ -915,13 +925,14 @@ export function useOrdersPageModel() {
         return groups;
     }, [deferredDisplayedOrders, groupBy]);
 
-    // Calculate mode price for deviation highlighting
+    // The most common order total, for the table's deviation highlight: the
+    // same amount the Amount column shows (lib/order-money orderListTotal).
     const modePrice = useMemo(() => {
         const counts: Record<number, number> = {};
         let max = 0;
         let mode = 0;
         deferredDisplayedOrders.forEach(o => {
-            const p = Math.abs(Number(o.price));
+            const p = Math.abs(orderListTotal(o));
             if (p > 0) {
                 counts[p] = (counts[p] || 0) + 1;
                 if (counts[p] > max) { max = counts[p]; mode = p; }
@@ -1026,6 +1037,7 @@ export function useOrdersPageModel() {
         getDuplicateWindowAlert,
         onContactRecorded: recordContact,
         onSplitOrder: openSplitDialog,
+        shopChargesDelivery,
     } satisfies Partial<React.ComponentProps<typeof VirtualizedOrderList>>;
 
 

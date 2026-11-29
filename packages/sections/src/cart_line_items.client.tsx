@@ -23,7 +23,7 @@ import { readsRtl } from "./helpers/reading";
 import { SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
 import { EmptyCartState } from "./helpers/empty-cart";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_line_items";
 
 /** Chrome strings. Resolved through `resolveI18n` so Kurdish follows the
@@ -64,7 +64,7 @@ export function CartLineItemsRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const items = useCart((s) => s.items);

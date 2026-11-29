@@ -449,7 +449,7 @@ export function CancellationReasonDialog({
                                 onClick={handleClose}
                                 className="px-4 py-2.5 text-sm font-medium text-muted hover:text-foreground transition-colors rounded-xl hover:bg-gray-100 dark:hover:bg-white/5"
                             >
-                                {t("common.cancel")}
+                                {t("orders.cxl.keep")}
                             </button>
                             <button
                                 onClick={handleConfirm}

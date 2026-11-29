@@ -91,6 +91,14 @@ export const GUIDE_LINES = {
         ar: "منتجاتك كلها بصفحة «المنتجات». اضغط عليها.",
         en: "All your products live under Products. Click it.",
     },
+    "route.orders": {
+        ar: "طلباتك كلها بصفحة «الطلبات». اضغط عليها.",
+        en: "All your orders live under Orders. Click it.",
+    },
+    "route.printing": {
+        ar: "تطبع وصولاتك من «مكتب الشحن». اضغط عليه.",
+        en: "You print your labels from the Dispatch desk. Click it.",
+    },
     "route.productsEmpty": {
         ar: "هاي صفحة منتجاتك. فارغة هسه، بس راح نعبيها سوه بسهولة.",
         en: "This is your products page. It's empty for now, but we'll fill it together, easily.",
@@ -132,8 +140,8 @@ export const GUIDE_LINES = {
         en: "Here's your shop link. Copy it into your bio and share it on Instagram and TikTok.",
     },
     "fo.offer": {
-        ar: "أول مرة بصفحة الطلبات؟ سوينالك 3 طلبات تجربة، تعال نمشي بيها سوه.",
-        en: "First time on Orders? We made you 3 practice orders. Let's walk through them together.",
+        ar: "تريد نتمرن سوه قبل الطلبات الحقيقية؟ نسويلك 3 طلبات تجربة ونمشي بيها خطوة خطوة.",
+        en: "Want to practise before real orders come in? We'll make you 3 practice orders and walk through them step by step.",
     },
     "fo.statuses": {
         ar: "كل طلب يمشي بهالمراحل من اليسار لليمين. «مكتمل» يعني الفلوس وصلتك بإيدك.",
@@ -162,6 +170,10 @@ export const GUIDE_LINES = {
     "fo.dispatch": {
         ar: "مكتب الشحن تجيه آخر اليوم: تطبع كل الوصولات مرة وحدة، وتسلمها للمندوب.",
         en: "Come to the dispatch desk at the end of the day: print all the labels at once and hand them to the courier.",
+    },
+    "fo.dispatchOther": {
+        ar: "مكتب الشحن تجيه آخر اليوم: تطبع كل الوصولات مرة وحدة، وتسلمها لمندوب شركتك.",
+        en: "Come to the dispatch desk at the end of the day: print all the labels at once and hand them to your delivery company.",
     },
     "fo.done": {
         ar: "عاشت إيدك! هيچ يمشي يومك. اضغط «خلصنا» وتنشال طلبات التجربة، وإنت جاهز للطلبات الحقيقية.",

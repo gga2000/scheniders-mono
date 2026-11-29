@@ -1,15 +1,21 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { settingsHref } from "@/lib/settings-sections";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/hooks/use-language";
+import { useTenant } from "@/hooks/use-tenant";
+import { toast } from "@/hooks/use-toast";
 import {
     DEFAULT_TILL_RULES,
     tillRulesSchema,
     type ShopFormValues,
     type TillRules,
 } from "@/lib/till/shop-forms";
+import { branchStatusSchema, tillBranchesKey, type BranchStatus } from "@/lib/till/branch-room";
 
 export interface Shop {
     id: string;
@@ -39,6 +45,7 @@ const keys = {
     members: (tenantId: string | null) => ["till", "members", tenantId] as const,
     chips: (tenantId: string | null) => ["till", "chips", tenantId] as const,
     events: (tenantId: string | null) => ["till", "events", tenantId] as const,
+    branches: tillBranchesKey,
 };
 
 const tillEventSchema = z.object({
@@ -144,6 +151,25 @@ export function useTillMembers() {
     });
 }
 
+/**
+ * The plan's POS branches: how many are open, the limit shop_branch_guard
+ * checks, and what one more costs. Read before the add-shop form opens, so a
+ * merchant with no branch left hears the cost instead of filling a form that
+ * fails (C4).
+ */
+export function useTillBranches(enabled: boolean) {
+    const { tenantId } = useAuth();
+    return useQuery({
+        queryKey: keys.branches(tenantId),
+        enabled: enabled && !!tenantId,
+        queryFn: async (): Promise<BranchStatus> => {
+            const { data, error } = await supabase.rpc("till_branch_status", { p_tenant_id: tenantId });
+            if (error) throw error;
+            return branchStatusSchema.parse(data);
+        },
+    });
+}
+
 function useInvalidate() {
     const qc = useQueryClient();
     const { tenantId } = useAuth();
@@ -166,6 +192,22 @@ export function isBranchLimitError(err: unknown): boolean {
  */
 export function branchLimitMessageKey(plan: string | null | undefined): "shops.branchLimit" | "shops.branchLimit.starter" {
     return plan === "starter" ? "shops.branchLimit.starter" : "shops.branchLimit";
+}
+
+/**
+ * Shows the branch-limit message with a button to the billing page, where the
+ * merchant adds a branch or moves plan; without it the toast was a dead end.
+ */
+export function useBranchLimitToast(): () => void {
+    const { t } = useLanguage();
+    const { data: tenant } = useTenant();
+    const router = useRouter();
+    return () =>
+        toast({
+            title: t(branchLimitMessageKey(tenant?.plan)),
+            variant: "error",
+            action: { label: t("shops.branchLimit.open"), onClick: () => router.push(settingsHref("billing")) },
+        });
 }
 
 /** Adds a shop, or edits one when `id` is given, and sets who works there. */
@@ -207,6 +249,8 @@ export function useSaveShop() {
             }
         },
         onSuccess: () => invalidate("shops"),
+        // A new shop takes a branch; a refused one means the count on screen was old.
+        onSettled: () => invalidate("branches"),
     });
 }
 
@@ -220,6 +264,7 @@ export function useSetShopActive() {
             if (error) throw error;
         },
         onSuccess: () => invalidate("shops"),
+        onSettled: () => invalidate("branches"),
     });
 }
 

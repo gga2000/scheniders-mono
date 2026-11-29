@@ -48,7 +48,7 @@ describe("t() singular forms", () => {
         expect(t("till.cart.items", { count: 11 })).toBe("11 قطعة");
         expect(t("orders.card.inTransitDays", { count: 2 })).toBe("يومين بالتوصيل");
         expect(t("orders.card.inTransitDays", { count: 14 })).toBe("14 يوم بالتوصيل");
-        expect(t("ads.coverage", { with: 3, count: 7, pct: 43 })).toBe("3 من 7 طلبات إعلانية بهاي الفترة بيه معرّف الإعلان (43%).");
+        expect(t("adsPage.link.health", { with: 3, count: 7 })).toBe("3 من 7 طلبات إعلانية نعرف يا إعلان جابها.");
     });
 
     it("says the order cadence with the Arabic form its number takes", () => {
@@ -98,7 +98,9 @@ describe("t() singular forms", () => {
         expect(t("reports.returns.summary", { n: 9, count: 9, amount: "IQD 342,000" })).toBe("9 مرتجعات | IQD 342,000");
         expect(t("reports.funnel.returns", { n: 9, count: 9 })).toBe("9 استرجاعات بهاي الفترة");
         expect(t("reports.funnel.returns", { n: 120, count: 120 })).toBe("120 استرجاع بهاي الفترة");
-        expect(t("dashboard.forecast.basis", { count: 16 })).toBe("توقع خطي بناءً على 16 يوم من البيانات");
+        expect(t("dashboard.forecast.basis", { count: 16 })).toBe("محسوب على 16 يوم لحد هسه");
+        expect(t("dashboard.forecast.basis", { count: 1 })).toBe("محسوب على يوم واحد لحد هسه");
+        expect(t("dashboard.bento.perDay", { count: 0 })).toBe("ماكو طلبات بهاي الفترة");
         expect(t("dashboard.wow.points", { n: "+4", count: 4 })).toBe("+4 نقاط");
         expect(t("map.orders", { count: 6 })).toBe("طلبات");
         expect(t("shield.home.impactTitle", { days: 30, count: 30 })).toBe("الدرع · آخر 30 يوم");

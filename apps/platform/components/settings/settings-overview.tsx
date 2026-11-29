@@ -10,10 +10,12 @@ import { feesAtAGlance, governorateFees, useStoreShipping } from "@/components/s
 import { SETTINGS_SECTION_ICONS } from "@/components/settings/settings-icons";
 import { useBillingLock } from "@/hooks/use-billing-lock";
 import { useLanguage } from "@/hooks/use-language";
+import { useAutoSend } from "@/hooks/use-auto-send";
 import { useReminderSettings } from "@/hooks/use-reminder-settings";
 import { useSettingsAttention, useStoreSnapshot } from "@/hooks/use-settings-attention";
 import { readSetting, useSettings } from "@/hooks/use-settings";
 import { useTenant } from "@/hooks/use-tenant";
+import { useWaseetAccess } from "@/hooks/use-waseet-access";
 import { settingsHref, type SettingsSectionId } from "@/lib/settings-sections";
 import type { SettingsAttentionItem } from "@/lib/settings-attention";
 import { supabase } from "@/lib/supabase";
@@ -57,7 +59,11 @@ export function SettingsOverview() {
     const { data: shipping, isLoading: shippingLoading } = useStoreShipping();
     const { settings, get, loaded: settingsLoaded } = useSettings();
     const { settings: reminder } = useReminderSettings();
+    // Reminders only go out while auto-send is on (cron auto-follow-up), so the row reads both.
+    const autoSend = useAutoSend();
     const { data: memberCount } = useActiveMemberCount();
+    // A store not switched on for Al-Waseet hears that, not "auto sync off" (C8).
+    const waseet = useWaseetAccess();
 
     const sep = " · ";
 
@@ -143,9 +149,11 @@ export function SettingsOverview() {
                 <StatusRow
                     section="waseet"
                     title={t("settings.nav.waseet")}
-                    value={settingsLoaded
-                        ? get("waseet_sync_enabled") === true ? t("settings.overview.waseet.syncOn") : t("settings.overview.waseet.syncOff")
-                        : null}
+                    value={waseet.data && !waseet.data.enabled
+                        ? t("settings.overview.waseet.notEnabled")
+                        : settingsLoaded && !waseet.isPending
+                            ? get("waseet_sync_enabled") === true ? t("settings.overview.waseet.syncOn") : t("settings.overview.waseet.syncOff")
+                            : null}
                 />
                 <StatusRow
                     section="team"
@@ -157,10 +165,12 @@ export function SettingsOverview() {
                     section="messages"
                     focus="reminder"
                     title={t("settings.orders.reminder")}
-                    value={reminder
-                        ? reminder.enabled
-                            ? t("settings.overview.reminder.on", { start: hour(reminder.window.start_hour), end: hour(reminder.window.end_hour) })
-                            : t("settings.overview.reminder.off")
+                    value={reminder && !autoSend.isLoading
+                        ? !reminder.enabled
+                            ? t("settings.overview.reminder.off")
+                            : autoSend.enabled
+                                ? t("settings.overview.reminder.on", { start: hour(reminder.window.start_hour), end: hour(reminder.window.end_hour) })
+                                : t("settings.overview.reminder.autoSendOff")
                         : null}
                 />
                 <StatusRow section="label" title={t("settings.print.label")} value={labelLine} />

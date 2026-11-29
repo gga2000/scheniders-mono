@@ -40,7 +40,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { readsRtl } from "./pdp_express/text";
-import { AccordionRichtextQuiet } from "./accordion_richtext.client";
+import { AccordionRichtextQuiet } from "./accordion_richtext.lazy";
 import type { QuietCallRow } from "./accordion_richtext.client";
 import { GuaranteeCard } from "./accordion_richtext.guarantee";
 

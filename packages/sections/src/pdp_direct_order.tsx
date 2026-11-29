@@ -28,7 +28,8 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpDirectOrderRender } from "./pdp_direct_order.client";
+import { PdpDirectOrderRender } from "./pdp_direct_order.lazy";
+import { withClientContext } from "./helpers/client-context";
 import { COUNTDOWN_MODES } from "./helpers/countdown";
 
 import { DEFAULT_DECK_ROTATE_MS, DEFAULT_URGENCY_MAX_STOCK } from "./pdp_constants";
@@ -427,7 +428,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
-  render: PdpDirectOrderRender,
+  render: withClientContext(PdpDirectOrderRender),
   // Classic shows the gallery only when asked; express shows it unless
   // turned off (express-view reads `!== false`).
   unsetReads: (props) => ({ show_gallery: props.layout === "express" }),

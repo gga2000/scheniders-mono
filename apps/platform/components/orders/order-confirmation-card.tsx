@@ -22,6 +22,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { orderListTotal } from "@/lib/order-money";
+import { deliveryNote } from "@/lib/orders/delivery-note";
+import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
+import { DeliveryNoteLine } from "@/components/orders/card/delivery-note-line";
 
 interface OrderConfirmationCardProps {
     order: Order;
@@ -33,6 +37,7 @@ export function OrderConfirmationCard({ order, onClose }: OrderConfirmationCardP
     const [copied, setCopied] = useState(false);
     const [downloading, setDownloading] = useState(false);
     const { t } = useLanguage();
+    const shopChargesDelivery = useShopChargesDelivery();
 
     const handleDownload = async () => {
         if (!cardRef.current) return;
@@ -71,7 +76,11 @@ export function OrderConfirmationCard({ order, onClose }: OrderConfirmationCardP
         }
     };
 
-    const total = (order.items?.reduce((sum, item) => sum + (item.price * item.quantity), 0) || Number(order.price)) - (order.discount_amount || 0);
+    // What the customer pays at the door, delivery included: the same total the
+    // order card lists (lib/order-money), so the picture the customer gets and
+    // the cash the courier asks for agree.
+    const total = orderListTotal(order);
+    const delivery = deliveryNote(order, shopChargesDelivery);
 
     const statusConfig = {
         new: { label: t("orders.status.new"), color: "bg-orange-100 text-orange-800" },
@@ -210,6 +219,7 @@ export function OrderConfirmationCard({ order, onClose }: OrderConfirmationCardP
                     <div className="bg-gradient-to-r from-emerald-100 to-teal-100 rounded-2xl p-4 text-center shadow-sm">
                         <p className="text-sm text-teal-700 mb-1">{t("orders.confirm.totalAmount")}</p>
                         <p className="text-3xl font-bold text-teal-900 font-mono">{formatIQD(total)}</p>
+                        <DeliveryNoteLine note={delivery} className="mt-1 justify-center text-xs text-teal-700 dark:text-teal-700" />
                         <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold ${paymentConfig[order.payment_status || "cod"]?.color}`}>
                             <CreditCard className="w-3 h-3 inline ml-1" />
                             {paymentConfig[order.payment_status || "cod"]?.label}

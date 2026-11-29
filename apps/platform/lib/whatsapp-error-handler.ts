@@ -41,7 +41,7 @@ export function categorizeWhatsAppFailure(
     if (errorMsg === SHOP_WALLET_EMPTY) {
         // The shop's own wallet in our app, not the platform's Interakt wallet.
         reason = "whatsapp_shop_wallet_empty";
-        notePrefix = "ما اندزت رسالة واتساب: رصيد محفظة المتجر ما يكفي، اشحن المحفظة من الفوترة";
+        notePrefix = "ما اندزت رسالة واتساب: رصيد محفظة المتجر ما يكفي، اشحن المحفظة من «الباقة والمحفظة» بالإعدادات";
     } else if (errorMsg === SHOP_TRIAL_CAP_REACHED) {
         // The free trial's messages are used up; paying turns them back on.
         reason = "whatsapp_trial_cap";

@@ -95,6 +95,21 @@ describe("checkout_form soft", () => {
     expect(q("[data-soft-whatsapp]").textContent).toBe(COPY_ACTIONS.orderOnWhatsapp);
   });
 
+  it("a cart on the form warms the order route once; an empty form does not", () => {
+    const warmUps = () =>
+      vi.mocked(fetch).mock.calls.filter(
+        ([url, init]) => url === "/api/checkout/orders" && init?.method === "GET",
+      );
+    withCart([]);
+    mount(SOFT);
+    expect(warmUps()).toHaveLength(0);
+    cleanup();
+    withCart(IRAQ_CART);
+    mount(SOFT);
+    expect(warmUps()).toHaveLength(1);
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  });
+
   it("the request body is exactly today's: soft and the label change nothing the server reads", async () => {
     async function bodyOf(props: Props): Promise<Record<string, unknown>> {
       withCart(IRAQ_CART);
@@ -107,7 +122,8 @@ describe("checkout_form soft", () => {
       await act(async () => {
         fireEvent.submit(q<HTMLFormElement>("form"));
       });
-      const call = fetchFn.mock.calls.find(([url]) => url === "/api/checkout/orders");
+      // The order POST, not the GET that warms the route when the form opens.
+      const call = fetchFn.mock.calls.find(([url, init]) => url === "/api/checkout/orders" && init?.method === "POST");
       const body = JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
       cleanup();
       // The two per-submission random ids are minted fresh each time.

@@ -28,6 +28,10 @@ import {
 } from "@scheniders/ui/dropdown-menu";
 import { RefundOrderChip, OriginalRefundChip } from "@/components/orders/refund-chips";
 import { CourierNameChip } from "@/components/orders/card/courier-name-chip";
+import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
+import { orderListTotal } from "@/lib/order-money";
+import { deliveryNote } from "@/lib/orders/delivery-note";
+import { DeliveryNoteLine } from "@/components/orders/card/delivery-note-line";
 
 interface MobileOrderCardProps {
     order: Order;
@@ -45,6 +49,8 @@ interface MobileOrderCardProps {
     duplicateAlert?: DuplicateWindowAlert;
     archivedOrderCount?: number;
     onOpenTemplatePanel?: (order: Order) => void;
+    /** The shop normally charges delivery: an order without a fee says «توصيل مجاني». */
+    shopChargesDelivery?: boolean;
 }
 
 export const MobileOrderCard = memo(function MobileOrderCard({
@@ -58,10 +64,13 @@ export const MobileOrderCard = memo(function MobileOrderCard({
     duplicateAlert,
     archivedOrderCount = 0,
     onOpenTemplatePanel,
+    shopChargesDelivery = false,
 }: MobileOrderCardProps) {
     const { t, language } = useLanguage();
     const orderStatusLabel = useStatusLabel();
     const isReturn = order.is_return;
+    const listTotal = orderListTotal(order);
+    const discountAmount = isReturn ? 0 : Math.max(0, Math.round(Number(order.discount_amount) || 0));
     const items = getItemsDisplay(order.items || []);
     const itemsText = items.length > 0
         ? items.map((i) => `${i.name}${i.quantity > 1 ? ` ×${i.quantity}` : ""}`).join(", ")
@@ -290,7 +299,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                 <DropdownMenuTrigger asChild>
                                     <div
                                         // The setup guide lights this on a practice order still to confirm.
-                                        data-guide={order.guide_practice && (order.status === "new" || order.status === "contacted") ? "practice-confirm" : undefined}
+                                        data-guide={guideConfirmTarget(order) ? "practice-confirm" : undefined}
                                         className={cn(
                                             "cursor-pointer hover:opacity-80 active:scale-95 transition-all outline-none inline-flex items-center justify-center w-full px-3 py-1.5 text-[11px] font-bold rounded-lg tracking-wider text-center",
                                             getStatusBadgeStyle(order.status),
@@ -484,29 +493,26 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                     </div>
                 </div>
 
-                {/* Price Display (Far Left in RTL) */}
+                {/* Price Display (Far Left in RTL): what the customer pays, delivery included (lib/order-money) */}
                 <div className="flex flex-col items-end shrink-0 text-left">
-                    <span className="text-[10px] text-muted-foreground mb-0.5">الإجمالي</span>
+                    <span className="text-[10px] text-muted-foreground mb-0.5">{t("orders.card.totalShort")}</span>
                     {order.payment_status === "paid" || order.payment_status === "prepaid" ? (
-                        <span className="text-sm font-bold tabular-nums text-emerald-600">واصل</span>
+                        <span className="text-sm font-bold tabular-nums text-emerald-600">{t("orders.card.paid")}</span>
                     ) : (
                         <div className="flex flex-col items-end">
-                            {order.discount_amount ? (
+                            {discountAmount > 0 ? (
                                 <>
                                     <span className="text-[10px] text-muted-foreground line-through decoration-red-400 decoration-2 font-mono mb-0.5">
-                                        {formatIQD(Math.abs(Number(order.price)) + order.discount_amount)}
+                                        {formatIQD(listTotal + discountAmount)}
                                     </span>
                                     <div className="flex items-center gap-2 flex-wrap justify-end">
                                         <DiscountBadge
                                             price={Number(order.price)}
-                                            discountAmount={order.discount_amount}
+                                            discountAmount={discountAmount}
                                             className="scale-90 origin-left text-[9px]! px-1.5! py-0.5!"
                                         />
-                                        <span className={cn(
-                                            "text-sm font-bold tabular-nums",
-                                            isReturn ? "text-red-600" : "text-foreground"
-                                        )}>
-                                            {formatIQD(isReturn ? -Math.abs(Number(order.price)) : Math.abs(Number(order.price)))}
+                                        <span className="text-sm font-bold tabular-nums text-foreground">
+                                            {formatIQD(listTotal)}
                                         </span>
                                     </div>
                                 </>
@@ -515,9 +521,10 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                     "text-sm font-bold tabular-nums",
                                     isReturn ? "text-red-600" : "text-foreground"
                                 )}>
-                                    {formatIQD(isReturn ? -Math.abs(Number(order.price)) : Math.abs(Number(order.price)))}
+                                    {formatIQD(listTotal)}
                                 </span>
                             )}
+                            <DeliveryNoteLine note={deliveryNote(order, shopChargesDelivery)} className="mt-0.5 text-[10px]" />
                         </div>
                     )}
                 </div>

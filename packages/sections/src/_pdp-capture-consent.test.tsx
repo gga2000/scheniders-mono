@@ -34,7 +34,7 @@ function element(props: Partial<Props> = {}, locale: LocaleCode = "ar") {
   );
 }
 
-const fetchMock = vi.fn((url: string) =>
+const fetchMock = vi.fn((url: string, _init?: RequestInit) =>
   url === "/api/checkout/orders"
     ? new Promise<Response>(() => undefined)
     : Promise.resolve(new Response("{}")),
@@ -156,7 +156,7 @@ describe("with the opt-in (classic)", () => {
     act(() => {
       vi.advanceTimersByTime(3000);
     });
-    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/checkout/orders")).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([url, init]) => url === "/api/checkout/orders" && init?.method === "POST")).toHaveLength(1);
     expect(beacons()).toHaveLength(0);
   });
 });

@@ -14,7 +14,8 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { StickyCtaBarRender } from "./sticky_cta_bar.client";
+import { StickyCtaBarRender } from "./sticky_cta_bar.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   primary_label_i18n: i18nStringSchema,
@@ -84,7 +85,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product", "cart", "checkout"],
   schema,
   defaultProps,
-  render: StickyCtaBarRender,
+  render: withClientContext(StickyCtaBarRender),
 };
 
 registerSection(definition);

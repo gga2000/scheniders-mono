@@ -2,29 +2,43 @@
 
 import { formatIraqiPhoneDisplay } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
-import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
-import { branchLimitMessageKey, isBranchLimitError, useSetShopActive, type Shop, type TillMember } from "@/hooks/use-shops";
+import { isBranchLimitError, useBranchLimitToast, useSetShopActive, type Shop, type TillMember } from "@/hooks/use-shops";
 import { cn } from "@/lib/utils";
 
 interface Props {
     shops: Shop[];
     members: TillMember[];
     onEdit: (shop: Shop) => void;
+    /**
+     * Set when the plan has no POS branch left: switching a shop back on
+     * takes one, so it explains the cost instead of a refusal.
+     */
+    onNoBranch?: () => void;
 }
 
 /** One row per shop: name, who works there, phone, and edit / switch off. */
-export function ShopsTable({ shops, members, onEdit }: Props) {
+export function ShopsTable({ shops, members, onEdit, onNoBranch }: Props) {
     const { t } = useLanguage();
-    const { data: tenant } = useTenant();
+    const showBranchLimit = useBranchLimitToast();
     const setActive = useSetShopActive();
     const nameOf = new Map(members.map((m) => [m.user_id, m.display_name]));
 
-    const toggle = (shop: Shop) =>
+    const toggle = (shop: Shop) => {
+        if (!shop.is_active && onNoBranch) {
+            onNoBranch();
+            return;
+        }
         setActive.mutate(
             { id: shop.id, active: !shop.is_active },
-            { onError: (err) => toast({ title: t(isBranchLimitError(err) ? branchLimitMessageKey(tenant?.plan) : "till.shops.saveFailed"), variant: "error" }) },
+            {
+                onError: (err) => {
+                    if (isBranchLimitError(err)) showBranchLimit();
+                    else toast({ title: t("till.shops.saveFailed"), variant: "error" });
+                },
+            },
         );
+    };
 
     return (
         <table className="w-full text-sm">

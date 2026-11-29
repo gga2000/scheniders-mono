@@ -7,7 +7,7 @@ import { Textarea } from "@scheniders/ui/textarea";
 import { Label } from "@scheniders/ui/label";
 import { cn } from "@/lib/utils";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
-import { User, Phone, MapPin, Banknote, CreditCard, Clock, Ban } from "lucide-react";
+import { User, Phone, MapPin, Banknote, CreditCard, Clock, Ban, AlertTriangle } from "lucide-react";
 import { OrderCustomerRiskPanel } from "../order-customer-risk-panel";
 import { GovernorateOptions } from "../governorate-options";
 import type { CreateOrderModel } from "./use-create-order-model";
@@ -15,10 +15,12 @@ import { PrimeDistrictField } from "../prime-district-field";
 import { PrimePhoneHint } from "./prime-phone-hint";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { FillMark } from "./fill-effect";
+import { useTextDir } from "@/hooks/use-language";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
     const { getBlacklistEntry, t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, secondaryPhoneInput } = m;
+    const textDir = useTextDir();
     return (
         <>
             {/* Customer Information — Card */}
@@ -65,9 +67,10 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                 <Input
                                     {...phoneInput}
                                     onBlur={() => {
-                                        if (formData.phone) {
-                                            updateField("phone", normalizeIraqiPhone(formData.phone));
-                                        }
+                                        // Only a changed number clears its error: leaving the
+                                        // field as it was keeps "this number is a digit short".
+                                        const normalized = normalizeIraqiPhone(formData.phone);
+                                        if (normalized !== formData.phone) updateField("phone", normalized);
                                     }}
                                     placeholder="07XX XXX XXXX"
                                     dir="ltr"
@@ -114,18 +117,28 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                 <Input
                                     {...secondaryPhoneInput}
                                     onBlur={() => {
-                                        if (formData.secondary_phone) {
-                                            updateField("secondary_phone", normalizeIraqiPhone(formData.secondary_phone));
-                                        }
+                                        const normalized = normalizeIraqiPhone(formData.secondary_phone ?? "");
+                                        if (normalized !== (formData.secondary_phone ?? "")) updateField("secondary_phone", normalized);
                                     }}
                                     placeholder="07XX XXX XXXX"
                                     dir="ltr"
                                     inputMode="tel"
                                     autoComplete="tel"
-                                    className="h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono"
+                                    className={cn(
+                                        "h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono",
+                                        errors.secondary_phone && "border-amber-400"
+                                    )}
                                 />
                                 <FillMark field="secondary_phone" />
                             </div>
+                            {/* Set only by a voice or screenshot fill whose second number is not
+                                an Iraqi mobile: a warning, since the second number is optional. */}
+                            {errors.secondary_phone && (
+                                <p className="flex items-center gap-1 text-[11px] font-semibold text-[#8A4B00] dark:text-amber-300">
+                                    <AlertTriangle aria-hidden="true" className="h-3 w-3 shrink-0" />
+                                    <span dir={textDir}>{errors.secondary_phone}</span>
+                                </p>
+                            )}
                         </div>
 
                         {/* Governorate (City) - Hidden for shop orders */}

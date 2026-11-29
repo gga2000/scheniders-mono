@@ -11,7 +11,8 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpInfoTabsRender } from "./pdp_info_tabs.client";
+import { PdpInfoTabsRender } from "./pdp_info_tabs.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   tabs: z.array(
@@ -71,7 +72,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
-  render: PdpInfoTabsRender,
+  render: withClientContext(PdpInfoTabsRender),
 };
 
 registerSection(definition);

@@ -203,7 +203,9 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                                 getStatusBadgeStyle(option.id as OrderStatus),
                                 selected
                                     ? "ring-2 ring-current ring-offset-2 border-current! scale-105 font-bold shadow-lg"
-                                    : "opacity-85 hover:opacity-100"
+                                    // The badge style of «مكتمل» and «بانتظار الاسترجاع» carries its own ring
+                                    // and glow, which read as "selected" on a chip that is not.
+                                    : "ring-0 shadow-none opacity-85 hover:opacity-100"
                             ]
                         )}
                     >

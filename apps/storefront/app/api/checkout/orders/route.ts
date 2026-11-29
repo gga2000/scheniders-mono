@@ -67,6 +67,16 @@ export const checkoutOrderBodySchema = z.object({
   ab_test_arms: z.record(z.string(), z.string()).optional(),
 });
 
+/** Warm-up: the order forms call this once the shopper starts on them
+ *  (warmOrderRoute in @scheniders/sections). On a fresh server instance the
+ *  first request to this route loads its code, measured at ~400 ms on top of
+ *  the order itself; this request pays that while the shopper is still
+ *  typing, so the order lands on a route that is already loaded. It reads
+ *  and writes nothing, and BotID guards POST only. */
+export function GET(): NextResponse {
+  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(req: Request): Promise<NextResponse> {
   try {
     let body: unknown;

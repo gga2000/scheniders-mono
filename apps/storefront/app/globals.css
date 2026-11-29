@@ -451,6 +451,60 @@ dd,
   }
 }
 
+/* --- Store link tap feedback ------------------------------------------- */
+/* StoreLink (@scheniders/sections helpers/store-context) mounts this while
+   the page a tapped link opens is on its way. It stays invisible for the
+   first 120 ms, so a move that is already prefetched never flashes it, then
+   a short segment runs along a faint track in the kit's primary colour.
+   Reduced motion (user preference or the brand kit's setting) gets the
+   full-width bar standing still instead of the running segment. */
+.bk-nav-pending {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--bk-primary, #ff5a8a) 25%, transparent);
+  opacity: 0;
+  animation: bk-nav-pending-show 1ms linear 120ms forwards;
+}
+.bk-nav-pending::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  background: var(--bk-primary, #ff5a8a);
+  animation: bk-nav-pending-run 1.1s ease-in-out infinite;
+}
+@keyframes bk-nav-pending-show {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bk-nav-pending-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+[data-bk-motion="reduce"] .bk-nav-pending::after {
+  width: 100%;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bk-nav-pending::after {
+    width: 100%;
+    animation: none;
+  }
+}
+
 /* --- site_header overlay: menu drawer --------------------------------- */
 /* The sheet grows out of the menu chip (top-right corner, where the chip
    sits in both lockups), then its rows lift in one after another. The

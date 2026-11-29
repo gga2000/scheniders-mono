@@ -11,6 +11,7 @@ import type { PickedOrderLine } from "@/types/order";
 import { useLanguage } from "@/hooks/use-language";
 import { useRecentOrderLines } from "@/hooks/use-recent-order-lines";
 import { foldUnitsSold, sortByRecentSales } from "@/lib/product-recent-sales";
+import { pickedLine, sellableVariants } from "@/lib/orders/order-catalogue";
 
 interface ProductPickerProps {
     open: boolean;
@@ -24,34 +25,6 @@ interface SelectedLine {
     variant: ProductVariant | null;
     quantity: number;
     isOpenBox: boolean;
-}
-
-/**
- * The sizes and colours still on sale, in the merchant's order. Only an
- * explicit `is_enabled: false` takes one off sale, as on the storefront. A
- * product with any is sold as one of them: a line with no size has nothing
- * for the packer to pick and moves stock on the wrong row.
- */
-export function sellableVariants(product: Product): ProductVariant[] {
-    return (product.variants ?? [])
-        .filter((v) => v.is_enabled !== false)
-        .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
-}
-
-/** The order line for a product, or one size or colour of it. Also used when voice picks products on New Order. */
-export function pickedLine(product: Product, variant: ProductVariant | null, quantity: number, isOpenBox: boolean): PickedOrderLine {
-    return {
-        product_id: product.id,
-        ...(variant ? { variant_id: variant.id, variant_name: variant.name } : {}),
-        // Order snapshots carry the internal ops name; the marketing
-        // title (products.name) stays customer-facing on the storefront.
-        name: product.short_name?.trim() || product.name,
-        price: variant?.price ?? product.price,
-        quantity,
-        image_url: variant?.image_url || product.image_url || "",
-        tag_color: product.tag_color || "#22c55e", // Include product color, default to green
-        is_open_box: isOpenBox,
-    };
 }
 
 const lineKey = (productId: string, variantId?: string | null) => (variantId ? `${productId}:${variantId}` : productId);

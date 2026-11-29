@@ -52,7 +52,8 @@ export interface FinanceOverviewResult {
     orders_count: number;
     delivered_count: number;
     aov: number;
-    delivery_rate: number;
+    /** Delivered out of delivered + refused, in percent; null until one order reached either end. */
+    delivery_rate: number | null;
 
     // Cash view
     cash_realized: number; // delivered & paid orders
@@ -206,7 +207,7 @@ export function useFinanceOverview(
             // Same definition as Reports and the dashboard (lib/analytics/delivery-rate.ts).
             // Cancelled orders never left the shop, so they are not failed deliveries.
             const rejected_count = oList.filter((o) => o.status === "rejected" && !isRefundRow(o)).length;
-            const delivery_rate = deliveryRatePct(delivered_count, rejected_count) ?? 0;
+            const delivery_rate = deliveryRatePct(delivered_count, rejected_count);
 
             // time series
             const map = new Map<string, BucketPoint>();

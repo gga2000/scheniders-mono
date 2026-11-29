@@ -42,7 +42,7 @@ interface VirtualizedOrderListProps {
     onContactRecorded?: (orderId: string) => void;
     getCustomerOrderCount: (phone: string, orderId: string) => number;
     getCustomerArchivedCount: (phone: string) => number;
-    getCustomerHistory: (phone: string) => Order[];
+    getCustomerHistory: (order: Pick<Order, "phone" | "is_test">) => Order[];
     getReturnOrderInfo: (orderId: string) => { order?: Order; returnOrderId: string; returnSequenceNumber?: number } | null;
     getOriginalOrderInfo: (originalOrderId?: string) => { order?: Order; originalOrderId: string; originalSequenceNumber?: number } | null;
     // Options
@@ -58,6 +58,8 @@ interface VirtualizedOrderListProps {
     compactView?: 0 | 1 | 2;
     actionDock?: boolean;
     onSplitOrder?: (order: Order) => void;
+    /** The shop normally charges delivery: a card without a fee says «توصيل مجاني». */
+    shopChargesDelivery?: boolean;
 }
 
 // Estimated card heights (will be measured dynamically)
@@ -114,6 +116,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
     getDuplicateWindowAlert,
     onContactRecorded,
     onSplitOrder,
+    shopChargesDelivery = false,
 }: VirtualizedOrderListProps) {
     const laneProbeRef = useRef<HTMLDivElement>(null);
     // Kept current as anything above the list changes height (the analytics
@@ -190,7 +193,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
 
 
     const renderCard = (order: Order) => {
-        const customerOrders = getCustomerHistory(order.phone);
+        const customerOrders = getCustomerHistory(order);
         const orderCount = getCustomerOrderCount(order.phone, order.order_id);
         const previousOrder = !order.is_return ? (customerOrders.find(o => o.id !== order.id) || null) : null;
 
@@ -232,6 +235,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
                 messageTemplates={messageTemplates}
                 isSelected={selectedOrders.has(order.id)}
                 onToggleSelection={onToggleSelection}
+                shopChargesDelivery={shopChargesDelivery}
             />
         );
     };

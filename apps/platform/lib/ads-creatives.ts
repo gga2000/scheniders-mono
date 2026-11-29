@@ -30,6 +30,8 @@ export interface AdTotals {
     /** Impression-weighted average of the daily frequency; null with no impressions. */
     frequency: number | null;
     fatigued: boolean;
+    /** The last day in the range with any spend; null when it spent nothing. */
+    lastSpendDate: string | null;
 }
 
 export interface AdsetTotals {
@@ -42,6 +44,7 @@ export interface AdsetTotals {
     results: number;
     ctr: number | null;
     cpm: number | null;
+    lastSpendDate: string | null;
     ads: AdTotals[];
 }
 
@@ -92,6 +95,10 @@ export function isFatigued(days: readonly AdInsightDay[]): boolean {
     return recentFrequency >= beforeFrequency * FATIGUE_FREQUENCY_RISE && recentCtr <= beforeCtr * FATIGUE_CTR_DROP;
 }
 
+function latestDay(days: readonly string[]): string | null {
+    return days.reduce<string | null>((latest, d) => (latest === null || d > latest ? d : latest), null);
+}
+
 /** Roll daily ad rows into ad totals grouped by ad set; biggest spend first at both levels. */
 export function groupAdsByAdset(days: readonly AdInsightDay[]): AdsetTotals[] {
     const byAd = new Map<string, AdInsightDay[]>();
@@ -121,6 +128,7 @@ export function groupAdsByAdset(days: readonly AdInsightDay[]): AdsetTotals[] {
             cpm: cpmOf(spendIqd, impressions),
             frequency: weightedFrequency(rows),
             fatigued: isFatigued(rows),
+            lastSpendDate: latestDay(rows.filter((d) => d.spend_iqd > 0).map((d) => d.spend_date)),
         };
     });
 
@@ -146,6 +154,7 @@ export function groupAdsByAdset(days: readonly AdInsightDay[]): AdsetTotals[] {
                 results: sorted.reduce((t, a) => t + a.results, 0),
                 ctr: ctrOf(clicks, impressions),
                 cpm: cpmOf(spendIqd, impressions),
+                lastSpendDate: latestDay(sorted.map((a) => a.lastSpendDate).filter((d): d is string => d !== null)),
                 ads: sorted,
             };
         })

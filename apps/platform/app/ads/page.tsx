@@ -1,185 +1,58 @@
 "use client";
 
-import { useState } from "react";
-import { Megaphone, RefreshCw } from "lucide-react";
-import { cn, formatIQD } from "@/lib/utils";
-import { useLanguage } from "@/hooks/use-language";
-import { formatBaghdadDate } from "@/lib/customer-format";
-import { formatTime } from "@/lib/order-format-utils";
-import { useMetaAdsAutoRefresh, useMetaAdsConnection, useMetaAdsReport, useMetaAdsSyncNow } from "@/hooks/use-meta-ads";
-import { MetaAdsConnectCard } from "@/components/ads/meta-ads-connect-card";
-import { AdsCampaignTable } from "@/components/ads/ads-campaign-table";
-import { AdsNetProfit } from "@/components/ads/ads-net-profit";
-import { MetaTokenBanner } from "@/components/ads/meta-token-banner";
-import { tokenWarning } from "@/lib/meta-token-warning";
-import { AdLinkCard } from "@/components/ads/ad-link-card";
-import { AdsDailyChart } from "@/components/ads/ads-daily-chart";
-import { AD_RANGE_PRESETS, breakEvenCostPerDelivered, pctChange, ratio, type AdRangePreset } from "@/lib/ads-report";
-import { useNetProfitForRange } from "@/hooks/use-net-profit-for-range";
+import { Suspense, useState } from "react";
+import { PageSkeleton } from "@scheniders/ui/skeletons";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useAuth } from "@/components/auth/auth-provider";
+import { isAdminRole } from "@/lib/permissions";
+import { useMetaAdsConnection } from "@/hooks/use-meta-ads";
+import { AdsDashboard, type SetupEntry } from "@/components/ads/page/ads-dashboard";
+import { AdsSetup } from "@/components/ads/setup/ads-setup";
 
-function Kpi({ label, value, hint, change, lowerIsBetter }: { label: string; value: string; hint?: string; change?: number | null; lowerIsBetter?: boolean }) {
-    const good = change === undefined || change === null || change === 0 ? null : lowerIsBetter ? change < 0 : change > 0;
+/**
+ * «إعلانات ميتا» (Ali's picks 2A + 3A, 2026-11-29). A shop with no Meta link
+ * gets the guided setup; a linked shop gets the profit-first page, and can
+ * reopen the setup's steps to change the account or the token.
+ */
+export default function AdsPage() {
     return (
-        <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5">
-            <p className="text-xs font-medium text-muted">{label}</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{value}</p>
-            {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
-            {change !== undefined && change !== null ? (
-                <p className={cn("mt-1 text-xs font-medium tabular-nums", good === null ? "text-muted" : good ? "text-emerald-600" : "text-red-600")}>
-                    {change > 0 ? "+" : ""}{change}%
-                </p>
-            ) : null}
-        </div>
+        <Suspense fallback={<div className="min-h-screen bg-[var(--background)]"><PageSkeleton /></div>}>
+            <AdsContent />
+        </Suspense>
     );
 }
 
-export default function AdsPage() {
-    const { t, language } = useLanguage();
-    const [preset, setPreset] = useState<AdRangePreset>("30");
-    const [compare, setCompare] = useState(false);
+function AdsContent() {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const { role } = useAuth();
     const connection = useMetaAdsConnection();
-    const { current: report, previous: previousReport, range } = useMetaAdsReport(preset, compare);
-    const sync = useMetaAdsSyncNow();
-    useMetaAdsAutoRefresh(connection.data?.is_active === true);
+    // Set once the merchant is inside the setup, so it stays open after the link saves, until «شوف أرقامك».
+    const [setup, setSetup] = useState<{ entry: SetupEntry } | null>(null);
 
-    const data = report.data;
-    const profit = useNetProfitForRange(range);
-    const breakEven = data && !profit.loading && !profit.error ? breakEvenCostPerDelivered(profit.netProfit, profit.marketingCost, data.deliveredOrders) : null;
-    const costPerDelivered = data ? ratio(data.spendIqd, data.deliveredOrders) : null;
-    const costPerResult = data ? ratio(data.spendIqd, data.results) : null;
-    const before = compare ? previousReport.data : undefined;
-    const beforeCostPerDelivered = before ? ratio(before.spendIqd, before.deliveredOrders) : null;
-    const beforeCostPerResult = before ? ratio(before.spendIqd, before.results) : null;
-    const delta = (now: number | null, was: number | null) => (before && now !== null && was !== null ? pctChange(now, was) : undefined);
+    const body = connection.isPending ? (
+        <PageSkeleton />
+    ) : connection.isError ? (
+        <p className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-left text-[13.5px] text-rose-700 dark:text-rose-300" dir={dir}>
+            {t("adsPage.loadFailed")}
+        </p>
+    ) : setup || connection.data === null ? (
+        <AdsSetup
+            key={setup?.entry ?? "welcome"}
+            entry={setup?.entry ?? "welcome"}
+            existing={connection.data}
+            canManage={isAdminRole(role)}
+            onStarted={() => setSetup((open) => open ?? { entry: "connect" })}
+            onDone={() => setSetup(null)}
+            onClose={connection.data ? () => setSetup(null) : null}
+        />
+    ) : (
+        <AdsDashboard connection={connection.data} onOpenSetup={(entry) => setSetup({ entry })} />
+    );
 
     return (
-        <div className="mx-auto max-w-6xl space-y-6 p-6">
-            <header className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)]">
-                        <Megaphone className="h-5 w-5" />
-                    </div>
-                    <div>
-                        <h1 className="text-xl font-bold text-foreground">{t("ads.title")}</h1>
-                        <p className="text-xs text-muted">
-                            {connection.data?.last_synced_at
-                                ? `${t("ads.lastSync")}: ${formatBaghdadDate(connection.data.last_synced_at, language)} ${formatTime(connection.data.last_synced_at, language)}`
-                                : t("ads.neverSynced")}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="flex rounded-xl border border-[var(--card-border)] p-1">
-                        {AD_RANGE_PRESETS.map((r) => (
-                            <button
-                                key={r}
-                                type="button"
-                                onClick={() => setPreset(r)}
-                                className={cn(
-                                    "rounded-lg px-3 py-1 text-sm",
-                                    preset === r ? "bg-foreground text-background" : "text-muted",
-                                )}
-                            >
-                                {t(`ads.range.${r}`)}
-                            </button>
-                        ))}
-                    </div>
-                    <label className="flex items-center gap-2 text-sm text-muted">
-                        <input id="ads-compare" type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
-                        {t("ads.compare")}
-                    </label>
-                    {connection.data ? (
-                        <button
-                            type="button"
-                            onClick={() => sync.mutate({ force: true })}
-                            disabled={sync.isPending}
-                            className="flex items-center gap-2 rounded-xl border border-[var(--card-border)] px-3 py-2 text-sm disabled:opacity-60"
-                        >
-                            <RefreshCw className={cn("h-4 w-4", sync.isPending && "animate-spin")} />
-                            {t("ads.syncNow")}
-                        </button>
-                    ) : null}
-                </div>
-            </header>
-
-            {connection.data?.last_error ? (
-                <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">
-                    {t("ads.syncFailed")}: {connection.data.last_error}
-                </p>
-            ) : null}
-            <MetaTokenBanner health={connection.data?.tokenHealth} />
-            {sync.isError && sync.error.message !== connection.data?.last_error ? (
-                <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">{sync.error.message}</p>
-            ) : null}
-
-            {connection.isSuccess && (!connection.data || connection.data.last_error || tokenWarning(connection.data.tokenHealth, new Date()) !== null) ? (
-                <MetaAdsConnectCard initialAdAccountId={connection.data?.ad_account_id ?? ""} initialUsdToIqd={connection.data?.usd_to_iqd ?? 1717} />
-            ) : null}
-
-            {data ? (
-                <>
-                    <section data-guide="ads-numbers" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                        <Kpi label={t("ads.spend")} value={formatIQD(data.spendIqd)} hint={`$${data.spendUsd.toFixed(2)}`} change={delta(data.spendIqd, before?.spendIqd ?? null)} />
-                        <Kpi label={t("ads.results")} value={data.results.toLocaleString("en-US")} hint={t("ads.resultsHint")} change={delta(data.results, before?.results ?? null)} />
-                        <Kpi
-                            label={t("ads.costPerResult")}
-                            value={costPerResult === null ? "—" : formatIQD(costPerResult)}
-                            change={delta(costPerResult, beforeCostPerResult)}
-                            lowerIsBetter
-                        />
-                        <Kpi
-                            label={t("ads.costPerDelivered")}
-                            value={costPerDelivered === null ? "—" : formatIQD(costPerDelivered)}
-                            hint={`${data.deliveredOrders.toLocaleString("en-US")} ${t("ads.deliveredOrders")}`}
-                            change={delta(costPerDelivered, beforeCostPerDelivered)}
-                            lowerIsBetter
-                        />
-                    </section>
-                    {compare ? <p className="-mt-3 text-xs text-muted">{t("ads.vsPrevious")}</p> : null}
-
-                    <AdsNetProfit profit={profit} breakEven={breakEven} />
-
-                    <p className="rounded-xl bg-[var(--card-bg)] px-4 py-3 text-sm text-foreground">
-                        {t("ads.honestNote", {
-                            meta: data.results.toLocaleString("en-US"),
-                            count: data.orders,
-                            delivered: data.deliveredOrders.toLocaleString("en-US"),
-                        })}
-                    </p>
-
-                    {data.daily.length > 1 ? (
-                        <section className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5">
-                            <h2 className="mb-3 text-sm font-semibold text-foreground">{t("ads.chartTitle")}</h2>
-                            <AdsDailyChart
-                                points={data.daily}
-                                spendLabel={t("ads.chartSpend")}
-                                ordersLabel={t("ads.chartOrders")}
-                                deliveredLabel={t("ads.chartDelivered")}
-                            />
-                        </section>
-                    ) : null}
-
-                    <section className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5">
-                        <h2 className="mb-3 text-sm font-semibold text-foreground">{t("ads.campaigns")}</h2>
-                        {data.campaigns.length === 0 ? (
-                            <p className="py-8 text-center text-sm text-muted">{t("ads.empty")}</p>
-                        ) : (
-                            <AdsCampaignTable campaigns={data.campaigns} breakEven={breakEven} range={range} />
-                        )}
-                        {data.campaigns.length > 0 ? (
-                            <p className="mt-3 text-xs text-muted">
-                                {t("ads.matchNote", { count: data.unmatched.orders })}
-                            </p>
-                        ) : null}
-                    </section>
-
-                    <AdLinkCard coverage={data.coverage} />
-                </>
-            ) : report.isError ? (
-                <p className="text-sm text-red-600">{report.error.message}</p>
-            ) : (
-                <div className="h-48 animate-pulse rounded-2xl bg-[var(--card-bg)]" />
-            )}
+        <div className="min-h-screen bg-[var(--background)] pb-16">
+            <div className="mx-auto max-w-[1480px] space-y-5 px-4 pt-6 md:px-6 lg:px-8">{body}</div>
         </div>
     );
 }

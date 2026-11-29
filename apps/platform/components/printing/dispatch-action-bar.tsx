@@ -11,7 +11,9 @@ interface DispatchActionBarProps {
     shipping: boolean;
     /** The run goes to Prime through the API instead of the Excel file. */
     primeLinked: boolean;
-    /** Opens the ship dialog: labels PDF + Prime hand-off, then in transit. */
+    /** False for a shop on another delivery company: the run is the labels PDF alone. */
+    withPrime: boolean;
+    /** Opens the ship dialog: labels PDF (+ Prime hand-off), then in transit. */
     onShip: () => void;
     /** Labels straight to the printer; no order moves. */
     onPrint: () => void;
@@ -22,11 +24,11 @@ interface DispatchActionBarProps {
 }
 
 /**
- * The run's actions, pinned under the queue: one button ships the run (both
+ * The run's actions, pinned under the queue: one button ships the run (its
  * files, after the checks in the ship dialog) and a quiet print icon prints the
  * labels without shipping anything.
  */
-export function DispatchActionBar({ selectedCount, shipping, primeLinked, onShip, onPrint, primeMoney, primeProgress }: DispatchActionBarProps) {
+export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPrime, onShip, onPrint, primeMoney, primeProgress }: DispatchActionBarProps) {
     const { t } = useLanguage();
     const none = selectedCount === 0;
     const handing = shipping && primeProgress && primeProgress.total > 0 ? primeProgress : null;
@@ -78,7 +80,7 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, onShip
                     ? t("printing.prime.handing", { done: handing.done, total: handing.total })
                     : shipping
                       ? t("printing.shipping")
-                      : t(primeLinked ? "printing.shipButtonLinked" : "printing.shipButton", { count: selectedCount })}
+                      : t(primeLinked ? "printing.shipButtonLinked" : withPrime ? "printing.shipButton" : "printing.shipButtonPdf", { count: selectedCount })}
             </button>
             {handing && (
                 <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-white/10">

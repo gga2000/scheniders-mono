@@ -1,14 +1,20 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { fetchAdInsights, fetchCampaignInsights, MetaAdsError } from "@/lib/meta-ads";
+import { linkToken } from "@/lib/meta-ads-partner";
 import { META_EXPENSE_CATEGORY, META_EXPENSE_SOURCE, planMetaExpenses } from "@/lib/meta-ads-expenses";
 
 /** Meta revises recent days (late conversions, refunds), so re-pull a rolling window. */
 const SYNC_WINDOW_DAYS = 7;
 
+/** A shop that has just connected gets this much history, so its page opens with numbers instead of a week. */
+export const FIRST_SYNC_WINDOW_DAYS = 90;
+
 export interface MetaAdsConnection {
     tenant_id: string;
     ad_account_id: string;
-    access_token: string;
+    /** "token": the shop's own token below; "partner": shared with Fermi, read with Fermi's token. */
+    link_kind: string;
+    access_token: string | null;
     usd_to_iqd: number;
 }
 
@@ -77,14 +83,17 @@ export async function syncMetaAdsForTenant(
     db: ReturnType<typeof createSupabaseServiceClient>,
     conn: MetaAdsConnection,
     now: Date = new Date(),
+    windowDays: number = SYNC_WINDOW_DAYS,
 ): Promise<SyncOutcome> {
     const until = isoDay(now);
-    const since = isoDay(new Date(now.getTime() - SYNC_WINDOW_DAYS * 86_400_000));
+    const since = isoDay(new Date(now.getTime() - windowDays * 86_400_000));
 
     try {
+        const accessToken = linkToken(conn);
+        if (!accessToken) throw new MetaAdsError("Sharing with Fermi is switched off, so this shared account cannot be read");
         const days = await fetchCampaignInsights({
             adAccountId: conn.ad_account_id,
-            accessToken: conn.access_token,
+            accessToken,
             since,
             until,
         });
@@ -111,7 +120,7 @@ export async function syncMetaAdsForTenant(
 
         const adDays = await fetchAdInsights({
             adAccountId: conn.ad_account_id,
-            accessToken: conn.access_token,
+            accessToken,
             since,
             until,
         });

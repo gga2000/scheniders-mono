@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Settings, History, TrendingUp, TrendingDown } from "lucide-react";
 import { format } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { useLanguage } from "@/hooks/use-language";
 import type { EffectiveSalaryRate } from "@/types/salary";
 import type { SalaryConfigHistoryRow } from "@/hooks/use-salary-config";
@@ -202,7 +202,7 @@ export function SalaryConfigForm({
                                             <div key={row.id} className="p-3 bg-[var(--background)] rounded-xl text-xs space-y-1">
                                                 <div className="flex items-center justify-between">
                                                     <span className="text-muted">
-                                                        {format(new Date(row.created_at), "MMM d, yyyy · HH:mm", { locale: language === "ar" ? ar : undefined })}
+                                                        {format(new Date(row.created_at), "MMM d, yyyy · HH:mm", { locale: language === "ar" ? arIQ : undefined })}
                                                     </span>
                                                     {baseUp && <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />}
                                                     {baseDown && <TrendingDown className="w-3.5 h-3.5 text-rose-500" />}

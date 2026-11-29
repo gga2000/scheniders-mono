@@ -28,7 +28,7 @@ export function FreeGiftStrip({
   ctx,
 }: {
   props: Props;
-  ctx: import("./_types").SectionRenderContext;
+  ctx: import("./_types").ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const subtotal = useCart((s) => s.getTotal());

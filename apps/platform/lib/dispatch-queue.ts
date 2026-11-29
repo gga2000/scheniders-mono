@@ -29,6 +29,18 @@ export function hasBlockingFlag(flags: QueueFlags): boolean {
 }
 
 /**
+ * Ticked on the desk until the user changes it: everything that can print and
+ * isn't postponed to a later day. While the setup guide practises on the desk
+ * (`practiceOnly`), only test orders start ticked, so one click on the ship
+ * button never takes a real order along with the practice ones (new-merchant
+ * test, 29 Nov).
+ */
+export function tickedOnDesk(order: FlagInput & Pick<Order, "is_test">, practiceOnly: boolean, now: number = Date.now()): boolean {
+    const flags = getQueueFlags(order, now);
+    return !hasBlockingFlag(flags) && !flags.scheduledLater && (!practiceOnly || order.is_test === true);
+}
+
+/**
  * Packing groups of the desk, in the order the team packs them: one group per
  * product shared by two or more one-piece orders (biggest first), the remaining
  * one-piece orders, orders with more than one piece (two of a product, or

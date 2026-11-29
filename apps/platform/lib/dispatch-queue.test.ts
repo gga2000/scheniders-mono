@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getQueueFlags, groupForPacking, hasBlockingFlag, packKey } from "./dispatch-queue";
+import { getQueueFlags, groupForPacking, hasBlockingFlag, packKey, tickedOnDesk } from "./dispatch-queue";
 import type { OrderItem } from "@/lib/supabase";
 
 const NOW = new Date("2026-10-31T09:00:00Z").getTime();
@@ -26,6 +26,20 @@ describe("getQueueFlags", () => {
 
     it("does not treat an order scheduled for today as later", () => {
         expect(getQueueFlags({ ...base, scheduled_date: "2026-10-31" }, NOW).scheduledLater).toBe(false);
+    });
+});
+
+describe("tickedOnDesk", () => {
+    it("ticks every order that can ship today", () => {
+        expect(tickedOnDesk({ ...base, is_test: false }, false, NOW)).toBe(true);
+        expect(tickedOnDesk({ ...base, is_test: false, scheduled_date: "2026-11-05" }, false, NOW)).toBe(false);
+        expect(tickedOnDesk({ ...base, is_test: false, phone: "" }, false, NOW)).toBe(false);
+    });
+
+    it("while the guide practises on the desk, ticks the practice orders only, never a real one", () => {
+        expect(tickedOnDesk({ ...base, is_test: true }, true, NOW)).toBe(true);
+        expect(tickedOnDesk({ ...base, is_test: false }, true, NOW)).toBe(false);
+        expect(tickedOnDesk({ ...base }, true, NOW)).toBe(false);
     });
 });
 

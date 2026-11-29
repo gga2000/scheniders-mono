@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atGoalPage, routeStop, type RouteWhere } from "./route";
+import { atGoalPage, menuStop, routeStop, type RouteWhere } from "./route";
 import { GUIDE_LINES } from "./script";
 
 const desk = (pathname: string, more: Partial<RouteWhere> = {}): RouteWhere => ({
@@ -98,6 +98,23 @@ describe("route lines", () => {
                     expect(GUIDE_LINES[id].en.length).toBeGreaterThan(0);
                 }
             }
+        }
+    });
+});
+
+describe("menuStop: the «أول طلب» stops walk to Orders and the dispatch desk", () => {
+    it("lights the page in an open sidebar, opens a collapsed one first, and on a phone falls back to the menu button", () => {
+        expect(menuStop("printing", desk("/orders")).targets.map((t) => t.selector)).toEqual(['[data-guide="nav-printing"]']);
+        expect(menuStop("orders", desk("/prime")).targets.map((t) => t.selector)).toEqual(['[data-guide="nav-orders"]']);
+        expect(menuStop("printing", desk("/orders", { sidebarCollapsed: true })).id).toBe("menu-open");
+        expect(menuStop("printing", phone("/orders")).targets.map((t) => t.selector)).toEqual(['[data-guide="nav-printing"]', '[data-guide="nav-menu"]']);
+    });
+
+    it("says each page's line in both languages", () => {
+        for (const page of ["orders", "printing"] as const) {
+            const line = menuStop(page, desk("/dashboard")).targets[0].line;
+            expect(GUIDE_LINES[line].ar.length).toBeGreaterThan(0);
+            expect(GUIDE_LINES[line].en.length).toBeGreaterThan(0);
         }
     });
 });

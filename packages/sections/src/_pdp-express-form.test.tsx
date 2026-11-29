@@ -266,6 +266,22 @@ describe("express form — grouped phone caret", () => {
   });
 });
 
+describe("express form — order route warm-up", () => {
+  it("starting the form warms the order route once, before any order", () => {
+    const v = mount();
+    const warmUps = () =>
+      vi.mocked(fetch).mock.calls.filter(
+        ([url, init]) => url === "/api/checkout/orders" && init?.method === "GET",
+      );
+    expect(warmUps()).toHaveLength(0);
+    fireEvent.focus(v.phone());
+    fireEvent.focus(v.name());
+    fireEvent.focus(v.governorate());
+    expect(warmUps()).toHaveLength(1);
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  });
+});
+
 describe("express form — submit errors", () => {
   it("an empty submit opens every stage with an error and focuses the phone", () => {
     const v = mount();
@@ -273,7 +289,9 @@ describe("express form — submit errors", () => {
     expect(isOpen(v, "name")).toBe(true);
     expect(isOpen(v, "address")).toBe(true);
     expect(document.activeElement).toBe(v.phone());
-    expect(fetch).not.toHaveBeenCalled();
+    // Focusing the phone warms the order route (a GET); no order is sent.
+    const posts = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posts).toHaveLength(0);
   });
 
   it("focuses the first invalid field in the express order, once its stage is open", () => {

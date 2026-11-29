@@ -130,11 +130,13 @@ function ProjectionChart({
             action={
                 <span className={cn(
                     "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border",
+                    empty ? "text-muted border-[var(--card-border)]" :
                     momentumTone === "emerald" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" :
                         momentumTone === "amber" ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30" :
                             "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30"
                 )}>
-                    <bdi>{t("finances.forecast.momentum", { pct: `${momentumPct >= 0 ? "+" : ""}${momentumPct.toFixed(1)}` })}</bdi>
+                    {/* No orders yet: no momentum to read, so a dash rather than +0.0%. */}
+                    <bdi>{empty ? t("finances.forecast.momentumNone") : t("finances.forecast.momentum", { pct: `${momentumPct >= 0 ? "+" : ""}${momentumPct.toFixed(1)}` })}</bdi>
                 </span>
             }
         >
@@ -184,8 +186,9 @@ function CashCoverCard({
     runway: { dailyBurn: number; inTransit: number; days: number };
 }) {
     const { t } = useLanguage();
-    const tone = runway.days >= 90 ? "emerald" : runway.days >= 30 ? "amber" : "rose";
+    // With no daily spending there is nothing to cover: a dash on a plain box, not an infinite green one.
     const isInfinite = !Number.isFinite(runway.days);
+    const tone = isInfinite ? "none" : runway.days >= 90 ? "emerald" : runway.days >= 30 ? "amber" : "rose";
 
     return (
         <SectionCard
@@ -206,18 +209,20 @@ function CashCoverCard({
                     </div>
                     <div className={cn(
                         "rounded-xl border p-3",
-                        tone === "emerald" ? "border-emerald-500/30 bg-emerald-500/5" :
-                            tone === "amber" ? "border-amber-500/30 bg-amber-500/5" :
-                                "border-rose-500/30 bg-rose-500/5"
+                        tone === "none" ? "border-[var(--card-border)]" :
+                            tone === "emerald" ? "border-emerald-500/30 bg-emerald-500/5" :
+                                tone === "amber" ? "border-amber-500/30 bg-amber-500/5" :
+                                    "border-rose-500/30 bg-rose-500/5"
                     )}>
                         <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{t("finances.forecast.cover.days")}</div>
                         <div className={cn(
                             "text-xl font-bold tabular-nums",
-                            tone === "emerald" ? "text-emerald-600 dark:text-emerald-400" :
-                                tone === "amber" ? "text-amber-600 dark:text-amber-400" :
-                                    "text-rose-600 dark:text-rose-400"
+                            tone === "none" ? "text-muted" :
+                                tone === "emerald" ? "text-emerald-600 dark:text-emerald-400" :
+                                    tone === "amber" ? "text-amber-600 dark:text-amber-400" :
+                                        "text-rose-600 dark:text-rose-400"
                         )}>
-                            {isInfinite ? "∞" : t("finances.forecast.cover.daysValue", { count: Math.round(runway.days) })}
+                            {isInfinite ? "—" : t("finances.forecast.cover.daysValue", { count: Math.round(runway.days) })}
                         </div>
                     </div>
                 </div>
@@ -259,7 +264,7 @@ function ForecastConfidenceCard({
                 <Row
                     label={momentumClamped ? t("finances.forecast.health.momentumCapped") : t("finances.forecast.health.momentum")}
                     value={
-                        <span className={cn(
+                        samples === 0 ? <span className="tabular-nums font-semibold text-muted">—</span> : <span className={cn(
                             "tabular-nums font-semibold",
                             momentumPct >= 5 ? "text-emerald-600 dark:text-emerald-400" :
                                 momentumPct >= -5 ? "text-foreground" :

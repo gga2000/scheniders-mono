@@ -12,7 +12,8 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { TrackOrderLookupRender } from "./track_order_lookup.client";
+import { TrackOrderLookupRender } from "./track_order_lookup.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -45,7 +46,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["track", "checkout_success", "home"],
   schema,
   defaultProps,
-  render: TrackOrderLookupRender,
+  render: withClientContext(TrackOrderLookupRender),
 };
 
 registerSection(definition);

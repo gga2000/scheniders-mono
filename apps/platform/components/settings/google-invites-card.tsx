@@ -27,8 +27,10 @@ interface Seats {
     used: number;
 }
 
-/** The link the last invite or resend produced, shown until the next one. */
+/** The link the last invite or resend produced, shown until the next one or until that invite is cancelled. */
 interface Share {
+    /** The invite the link belongs to: cancelling it takes the link off screen. */
+    inviteId: string;
     who: string;
     link: string;
     whatsappUrl: string | null;
@@ -54,10 +56,16 @@ function formatPhone(phone: string): string {
 export function GoogleInvitesCard({
     onMembersChanged,
     memberCount,
+    inDialog = false,
 }: {
     onMembersChanged?: () => void;
     /** Active members on the page; when it changes the seat count is read again. */
     memberCount?: number;
+    /**
+     * Inside a dialog that already shows the title and the explanation (the
+     * invite on /team): no card frame and no heading of its own.
+     */
+    inDialog?: boolean;
 }) {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
@@ -93,10 +101,10 @@ export function GoogleInvitesCard({
 
     const full = seats !== null && seats.limit !== null && seats.used >= seats.limit;
 
-    const showShare = (who: string, json: { link?: string; whatsappUrl?: string | null }) => {
+    const showShare = (inviteId: string, who: string, json: { link?: string; whatsappUrl?: string | null }) => {
         if (!json.link) return;
         setCopied(false);
-        setShare({ who, link: json.link, whatsappUrl: json.whatsappUrl ?? null });
+        setShare({ inviteId, who, link: json.link, whatsappUrl: json.whatsappUrl ?? null });
     };
 
     const handleInvite = async (e: React.FormEvent) => {
@@ -117,11 +125,11 @@ export function GoogleInvitesCard({
                 setContact("");
                 onMembersChanged?.();
             } else {
-                const phone = (json.invite as Invite | undefined)?.phone;
-                const who = phone ? formatPhone(phone) : contact;
+                const invite = json.invite as Invite | undefined;
+                const who = invite?.phone ? formatPhone(invite.phone) : contact;
                 if (channel === "phone") toast.success(t("team.invite.createdPhone"), t("team.invite.createdPhoneDesc", { phone: who }));
                 else toast.success(t("team.invite.created"), t("team.invite.createdDesc", { email: contact }));
-                showShare(who, json);
+                if (invite) showShare(invite.id, who, json);
                 setContact("");
                 load();
             }
@@ -140,7 +148,7 @@ export function GoogleInvitesCard({
                 return;
             }
             toast.success(t("team.invite.resent"), t("team.invite.resentDesc"));
-            showShare(invite.phone ? formatPhone(invite.phone) : invite.email ?? "", json);
+            showShare(invite.id, invite.phone ? formatPhone(invite.phone) : invite.email ?? "", json);
             load();
         } finally {
             setBusyId(null);
@@ -151,8 +159,12 @@ export function GoogleInvitesCard({
         setBusyId(id);
         try {
             const res = await authedFetch(`/api/team/invite?id=${id}`, { method: "DELETE" });
-            if (res.ok) { toast.success(t("team.invite.revoked")); load(); }
-            else toast.error(t("team.invite.revokeFailed"));
+            if (res.ok) {
+                toast.success(t("team.invite.revoked"));
+                // The cancelled invite's link no longer opens anything: stop offering it.
+                setShare((current) => (current?.inviteId === id ? null : current));
+                load();
+            } else toast.error(t("team.invite.revokeFailed"));
         } finally {
             setBusyId(null);
         }
@@ -172,29 +184,33 @@ export function GoogleInvitesCard({
     };
 
     return (
-        <div className="rounded-2xl border border-border bg-(--card-bg) shadow-(--card-shadow) p-6">
-            <div className="flex items-center justify-between gap-3 mb-1">
-                <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--pastel-mint)] flex items-center justify-center">
-                        <UserPlus className="h-4 w-4 text-teal-700" />
-                    </div>
-                    <h3 className="text-base font-semibold text-foreground">{t("team.invite.cardTitle")}</h3>
+        <div className={inDialog ? undefined : "rounded-2xl border border-border bg-(--card-bg) shadow-(--card-shadow) p-6"}>
+            {(!inDialog || seats) && (
+                <div className={cn("flex items-center gap-3", inDialog ? "mb-4" : "justify-between mb-1")}>
+                    {!inDialog && (
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-[var(--pastel-mint)] flex items-center justify-center">
+                                <UserPlus className="h-4 w-4 text-teal-700" />
+                            </div>
+                            <h3 className="text-base font-semibold text-foreground">{t("team.invite.cardTitle")}</h3>
+                        </div>
+                    )}
+                    {seats && (
+                        <span
+                            className={cn(
+                                "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full shrink-0",
+                                full ? "bg-amber-50 text-amber-800" : "bg-(--pastel-mint) text-teal-800",
+                            )}
+                        >
+                            <Users className="w-3.5 h-3.5" />
+                            {seats.limit === null
+                                ? t("team.invite.seatsNoLimit", { used: seats.used })
+                                : t("team.invite.seats", { used: seats.used, limit: seats.limit })}
+                        </span>
+                    )}
                 </div>
-                {seats && (
-                    <span
-                        className={cn(
-                            "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full shrink-0",
-                            full ? "bg-amber-50 text-amber-800" : "bg-(--pastel-mint) text-teal-800",
-                        )}
-                    >
-                        <Users className="w-3.5 h-3.5" />
-                        {seats.limit === null
-                            ? t("team.invite.seatsNoLimit", { used: seats.used })
-                            : t("team.invite.seats", { used: seats.used, limit: seats.limit })}
-                    </span>
-                )}
-            </div>
-            <p className="text-sm text-muted-foreground mb-5">{t("team.invite.cardDesc")}</p>
+            )}
+            {!inDialog && <p className="text-sm text-muted-foreground mb-5">{t("team.invite.cardDesc")}</p>}
 
             {full && (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">

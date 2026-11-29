@@ -95,7 +95,7 @@ export type OrderSummaryRow = Pick<
 
 export function orderLine(o: OrderSummaryRow, showMoney: boolean): string {
     const kind = o.is_return ? " [return]" : o.is_replacement ? " [replacement]" : "";
-    const place = [o.city, o.address_details ? shopperText(o.address_details) : null].filter(Boolean).join(", ");
+    const place = [o.city ? shopperText(o.city, 60) : null, o.address_details ? shopperText(o.address_details) : null].filter(Boolean).join(", ");
     const money = showMoney ? ` | ${iqd(o.price)} + delivery ${iqd(o.delivery_fee)}` : "";
     return `#${o.order_id}${kind} | ${baghdadTime(o.created_at)} | ${o.status} | ${shopperText(o.customer_name, 80)} ${o.phone} | ${place || "no address"} | ${itemsText(o.items)}${money}`;
 }

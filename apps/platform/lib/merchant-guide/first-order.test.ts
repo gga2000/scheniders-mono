@@ -5,20 +5,23 @@ import {
     FIRST_ORDER_LATER_MS,
     FIRST_ORDER_PLACES,
     STATUS_WALK,
+    dispatchPlace,
     firstOrderDoneCount,
     firstOrderView,
+    guideConfirmTarget,
     nextFirstOrderStop,
     storeOrderPlaced,
+    withNewerRows,
     type FirstOrderFacts,
     type PracticeOrder,
 } from "./first-order";
 
 const fresh: PracticeOrder[] = [
-    { id: "a", status: "new", print_count: 0, source: "manual" },
-    { id: "b", status: "new", print_count: 0, source: "manual" },
-    { id: "c", status: "no_response", print_count: null, source: "manual" },
+    { id: "a", status: "new", print_count: 0, source: "manual", version: 3 },
+    { id: "b", status: "new", print_count: 0, source: "manual", version: 3 },
+    { id: "c", status: "no_response", print_count: null, source: "manual", version: 3 },
 ];
-const fromStore: PracticeOrder = { id: "s", status: "new", print_count: 0, source: "storefront" };
+const fromStore: PracticeOrder = { id: "s", status: "new", print_count: 0, source: "storefront", version: 1 };
 const ordered = [...fresh, fromStore];
 const confirmed: PracticeOrder[] = [{ ...fresh[0], status: "confirmed" }, fresh[1], fresh[2], fromStore];
 const printed: PracticeOrder[] = [{ ...confirmed[0], print_count: 1 }, fresh[1], fresh[2], fromStore];
@@ -52,6 +55,34 @@ describe("nextFirstOrderStop", () => {
         expect(nextFirstOrderStop({}, printed, ON)).toBe("statuses");
         expect(firstOrderDoneCount({}, printed, ON)).toBe(5);
         expect(firstOrderDoneCount({}, printed, OFF)).toBe(3);
+    });
+});
+
+describe("guideConfirmTarget: the order the confirm stop lights", () => {
+    it("lights the test order from the merchant's own store, which the stop talks about", () => {
+        expect(guideConfirmTarget({ status: "new", is_test: true, source: "storefront" })).toBe(true);
+    });
+
+    it("lights a practice order too, and only while it still needs confirming", () => {
+        expect(guideConfirmTarget({ status: "contacted", guide_practice: true, is_test: true, source: "manual" })).toBe(true);
+        expect(guideConfirmTarget({ status: "confirmed", guide_practice: true, is_test: true, source: "manual" })).toBe(false);
+    });
+
+    it("never lights a real order, from the store or not", () => {
+        expect(guideConfirmTarget({ status: "new", is_test: false, source: "storefront" })).toBe(false);
+        expect(guideConfirmTarget({ status: "new", source: "manual" })).toBe(false);
+    });
+});
+
+describe("dispatchPlace: where the last stop points", () => {
+    it("points at the ship button for Prime, or when no courier was picked", () => {
+        expect(dispatchPlace("prime")).toEqual({ selector: '[data-guide="desk-print"]', line: "fo.dispatch" });
+        expect(dispatchPlace(undefined)).toEqual({ selector: '[data-guide="desk-print"]', line: "fo.dispatch" });
+    });
+
+    it("points at the same ship button for another company (it makes the labels PDF alone), with a line that names no Prime", () => {
+        expect(dispatchPlace("other")).toEqual({ selector: '[data-guide="desk-print"]', line: "fo.dispatchOther" });
+        expect(GUIDE_LINES["fo.dispatchOther"].ar).not.toMatch(/برايم|Prime/);
     });
 });
 
@@ -90,9 +121,58 @@ describe("phase 2 words", () => {
                 expect(translations[locale]).toHaveProperty(place.checkKey);
             }
         }
+        // The menu walk to a stop's page lights the sidebar item that opens it.
+        for (const place of Object.values(FIRST_ORDER_PLACES)) expect(place.path).toBe(`/${place.menu}`);
         for (const status of STATUS_WALK) {
             expect(translations.ar).toHaveProperty(`guide.fo.status.${status}`);
             expect(translations.ar).toHaveProperty(`orders.status.${status}`);
         }
+    });
+});
+
+describe("withNewerRows: the stops follow the app's own saved rows", () => {
+    const NONE: ReadonlySet<string> = new Set();
+    // New-merchant test, 29 Nov: confirming a practice order ticked the stop
+    // only about 8 s later, on the guide's next re-read.
+    it("takes a status the Orders page holds in a newer version of the row", () => {
+        const list = [{ id: "a", status: "confirmed", version: 4, customer_name: "x" }];
+        const merged = withNewerRows(ordered, [list], NONE);
+        expect(merged[0]).toEqual({ ...fresh[0], status: "confirmed", version: 4 });
+        expect(nextFirstOrderStop({ started_at: "x", seen: ["statuses"] }, merged, OFF)).toBe("whatsapp");
+    });
+
+    it("never takes a status shown before its save came back (same version)", () => {
+        const optimistic = [{ id: "a", status: "confirmed", version: 3 }];
+        expect(withNewerRows(ordered, [optimistic], NONE)).toBe(ordered);
+    });
+
+    it("never takes the status of an order whose save is still in flight, even at a newer version", () => {
+        // Contacted saved (v5), then Confirm pressed: the optimistic row keeps v5.
+        const list = [{ id: "a", status: "confirmed", version: 5 }];
+        expect(withNewerRows(ordered, [list], new Set(["a"]))).toBe(ordered);
+    });
+
+    it("keeps the guide's own copy when it is the newer one", () => {
+        const stale = [{ id: "a", status: "new", version: 2 }];
+        const polled = [{ ...fresh[0], status: "confirmed", version: 4 }];
+        expect(withNewerRows(polled, [stale], NONE)).toBe(polled);
+    });
+
+    it("takes a print count from the desk's newer row", () => {
+        const desk = [{ id: "a", status: "confirmed", version: 6, print_count: 1 }];
+        const merged = withNewerRows(confirmed.map((o, i) => (i === 0 ? { ...o, version: 4 } : o)), [undefined, desk], NONE);
+        expect(merged[0].print_count).toBe(1);
+    });
+
+    it("a newer Orders page row without a print count never hides the desk's newer one", () => {
+        const list = [{ id: "a", status: "confirmed", version: 9 }];
+        const desk = [{ id: "a", status: "confirmed", version: 6, print_count: 1 }];
+        const merged = withNewerRows(ordered, [list, desk], NONE);
+        expect(merged[0]).toMatchObject({ status: "confirmed", print_count: 1, version: 9 });
+    });
+
+    it("never brings back a row the guide's read no longer has, and skips rows that aren't orders", () => {
+        const list = [{ id: "gone", status: "confirmed", version: 9 }, { id: "a" }, null, "x"];
+        expect(withNewerRows(ordered, [list, { not: "an array" }], NONE)).toBe(ordered);
     });
 });

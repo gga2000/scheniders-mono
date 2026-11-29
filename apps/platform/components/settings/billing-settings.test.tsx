@@ -191,7 +191,7 @@ vi.mock("next/navigation", () => ({
 const { BillingSettings } = await import("./billing-settings");
 
 function tenant(status: string, trialEndsAt: string | null): TenantSummary {
-    return { id: "t1", status, trial_ends_at: trialEndsAt, plan: "starter", restrictions: null, display_id: 1, is_demo: false, created_at: "2026-01-01T00:00:00Z", business_types: [] };
+    return { id: "t1", slug: "shop", status, trial_ends_at: trialEndsAt, plan: "starter", restrictions: null, display_id: 1, is_demo: false, created_at: "2026-01-01T00:00:00Z", business_types: [] };
 }
 
 function tx(partial: Partial<WalletTransaction>): WalletTransaction {
@@ -605,7 +605,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
         state.lock = { ...LOCK, can_pay: false };
         show();
         expect(screen.queryByText("اختار الفريق")).toBeNull();
-        expect(screen.getByText("صاحب المتجر يقدر يغيّر الباقة.")).toBeTruthy();
+        expect(screen.getByText("صاحب المتجر يكدر يغيّر الباقة.")).toBeTruthy();
     });
 
     it("Start sells no add-ons", () => {
