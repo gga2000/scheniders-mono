@@ -181,12 +181,14 @@ DECLARE
     _plan public.plan_tier;
     _is_demo boolean;
     _is_prospect boolean;
-    _email text := nullif(btrim(_actor_email), '');
+    _email text;
     _log_id uuid;
 BEGIN
     IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_convert_trial is service-role only' USING ERRCODE = '42501';
     END IF;
+    -- Who did it comes from admin_users, never from the caller (B-02).
+    _email := public.staff_actor_email(_admin_user_id, ARRAY['super_admin']);
     IF _tenant_id IS NULL THEN
         RAISE EXCEPTION 'tenant_id required' USING ERRCODE = '22023';
     END IF;
@@ -293,13 +295,15 @@ DECLARE
     _new_sub_status public.subscription_status;
     _shop_status public.tenant_status;
     _is_demo boolean;
-    _email text := nullif(btrim(_actor_email), '');
+    _email text;
     _plan public.plan_tier;
     _log_id uuid;
 BEGIN
     IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_extend_subscription is service-role only' USING ERRCODE = '42501';
     END IF;
+    -- Who did it comes from admin_users, never from the caller (B-02).
+    _email := public.staff_actor_email(_admin_user_id, ARRAY['super_admin']);
     IF _tenant_id IS NULL THEN
         RAISE EXCEPTION 'tenant_id required' USING ERRCODE = '22023';
     END IF;
