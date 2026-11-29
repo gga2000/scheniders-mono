@@ -1382,6 +1382,8 @@ export const en: Record<string, string> = {
     "orders.create.readPhonePrefix": "This number should start with 07. Check it and fix it",
     "orders.create.readPhoneInvalid": "This isn't an Iraqi mobile number. Check it and fix it",
     "orders.create.fillPhoneCheck": "Filled, but a phone number isn't right. Fix it before saving",
+    "orders.create.fillSecondPhoneCheck": "Filled, but the second number isn't an Iraqi mobile. Check it",
+    "orders.create.fillPhoneKept": "Kept the number you had: {phone} isn't an Iraqi mobile number",
     "orders.create.createdNumbered": "Order #{id} created",
     "orders.create.created": "Order created",
     "orders.create.viewOrder": "View order",

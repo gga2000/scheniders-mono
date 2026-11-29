@@ -16,6 +16,7 @@ const fetched = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/authed-fetch", () => fetched);
 
 import { useCreateOrderModel } from "./use-create-order-model";
+import { NO_FILL } from "./fill-effect";
 
 /**
  * Audit R2 N1: a lost response followed by a second press of Create must not
@@ -188,6 +189,19 @@ describe("voice order fill", () => {
         expect(toasts.warning).toHaveBeenCalledWith("orders.create.fillPhoneCheck");
         expect(toasts.success).not.toHaveBeenCalled();
     });
+
+    it("says only to check a second number that is not a mobile: it does not stop the order", async () => {
+        toasts.success.mockClear();
+        toasts.warning.mockClear();
+        const { result } = open();
+        heard({ ...empty, customer_name: "حيدر", phone: "07701234567", secondary_phone: "078011122223" });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(result.current.errors.phone).toBeUndefined();
+        expect(result.current.errors.secondary_phone).toBe("orders.create.readPhoneLong");
+        expect(toasts.warning).toHaveBeenCalledWith("orders.create.fillSecondPhoneCheck");
+        expect(toasts.warning).not.toHaveBeenCalledWith("orders.create.fillPhoneCheck");
+        expect(toasts.success).not.toHaveBeenCalled();
+    });
 });
 
 /**
@@ -267,6 +281,49 @@ describe("chat screenshot fill", () => {
         // Typing the right number clears the line.
         act(() => result.current.updateField("phone", "07700000003"));
         expect(result.current.errors.phone).toBeUndefined();
+    });
+
+    it("«مسح» takes the fill's phone lines and its light with the fields", async () => {
+        const { result } = open();
+        answered({ ...nothing, customer_name: "زينب علي", phone: "0770000003", phone_issue: "too_short", secondary_phone: "077012345678", secondary_phone_issue: "too_long" });
+        await upload(result);
+        expect(result.current.errors.phone).toBe("orders.create.readPhoneShort");
+        expect(result.current.autoFill.run).toBeGreaterThan(0);
+
+        act(() => result.current.handleClearFields());
+        expect([result.current.formData.phone, result.current.formData.secondary_phone]).toEqual(["", ""]);
+        expect(result.current.errors).toEqual({});
+        expect(result.current.autoFill).toEqual(NO_FILL);
+    });
+
+    it("keeps a mobile already in the field when the number read is not one, and says so", async () => {
+        const { result } = renderHook(() =>
+            useCreateOrderModel({ open: true, onClose: vi.fn(), onCreate: vi.fn(), initialData: { phone: "07701234567", secondary_phone: "07801112222" } }),
+        );
+        answered({ ...nothing, customer_name: "زينب علي", phone: "0770123456", phone_issue: "too_short", secondary_phone: "078011122223", secondary_phone_issue: "too_long" });
+        await upload(result);
+        const f = result.current.formData;
+        expect([f.customer_name, f.phone, f.secondary_phone]).toEqual(["زينب علي", "07701234567", "07801112222"]);
+        expect(result.current.errors.phone).toBeUndefined();
+        expect(result.current.errors.secondary_phone).toBeUndefined();
+        expect(result.current.autoFill.fields).not.toContain("phone");
+        expect(toasts.warning).toHaveBeenCalledWith("orders.create.fillPhoneKept");
+        expect(toasts.warning).toHaveBeenCalledTimes(1);
+
+        // A number read that is a mobile still replaces the one there.
+        answered({ ...nothing, phone: "07809998877" });
+        await upload(result);
+        expect(result.current.formData.phone).toBe("07809998877");
+    });
+
+    it("says only to check the second number when the main one is right", async () => {
+        const { result } = open();
+        answered({ ...nothing, customer_name: "زينب علي", phone: "07700000003", secondary_phone: "077012345678", secondary_phone_issue: "too_long" });
+        await upload(result);
+        expect(result.current.errors.phone).toBeUndefined();
+        expect(result.current.errors.secondary_phone).toBe("orders.create.readPhoneLong");
+        expect(toasts.warning).toHaveBeenCalledWith("orders.create.fillSecondPhoneCheck");
+        expect(toasts.warning).not.toHaveBeenCalledWith("orders.create.fillPhoneCheck");
     });
 
     it("says nothing was found when the chat holds no order, and changes nothing", async () => {

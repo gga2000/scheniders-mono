@@ -1588,6 +1588,8 @@ export const ar: Record<string, string> = {
     "orders.create.readPhonePrefix": "الرقم لازم يبدي بـ 07، تأكد منه وصلّحه",
     "orders.create.readPhoneInvalid": "هذا مو رقم موبايل عراقي، تأكد منه وصلّحه",
     "orders.create.fillPhoneCheck": "عبّينا الطلب، بس بيه رقم هاتف مو صحيح. صلّحه قبل الحفظ",
+    "orders.create.fillSecondPhoneCheck": "عبّينا الطلب، بس الرقم الثاني مو رقم موبايل عراقي. تأكد منه",
+    "orders.create.fillPhoneKept": "ما بدّلنا الرقم اللي عندك، لأن {phone} مو رقم موبايل عراقي",
     "orders.create.createdNumbered": "انضاف الطلب #{id}",
     "orders.create.created": "انضاف الطلب",
     "orders.create.viewOrder": "عرض الطلب",

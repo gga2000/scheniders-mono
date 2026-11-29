@@ -83,6 +83,24 @@ function appendRead(have: string, read: string): string {
     return words.length > 0 && have.includes(words) ? have : appendSpoken(have, words);
 }
 
+/**
+ * What a fill did with the phones it read, so the merchant hears the one
+ * thing that matters (sayFillPhones).
+ */
+interface FillPhones {
+    /** The main phone it wrote is not an Iraqi mobile: Create refuses it until it is fixed. */
+    phoneWrong: boolean;
+    /** The second phone it wrote is not one: a warning, Create still goes ahead. */
+    secondaryWrong: boolean;
+    /** Numbers read that were not written, because they are not mobiles and the field already held one. */
+    kept: string[];
+}
+
+/** A number read that is not an Iraqi mobile never replaces one that is: the merchant's own (or prefilled) number stays. */
+function keepsHeld(held: string, issue: PhoneIssue | null): boolean {
+    return issue !== null && validatePhoneDetailed(held).isValid;
+}
+
 /** State, data and handlers of CreateOrderModal; the component and its sections render from this. */
 export function useCreateOrderModel(props: CreateOrderModalProps) {
     const {
@@ -118,6 +136,12 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         source: initialData?.source || "whatsapp",
         order_id: "",
     });
+    // The form as it is now, for a voice or screenshot read that answers
+    // seconds after it was asked (the merchant may have typed meanwhile).
+    const latestForm = useRef(formData);
+    useEffect(() => {
+        latestForm.current = formData;
+    }, [formData]);
     const [errors, setErrors] = useState<ValidationErrors>({});
     const [isCreating, setIsCreating] = useState(false);
     const { products } = useProductsCrud();
@@ -330,7 +354,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }));
     };
 
+    // «مسح» starts the order over: what was said about the old fields (a fill's
+    // phone line, a create's errors, the low-stock note, the fill light) goes too.
     const handleClearFields = () => {
+        setErrors({});
+        setStockWarning(null);
+        setEditingPriceIndex(null);
+        setAutoFill(NO_FILL);
         setFormData({
             customer_name: "",
             phone: "",
@@ -369,16 +399,24 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
      * is there; notes go after the merchant's own; products the order already
      * has are not added twice. A phone that is not an Iraqi mobile is filled
      * with what is wrong shown under it at once, by the rule Create checks,
-     * never as if it were right. True when a phone needs fixing.
+     * never as if it were right; it does not replace a number in the field
+     * that is a mobile (the merchant is told, sayFillPhones).
      */
-    const fillFromRead = (read: OrderFill, origin: FillSource): boolean => {
+    const fillFromRead = (read: OrderFill, origin: FillSource): FillPhones => {
+        // The form as it is now: a read answers seconds after it was asked.
+        const held = latestForm.current;
         const delivery = orderType === "delivery" && read.delivery ? read.delivery : undefined;
-        const added = linesNotInOrder(read.lines, formData.items);
+        const added = linesNotInOrder(read.lines, held.items);
+        const keepPhone = keepsHeld(held.phone, read.phoneIssue);
+        const keepSecondary = keepsHeld(held.secondary_phone ?? "", read.secondaryPhoneIssue);
+        // The numbers the fill writes; "" leaves the field as it is.
+        const phone = keepPhone ? "" : read.phone;
+        const secondaryPhone = keepSecondary ? "" : read.secondary_phone;
         setFormData((prev) => ({
             ...prev,
             customer_name: read.customer_name || prev.customer_name,
-            phone: read.phone || prev.phone,
-            secondary_phone: read.secondary_phone || prev.secondary_phone,
+            phone: phone || prev.phone,
+            secondary_phone: secondaryPhone || prev.secondary_phone,
             city: read.city || prev.city,
             address_details: read.address || prev.address_details,
             notes: appendRead(prev.notes ?? "", read.notes),
@@ -389,12 +427,12 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             items: [...prev.items, ...linesNotInOrder(read.lines, prev.items)],
             prime_district: read.city && read.city !== prev.city ? null : prev.prime_district,
         }));
-        const phoneError = read.phone ? readPhoneMessage(t, read.phone, read.phoneIssue) : null;
-        const secondaryError = read.secondary_phone ? readPhoneMessage(t, read.secondary_phone, read.secondaryPhoneIssue) : null;
+        const phoneError = phone ? readPhoneMessage(t, phone, read.phoneIssue) : null;
+        const secondaryError = secondaryPhone ? readPhoneMessage(t, secondaryPhone, read.secondaryPhoneIssue) : null;
         setErrors((prev) => ({
             ...prev,
-            ...(read.phone ? { phone: phoneError ?? undefined } : {}),
-            ...(read.secondary_phone ? { secondary_phone: secondaryError ?? undefined } : {}),
+            ...(phone ? { phone: phoneError ?? undefined } : {}),
+            ...(secondaryPhone ? { secondary_phone: secondaryError ?? undefined } : {}),
         }));
         setAutoFill((prev) => ({
             run: prev.run + 1,
@@ -402,8 +440,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             fields: filledFields({
                 source: read.source,
                 customer_name: read.customer_name,
-                phone: read.phone,
-                secondary_phone: read.secondary_phone,
+                phone,
+                secondary_phone: secondaryPhone,
                 city: read.city,
                 address_details: read.address,
                 payment_status: read.payment,
@@ -413,7 +451,25 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 internal_notes: read.internal_notes,
             }),
         }));
-        return phoneError !== null || secondaryError !== null;
+        return {
+            phoneWrong: phoneError !== null,
+            secondaryWrong: secondaryError !== null,
+            kept: [keepPhone ? read.phone : "", keepSecondary ? read.secondary_phone : ""].filter((number) => number !== ""),
+        };
+    };
+
+    /**
+     * After a fill, the one thing about its phones the merchant must hear,
+     * most pressing first: a main phone to fix before saving, a number read
+     * that was not used, or a second number to check (it does not block
+     * saving). True when there was something to say.
+     */
+    const sayFillPhones = ({ phoneWrong, secondaryWrong, kept }: FillPhones): boolean => {
+        if (phoneWrong) toast.warning(t("orders.create.fillPhoneCheck"));
+        else if (kept.length > 0) toast.warning(t("orders.create.fillPhoneKept", { phone: kept[0] }));
+        else if (secondaryWrong) toast.warning(t("orders.create.fillSecondPhoneCheck"));
+        else return false;
+        return true;
     };
 
     /**
@@ -461,8 +517,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 return;
             }
             const { phone_issue, secondary_phone_issue, ...fields } = read;
-            const phoneNeedsFix = fillFromRead({ ...fields, internal_notes: "", phoneIssue: phone_issue, secondaryPhoneIssue: secondary_phone_issue }, "image");
-            if (phoneNeedsFix) toast.warning(t("orders.create.fillPhoneCheck"));
+            sayFillPhones(fillFromRead({ ...fields, internal_notes: "", phoneIssue: phone_issue, secondaryPhoneIssue: secondary_phone_issue }, "image"));
         } catch (error) {
             console.error("Error uploading image:", error);
             toast.error(t("orders.create.uploadFailed"));
@@ -499,15 +554,14 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 return;
             }
             const { items, ...fields } = heard;
-            const phoneNeedsFix = fillFromRead({
+            const phones = fillFromRead({
                 ...fields,
                 lines: catalogueOrderLines(catalogue, items),
                 phoneIssue: phoneIssue(heard.phone),
                 secondaryPhoneIssue: phoneIssue(heard.secondary_phone),
             }, "voice");
             setVoiceFilled(true);
-            if (phoneNeedsFix) toast.warning(t("orders.create.fillPhoneCheck"));
-            else toast.success(t("voice.order.filled"));
+            if (!sayFillPhones(phones)) toast.success(t("voice.order.filled"));
         } catch (error) {
             console.error("Error reading the voice order:", error);
             toast.error(t("voice.order.failed"));
