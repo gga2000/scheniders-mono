@@ -9025,6 +9025,8 @@ export const ar: Record<string, string> = {
     "customWa.state.atMeta": "بانتظار موافقة ميتا",
     "customWa.state.rejectedMeta": "ميتا رفضت رسالتك ورجعنالك {amount}",
     "customWa.state.rejectedFermi": "ما مشّينا رسالتك ورجعنالك {amount}",
+    "customWa.state.takenDown": "وقّفنا رسالتك، وهسه دا تروح رسالة فيرمي",
+    "customWa.state.takenDownRefunded": "وقّفنا رسالتك، وهسه دا تروح رسالة فيرمي ورجعنالك {amount}",
     "customWa.state.marketing": "ميتا صنفتها رسالة تسويق، فكل رسالة تنحسب بسعر رسائل العروض.",
     "customWa.reason": "السبب: {reason}",
     "customWa.write": "اكتبها بكلامك · {price}",
@@ -9074,6 +9076,8 @@ export const ar: Record<string, string> = {
     "notifications.customWa.live": "ميتا وافقت على رسالتك الخاصة ({message}) وصارت شغّالة",
     "notifications.customWa.rejectedMeta": "ميتا رفضت رسالتك ({message}) ورجعنالك {amount}. السبب: {reason}",
     "notifications.customWa.rejectedFermi": "ما مشّينا رسالتك ({message}) ورجعنالك {amount}. السبب: {reason}",
+    "notifications.customWa.takenDown": "وقّفنا رسالتك الخاصة ({message})، وهسه دا تروح رسالة فيرمي. السبب: {reason}",
+    "notifications.customWa.takenDownRefunded": "وقّفنا رسالتك الخاصة ({message})، وهسه دا تروح رسالة فيرمي ورجعنالك {amount}. السبب: {reason}",
     "billing.tx.customWhatsapp": "رسالة واتساب بكلامك: {message}",
     "billing.tx.customWhatsappRefund": "رجعت فلوس رسالتك: {message}",
 };

@@ -80,6 +80,42 @@ export type CustomTemplateProblem =
 const FIELD = /\{([a-z_]+)\}/g;
 const EDGE_SPACE = /^[ \t\r\n]+|[ \t\r\n]+$/g;
 
+/*
+ * The link check reads a folded copy of the text, so a link dressed up to slip
+ * past it is still a link; custom_whatsapp_template_problem folds the same way
+ * (20261129190805). NFKC makes fullwidth letters and dots plain; invisible
+ * characters go; look-alike dots become "."; Cyrillic and Greek look-alike
+ * letters become Latin. A bracketed dot ("(.)", "[dot]") closes up with the
+ * spaces around it. A spoken dot (" dot ") or a spaced dot (" .com",
+ * " . com") closes up only when a domain ending follows, so "polka dot dress"
+ * and "IQD . Thanks" stay text. Endings that are everyday English words (shop,
+ * store, online, top) are left out of that list for the same reason; a link
+ * written that way still reaches staff review. Greek and Cyrillic letters
+ * count as letters, so a look-alike domain is caught too.
+ */
+const INVISIBLE = /[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+const DOT_LIKE = /[\u06D4\u3002\u00B7\u2027\u30FB]/g;
+const LOOK_ALIKE_FROM =
+    "\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u04BB\u051B\u051D\u043A\u0410\u0412\u0415\u041A\u041C\u041D\u041E\u0420\u0421\u0422\u0425\u0423\u0406\u0408\u0405\u03B1\u03BF\u03BD\u03C1\u03C5\u03B9\u03BA\u0391\u0392\u0395\u0396\u0397\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A5\u03A7";
+const LOOK_ALIKE_TO = "aeopcyxijshqwkABEKMHOPCTXYIJSaovpuikABEZHIKMNOPTYX";
+const LOOK_ALIKE = new RegExp(`[${LOOK_ALIKE_FROM}]`, "g");
+const WRAPPED_DOT = /\s*[(\[]\s*(?:\.|dot)\s*[)\]]\s*/gi;
+const DOMAIN_ENDING = "com|net|org|info|biz|io|co|me|ai|xyz|ly|gl|gg|cc|ws|tk|ml|ga|cf|gq|tv|iq|sa|ae|kw|qa|bh|om|jo|lb|sy|eg|tr|ir|uk|de|fr|ru|su";
+const WRITTEN_DOT = new RegExp(String.raw`\s+(?:dot\s+|\.\s*)(?=(?:${DOMAIN_ENDING})(?:[^a-z0-9_]|$))`, "gi");
+const LINK_START = /(https?:\/\/|www\.)/i;
+const DOMAIN = /[a-z0-9_\u0370-\u03ff\u0400-\u04ff-]+\.[a-z\u0370-\u03ff\u0400-\u04ff]{2,}/i;
+
+function hasLink(text: string): boolean {
+    const folded = text
+        .normalize("NFKC")
+        .replace(INVISIBLE, "")
+        .replace(DOT_LIKE, ".")
+        .replace(LOOK_ALIKE, (letter) => LOOK_ALIKE_TO.charAt(LOOK_ALIKE_FROM.indexOf(letter)))
+        .replace(WRAPPED_DOT, ".")
+        .replace(WRITTEN_DOT, ".");
+    return LINK_START.test(folded) || DOMAIN.test(folded);
+}
+
 /** The body as the database keeps it: Windows line ends made plain, ends trimmed. */
 export function normalizeCustomTemplateBody(body: string): string {
     return body.replace(/\r\n/g, "\n").replace(EDGE_SPACE, "");
@@ -99,7 +135,7 @@ export function customTemplateProblem(purpose: CustomTemplatePurpose, body: stri
     }
     if (/[{}]/.test(text.replace(FIELD, ""))) return "unknown_field";
     if (!text.includes("{store_name}")) return "no_store_name";
-    if (/(https?:\/\/|www\.)/i.test(text) || /[a-z0-9_-]+\.[a-z]{2,}/i.test(text)) return "link";
+    if (hasLink(text)) return "link";
     if (/^\{[a-z_]+\}/.test(text) || /\{[a-z_]+\}$/.test(text)) return "field_at_edge";
     return null;
 }

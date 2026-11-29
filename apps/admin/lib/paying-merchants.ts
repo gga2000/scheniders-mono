@@ -48,7 +48,17 @@ export const payingShopSchema = z.object({
   source: z.enum(["outreach", "signup"]),
 });
 
-export const monthEndSchema = z.object({ month: z.string(), payers: z.number().int() });
+export const monthEndSchema = z.object({
+  month: z.string(),
+  payers: z.number().int(),
+  /**
+   * Whether the count can no longer change: the month's renewals run the day
+   * after it ends, so the database says final only once that run has passed
+   * (20261129190806, security week E-06). A database without the field
+   * treats every ended month as final, as before.
+   */
+  final: z.boolean().optional(),
+});
 
 export const payingMerchantsSchema = z.object({
   at: z.string(),
@@ -71,7 +81,7 @@ export interface BonusMonth {
   /** Team members paid for the month: the people on the team at its end (onTeamAt). */
   people: number;
   totalIqd: number;
-  /** False for the month still running: its count can still change. */
+  /** False for the month still running, and for an ended one whose renewals have not run yet: its count can still change. */
   final: boolean;
 }
 
@@ -115,7 +125,7 @@ export function bonusMonths(report: PayingMerchants, team: readonly TeamMember[]
   };
   return [
     month(monthOf(report.at), report.shops.length, false),
-    ...[...report.month_ends].reverse().map((m) => month(m.month, m.payers, true)),
+    ...[...report.month_ends].reverse().map((m) => month(m.month, m.payers, m.final ?? true)),
   ].filter((m) => m.month >= BONUS_FROM_MONTH);
 }
 
@@ -138,7 +148,7 @@ export interface GoalStanding {
   goal: number;
   /** Payers at that month's end; now, while the month has not ended; null for a past month the report does not reach. */
   payers: number | null;
-  /** False until the month has ended: the count can still change. */
+  /** False until the month has ended and its renewals have run: the count can still change. */
   final: boolean;
 }
 
@@ -147,7 +157,7 @@ export function goalStandings(report: PayingMerchants): GoalStanding[] {
   const now = monthOf(report.at);
   return PAYER_GOALS.map(({ month, payers: goal }) => {
     const ended = report.month_ends.find((m) => m.month === month);
-    if (ended) return { month, goal, payers: ended.payers, final: true };
+    if (ended) return { month, goal, payers: ended.payers, final: ended.final ?? true };
     return { month, goal, payers: month >= now ? report.shops.length : null, final: false };
   });
 }

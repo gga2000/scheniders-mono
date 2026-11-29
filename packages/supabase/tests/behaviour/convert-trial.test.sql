@@ -24,6 +24,10 @@
 --     * the same request id converts once and answers the first result with
 --       `repeat`; the id used for another action is refused; a refusal is not
 --       kept, so the same id may ask again.
+--   Who did it (B-02, 20261129190802):
+--     * only an active super admin in admin_users converts (support staff, a
+--       super admin who left, an unknown id and no id are refused), and the
+--       staff log takes the email from admin_users, never from the caller.
 --
 -- Runs in CI through run.sh: convert-trial.fixture.sql, the migrations in
 -- convert-trial.migrations, then the newest definition of each function in
@@ -137,13 +141,14 @@ BEGIN
            FROM public.subscriptions s WHERE s.tenant_id = _id));
 
     SELECT id INTO _id FROM tt_shops WHERE name = 'trial, no sub';
-    _res := public.admin_convert_trial(_id, 365, 'Paid in cash for a year', NULL, NULL);
+    _res := public.admin_convert_trial(_id, 365, 'Paid in cash for a year', _admin, 'someone@else.example');
     PERFORM pg_temp.check('no sub: refused: ' || _res::text, (_res ->> 'success')::boolean);
     SELECT count(*) INTO _n FROM public.subscriptions WHERE tenant_id = _id AND status = 'active'
        AND current_period_end = now() + interval '365 days' AND auto_renew AND plan = 'starter';
     PERFORM pg_temp.check('no sub: wanted one active subscription for a year, got ' || _n, _n = 1);
-    PERFORM pg_temp.check('no sub: no actor does not read system',
-        (SELECT admin_label FROM public.admin_activity_logs WHERE tenant_id = _id AND action = 'convert_trial') = 'system');
+    -- B-02 (20261129190802): the email is the staff member's in admin_users.
+    PERFORM pg_temp.check('no sub: the log took the caller''s email, not admin_users''',
+        (SELECT actor_email FROM public.admin_activity_logs WHERE tenant_id = _id AND action = 'convert_trial') = 'boss@example.com');
     PERFORM pg_temp.check('no sub: a new subscription has no renewal to turn back on',
         (SELECT NOT (details ? 'auto_renew_turned_on') FROM public.admin_activity_logs WHERE tenant_id = _id AND action = 'convert_trial'));
     RESET ROLE;
@@ -207,6 +212,36 @@ BEGIN
     END;
     PERFORM set_config('test.role', '', true);
     PERFORM pg_temp.check('a merchant converted a trial', _n = 0);
+END $$;
+
+-- Who did it (B-02, 20261129190802) ------------------------------------------------
+-- Only an active super admin converts; anyone else is refused before any write.
+DO $$
+DECLARE
+    _who record;
+    _id uuid;
+    _n integer;
+BEGIN
+    SET LOCAL ROLE service_role;
+    SELECT id INTO _id FROM tt_shops WHERE name = 'twice';
+    FOR _who IN SELECT * FROM (VALUES
+        ('support staff', 'aaaaaaaa-2222-4222-8333-444444444444'::uuid),
+        ('a super admin who left', 'aaaaaaaa-3333-4222-8333-444444444444'::uuid),
+        ('nobody on the staff', gen_random_uuid()),
+        ('no staff id', NULL::uuid)) AS x(name, id)
+    LOOP
+        BEGIN
+            PERFORM public.admin_convert_trial(_id, 30, 'Paid in cash', _who.id, 'boss@example.com');
+            _n := 1;
+        EXCEPTION WHEN insufficient_privilege THEN
+            _n := 0;
+        END;
+        PERFORM pg_temp.check('staff: ' || _who.name || ' was not refused', _n = 0);
+    END LOOP;
+    PERFORM pg_temp.check('staff: a refused staff member converted the shop',
+        (SELECT status FROM public.tenants WHERE id = _id) = 'trial'
+        AND NOT EXISTS (SELECT 1 FROM public.admin_activity_logs WHERE tenant_id = _id AND action = 'convert_trial'));
+    RESET ROLE;
 END $$;
 
 -- Once per request -------------------------------------------------------------------

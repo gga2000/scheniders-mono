@@ -164,6 +164,9 @@ export function changeTitle(action: string, details: Record<string, unknown> | n
           return `Custom ${message} message rejected by Meta, refunded`;
         case "declined":
           return `Custom ${message} message declined by us, refunded`;
+        case "withdrawn":
+          // A live message staff took down; refunded_iqd is null when kept.
+          return `Custom ${message} message taken down${d.refunded_iqd == null ? ", not refunded" : ", refunded"}`;
         default:
           return `Custom ${message} message changed`;
       }

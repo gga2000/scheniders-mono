@@ -42,6 +42,26 @@ describe("goal standings", () => {
     });
   });
 
+  // Security week E-06: a shop renews the day after its month ends, so a
+  // month's count could still go up after it was read as final.
+  it("keeps an ended month 'so far' until the database says its renewals have run", () => {
+    const at = "2027-01-01T10:00:00Z";
+    const ended = (final: boolean): PayingMerchants => ({ ...report(at, 18, []), month_ends: [{ month: "2026-12", payers: 16, final }] });
+    expect(goalStandings(ended(false))[0]).toEqual({ month: "2026-12", goal: 15, payers: 16, final: false });
+    expect(goalStandings(ended(true))[0]).toEqual({ month: "2026-12", goal: 15, payers: 16, final: true });
+    expect(bonusMonths(ended(false), [{ joinedAt: "2026-11-01T00:00:00Z", active: true, leftAt: null }]).find((m) => m.month === "2026-12")).toMatchObject({
+      payers: 16,
+      final: false,
+    });
+    expect(bonusMonths(ended(true), [{ joinedAt: "2026-11-01T00:00:00Z", active: true, leftAt: null }]).find((m) => m.month === "2026-12")).toMatchObject({
+      final: true,
+    });
+  });
+
+  it("treats an ended month as final when the database does not say, as before", () => {
+    expect(goalStandings(report("2027-01-05T10:00:00Z", 22, [["2026-12", 17]]))[0]).toMatchObject({ final: true });
+  });
+
   it("counts the month on the Baghdad calendar: 1 Dec 01:00 in Baghdad is December", () => {
     // 30 Nov 22:00 UTC is 1 Dec 01:00 in Baghdad.
     expect(goalStandings(report("2026-11-30T22:00:00Z", 3, [["2026-11", 2]]))[0]).toMatchObject({ payers: 3, final: false });

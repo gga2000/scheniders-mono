@@ -156,3 +156,11 @@ CREATE TABLE public.notifications (
 -- The migration's scoreboard calls support_clock_start, which run.sh loads
 -- after the migrations: check SQL bodies when they run, not when created.
 DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET check_function_bodies = off', current_database()); END $$;
+
+-- support_request_begin and support_request_finish check their caller
+-- (20261129190803): the service role unless a test sets test.role.
+CREATE SCHEMA IF NOT EXISTS auth;
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
+$$;
