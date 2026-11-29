@@ -37,8 +37,11 @@ interface RenderSectionCall {
 
 const renderSectionCalls: RenderSectionCall[] = [];
 
-vi.mock("@scheniders/sections", () => ({
+vi.mock("@scheniders/sections", async (importOriginal) => ({
   getSection: (type: string) => ({ type, defaultProps: {} }),
+  // The page rule itself is the real one: what the preview shows for a
+  // thank-you page with no sections is what the store shows.
+  withDefaultThankYou: (await importOriginal<typeof import("@scheniders/sections")>()).withDefaultThankYou,
   RenderSection: ({
     instance,
     runtime,
@@ -299,6 +302,32 @@ describe("SchneidersPreviewLiveRenderer", () => {
       payload: { page_id: "policy_returns", sections: [makeSection("mine", "policy_content")] },
     });
     expect(shown()).toEqual([["mine", "policy_content"]]);
+  });
+
+  it("shows the default order confirmation on a thank-you page with no sections, as the store does", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={{ page_id: "checkout_success", sections: [] }}
+          initialRuntime={{ ...INITIAL_RUNTIME, page_id: "checkout_success" }}
+          renderCtx={RENDER_CTX}
+        />,
+      );
+    });
+    const shown = (): Array<[string | null, string | null]> =>
+      Array.from(container.querySelectorAll('[data-testid="rs"]')).map((n) => [
+        n.getAttribute("data-section-id"),
+        n.getAttribute("data-section-type"),
+      ]);
+    expect(shown()).toEqual([["checkout_success-default", "order_confirmation"]]);
+
+    // The section the merchant adds takes its place.
+    fireEditorMessage({
+      source: "schn-editor",
+      type: "page_config_update",
+      payload: { page_id: "checkout_success", sections: [makeSection("mine", "product_grid")] },
+    });
+    expect(shown()).toEqual([["mine", "product_grid"]]);
   });
 
   it("leaves any other empty page empty", () => {

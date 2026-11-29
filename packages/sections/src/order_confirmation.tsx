@@ -29,6 +29,7 @@
 // =====================================================================
 
 import { z } from "zod";
+import type { PageConfig } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
@@ -148,3 +149,24 @@ const definition: SectionDefinition<Props> = {
 
 registerSection(definition);
 export default definition;
+
+/**
+ * The thank-you page as shoppers see it. A builder thank-you page with no
+ * sections shows this section with its defaults (the order number, the
+ * line that the shop gets in touch to confirm, the next steps), never a
+ * blank page and never the pre-builder thank-you page, which promised
+ * every shop's shoppers a call within 30 minutes, same-day dispatch and a
+ * check before paying. Any other page, and a thank-you page that has
+ * sections, comes back as it is.
+ *
+ * The live store and the editor preview read the thank-you page through
+ * this, so the merchant sees what shoppers see.
+ */
+export function withDefaultThankYou(page: PageConfig): PageConfig {
+  if (page.page_id !== "checkout_success") return page;
+  if (Array.isArray(page.sections) && page.sections.length > 0) return page;
+  return {
+    ...page,
+    sections: [{ id: "checkout_success-default", type: definition.type, enabled: true, base: defaultProps }],
+  };
+}

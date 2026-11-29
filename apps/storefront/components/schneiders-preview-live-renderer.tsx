@@ -31,7 +31,7 @@ import type {
   RuntimeContext,
   SectionInstance,
 } from "@scheniders/shared";
-import { RenderSection } from "@scheniders/sections";
+import { RenderSection, withDefaultThankYou } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
@@ -164,8 +164,9 @@ export function SchneidersPreviewLiveRenderer({
 
   // The editor posts the page as the merchant built it; a policy page with
   // no sections shows shoppers the policy built from the shop's settings,
-  // so the preview shows it too.
-  const sections = withBuiltPolicy(pageConfig).sections.filter((s) => s.enabled);
+  // and a thank-you page with none the default order confirmation, so the
+  // preview shows them too.
+  const sections = withDefaultThankYou(withBuiltPolicy(pageConfig)).sections.filter((s) => s.enabled);
 
   return (
     <>

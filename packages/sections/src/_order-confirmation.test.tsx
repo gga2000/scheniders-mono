@@ -8,7 +8,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StoreBaseProvider } from "./helpers/store-context";
 
-import order_confirmation from "./order_confirmation";
+import order_confirmation, { withDefaultThankYou } from "./order_confirmation";
 import { resolveGreeting } from "./order_confirmation.client";
 import type { SectionRenderContext } from "./_types";
 
@@ -182,6 +182,25 @@ describe("order_confirmation", () => {
         en: "Thanks, {name}",
       });
     }
+  });
+});
+
+describe("withDefaultThankYou", () => {
+  it("gives a thank-you page with no sections the order confirmation with its defaults", () => {
+    const page = withDefaultThankYou({ page_id: "checkout_success", sections: [], meta: { noindex: true } });
+    expect(page.meta).toEqual({ noindex: true });
+    expect(page.sections).toHaveLength(1);
+    const [section] = page.sections;
+    expect(section?.type).toBe("order_confirmation");
+    expect(section?.enabled).toBe(true);
+    expect(order_confirmation.schema.safeParse(section?.base).success).toBe(true);
+  });
+
+  it("leaves a thank-you page with sections, and any other page, as it is", () => {
+    const built = { page_id: "checkout_success" as const, sections: [{ id: "a", type: "product_grid", enabled: false, base: {} }] };
+    expect(withDefaultThankYou(built)).toBe(built);
+    const empty = { page_id: "about" as const, sections: [] };
+    expect(withDefaultThankYou(empty)).toBe(empty);
   });
 });
 
