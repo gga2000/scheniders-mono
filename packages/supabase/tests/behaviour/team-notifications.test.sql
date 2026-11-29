@@ -1,13 +1,20 @@
 -- Behaviour test for public.log_team_notification (the bell's team lines),
 -- run against its newest definition in packages/supabase/migrations (see
--- run.sh).
+-- run.sh), with the newest accept_team_invite (invite links) and
+-- dispatch_notification (phone pushes) on top of it.
 --
 -- Rules under test (new-merchant test on shop #100167, 29 Nov: the bell said
 -- «انضم lm إلى الفريق» on the shop's first day):
 --   - the member who made the shop (sign-up, a demo store) posts nothing;
 --   - every member after them posts one "joined" line under their own name;
---   - the actor is the signed-in person, else the admin who added them;
---   - a member with no name gets no English placeholder in the row;
+--   - the actor is whoever did it: the signed-in person; a member who took an
+--     invite link themselves (accept_team_invite runs as the service role and
+--     copies the link's creator into invited_by, who must not be credited);
+--     the shop's admin who added the member (create-user); else Automation;
+--   - so the owner still gets the push when a teammate joins through a link,
+--     and nobody is pushed their own action;
+--   - a member with no name gets no English placeholder in the row, and
+--     nobody else's name stands in for theirs;
 --   - a role change posts one urgent-enough line with both roles; nothing
 --     else about a membership posts anything;
 --   - nobody but the database itself may run the trigger function.
@@ -19,6 +26,13 @@ BEGIN
   IF p_ok IS NOT TRUE THEN RAISE EXCEPTION 'FAIL %', p_label; END IF;
 END $$;
 
+-- The users the push for one notification went to.
+CREATE FUNCTION pg_temp.pushed_to(p_entity uuid, p_type text) RETURNS uuid[] LANGUAGE sql AS $$
+  SELECT coalesce(array_agg(r::uuid ORDER BY r), '{}')
+  FROM public.test_pushes p, jsonb_array_elements_text(p.body -> 'recipients') r
+  WHERE (p.body ->> 'entity_id')::uuid = p_entity AND p.body ->> 'type' = p_type
+$$;
+
 INSERT INTO public.tenants (id, business_name) VALUES
   ('20000000-0000-4000-8000-00000000000a', 'lm'),
   ('20000000-0000-4000-8000-00000000000b', 'متجر تجريبي');
@@ -29,7 +43,13 @@ INSERT INTO public.user_profiles (id, email, display_name) VALUES
   ('21000000-0000-4000-8000-000000000002', 'sara@example.test', 'سارة'),
   ('21000000-0000-4000-8000-000000000003', 'nameless@example.test', '   '),
   ('21000000-0000-4000-8000-000000000004', 'omar@example.test', 'عمر'),
-  ('21000000-0000-4000-8000-000000000005', 'waiting@example.test', 'Waiting');
+  ('21000000-0000-4000-8000-000000000005', 'waiting@example.test', 'Waiting'),
+  ('21000000-0000-4000-8000-000000000006', 'staff@example.test', 'Fermi staff'),
+  ('21000000-0000-4000-8000-000000000007', 'huda@example.test', 'هدى');
+
+-- Everyone in the shop has a phone push set up.
+INSERT INTO public.chat_push_subscriptions (user_id)
+SELECT id FROM public.user_profiles;
 
 -- Sign-up writes the owner's membership with the service role.
 SELECT set_config('test.uid', '', false);
@@ -52,35 +72,64 @@ SELECT pg_temp.check((
                   AND payload = '{"role": "employee"}'::jsonb AND priority = 'normal'
                   AND group_key = 'member:21000000-0000-4000-8000-000000000002')
   FROM public.notifications), 'a teammate added by an admin: her name, and the admin who added her');
+SELECT pg_temp.check(
+  pg_temp.pushed_to('21000000-0000-4000-8000-000000000002', 'team.member_joined')
+    = ARRAY['21000000-0000-4000-8000-000000000002']::uuid[],
+  'the admin who added her is not pushed their own action; she is');
 
--- A person with no name joins through an invite link, signed in themselves.
-SELECT set_config('test.uid', '21000000-0000-4000-8000-000000000003', false);
-INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at, invited_by)
-VALUES ('20000000-0000-4000-8000-00000000000a', '21000000-0000-4000-8000-000000000003', 'viewer', 'active', now(),
-        '21000000-0000-4000-8000-000000000001');
+-- The owner makes an invite link for Omar; Omar opens it and joins. The join
+-- route takes the invite as the service role: nobody is signed in to the
+-- database, and the membership says the owner invited him.
+INSERT INTO public.team_invites (id, tenant_id, role, invited_by, token_hash)
+VALUES ('22000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-00000000000a', 'employee',
+        '21000000-0000-4000-8000-000000000001', 'hash-omar');
+SELECT pg_temp.check(
+  (public.accept_team_invite('22000000-0000-4000-8000-000000000004', '21000000-0000-4000-8000-000000000004',
+                             'omar@example.test', NULL) ->> 'success')::boolean,
+  'Omar takes the link');
 SELECT pg_temp.check((
-  SELECT entity_label IS NULL AND actor_name = 'علي'
+  SELECT invited_by = '21000000-0000-4000-8000-000000000001' FROM public.tenant_members
+  WHERE tenant_id = '20000000-0000-4000-8000-00000000000a' AND user_id = '21000000-0000-4000-8000-000000000004'),
+  'the membership names the owner who made the link');
+SELECT pg_temp.check((
+  SELECT entity_label = 'عمر' AND actor_name = 'عمر'
+  FROM public.notifications WHERE type = 'team.member_joined' AND entity_id = '21000000-0000-4000-8000-000000000004'),
+  'a teammate who took a link joined by himself: he is the actor, not the owner who made the link');
+SELECT pg_temp.check(
+  pg_temp.pushed_to('21000000-0000-4000-8000-000000000004', 'team.member_joined')
+    = ARRAY['21000000-0000-4000-8000-000000000001', '21000000-0000-4000-8000-000000000002']::uuid[],
+  'the owner and Sara are pushed that Omar joined; Omar is not pushed his own join');
+
+-- A person with no name takes a link the owner made.
+INSERT INTO public.team_invites (id, tenant_id, role, invited_by, token_hash)
+VALUES ('22000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-00000000000a', 'viewer',
+        '21000000-0000-4000-8000-000000000001', 'hash-nameless');
+SELECT public.accept_team_invite('22000000-0000-4000-8000-000000000003', '21000000-0000-4000-8000-000000000003',
+                                 'nameless@example.test', NULL);
+SELECT pg_temp.check((
+  SELECT entity_label IS NULL AND actor_name = 'Automation'
   FROM public.notifications WHERE entity_id = '21000000-0000-4000-8000-000000000003'),
-  'no name: no English placeholder in the row, and the admin who invited them stands in as the actor');
+  'no name: no English placeholder in the row, and no one else named in their place');
+SELECT pg_temp.check(
+  '21000000-0000-4000-8000-000000000001' = ANY (pg_temp.pushed_to('21000000-0000-4000-8000-000000000003', 'team.member_joined')),
+  'the owner is pushed that a nameless teammate joined');
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.notifications WHERE entity_label = 'A teammate'),
   'the old placeholder is never written');
 
--- Omar joins through a link, signed in: he is the one who did it.
-SELECT set_config('test.uid', '21000000-0000-4000-8000-000000000004', false);
+-- Fermi staff approve an access request: staff are not the shop's admins.
 INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at, invited_by)
-VALUES ('20000000-0000-4000-8000-00000000000a', '21000000-0000-4000-8000-000000000004', 'employee', 'active', now(),
-        '21000000-0000-4000-8000-000000000001');
+VALUES ('20000000-0000-4000-8000-00000000000a', '21000000-0000-4000-8000-000000000007', 'employee', 'active', now(),
+        '21000000-0000-4000-8000-000000000006');
 SELECT pg_temp.check((
-  SELECT entity_label = 'عمر' AND actor_name = 'عمر'
-  FROM public.notifications WHERE entity_id = '21000000-0000-4000-8000-000000000004'),
-  'the signed-in person is the actor');
+  SELECT entity_label = 'هدى' AND actor_name = 'Automation'
+  FROM public.notifications WHERE entity_id = '21000000-0000-4000-8000-000000000007'),
+  'someone added by Fermi staff is not credited to a person outside the shop');
 
 -- A membership that is not active yet posts nothing.
-SELECT set_config('test.uid', '', false);
 INSERT INTO public.tenant_members (tenant_id, user_id, role, status, invited_by)
 VALUES ('20000000-0000-4000-8000-00000000000a', '21000000-0000-4000-8000-000000000005', 'employee', 'pending',
         '21000000-0000-4000-8000-000000000001');
-SELECT pg_temp.check((SELECT count(*) FROM public.notifications) = 3, 'a pending membership posts nothing');
+SELECT pg_temp.check((SELECT count(*) FROM public.notifications) = 4, 'a pending membership posts nothing');
 
 -- The owner makes Sara a viewer.
 SELECT set_config('test.uid', '21000000-0000-4000-8000-000000000001', false);
@@ -98,7 +147,7 @@ UPDATE public.tenant_members SET status = 'suspended'
 WHERE tenant_id = '20000000-0000-4000-8000-00000000000a' AND user_id = '21000000-0000-4000-8000-000000000004';
 UPDATE public.tenant_members SET role = 'viewer'
 WHERE tenant_id = '20000000-0000-4000-8000-00000000000a' AND user_id = '21000000-0000-4000-8000-000000000002';
-SELECT pg_temp.check((SELECT count(*) FROM public.notifications) = 4, 'a status change or the same role posts nothing');
+SELECT pg_temp.check((SELECT count(*) FROM public.notifications) = 5, 'a status change or the same role posts nothing');
 
 -- A role changed with no one signed in is not pinned on whoever invited them.
 SELECT set_config('test.uid', '', false);
@@ -107,6 +156,17 @@ WHERE tenant_id = '20000000-0000-4000-8000-00000000000a' AND user_id = '21000000
 SELECT pg_temp.check((
   SELECT actor_name = 'Automation' FROM public.notifications
   WHERE type = 'team.role_changed' AND payload ->> 'new_role' = 'admin'), 'a role change by the system says so');
+
+-- Omar, suspended, comes back through a new link as a viewer: he did it.
+INSERT INTO public.team_invites (id, tenant_id, role, invited_by, token_hash)
+VALUES ('22000000-0000-4000-8000-000000000014', '20000000-0000-4000-8000-00000000000a', 'viewer',
+        '21000000-0000-4000-8000-000000000001', 'hash-omar-again');
+SELECT public.accept_team_invite('22000000-0000-4000-8000-000000000014', '21000000-0000-4000-8000-000000000004',
+                                 'omar@example.test', NULL);
+SELECT pg_temp.check((
+  SELECT actor_name = 'عمر' AND payload = '{"old_role": "employee", "new_role": "viewer"}'::jsonb
+  FROM public.notifications WHERE type = 'team.role_changed' AND entity_id = '21000000-0000-4000-8000-000000000004'),
+  'coming back through a link with a new role: the member is the actor');
 
 -- The same person making a second shop (a demo store) is its first member too.
 INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at)

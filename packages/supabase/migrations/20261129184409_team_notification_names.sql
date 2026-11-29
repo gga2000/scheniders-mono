@@ -13,10 +13,21 @@
 -- From here:
 --   * a shop's first member is the one who made it (sign-up, a demo store):
 --     their membership posts nothing. Every member after them still does;
---   * the actor is the signed-in person, else the admin who added the member:
---     create-user writes with the service role, where auth.uid() is empty,
---     so the row said "Automation" although an admin added them
---     (tenant_members.invited_by names that admin);
+--   * the actor is whoever did it. The signed-in person when there is one.
+--     Otherwise (the service role writes, where auth.uid() is empty):
+--       - a member who took an invite link joined by themselves.
+--         accept_team_invite marks the invite taken in the same transaction,
+--         just before it writes the membership, and copies the link's
+--         creator into invited_by. Crediting that creator would name the
+--         owner as the actor, and dispatch_notification never pushes the
+--         actor their own action, so the owner would stop hearing that a
+--         teammate joined;
+--       - a member added by one of the shop's admins (create-user, which
+--         only an active admin of the shop may call) was added by that
+--         admin: tenant_members.invited_by names them. The row said
+--         "Automation" before;
+--       - anyone else (staff approving an access request, the system) is
+--         'Automation', as before;
 --   * a member with no name gets no English placeholder ('A teammate') in
 --     the row: entity_label stays empty, and the feed and the phone push say
 --     it in the reader's language.
@@ -35,9 +46,9 @@ SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $$
 DECLARE
-    v_member TEXT;
-    v_actor  TEXT;
-    v_uid    UUID;
+    v_member   TEXT;
+    v_actor    TEXT;
+    v_actor_id UUID;
 BEGIN
     IF NEW.tenant_id IS NULL THEN RETURN NEW; END IF;
 
@@ -57,16 +68,37 @@ BEGIN
     SELECT NULLIF(btrim(display_name), '') INTO v_member
     FROM public.user_profiles WHERE id = NEW.user_id;
 
-    v_uid := auth.uid();
-    IF v_uid IS NOT NULL THEN
-        SELECT NULLIF(btrim(display_name), '') INTO v_actor
-        FROM public.user_profiles WHERE id = v_uid;
+    -- Who did it; their name, if they have one, comes after.
+    v_actor_id := auth.uid();
+    IF v_actor_id IS NULL THEN
+        IF EXISTS (
+            -- An invite link taken in this transaction (accept_team_invite):
+            -- now() is the same instant for the whole transaction.
+            SELECT 1 FROM public.team_invites i
+            WHERE i.accepted_user_id = NEW.user_id
+              AND i.tenant_id = NEW.tenant_id
+              AND i.status = 'accepted'
+              AND i.accepted_at = now()
+        ) THEN
+            v_actor_id := NEW.user_id;
+        ELSIF TG_OP = 'INSERT' AND NEW.invited_by IS NOT NULL
+              AND NEW.invited_by IS DISTINCT FROM NEW.user_id
+              AND EXISTS (
+                  SELECT 1 FROM public.tenant_members a
+                  WHERE a.tenant_id = NEW.tenant_id
+                    AND a.user_id = NEW.invited_by
+                    AND a.status = 'active'
+                    AND a.role = 'admin'
+              ) THEN
+            v_actor_id := NEW.invited_by;
+        END IF;
     END IF;
-    IF v_actor IS NULL AND TG_OP = 'INSERT' AND NEW.invited_by IS NOT NULL THEN
+    IF v_actor_id IS NOT NULL THEN
         SELECT NULLIF(btrim(display_name), '') INTO v_actor
-        FROM public.user_profiles WHERE id = NEW.invited_by;
+        FROM public.user_profiles WHERE id = v_actor_id;
     END IF;
-    -- The feed and the push show this one in the reader's language.
+    -- Nobody, or somebody with no name: the feed and the push show this one
+    -- in the reader's language. Never another person's name in their place.
     v_actor := COALESCE(v_actor, 'Automation');
 
     IF TG_OP = 'INSERT' THEN
