@@ -31,13 +31,13 @@ describe("startGoogleLink", () => {
         expect(linkIdentity).not.toHaveBeenCalled();
     });
 
-    it("sends the step-up proof, then goes to Google back to Settings", async () => {
+    it("sends the step-up proof, then goes to Google back to Settings, marked as a link's return", async () => {
         answer(200, { success: true });
         expect(await startGoogleLink("tok")).toEqual({ outcome: "redirecting" });
         expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ step_up_token: "tok" }));
         expect(linkIdentity).toHaveBeenCalledWith({
             provider: "google",
-            options: { redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent("/settings")}` },
+            options: { redirectTo: `${window.location.origin}/api/auth/callback?link=google&next=${encodeURIComponent("/settings")}` },
         });
     });
 

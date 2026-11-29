@@ -1,6 +1,7 @@
 // "Prove it is you again" strings (components/auth/step-up-dialog.tsx) and
 // what the new-password page says after a forgot-password reset: what was
-// locked out, and the other ways into the account. Kept out of the big
+// locked out, and the other ways into the account; and what Settings says
+// when a Google link came back refused. Kept out of the big
 // dictionaries and merged into them, like the team strings.
 import type { Locale } from "@/lib/i18n";
 
@@ -36,6 +37,7 @@ const en: Record<string, string> = {
     "pwreset.done.otherRemoveFailed": "We couldn't remove it. Try again.",
     "pwreset.done.otherOnly": "The account's only way in, so it stays.",
     "pwreset.done.otherAccountEmail": "Uses your account's email, so it stays.",
+    "settings.signin.linkRefused": "We couldn't link your Google account. Try again from Settings.",
     "pwreset.done.otherFailed": "We couldn't check the other ways into your account.",
     "pwreset.done.otherRetry": "Try again",
     "pwreset.done.providerPhone": "Phone number",
@@ -75,6 +77,7 @@ const ar: Record<string, string> = {
     "pwreset.done.otherRemoveFailed": "ما كدرنا نحذفها. جرّب مرة ثانية.",
     "pwreset.done.otherOnly": "هاي الطريقة الوحيدة تدخل بيها لحسابك، فتبقى.",
     "pwreset.done.otherAccountEmail": "تستخدم نفس إيميل حسابك، فتبقى.",
+    "settings.signin.linkRefused": "ما كدرنا نربط حساب Google. جرّب مرة ثانية من الإعدادات.",
     "pwreset.done.otherFailed": "ما كدرنا نشوف الطرق الثانية اللي تفتح حسابك.",
     "pwreset.done.otherRetry": "جرّب مرة ثانية",
     "pwreset.done.providerPhone": "رقم الموبايل",

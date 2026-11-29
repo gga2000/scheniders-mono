@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { googleLinkCallbackUrl } from "@/lib/auth/google-link-return";
 
 /**
  * Browser side of linking Google to the signed-in account (Settings, and the
@@ -33,7 +34,8 @@ export async function startGoogleLink(stepUpToken?: string): Promise<GoogleLinkS
     // account's data stays; Google becomes one more way to sign in.
     const { error } = await supabase.auth.linkIdentity({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent("/settings")}` },
+        // Marked as a link's return, so a refusal comes back to Settings (lib/auth/google-link-return.ts).
+        options: { redirectTo: googleLinkCallbackUrl(window.location.origin) },
     });
     return error ? { outcome: "failed", message: error.message } : { outcome: "redirecting" };
 }

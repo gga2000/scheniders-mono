@@ -6,7 +6,12 @@ const linkGoogle = vi.fn<(stepUpToken?: string) => Promise<GoogleLinkStart>>();
 const toastError = vi.fn();
 let search = "linkGoogle=1";
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({
+    useSearchParams: () => new URLSearchParams(search),
+    useRouter: () => ({ replace }),
+    usePathname: () => "/settings",
+}));
 vi.mock("@/components/auth/auth-provider", () => ({
     useAuth: () => ({ user: { id: "u1" }, googleLinked: false, linkGoogle: (token?: string) => linkGoogle(token) }),
 }));
@@ -48,5 +53,24 @@ describe("AutoLinkGoogle (the admin's Flow-A link)", () => {
         search = "";
         render(<AutoLinkGoogle />);
         expect(linkGoogle).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("AutoLinkGoogle after a Google link the auth server refused", () => {
+    it("says so once, and takes the parameter off the address", async () => {
+        search = "google_link=failed&tab=general";
+        render(<AutoLinkGoogle />);
+        await waitFor(() => expect(toastError).toHaveBeenCalledWith("settings.signin.linkRefused"));
+        expect(toastError).toHaveBeenCalledTimes(1);
+        expect(replace).toHaveBeenCalledWith("/settings?tab=general");
+        expect(linkGoogle).not.toHaveBeenCalled();
+    });
+
+    it("says nothing without it", async () => {
+        search = "";
+        render(<AutoLinkGoogle />);
+        await waitFor(() => expect(linkGoogle).not.toHaveBeenCalled());
+        expect(toastError).not.toHaveBeenCalled();
+        expect(replace).not.toHaveBeenCalled();
     });
 });

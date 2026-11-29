@@ -4,6 +4,50 @@ import { env } from '@/lib/env';
 import { provisionInvitedUserIfNeeded } from '@/lib/team-provisioning';
 import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
+import { reportError } from "@/lib/report-error";
+import { GOOGLE_LINK_FAILED_PARAM, GOOGLE_LINK_RETURN_PARAM } from "@/lib/auth/google-link-return";
+
+/** An OAuth error word or error code: anything else in the query is not one. */
+const ERROR_WORD = /^[a-z0-9_]{1,64}$/;
+
+/**
+ * The auth server's error description, safe to report: an email address or a
+ * token-like run cannot be in it (the query is the browser's, so it can
+ * carry anything), and it is cut short.
+ */
+function reportableDescription(description: string | null): string | null {
+    if (!description) return null;
+    return description
+        .replace(/[^\s@]+@[^\s@]+/g, "[email]")
+        .replace(/[A-Za-z0-9._~+/=-]{24,}/g, "[redacted]")
+        .slice(0, 200);
+}
+
+/**
+ * A Google link that came back without a session for it: the auth server
+ * answered with an error (the database's refusal of an identity with another
+ * email, migration 20261129190420, comes back as server_error "Error creating
+ * identity"), or its code could not be exchanged. Reported under its own tag
+ * with no email or token in it, and the owner goes back to Settings, which
+ * says the link did not go through.
+ */
+function refusedGoogleLink(origin: string, searchParams: URLSearchParams, reason: "auth_server_error" | "exchange_failed"): NextResponse {
+    const error = searchParams.get("error");
+    const errorCode = searchParams.get("error_code");
+    const word = (value: string | null) => (value && ERROR_WORD.test(value) ? value : null);
+    reportError(new Error("Google link refused by the auth server"), {
+        tags: { area: "auth", operation: "identity-link-refused", reason, error: word(error) ?? "none" },
+        contexts: {
+            identity_link: {
+                reason,
+                error: word(error),
+                error_code: word(errorCode),
+                description: reportableDescription(searchParams.get("error_description")),
+            },
+        },
+    });
+    return NextResponse.redirect(`${origin}/settings?${GOOGLE_LINK_FAILED_PARAM}=failed`);
+}
 
 /**
  * Auth Callback Handler
@@ -12,11 +56,19 @@ import { withFailureReport } from "@/lib/job-monitor";
  * - Email verification
  * - Password reset links
  * - OAuth redirects
+ * - The return from linking Google (lib/link-google-client.ts marks it): one
+ *   that failed goes back to Settings, reported; any other failure goes to
+ *   the sign-in page, as before.
  */
 async function handleGET(request: NextRequest) {
     const { searchParams, origin } = new URL(request.url);
     const code = searchParams.get('code');
     const next = safeRedirectPath(searchParams.get('next'));
+    const googleLinkReturn = searchParams.get(GOOGLE_LINK_RETURN_PARAM) === 'google';
+
+    if (googleLinkReturn && (searchParams.has('error') || searchParams.has('error_description') || !code)) {
+        return refusedGoogleLink(origin, searchParams, 'auth_server_error');
+    }
 
     if (code) {
         const response = NextResponse.redirect(`${origin}${next}`);
@@ -56,6 +108,7 @@ async function handleGET(request: NextRequest) {
             }
             return response;
         }
+        if (googleLinkReturn) return refusedGoogleLink(origin, searchParams, 'exchange_failed');
     }
 
     // If there's an error or no code, redirect to login
