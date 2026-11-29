@@ -235,15 +235,12 @@ const ACCENT_TINT =
   "color-mix(in srgb, var(--bk-accent, #ffd84a) 16%, transparent)";
 
 export function CheckoutFormRender({
-  props: stored,
+  props,
   ctx,
 }: {
   props: Props;
   ctx: ClientSectionContext;
 }) {
-  // A store keeps the copy it was seeded with; the old callout lines read as
-  // today's words, the merchant's own as written (checkout_form.copy).
-  const props = withCurrentCheckoutCopy(stored);
   const locale: LocaleCode = ctx.runtime.locale;
   const t = locale !== "en";
   const s = (key: keyof typeof STRINGS) => resolveI18n(STRINGS[key], locale);
@@ -381,9 +378,12 @@ export function CheckoutFormRender({
       address_details: "",
     }));
   }
-  const reassurance = resolveI18n(props.reassurance_text_i18n, locale);
-  const callPromise = resolveI18n(props.call_promise_i18n, locale);
-  const callPromiseNote = resolveI18n(props.call_promise_note_i18n, locale);
+  // A store keeps the copy it was seeded with; the old callout lines read as
+  // today's words, the merchant's own as written (checkout_form.copy).
+  const copy = withCurrentCheckoutCopy(props);
+  const reassurance = resolveI18n(copy.reassurance_text_i18n, locale);
+  const callPromise = resolveI18n(copy.call_promise_i18n, locale);
+  const callPromiseNote = resolveI18n(copy.call_promise_note_i18n, locale);
 
   // R2b: broadcast the chosen governorate to the cart store so the order-summary
   // section (rendered separately) shows the SAME per-governorate fee as this CTA.
