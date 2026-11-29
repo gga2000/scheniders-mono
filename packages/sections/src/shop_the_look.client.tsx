@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { boutiqueString, lookPieces } from "./helpers/boutique-strings";
+import { useCoverCrop } from "./helpers/cover-crop";
 import { isOptimizableImageHost } from "./helpers/image";
 import { readsRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
@@ -42,6 +43,11 @@ export function ShopTheLookClient({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const spot = spots.find((s) => s.id === open) ?? null;
+  // The dots are the photo's own left and top; the 4:5 box cuts a photo of
+  // another shape, so each dot is placed where its point lands after the
+  // cut (and the cut keeps the dots in view). Hidden until measured.
+  const points = useMemo(() => spots.map((s) => ({ x: s.x, y: s.y })), [spots]);
+  const { box, onPhotoLoad, crop } = useCoverCrop(points);
 
   return (
     <section data-shop-the-look className="px-4 py-bk-lg">
@@ -51,7 +57,7 @@ export function ShopTheLookClient({
       {/* One column on a wide screen (a 4:5 photo the width of the page
           ran past a screen and a half), read from the reader's side: the
           document is LTR in every locale, so the column takes the reading
-          direction. The dots are placed by the photo's own left and top. */}
+          direction. */}
       <div data-look-column className={cn("mx-auto max-w-xl", readsRtl(locale) && "[direction:rtl]")}>
         {(heading || hint) && (
           <div className="mb-bk-sm flex items-baseline justify-between gap-3">
@@ -60,31 +66,51 @@ export function ShopTheLookClient({
           </div>
         )}
         <div
+          ref={box}
           className="relative aspect-[4/5] overflow-hidden"
           style={{ borderRadius: "var(--bk-radius-card, 1.75rem)", backgroundColor: "var(--bk-surface-alt, #e9e7e1)" }}
         >
-          <Image src={image} alt="" fill sizes="(max-width: 640px) 100vw, 576px" unoptimized={!isOptimizableImageHost(image)} className="object-cover" />
-          {spots.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              data-look-spot={s.id}
-              aria-pressed={open === s.id}
-              aria-label={boutiqueString("spot", locale, { name: s.name })}
-              onClick={() => setOpen((o) => (o === s.id ? null : s.id))}
-              // Placed by the photo's own left/top, the same in either direction.
-              className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-              style={{ left: `${s.x}%`, top: `${s.y}%` }}
-            >
-              <span
-                className={cn("block h-4 w-4 rounded-full border-2", open !== s.id && "bk-look-dot")}
-                style={{
-                  borderColor: "var(--bk-surface-alt, #ffffff)",
-                  backgroundColor: open === s.id ? "var(--bk-primary, #1f4d3a)" : "rgb(255 255 255 / 0.6)",
-                }}
-              />
-            </button>
-          ))}
+          <Image
+            src={image}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 100vw, 576px"
+            unoptimized={!isOptimizableImageHost(image)}
+            onLoad={onPhotoLoad}
+            className="object-cover"
+            style={crop ? { objectPosition: crop.objectPosition } : undefined}
+          />
+          {spots.map((s, i) => {
+            const at = crop ? crop.points[i] : undefined;
+            // The cut left this piece out of the photo: no dot pointing at nothing.
+            if (at === null) return null;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                data-look-spot={s.id}
+                aria-pressed={open === s.id}
+                aria-label={boutiqueString("spot", locale, { name: s.name })}
+                aria-hidden={at ? undefined : true}
+                tabIndex={at ? undefined : -1}
+                onClick={() => setOpen((o) => (o === s.id ? null : s.id))}
+                // Placed by the photo's own left/top, the same in either direction.
+                className={cn(
+                  "absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-opacity duration-500 motion-reduce:transition-none",
+                  !at && "pointer-events-none opacity-0",
+                )}
+                style={{ left: `${(at ?? s).x}%`, top: `${(at ?? s).y}%` }}
+              >
+                <span
+                  className={cn("block h-4 w-4 rounded-full border-2", open !== s.id && "bk-look-dot")}
+                  style={{
+                    borderColor: "var(--bk-surface-alt, #ffffff)",
+                    backgroundColor: open === s.id ? "var(--bk-primary, #1f4d3a)" : "rgb(255 255 255 / 0.6)",
+                  }}
+                />
+              </button>
+            );
+          })}
           {spot && (
             <div
               data-look-card
