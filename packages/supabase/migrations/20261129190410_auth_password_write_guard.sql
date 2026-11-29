@@ -141,7 +141,7 @@ begin
     ) then
         raise exception 'A new password for this account was not allowed by the app'
             using errcode = '42501',
-                  hint = 'Set passwords through the app (/api/auth/password); see 20261129190410_auth_password_write_guard.sql.';
+                  hint = 'Set passwords through the app (/api/auth/password); see the auth_password_write_guard migration.';
     end if;
     return new;
 end;
@@ -195,7 +195,7 @@ begin
     if spent is null then
         raise exception 'This password change is not the one the app allowed'
             using errcode = '42501',
-                  hint = 'The permission was for a session that ended (another session changed the password meanwhile), or, for the staff reset, the admin call did not carry it or a session was left; see 20261129190410_auth_password_write_guard.sql.';
+                  hint = 'The permission was for a session that ended (another session changed the password meanwhile), or, for the staff reset, the admin call did not carry it or a session was left; see the auth_password_write_guard migration.';
     end if;
     return null;
 end;

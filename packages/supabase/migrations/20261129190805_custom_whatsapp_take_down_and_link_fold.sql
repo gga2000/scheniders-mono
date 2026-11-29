@@ -109,18 +109,18 @@ BEGIN
     -- other way still reaches staff review.
     _known := '((' || _endings || ')([^a-z0-9_-]|$)|(' || _word_endings || ')(/|$))';
     _folded := normalize(_text, NFKC);
-    _folded := regexp_replace(_folded, '[\u0085\u00AD\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFE0F\uFEFF]', '', 'g');
+    _folded := regexp_replace(_folded, '[\u0085­͏؜᠎​-‏‪-‮⁠-⁤⁦-⁩️﻿]', '', 'g');
     _folded := translate(_folded, U&'\00B7\0660\06D4\06F0\2027\2219\22C5\3002\30FB', '.........');
     _folded := translate(_folded,
         U&'\0430\0435\043E\0440\0441\0443\0445\0456\0458\0455\04BB\051B\051D\043A\0410\0412\0415\041A\041C\041D\041E\0420\0421\0422\0425\0423\0406\0408\0405\03B1\03BF\03BD\03C1\03C5\03B9\03BA\0391\0392\0395\0396\0397\0399\039A\039C\039D\039F\03A1\03A4\03A5\03A7',
         'aeopcyxijshqwkABEKMHOPCTXYIJSaovpuikABEZHIKMNOPTYX');
-    _folded := regexp_replace(_folded, '(?<![\u0600-\u06FF])(نقطة|دوت)(?![\u0600-\u06FF])', 'dot', 'g');
-    _folded := regexp_replace(_folded, '(?<![\u0600-\u06FF])كوم(?![\u0600-\u06FF])', 'com', 'g');
+    _folded := regexp_replace(_folded, '(?<![؀-ۿ])(نقطة|دوت)(?![؀-ۿ])', 'dot', 'g');
+    _folded := regexp_replace(_folded, '(?<![؀-ۿ])كوم(?![؀-ۿ])', 'com', 'g');
     _folded := regexp_replace(_folded, '\s*[(\[]\s*(\.|dot)\s*[)\]]\s*', '.', 'gi');
     _folded := regexp_replace(_folded, '([\s-]+dot[\s-]+|\s+\.\s*)(?=' || _known || '|[a-z]{2,}/)', '.', 'gi');
     _folded := regexp_replace(_folded, '\.\s+(?=(' || _endings || '|' || _word_endings || ')(/|$))', '.', 'gi');
     IF _folded ~* '(https?://|www\.)'
-       OR _folded ~* '[a-z0-9_\u0370-\u03ff\u0400-\u04ff-]+\.[a-z\u0370-\u03ff\u0400-\u04ff]{2,}'
+       OR _folded ~* '[a-z0-9_Ͱ-ϿЀ-ӿ-]+\.[a-zͰ-ϿЀ-ӿ]{2,}'
        OR _folded ~* ('\}\.' || _known) THEN
         RETURN 'link';
     END IF;

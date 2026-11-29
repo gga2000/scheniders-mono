@@ -122,7 +122,7 @@ begin
     if spent is null then
         raise exception 'A new % for this account was not allowed by the app', p_kind
             using errcode = '42501',
-                  hint = 'See 20261129190420_auth_email_identity_guard.sql.';
+                  hint = 'See the auth_email_identity_guard migration.';
     end if;
 end;
 $$;
@@ -172,7 +172,7 @@ begin
         end if;
         raise exception 'An identity with another email was not allowed by the app for this account'
             using errcode = '42501',
-                  hint = 'See 20261129190420_auth_email_identity_guard.sql.';
+                  hint = 'See the auth_email_identity_guard migration.';
     end if;
 
     delete from public.auth_identity_links l
@@ -195,7 +195,7 @@ begin
 
     raise exception 'A sign-in with another or an unverified email was not allowed by the app for this account'
         using errcode = '42501',
-              hint = 'Link Google through the app (/api/auth/link-google); see 20261129190420_auth_email_identity_guard.sql.';
+              hint = 'Link Google through the app (/api/auth/link-google); see the auth_email_identity_guard migration.';
 end;
 $$;
 
