@@ -8,8 +8,9 @@
 // `helpers/catalog-query.ts`); tapping it again, or «امسح», clears it.
 //
 // Honest by construction: a tile shows only when at least one product
-// answers it. With no tile answered, the store's own categories stand in,
-// so a new store sees its real shelves rather than an empty promise.
+// answers it. With no tile answered, the store's own categories stand in on
+// the home page, so a new store sees its real shelves rather than an empty
+// promise; a category page then shows no tiles (it is one shelf already).
 // =====================================================================
 
 import { z } from "zod";
@@ -78,6 +79,10 @@ export function resolveNeedTiles(props: Props, ctx: SectionRenderContext): NeedT
     });
   });
   if (fromItems.length > 0) return fromItems;
+  // On a category page the shopper has already picked a shelf: other
+  // shelves as tiles would narrow it to their overlap, and its own tile
+  // would change nothing.
+  if (ctx.category) return [];
 
   const fallback: NeedTile[] = [];
   for (const c of ctx.categories) {

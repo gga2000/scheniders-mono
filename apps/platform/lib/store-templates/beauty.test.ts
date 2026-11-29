@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { emptyStoreConfigV2 } from "@scheniders/shared";
+import { getSection } from "@scheniders/sections";
 import { PRODUCT_TINTS, TINT_ATTRIBUTE_KEY } from "@scheniders/sections/helpers/product-tint";
+import { applyStoreTemplate } from "./index";
 import { beautyTemplate } from "./beauty";
+import { applyContentPack } from "./content-packs";
 import { beautyPack } from "./content-packs/beauty";
 import { perfumePack } from "./content-packs/perfume";
 import { recommendedTemplateForVertical } from "@/lib/starter-store";
@@ -59,6 +63,53 @@ describe("beauty template", () => {
             for (const key of [TINT_ATTRIBUTE_KEY, "how_to_am", "how_to_pm"]) {
                 expect(pack.attributes.find((a) => a.key === key)?.is_filterable, `${pack.id}.${key}`).toBe(false);
             }
+        }
+    });
+
+    it("reads the product page from her side, in one column, with no stickers", () => {
+        expect(base(product, "pdp_gallery")?.look).toBe("plain");
+        expect(base(product, "pdp_info_block")?.look).toBe("plain");
+        expect(base(product, "accordion_richtext")?.column).toBe(true);
+        expect((base(product, "pdp_add_to_cart")?.whatsapp_label_i18n as { ar: string }).ar).toBe("اطلبي عبر واتساب");
+    });
+
+    it("tells the pack's own story on About, answers on FAQ, and has a contact page", () => {
+        const types = (id: "about" | "faq" | "contact") => (beautyTemplate.pages[id] ?? []).map((x) => x.type);
+        expect(types("about")).toEqual(["brand_story", "trust_strip"]);
+        const story = base(beautyTemplate.pages.about ?? [], "brand_story");
+        expect(story?.look).toBe("plain");
+        expect(story?.paragraphs_i18n).toEqual(beautyPack.story.body_i18n);
+        expect(types("faq")).toEqual(["faq_contact_split"]);
+        expect(types("contact")).toEqual(["faq_contact_split"]);
+        for (const id of ["about", "faq", "contact"] as const) {
+            for (const section of beautyTemplate.pages[id] ?? []) {
+                expect(getSection(section.type)?.schema.safeParse(section.base).success, `${id}.${section.type}`).toBe(true);
+            }
+        }
+    });
+
+    it("searches the same tinted catalogue, and shows its card under the thank-you note", () => {
+        const search = beautyTemplate.pages.search ?? [];
+        expect(search.map((x) => x.type)).toEqual(["product_grid"]);
+        expect(base(search, "product_grid")).toMatchObject({ card_style: "catalog", card_tint: true, catalog_search: true, catalog_toolbar: true });
+        expect(base(beautyTemplate.pages.checkout_success ?? [], "product_grid")?.card_style).toBe("catalog");
+        expect((beautyTemplate.globals.header.base as { show_search: boolean }).show_search).toBe(true);
+    });
+
+    it("keeps its own grid headings in a starter store", () => {
+        const cfg = applyStoreTemplate(emptyStoreConfigV2(), beautyTemplate);
+        applyContentPack(cfg, beautyPack);
+        const grid = (id: string) => cfg.pages.find((p) => p.page_id === id)?.sections.find((x) => x.type === "product_grid")?.base as Record<string, unknown>;
+        expect((grid("home").heading_i18n as { ar: string }).ar).toBe("منتجاتنا");
+        expect((grid("product").heading_i18n as { ar: string }).ar).toBe("يكمّله");
+        expect(grid("home").subheading_i18n).toBeUndefined();
+    });
+
+    it("speaks to her in the feminine across the pack's Arabic", () => {
+        // A masculine verb beside «اطلبي» on the same screen reads as a slip.
+        const arabic = JSON.stringify(beautyPack, (_k, v: unknown) => (v instanceof RegExp ? undefined : v));
+        for (const masculine of ["تدفع ", "تدفع.", "افتح ", "تكدر ", "راسلنا", "تحتاج ", "شوفهم", "تواصل ويانا", "تسوّق "]) {
+            expect(arabic.includes(masculine), masculine).toBe(false);
         }
     });
 

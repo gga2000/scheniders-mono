@@ -279,6 +279,15 @@ function productCountLabel(count: number, locale: LocaleCode): string {
 
 /* ---- render ----------------------------------------------------------- */
 
+
+/** Column counts and widths for a short row of catalogue cards, so each
+ *  card stays about the width it has in the full catalogue. */
+const SHORT_ROW: Record<number, { grid: string; width: string } | undefined> = {
+  1: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md", width: "max-w-xl" },
+  2: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md", width: "max-w-xl" },
+  3: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3", width: "max-w-4xl" },
+  4: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-4", width: "max-w-6xl" },
+};
 function ProductGridRender({
   props,
   ctx,
@@ -372,10 +381,17 @@ function ProductGridRender({
     const pageSize = props.query?.limit;
     const pillGridCls =
       "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    // A short row of catalogue cards (the product page's "goes with it", the
+    // thank-you page) keeps its cards at card size on a wide screen instead
+    // of leaving empty columns beside them: two sit in the buy column, three
+    // or four fill a box of their own width.
+    const shortRow = catalogCards && !category ? SHORT_ROW[pillItems.length] : undefined;
     // Catalog cards fill from the reading side in Arabic; price_pill grids
     // keep their frozen markup.
-    const gridCls =
-      catalogCards && readsRtl(locale) ? `${pillGridCls} [direction:rtl]` : pillGridCls;
+    const gridCls = cn(
+      shortRow ? shortRow.grid : pillGridCls,
+      catalogCards && readsRtl(locale) && "[direction:rtl]",
+    );
 
     // Category shortcuts. A shelf of six is a sample of the shop; without
     // these the only way onward is one "see all" link under the fold.
@@ -613,7 +629,7 @@ function ProductGridRender({
           // On a wide screen the catalogue keeps to the page's content box,
           // the same one as the search bar, the category tiles and the
           // footer, instead of running to the screen's edges.
-          <div data-catalog-width className="mx-auto max-w-6xl">
+          <div data-catalog-width className={cn("mx-auto", shortRow ? shortRow.width : "max-w-6xl")}>
             {content}
           </div>
         ) : (

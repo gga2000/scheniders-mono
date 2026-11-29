@@ -228,6 +228,10 @@ function PercentRing({
       data-attribute-ring={attr.def.key}
       className="flex flex-col items-center gap-bk-xs rounded-bk-card bg-bk-surface-alt p-bk-sm text-center"
     >
+      {/* The name comes first for a screen reader and shows under the ring. */}
+      <dt className="order-last font-bk-body text-xs font-bold leading-snug text-bk-ink">
+        {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
+      </dt>
       <dd className="relative h-16 w-16">
         <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90" aria-hidden="true">
           <circle cx="32" cy="32" r={RING_R} fill="none" stroke="var(--bk-divider, rgb(43 31 35 / 0.12))" strokeWidth="6" />
@@ -246,10 +250,17 @@ function PercentRing({
           {shown}%
         </bdi>
       </dd>
-      <dt className="font-bk-body text-xs font-bold leading-snug text-bk-ink">
-        {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
-      </dt>
     </div>
+  );
+}
+
+/** The tiles' and the rings' title: the product page's quiet heading, on
+ *  the reading side (the document is LTR in every locale). */
+function QuietHeading({ title, rtl }: { title: string; rtl: boolean }) {
+  return (
+    <h2 className={cn("mb-bk-sm font-bk-display text-xl font-black text-bk-ink text-balance", rtl && "text-right")}>
+      {title}
+    </h2>
   );
 }
 
@@ -291,9 +302,10 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
     if (rings.length === 0) return null;
     return (
       <Section density="dense">
-        <div className="mx-auto max-w-3xl">
-          {heading ? <SectionHeader title={heading} /> : null}
-          <dl data-attribute-rings className="grid grid-cols-2 gap-bk-xs sm:grid-cols-4">
+        {/* The buy column, like the tiles: the first ring on the reading side. */}
+        <div className="mx-auto max-w-xl">
+          {heading ? <QuietHeading title={heading} rtl={readsRtl(locale)} /> : null}
+          <dl data-attribute-rings className={cn("grid grid-cols-2 gap-bk-xs sm:grid-cols-4", readingDir)}>
             {rings.map((attr) => (
               <PercentRing key={attr.def.key} attr={attr} locale={locale} />
             ))}
@@ -321,7 +333,7 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
         {/* The product page's buy column: the tiles line up with the price
             and the buttons above them. */}
         <div className="mx-auto max-w-xl">
-          {heading ? <SectionHeader title={heading} /> : null}
+          {heading ? <QuietHeading title={heading} rtl={readsRtl(locale)} /> : null}
           <dl data-spec-tiles className={cn("grid grid-cols-2 gap-bk-xs sm:grid-cols-4", readingDir)}>
             {tiles.map((attr) => {
               const { value, unit } = tileValue(attr, locale);
