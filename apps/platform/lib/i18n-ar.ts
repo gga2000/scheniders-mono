@@ -8320,7 +8320,7 @@ export const ar: Record<string, string> = {
     "voice.reading": "دا نكتب...",
     "voice.limit": "خلصت الكتابة بالصوت لليوم. ترجع باجر.",
     "voice.order.title": "احجي الطلب وإحنا نعبّيه",
-    "voice.order.hint": "الاسم والرقم والمحافظة والعنوان، لحد دقيقة",
+    "voice.order.hint": "الزبون والعنوان والمنتجات والدفع ووقت التوصيل، لحد دقيقة",
     "voice.order.listening": "دا نسمعك... اضغط حتى توكّف",
     "voice.order.reading": "دا نكتب الطلب...",
     "voice.order.filled": "عبّيناه من صوتك، راجعه قبل الحفظ",

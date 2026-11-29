@@ -7451,7 +7451,7 @@ export const en: Record<string, string> = {
     "voice.reading": "Typing...",
     "voice.limit": "Voice typing is used up for today. It's back tomorrow.",
     "voice.order.title": "Say the order, we fill it in",
-    "voice.order.hint": "Name, phone, governorate and address. Up to a minute.",
+    "voice.order.hint": "Customer, address, products, payment and delivery time. Up to a minute.",
     "voice.order.listening": "Listening. Click to stop",
     "voice.order.reading": "Writing the order…",
     "voice.order.filled": "Filled from your voice. Check it before saving",

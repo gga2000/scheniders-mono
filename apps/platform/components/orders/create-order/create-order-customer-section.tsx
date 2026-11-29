@@ -200,9 +200,10 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                         {/* Payment Status */}
                         <div className="flex items-center gap-1.5">
                             <span className="text-[11px] text-muted">{t("orders.create.payment")}</span>
-                            <div className="flex gap-1">
+                            <div className="relative isolate flex gap-1">
                                 <button
                                     type="button"
+                                    aria-pressed={formData.payment_status === "cod"}
                                     onClick={() => updateField("payment_status", "cod")}
                                     className={cn(
                                         "flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all",
@@ -216,6 +217,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                 </button>
                                 <button
                                     type="button"
+                                    aria-pressed={formData.payment_status === "prepaid"}
                                     onClick={() => updateField("payment_status", "prepaid")}
                                     className={cn(
                                         "flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all",
@@ -227,6 +229,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     <CreditCard className="h-3 w-3" />
                                     {t("orders.create.prepaid")}
                                 </button>
+                                <FillMark field="payment_status" />
                             </div>
                         </div>
 
@@ -237,10 +240,13 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     <Clock className="h-2.5 w-2.5" />
                                     {t("orders.create.deliverySlot")}
                                 </span>
-                                <DeliverySlotPicker
-                                    value={formData.delivery_slot}
-                                    onChange={(slot) => updateField("delivery_slot", slot)}
-                                />
+                                <div className="relative isolate">
+                                    <DeliverySlotPicker
+                                        value={formData.delivery_slot}
+                                        onChange={(slot) => updateField("delivery_slot", slot)}
+                                    />
+                                    <FillMark field="delivery_slot" />
+                                </div>
                             </div>
                         )}
 

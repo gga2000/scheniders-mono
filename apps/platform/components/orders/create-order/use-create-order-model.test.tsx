@@ -1,10 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { CreateOrderInput } from "@/types/order";
+import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null }) }));
-vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
+const shop = vi.hoisted(() => ({ products: [] as unknown[] }));
+vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: shop.products }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k, locale: "ar" }) }));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ success: true })) }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
@@ -86,9 +88,12 @@ describe("create order date", () => {
  * not hear keeps what the merchant typed, and spoken notes go after typed ones.
  */
 describe("voice order fill", () => {
-    const heard = (data: Record<string, string>, status = 200) =>
+    const heard = (data: VoiceOrder, status = 200) =>
         fetched.authedFetch.mockResolvedValueOnce(new Response(JSON.stringify({ success: true, data }), { status }));
-    const empty = { customer_name: "", phone: "", secondary_phone: "", city: "", address: "", notes: "" };
+    const empty: VoiceOrder = {
+        customer_name: "", phone: "", secondary_phone: "", city: "", address: "", notes: "",
+        internal_notes: "", payment: "", delivery: "", source: "", items: [],
+    };
 
     function open() {
         return renderHook(() =>
@@ -115,6 +120,36 @@ describe("voice order fill", () => {
         expect(result.current.voiceFilled).toBe(true);
         expect(result.current.isAnalyzingVoice).toBe(false);
         expect(toasts.success).toHaveBeenCalledWith("voice.order.filled");
+    });
+
+    it("picks the products said and sets payment, delivery time, source and staff notes", async () => {
+        shop.products = [
+            { id: "p1", name: "تيشيرت قطن", price: 15000, is_archived: false, is_supply: false, variants: [
+                { id: "v1", product_id: "p1", name: "M / أسود", price: 16000, stock_quantity: 3 },
+                { id: "v2", product_id: "p1", name: "L / أسود", stock_quantity: 3 },
+            ] },
+            { id: "p2", name: "كاب", short_name: "كاب أسود", price: 8000, is_archived: false, is_supply: false },
+            { id: "p3", name: "كرتون", price: 0, is_archived: false, is_supply: true },
+        ];
+        const { result } = open();
+        heard({ ...empty, items: [{ ref: 2, quantity: 2 }, { ref: 3, quantity: 1 }], payment: "prepaid", delivery: "evening", source: "tiktok", internal_notes: "زبون قديم" });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+
+        const body = fetched.authedFetch.mock.calls.at(-1)?.[1]?.body as FormData;
+        expect(JSON.parse(String(body.get("catalogue")))).toEqual(["تيشيرت قطن - M / أسود", "تيشيرت قطن - L / أسود", "كاب (كاب أسود)"]);
+        const f = result.current.formData;
+        expect(f.items.map((item) => [item.product_id, item.variant_id, item.name, item.price, item.quantity])).toEqual([
+            ["p1", "v2", "تيشيرت قطن", 15000, 2],
+            ["p2", undefined, "كاب أسود", 8000, 1],
+        ]);
+        expect([f.payment_status, f.delivery_slot, f.source, f.internal_notes]).toEqual(["prepaid", "evening", "tiktok", "زبون قديم"]);
+        expect(result.current.autoFill.fields).toEqual(["source", "payment_status", "delivery_slot", "items", "internal_notes"]);
+
+        // Saying it again does not add the same products twice.
+        heard({ ...empty, items: [{ ref: 2, quantity: 2 }] });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(result.current.formData.items).toHaveLength(2);
+        shop.products = [];
     });
 
     it("warns and changes nothing when no order was heard", async () => {

@@ -7,6 +7,7 @@ import { Package, Trash2, Truck, Pencil } from "lucide-react";
 import { DiscountPresetSelector } from "../discount-preset-selector";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { PrimeFeeLine } from "./prime-fee-line";
+import { FillMark } from "./fill-effect";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
@@ -32,7 +33,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                     </button>
                 </div>
 
-                <div className="p-3">
+                <div className="relative isolate p-3">
                     {errors.items && (
                         <p className="text-xs text-red-500 bg-red-50 px-3 py-1.5 rounded-lg mb-2">{errors.items}</p>
                     )}
@@ -53,7 +54,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                             <span className="text-xs font-medium">{t("orders.create.clickToAdd")}</span>
                         </button>
                     ) : (
-                        <div className="space-y-1.5">
+                        <div data-fill-target className="space-y-1.5 rounded-lg">
                             {formData.items.map((item, index) => (
                                 <div
                                     key={index}
@@ -140,6 +141,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                             ))}
                         </div>
                     )}
+                    <FillMark field="items" />
                 </div>
 
                 {/* Pricing Summary — inside products card */}
