@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import type { Product, ProductVariant } from "@/types/product";
+import { withSizeStock } from "./size-stock";
+import { buildCountGroups, countKey, filterCountGroups, needsCount, usesOpenBox } from "./stock-count";
+
+let seq = 0;
+const product = (over: Partial<Product> = {}, sizes: Partial<ProductVariant>[] = []): Product => {
+    const id = over.id ?? `p${++seq}`;
+    // As the products list hands it over: a sized product's own numbers are the sum of its sizes.
+    return withSizeStock({
+        id,
+        name: "منتج",
+        price: 10000,
+        stock_quantity: 0,
+        reserved_quantity: 0,
+        open_box_quantity: 0,
+        low_stock_threshold: 5,
+        is_archived: false,
+        is_supply: false,
+        is_filler: false,
+        ...over,
+        variants: sizes.map((s, i) => ({
+            id: `${id}-v${i}`,
+            product_id: id,
+            created_at: "2026-11-29T10:00:00Z",
+            name: `S${i}`,
+            stock_quantity: 0,
+            reserved_quantity: 0,
+            open_box_quantity: 0,
+            ...s,
+        })),
+    } as Product);
+};
+
+/** The test shop: two bags and a T-shirt sold in S, M and L (#100167). */
+const bagShop = () => [
+    product({ id: "bag-red", name: "حقيبة يد جلد أحمر", stock_quantity: 9 }),
+    product({ id: "shirt", name: "تيشيرت قطن أسود", sku: "TS-BLK" }, [
+        { id: "s", name: "S", stock_quantity: 5 },
+        { id: "m", name: "M", stock_quantity: 8, sku: "TS-BLK-M" },
+        { id: "l", name: "L", stock_quantity: 4, barcode: "6291041500213" },
+    ]),
+    product({ id: "bag-back", name: "حقيبة ظهر جلد", stock_quantity: 6 }),
+    product({ id: "bag-copy", name: "نسخة من حقيبة ظهر جلد", is_archived: true }),
+];
+
+describe("buildCountGroups", () => {
+    it("lists a product sold in sizes with one line per size, written to the size", () => {
+        const groups = buildCountGroups(bagShop());
+        const shirt = groups.find((g) => g.productId === "shirt");
+        expect(shirt).toMatchObject({ name: "تيشيرت قطن أسود", bySize: true, stock: 17, reserved: 0 });
+        expect(shirt?.lines.map((l) => [l.name, l.variantId, l.stock])).toEqual([
+            ["S", "s", 5],
+            ["M", "m", 8],
+            ["L", "l", 4],
+        ]);
+        expect(shirt?.lines.every((l) => l.productId === "shirt")).toBe(true);
+    });
+
+    it("counts a product without sizes on its own line, with no size", () => {
+        const bag = buildCountGroups(bagShop()).find((g) => g.productId === "bag-red");
+        expect(bag?.bySize).toBe(false);
+        expect(bag?.lines).toHaveLength(1);
+        expect(bag?.lines[0]).toMatchObject({ productId: "bag-red", variantId: null, name: "حقيبة يد جلد أحمر", stock: 9 });
+    });
+
+    it("leaves out archived products, internal supplies and fillers", () => {
+        const groups = buildCountGroups([
+            ...bagShop(),
+            product({ id: "box", name: "كارتون", is_supply: true }),
+            product({ id: "filler", name: "عطر للعرض", is_filler: true }),
+        ]);
+        expect(groups.map((g) => g.productId).sort()).toEqual(["bag-back", "bag-red", "shirt"]);
+    });
+
+    it("skips sizes switched off, keeps the merchant's size order", () => {
+        const [shirt] = buildCountGroups([
+            product({ id: "shirt" }, [
+                { id: "xl", name: "XL", display_order: 3 },
+                { id: "s", name: "S", display_order: 1 },
+                { id: "off", name: "XXL", display_order: 2, is_enabled: false },
+                { id: "m", name: "M", display_order: 2 },
+            ]),
+        ]);
+        expect(shirt.lines.map((l) => l.name)).toEqual(["S", "M", "XL"]);
+    });
+
+    it("counts a product whose sizes are all switched off on its own row", () => {
+        const [p] = buildCountGroups([product({ id: "p", stock_quantity: 3 }, [{ id: "off", is_enabled: false, stock_quantity: 7 }])]);
+        expect(p.bySize).toBe(false);
+        expect(p.lines[0]).toMatchObject({ variantId: null, stock: 3 });
+    });
+
+    it("puts what can't be right first: a size below what orders hold flags its product", () => {
+        const groups = buildCountGroups([
+            ...bagShop(),
+            product({ id: "dress", name: "فستان" }, [
+                { id: "d-s", name: "S", stock_quantity: 2 },
+                { id: "d-m", name: "M", stock_quantity: 1, reserved_quantity: 3 },
+            ]),
+        ]);
+        expect(groups[0].productId).toBe("dress");
+        expect(groups[0].needsCount).toBe(true);
+        expect(groups[0].lines.map((l) => l.needsCount)).toEqual([false, true]);
+        expect(groups.slice(1).every((g) => !g.needsCount)).toBe(true);
+    });
+});
+
+describe("needsCount", () => {
+    it("is true below zero, below reserved, or with open box oversold", () => {
+        expect(needsCount({ stock: -1, reserved: 0, openBox: 0 })).toBe(true);
+        expect(needsCount({ stock: 2, reserved: 3, openBox: 0 })).toBe(true);
+        expect(needsCount({ stock: 2, reserved: 0, openBox: -1 })).toBe(true);
+        expect(needsCount({ stock: 0, reserved: 0, openBox: 0 })).toBe(false);
+        expect(needsCount({ stock: 5, reserved: 5, openBox: 2 })).toBe(false);
+    });
+});
+
+describe("usesOpenBox", () => {
+    it("is false for a shop that never had an opened box", () => {
+        expect(usesOpenBox(buildCountGroups(bagShop()))).toBe(false);
+    });
+
+    it("is true when a product or a size holds open-box units, or is short of them", () => {
+        expect(usesOpenBox(buildCountGroups([...bagShop(), product({ name: "عطر", open_box_quantity: 2 })]))).toBe(true);
+        expect(usesOpenBox(buildCountGroups([...bagShop(), product({ name: "عطر", open_box_quantity: -1 })]))).toBe(true);
+        expect(usesOpenBox(buildCountGroups([product({}, [{ name: "50ml", open_box_quantity: 1 }])]))).toBe(true);
+    });
+
+    it("ignores open box on archived products and on sizes switched off", () => {
+        expect(usesOpenBox(buildCountGroups([product({ is_archived: true, open_box_quantity: 3 })]))).toBe(false);
+        expect(
+            usesOpenBox(buildCountGroups([product({}, [{ name: "S" }, { name: "M", is_enabled: false, open_box_quantity: 2 }])])),
+        ).toBe(false);
+    });
+});
+
+describe("filterCountGroups", () => {
+    const groups = buildCountGroups(bagShop());
+    const names = (query: string) =>
+        filterCountGroups(groups, query).map((g) => (g.bySize ? `${g.name}: ${g.lines.map((l) => l.name).join(",")}` : g.name));
+
+    it("keeps everything for an empty search", () => {
+        expect(filterCountGroups(groups, "  ")).toHaveLength(3);
+    });
+
+    it("a product found by name keeps all its sizes", () => {
+        expect(names("تيشيرت")).toEqual(["تيشيرت قطن أسود: S,M,L"]);
+    });
+
+    it("finds a size by its name, SKU or barcode, alone under its product", () => {
+        expect(names("تيشيرت m")).toEqual(["تيشيرت قطن أسود: M"]);
+        expect(names("TS-BLK-M")).toEqual(["تيشيرت قطن أسود: M"]);
+        expect(names("6291041500213")).toEqual(["تيشيرت قطن أسود: L"]);
+    });
+
+    it("folds Arabic spellings: «حقيبه» finds «حقيبة»", () => {
+        expect(names("حقيبه")).toEqual(["حقيبة ظهر جلد", "حقيبة يد جلد أحمر"]);
+        expect(names("اسود")).toEqual(["تيشيرت قطن أسود: S,M,L"]);
+    });
+
+    it("finds nothing for an unknown word", () => {
+        expect(names("ساعة")).toEqual([]);
+    });
+});
+
+describe("countKey", () => {
+    it("keeps each size and pile of one product apart", () => {
+        const keys = new Set([
+            countKey({ productId: "shirt", variantId: "s" }, "new"),
+            countKey({ productId: "shirt", variantId: "m" }, "new"),
+            countKey({ productId: "shirt", variantId: "m" }, "open_box"),
+            countKey({ productId: "shirt", variantId: null }, "new"),
+        ]);
+        expect(keys.size).toBe(4);
+    });
+});

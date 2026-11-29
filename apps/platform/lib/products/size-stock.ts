@@ -1,4 +1,15 @@
-import type { Product } from "@/types/product";
+import type { Product, ProductVariant } from "@/types/product";
+
+/**
+ * The sizes (or colours) a product is sold in: every one not switched off,
+ * in the merchant's order. Only an explicit `is_enabled: false` takes a size
+ * off sale, as on the storefront and in the order picker.
+ */
+export function sizesOnSale(product: Pick<Product, "variants">): ProductVariant[] {
+    return (product.variants ?? [])
+        .filter((v) => v.is_enabled !== false)
+        .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+}
 
 /**
  * A product sold in sizes keeps its stock on its sizes: an order reserves and
@@ -12,7 +23,7 @@ import type { Product } from "@/types/product";
  * it: that would move a number nothing sells from.
  */
 export function withSizeStock(product: Product): Product {
-    const sizes = (product.variants ?? []).filter((v) => v.is_enabled !== false);
+    const sizes = sizesOnSale(product);
     if (sizes.length === 0) return product;
     let stock = 0;
     let reserved = 0;
