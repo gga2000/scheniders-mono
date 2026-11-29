@@ -3531,7 +3531,7 @@ html[lang="ar"] .till-screen .tracking-wide {
 @keyframes merchant-guide-in {
   from { opacity: 0; transform: translateY(6px); }
 }
-/* The guide's mark on the welcome: rings ripple out while the guide talks. */
+/* The guide's mark on the welcome, in the sidebar's brand colour: rings ripple out while the guide talks. */
 .merchant-guide-mark {
   position: relative;
   display: inline-grid;
@@ -3548,7 +3548,7 @@ html[lang="ar"] .till-screen .tracking-wide {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 2px solid #E5243B;
+  border: 2px solid var(--nav-accent);
   opacity: 0;
 }
 .merchant-guide-mark[data-speaking="true"]::before { animation: merchant-guide-ripple 1.6s ease-out infinite; }

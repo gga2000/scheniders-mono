@@ -157,7 +157,7 @@ export function GuideCoachCard({
             <div className="flex items-center justify-between gap-2">
                 <span dir={dir} className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-neutral-400">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/10" aria-hidden="true">
-                        <Compass className="h-3.5 w-3.5 text-[#E5243B]" />
+                        <Compass className="h-3.5 w-3.5 text-[var(--nav-accent)]" />
                     </span>
                     {heading}
                     {done && (

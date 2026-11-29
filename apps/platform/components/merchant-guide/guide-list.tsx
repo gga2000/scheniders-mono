@@ -125,7 +125,7 @@ export function GuideList({
                 <span dir={dir}>
                     {t("guide.name")} · {t("guide.progressDone", { done, total: items.length })}
                 </span>
-                <Compass className="h-4 w-4 text-[#E5243B]" aria-hidden="true" />
+                <Compass className="h-4 w-4 text-[var(--nav-accent)]" aria-hidden="true" />
             </button>
         </div>
     );

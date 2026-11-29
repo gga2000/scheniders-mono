@@ -11,7 +11,8 @@ describe("welcomePath", () => {
     it("lists the three basics steps under the basics, in the order the guide walks them", () => {
         const [basics] = welcomePath({ inShop: null, staff: null }).rows;
         expect(basics.labelKey).toBe("guide.phase.foundation");
-        expect(basics.stepKeys).toEqual(["guide.step.shop", "guide.step.product", "guide.step.open"]);
+        expect(basics.steps.map((s) => s.id)).toEqual(["shop", "product", "open"]);
+        expect(basics.steps.map((s) => s.labelKey)).toEqual(["guide.step.shop", "guide.step.product", "guide.step.open"]);
     });
 
     it("adds the till for a shop and the team for staff", () => {
@@ -25,8 +26,8 @@ describe("welcomePath", () => {
     });
 });
 
-describe("the road's one total (Ali, 29 Nov)", () => {
-    it("adds up every phase on the road, and grows with the answers", () => {
+describe("the one total of all the steps (Ali, 29 Nov)", () => {
+    it("adds up every phase shown, and grows with the answers", () => {
         expect(welcomePath({ inShop: null, staff: null }).minutes).toBe(9);
         expect(welcomePath({ inShop: true, staff: false }).minutes).toBe(11);
         const path = welcomePath({ inShop: true, staff: true });

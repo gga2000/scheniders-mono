@@ -16,8 +16,8 @@ export interface GuideLine {
 
 export const GUIDE_LINES = {
     "welcome.hello": {
-        ar: "راح نجهز محلك سوه. گلي اسمك وجاوبني على سؤالين، وأرسملك طريقك.",
-        en: "Let's set up your shop together. Tell me your name, answer two questions, and I'll draw your path.",
+        ar: "راح نجهز محلك سوه. گلي اسمك وجاوبني على سؤالين، وأرسملك الخطوات.",
+        en: "Let's set up your shop together. Tell me your name, answer two questions, and I'll lay out the steps.",
     },
     "welcome.name": {
         ar: "شنو اسمك؟",
