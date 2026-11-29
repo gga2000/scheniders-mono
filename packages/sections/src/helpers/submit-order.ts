@@ -21,8 +21,9 @@ export type OrderPostOutcome =
   | { kind: "unconfirmed" };
 
 export interface PostOrderOptions {
-  /** Called once, right before the resend — the "checking your order" state. */
-  onResubmit: () => void;
+  /** Called once, right before the resend — the "checking your order" state.
+   *  Leave it out where the spinner already covers the resend. */
+  onResubmit?: () => void;
   /** Per-attempt deadline; defaults to ORDER_SUBMIT_TIMEOUT_MS. */
   timeoutMs?: number;
 }
@@ -107,17 +108,37 @@ async function attempt(url: string, body: string, timeoutMs: number): Promise<An
   }
 }
 
+/** Resolves once the browser reports a connection again, or after `maxMs`.
+ *  On a phone that just lost signal the resend would fail at once (measured:
+ *  both tries spent in 50 ms), turning a two-second drop into "unconfirmed";
+ *  waiting for the `online` event lets that resend land instead. Resolves at
+ *  once when the browser says it is online, or cannot say. */
+function connectionBack(maxMs: number): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.onLine !== false) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = setTimeout(done, maxMs);
+    window.addEventListener("online", done);
+  });
+}
+
 /** POST `body` to `url`: one attempt, and one same-body resend if the first
- *  is not answered. Never throws. */
+ *  is not answered (sent when the connection is back, see connectionBack).
+ *  Never throws. */
 export async function postOrderWithResubmit(
   url: string,
   body: string,
-  opts: PostOrderOptions,
+  opts: PostOrderOptions = {},
 ): Promise<OrderPostOutcome> {
   const timeoutMs = opts.timeoutMs ?? ORDER_SUBMIT_TIMEOUT_MS;
   const first = await attempt(url, body, timeoutMs);
   if (first) return { kind: "answered", ...first };
-  opts.onResubmit();
+  opts.onResubmit?.();
+  await connectionBack(timeoutMs);
   const second = await attempt(url, body, timeoutMs);
   if (second) return { kind: "answered", ...second };
   return { kind: "unconfirmed" };
