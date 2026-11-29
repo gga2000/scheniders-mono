@@ -27,6 +27,7 @@ import {
   type PolicyFacts,
 } from "@scheniders/shared/policy-pages";
 import { CenteredSectionHeader, Section } from "./helpers/primitives";
+import { StoreLink } from "./helpers/store-context";
 import { resolveTenantPhone, resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
@@ -91,14 +92,26 @@ function renderInline(text: string): React.ReactNode {
       const [, label, href] = link;
       if (!SAFE_HREF.test(href)) return <Fragment key={i}>{label}</Fragment>;
       const external = /^https?:\/\//i.test(href);
+      // before: layer stretches the 24px text line to a 44px tap target
+      // without changing the paragraph's line height.
+      const className =
+        "relative font-bold underline underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-['']";
+      const style = { color: "var(--bk-ink, #1a1a1a)" };
+      // A page of this store («/track», «/contact») keeps the store's base,
+      // so it stays inside the store on a /s/{slug} address.
+      if (href.startsWith("/") && !href.startsWith("//")) {
+        return (
+          <StoreLink key={i} href={href} className={className} style={style}>
+            {label}
+          </StoreLink>
+        );
+      }
       return (
         <a
           key={i}
           href={href}
-          // before: layer stretches the 24px text line to a 44px tap target
-          // without changing the paragraph's line height.
-          className="relative font-bold underline underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-['']"
-          style={{ color: "var(--bk-ink, #1a1a1a)" }}
+          className={className}
+          style={style}
           {...(external
             ? { target: "_blank", rel: "noopener noreferrer" }
             : {})}

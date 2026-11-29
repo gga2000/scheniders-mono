@@ -248,12 +248,13 @@ describe("policy_content (P1-9, P3-11)", () => {
   function renderPolicy(
     extra: Partial<typeof policy_content.defaultProps>,
     page_id = "policy_shipping",
+    base = "",
   ): string {
     const Render = policy_content.render;
     return renderToStaticMarkup(
       React.createElement(
         StoreBaseProvider,
-        { base: "", children: null },
+        { base, children: null },
         React.createElement(Render, {
           props: { ...policy_content.defaultProps, ...extra },
           ctx: { ...renderCtx, tenant: shop, runtime: { ...runtime, page_id } },
@@ -330,6 +331,26 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).not.toContain("javascript:");
     expect(html).toContain("this");
+  });
+
+  it("keeps links to the store's own pages inside the store on a /s/{slug} address", () => {
+    expect(renderPolicy({})).toContain('href="/track"');
+    const shipping = renderPolicy({}, "policy_shipping", "/s/bag-house");
+    expect(shipping).toContain('href="/s/bag-house/track"');
+    expect(shipping).toContain('href="https://wa.me/9647802301677"');
+    const terms = renderPolicy({}, "policy_terms", "/s/bag-house");
+    expect(terms).toContain('href="/s/bag-house/policies/shipping"');
+    expect(terms).toContain('href="/s/bag-house/policies/returns"');
+    // The merchant's own links: a page of the store gets the base, another
+    // site (even written //host) and a phone number stay as written.
+    const own = renderPolicy(
+      { body_md_i18n: { en: "See [our bags](/products), [this](//example.com) or [call](tel:+9647700000000)." } },
+      "policy_shipping",
+      "/s/bag-house",
+    );
+    expect(own).toContain('href="/s/bag-house/products"');
+    expect(own).toContain('href="//example.com"');
+    expect(own).toContain('href="tel:+9647700000000"');
   });
 
   it("reads a malformed accept stamp as unset instead of dropping the section", () => {
