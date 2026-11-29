@@ -55,6 +55,23 @@ function text(body: string, isError = false): CallToolResult {
 }
 
 /**
+ * Input fields that are kept out of the log: every member of the store can
+ * read activity_logs, and a large price change's confirm_token is a one-use
+ * key (audit H#10).
+ */
+const SECRET_INPUT_FIELDS: readonly string[] = ["confirm_token"];
+
+/** The input as it is logged: a secret field present is written as "[redacted]". */
+function loggedInput(input: unknown): unknown {
+    if (typeof input !== "object" || input === null || Array.isArray(input)) return input;
+    const logged: Record<string, unknown> = { ...input };
+    for (const field of SECRET_INPUT_FIELDS) {
+        if (logged[field] !== undefined) logged[field] = "[redacted]";
+    }
+    return logged;
+}
+
+/**
  * Every call is written to `activity_logs` with the caller's own token, so RLS
  * checks the row is theirs and in their store. Returns false when the row could
  * not be written, so a write tool can say its change is missing from the log.
@@ -73,7 +90,7 @@ async function audit(
         action: "mcp.tool_call",
         entity_type: "mcp",
         entity_id: null,
-        details: { source: "claude", tool, kind, client_id: caller.clientId, input, ...outcome },
+        details: { source: "claude", tool, kind, client_id: caller.clientId, input: loggedInput(input), ...outcome },
         user_agent: "claude-mcp",
     });
     if (error) {

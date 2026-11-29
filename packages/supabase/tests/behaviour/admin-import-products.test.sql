@@ -19,6 +19,11 @@
 --   is the main image when there is none, the gallery grows after its last;
 --   an image the product already has is skipped, so a second call adds
 --   nothing twice and writes no log line;
+--   only links to this product's gallery in our own project's product-images
+--   bucket go on it (B-06, 20261129213657): another project, bucket, folder,
+--   product or a nested path is refused;
+--   only an active staff member in admin_users imports, and the staff log
+--   takes the email from admin_users, never from the caller (B-02);
 --   grants match.
 
 BEGIN;
@@ -55,10 +60,25 @@ INSERT INTO batch VALUES ($j$[
    "price": 9000, "cost": null, "compare_at_price": null, "stock": 4, "sku": null, "barcode": null, "options": [], "variants": []}
 ]$j$);
 
+-- The calls below act as Noor (imports) and Sara (images), as the console
+-- sends the signed-in staff member (B-02).
+CREATE FUNCTION pg_temp.import(p_tenant uuid, p_products jsonb,
+                               p_admin uuid DEFAULT '6f000000-0000-4000-8000-000000000001',
+                               p_email text DEFAULT NULL, p_file text DEFAULT NULL)
+RETURNS jsonb LANGUAGE sql AS $$
+    SELECT public.admin_import_products(p_tenant, p_products, p_admin, p_email, p_file)
+$$;
+CREATE FUNCTION pg_temp.attach(p_tenant uuid, p_product uuid, p_urls text[],
+                               p_admin uuid DEFAULT '6f000000-0000-4000-8000-0000000000aa',
+                               p_email text DEFAULT NULL)
+RETURNS jsonb LANGUAGE sql AS $$
+    SELECT public.admin_attach_product_images(p_tenant, p_product, p_urls, p_admin, p_email)
+$$;
+
 DO $t$
 DECLARE
     a constant uuid := '60000000-0000-4000-8000-000000000001';
-    answer jsonb := public.admin_import_products(a, (SELECT body FROM batch), '6f000000-0000-4000-8000-000000000001', 'noor@example.com', 'products.xlsx');
+    answer jsonb := pg_temp.import(a, (SELECT body FROM batch), '6f000000-0000-4000-8000-000000000001', 'noor@example.com', 'products.xlsx');
     p record;
     clothes uuid;
 BEGIN
@@ -119,13 +139,13 @@ BEGIN
     -- One staff log line.
     IF NOT EXISTS (SELECT 1 FROM public.admin_activity_logs l
                     WHERE l.tenant_id = a AND l.action = 'import_products'
-                      AND l.admin_user_id = '6f000000-0000-4000-8000-000000000001' AND l.actor_email = 'noor@example.com'
+                      AND l.admin_user_id = '6f000000-0000-4000-8000-000000000001' AND l.actor_email = 'noor@fermi.test'
                       AND l.details = '{"created": 4, "skipped": 1, "file": "products.xlsx"}') THEN
         RAISE EXCEPTION 'staff log: %', (SELECT jsonb_agg(to_jsonb(l)) FROM public.admin_activity_logs l);
     END IF;
 
     -- The same file again adds nothing.
-    answer := public.admin_import_products(a, (SELECT body FROM batch));
+    answer := pg_temp.import(a, (SELECT body FROM batch));
     IF answer->'created' <> '[]' OR jsonb_array_length(answer->'skipped') <> 5
        OR (SELECT count(*) FROM public.products WHERE tenant_id = a) <> 6 THEN
         RAISE EXCEPTION 'second import: %', answer;
@@ -133,7 +153,7 @@ BEGIN
 
     -- A SKU the shop uses stops the batch: the first product is not left behind.
     BEGIN
-        PERFORM public.admin_import_products(a, $j$[
+        PERFORM pg_temp.import(a, $j$[
           {"key": "2", "name": "جديد", "slug": "جديد", "price": 1000, "stock": 0, "sku": null, "options": [], "variants": []},
           {"key": "3", "name": "جديد 2", "slug": "جديد-2", "price": 1000, "stock": 0, "sku": "TAKEN", "options": [], "variants": []}]$j$);
         RAISE EXCEPTION 'a used SKU went in';
@@ -146,37 +166,56 @@ BEGIN
 
     -- Bad input and an unknown shop.
     BEGIN
-        PERFORM public.admin_import_products(a, '[]');
+        PERFORM pg_temp.import(a, '[]');
         RAISE EXCEPTION 'an empty batch went in';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
     BEGIN
-        PERFORM public.admin_import_products(a, (SELECT jsonb_agg(jsonb_build_object('key', n::text, 'name', 'p' || n, 'price', 1000)) FROM generate_series(1, 101) n));
+        PERFORM pg_temp.import(a, (SELECT jsonb_agg(jsonb_build_object('key', n::text, 'name', 'p' || n, 'price', 1000)) FROM generate_series(1, 101) n));
         RAISE EXCEPTION '101 products went in';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
     BEGIN
-        PERFORM public.admin_import_products(a, '[{"key": "2", "name": "x", "price": 0}]');
+        PERFORM pg_temp.import(a, '[{"key": "2", "name": "x", "price": 0}]');
         RAISE EXCEPTION 'a price of 0 went in';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
     BEGIN
-        PERFORM public.admin_import_products(a, '[{"key": "row 2", "name": "x", "price": 10}]');
+        PERFORM pg_temp.import(a, '[{"key": "row 2", "name": "x", "price": 10}]');
         RAISE EXCEPTION 'a bad key went in';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
     BEGIN
-        PERFORM public.admin_import_products('60000000-0000-4000-8000-0000000000ff', '[{"key": "2", "name": "x", "price": 10}]');
+        PERFORM pg_temp.import('60000000-0000-4000-8000-0000000000ff', '[{"key": "2", "name": "x", "price": 10}]');
         RAISE EXCEPTION 'an unknown shop got products';
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
     PERFORM set_config('test.role', 'authenticated', true);
     BEGIN
-        PERFORM public.admin_import_products(a, '[{"key": "2", "name": "x", "price": 10}]');
+        PERFORM pg_temp.import(a, '[{"key": "2", "name": "x", "price": 10}]');
         RAISE EXCEPTION 'a browser imported products';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
     PERFORM set_config('test.role', '', true);
+    -- B-02: someone who left the staff, someone not on it, or no id imports nothing.
+    BEGIN
+        PERFORM pg_temp.import(a, '[{"key": "2", "name": "x", "price": 10}]', '6f000000-0000-4000-8000-0000000000bb');
+        RAISE EXCEPTION 'a staff member who left imported products';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        PERFORM pg_temp.import(a, '[{"key": "2", "name": "x", "price": 10}]', gen_random_uuid());
+        RAISE EXCEPTION 'someone not on the staff imported products';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        PERFORM pg_temp.import(a, '[{"key": "2", "name": "x", "price": 10}]', NULL);
+        RAISE EXCEPTION 'products were imported with no staff member';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    IF EXISTS (SELECT 1 FROM public.products WHERE tenant_id = a AND name = 'x') THEN
+        RAISE EXCEPTION 'a refused import wrote a product';
+    END IF;
 END;
 $t$;
 
@@ -195,7 +234,7 @@ BEGIN
 
     -- The merchant added "عبايه" in the app after the file was read: the file's "عباية" is skipped.
     INSERT INTO public.products (tenant_id, name, price, display_order) VALUES (a, 'عبايه', 1000, 20);
-    answer := public.admin_import_products(a, $j$[
+    answer := pg_temp.import(a, $j$[
       {"key": "2", "name": "عباية", "slug": "عباية", "price": 30000, "stock": 1, "options": [], "variants": []},
       {"key": "3", "name": "إبريق", "slug": "ابريق", "price": 7000, "stock": 1, "options": [], "variants": []},
       {"key": "4", "name": "ابريق", "slug": "ابريق", "price": 7000, "stock": 1, "options": [], "variants": []}]$j$);
@@ -210,7 +249,7 @@ BEGIN
 
     -- A new product under a choice's barcode: the till would sell it as the shirt. The clean product before it goes too.
     BEGIN
-        PERFORM public.admin_import_products(a, $j$[
+        PERFORM pg_temp.import(a, $j$[
           {"key": "2", "name": "نظيف", "slug": "نظيف", "price": 1000, "stock": 0, "options": [], "variants": []},
           {"key": "3", "name": "حزام جلد", "slug": "حزام-جلد", "price": 9000, "stock": 1, "barcode": "6251000000890", "options": [], "variants": []}]$j$);
         RAISE EXCEPTION 'a choice''s barcode went in on a product';
@@ -218,7 +257,7 @@ BEGIN
     END;
     -- A new choice under a product's barcode, or a product's SKU, or a choice's SKU on a product.
     BEGIN
-        PERFORM public.admin_import_products(a, $j$[
+        PERFORM pg_temp.import(a, $j$[
           {"key": "2", "name": "قبعة", "slug": "قبعة", "price": 5000, "stock": 0,
            "options": [{"name": "المقاس", "type": "size", "values": ["S"]}],
            "variants": [{"name": "S", "option_values": {"المقاس": "S"}, "price": 5000, "stock": 1, "sku": null, "barcode": "629001"}]}]$j$);
@@ -226,7 +265,7 @@ BEGIN
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
     BEGIN
-        PERFORM public.admin_import_products(a, $j$[
+        PERFORM pg_temp.import(a, $j$[
           {"key": "2", "name": "قبعة", "slug": "قبعة", "price": 5000, "stock": 0,
            "options": [{"name": "المقاس", "type": "size", "values": ["S"]}],
            "variants": [{"name": "S", "option_values": {"المقاس": "S"}, "price": 5000, "stock": 1, "sku": "BK-1", "barcode": null}]}]$j$);
@@ -234,14 +273,14 @@ BEGIN
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
     BEGIN
-        PERFORM public.admin_import_products(a, $j$[
+        PERFORM pg_temp.import(a, $j$[
           {"key": "2", "name": "قبعة", "slug": "قبعة", "price": 5000, "stock": 0, "sku": "TS-L", "options": [], "variants": []}]$j$);
         RAISE EXCEPTION 'a choice''s SKU went in on a product';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
     -- One product naming a barcode on two of its choices.
     BEGIN
-        PERFORM public.admin_import_products(a, $j$[
+        PERFORM pg_temp.import(a, $j$[
           {"key": "2", "name": "قبعة", "slug": "قبعة", "price": 5000, "stock": 0,
            "options": [{"name": "المقاس", "type": "size", "values": ["S", "L"]}],
            "variants": [{"name": "S", "option_values": {"المقاس": "S"}, "price": 5000, "stock": 1, "barcode": "777"},
@@ -254,7 +293,7 @@ BEGIN
     END IF;
 
     -- Shop B may use shop A's codes.
-    answer := public.admin_import_products('60000000-0000-4000-8000-000000000002', $j$[
+    answer := pg_temp.import('60000000-0000-4000-8000-000000000002', $j$[
       {"key": "2", "name": "حزام جلد", "slug": "حزام-جلد", "price": 9000, "stock": 1, "sku": "TS-M", "barcode": "6251000000890", "options": [], "variants": []}]$j$);
     IF jsonb_array_length(answer->'created') <> 1 THEN
         RAISE EXCEPTION 'another shop''s codes: %', answer;
@@ -266,13 +305,17 @@ DO $img$
 DECLARE
     a constant uuid := '60000000-0000-4000-8000-000000000001';
     product uuid := (SELECT id FROM public.products WHERE tenant_id = a AND name = 'حزام');
-    one constant text := 'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/product-images/products/x-0-1.jpg';
-    two constant text := 'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/product-images/products/x-1-1.png';
-    three constant text := 'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/product-images/products/x-2-1.webp';
-    four constant text := 'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/product-images/gallery/x/import-0a1b.jpg';
+    -- The console saves an import's images in the product's own gallery folder.
+    bucket constant text := 'https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/product-images/';
+    base constant text := bucket || 'gallery/' || product || '/';
+    one constant text := base || 'import-0a.jpg';
+    two constant text := base || 'import-1b.png';
+    three constant text := base || 'import-2c.webp';
+    four constant text := base || 'import-0a1b.jpg';
+    link text;
     answer jsonb;
 BEGIN
-    answer := public.admin_attach_product_images(a, product, ARRAY[one, two], '6f000000-0000-4000-8000-0000000000aa', 'sara@fermi.test');
+    answer := pg_temp.attach(a, product, ARRAY[one, two], '6f000000-0000-4000-8000-0000000000aa', 'sara@fermi.test');
     IF answer <> jsonb_build_object('image_url', one, 'added', 2)
        OR (SELECT image_url FROM public.products WHERE id = product) <> one
        OR (SELECT jsonb_agg(jsonb_build_array(image_url, display_order) ORDER BY display_order) FROM public.product_images WHERE product_id = product AND tenant_id = a)
@@ -288,7 +331,7 @@ BEGIN
     END IF;
 
     -- A second save keeps the main image and grows the gallery after its last.
-    answer := public.admin_attach_product_images(a, product, ARRAY[three]);
+    answer := pg_temp.attach(a, product, ARRAY[three]);
     IF (SELECT image_url FROM public.products WHERE id = product) <> one
        OR (SELECT display_order FROM public.product_images WHERE product_id = product AND image_url = three) <> 2 THEN
         RAISE EXCEPTION 'second images: %', answer;
@@ -296,13 +339,13 @@ BEGIN
 
     -- The same links again, as a second call sends them, add nothing and write no log line;
     -- a new one among them goes after the gallery's last.
-    answer := public.admin_attach_product_images(a, product, ARRAY[one, two, two]);
+    answer := pg_temp.attach(a, product, ARRAY[one, two, two]);
     IF answer <> jsonb_build_object('image_url', one, 'added', 0)
        OR (SELECT count(*) FROM public.product_images WHERE product_id = product) <> 3
        OR (SELECT count(*) FROM public.admin_activity_logs WHERE action = 'import_product_images' AND tenant_id = a) <> 2 THEN
         RAISE EXCEPTION 'repeat images: %', answer;
     END IF;
-    answer := public.admin_attach_product_images(a, product, ARRAY[four, one]);
+    answer := pg_temp.attach(a, product, ARRAY[four, one]);
     IF answer->>'added' <> '1'
        OR (SELECT jsonb_agg(jsonb_build_array(image_url, display_order) ORDER BY display_order) FROM public.product_images WHERE product_id = product)
           <> jsonb_build_array(jsonb_build_array(one, 0), jsonb_build_array(two, 1), jsonb_build_array(three, 2), jsonb_build_array(four, 3)) THEN
@@ -311,38 +354,67 @@ BEGIN
 
     -- Shop B's product is not shop A's.
     BEGIN
-        PERFORM public.admin_attach_product_images(a, '62000000-0000-4000-8000-000000000003', ARRAY[one]);
+        PERFORM pg_temp.attach(a, '62000000-0000-4000-8000-000000000003',
+                               ARRAY[bucket || 'gallery/62000000-0000-4000-8000-000000000003/import-0a.jpg']);
         RAISE EXCEPTION 'images went on another shop''s product';
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
     -- Only storage links, 1 to 8.
     BEGIN
-        PERFORM public.admin_attach_product_images(a, product, ARRAY['https://evil.example/x.jpg']);
+        PERFORM pg_temp.attach(a, product, ARRAY['https://evil.example/x.jpg']);
         RAISE EXCEPTION 'an outside link went in';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
     BEGIN
-        PERFORM public.admin_attach_product_images(a, product, ARRAY['https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/vault/x.jpg']);
+        PERFORM pg_temp.attach(a, product, ARRAY['https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/vault/x.jpg']);
         RAISE EXCEPTION 'another bucket went in';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
+    -- B-06: another project, another folder or product, a nested path, a file
+    -- name starting with a dot.
+    FOREACH link IN ARRAY ARRAY[
+        'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/product-images/gallery/' || product || '/import-0a.jpg',
+        bucket || 'products/x-0-1.jpg',
+        bucket || 'gallery/62000000-0000-4000-8000-000000000003/import-0a.jpg',
+        base || 'a/import-0a.jpg',
+        base || '../' || product || '/import-0a.jpg',
+        base || '.import-0a.jpg',
+        'http://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/product-images/gallery/' || product || '/import-0a.jpg']
+    LOOP
+        BEGIN
+            PERFORM pg_temp.attach(a, product, ARRAY[link]);
+            RAISE EXCEPTION 'a link outside the product''s gallery went in: %', link;
+        EXCEPTION WHEN invalid_parameter_value THEN NULL;
+        END;
+    END LOOP;
     BEGIN
-        PERFORM public.admin_attach_product_images(a, product, array_fill(one, ARRAY[9]));
+        PERFORM pg_temp.attach(a, product, array_fill(one, ARRAY[9]));
         RAISE EXCEPTION '9 images went in';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
     BEGIN
-        PERFORM public.admin_attach_product_images(a, product, ARRAY[]::text[]);
+        PERFORM pg_temp.attach(a, product, ARRAY[]::text[]);
         RAISE EXCEPTION 'no images went in';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
     PERFORM set_config('test.role', 'authenticated', true);
     BEGIN
-        PERFORM public.admin_attach_product_images(a, product, ARRAY[one]);
+        PERFORM pg_temp.attach(a, product, ARRAY[one]);
         RAISE EXCEPTION 'a browser saved images';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
     PERFORM set_config('test.role', '', true);
+    -- B-02: someone who left the staff, no one, or no id saves nothing.
+    BEGIN
+        PERFORM pg_temp.attach(a, product, ARRAY[base || 'import-9z.jpg'], '6f000000-0000-4000-8000-0000000000bb');
+        RAISE EXCEPTION 'a staff member who left saved images';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        PERFORM pg_temp.attach(a, product, ARRAY[base || 'import-9z.jpg'], NULL);
+        RAISE EXCEPTION 'images were saved with no staff member';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
 END;
 $img$;
 

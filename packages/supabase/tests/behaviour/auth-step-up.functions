@@ -1,0 +1,1 @@
+auth_user_has_password auth_password_write_needs_permission auth_users_guard_password_write auth_users_check_password_write_session

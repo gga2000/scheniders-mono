@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { findForeignCatalogRefs, hasNegativeQuantity, type CatalogOwnerLookup } from "./order-items-tenant";
+import { findForeignCatalogRefs, hasQuantityBelowOne, type CatalogOwnerLookup } from "./order-items-tenant";
 
 const OWN = "aaaaaaaa-0000-0000-0000-000000000001";
 const OTHER = "bbbbbbbb-0000-0000-0000-000000000001";
@@ -49,9 +49,11 @@ describe("findForeignCatalogRefs (F-001)", () => {
     });
 });
 
-describe("hasNegativeQuantity (F-001)", () => {
-    it("rejects a negative quantity and accepts zero or more", () => {
-        expect(hasNegativeQuantity([{ quantity: 1 }, { quantity: -5 }])).toBe(true);
-        expect(hasNegativeQuantity([{ quantity: 0 }, { quantity: 3 }])).toBe(false);
+describe("hasQuantityBelowOne (F-001, G#5)", () => {
+    it("rejects a negative or zero quantity and accepts 1 or more", () => {
+        expect(hasQuantityBelowOne([{ quantity: 1 }, { quantity: -5 }])).toBe(true);
+        expect(hasQuantityBelowOne([{ quantity: 0 }, { quantity: 3 }])).toBe(true);
+        expect(hasQuantityBelowOne([{ quantity: Number.NaN }])).toBe(true);
+        expect(hasQuantityBelowOne([{ quantity: 1 }, { quantity: 3 }])).toBe(false);
     });
 });

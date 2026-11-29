@@ -1,0 +1,137 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const db = vi.hoisted(() => ({ answer: vi.fn() }));
+vi.mock("@/lib/supabase-server", () => ({
+    createSupabaseServiceClient: () => ({
+        rpc: (name: string, args: Record<string, unknown>) => ({ single: async () => db.answer(name, args) }),
+    }),
+}));
+
+import { GeminiTicket, geminiDailyCaps, geminiRefusalResponse, spendGeminiCall } from "./gemini-budget";
+
+const NOW = Date.parse("2026-11-29T12:00:00Z");
+const IN_TWO_HOURS = new Date(NOW + 7_200_000).toISOString();
+const allowed = { data: { allowed: true, refused: null, reset_at: IN_TWO_HOURS }, error: null };
+const refusedBy = (refused: "store" | "platform") => ({ data: { allowed: false, refused, reset_at: IN_TWO_HOURS }, error: null });
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    db.answer.mockReset();
+    db.answer.mockResolvedValue(allowed);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+});
+
+/** The ticket a spend that was allowed hands back. */
+async function ticketFor(tenantId: string, newTrial = false): Promise<GeminiTicket> {
+    const spend = await spendGeminiCall(tenantId, { newTrial });
+    if (!spend.ok) throw new Error("refused");
+    return spend.ticket;
+}
+
+/**
+ * Audit C-02: every Gemini meter was per store, so the bill grew with every
+ * signup. One daily counter for the whole platform now caps it, failing
+ * closed; no store may take more than a fifth of it, and a store on trial in
+ * its first day a fiftieth.
+ */
+describe("spendGeminiCall", () => {
+    it("spends from the store's share and the platform's day in one step, and hands back a ticket", async () => {
+        const spend = await spendGeminiCall("t1", { newTrial: false });
+        expect(spend.ok && spend.ticket).toBeInstanceOf(GeminiTicket);
+        expect(db.answer.mock.calls).toEqual([
+            ["consume_gemini_budget", { _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }],
+        ]);
+    });
+
+    it("charges a store on trial in its first day against the trial share, 100 at the default cap", async () => {
+        await spendGeminiCall("t1", { newTrial: true });
+        expect(db.answer).toHaveBeenCalledWith("consume_gemini_budget", expect.objectContaining({ _tenant: "t1", _store_cap: 100 }));
+    });
+
+    it("refuses a store past its share, until its window ends", async () => {
+        db.answer.mockResolvedValueOnce(refusedBy("store"));
+        expect(await spendGeminiCall("t1", { newTrial: false })).toEqual({ ok: false, code: "gemini_store_day", retryAfterSeconds: 7_200 });
+    });
+
+    it("refuses once the platform's day is used up", async () => {
+        db.answer.mockResolvedValueOnce(refusedBy("platform"));
+        expect(await spendGeminiCall("t1", { newTrial: false })).toEqual({ ok: false, code: "gemini_platform_day", retryAfterSeconds: 7_200 });
+    });
+
+    it("fails closed when the counters cannot be read or answer in a shape it does not know", async () => {
+        const unreadable = { ok: false, code: "gemini_budget_unreadable", retryAfterSeconds: 60 };
+        db.answer.mockResolvedValueOnce({ data: null, error: { message: "connection refused" } });
+        expect(await spendGeminiCall("t1", { newTrial: false })).toEqual(unreadable);
+        db.answer.mockResolvedValueOnce({ data: { allowed: false, refused: null, reset_at: IN_TWO_HOURS }, error: null });
+        expect(await spendGeminiCall("t1", { newTrial: false })).toEqual(unreadable);
+        db.answer.mockResolvedValueOnce({ data: { allowed: "yes" }, error: null });
+        expect(await spendGeminiCall("t1", { newTrial: false })).toEqual(unreadable);
+    });
+});
+
+describe("the daily cap", () => {
+    it("is 5,000 requests a day, a fifth of them per store and a fiftieth for a new trial store, while GEMINI_DAILY_CALL_CAP is unset", () => {
+        expect(geminiDailyCaps()).toEqual({ platform: 5_000, store: 1_000, newTrialStore: 100 });
+        expect(geminiDailyCaps(12)).toEqual({ platform: 12, store: 3, newTrialStore: 1 });
+    });
+
+    it("is read from GEMINI_DAILY_CALL_CAP through lib/env, which refuses a value that is not a whole number", async () => {
+        vi.resetModules();
+        vi.stubEnv("GEMINI_DAILY_CALL_CAP", "20000");
+        const budget = await import("./gemini-budget");
+        expect(budget.geminiDailyCaps()).toEqual({ platform: 20_000, store: 4_000, newTrialStore: 400 });
+
+        vi.resetModules();
+        vi.stubEnv("GEMINI_DAILY_CALL_CAP", "lots");
+        await expect(import("./env")).rejects.toThrow(/GEMINI_DAILY_CALL_CAP/);
+    });
+});
+
+describe("GeminiTicket", () => {
+    it("pays for one request only", async () => {
+        const ticket = await ticketFor("t1");
+        GeminiTicket.redeem(ticket);
+        expect(() => GeminiTicket.redeem(ticket)).toThrow("already paid for a read");
+    });
+
+    it("refuses an object that only looks like a ticket", async () => {
+        const lookalike = { use: () => undefined, redeem: () => undefined } as unknown as GeminiTicket;
+        expect(() => GeminiTicket.redeem(lookalike)).toThrow("Only a ticket from spendGeminiCall");
+        expect(() => GeminiTicket.spendAnother(lookalike)).toThrow("Only a ticket from spendGeminiCall");
+        expect(db.answer).not.toHaveBeenCalled();
+    });
+
+    it("cannot be made outside the budget", () => {
+        expect(() => new GeminiTicket(Symbol("gemini-ticket") as never, "t1", { newTrial: false })).toThrow("come from spendGeminiCall");
+    });
+
+    it("spends another unit for the same store, on the same share, for a second request", async () => {
+        const ticket = await ticketFor("t9", true);
+        const again = await GeminiTicket.spendAnother(ticket);
+        expect(again.ok && again.ticket).toBeInstanceOf(GeminiTicket);
+        expect(db.answer.mock.calls.map(([, args]) => args)).toEqual([
+            { _tenant: "t9", _store_cap: 100, _platform_cap: 5_000, _window_seconds: 86_400 },
+            { _tenant: "t9", _store_cap: 100, _platform_cap: 5_000, _window_seconds: 86_400 },
+        ]);
+    });
+});
+
+describe("geminiRefusalResponse", () => {
+    it("answers 429 for the store's own share and 503 for the platform's day or a counter down, with the code the browser reads", async () => {
+        const store = geminiRefusalResponse({ code: "gemini_store_day", retryAfterSeconds: 900 });
+        expect(store.status).toBe(429);
+        expect(store.headers.get("Retry-After")).toBe("900");
+        expect(await store.json()).toMatchObject({ success: false, code: "gemini_store_day" });
+        expect(geminiRefusalResponse({ code: "gemini_platform_day", retryAfterSeconds: 60 }).status).toBe(503);
+        expect(geminiRefusalResponse({ code: "gemini_budget_unreadable", retryAfterSeconds: 60 }).status).toBe(503);
+    });
+});

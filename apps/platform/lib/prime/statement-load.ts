@@ -31,12 +31,16 @@ export function primeStatementEntry(r: PrimePaymentReceipt): PrimeStatementEntry
     };
 }
 
+/** The order fields both matches read: what receiptCollect and the statement row need. */
+const ORDER_COLUMNS = "id, order_id, customer_name, price, delivery_fee, payment_status, status, is_return";
+
 /**
  * Our side of a manifest's parcels, in the caller's tenant only: by case id
  * through the shipments we created, then by receipt (our order number) for
  * the parcels sent before the link or by hand. What we expect Prime to
  * collect is the order's cash on delivery as our books hold it now, so an
- * accepted new price makes the parcel match.
+ * accepted new price makes the parcel match, and a refund trip is negative
+ * however it was matched (receiptCollect).
  */
 async function loadOurs(db: ServiceDb, tenantId: string, cases: readonly PrimeManifestCase[]) {
     const byCase = new Map<number, PrimeStatementOurs>();
@@ -46,7 +50,7 @@ async function loadOurs(db: ServiceDb, tenantId: string, cases: readonly PrimeMa
     if (caseIds.length > 0) {
         const { data, error } = await db
             .from("prime_shipments")
-            .select("case_id, shipment_charge, orders!inner(id, order_id, customer_name, price, delivery_fee, payment_status, status)")
+            .select(`case_id, shipment_charge, orders!inner(${ORDER_COLUMNS})`)
             .eq("tenant_id", tenantId)
             .in("case_id", caseIds);
         if (error) throw new Error(error.message);
@@ -57,7 +61,7 @@ async function loadOurs(db: ServiceDb, tenantId: string, cases: readonly PrimeMa
                 orderId: order.id,
                 orderNumber: String(order.order_id ?? ""),
                 customerName: order.customer_name ?? null,
-                collect: computeCodAmount(order),
+                collect: receiptCollect(order),
                 fee: row.shipment_charge === null ? null : Number(row.shipment_charge),
                 status: String(order.status),
                 linked: true,
@@ -74,21 +78,20 @@ async function loadOurs(db: ServiceDb, tenantId: string, cases: readonly PrimeMa
         ),
     ];
     if (receipts.length > 0) {
-        const columns = "id, order_id, customer_name, price, delivery_fee, payment_status, status, is_return";
         // The receipt is the order number without its checkout prefix, and a
         // refund or replacement prints its base number (labelReceiptNumber).
         const numeric = receipts.filter((r) => /^\d+$/.test(r));
         const [plain, afterSale] = await Promise.all([
             db
                 .from("orders")
-                .select(columns)
+                .select(ORDER_COLUMNS)
                 .eq("tenant_id", tenantId)
                 .is("deleted_at", null)
                 .in("order_id", receipts.flatMap((r) => [r, `CHK-${r}`])),
             numeric.length > 0
                 ? db
                       .from("orders")
-                      .select(columns)
+                      .select(ORDER_COLUMNS)
                       .eq("tenant_id", tenantId)
                       .is("deleted_at", null)
                       .or(numeric.flatMap((r) => [`order_id.like.RTN-${r}-%`, `order_id.like.RPL-${r}-%`]).join(","))

@@ -8,6 +8,8 @@ import {
     ORDER_CATALOGUE_MAX_CHARS,
     ORDER_CATALOGUE_MAX_LINES,
     orderCatalogue,
+    withNewLines,
+    withVoiceLines,
     type CatalogueProduct,
 } from "./order-catalogue";
 
@@ -55,6 +57,12 @@ describe("orderCatalogue", () => {
         expect(long.label.startsWith("حقيبة جلد ا")).toBe(true);
         expect(long.label).toHaveLength(ORDER_CATALOGUE_MAX_CHARS);
         expect(catalogueLabel("  تيشيرت   أسود - M ")).toBe("تيشيرت أسود - M");
+    });
+
+    it("cuts each label as the server does, so the request stays within the size the voice route accepts", () => {
+        const [line] = orderCatalogue([product("long", { name: `  عطر   ${"و".repeat(300)}` })]);
+        expect(line.label).toBe(`عطر ${"و".repeat(116)}`);
+        expect(line.label).toHaveLength(120);
     });
 });
 
@@ -109,5 +117,64 @@ describe("linesNotInOrder", () => {
             ["a", undefined, 2],
             ["shirt", "m", 1],
         ]);
+    });
+});
+
+describe("withNewLines", () => {
+    it("adds the lines the order does not have after its own, and counts them", () => {
+        const catalogue = orderCatalogue([product("a"), product("b")]);
+        const have = [{ product_id: "b", name: "b", price: 1000, quantity: 3 }];
+        const fill = withNewLines(catalogueOrderLines(catalogue, [{ ref: 1, quantity: 2 }, { ref: 2, quantity: 1 }]), have);
+        expect(fill.items.map((line) => [line.product_id, line.quantity])).toEqual([["b", 3], ["a", 2]]);
+        expect(fill.changed).toBe(1);
+    });
+});
+
+describe("withVoiceLines", () => {
+    it("adds the products heard, skipping unknown line numbers", () => {
+        const catalogue = orderCatalogue([product("a"), product("b")]);
+        const fill = withVoiceLines(catalogue, [{ ref: 1, quantity: 2 }, { ref: 7, quantity: 1 }], []);
+        expect(fill.items.map((line) => [line.product_id, line.quantity])).toEqual([["a", 2]]);
+        expect(fill.changed).toBe(1);
+    });
+
+    /** Audit E-08: "3 of X" with X already in the order at 1 used to leave it at 1 while the toast said filled. */
+    it("sets a line already in the order to the quantity said instead of dropping it", () => {
+        const catalogue = orderCatalogue([product("a"), product("b")]);
+        const have = [{ product_id: "b", name: "b", price: 1000, quantity: 1 }];
+        const fill = withVoiceLines(catalogue, [{ ref: 2, quantity: 3 }], have);
+        expect(fill.items).toEqual([{ product_id: "b", name: "b", price: 1000, quantity: 3 }]);
+        expect(fill.changed).toBe(1);
+        expect(have[0].quantity).toBe(1);
+    });
+
+    /** Audit E-08: a product said with no number after the merchant set 3 used to drop to the 1 the model guessed. */
+    it("keeps the merchant's quantity when the product is said without a number, and adds a new one at 1", () => {
+        const catalogue = orderCatalogue([product("a"), product("b")]);
+        const have = [{ product_id: "a", name: "a", price: 1000, quantity: 3 }];
+        const fill = withVoiceLines(catalogue, [{ ref: 1, quantity: null }, { ref: 2, quantity: null }], have);
+        expect(fill.items.map((line) => [line.product_id, line.quantity])).toEqual([["a", 3], ["b", 1]]);
+        expect(fill.changed).toBe(1);
+    });
+
+    it("changes nothing when the order already has what was said", () => {
+        const catalogue = orderCatalogue([product("a")]);
+        const have = [{ product_id: "a", name: "a", price: 1000, quantity: 2 }];
+        expect(withVoiceLines(catalogue, [{ ref: 1, quantity: 2 }], have)).toEqual({ items: have, changed: 0 });
+    });
+
+    it("leaves an open-box line alone and adds new units beside it", () => {
+        const catalogue = orderCatalogue([product("a")]);
+        const have = [{ product_id: "a", name: "a", price: 1000, quantity: 1, is_open_box: true }];
+        const fill = withVoiceLines(catalogue, [{ ref: 1, quantity: 2 }], have);
+        expect(fill.items.map((line) => [line.product_id, line.quantity, line.is_open_box])).toEqual([["a", 1, true], ["a", 2, false]]);
+    });
+
+    it("sets one size of a product said, and adds another size as its own line", () => {
+        const catalogue = orderCatalogue([shirt]);
+        const have = [{ product_id: "shirt", variant_id: "m", variant_name: "M", name: "تيشيرت قطن أسود", price: 15000, quantity: 1 }];
+        const fill = withVoiceLines(catalogue, [{ ref: 2, quantity: 2 }, { ref: 3, quantity: null }], have);
+        expect(fill.items.map((line) => [line.variant_id, line.quantity])).toEqual([["m", 2], ["l", 1]]);
+        expect(fill.changed).toBe(2);
     });
 });

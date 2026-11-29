@@ -16,6 +16,7 @@
 //     helper. Storefront resolves at render time.
 // =====================================================================
 
+import { z } from "zod";
 import type { GovernorateCode } from "../governorates";
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -361,23 +362,41 @@ export interface GovernorateShippingConfig {
   default_rate?: GovernorateShippingRate;
 }
 
-/** A coupon / discount code (definitions; redemption caps tracked in DB later). */
-export interface DiscountCode {
+/** The largest cap a code can have: create_storefront_order takes up to nine
+ *  digits and refuses anything bigger, which would fail every order. */
+export const DISCOUNT_MAX_USES = 999_999_999;
+
+/**
+ * A coupon / discount code as the store config holds it. The uses are counted
+ * in the database (coupon_redemptions, checked by create_storefront_order).
+ * Both limit fields are optional so a code saved before they existed parses
+ * unchanged and gets the defaults.
+ */
+export const discountCodeSchema = z.object({
   /** Case-insensitive code the customer enters. */
-  code: string;
-  kind: "percent" | "fixed";
+  code: z.string(),
+  kind: z.enum(["percent", "fixed"]),
   /** percent: 0–100; fixed: IQD off. */
-  value: number;
+  value: z.number(),
   /** Minimum cart subtotal (IQD) to qualify. */
-  min_subtotal_iqd?: number;
+  min_subtotal_iqd: z.number().optional(),
   /** Cap (IQD) for a percent discount. */
-  max_discount_iqd?: number;
+  max_discount_iqd: z.number().optional(),
   /** Active window (UTC ISO). */
-  starts_iso?: string;
-  ends_iso?: string;
+  starts_iso: z.string().optional(),
+  ends_iso: z.string().optional(),
   /** Default true. */
-  enabled?: boolean;
-}
+  enabled: z.boolean().optional(),
+  /** Each customer (by phone) can use the code once. Missing = on: every
+   *  code is once per phone unless the merchant turns it off. */
+  once_per_phone: z.boolean().optional(),
+  /** Most uses across all customers. Missing = no cap. An order that ends
+   *  cancelled or rejected before delivery gives its use back. At most
+   *  DISCOUNT_MAX_USES. */
+  max_uses: z.number().int().min(0).max(DISCOUNT_MAX_USES).optional(),
+});
+
+export type DiscountCode = z.infer<typeof discountCodeSchema>;
 
 export interface StoreCommerceConfig {
   whatsapp_number?: string;

@@ -172,6 +172,16 @@ describe("changeTitle", () => {
     expect(changeTitle("support_task_logged", { task_id: task, outcome: "later" })).toBe("Called the shop for a support task: Later");
     expect(changeTitle("support_task_logged", { task_id: task })).toBe("Support task noted");
   });
+
+  // Security week E-05: staff can take a live custom message down, with or without a refund.
+  it("says whether a custom message staff took down was refunded", () => {
+    expect(changeTitle("custom_wa_step", { purpose: "reminder", step: "withdrawn", refunded_iqd: 15000 })).toBe(
+      "Custom reminder message taken down, refunded",
+    );
+    expect(changeTitle("custom_wa_step", { purpose: "reminder", step: "withdrawn", refunded_iqd: null })).toBe(
+      "Custom reminder message taken down, not refunded",
+    );
+  });
 });
 
 describe("paging", () => {

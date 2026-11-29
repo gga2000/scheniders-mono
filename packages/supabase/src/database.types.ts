@@ -665,6 +665,7 @@ export type Database = {
           admin_role: string
           created_at: string
           created_by: string | null
+          deactivated_at: string | null
           display_name: string | null
           email: string | null
           is_active: boolean
@@ -675,6 +676,7 @@ export type Database = {
           admin_role: string
           created_at?: string
           created_by?: string | null
+          deactivated_at?: string | null
           display_name?: string | null
           email?: string | null
           is_active?: boolean
@@ -685,6 +687,7 @@ export type Database = {
           admin_role?: string
           created_at?: string
           created_by?: string | null
+          deactivated_at?: string | null
           display_name?: string | null
           email?: string | null
           is_active?: boolean
@@ -9220,6 +9223,7 @@ export type Database = {
           p_category?: string
           p_id: string
           p_reason?: string
+          p_refund?: boolean
           p_step: string
         }
         Returns: Json
@@ -9495,6 +9499,13 @@ export type Database = {
           reset_at: string
         }[]
       }
+      coupon_usage_counts: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          code_lower: string
+          used: number
+        }[]
+      }
       create_demo_store: {
         Args: { _owner_email: string; _owner_id: string; _storefront: Json }
         Returns: Json
@@ -9653,6 +9664,7 @@ export type Database = {
       get_dashboard_metrics:
         | { Args: { p_range?: string }; Returns: Json }
         | { Args: { p_range: string; p_tenant_id: string }; Returns: Json }
+      get_cash_on_the_road: { Args: { _tenant_id: string }; Returns: Json }
       get_finance_summary: {
         Args: { _from: string; _tenant_id: string; _to: string }
         Returns: Json
@@ -9805,6 +9817,10 @@ export type Database = {
           _to?: string
           _until_time?: string
         }
+        Returns: Json
+      }
+      get_orders_list_days: {
+        Args: { _from: string; _tenant_id: string; _to: string }
         Returns: Json
       }
       get_orders_per_day: {
@@ -10351,6 +10367,10 @@ export type Database = {
         }
         Returns: Json
       }
+      staff_actor_email: {
+        Args: { _admin_user_id: string; _roles: string[] }
+        Returns: string
+      }
       start_qi_auto_refill: { Args: { _tenant_id: string }; Returns: Json }
       storage_object_writable: {
         Args: { p_bucket: string; p_name: string; p_owner_id: string }
@@ -10358,6 +10378,15 @@ export type Database = {
       }
       storefront_funnel: {
         Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: Json
+      }
+      support_request_begin: {
+        Args: {
+          p_admin_id: string
+          p_request_id: string
+          p_step: string
+          p_target_id?: string
+        }
         Returns: Json
       }
       sweep_abandoned_carts: {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
 import { validateImageUpload } from "@/lib/order-image-upload";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
+import { geminiRefusalResponse, spendGeminiCall } from "@/lib/gemini-budget";
 import { withFailureReport } from "@/lib/job-monitor";
 import { createSupabaseServerClientWithToken } from "@/lib/supabase-server";
 import type { CatalogueLine } from "@/lib/orders/order-catalogue";
@@ -37,13 +38,15 @@ async function catalogueFor(request: NextRequest, tenantId: string): Promise<Cat
 async function handlePOST(request: NextRequest) {
   try {
     // Each analysis is a billed Gemini call: only a store member who may create
-    // orders may spend, the store's spend is capped, and the cap fails closed.
+    // orders may spend, the store's spend is capped (half for a trial store in
+    // its first day), and the cap fails closed.
     const caller = await requireMeteredCaller(request, {
       bucket: "analyze-image",
       limit: ANALYZE_IMAGE_LIMIT,
       windowSeconds: ANALYZE_IMAGE_WINDOW_SECONDS,
       // Reading an order off a photo is the first step of creating one.
       permission: "orders.create",
+      halfForNewTrialStores: true,
     });
     if (!caller.ok) return caller.response;
 
@@ -65,11 +68,15 @@ async function handlePOST(request: NextRequest) {
 
     const [bytes, catalogue] = await Promise.all([image.arrayBuffer(), catalogueFor(request, caller.tenantId)]);
 
+    // Counted in the platform's daily Gemini budget, which fails closed.
+    const spend = await spendGeminiCall(caller.tenantId, { newTrial: caller.newTrial });
+    if (!spend.ok) return geminiRefusalResponse(spend);
+
     try {
       // Forward the normalized type, never the raw client header. Gemini
       // answers with numbers of the list sent; screenshotOrderOf keeps only
       // those, as this store's order lines.
-      const read = await extractOrderFromImage(Buffer.from(bytes), validation.mimeType, catalogue.map((line) => line.label));
+      const read = await extractOrderFromImage(spend.ticket, Buffer.from(bytes), validation.mimeType, catalogue.map((line) => line.label));
       return NextResponse.json({ success: true, data: screenshotOrderOf(read, catalogue) });
     } catch (err) {
       // Log the detail; do not return it. The upstream message can carry model

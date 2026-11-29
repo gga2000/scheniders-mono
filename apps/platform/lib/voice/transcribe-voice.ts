@@ -1,4 +1,5 @@
 import { askGemini } from "@/lib/gemini-order-extractor";
+import type { GeminiTicket } from "@/lib/gemini-budget";
 
 /**
  * The text-box mic in browsers without a free speech service: Gemini writes
@@ -34,6 +35,6 @@ export function typedText(reply: string): string {
         .slice(0, MAX_TEXT_LENGTH);
 }
 
-export async function transcribeVoice(audio: Buffer, mimeType: string, language: TypingLanguage): Promise<string> {
-    return askGemini([PROMPT[language], { inlineData: { data: audio.toString("base64"), mimeType } }], { read: typedText });
+export async function transcribeVoice(ticket: GeminiTicket, audio: Buffer, mimeType: string, language: TypingLanguage): Promise<string> {
+    return askGemini(ticket, [PROMPT[language], { inlineData: { data: audio.toString("base64"), mimeType } }], { read: typedText });
 }
