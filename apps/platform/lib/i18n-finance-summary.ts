@@ -306,6 +306,8 @@ const en: Record<string, string> = {
 
     "fin.empty.title": "Nothing was delivered in this period",
     "fin.empty.sub": "Pick a longer period. Your costs for this period are still listed below.",
+    "fin.empty.new.title": "No order delivered yet",
+    "fin.empty.new.sub": "Once an order is delivered, its sales and profit show up here.",
     "fin.error.title": "Couldn't load your numbers",
     "fin.error.retry": "Try again",
     "fin.info": "Explain",
@@ -735,6 +737,8 @@ const ar: Record<string, string> = {
 
     "fin.empty.title": "ما تسلّم شي بهاي الفترة",
     "fin.empty.sub": "اختار فترة أطول. مصروفات هاي الفترة بعدها ظاهرة جوّه.",
+    "fin.empty.new.title": "بعده ما تسلّم أي طلب",
+    "fin.empty.new.sub": "أول ما يتسلّم طلب، مبيعاته وربحه يطلعون هنا.",
     "fin.error.title": "ما كدرنا نحمّل أرقامك",
     "fin.error.retry": "جرّب مرة ثانية",
     "fin.info": "شرح",

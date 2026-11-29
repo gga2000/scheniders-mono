@@ -181,7 +181,7 @@ export function OrderBulkDialogs({
                             disabled={isDeleting}
                             className="px-4 py-2 rounded-xl text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all"
                         >
-                            {t("common.cancel")}
+                            {t("orders.deleteConfirm.back")}
                         </button>
                         <button
                             onClick={executeDelete}

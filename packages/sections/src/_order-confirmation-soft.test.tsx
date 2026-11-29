@@ -53,6 +53,32 @@ describe("order_confirmation style prop", () => {
   });
 });
 
+describe("order_confirmation delivery line", () => {
+  // The saved order's delivery fee sits between the items and the total, so
+  // 70,000 of items and a 75,000 total no longer leave 5,000 unexplained.
+  const WITH_FEE = { ...EXPRESS_STASH, items: [{ ...EXPRESS_STASH.items[0], price: 70000 }], subtotal: 70000, delivery_fee: 5000, total: 75000 };
+
+  it("shows the delivery fee on both recap styles", () => {
+    for (const props of [IRAQ_DRAFT_CONFIRMATION_BASE, SOFT]) {
+      const view = mount(props, WITH_FEE);
+      expect(view.querySelector('[data-recap-line="delivery"]')?.textContent).toContain("5,000");
+      expect(view.querySelector('[data-recap-line="discount"]')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("says free for a zero fee and shows the discount the server took off", () => {
+    const view = mount(SOFT, { ...WITH_FEE, delivery_fee: 0, total: 63000 });
+    expect(view.querySelector('[data-recap-line="delivery"]')?.textContent).toContain("مجاني");
+    expect(view.querySelector('[data-recap-line="discount"]')?.textContent).toContain("7,000");
+  });
+
+  it("adds no line for a stash written before the fee was saved", () => {
+    const view = mount(SOFT, EXPRESS_STASH);
+    expect(view.querySelector('[data-recap-line="delivery"]')).toBeNull();
+  });
+});
+
 describe("order_confirmation soft", () => {
   it("the recap names the product as its page does, total in ink", () => {
     const recap = mount(SOFT, NAMED_STASH).querySelector("[data-recap-style]");
@@ -97,7 +123,7 @@ describe("the express order stashes the page's name for the thank-you", () => {
     });
     const fetchFn = vi.fn((_url: string, _init?: RequestInit) =>
       Promise.resolve(
-        new Response(JSON.stringify({ success: true, orderNumber: "SH-0002", orderId: "order-2", total: 18000 }), {
+        new Response(JSON.stringify({ success: true, orderNumber: "SH-0002", orderId: "order-2", total: 18000, deliveryFee: 3000 }), {
           status: 200,
           headers: { "content-type": "application/json" },
         }),
@@ -114,8 +140,10 @@ describe("the express order stashes the page's name for the thank-you", () => {
     await waitFor(() => expect(window.sessionStorage.getItem("schn:last-order")).not.toBeNull());
     const saved = JSON.parse(window.sessionStorage.getItem("schn:last-order") ?? "{}") as {
       items: Array<{ name: string; display_name?: string }>;
+      delivery_fee?: number | null;
     };
     expect(saved.items[0]).toMatchObject({ name: plainProduct.name, display_name: "تجريبي" });
+    expect(saved.delivery_fee).toBe(3000);
     const call = fetchFn.mock.calls.find(([url]) => url === "/api/checkout/orders");
     const body = JSON.parse(String(call?.[1]?.body)) as { items: Array<Record<string, unknown>> };
     expect(body.items[0]?.name).toBe(plainProduct.name);

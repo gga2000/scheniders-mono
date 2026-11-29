@@ -27,7 +27,11 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
 
     return (
         <>
-            <Dialog open={open} onOpenChange={() => { if (!showProductPicker) handleClose(); }} modal={!showProductPicker}>
+            {/* Stays modal while the product picker is open: Radix renders a different
+                content component for modal and non-modal, so flipping `modal` remounted the
+                form and threw its scroll back to the top after every added product. The
+                picker is a Radix dialog of its own and stacks on top of this one. */}
+            <Dialog open={open} onOpenChange={() => { if (!showProductPicker) handleClose(); }}>
                 <DialogContent className="max-w-2xl bg-white border border-[var(--card-border)] !rounded-2xl overflow-hidden p-0 create-order-modal">
                     {/* Header */}
                     <DialogHeader className="px-6 py-4 border-b border-[var(--card-border)] bg-[var(--background)]">

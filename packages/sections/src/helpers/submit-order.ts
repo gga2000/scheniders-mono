@@ -40,6 +40,8 @@ export interface PlacedOrder {
   /** Proof this browser placed it (server-minted, short-lived). */
   upsellToken?: string;
   total?: number;
+  /** The delivery fee recorded on the order, part of `total`. */
+  deliveryFee?: number;
   /** The soft duplicate guard answered: this phone ordered these products
    *  minutes ago, and no new order was created. */
   duplicate?: boolean;
@@ -59,11 +61,13 @@ export function readPlacedOrder(data: unknown): PlacedOrder {
   const orderId = str(d.orderId);
   const upsellToken = str(d.upsellToken);
   const total = num(d.total);
+  const deliveryFee = num(d.deliveryFee);
   const duplicate = bool(d.duplicate);
   if (orderNumber !== undefined) order.orderNumber = orderNumber;
   if (orderId !== undefined) order.orderId = orderId;
   if (upsellToken !== undefined) order.upsellToken = upsellToken;
   if (total !== undefined) order.total = total;
+  if (deliveryFee !== undefined) order.deliveryFee = deliveryFee;
   if (duplicate !== undefined) order.duplicate = duplicate;
   return order;
 }

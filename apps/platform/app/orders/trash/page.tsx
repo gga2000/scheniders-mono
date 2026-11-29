@@ -7,6 +7,7 @@ import { toast } from "@/hooks/use-toast";
 import { Trash2, RotateCcw, ArrowLeft, Package } from "lucide-react";
 import Link from "next/link";
 import { formatIQD } from "@/lib/utils";
+import { formatPhoneDisplay } from "@/lib/customer-format";
 import { formatDistanceToNow } from "date-fns";
 import { arIQ } from "@/lib/date-fns-iraqi";
 
@@ -89,7 +90,7 @@ export default function TrashPage() {
                                 <div className="text-sm text-muted-foreground flex items-center gap-2">
                                     <span className="font-medium text-foreground">{order.customer_name}</span>
                                     <span>•</span>
-                                    <span>{order.phone}</span>
+                                    <span dir="ltr" className="tabular-nums">{formatPhoneDisplay(order.phone)}</span>
                                     <span>•</span>
                                     <span className="font-medium text-foreground">{formatIQD(order.price)}</span>
                                 </div>

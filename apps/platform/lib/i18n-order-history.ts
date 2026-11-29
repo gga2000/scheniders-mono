@@ -164,10 +164,10 @@ const ar: Record<string, string> = {
     "orders.history.actor.claude": "Claude",
     "orders.history.actor.waseet": "الوسيط",
 
-    "orders.history.created": "أُنشئ الطلب",
+    "orders.history.created": "انسوّى الطلب",
     "orders.history.created.source": "من {source}",
     "orders.history.created.enteredBy": "دخّله {name}",
-    "orders.history.created.viaClaude": "أنشأه Claude",
+    "orders.history.created.viaClaude": "سوّاه Claude",
     "orders.history.created.replacementOf": "استبدال للطلب #{number}",
     "orders.history.created.refundOf": "استرجاع للطلب #{number}",
     "orders.history.pieces": "{count} قطعة",
@@ -255,9 +255,9 @@ const ar: Record<string, string> = {
     "orders.history.wa.reply": "ردّ الزبون",
     "orders.history.wa.pressed": "ضغط «{button}»",
 
-    "orders.history.related.refund": "أُنشئ طلب استرجاع",
-    "orders.history.related.replacement": "أُنشئ طلب استبدال",
-    "orders.history.related.linked": "أُنشئ طلب مرتبط",
+    "orders.history.related.refund": "انسوّى طلب استرجاع",
+    "orders.history.related.replacement": "انسوّى طلب استبدال",
+    "orders.history.related.linked": "انسوّى طلب مرتبط",
     "orders.history.related.open": "فتح #{number}",
 };
 

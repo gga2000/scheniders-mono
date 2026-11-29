@@ -95,7 +95,9 @@ describe("t() singular forms", () => {
         const t = result.current.t;
         expect(t("reports.returns.summary", { n: 9, count: 9, amount: "IQD 342,000" })).toBe("9 مرتجعات | IQD 342,000");
         expect(t("reports.period.subtitle", { n: 30, count: 30 })).toBe("مقارنة 30 يوم");
-        expect(t("dashboard.forecast.basis", { count: 16 })).toBe("توقع خطي بناءً على 16 يوم من البيانات");
+        expect(t("dashboard.forecast.basis", { count: 16 })).toBe("محسوب على 16 يوم لحد هسه");
+        expect(t("dashboard.forecast.basis", { count: 1 })).toBe("محسوب على يوم واحد لحد هسه");
+        expect(t("dashboard.bento.perDay", { count: 0 })).toBe("ماكو طلبات بهاي الفترة");
         expect(t("dashboard.wow.points", { n: "+4", count: 4 })).toBe("+4 نقاط");
         expect(t("map.orders", { count: 6 })).toBe("طلبات");
         expect(t("shield.home.impactTitle", { days: 30, count: 30 })).toBe("الدرع · آخر 30 يوم");

@@ -1164,6 +1164,8 @@ export function PdpDirectOrderRender({
               price: i.price,
             })),
             subtotal,
+            // The receipt's delivery line, as the server recorded it.
+            delivery_fee: data.deliveryFee ?? null,
             total: data.total ?? subtotal,
             ts: Date.now(),
           }),
