@@ -59,7 +59,7 @@ describe("checkout_order_summary soft", () => {
   it("without a COD note and with an empty cart: one quiet line, no note", () => {
     const { cod_note_i18n: _omit, ...withoutNote } = SOFT;
     const view = mount(withoutNote);
-    expect(view.textContent).toContain("السلة فارغة.");
+    expect(view.textContent).toContain("ماكو شي بسلتك.");
     expect(view.querySelector('[data-i18n-field="cod_note_i18n"]')).toBeNull();
   });
 });

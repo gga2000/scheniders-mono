@@ -118,7 +118,7 @@ describe("checkout_form loyalty", () => {
       target: { value: " 4260910007 " },
     });
     await settle();
-    fireEvent.click(screen.getByRole("button", { name: "استخدم الكل" }));
+    fireEvent.click(screen.getByRole("button", { name: "استعمل الكل" }));
     await act(async () => {
       fireEvent.submit(document.querySelector("form") as HTMLFormElement);
       await Promise.resolve();

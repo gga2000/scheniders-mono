@@ -104,7 +104,7 @@ export const EXPRESS_STRINGS = {
   arrivalRow: { en: "Expected arrival", ar: "الوصول المتوقع", ku: "گەیشتنی چاوەڕوانکراو" },
   arrivalToday: { en: "Today, {date}", ar: "اليوم، {date}", ku: "ئەمڕۆ، {date}" },
   arrivalTomorrow: { en: "Tomorrow, {date}", ar: "باچر، {date}", ku: "سبەی، {date}" },
-  deliveryPending: { en: "Choose governorate", ar: "اختر المحافظة", ku: "پارێزگا هەڵبژێرە" },
+  deliveryPending: { en: "Choose governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   savingsRow: { en: "Your saving", ar: "توفيرك", ku: "پاشەکەوتەکەت" },
   referralRow: { en: "Friend's code", ar: "خصم رمز صديقك", ku: "داشکاندنی کۆدی هاوڕێ" },
   pointsRow: { en: "Your points", ar: "خصم نقاطك", ku: "داشکاندنی خاڵەکانت" },
@@ -112,7 +112,7 @@ export const EXPRESS_STRINGS = {
   pointsHaveAsk: { en: "Points from an earlier order?", ar: "عندك نقاط من طلب سابق؟", ku: "خاڵت هەیە لە داواکارییەکی پێشوو؟" },
   pointsOrderField: { en: "Earlier order number", ar: "رقم طلب سابق", ku: "ژمارەی داواکارییەکی پێشوو" },
   pointsBalance: { en: "You have {points}", ar: "عندك {points}", ku: "{points}ت هەیە" },
-  pointsUse: { en: "Use them", ar: "استخدمها", ku: "بەکاریان بهێنە" },
+  pointsUse: { en: "Use them", ar: "استعملها", ku: "بەکاریان بهێنە" },
   pointsUndo: { en: "Don't use", ar: "لا تستخدمها", ku: "بەکاریان مەهێنە" },
   pointsRule: {
     en: "Added when it is delivered. Every {points} = {amount} off your next order",

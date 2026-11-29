@@ -75,7 +75,7 @@ const CHROME_STRINGS = {
     en: "You're in — check your inbox.",
   },
   newsletter_error: {
-    ar: "حدث خطأ. حاول مرة أخرى.",
+    ar: "ما كدرنا نسجّلك. جرّب مرة ثانية.",
     en: "Something went wrong. Try again.",
     ku: "هەڵەیەک ڕوویدا. دووبارە هەوڵ بدە.",
   },

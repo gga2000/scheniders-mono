@@ -168,7 +168,7 @@ export function NewsletterInlineRender({
           )}
           {status === "error" && (
             <p className="mt-bk-xs font-label font-bold text-sm text-bk-danger">
-              {locale !== "en" ? "حدث خطأ. حاول مرة أخرى." : "Something went wrong. Try again."}
+              {locale !== "en" ? "ما كدرنا نسجّلك. جرّب مرة ثانية." : "Something went wrong. Try again."}
             </p>
           )}
         </div>

@@ -80,7 +80,7 @@ const STRINGS = {
   stepConfirm: { en: "Confirm", ar: "التأكيد", ku: "پشتڕاستکردنەوە" },
   deliveryDetails: { en: "Delivery details", ar: "تفاصيل التوصيل", ku: "زانیاری گەیاندن" },
   fullName: { en: "Full name", ar: "الاسم الكامل", ku: "ناوی تەواو" },
-  phone: { en: "Phone number", ar: "رقم الهاتف", ku: "ژمارەی مۆبایل" },
+  phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
@@ -91,7 +91,7 @@ const STRINGS = {
   notYou: { en: "Not you? Clear", ar: "مو انت؟ امسح", ku: "تۆ نیت؟ بیسڕەوە" },
   email: { en: "Email", ar: "البريد الإلكتروني", ku: "ئیمەیڵ" },
   governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
-  governoratePlaceholder: { en: "Choose a governorate", ar: "اختر المحافظة", ku: "پارێزگا هەڵبژێرە" },
+  governoratePlaceholder: { en: "Choose a governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   area: { en: "Area / District", ar: "المنطقة", ku: "ناوچە / گەڕەک" },
   address: { en: "Full address", ar: "العنوان بالتفصيل", ku: "ناونیشانی تەواو" },
   addressPlaceholder: {
@@ -105,7 +105,7 @@ const STRINGS = {
   cod: { en: "Cash on delivery", ar: "الدفع عند الاستلام", ku: "پارەدان لە کاتی وەرگرتن" },
   /** Same words as the express form's balance line. */
   youHavePoints: { en: "You have {points}", ar: "عندك {points}", ku: "{points}ت هەیە" },
-  useAll: { en: "Use all", ar: "استخدم الكل", ku: "هەمووی بەکاربهێنە" },
+  useAll: { en: "Use all", ar: "استعمل الكل", ku: "هەمووی بەکاربهێنە" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
   pointsOrderLabel: { en: "Have points? Enter a previous order number", ar: "عندك نقاط؟ اكتب رقم طلب سابق", ku: "خاڵت هەیە؟ ژمارەی داواکارییەکی پێشووت بنووسە" },
   pointsOrderPlaceholder: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
@@ -114,7 +114,7 @@ const STRINGS = {
   referralOff: { en: "{amount} off with your friend's code", ar: "خصم {amount} برمز صديقك", ku: "{amount} داشکاندن بە کۆدی هاوڕێکەت" },
   referralUnknown: { en: "We don't recognise that code.", ar: "ما نعرف هذا الرمز.", ku: "ئەم کۆدە ناناسین." },
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },
-  enterPoints: { en: "Enter points to redeem", ar: "أدخل عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
+  enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   placeOrder: { en: "Place order", ar: "أكّد الطلب", ku: "داواکاری پشتڕاست بکەرەوە" },
   placingOrder: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
   finePrint: {

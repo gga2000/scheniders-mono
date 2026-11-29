@@ -124,7 +124,7 @@ export function CheckoutOrderSummaryRender({
 
           {items.length === 0 ? (
             <p className="font-body text-sm text-bk-ink-soft">
-              {t ? "السلة فارغة." : "Your cart is empty."}
+              {t ? "ماكو شي بسلتك." : "Your cart is empty."}
             </p>
           ) : (
             <ul className="space-y-bk-sm mb-bk-md">
