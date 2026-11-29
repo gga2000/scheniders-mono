@@ -1,10 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { requestIp } from "@/lib/request-ip";
 import { secretTicketMatches } from "@/lib/secret-ticket";
 import { SIGN_IN_COLLECT_MS, computerSignInState } from "@/lib/computer-sign-in";
+import { sendComputerSignInNotice } from "@/lib/computer-sign-in-notice";
 import { COMPUTER_SIGN_INS, NO_STORE, readComputerSignIn, spendLimits } from "@/lib/computer-sign-in-server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
@@ -24,14 +25,16 @@ const bodySchema = z.object({
 });
 
 const unknown = () => NextResponse.json({ success: false, code: "unknown" }, { status: 404, headers: NO_STORE });
-const answer = (state: string) => NextResponse.json({ success: true, data: { state } }, { headers: NO_STORE });
+const answer = (state: string, extra: { reason?: string } = {}) => NextResponse.json({ success: true, data: { state, ...extra } }, { headers: NO_STORE });
 
 /**
  * POST /api/auth/computer-sign-in/wait { id, secret }: the computer asking
  * whether its code was scanned. Once the phone said yes, the first ask with
  * the right secret spends the request and is answered with the session
- * cookies of the person on the phone (state "signed_in"). Answers nothing
- * about a request without its secret.
+ * cookies of the person on the phone (state "signed_in"), and the shop's
+ * owner is sent a notice (lib/computer-sign-in-notice.ts). A closed code says
+ * why (reason "no" or "wrong_number"). Answers nothing about a request
+ * without its secret.
  */
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const crossSite = refuseCrossSiteWrite(request);
@@ -52,6 +55,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     if (!row || !secretTicketMatches(secret, row.secret_hash)) return unknown();
 
     const state = computerSignInState(row);
+    if (state === "declined") return answer(state, { reason: row.decline_reason ?? "no" });
     if (state !== "approved") return answer(state);
 
     // Spend it in one statement, so two asks at once cannot both collect.
@@ -91,6 +95,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         reportOrderError(new Error(`computer sign-in: token refused (${verifyError.message})`), { operation: "computer-sign-in-verify" });
         return answer("failed");
     }
+
+    // After the answer, so the computer is never kept waiting on WhatsApp.
+    const notice = { userId, city: row.city, country: row.country, at: new Date(now) };
+    after(() =>
+        sendComputerSignInNotice(admin, notice).catch((error: unknown) => {
+            reportOrderError(error, { operation: "computer-sign-in-notice" });
+        }),
+    );
     return answer("signed_in");
 }
 

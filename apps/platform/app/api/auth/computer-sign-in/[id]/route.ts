@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
-import { SIGN_IN_ANSWER_MARGIN_MS, computerSignInState } from "@/lib/computer-sign-in";
+import { SIGN_IN_ANSWER_MARGIN_MS, SIGN_IN_NUMBER_MAX, SIGN_IN_NUMBER_MIN, computerSignInState } from "@/lib/computer-sign-in";
 import { COMPUTER_SIGN_INS, NO_STORE, readComputerSignIn, spendLimits } from "@/lib/computer-sign-in-server";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 
@@ -13,16 +13,25 @@ const USER_LIMIT = 30;
 const WINDOW_SECONDS = 10 * 60;
 
 const idSchema = z.uuid();
-const answerSchema = z.object({ answer: z.enum(["yes", "no"]) });
+// Yes carries the number the person picked; a yes without one is refused.
+const answerSchema = z.discriminatedUnion("answer", [
+    z.object({ answer: z.literal("yes"), number: z.number().int().min(SIGN_IN_NUMBER_MIN).max(SIGN_IN_NUMBER_MAX) }),
+    z.object({ answer: z.literal("no") }),
+]);
 
 type Params = { params: Promise<{ id: string }> };
 
 const gone = () => NextResponse.json({ success: false, code: "expired" }, { status: 410, headers: NO_STORE });
 
+const answered = (answer: "yes" | "no" | "wrong_number") => NextResponse.json({ success: true, data: { answer } }, { headers: NO_STORE });
+
 /**
  * GET /api/auth/computer-sign-in/<id> (signed-in phone): what the phone shows
- * before the person answers: the computer's browser, system and country, and
- * whether the code can still be answered.
+ * before the person answers: the computer's browser, system, city and
+ * country, the three numbers to pick from, and whether the code can still be
+ * answered. Which number the computer shows is never part of it, and the
+ * choices come smallest first, so nothing here tells them apart. A code made
+ * without a number (before number match) cannot be answered.
  */
 async function handleGET(request: NextRequest, { params }: Params): Promise<NextResponse> {
     const caller = await requireRequestCaller(request, "member");
@@ -34,7 +43,7 @@ async function handleGET(request: NextRequest, { params }: Params): Promise<Next
     if (limited) return limited;
 
     const row = await readComputerSignIn(createSupabaseServiceClient(), id.data);
-    if (!row) return gone();
+    if (!row || !row.match_choices) return gone();
     return NextResponse.json(
         {
             success: true,
@@ -42,6 +51,8 @@ async function handleGET(request: NextRequest, { params }: Params): Promise<Next
                 browser: row.browser,
                 os: row.os,
                 country: row.country,
+                city: row.city,
+                choices: [...row.match_choices].sort((a, b) => a - b),
                 created_at: row.created_at,
                 // Seen from the phone: a code in its last seconds can no longer be answered.
                 state: computerSignInState(row, Date.now() + SIGN_IN_ANSWER_MARGIN_MS),
@@ -52,12 +63,14 @@ async function handleGET(request: NextRequest, { params }: Params): Promise<Next
 }
 
 /**
- * POST /api/auth/computer-sign-in/<id> { answer: "yes" | "no" } (signed-in
- * phone): the person's answer. Yes names them on the request, so the waiting
- * computer is signed in as them. Only a code still on screen, not yet
- * answered and not in its last seconds (SIGN_IN_ANSWER_MARGIN_MS) can be
- * answered. A look-only support view is refused (it may not write), so it
- * can never hand its sign-in to a computer.
+ * POST /api/auth/computer-sign-in/<id> { answer: "yes", number } | { answer:
+ * "no" } (signed-in phone): the person's answer. Yes with the computer's
+ * number names them on the request, so the waiting computer is signed in as
+ * them. Yes with any other number closes the code for good (answer
+ * "wrong_number"): whoever sent the link gets no second guess. Only a code
+ * still on screen, not yet answered and not in its last seconds
+ * (SIGN_IN_ANSWER_MARGIN_MS) can be answered. A look-only support view is
+ * refused (it may not write), so it can never hand its sign-in to a computer.
  */
 async function handlePOST(request: NextRequest, { params }: Params): Promise<NextResponse> {
     const caller = await requireRequestCaller(request, "member");
@@ -72,19 +85,53 @@ async function handlePOST(request: NextRequest, { params }: Params): Promise<Nex
 
     const now = Date.now();
     const at = new Date(now).toISOString();
-    const change = body.data.answer === "yes" ? { approved_user_id: caller.userId, approved_at: at } : { declined_at: at };
-    const { data, error } = await createSupabaseServiceClient()
+    const openUntil = new Date(now + SIGN_IN_ANSWER_MARGIN_MS).toISOString();
+    const admin = createSupabaseServiceClient();
+
+    if (body.data.answer === "no") {
+        const { data, error } = await admin
+            .from(COMPUTER_SIGN_INS)
+            .update({ declined_at: at, decline_reason: "no" })
+            .eq("id", id.data)
+            .is("approved_at", null)
+            .is("declined_at", null)
+            .gt("expires_at", openUntil)
+            .select("id")
+            .maybeSingle();
+        if (error) throw new Error(`computer_sign_ins answer failed: ${error.message}`);
+        return data ? answered("no") : gone();
+    }
+
+    // The number is compared by the UPDATE itself, so the right one never
+    // leaves the database and two answers at once cannot both win.
+    const picked = body.data.number;
+    const { data: approved, error: approveError } = await admin
         .from(COMPUTER_SIGN_INS)
-        .update(change)
+        .update({ approved_user_id: caller.userId, approved_at: at })
         .eq("id", id.data)
+        .eq("match_number", picked)
         .is("approved_at", null)
         .is("declined_at", null)
-        .gt("expires_at", new Date(now + SIGN_IN_ANSWER_MARGIN_MS).toISOString())
+        .gt("expires_at", openUntil)
         .select("id")
         .maybeSingle();
-    if (error) throw new Error(`computer_sign_ins answer failed: ${error.message}`);
-    if (!data) return gone();
-    return NextResponse.json({ success: true, data: { answer: body.data.answer } }, { headers: NO_STORE });
+    if (approveError) throw new Error(`computer_sign_ins answer failed: ${approveError.message}`);
+    if (approved) return answered("yes");
+
+    // Not approved: the code is closed or about to run out, or the number is
+    // not the computer's. An open code with the wrong number is closed now.
+    const { data: declined, error: declineError } = await admin
+        .from(COMPUTER_SIGN_INS)
+        .update({ declined_at: at, decline_reason: "wrong_number" })
+        .eq("id", id.data)
+        .neq("match_number", picked)
+        .is("approved_at", null)
+        .is("declined_at", null)
+        .gt("expires_at", openUntil)
+        .select("id")
+        .maybeSingle();
+    if (declineError) throw new Error(`computer_sign_ins wrong-number close failed: ${declineError.message}`);
+    return declined ? answered("wrong_number") : gone();
 }
 
 export const GET = withFailureReport("api/auth/computer-sign-in/[id] GET", handleGET);

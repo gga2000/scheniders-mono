@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
     SIGN_IN_COLLECT_MS,
+    cityFromHeader,
     computerSignInIdFromScan,
     computerSignInPath,
     computerSignInState,
     describeDevice,
+    describePlace,
     isPhoneScreen,
 } from "./computer-sign-in";
 
@@ -84,5 +86,37 @@ describe("isPhoneScreen", () => {
         expect(isPhoneScreen(744, 1133)).toBe(false); // iPad mini
         expect(isPhoneScreen(1180, 820)).toBe(false); // iPad Air landscape
         expect(isPhoneScreen(1440, 900)).toBe(false);
+    });
+});
+
+describe("cityFromHeader", () => {
+    it("decodes what Vercel sends", () => {
+        expect(cityFromHeader("Baghdad")).toBe("Baghdad");
+        expect(cityFromHeader("S%C3%A3o%20Paulo")).toBe("São Paulo");
+        expect(cityFromHeader("%D8%A8%D8%BA%D8%AF%D8%A7%D8%AF")).toBe("بغداد");
+        expect(cityFromHeader("  Al%20Kut ")).toBe("Al Kut");
+    });
+
+    it("drops nothing, a broken encoding, or anything that is not a place name", () => {
+        expect(cityFromHeader(null)).toBeNull();
+        expect(cityFromHeader("")).toBeNull();
+        expect(cityFromHeader("%E0%A4%A")).toBeNull();
+        expect(cityFromHeader("%3Cscript%3E")).toBeNull();
+        expect(cityFromHeader("https%3A%2F%2Fevil.test")).toBeNull();
+        expect(cityFromHeader("a".repeat(81))).toBeNull();
+    });
+});
+
+describe("describePlace", () => {
+    it("names an Iraqi city in the reader's language, and adds the country abroad", () => {
+        expect(describePlace("Baghdad", "IQ", "ar")).toBe("بغداد");
+        expect(describePlace("Baghdad", "IQ", "en")).toBe("Baghdad");
+        expect(describePlace("Berlin", "DE", "en")).toBe("Berlin, Germany");
+        expect(describePlace("Berlin", "DE", "ar")).toBe("Berlin، ألمانيا");
+    });
+
+    it("falls back to the country, then to nothing", () => {
+        expect(describePlace(null, "IQ", "en")).toBe("Iraq");
+        expect(describePlace(null, null, "ar")).toBeNull();
     });
 });
