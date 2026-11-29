@@ -23,6 +23,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { isOptimizableImageHost } from "./helpers/image";
 import { MaterialIcon } from "./helpers/primitives";
+import { readsRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -58,7 +59,7 @@ const defaultProps: Props = {
 const CSS = `
 @keyframes bk-menu-rise{from{opacity:0;transform:translateY(30px) rotate(3deg)}to{opacity:1;transform:none}}
 @keyframes bk-menu-zoom{from{transform:scale(1.16) rotate(2deg)}to{transform:none}}
-[data-hero-menu] span[data-rise]{display:inline-block}
+[data-hero-menu] span[data-rise]{display:inline-block;unicode-bidi:plaintext}
 [data-hero-menu] [data-rise]{opacity:0;animation:bk-menu-rise .9s cubic-bezier(.22,.9,.24,1) forwards;animation-delay:calc(var(--i,0) * 90ms + 200ms)}
 [data-hero-menu] [data-zoom]{animation:bk-menu-zoom 14s ease-out both}
 @media (prefers-reduced-motion:reduce){[data-hero-menu] [data-rise]{opacity:1;animation:none}[data-hero-menu] [data-zoom]{animation:none}}
@@ -150,13 +151,19 @@ function HeroMenuRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
         }}
       />
       <div className="mx-auto max-w-3xl px-[22px] pt-24">
-        <h1 className="font-bk-display text-[42px] font-black leading-[1.3] text-bk-ink text-balance">
+        {/* The document is LTR in every locale. Each word rises on its own,
+            so the headline is a wrapping row of words that flips with a
+            class for Arabic: inline-block words are bidi-neutral and would
+            otherwise fall back to left-to-right order. */}
+        <h1
+          className={cn(
+            "flex flex-wrap gap-x-[0.27em] font-bk-display text-[42px] font-black leading-[1.3] text-bk-ink",
+            readsRtl(locale) && "flex-row-reverse",
+          )}
+        >
           {words.map((w, i) => (
-            <span key={i}>
-              <span data-rise style={{ "--i": i } as CSSProperties} className={cn(w.on && "text-bk-primary")}>
-                {w.word}
-              </span>
-              {i < n - 1 ? " " : null}
+            <span key={i} data-rise style={{ "--i": i } as CSSProperties} className={cn(w.on && "text-bk-primary")}>
+              {w.word}
             </span>
           ))}
         </h1>

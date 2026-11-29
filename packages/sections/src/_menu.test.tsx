@@ -87,6 +87,16 @@ describe("hero_menu", () => {
     expect(html).toContain('href="#menu"');
     expect(html).toMatch(/text-bk-primary[^>]*>بدقيقة</);
   });
+
+  it("flows the words from the right for Arabic inside the LTR document", () => {
+    expect(renderSection(hero_menu, hero_menu.defaultProps)).toMatch(/<h1 class="[^"]*flex-row-reverse/);
+    const en = renderToStaticMarkup(
+      <StoreBaseProvider base="">
+        {React.createElement(hero_menu.render, { props: hero_menu.defaultProps, ctx: { ...ctxWith(), runtime: { ...runtime, locale: "en" } } })}
+      </StoreBaseProvider>,
+    );
+    expect(en).not.toMatch(/<h1 class="[^"]*flex-row-reverse/);
+  });
 });
 
 describe("delivery_when", () => {
