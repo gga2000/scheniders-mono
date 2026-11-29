@@ -229,7 +229,7 @@ describe("the queue row with the money desk's fields", () => {
     same_amount_recent: 0,
   };
 
-  it("reads the queue from before 20261129223100 as nobody checking, no number and no notes", () => {
+  it("reads the queue from before 20261129230113 as nobody checking, no number and no notes", () => {
     // The console build is live before that migration (its header), so the page and the bell keep working.
     expect(topupQueueRowSchema.parse(before)).toMatchObject({
       contact_phone: null,

@@ -66,7 +66,7 @@ export interface WalletTransaction {
      * Gift rows only (type 'gift': free days from Fermi staff, amount 0): what
      * was given, its worth and the new end of the trial or paid period. Null
      * on every other row, and absent until the gift columns exist
-     * (20261129223000), which this build is deployed before.
+     * (20261129225951), which this build is deployed before.
      */
     gift_kind?: string | null;
     gift_days?: number | null;

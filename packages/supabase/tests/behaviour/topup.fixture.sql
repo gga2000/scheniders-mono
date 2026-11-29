@@ -15,7 +15,7 @@ ALTER TABLE public.tenants
 
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
 
--- What the money desk migration (20261129223100) needs to load: staff and
+-- What the money desk migration (20261129230113) needs to load: staff and
 -- their phones (topup_alert_recipients), the staff push sender's settings,
 -- and stand-ins for pg_net and pg_cron. Columns as
 -- 20261116092201_support_staff_push.sql and the live tables (2026-11-29).

@@ -3,7 +3,7 @@ import { formatMonth } from "@/lib/format";
 
 /**
  * What Revenue shows beside the fees and never adds into them (money desk r2,
- * r3, admin_given_away_months in 20261129223000): the free days given each
+ * r3, admin_given_away_months in 20261129225951): the free days given each
  * Baghdad month and what they were worth, the credit approved above what a
  * receipt said, and what shops below zero still owe today (fees earned, not
  * paid yet).

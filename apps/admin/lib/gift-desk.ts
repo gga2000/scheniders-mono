@@ -8,7 +8,7 @@ import { GIFT_KINDS, type GiftKind } from "@/lib/gift-words";
 /**
  * The Give tab of the money desk (Ali's yes 29 Nov, g3, g4, k4): one shop
  * found by its number, the free days it can take, and the gifts so far
- * (admin_gift_desk, 20261129223000). Free days go through the shop page's
+ * (admin_gift_desk, 20261129225951). Free days go through the shop page's
  * own routes, with today's permissions: trial days need extend_trial
  * (support has it), free days this month and a free unlock need
  * manage_subscription (super admin).
