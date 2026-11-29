@@ -38,12 +38,13 @@ export const metadata: Metadata = {
     telephone: false,
   },
   icons: {
+    // The browser tab icon: the Fermi mark in neon on the sidebar's dark tile.
+    // The 192/512 app icons stay in manifest.json for installing the app;
+    // listed here they could win the tab on high-density screens.
     icon: [
       { url: "/favicon.ico", sizes: "any" },
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [
       { url: "/icons/icon-152.png", sizes: "152x152", type: "image/png" },
