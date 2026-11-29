@@ -29,6 +29,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { submitCheckout } from "@/app/actions/checkout";
 import { DRAFT_VIEW_COOKIE } from "@/lib/draft-view";
 import { createFakeSupabase, type FakeSupabase, type Row } from "@/lib/testing/fake-supabase";
+import { flushAfter } from "@/lib/testing/after-tasks";
 
 const TENANT_ID = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const OTHER_TENANT_ID = "9e8d7c6b-5a49-4382-9716-05f4e3d2c1b0";
@@ -122,6 +123,8 @@ describe("submitCheckout marks the phone's capture recovered", () => {
       { id: "other", tenant_id: OTHER_TENANT_ID, phone: PHONE, recovered_at: null, reminded_at: null },
     ]);
     const res = await checkout();
+    // The mark is written after the response.
+    await flushAfter();
     expect(res.success).toBe(true);
     expect(typeof cart(fake, TENANT_ID)?.recovered_at).toBe("string");
     expect(cart(fake, OTHER_TENANT_ID)?.recovered_at).toBeNull();
@@ -133,6 +136,7 @@ describe("submitCheckout marks the phone's capture recovered", () => {
       { id: "own", tenant_id: TENANT_ID, phone: PHONE, recovered_at: "2026-10-01T00:00:00.000Z", reminded_at: null },
     ]);
     await checkout();
+    await flushAfter();
     expect(cart(fake, TENANT_ID)?.recovered_at).toBe("2026-10-01T00:00:00.000Z");
   });
 
@@ -142,6 +146,8 @@ describe("submitCheckout marks the phone's capture recovered", () => {
       { id: "own", tenant_id: TENANT_ID, phone: PHONE, recovered_at: null, reminded_at: null },
     ]);
     const res = await checkout();
+    // The mark is written after the response.
+    await flushAfter();
     expect(res.success).toBe(true);
     expect(cart(fake, TENANT_ID)?.recovered_at).toBeNull();
     expect(fake.writes.filter((w) => w.table === "abandoned_carts")).toEqual([]);
@@ -152,6 +158,8 @@ describe("submitCheckout marks the phone's capture recovered", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     install([], ["abandoned_carts"]);
     const res = await checkout();
+    // The mark is written after the response.
+    await flushAfter();
     expect(res.success).toBe(true);
     expect(
       errorSpy.mock.calls.some(
