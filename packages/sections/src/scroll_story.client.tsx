@@ -17,7 +17,8 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { cn, resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { isOptimizableImageHost } from "./helpers/image";
-import type { SectionRenderContext } from "./_types";
+import { readsRtl } from "./helpers/reading";
+import type { ClientSectionContext } from "./_types";
 import type { Props, StoryStep } from "./scroll_story";
 import { MAX_STORY_STEPS, storyProgress, storyStep } from "./scroll_story.steps";
 
@@ -60,8 +61,12 @@ function tintOf(step: StoryStep, i: number): Tint {
   return step.tint ?? DEFAULT_TINTS[i % DEFAULT_TINTS.length];
 }
 
-export function ScrollStoryRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+export function ScrollStoryRender({ props, ctx }: { props: Props; ctx: ClientSectionContext }) {
   const locale = ctx.runtime.locale;
+  const rtl = readsRtl(locale);
+  // Desktop columns: the words on the reading side, the picture beside them.
+  const textCol = rtl ? "lg:col-start-2" : "lg:col-start-1";
+  const photoCol = rtl ? "lg:col-start-1" : "lg:col-start-2";
   // A step needs words to be a step; a photo alone would be a gallery.
   const steps = props.steps
     .filter((s) => resolveI18n(s.title_i18n, locale).trim() !== "")
@@ -126,8 +131,9 @@ export function ScrollStoryRender({ props, ctx }: { props: Props; ctx: SectionRe
                 data-active={on}
                 aria-current={on ? "step" : undefined}
                 className={cn(
-                  // pb-32 keeps the words above the product page's sticky order bar.
-                  "absolute inset-0 flex flex-col px-bk-lg pb-32 pt-24",
+                  // pb-32 keeps the words above the product page's sticky order
+                  // bar, which is phone-only.
+                  "absolute inset-0 flex flex-col px-bk-lg pb-32 pt-24 lg:pb-24",
                   "transition-opacity duration-bk-reveal ease-out",
                   on ? "opacity-100" : "pointer-events-none opacity-0",
                   "motion-reduce:pointer-events-auto motion-reduce:static motion-reduce:min-h-[80svh] motion-reduce:opacity-100 motion-reduce:transition-none",
@@ -135,49 +141,80 @@ export function ScrollStoryRender({ props, ctx }: { props: Props; ctx: SectionRe
                 )}
                 style={{ backgroundColor: TINT_BG[tint], color: TINT_INK[tint] }}
               >
-                {eyebrow && (
-                  <p className="font-bk-body text-xs font-bold uppercase tracking-[0.18em] opacity-70">
-                    {eyebrow}
-                  </p>
-                )}
-                <div className="relative mx-auto my-bk-md w-full max-w-sm flex-1">
-                  {step.image_url && (
-                    <Image
-                      src={step.image_url}
-                      alt=""
-                      fill
-                      sizes="(max-width: 640px) 90vw, 384px"
-                      unoptimized={!isOptimizableImageHost(step.image_url)}
-                      className={cn(
-                        "object-contain drop-shadow-[0_24px_24px_rgb(0_0_0_/_0.18)]",
-                        "transition-transform duration-bk-reveal ease-out",
-                        on ? "scale-100" : "scale-95",
-                        "motion-reduce:scale-100 [[data-bk-motion=reduce]_&]:scale-100",
-                      )}
-                    />
+                {/* One reading column on a phone. On a desktop the picture
+                    sits beside the words, which take the reading side and
+                    centre on the picture's height. */}
+                <div
+                  className={cn(
+                    "mx-auto flex w-full max-w-xl flex-1 flex-col",
+                    rtl && "items-end text-right",
+                    "lg:grid lg:max-w-5xl lg:grid-cols-2 lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:items-start lg:gap-x-bk-xl",
                   )}
-                  {step.badge_value && (
-                    <span
-                      className="absolute end-0 top-2 flex min-w-20 flex-col items-center rounded-bk-pill px-bk-sm py-bk-xs"
-                      style={{
-                        backgroundColor: "var(--bk-ink, #17150f)",
-                        color: "var(--bk-surface, #ffffff)",
-                      }}
+                >
+                  {eyebrow && (
+                    <p className={cn("font-bk-body text-xs font-bold bk-caps tracking-[0.18em] opacity-70 lg:row-start-2", textCol)}>
+                      {eyebrow}
+                    </p>
+                  )}
+                  <div
+                    className={cn(
+                      "relative mx-auto my-bk-md w-full max-w-sm flex-1",
+                      "lg:row-span-5 lg:row-start-1 lg:my-0 lg:h-full lg:max-w-md",
+                      photoCol,
+                    )}
+                  >
+                    {step.image_url && (
+                      <Image
+                        src={step.image_url}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 90vw, 448px"
+                        unoptimized={!isOptimizableImageHost(step.image_url)}
+                        className={cn(
+                          "object-contain drop-shadow-[0_24px_24px_rgb(0_0_0_/_0.18)]",
+                          "transition-transform duration-bk-reveal ease-out",
+                          on ? "scale-100" : "scale-95",
+                          "motion-reduce:scale-100 [[data-bk-motion=reduce]_&]:scale-100",
+                        )}
+                      />
+                    )}
+                    {step.badge_value && (
+                      <span
+                        // The document is LTR in every locale: the corner flips by class.
+                        className={cn(
+                          "absolute top-2 flex min-w-20 flex-col items-center rounded-bk-pill px-bk-sm py-bk-xs",
+                          rtl ? "left-0" : "right-0",
+                        )}
+                        style={{
+                          backgroundColor: "var(--bk-ink, #17150f)",
+                          color: "var(--bk-surface, #ffffff)",
+                        }}
+                      >
+                        <bdi className="font-bk-display text-2xl font-black tabular-nums leading-none">
+                          {step.badge_value}
+                        </bdi>
+                        {badgeLabel && <span className="mt-0.5 font-bk-body text-[11px] font-bold">{badgeLabel}</span>}
+                      </span>
+                    )}
+                  </div>
+                  <h3
+                    className={cn("font-bk-display text-3xl font-black leading-tight lg:row-start-3 lg:mt-bk-xs lg:text-5xl", textCol)}
+                    style={{ fontFamily: "var(--bk-font-display, inherit)" }}
+                  >
+                    {title}
+                  </h3>
+                  {body && (
+                    <p
+                      className={cn(
+                        "mt-bk-xs max-w-md font-bk-body text-base leading-relaxed opacity-80 lg:row-start-4 lg:mt-bk-sm lg:text-lg",
+                        textCol,
+                        rtl && "lg:justify-self-end",
+                      )}
                     >
-                      <bdi className="font-bk-display text-2xl font-black tabular-nums leading-none">
-                        {step.badge_value}
-                      </bdi>
-                      {badgeLabel && <span className="mt-0.5 font-bk-body text-[11px] font-bold">{badgeLabel}</span>}
-                    </span>
+                      {body}
+                    </p>
                   )}
                 </div>
-                <h3
-                  className="font-bk-display text-3xl font-black leading-tight"
-                  style={{ fontFamily: "var(--bk-font-display, inherit)" }}
-                >
-                  {title}
-                </h3>
-                {body && <p className="mt-bk-xs max-w-md font-bk-body text-base leading-relaxed opacity-80">{body}</p>}
               </li>
             );
           })}
@@ -186,7 +223,11 @@ export function ScrollStoryRender({ props, ctx }: { props: Props; ctx: SectionRe
         {count > 1 && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-24 flex justify-center gap-1.5 motion-reduce:hidden [[data-bk-motion=reduce]_&]:hidden"
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-24 flex justify-center gap-1.5 motion-reduce:hidden [[data-bk-motion=reduce]_&]:hidden",
+              // The first step is the first dot on the reading side.
+              rtl && "flex-row-reverse",
+            )}
           >
             {steps.map((_, i) => (
               <span

@@ -21,16 +21,31 @@
 import type { StoreTemplate } from "./types";
 import { commercePages, makeSectionFactory, WHATSAPP_CTA } from "./common";
 import { generalPack } from "./content-packs/general";
-import { resolvePackHeadings } from "./content-packs/headings";
+import { resolvePackContact, resolvePackHeadings } from "./content-packs/headings";
 
 export const ONE_PRODUCT_ID = "one_product";
 
 const s = makeSectionFactory(ONE_PRODUCT_ID);
 const pack = generalPack;
 const H = resolvePackHeadings(pack);
+const CONTACT = resolvePackContact(pack);
 
 const ORDER_NOW = { ar: "اطلب هسه", en: "Order now", ku: "ئێستا داوا بکە" };
 const COD = { ar: "الدفع عند الاستلام", en: "Cash on delivery", ku: "پارەدان لە کاتی گەیاندن" };
+
+/** The store's questions as one quiet, ruled list that ends in a WhatsApp
+ *  row: the express buy box's own look, read right to left in Arabic. */
+function questions(items: typeof pack.faq) {
+    return s("faq_contact_split", {
+        eyebrow_i18n: H.faq.eyebrow_i18n,
+        title_i18n: H.faq.title_i18n,
+        sub_i18n: H.faq.sub_more_i18n,
+        compact: true,
+        column: true,
+        items,
+        contact: { ...CONTACT.more, whatsapp_number: "" },
+    });
+}
 
 /** The one-product page, top to bottom. Shared by `product` and (through
  *  `single_product_id`) the home address. */
@@ -52,9 +67,10 @@ function productStack() {
         s("image_gallery", {
             heading_i18n: { ar: "شوفه عن قرب", en: "See it up close", ku: "لە نزیکەوە ببینە" },
             layout: "carousel",
+            align: "reading",
             images: [],
         }),
-        s("accordion_richtext", { heading_i18n: undefined, items: pack.pdp_policies }),
+        s("accordion_richtext", { heading_i18n: undefined, items: pack.pdp_policies, layout: "quiet", column: true }),
         s("pdp_direct_order", {
             layout: "express",
             show_gallery: false,
@@ -64,13 +80,12 @@ function productStack() {
             delivery_sla_i18n: pack.delivery.sla_i18n,
             trust_chips: [{ icon: "payments", label_i18n: COD }],
         }),
-        s("faq_accordion", {
-            heading_i18n: H.faq.title_i18n,
-            items: [...pack.faq, ...pack.faq_orders],
-        }),
+        questions([...pack.faq, ...pack.faq_orders]),
         s("sticky_cta_bar", {
             primary_kind: "form_aware",
             show_product_price: true,
+            // The colour hero's own button is on the first screen.
+            hide_with: "hero_button",
             primary_label_i18n: ORDER_NOW,
             secondary_kind: "whatsapp",
             secondary_display: "icon",
@@ -144,7 +159,7 @@ function buildOneProduct(): StoreTemplate {
                     card_style: "price_pill",
                     heading_i18n: H.catalog_i18n,
                 }),
-                s("faq_accordion", { heading_i18n: H.faq.title_i18n, items: pack.faq }),
+                questions(pack.faq),
             ],
             category: [
                 s("product_grid", {
@@ -165,7 +180,7 @@ function buildOneProduct(): StoreTemplate {
                     secondary_cta_kind: "none",
                 }),
             ],
-            faq: [s("faq_accordion", { heading_i18n: H.faq.title_i18n, items: [...pack.faq, ...pack.faq_orders] })],
+            faq: [questions([...pack.faq, ...pack.faq_orders])],
             ...commercePages(s, { productCardStyle: "price_pill" }),
             checkout_success: [s("order_confirmation"), s("post_purchase_offer")],
         },

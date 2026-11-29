@@ -114,6 +114,20 @@ function NumbersStatStripRender({
 
 const BENTO_MAX = 5;
 
+/** Wider screens show the tiles in one row: three from a small tablet up,
+ *  four and five only once there is room for a word like "USB-C" at the
+ *  tile's size. Literal classes so Tailwind generates them. */
+const ROW_COLS: Record<number, string> = {
+  3: "sm:grid-cols-3",
+  4: "lg:grid-cols-4",
+  5: "lg:grid-cols-5",
+};
+/** Undoes the phone's full-width odd last tile where the row takes over. */
+const ROW_SPAN_RESET: Record<number, string> = {
+  3: "sm:col-span-1 sm:min-h-32",
+  5: "lg:col-span-1 lg:min-h-32",
+};
+
 function NumberTiles({
   heading,
   items,
@@ -125,6 +139,7 @@ function NumberTiles({
 }) {
   const tiles = items.slice(0, BENTO_MAX);
   const last = tiles.length - 1;
+  const rtl = readsRtl(locale);
   return (
     <Section density="dense">
       {heading && (
@@ -135,7 +150,9 @@ function NumberTiles({
           {heading}
         </h2>
       )}
-      <div className="grid grid-cols-2 gap-bk-sm">
+      {/* The first, loudest tile sits where the reader starts: top right in
+          Arabic and Kurdish (the document is LTR in every locale). */}
+      <div className={cn("grid grid-cols-2 gap-bk-sm", ROW_COLS[tiles.length], rtl && "[direction:rtl]")}>
         {tiles.map((item, i) => {
           // First tile on the brand colour, last on ink, the rest on the
           // alternate surface: one loud tile, one dark, calm in between.
@@ -149,10 +166,10 @@ function NumberTiles({
             <div
               key={`${i}-${item.value}`}
               className={cn(
-                "flex min-h-32 flex-col justify-between p-bk-md",
-                // LTR document: the number and its label sit on the reading edge.
-                readsRtl(locale) ? "items-end text-right" : "items-start text-left",
-                i === last && tiles.length % 2 === 1 && "col-span-2 min-h-24",
+                // The grid carries the reading direction, so "start" is the
+                // reading edge here: right in Arabic, left in English.
+                "flex min-h-32 flex-col items-start justify-between p-bk-md text-start",
+                i === last && tiles.length % 2 === 1 && cn("col-span-2 min-h-24", ROW_SPAN_RESET[tiles.length]),
               )}
               style={{
                 backgroundColor: tone.bg,
@@ -161,7 +178,7 @@ function NumberTiles({
               }}
             >
               <bdi
-                className="font-bk-display text-4xl font-black tabular-nums leading-none tracking-tight"
+                className="font-bk-display text-4xl font-black tabular-nums leading-none tracking-tight lg:text-5xl"
                 style={{ fontFamily: "var(--bk-font-display, inherit)" }}
               >
                 {item.value}

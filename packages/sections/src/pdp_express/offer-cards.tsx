@@ -15,7 +15,7 @@ import { buildPriceLadder, cn, type LocaleCode } from "@scheniders/shared";
 import { formatPrice } from "../helpers/format";
 import { MaterialIcon } from "../helpers/primitives";
 import type { Product } from "../types";
-import { xs } from "./text";
+import { readsRtl, xs } from "./text";
 
 export function OfferCards({
   product,
@@ -35,10 +35,22 @@ export function OfferCards({
   const ladder = buildPriceLadder(product.price_tiers, basePrice, maxQty);
   if (ladder.length === 0) return null;
   const title = xs("offerTitle", locale);
+  // The document is LTR in every locale: an Arabic card mirrors by class,
+  // with the check on the right and the total on the left.
+  const rtl = readsRtl(locale);
 
   return (
     <fieldset data-layer="offer-cards" className="space-y-bk-xs">
-      <legend className="mb-bk-xs font-bk-display text-2xl font-black leading-tight text-bk-ink">{title}</legend>
+      {/* A legend is not prose to the global bidi rule: plaintext here keeps
+          the question mark at the end of an Arabic question. */}
+      <legend
+        className={cn(
+          "mb-bk-xs w-full font-bk-display text-2xl font-black leading-tight text-bk-ink [unicode-bidi:plaintext]",
+          rtl ? "text-right" : "text-left",
+        )}
+      >
+        {title}
+      </legend>
       <div className="grid gap-bk-xs">
         {ladder.map((rung) => {
           const on = qty === rung.quantity;
@@ -49,6 +61,7 @@ export function OfferCards({
               key={rung.quantity}
               className={cn(
                 "relative flex min-h-16 cursor-pointer items-center gap-bk-sm rounded-bk-card border-bk-bold px-bk-md py-bk-sm",
+                rtl && "flex-row-reverse",
                 "transition-[background-color,border-color,transform] duration-bk-fast active:scale-[0.99] motion-reduce:transition-none",
                 on ? "border-bk-ink bg-bk-primary text-bk-on-primary" : "border-bk-divider bg-bk-surface text-bk-ink",
               )}
@@ -70,7 +83,7 @@ export function OfferCards({
               >
                 {on && <MaterialIcon name="check" className="text-base" />}
               </span>
-              <span className="min-w-0 flex-1">
+              <span className={cn("min-w-0 flex-1", rtl ? "text-right" : "text-left")}>
                 <span className="block font-bk-display text-lg font-black leading-tight">{pieces}</span>
                 {rung.quantity > 1 && (
                   <span className="block font-bk-body text-xs opacity-75">
@@ -78,7 +91,7 @@ export function OfferCards({
                   </span>
                 )}
               </span>
-              <span className="flex shrink-0 flex-col items-end text-end">
+              <span className={cn("flex shrink-0 flex-col", rtl ? "items-start text-left" : "items-end text-right")}>
                 <bdi className="font-bk-display text-lg font-black tabular-nums">{formatPrice(rung.total, locale)}</bdi>
                 {rung.saves > 0 && (
                   <span

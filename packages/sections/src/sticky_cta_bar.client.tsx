@@ -77,15 +77,20 @@ function useFormSubmitVisible(
   return visible;
 }
 
-/** `true` while a section's own order button (marked with
- *  STICKY_TWIN_ATTR) is on screen. No such button = always `false`, so
- *  every page without one keeps today's bar exactly. */
+/** `true` while the page's opening order button (marked with
+ *  STICKY_TWIN_ATTR) is on screen. It starts `true` when enabled, because
+ *  that button is on the first screen: the bar never shows for a moment
+ *  and then slides away. A page without the button turns it `false` after
+ *  mount. */
 function useTwinButtonVisible(enabled: boolean): boolean {
-  const [visible, setVisible] = React.useState(false);
+  const [visible, setVisible] = React.useState(enabled);
   React.useEffect(() => {
     if (!enabled) return;
     const twin = document.querySelector<HTMLElement>(`[${STICKY_TWIN_ATTR}]`);
-    if (!twin) return;
+    if (!twin) {
+      setVisible(false);
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => setVisible(entry?.isIntersecting ?? false),
       { threshold: 0.5 },
@@ -146,7 +151,7 @@ export function StickyCtaBarRender({
     showProductPrice,
     props.hide_while ?? "submit",
   );
-  const twinVisible = useTwinButtonVisible(showProductPrice);
+  const twinVisible = useTwinButtonVisible(showProductPrice && props.hide_with === "hero_button");
   const hidden = showProductPrice && (formSubmitVisible || twinVisible);
   const soft = props.style === "soft";
   const rtl = readsRtl(locale);

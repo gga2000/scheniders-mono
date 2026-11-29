@@ -18,7 +18,8 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { ScrollStoryRender } from "./scroll_story.client";
+import { ScrollStoryRender } from "./scroll_story.lazy";
+import { withClientContext } from "./helpers/client-context";
 import { MAX_STORY_STEPS } from "./scroll_story.steps";
 
 /** Brand colours a step can sit on; text takes the matching "on" colour. */
@@ -62,7 +63,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product"],
   schema,
   defaultProps,
-  render: ScrollStoryRender,
+  render: withClientContext(ScrollStoryRender),
 };
 
 registerSection(definition);
