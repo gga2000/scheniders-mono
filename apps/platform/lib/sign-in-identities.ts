@@ -27,7 +27,7 @@ export interface OtherSignIn {
      * Its email is the account's own (letter case aside): the owner's own
      * Google account, linked by Supabase because the emails match. It stays:
      * removing it can make the auth server move the account to another
-     * identity's email, which the database refuses (migration 20261129235920).
+     * identity's email, which the database refuses (migration 20261129224828).
      */
     usesAccountEmail: boolean;
 }

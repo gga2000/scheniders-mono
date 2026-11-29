@@ -42,7 +42,7 @@ function callbackClient(request: NextRequest, response: NextResponse) {
 /**
  * A Google link that came back without a session for it: the auth server
  * answered with an error (the database's refusal of an identity with another
- * email, migration 20261129235920, comes back as server_error "Error creating
+ * email, migration 20261129224828, comes back as server_error "Error creating
  * identity"), or its code could not be exchanged. The owner goes back to
  * Settings, which says the link did not go through. Anyone can open this
  * address with an error in it, so it is reported only for a signed-in

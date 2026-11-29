@@ -1,6 +1,6 @@
 -- Throwaway Postgres database shaped like the live objects
 -- 20261129215356_auth_step_up.sql and
--- 20261129235920_auth_email_identity_guard.sql touch: auth.users with the
+-- 20261129224828_auth_email_identity_guard.sql touch: auth.users with the
 -- columns they read (email, phone), auth.identities with its generated email column (as
 -- live, 2026-11-29), auth.sessions and auth.refresh_tokens (for
 -- 20261129215420), the auth server's role, and passkey_challenges as live.

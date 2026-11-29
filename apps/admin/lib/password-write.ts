@@ -4,7 +4,7 @@ import { z } from "zod";
 
 /**
  * The database stores a new password for an existing account only when the
- * server allowed it moments ago (migration 20261129235910: at COMMIT a
+ * server allowed it moments ago (migration 20261129224752: at COMMIT a
  * trigger on auth.users spends the auth_password_writes row of the request
  * that made the change). Write one right before asking the auth server to
  * set a password, and withdraw it as soon as it answers, or fails to.
