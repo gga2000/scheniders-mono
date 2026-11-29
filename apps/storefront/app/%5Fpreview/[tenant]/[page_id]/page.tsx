@@ -498,8 +498,12 @@ export default async function PreviewPage({
           renderCtx={{
             // Pruned: the live renderer is a client component, so this
             // whole object is serialised into the page. Sections read only
-            // the fields `toSectionTenant` keeps.
-            tenant: toSectionTenant(tenant, v2.brand_kit?.identity),
+            // the fields `toSectionTenant` keeps. Built from the config
+            // being previewed (the draft when there is one): the editor
+            // saves delivery fees, returns, contact and languages there, and
+            // publishing makes them live, so the fees, policies and contact
+            // lines shown here are the ones the merchant is about to publish.
+            tenant: toSectionTenant({ ...tenant, store_config_v2: v2 }, v2.brand_kit?.identity),
             products,
             categories,
             product,
