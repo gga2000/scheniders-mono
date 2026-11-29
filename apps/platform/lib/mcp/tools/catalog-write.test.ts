@@ -6,6 +6,20 @@ import type { McpCaller } from "@/lib/mcp/caller";
 const resolveMcpCaller = vi.fn();
 vi.mock("@/lib/mcp/caller", () => ({ resolveMcpCaller: (...a: unknown[]) => resolveMcpCaller(...a) }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+// The price confirm token is signed with a key derived from the service key.
+vi.mock("@/lib/env", async (importOriginal) => {
+    const real = await importOriginal<typeof import("@/lib/env")>();
+    return { ...real, env: { ...real.env, SUPABASE_SERVICE_ROLE_KEY: "test-service-key" } };
+});
+// A token is spent on the rate-limit counter: one use per token.
+const counts = vi.hoisted(() => new Map<string, number>());
+vi.mock("@/lib/rate-limit", () => ({
+    consumeRateLimit: async (key: string, limit: number) => {
+        const used = (counts.get(key) ?? 0) + 1;
+        counts.set(key, used);
+        return { allowed: used <= limit, remaining: Math.max(0, limit - used), resetAt: null, retryAfterSeconds: 0 };
+    },
+}));
 // The store's permission rule (member_has_permission): role defaults, unless a
 // test switches a permission off for the caller.
 const memberHasPermission = vi.fn(async (member: { role: string }) => member.role !== "viewer");
@@ -33,10 +47,10 @@ function tools(): Record<string, Handler> {
     return registered;
 }
 
-function asCaller(role: McpCaller["role"] = "admin") {
+function asCaller(role: McpCaller["role"] = "admin", userId = "u1") {
     resolveMcpCaller.mockResolvedValue({
         ok: true,
-        caller: { userId: "u1", email: null, displayName: "Ali", tenantId: STORE, role, clientId: "c", db: env.db, token: "t" },
+        caller: { userId, email: null, displayName: "Ali", tenantId: STORE, role, clientId: "c", db: env.db, token: "t" },
     });
 }
 
@@ -52,6 +66,7 @@ const product = (id: string, tenant: string, name: string, extra: Record<string,
 
 beforeEach(() => {
     vi.clearAllMocks();
+    counts.clear();
     rpcCalls.length = 0;
     const stockRpc = (name: string) => (args: Record<string, unknown>) => {
         rpcCalls.push({ name, args });
@@ -86,7 +101,7 @@ beforeEach(() => {
 
 describe("update_product", () => {
     it("changes the price by name in the caller's store only, writing no history or activity rows itself (the DB does)", async () => {
-        const res = await call("update_product", { product: "vitamin c serum", price: 30000, confirm: false });
+        const res = await call("update_product", { product: "vitamin c serum", price: 30000 });
         expect(res.isError).toBe(false);
         expect(env.tables.products[0].price).toBe(30000);
         expect(env.tables.products[1].price).toBe(25000);
@@ -96,32 +111,70 @@ describe("update_product", () => {
         expect(env.calls.some((c) => c.table === "product_activity_log")).toBe(false);
     });
 
-    it("previews a price that drops below half until confirm", async () => {
-        const preview = await call("update_product", { product: "SR-1", price: 9000, confirm: false });
+    /**
+     * Audit H#10: `confirm: true` was a flag the agent could set itself, in one
+     * call, so text a shopper typed could talk it into a price drop. Now only
+     * the token the preview handed out applies it: for this change, once.
+     */
+    it("previews a price that drops below half, and applies it only with the preview's token", async () => {
+        const preview = await call("update_product", { product: "SR-1", price: 9000 });
         expect(preview.text).toMatch(/^Preview/);
+        const token = /confirm_token: "([^"]+)"/.exec(preview.text)?.[1] ?? "";
+        expect(token).toMatch(/^pc1\./);
         expect(env.tables.products[0].price).toBe(25000);
-        await call("update_product", { product: "SR-1", price: 9000, confirm: true });
+
+        // A flag the agent sets itself does nothing: it is a new preview.
+        const flagged = await call("update_product", { product: "SR-1", price: 9000, confirm: true });
+        expect(flagged.text).toMatch(/^Preview/);
+        expect(env.tables.products[0].price).toBe(25000);
+
+        // The token is for 9,000 only.
+        const other = await call("update_product", { product: "SR-1", price: 1000, confirm_token: token });
+        expect(other).toMatchObject({ isError: true, text: expect.stringContaining("not for this price change") });
+        expect(env.tables.products[0].price).toBe(25000);
+
+        const applied = await call("update_product", { product: "SR-1", price: 9000, confirm_token: token });
+        expect(applied.text).toMatch(/^Updated Vitamin C Serum/);
         expect(env.tables.products[0].price).toBe(9000);
+
+        // Once only.
+        env.tables.products[0].price = 25000;
+        const again = await call("update_product", { product: "SR-1", price: 9000, confirm_token: token });
+        expect(again).toMatchObject({ isError: true, text: expect.stringContaining("already used") });
+        expect(env.tables.products[0].price).toBe(25000);
+    });
+
+    it("refuses a token made for another product, variant or person", async () => {
+        const preview = await call("update_product", { product: "SR-1", price: 9000 });
+        const token = /confirm_token: "([^"]+)"/.exec(preview.text)?.[1] ?? "";
+        const otherProduct = await call("update_product", { product: "T-shirt", price: 9000, confirm_token: token });
+        expect(otherProduct.text).toContain("not for this price change");
+        const variant = await call("update_product", { product: "T-shirt", variant: "Red", price: 9000, confirm_token: token });
+        expect(variant.text).toContain("not for this price change");
+        asCaller("admin", "u2");
+        const otherPerson = await call("update_product", { product: "SR-1", price: 9000, confirm_token: token });
+        expect(otherPerson.text).toContain("not for this price change");
+        expect(env.tables.products.map((p) => p.price)).toEqual([25000, 25000, 25000]);
     });
 
     it("says when the website keeps charging its own price, and can clear it", async () => {
         env.tables.products[0].website_price = 29000;
-        const res = await call("update_product", { product: "SR-1", price: 30000, confirm: false });
+        const res = await call("update_product", { product: "SR-1", price: 30000 });
         expect(res.text).toContain("website still charges its own price, 29,000 IQD");
-        const cleared = await call("update_product", { product: "SR-1", website_price: null, confirm: false });
+        const cleared = await call("update_product", { product: "SR-1", website_price: null });
         expect(cleared.isError).toBe(false);
         expect(env.tables.products[0].website_price).toBeNull();
         expect(cleared.text).not.toContain("website still charges");
     });
 
     it("refuses a compare-at price that is not above the price", async () => {
-        const res = await call("update_product", { product: "SR-1", compare_at_price: 20000, confirm: false });
+        const res = await call("update_product", { product: "SR-1", compare_at_price: 20000 });
         expect(res.isError).toBe(true);
         expect(res.text).toContain("must be higher than the price");
     });
 
     it("cannot reach another store's product by id", async () => {
-        const res = await call("update_product", { product: FOREIGN, visible: false, confirm: false });
+        const res = await call("update_product", { product: FOREIGN, visible: false });
         expect(res.isError).toBe(true);
         expect(res.text).toContain("No product");
         expect(env.tables.products[1].is_visible).toBe(true);
@@ -129,14 +182,14 @@ describe("update_product", () => {
 
     it("refuses a viewer", async () => {
         asCaller("viewer");
-        const res = await call("update_product", { product: "SR-1", visible: false, confirm: false });
+        const res = await call("update_product", { product: "SR-1", visible: false });
         expect(res).toEqual({ isError: true, text: "Your role in this store cannot do this." });
     });
 });
 
 describe("stock", () => {
     it("adjusts through adjust_product_stock after checking the product is in this store", async () => {
-        const res = await call("adjust_stock", { product: "SR-1", change: 5, reason: "received", confirm: false });
+        const res = await call("adjust_stock", { product: "SR-1", change: 5, reason: "received" });
         expect(res.text).toBe("Vitamin C Serum: stock +5 (received), now 15.");
         expect(rpcCalls).toEqual([
             { name: "adjust_product_stock", args: expect.objectContaining({ p_product_id: SERUM, p_variant_id: null, p_delta: 5, p_reason: "received", p_notes: "via Claude" }) },

@@ -5,9 +5,18 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { findProduct, pickVariant, productRefSchema, variantRefSchema, type CatalogProduct, type CatalogVariant } from "@/lib/mcp/products";
 import { orderPhone } from "@/lib/mcp/orders";
 import { iqd } from "@/lib/mcp/format";
+import { issuePriceConfirmToken, PRICE_CONFIRM_TTL_SECONDS, redeemPriceConfirmToken, type PriceConfirmRefusal } from "@/lib/mcp/price-confirm";
 
-/** A price moving below half or above double its current value needs confirm: true. */
+/** A price moving below half or above double its current value needs the confirm_token its preview returns. */
 const PRICE_JUMP = 2;
+
+const NEW_PREVIEW = "Nothing changed. Call again without confirm_token for a new preview, and show it to the user.";
+const CONFIRM_REFUSED: Record<PriceConfirmRefusal, string> = {
+    mismatch: `That confirm_token is not for this price change. ${NEW_PREVIEW}`,
+    expired: `That confirm_token has expired. ${NEW_PREVIEW}`,
+    used: `That confirm_token was already used. ${NEW_PREVIEW}`,
+    unavailable: "The confirmation could not be checked right now. Nothing changed; try again in a minute.",
+};
 
 /** The reasons the products page offers for a manual stock change (a shelf count is set_stock_count). */
 const STOCK_REASONS = ["received", "damaged", "sold", "other"] as const;
@@ -33,7 +42,8 @@ export function registerCatalogWriteTools(server: McpServer): void {
         kind: "write",
         description:
             "Change a product's (or one variant's) price and compare-at price, the website's own price, or show/hide the product in the store. " +
-            "A price that drops below half or more than doubles returns a preview first; call again with confirm: true.",
+            "A price that drops below half or more than doubles returns a preview and a confirm_token first; show the preview to the user and, " +
+            `only if they agree, call again with the same change and that confirm_token (it works once, for ${PRICE_CONFIRM_TTL_SECONDS / 60} minutes).`,
         input: z
             .object({
                 product: productRefSchema,
@@ -56,7 +66,12 @@ export function registerCatalogWriteTools(server: McpServer): void {
                     .optional()
                     .describe("The price the website charges when it differs from `price`; null makes the website charge `price`. Not per variant"),
                 visible: z.boolean().optional().describe("Show (true) or hide (false) the product in the store; not per variant"),
-                confirm: z.boolean().default(false),
+                confirm_token: z
+                    .string()
+                    .trim()
+                    .max(200)
+                    .optional()
+                    .describe("Only the confirm_token a large price change's preview returned, once the user agreed to that change"),
             })
             .refine(
                 (v) => v.price !== undefined || v.compare_at_price !== undefined || v.website_price !== undefined || v.visible !== undefined,
@@ -103,8 +118,18 @@ export function registerCatalogWriteTools(server: McpServer): void {
                 newPrice !== null &&
                 oldPrice > 0 &&
                 (newPrice === 0 || newPrice * PRICE_JUMP < oldPrice || newPrice > oldPrice * PRICE_JUMP);
-            if (jump && !input.confirm) {
-                return [`Preview — nothing changed yet. ${label(product, variant)}:`, ...summary, "⚠ This is a large price change. Call again with confirm: true to apply."].join("\n");
+            if (jump && newPrice !== null) {
+                const change = { tenantId: caller.tenantId, userId: caller.userId, productId: product.id, variantId: variant?.id ?? null, price: newPrice };
+                if (!input.confirm_token) {
+                    return [
+                        `Preview — nothing changed yet. ${label(product, variant)}:`,
+                        ...summary,
+                        "⚠ This is a large price change. Show it to the user. Only if they agree, call again with the same change and " +
+                            `confirm_token: "${issuePriceConfirmToken(change)}" (works once, for ${PRICE_CONFIRM_TTL_SECONDS / 60} minutes).`,
+                    ].join("\n");
+                }
+                const confirmed = await redeemPriceConfirmToken(input.confirm_token, change);
+                if (!confirmed.ok) throw new McpToolError(CONFIRM_REFUSED[confirmed.reason]);
             }
 
             const { data: changed, error } = await caller.db
