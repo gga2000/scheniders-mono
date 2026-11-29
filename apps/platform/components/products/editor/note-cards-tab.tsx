@@ -68,7 +68,7 @@ export function NoteCardsTab({ noteCards, onChange, productId }: NoteCardsTabPro
                 <div className="p-8 bg-[var(--background)] rounded-xl border border-dashed border-[var(--card-border)] text-center">
                     <StickyNote className="w-8 h-8 text-muted mx-auto mb-2" />
                     <p className="text-muted text-sm">
-                        No note cards added. Tell customers what makes this product special — each card gets a title, a short note, and an optional photo.
+                        {t("products.notes.empty")}
                     </p>
                 </div>
             ) : (

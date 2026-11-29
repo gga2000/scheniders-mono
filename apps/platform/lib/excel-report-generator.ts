@@ -168,7 +168,7 @@ export async function generateExcelReport(options: ExcelReportOptions): Promise<
     // Title row
     summarySheet.mergeCells("A1:F1");
     const titleCell = summarySheet.getCell("A1");
-    titleCell.value = "SCHNEIDER";
+    titleCell.value = "FERMI";
     titleCell.font = { bold: true, size: 24, color: { argb: COLORS.headerText }, name: "Segoe UI" };
     titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORS.headerBg } };
     titleCell.alignment = { horizontal: "center", vertical: "middle" };
