@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await resolveTenant(tenantParam);
   const v2 = tenant?.store_config_v2 ?? null;
   const locale = v2?.default_locale ?? "ar";
-  const pageName = locale === "en" ? "Order received" : "تم استلام طلبك";
+  const pageName = locale === "en" ? "Order received" : "طلبك وصلنا";
   return {
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
     // A per-order thank-you URL is never a search result.

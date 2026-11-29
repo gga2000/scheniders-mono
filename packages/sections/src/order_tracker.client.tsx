@@ -94,8 +94,8 @@ const STRINGS = {
     ar: "تغيّرت حالة طلبك {number}: {title}",
     ku: "دۆخی داواکاری {number} گۆڕا: {title}",
   },
-  find: { en: "Find order", ar: "ابحث عن الطلب", ku: "داواکاری بدۆزەرەوە" },
-  searching: { en: "Searching…", ar: "جارٍ البحث…", ku: "گەڕان…" },
+  find: { en: "Find order", ar: "دوّر على طلبك", ku: "داواکاری بدۆزەرەوە" },
+  searching: { en: "Searching…", ar: "دا ندوّر…", ku: "گەڕان…" },
   order: { en: "Order", ar: "رقم الطلب", ku: "داواکاری" },
   // One message per failure class so the shopper knows what to change.
   errInvalid: {
@@ -105,17 +105,17 @@ const STRINGS = {
   },
   errNotFound: {
     en: "No order matches those details.",
-    ar: "لم نجد طلباً بهذه البيانات.",
+    ar: "ماكو طلب بهذي المعلومات.",
     ku: "هیچ داواکارییەک بەم زانیارییانە نەدۆزرایەوە.",
   },
   errRate: {
     en: "Too many tries. Wait a few minutes, then try again.",
-    ar: "محاولات كثيرة. انتظر كم دقيقة وحاول مرة ثانية.",
+    ar: "جرّبت هواية مرات. انتظر كم دقيقة وجرّب مرة ثانية.",
     ku: "هەوڵدانی زۆر. چەند خولەکێک چاوەڕێ بکە، پاشان دووبارە هەوڵ بدەرەوە.",
   },
   errServer: {
-    en: "We couldn't reach the server. Try again in a moment.",
-    ar: "تعذّر الاتصال بالخادم. حاول مرة أخرى بعد قليل.",
+    en: "We couldn't connect. Try again in a moment.",
+    ar: "ما كدرنا نتصل. جرّب مرة ثانية بعد شوية.",
     ku: "نەتوانرا پەیوەندی بە ڕاژەکار بکرێت. دوای کەمێک دووبارە هەوڵ بدەرەوە.",
   },
 } as const;

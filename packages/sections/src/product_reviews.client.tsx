@@ -302,7 +302,7 @@ export function ProductReviewsRender({
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
     if (rating < 1) {
-      setError(t("Please pick a rating.", "يرجى اختيار تقييم."));
+      setError(t("Pick a rating first.", "اختار التقييم أول."));
       return;
     }
     setSubmitting(true);
@@ -320,7 +320,7 @@ export function ProductReviewsRender({
       const res = await fetch("/api/reviews", { method: "POST", body: fd });
       if (!res.ok) {
         setError(
-          t("Could not submit. Try again.", "تعذّر الإرسال. حاول مجددًا."),
+          t("We couldn't send your review. Try again.", "ما كدرنا ندز تقييمك. جرّب مرة ثانية."),
         );
         return;
       }
@@ -334,7 +334,7 @@ export function ProductReviewsRender({
       setRefresh((n) => n + 1);
     } catch {
       setError(
-        t("Could not submit. Try again.", "تعذّر الإرسال. حاول مجددًا."),
+        t("We couldn't send your review. Try again.", "ما كدرنا ندز تقييمك. جرّب مرة ثانية."),
       );
     } finally {
       setSubmitting(false);
@@ -495,7 +495,7 @@ export function ProductReviewsRender({
           )}
           <ChunkyButton type="submit" disabled={submitting}>
             {submitting
-              ? t("Sending…", "جارٍ الإرسال…")
+              ? t("Sending…", "دا ندز…")
               : t("Submit review", "إرسال التقييم")}
           </ChunkyButton>
         </form>

@@ -18,6 +18,9 @@
 
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import checkout_form from "./checkout_form";
+import checkout_order_summary from "./checkout_order_summary";
+import order_confirmation from "./order_confirmation";
 
 const SECTIONS = [
   "trust_strip",
@@ -60,6 +63,23 @@ describe("section defaults make no promise the merchant did not", () => {
           pattern.test(block),
           `${section} defaultProps contains ${pattern} — ${why}`,
         ).toBe(false);
+      }
+    });
+  }
+});
+
+/** Opening the parcel before paying is the merchant's to allow
+ *  (commerce.returns_policy.inspect_before_paying). Every store was once
+ *  seeded with it on the checkout and the thank-you page; their defaults
+ *  never promise it to every shopper again. */
+const DOOR_CHECK: RegExp[] = [/فحص/, /inspect/i, /then pay/i];
+
+describe("checkout and thank-you defaults promise no door check", () => {
+  for (const definition of [checkout_form, checkout_order_summary, order_confirmation]) {
+    it(`${definition.type} never tells the shopper to inspect before paying`, () => {
+      const text = JSON.stringify(definition.defaultProps);
+      for (const pattern of DOOR_CHECK) {
+        expect(pattern.test(text), `${definition.type} defaultProps matches ${pattern}`).toBe(false);
       }
     });
   }

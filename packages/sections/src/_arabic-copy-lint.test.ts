@@ -34,8 +34,6 @@ const CHANGES_OTHER_TENANTS = "changing it alters other tenants' markup";
 
 /** Today's chrome that breaks a rule, frozen. May only shrink. */
 const CHROME_ALLOWLIST: Record<HitLine, string> = {
-  "pdp_direct_order.client.tsx orderUnconfirmed: whatsapp-without-al": `«بالواتساب»; ${CHANGES_OTHER_TENANTS}`,
-  "pdp_direct_order.client.tsx sendOnWhatsapp: whatsapp-without-al": `«بالواتساب»; ${CHANGES_OTHER_TENANTS}`,
   "pdp_express/strings.ts addressPlaceholder: latin-digits": `«شارع ١٤ رمضان»; ${CHANGES_OTHER_TENANTS}`,
   "pdp_express/strings.ts reviews: count-slot-singular": `the rating chip's «{count} تقييم»; ${CHANGES_OTHER_TENANTS}`,
   "product_reviews/strings.ts countMany: count-slot-singular": `the quiet layout's «{count} تقييم»; ${CHANGES_OTHER_TENANTS}`,

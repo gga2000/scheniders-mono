@@ -87,7 +87,7 @@ describe("checkout_form loyalty", () => {
     await settle();
     expect(screen.getByTestId("checkout-points-order").textContent).toContain("رقم طلب سابق");
     expect(balanceCalls()).toEqual([]);
-    expect(screen.queryByText(/لديك 40 نقطة/)).toBeNull();
+    expect(screen.queryByText(/عندك 40 نقطة/)).toBeNull();
   });
 
   it("shows the balance once the order number is in, and POSTs the proof", async () => {
@@ -106,7 +106,7 @@ describe("checkout_form loyalty", () => {
       phone: "07701234567",
       order_number: "4260910007",
     });
-    expect(screen.getByText(/لديك 40 نقطة/)).toBeTruthy();
+    expect(screen.getByText(/عندك 40 نقطة/)).toBeTruthy();
   });
 
   it("sends the proving order number with the redemption, for the server to re-check", async () => {

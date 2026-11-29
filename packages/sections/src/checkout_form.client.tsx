@@ -70,6 +70,7 @@ import { isPlausiblePhone, whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
 import { formatCount, formatPrice } from "./helpers/format";
 import type { ClientSectionContext } from "./_types";
+import { withCurrentCheckoutCopy } from "./checkout_form.copy";
 import type { Props } from "./checkout_form";
 
 /** Chrome strings. Every entry carries Sorani — _kurdish-coverage.test.ts fails the build otherwise. */
@@ -83,7 +84,7 @@ const STRINGS = {
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
-    ar: "أدخل رقم هاتف عراقي صحيح، مثال: \u20660770 123 4567\u2069.",
+    ar: "اكتب رقم موبايل عراقي صحيح، مثل: \u20660770 123 4567\u2069.",
     ku: "ژمارەیەکی مۆبایلی عێراقی دروست بنووسە، نموونە: \u20660770 123 4567\u2069.",
   },
   welcomeBack: { en: "Welcome back — we filled in your details from your last order.", ar: "رجعتلنا؟ عبّينا معلوماتك من آخر طلب.", ku: "بەخێربێیتەوە — زانیارییەکانت لە داواکاری پێشووت پڕکردەوە." },
@@ -102,6 +103,8 @@ const STRINGS = {
   optional: { en: "(optional)", ar: "(اختياري)", ku: "(ئارەزوومەندانە)" },
   paymentMethod: { en: "Payment method", ar: "طريقة الدفع", ku: "شێوازی پارەدان" },
   cod: { en: "Cash on delivery", ar: "الدفع عند الاستلام", ku: "پارەدان لە کاتی وەرگرتن" },
+  /** Same words as the express form's balance line. */
+  youHavePoints: { en: "You have {points}", ar: "عندك {points}", ku: "{points}ت هەیە" },
   useAll: { en: "Use all", ar: "استخدم الكل", ku: "هەمووی بەکاربهێنە" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
   pointsOrderLabel: { en: "Have points? Enter a previous order number", ar: "عندك نقاط؟ اكتب رقم طلب سابق", ku: "خاڵت هەیە؟ ژمارەی داواکارییەکی پێشووت بنووسە" },
@@ -113,19 +116,19 @@ const STRINGS = {
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },
   enterPoints: { en: "Enter points to redeem", ar: "أدخل عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   placeOrder: { en: "Place order", ar: "أكّد الطلب", ku: "داواکاری پشتڕاست بکەرەوە" },
-  placingOrder: { en: "Placing your order…", ar: "جارٍ تأكيد الطلب…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
+  placingOrder: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
   finePrint: {
     en: "By placing this order, you agree to pay cash on delivery. No hidden fees.",
-    ar: "بتأكيدك الطلب، توافق على الدفع نقداً عند الاستلام. لا رسوم خفية.",
+    ar: "لما تأكد الطلب، توافق تدفع نقداً للمندوب. ماكو رسوم مخفية.",
     ku: "بە پشتڕاستکردنەوەی ئەم داواکارییە، ڕازی دەبیت لە کاتی وەرگرتن بە نەقد پارە بدەیت. هیچ کرێیەکی شاراوە نییە.",
   },
   or: { en: "Or", ar: "أو", ku: "یان" },
   whatsappInstead: {
     en: "Place order via WhatsApp instead",
-    ar: "أكمل الطلب عبر واتساب",
+    ar: "كمّل الطلب على واتساب",
     ku: "لە جیاتی ئەوە داواکاری لە ڕێگەی واتسئاپ بکە",
   },
-  orderReceived: { en: "Order received!", ar: "تم استلام طلبك!", ku: "داواکارییەکەت گەیشت!" },
+  orderReceived: { en: "Order received!", ar: "طلبك وصلنا!", ku: "داواکارییەکەت گەیشت!" },
   /** The server's soft duplicate guard answered with an existing order. */
   alreadyOrdered: {
     en: "We already have your order — no need to order it again.",
@@ -133,18 +136,18 @@ const STRINGS = {
     ku: "داواکارییەکەت گەیشتووە، دووبارە داوای مەکەرەوە.",
   },
   errGeneric: {
-    en: "Something went wrong. Please try again.",
-    ar: "حدث خطأ. حاول مرة أخرى.",
+    en: "We couldn't place your order. Try again.",
+    ar: "ما كدرنا نكمّل طلبك. جرّب مرة ثانية.",
     ku: "هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.",
   },
   errNetwork: {
-    en: "We couldn't reach the server — check your connection and try again.",
-    ar: "تعذّر الاتصال بالخادم — تحقّق من الإنترنت وحاول مرة أخرى.",
+    en: "We couldn't connect. Check your internet and try again.",
+    ar: "ما كدرنا نتصل. تأكد من الإنترنت وجرّب مرة ثانية.",
     ku: "نەتوانرا پەیوەندی بە ڕاژەکار بکرێت — ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەرەوە.",
   },
   errReview: {
-    en: "Your cart was updated. Please review it and confirm again.",
-    ar: "تم تحديث سلتك. راجعها ثم أكّد الطلب مرة أخرى.",
+    en: "Your cart was updated. Review it and confirm again.",
+    ar: "تحدّثت سلتك. راجعها وأكّد الطلب مرة ثانية.",
     ku: "سەبەتەکەت نوێکرایەوە. تکایە پێداچوونەوەی بۆ بکە و دووبارە پشتڕاستی بکەرەوە.",
   },
   /** errReview for a store that names its submit (`submit_label_i18n`):
@@ -154,6 +157,10 @@ const STRINGS = {
     ar: "تحدّثت سلتك. راجعها واضغط «{action}» مرة ثانية.",
     ku: "سەبەتەکەت نوێکرایەوە. پێیدا بچۆرەوە و دووبارە «{action}» دابگرە.",
   },
+  /** Under the payment block, only when the shop allows the door check
+   *  (commerce.returns_policy.inspect_before_paying) and wrote no
+   *  reassurance of its own. The express form's words for it. */
+  inspectBeforePaying: { en: "Open and check it before you pay", ar: "افتح الطلب وتأكد قبل ما تدفع", ku: "پێش پارەدان بیکەرەوە و بیپشکنە" },
 } as const;
 
 function returnsPill(days: number, locale: LocaleCode): string {
@@ -215,11 +222,11 @@ function describeIssue(
   if (issue.reason === "invalid_quantity") {
     return en
       ? `${name}: that quantity isn't available — it was removed from your cart.`
-      : `${name}: الكمية غير متاحة — تمت إزالته من السلة.`;
+      : `${name}: هاي الكمية مو متوفرة، شلناه من السلة.`;
   }
   return en
     ? `${name} is no longer available — it was removed from your cart.`
-    : `${name} لم يعد متوفراً — تمت إزالته من السلة.`;
+    : `${name} ما بقى متوفر، شلناه من السلة.`;
 }
 
 const INK_BORDER =
@@ -228,12 +235,15 @@ const ACCENT_TINT =
   "color-mix(in srgb, var(--bk-accent, #ffd84a) 16%, transparent)";
 
 export function CheckoutFormRender({
-  props,
+  props: stored,
   ctx,
 }: {
   props: Props;
   ctx: ClientSectionContext;
 }) {
+  // A store keeps the copy it was seeded with; the old callout lines read as
+  // today's words, the merchant's own as written (checkout_form.copy).
+  const props = withCurrentCheckoutCopy(stored);
   const locale: LocaleCode = ctx.runtime.locale;
   const t = locale !== "en";
   const s = (key: keyof typeof STRINGS) => resolveI18n(STRINGS[key], locale);
@@ -488,6 +498,12 @@ export function CheckoutFormRender({
   const pointsToEarn = computePointsEarned(subtotal - discountAmount, loyaltyCfg);
   const total = subtotal - discountAmount + delivery;
   const returnsDays = commerce?.returns_policy?.window_days;
+  // The merchant's own reassurance, else the door check, said only when the
+  // shop switched it on (every store was once seeded with a free-inspection
+  // promise to all, which now reads as unset).
+  const reassuranceLine =
+    reassurance ||
+    (commerce?.returns_policy?.inspect_before_paying === true ? s("inspectBeforePaying") : "");
 
   // Reset the chosen redemption when the phone or the proving order number
   // changes, so a number cannot spend another's points.
@@ -1145,25 +1161,25 @@ export function CheckoutFormRender({
               </ul>
             )}
 
-            {reassurance && (
+            {reassuranceLine && (
               soft ? (
                 // D4: yellow is the order action only — the eye is ink.
                 <p className={cn("flex items-center gap-2 font-bk-body text-[13px] text-bk-ink-soft", rtl && "flex-row-reverse")}>
                   <MaterialIcon name="visibility" className="shrink-0 text-xl text-bk-ink" />
-                  <span data-i18n-field="reassurance_text_i18n" className={rtl ? "text-right" : "text-left"}>
-                    {reassurance}
+                  <span data-i18n-field={reassurance ? "reassurance_text_i18n" : undefined} className={rtl ? "text-right" : "text-left"}>
+                    {reassuranceLine}
                   </span>
                 </p>
               ) : (
               <p
                 className="font-body text-sm text-bk-ink-soft inline-flex items-center gap-2"
-                data-i18n-field="reassurance_text_i18n"
+                data-i18n-field={reassurance ? "reassurance_text_i18n" : undefined}
               >
                 <MaterialIcon
                   name="visibility"
                   className="text-xl text-bk-primary"
                 />
-                {reassurance}
+                {reassuranceLine}
               </p>
               )
             )}
@@ -1257,9 +1273,7 @@ export function CheckoutFormRender({
                 <div className="flex items-center justify-between gap-bk-sm">
                   <span className="font-display font-black text-sm bk-caps inline-flex items-center gap-2 tabular-nums">
                     <MaterialIcon name="loyalty" className="text-xl" />
-                    {t
-                      ? `لديك ${pointsBalance} نقطة`
-                      : `You have ${pointsBalance} points`}
+                    {s("youHavePoints").replace("{points}", formatPoints(pointsBalance ?? 0, locale))}
                   </span>
                   <button
                     type="button"

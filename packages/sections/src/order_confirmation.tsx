@@ -6,7 +6,9 @@
 // you to confirm" line (no invented minutes), three what-happens-next
 // steps, an optional delivery ETA (merchant-authored — never a computed
 // date), a WhatsApp button prefilled with the order number, a track link
-// and a continue-shopping link. Everything is --bk-* token driven.
+// and a continue-shopping link. Everything is --bk-* token driven. The
+// words, and the copy stores were seeded with before, are in
+// ./order_confirmation.copy.
 //
 // Order number source: `ctx.runtime.order_number` (the success route
 // copies `?order=` into the runtime); when absent — a direct visit or a
@@ -32,6 +34,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { OrderConfirmationRender } from "./order_confirmation.lazy";
 import { withClientContext } from "./helpers/client-context";
+import { THANK_YOU_COPY, THANK_YOU_STEPS } from "./order_confirmation.copy";
 
 /* ─── Props ─────────────────────────────────────────────────────────── */
 
@@ -105,54 +108,13 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  eyebrow_i18n: { ar: "تم استلام طلبك", en: "Order received" },
-  heading_i18n: { ar: "شكراً لك على طلبك", en: "Thank you for your order" },
+  // The thank-you words (Iraqi shopper voice) live in ./order_confirmation.copy,
+  // beside the copy stores were seeded with before, which still reads as today's.
+  ...THANK_YOU_COPY,
   heading_named_i18n: { ar: "شكراً {name}", en: "Thanks, {name}" },
-  call_promise_i18n: {
-    ar: "سنتصل بك لتأكيد الطلب والعنوان قبل الشحن.",
-    en: "We'll call you to confirm your order and address before shipping.",
-  },
   order_label_i18n: { ar: "رقم الطلب", en: "Order number" },
-  copy_label_i18n: { ar: "نسخ", en: "Copy" },
-  copied_label_i18n: { ar: "تم النسخ", en: "Copied" },
-  steps_heading_i18n: { ar: "ماذا يحدث الآن؟", en: "What happens next" },
-  steps: [
-    {
-      title_i18n: { ar: "نتصل بك للتأكيد", en: "We call to confirm" },
-      body_i18n: {
-        ar: "نراجع معك الطلب والعنوان.",
-        en: "We double-check your order and address with you.",
-      },
-    },
-    {
-      title_i18n: { ar: "نجهّز طلبك", en: "We prepare your order" },
-      body_i18n: {
-        ar: "يُغلّف طلبك بعناية ويُسلّم للمندوب.",
-        en: "Your order is packed with care and handed to the courier.",
-      },
-    },
-    {
-      title_i18n: {
-        ar: "تستلم وتدفع عند الباب",
-        en: "You receive and pay at the door",
-      },
-      body_i18n: {
-        ar: "افحص طلبك ثم ادفع للمندوب نقداً.",
-        en: "Check your order, then pay the courier in cash.",
-      },
-    },
-  ],
-  eta_label_i18n: { ar: "موعد التوصيل المتوقع", en: "Estimated delivery" },
-  whatsapp_label_i18n: {
-    ar: "تواصل معنا عبر واتساب",
-    en: "Message us on WhatsApp",
-  },
-  whatsapp_message_i18n: {
-    ar: "مرحباً! عندي استفسار عن طلبي رقم {order}",
-    en: "Hi! I have a question about my order {order}",
-  },
+  steps: THANK_YOU_STEPS,
   track_label_i18n: { ar: "تتبّع طلبك", en: "Track your order" },
-  continue_label_i18n: { ar: "متابعة التسوّق", en: "Continue shopping" },
   referral_heading_i18n: { ar: "عندك رمز تشاركه", en: "You have a code to share" },
   referral_body_i18n: {
     ar: "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",

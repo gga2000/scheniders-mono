@@ -387,7 +387,7 @@ describe("the dock in a browser DOM", () => {
     });
     await waitFor(() => expect(pill().getAttribute("aria-busy")).toBe("true"));
     expect(pill().disabled).toBe(true);
-    expect(pill().textContent).toContain("جارٍ تأكيد الطلب…");
+    expect(pill().textContent).toContain("دا نأكد طلبك…");
     expect(pill().textContent).toContain("progress_activity");
     expect(cartSeg().disabled).toBe(true);
     expect(ordersCalls()).toHaveLength(1);

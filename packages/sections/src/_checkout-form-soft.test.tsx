@@ -76,7 +76,7 @@ describe("checkout_form soft", () => {
     expect(q('button[type="submit"]').className).toContain("shadow-bk-button");
     expect(container.querySelector("ol")).toBeNull();
     expect(container.textContent).not.toContain("أكّد الطلب");
-    expect(container.textContent).not.toContain("بتأكيدك الطلب");
+    expect(container.textContent).not.toContain("ماكو رسوم مخفية");
     expect(q("h1").className).toContain("text-bk-chapter");
   });
 
@@ -197,7 +197,7 @@ describe("checkout_form soft", () => {
     });
     await waitFor(() =>
       expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-        "تم تحديث سلتك. راجعها ثم أكّد الطلب مرة أخرى.",
+        "تحدّثت سلتك. راجعها وأكّد الطلب مرة ثانية.",
       ),
     );
   });

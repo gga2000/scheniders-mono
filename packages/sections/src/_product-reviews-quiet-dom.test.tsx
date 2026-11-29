@@ -10,7 +10,7 @@
 // =====================================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { StoreBaseProvider } from "./helpers/store-context";
 import product_reviews from "./product_reviews";
 import type { Product } from "./types";
@@ -79,5 +79,31 @@ describe("classic layout", () => {
   it("a normal visit focuses nothing", () => {
     mount(LIVE);
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("the form's messages", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("asks for a rating first, and says plainly when the review did not go through", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}", { status: 500 }))));
+    const { container } = mount(LIVE);
+    const form = container.querySelector("form");
+    if (!form) throw new Error("missing the review form");
+    const alert = () => container.querySelector('[role="alert"]')?.textContent;
+
+    fireEvent.submit(form);
+    expect(alert()).toBe("اختار التقييم أول.");
+
+    const stars = form.querySelectorAll('[role="radiogroup"] button');
+    const fifth = stars[stars.length - 1];
+    if (!fifth) throw new Error("missing the stars");
+    fireEvent.click(fifth);
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    await waitFor(() => expect(alert()).toBe("ما كدرنا ندز تقييمك. جرّب مرة ثانية."));
   });
 });

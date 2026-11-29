@@ -22,14 +22,14 @@ const NOT_FOUND_PRODUCT_POOL = 8;
 
 const COPY = {
   eyebrow: { ar: "خطأ 404", en: "Error 404" },
-  title: { ar: "الصفحة غير موجودة", en: "Page not found" },
+  title: { ar: "هاي الصفحة مو موجودة", en: "Page not found" },
   body: {
-    ar: "ربما انتقلت الصفحة أو لم تعد متاحة. تقدر ترجع للرئيسية أو تتصفح كل المنتجات.",
+    ar: "يمكن انتقلت أو انشالت. ارجع للرئيسية أو شوف كل المنتجات.",
     en: "Maybe it moved, or it no longer exists. Head home or browse all products.",
   },
   home: { ar: "الرئيسية", en: "Home" },
   products: { ar: "كل المنتجات", en: "All products" },
-  whatsapp: { ar: "تواصل معنا عبر واتساب", en: "Message us on WhatsApp" },
+  whatsapp: { ar: "راسلنا واتساب", en: "Message us on WhatsApp" },
 } satisfies Record<string, I18nString>;
 
 function resolveTenant(tenantKey: string): Promise<Tenant | null> {

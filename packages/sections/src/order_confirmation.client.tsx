@@ -42,6 +42,7 @@ import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { firstName } from "./pdp_express/text";
 import { CallCard, STRINGS as CALL_CARD_STRINGS } from "./order_confirmation_call_card.client";
 import { CARD_STYLE, INK_BORDER, LABEL_CLS } from "./order_confirmation.styles";
+import { withCurrentThankYouCopy } from "./order_confirmation.copy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_confirmation";
 
@@ -393,12 +394,15 @@ function SoftRecap({
 /* ─── Render ────────────────────────────────────────────────────────── */
 
 export function OrderConfirmationRender({
-  props,
+  props: stored,
   ctx,
 }: {
   props: Props;
   ctx: ClientSectionContext;
 }) {
+  // A store keeps the copy it was seeded with; the old thank-you lines read
+  // as today's words, the merchant's own as written (order_confirmation.copy).
+  const props = withCurrentThankYouCopy(stored);
   const locale = ctx.runtime.locale;
   const stepsId = useId();
   const [stash, setStash] = useState<StashedOrder | null>(null);
