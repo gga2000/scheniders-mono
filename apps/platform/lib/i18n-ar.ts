@@ -4596,7 +4596,7 @@ export const ar: Record<string, string> = {
     "products.stock.outOfStock": "نفد المخزون",
     "products.stock.oversold": "مباع بالزيادة",
     "products.stock.reservedStock": "مخزون محجوز",
-    "products.stock.bySizeHint": "المخزون موزّع على المقاسات. عدّله من صفحة المنتج.",
+    "products.stock.bySizeHint": "المخزون موزّع على المقاسات. عدّله من صفحة المنتج أو من «جرد المخزون».",
     "products.alert.stockAlert": "تنبيه المخزون",
     "products.alert.critical": "حرج",
     "products.alert.warning": "تحذير",

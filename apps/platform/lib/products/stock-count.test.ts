@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Product, ProductVariant } from "@/types/product";
+import { translations } from "@/lib/i18n";
 import { withSizeStock } from "./size-stock";
 import { buildCountGroups, countKey, filterCountGroups, needsCount, usesOpenBox } from "./stock-count";
 
@@ -173,5 +174,13 @@ describe("countKey", () => {
             countKey({ productId: "shirt", variantId: null }, "new"),
         ]);
         expect(keys.size).toBe(4);
+    });
+});
+
+describe("where a sized product's stock is changed", () => {
+    it.each(["ar", "en"] as const)("the list's hint names the stock count by its button label (%s)", (lang) => {
+        const dict = translations[lang];
+        const button = lang === "ar" ? `«${dict["products.tools.count"]}»` : dict["products.tools.count"];
+        expect(dict["products.stock.bySizeHint"]).toContain(button);
     });
 });

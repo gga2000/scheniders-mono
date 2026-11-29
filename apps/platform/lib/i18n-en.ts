@@ -4075,7 +4075,7 @@ export const en: Record<string, string> = {
     "products.stock.outOfStock": "Out of Stock",
     "products.stock.oversold": "Oversold",
     "products.stock.reservedStock": "Reserved Stock",
-    "products.stock.bySizeHint": "Stock is kept per size. Change it on the product page.",
+    "products.stock.bySizeHint": "Stock is kept per size. Change it on the product page or in Count stock.",
     "products.alert.stockAlert": "Stock Alert",
     "products.alert.critical": "Critical",
     "products.alert.warning": "Warning",
