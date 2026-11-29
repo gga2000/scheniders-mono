@@ -35,6 +35,9 @@ let created: string[];
 let staffReadError: { message: string } | null;
 /** admin_users rows deleted. */
 let deleted: number;
+/** What happened, in order: "allow" (an auth_password_writes row), "reset", "withdraw". */
+let steps: string[];
+let allowError: { message: string } | null;
 
 function from(table: string) {
   const builder = {
@@ -48,7 +51,19 @@ function from(table: string) {
       upserts.push(table);
       return { error: null };
     },
+    insert: async (row: unknown) => {
+      if (table === "auth_password_writes") steps.push(`allow ${JSON.stringify(row)}`);
+      return { error: table === "auth_password_writes" ? allowError : null };
+    },
     delete: () => {
+      if (table === "auth_password_writes") {
+        return {
+          eq: async (column: string, value: string) => {
+            steps.push(`withdraw ${column}=${value}`);
+            return { error: null };
+          },
+        };
+      }
       deleted += 1;
       return { eq: async () => ({ error: null }) };
     },
@@ -63,6 +78,7 @@ const client = {
     admin: {
       updateUserById: async (id: string) => {
         resets.push(id);
+        steps.push("reset");
         return { data: null, error: resetError };
       },
       listUsers: async () =>
@@ -95,6 +111,8 @@ beforeEach(() => {
   created = [];
   staffReadError = null;
   deleted = 0;
+  steps = [];
+  allowError = null;
   logged.length = 0;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -150,6 +168,33 @@ describe("POST /api/admin-users for a login that is not staff yet", () => {
     resetError = { message: "Password is known to be weak", status: 422 };
 
     expect((await add()).status).toBe(400);
+    expect(upserts).toEqual([]);
+    expect(logged).toEqual([]);
+  });
+});
+
+describe("POST /api/admin-users and the database's permission for a new password (20261129190410)", () => {
+  beforeEach(() => {
+    staffRow = null;
+  });
+
+  it("writes the permission for that login right before the reset, and withdraws what is left after", async () => {
+    expect((await add()).status).toBe(200);
+    expect(steps).toEqual(['allow {"user_id":"u1"}', "reset", "withdraw user_id=u1"]);
+  });
+
+  it("withdraws it when the reset is refused", async () => {
+    resetError = { message: "Password is known to be weak", status: 422 };
+    expect((await add()).status).toBe(400);
+    expect(steps).toEqual(['allow {"user_id":"u1"}', "reset", "withdraw user_id=u1"]);
+  });
+
+  it("resets nothing and grants nothing when the permission cannot be written", async () => {
+    allowError = { message: "db down" };
+    const res = await add();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe("Could not set the new password: db down");
+    expect(resets).toEqual([]);
     expect(upserts).toEqual([]);
     expect(logged).toEqual([]);
   });

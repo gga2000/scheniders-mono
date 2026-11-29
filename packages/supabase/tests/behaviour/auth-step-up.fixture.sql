@@ -1,7 +1,8 @@
 -- Throwaway Postgres database shaped like the live objects the step-up
--- migration (20261129190400_auth_step_up.sql) touches: auth.users with its
--- encrypted_password, and passkey_challenges as it is live (constraints
--- copied from the live project, 2026-11-29).
+-- migrations (20261129190400_auth_step_up.sql and
+-- 20261129190410_auth_password_write_guard.sql) touch: auth.users with the
+-- columns they read, the auth server's role, and passkey_challenges as it is
+-- live (constraints copied from the live project, 2026-11-29).
 -- NEVER run this against Supabase: it creates roles and an auth schema.
 
 DO $roles$
@@ -9,14 +10,25 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+    -- The auth server's own role: it owns auth.users and writes it.
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_auth_admin') THEN CREATE ROLE supabase_auth_admin NOLOGIN; END IF;
 END;
 $roles$;
 
 CREATE SCHEMA auth;
+-- The columns of the live auth.users that the step-up migrations read.
 CREATE TABLE auth.users (
     id uuid PRIMARY KEY,
-    encrypted_password character varying(255)
+    email character varying(255),
+    encrypted_password character varying(255),
+    invited_at timestamptz,
+    email_confirmed_at timestamptz,
+    phone_confirmed_at timestamptz,
+    confirmation_token character varying(255),
+    updated_at timestamptz
 );
+GRANT USAGE ON SCHEMA auth TO supabase_auth_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users TO supabase_auth_admin;
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
 CREATE TABLE public.passkey_challenges (

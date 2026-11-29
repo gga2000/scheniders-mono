@@ -48,6 +48,27 @@ alter table public.auth_step_up_proofs enable row level security;
 revoke all on public.auth_step_up_proofs from public, anon, authenticated;
 grant all on public.auth_step_up_proofs to service_role;
 
+-- One-time permission for the auth server to store a new password hash for
+-- this account, written by the app's server just before it asks for the
+-- change (/api/auth/password once its proof is spent, the staff console's
+-- password reset). 20261129190410 adds the trigger on auth.users that spends
+-- one per change and refuses a new password without it; until then nothing
+-- reads these rows, and the writers delete what a change did not use.
+create table public.auth_password_writes (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    created_at timestamptz not null default now(),
+    expires_at timestamptz not null default (now() + interval '60 seconds'),
+    constraint auth_password_writes_window check (expires_at > created_at and expires_at <= created_at + interval '60 seconds')
+);
+
+create index auth_password_writes_user_idx on public.auth_password_writes (user_id, expires_at);
+
+alter table public.auth_password_writes enable row level security;
+
+revoke all on public.auth_password_writes from public, anon, authenticated;
+grant all on public.auth_password_writes to service_role;
+
 -- A passkey can now also answer "prove it is you" for a signed-in user.
 -- Only widens what is allowed: every row the deployed code writes still fits.
 alter table public.passkey_challenges drop constraint passkey_challenges_purpose_check;
