@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, type GenerationConfig } from "@google/generative-ai";
 import { providerBaseUrls } from "./env";
 
 export interface ExtractedOrder {
@@ -38,10 +38,33 @@ Important:
 If you cannot find certain information, use empty strings for those fields.
 `;
 
-// The 1.5 family was deprecated by Google in late 2025; *-latest aliases auto-
-// track the current stable release. We fall back through the list if any one
-// model is briefly unavailable.
-const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+/**
+ * The SDK's GenerationConfig predates Gemini 3's thinking setting. The SDK
+ * sends generationConfig to the API as it is, so the field reaches Google.
+ */
+interface GeminiGenerationConfig extends GenerationConfig {
+    thinkingConfig?: { thinkingLevel: "low" };
+}
+
+interface GeminiModel {
+    name: string;
+    generationConfig?: GeminiGenerationConfig;
+}
+
+/**
+ * Tried in order; the next one answers when one fails or runs out of time.
+ * - gemini-flash-latest follows Google's current Flash, which thinks at
+ *   "medium" by default. Reading an order off a voice note or a screenshot is
+ *   copying, not reasoning, so "low" (Google: "minimizes latency and cost")
+ *   keeps the merchant's wait short.
+ * - gemini-3.5-flash-lite is Google's fastest current model and thinks
+ *   minimally by default. (2.0 Flash is shut down; 2.5 Flash routes to 3.5
+ *   Flash-Lite from 1 Dec 2026.)
+ */
+const MODELS: GeminiModel[] = [
+    { name: "gemini-flash-latest", generationConfig: { thinkingConfig: { thinkingLevel: "low" } } },
+    { name: "gemini-3.5-flash-lite" },
+];
 
 /**
  * How long one model may take before we move to the next. A normal read is
@@ -67,19 +90,20 @@ export async function generateGeminiText(parts: GeminiPart[]): Promise<string> {
 
     let result;
     const errors: string[] = [];
-    for (const modelName of MODELS) {
+    for (const { name, generationConfig } of MODELS) {
+        const startedAt = Date.now();
         try {
             const model = genAI.getGenerativeModel(
-                { model: modelName },
+                { model: name, generationConfig },
                 { baseUrl: providerBaseUrls.GEMINI_API_BASE_URL, timeout: GEMINI_MODEL_TIMEOUT_MS },
             );
             result = await model.generateContent(parts);
-            console.log(`[gemini] used ${modelName}`);
+            console.log(`[gemini] used ${name} in ${Date.now() - startedAt} ms`);
             break;
         } catch (error) {
             const msg = (error as Error).message || String(error);
-            errors.push(`${modelName}: ${msg}`);
-            console.warn(`[gemini] ${modelName} failed: ${msg}`);
+            errors.push(`${name}: ${msg}`);
+            console.warn(`[gemini] ${name} failed after ${Date.now() - startedAt} ms: ${msg}`);
         }
     }
 
