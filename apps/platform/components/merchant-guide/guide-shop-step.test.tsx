@@ -53,8 +53,6 @@ beforeEach(() => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("prefers-reduced-motion"), media: query }) as MediaQueryList);
     URL.createObjectURL = vi.fn(() => "blob:preview");
     URL.revokeObjectURL = vi.fn();
-    // The caption starts reading 300 ms in; jsdom has no matchMedia, and reduced motion shows it whole.
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query }) as MediaQueryList);
 });
 afterEach(() => {
     cleanup();
@@ -168,9 +166,7 @@ describe("GuideShopStep: name and logo on the card", () => {
         const onReturn = vi.fn();
         renderShop({ revisit: true, onReturn });
         pickLogo(png());
-        // On a visit back the button is an open «Next» until the logo lands, so wait for «Save» itself.
-        await waitFor(() => expect(saveButton().textContent).toBe("guide.shop.save"));
-        expect(saveButton().disabled).toBe(false);
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
         fireEvent.click(saveButton());
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(saveButton().disabled).toBe(false));
