@@ -8,7 +8,7 @@ import { Trash2, RotateCcw, ArrowLeft, Package } from "lucide-react";
 import Link from "next/link";
 import { formatIQD } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 
 export default function TrashPage() {
     const { t, language } = useLanguage();
@@ -83,7 +83,7 @@ export default function TrashPage() {
                                 <div className="flex items-center gap-2">
                                     <span className="font-semibold">{order.order_id || order.sequence_number}</span>
                                     <span className="px-2 py-0.5 bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 rounded-md text-xs font-medium">
-                                        {t("orders.trash.deleted")} {order.deleted_at ? formatDistanceToNow(new Date(order.deleted_at), { addSuffix: true, locale: language === "ar" ? ar : undefined }) : ""}
+                                        {t("orders.trash.deleted")} {order.deleted_at ? formatDistanceToNow(new Date(order.deleted_at), { addSuffix: true, locale: language === "ar" ? arIQ : undefined }) : ""}
                                     </span>
                                 </div>
                                 <div className="text-sm text-muted-foreground flex items-center gap-2">
