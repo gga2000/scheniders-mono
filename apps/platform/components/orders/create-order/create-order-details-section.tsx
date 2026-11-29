@@ -176,7 +176,7 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                         {isAnalyzingImage ? (
                             <Loader2 className="h-4 w-4 text-purple-600 animate-spin shrink-0" />
                         ) : uploadedImage ? (
-                            <div className="relative">
+                            <div data-fill-origin="image" className="relative">
                                 <img src={uploadedImage} alt="" className="w-8 h-8 rounded-lg object-cover border border-purple-300" />
                                 <button
                                     type="button"
