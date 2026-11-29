@@ -7,7 +7,7 @@ const t = (key: string, vars?: Record<string, string | number>) =>
 describe("netSublabel", () => {
     it("says how much is still on the way when a loss is only timing", () => {
         const out = netSublabel({ delivered_revenue: 141_000, net_profit: -1_210_000, cash_float: 6_100_000, margin_pct: -854 }, t);
-        expect(out).toBe('finances.hero.netPending{"amount":"6.10M IQD"}');
+        expect(out).toBe('finances.hero.netPending{"amount":"6.1M IQD"}');
     });
 
     it("keeps the margin when profit is positive", () => {
