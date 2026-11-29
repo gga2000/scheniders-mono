@@ -497,7 +497,7 @@ export default async function PreviewPage({
             // Pruned: the live renderer is a client component, so this
             // whole object is serialised into the page. Sections read only
             // the fields `toSectionTenant` keeps.
-            tenant: toSectionTenant(tenant),
+            tenant: toSectionTenant(tenant, v2.brand_kit?.identity),
             products,
             categories,
             product,
