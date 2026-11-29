@@ -147,6 +147,26 @@ describe("Excel report in Arabic", () => {
         expect(places.getCell("E3").font.color).toBeUndefined();
     });
 
+    it("names a failed refund as a refund, and never counts it as a refused parcel", async () => {
+        const workbook = await build("ar", "summary", [
+            order({}),
+            order({ id: "00000000-0000-4000-8000-000000000002", order_id: "RTN-1", is_return: true, price: -30000, status: "rejected", city: "ذي قار" }),
+        ]);
+        const summary = workbook.getWorksheet("الملخص");
+        const places = workbook.getWorksheet("المحافظات");
+        const finances = workbook.getWorksheet("المالية");
+        if (!summary || !places || !finances) throw new Error("missing sheet");
+        expect([12, 13].map((n) => row(summary, n).slice(0, 2))).toEqual([["تم التوصيل", 1], ["فشل الاسترجاع", 1]]);
+        // Delivery and rejection rates: one delivered sale, no refused one.
+        expect(row(summary, 7).slice(2, 4)).toEqual([1, 0]);
+        // Governorate: 2 orders, 1 delivered, 0 refused, 100%, 35,000 earned.
+        expect(row(places, 2)).toEqual(["ذي قار", 2, 1, 0, 1, 35000]);
+        const financeValue = (label: string) =>
+            finances.getColumn(1).values.indexOf(label);
+        expect(finances.getCell(financeValue("مرفوض"), 2).value).toBe(0);
+        expect(finances.getCell(financeValue("تم التوصيل"), 2).value).toBe(1);
+    });
+
     it("keeps the right-to-left view when the file is written and read back", async () => {
         const buffer = await (await build("ar")).xlsx.writeBuffer();
         const reread = new ExcelJS.Workbook();

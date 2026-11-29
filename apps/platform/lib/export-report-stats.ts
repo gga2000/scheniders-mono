@@ -8,7 +8,6 @@ type StatsOrder = Pick<Order, "status" | "is_return" | "price" | "delivery_fee" 
 
 export interface ExportReportStats {
     total: number;
-    byStatus: Record<string, number>;
     /** Money earned: delivered and completed orders only, never returns or tests. */
     totalRevenue: number;
     /** Orders whose price is in totalRevenue. */
@@ -21,7 +20,9 @@ export interface ExportReportStats {
      * revenue; this line replaces it (money-rules board R2, 2026-11-15).
      */
     customersPaid: number;
+    /** Sales the customer took at the door (doorOutcome). */
     delivered: number;
+    /** Sales the customer refused at the door (doorOutcome). */
     rejected: number;
     deliveryRate: number;
     rejectionRate: number;
@@ -33,6 +34,23 @@ export interface ExportReportStats {
 }
 
 /**
+ * A sale's answer at the door, the one the delivery rate is made of
+ * (lib/analytics/delivery-rate): taken or refused, or null while there is no
+ * answer. A refund order is not a sale: its `rejected` is a refund that
+ * failed («فشل الاسترجاع» on its row), not a customer refusing a parcel, and
+ * counting it made the same file show no refused order in its status table
+ * while its rejection rate and its governorates' «مرفوض» column counted one.
+ * A test order is never a delivery. Finances counts both the same way
+ * (hooks/use-finance-overview).
+ */
+function doorOutcome(order: Pick<StatsOrder, "status" | "is_return" | "is_test">): "delivered" | "rejected" | null {
+    if (order.is_return || order.is_test) return null;
+    if (order.status === "delivered" || order.status === "completed") return "delivered";
+    if (order.status === "rejected") return "rejected";
+    return null;
+}
+
+/**
  * The numbers on the PDF and Excel exports. Both files used to add up the
  * price of every order in the range, so a month with 30 refused and 10
  * cancelled orders out of 100 reported 2.5M revenue for 1.5M earned, and
@@ -41,15 +59,18 @@ export interface ExportReportStats {
  * the same rule as Finances and the dashboard.
  */
 export function exportReportStats(orders: readonly StatsOrder[]): ExportReportStats {
-    const byStatus: Record<string, number> = {};
     const byCityMap: Record<string, { total: number; delivered: number; rejected: number; revenue: number }> = {};
     const byPayment: Record<string, { count: number; revenue: number }> = {};
     let totalRevenue = 0;
     let realizedOrders = 0;
     let totalDeliveryFees = 0;
+    let delivered = 0;
+    let rejected = 0;
 
     for (const order of orders) {
-        byStatus[order.status] = (byStatus[order.status] || 0) + 1;
+        const outcome = doorOutcome(order);
+        if (outcome === "delivered") delivered++;
+        if (outcome === "rejected") rejected++;
         const realized = isRealizedRevenue(order);
         const earned = realized ? Number(order.price) || 0 : 0;
         if (realized) {
@@ -64,16 +85,14 @@ export function exportReportStats(orders: readonly StatsOrder[]): ExportReportSt
         const c = (byCityMap[city] ??= { total: 0, delivered: 0, rejected: 0, revenue: 0 });
         c.total++;
         c.revenue += earned;
-        if (order.status === "delivered" || order.status === "completed") c.delivered++;
-        if (order.status === "rejected") c.rejected++;
+        if (outcome === "delivered") c.delivered++;
+        if (outcome === "rejected") c.rejected++;
 
         const pay = (byPayment[order.payment_status || "pending"] ??= { count: 0, revenue: 0 });
         pay.count++;
         pay.revenue += earned;
     }
 
-    const delivered = (byStatus["delivered"] || 0) + (byStatus["completed"] || 0);
-    const rejected = byStatus["rejected"] || 0;
     const shipped = delivered + rejected;
     const byCity = Object.entries(byCityMap)
         .map(([city, data]) => ({
@@ -85,7 +104,6 @@ export function exportReportStats(orders: readonly StatsOrder[]): ExportReportSt
 
     return {
         total: orders.length,
-        byStatus,
         totalRevenue,
         realizedOrders,
         totalDeliveryFees,
