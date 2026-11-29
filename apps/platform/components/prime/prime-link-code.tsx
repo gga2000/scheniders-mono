@@ -18,7 +18,7 @@ const CODE_LENGTH = 6;
 const BUTTON =
     "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60";
 const PRIMARY = `${BUTTON} bg-[var(--ink)] text-white hover:opacity-90`;
-const LINK = "text-xs text-muted hover:text-foreground disabled:opacity-60 disabled:hover:text-muted";
+const LINK = "text-xs text-muted hover:text-foreground disabled:opacity-60 disabled:hover:text-muted-foreground";
 
 /** «0:42» */
 function clock(seconds: number): string {

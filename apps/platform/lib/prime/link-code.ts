@@ -19,9 +19,16 @@
 // last right code, no longer count, so the owner can prove it again. The
 // check (prime_link_code_check) keeps the proof on the request, and only
 // then can the store's own link go through (link_prime_request).
+//
+// Staff hear (alertPrimeLinkCodes, a Sentry warning) when an account's codes
+// lock and when a phone has had its codes for the day: either can mean a
+// store is keeping the owner from proving their account. The alert names
+// the stores and the last two digits of the phone, and the account only as a
+// keyed digest, never its phone or login.
 // =====================================================================
 
 import { createHmac, hkdfSync } from "node:crypto";
+import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { env } from "@/lib/env";
@@ -42,12 +49,19 @@ export const PRIME_CODE_MAX_ATTEMPTS = 5;
 
 /** HKDF purpose of the code key: no other use of the root secret shares it. */
 const CODE_KEY_PURPOSE = "scheniders/platform/prime-link-code/v1";
+/** HKDF purpose of the key that names an account in staff alerts. */
+const ALERT_KEY_PURPOSE = "scheniders/platform/prime-link-alert/v1";
 
-/** The key codes are hashed with, derived from the service-role key. Throws when it is not set. */
-function codeKey(): Buffer {
+/** A key for one use, derived from the service-role key. Throws when it is not set. */
+function derivedKey(purpose: string): Buffer {
     const root = env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!root) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set: cannot hash Prime link codes");
-    return Buffer.from(hkdfSync("sha256", root, Buffer.alloc(0), CODE_KEY_PURPOSE, 32));
+    if (!root) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set: cannot derive the Prime link keys");
+    return Buffer.from(hkdfSync("sha256", root, Buffer.alloc(0), purpose, 32));
+}
+
+/** The key codes are hashed with. */
+function codeKey(): Buffer {
+    return derivedKey(CODE_KEY_PURPOSE);
 }
 
 /** The open request a code is for: the account the check found, and the phone on it. */
@@ -68,6 +82,55 @@ export async function primeLinkCodeLocked(db: ServiceDb, loginId: string): Promi
     const { data, error } = await db.rpc("prime_link_code_locked", { _login: loginId });
     if (error) throw new Error(`prime_link_code_locked failed: ${error.message}`);
     return z.boolean().parse(data);
+}
+
+/**
+ * The same value for every alert about one Prime account, from which neither
+ * its phone nor its login can be worked back (a plain hash of a phone can).
+ */
+export function primeAccountDigest(loginId: string): string {
+    return createHmac("sha256", derivedKey(ALERT_KEY_PURPOSE)).update(primeMerchantKey(loginId)).digest("hex").slice(0, 16);
+}
+
+export type PrimeCodeAlert = "account_locked" | "phone_day_cap";
+
+const ALERT_WORDS: Record<PrimeCodeAlert, string> = {
+    account_locked: "Prime link codes: an account's codes locked after ten wrong tries in a day",
+    phone_day_cap: "Prime link codes: a phone had all its codes for the day",
+};
+
+const tenantRowsSchema = z.array(z.object({ tenant_id: z.string() }));
+
+/**
+ * Tells staff that an account's codes locked, or that the phone on it had its
+ * codes for the day, with the stores involved: those that typed the wrong
+ * codes, or that had codes sent to the phone in the last day. This reads
+ * across stores on purpose, for staff only, and takes only their ids. A
+ * failed read still sends the alert, with this store and the read's error.
+ */
+export async function alertPrimeLinkCodes(db: ServiceDb, event: PrimeCodeAlert, request: PrimeCodeRequest): Promise<void> {
+    const stores = new Set<string>([request.tenant_id]);
+    const { data, error } =
+        event === "account_locked"
+            ? await db.rpc("prime_link_code_wrong_tries", { _login: request.prime_login_id })
+            : await db
+                  .from("prime_link_codes")
+                  .select("tenant_id")
+                  .eq("phone", request.code_phone)
+                  .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    if (!error) for (const row of tenantRowsSchema.parse(data ?? [])) stores.add(row.tenant_id);
+    const account = primeAccountDigest(request.prime_login_id);
+    Sentry.captureMessage(ALERT_WORDS[event], {
+        level: "warning",
+        tags: { area: "prime-link-code", event },
+        fingerprint: ["prime-link-code", event, account],
+        extra: {
+            account,
+            phone_end: request.code_phone.slice(-2),
+            tenant_ids: [...stores].sort(),
+            ...(error ? { lookup_error: error.message } : {}),
+        },
+    });
 }
 
 /** The request waits as code_locked (no code goes; a super admin decides), while it is still open. */

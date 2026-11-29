@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac, hkdfSync } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { fakeServiceClient, type FakeCall, type FakeResult } from "@/lib/testing/fake-service-client";
@@ -9,11 +9,15 @@ const env = vi.hoisted(() => ({ SUPABASE_SERVICE_ROLE_KEY: "service-role-root" a
 vi.mock("@/lib/env", () => ({ env }));
 vi.mock("@/lib/interakt", () => ({ sendPlatformTemplate: (...args: unknown[]) => send(...args) }));
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
+const captureMessage = vi.hoisted(() => vi.fn());
+vi.mock("@sentry/nextjs", () => ({ captureMessage }));
 
 import {
+    alertPrimeLinkCodes,
     checkPrimeLinkCode,
     hashPrimeLinkCode,
     markPrimeLinkCodeLocked,
+    primeAccountDigest,
     primeLinkCodeLocked,
     primeLinkCodeState,
     sendPrimeLinkCode,
@@ -44,6 +48,7 @@ const latest = (fields: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
     send.mockReset();
+    captureMessage.mockReset();
     env.SUPABASE_SERVICE_ROLE_KEY = "service-role-root";
 });
 
@@ -201,5 +206,86 @@ describe("checkPrimeLinkCode", () => {
     it("an answer it does not know is an error, not a pass", async () => {
         const d = db(undefined, () => ({ data: "maybe" }));
         await expect(checkPrimeLinkCode(d.db, REQUEST, "123456")).rejects.toThrow();
+    });
+});
+
+describe("alertPrimeLinkCodes (staff hear of a lock or a phone's day of codes)", () => {
+    const OTHER = "22222222-2222-4222-8222-222222222222";
+    const THIRD = "33333333-3333-4333-8333-333333333333";
+    type Alert = [string, { level: string; tags: Record<string, string>; fingerprint: string[]; extra: Record<string, unknown> }];
+    const sent = (): Alert => {
+        expect(captureMessage).toHaveBeenCalledTimes(1);
+        return captureMessage.mock.calls[0] as Alert;
+    };
+
+    it("a lock names the account by digest, the phone's last two digits and every store that typed wrong codes", async () => {
+        const d = db(undefined, () => ({ data: [{ tenant_id: THIRD, wrong: 6 }, { tenant_id: OTHER, wrong: 4 }, { tenant_id: OTHER, wrong: 0 }] }));
+        await alertPrimeLinkCodes(d.db, "account_locked", REQUEST);
+        expect(d.rpcCalls).toEqual([{ name: "prime_link_code_wrong_tries", args: { _login: "07701234567" } }]);
+        const [message, context] = sent();
+        expect(message).toMatch(/locked/);
+        expect(context).toEqual({
+            level: "warning",
+            tags: { area: "prime-link-code", event: "account_locked" },
+            fingerprint: ["prime-link-code", "account_locked", primeAccountDigest("07701234567")],
+            extra: { account: primeAccountDigest("07701234567"), phone_end: "88", tenant_ids: [TENANT, OTHER, THIRD].sort() },
+        });
+        const text = JSON.stringify(captureMessage.mock.calls);
+        expect(text).not.toContain("07709998888");
+        expect(text).not.toContain("07701234567");
+        expect(text).not.toContain("7701234567");
+    });
+
+    it("a phone's day of codes names the stores that had codes sent to it in the last day", async () => {
+        const d = db(() => ({ data: [{ tenant_id: OTHER }, { tenant_id: OTHER }, { tenant_id: TENANT }] }));
+        await alertPrimeLinkCodes(d.db, "phone_day_cap", REQUEST);
+        expect(d.rpcCalls).toEqual([]);
+        expect(d.calls).toHaveLength(1);
+        expect(d.calls[0]).toMatchObject({ table: "prime_link_codes", op: "select" });
+        expect(d.calls[0]?.filters).toContainEqual({ method: "eq", args: ["phone", "07709998888"] });
+        const since = d.calls[0]?.filters.find((f) => f.method === "gte");
+        expect(since?.args[0]).toBe("created_at");
+        expect(Date.now() - Date.parse(String(since?.args[1]))).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 5_000);
+        expect(Date.now() - Date.parse(String(since?.args[1]))).toBeLessThanOrEqual(24 * 60 * 60 * 1000 + 5_000);
+        const [, context] = sent();
+        expect(context.tags.event).toBe("phone_day_cap");
+        expect(context.extra).toEqual({ account: primeAccountDigest("07701234567"), phone_end: "88", tenant_ids: [TENANT, OTHER].sort() });
+        expect(JSON.stringify(captureMessage.mock.calls)).not.toContain("07709998888");
+    });
+
+    it("a store list it cannot read still alerts, with this store and the error", async () => {
+        const d = db(undefined, () => ({ error: { message: "statement timeout" } }));
+        await alertPrimeLinkCodes(d.db, "account_locked", REQUEST);
+        const [, context] = sent();
+        expect(context.extra).toMatchObject({ tenant_ids: [TENANT], lookup_error: "statement timeout" });
+    });
+
+    it("a store list it does not know is an error, not a quiet alert", async () => {
+        const d = db(undefined, () => ({ data: [{ store: OTHER }] }));
+        await expect(alertPrimeLinkCodes(d.db, "account_locked", REQUEST)).rejects.toThrow();
+    });
+});
+
+describe("primeAccountDigest", () => {
+    it("is one short value per account, however the login is written", () => {
+        const digest = primeAccountDigest("07701234567");
+        expect(digest).toMatch(/^[0-9a-f]{16}$/);
+        expect(primeAccountDigest("+9647701234567")).toBe(digest);
+        expect(primeAccountDigest("07801234567")).not.toBe(digest);
+    });
+
+    it("is keyed by the server's secret: hashing the phones of Iraq does not find the account", () => {
+        const digest = primeAccountDigest("07701234567");
+        for (const plain of ["07701234567", "7701234567", "9647701234567"]) {
+            expect(createHash("sha256").update(plain).digest("hex").slice(0, 16)).not.toBe(digest);
+        }
+        expect(hashPrimeLinkCode(REQUEST, "123456").slice(0, 16)).not.toBe(digest);
+        env.SUPABASE_SERVICE_ROLE_KEY = "another-root";
+        expect(primeAccountDigest("07701234567")).not.toBe(digest);
+    });
+
+    it("has a key of its own, kept the same across deploys so one account's alerts stay together", () => {
+        const alertKey = Buffer.from(hkdfSync("sha256", "service-role-root", Buffer.alloc(0), "scheniders/platform/prime-link-alert/v1", 32));
+        expect(primeAccountDigest("+9647701234567")).toBe(createHmac("sha256", alertKey).update("07701234567").digest("hex").slice(0, 16));
     });
 });
