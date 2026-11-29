@@ -26,6 +26,10 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         shop must be picked), which tells the shop. Open to
  *                         support_staff: linking couriers is day-to-day
  *                         onboarding work.
+ *   share_prime_account — approve a Prime link to an account another shop
+ *                         already holds (F-01), with a written reason. Super
+ *                         admins only: two shops on one Prime account share
+ *                         its payments and deliveries.
  *   handle_support      — read merchant support conversations, reply, take
  *                         ownership and mark them solved. Open to both roles:
  *                         answering merchants is the support team's job.
@@ -89,6 +93,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "convert_lead",
     "delete_leads",
     "link_prime",
+    "share_prime_account",
     "handle_support",
     "pause_whatsapp",
     "check_payments",

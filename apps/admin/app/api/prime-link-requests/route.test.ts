@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+/*
+ * The staff queue of open Prime link requests names, for each one, the other
+ * shops already on the same Prime account (F-01), so staff see who holds it
+ * before approving.
+ */
+
+const A = "5b0c9a52-7f3e-4c1a-9d2e-1a2b3c4d5e6f";
+const B = "6c1d0b63-8a4f-4d2b-8e3f-2b3c4d5e6f70";
+const OTHER = "33333333-3333-4333-8333-333333333333";
+
+const state = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], selected: "" }));
+const rpc = vi.fn();
+
+vi.mock("@/lib/api-auth", () => ({
+  requireAdminFromRequest: async () => ({ user: { id: "staff-1" }, role: "support_staff" }),
+}));
+vi.mock("@/lib/admin-supabase", () => ({
+  createAdminClient: () => ({
+    from: () => {
+      const q = {
+        select: (columns: string) => ((state.selected = columns), q),
+        is: () => q,
+        order: () => q,
+        limit: async () => ({ data: state.rows, error: null }),
+      };
+      return q;
+    },
+    rpc,
+  }),
+}));
+
+const { GET } = await import("./route");
+const get = () => GET(new NextRequest("http://admin.test/api/prime-link-requests"));
+
+beforeEach(() => {
+  state.rows = [
+    { id: A, tenant_id: "t-a", prime_login_id: "07701234567", outcome: "shared_account", code_verified_login: null },
+    { id: B, tenant_id: "t-b", prime_login_id: "aa1000", outcome: "needs_review", code_verified_login: null },
+  ];
+  rpc.mockReset();
+  rpc.mockResolvedValue({
+    data: [
+      { request_id: A, tenant_id: OTHER, business_name: "متجر نور", slug: "noor", how: "linked" },
+      { request_id: A, tenant_id: "t-c", business_name: null, slug: "c-shop", how: "asked" },
+    ],
+    error: null,
+  });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("GET /api/prime-link-requests", () => {
+  it("attaches the other shops on each request's Prime account, and whether the shop proved it", async () => {
+    const res = await get();
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { requests: { id: string; holders: unknown[] }[] };
+    expect(rpc).toHaveBeenCalledWith("prime_link_request_holders", { _request_ids: [A, B] });
+    expect(state.selected).toContain("code_verified_login");
+    expect(body.requests.find((r) => r.id === A)?.holders).toEqual([
+      { tenant_id: OTHER, business_name: "متجر نور", slug: "noor", how: "linked" },
+      { tenant_id: "t-c", business_name: null, slug: "c-shop", how: "asked" },
+    ]);
+    expect(body.requests.find((r) => r.id === B)?.holders).toEqual([]);
+  });
+
+  it("an empty queue asks nothing more", async () => {
+    state.rows = [];
+    expect(await (await get()).json()).toEqual({ requests: [] });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("a failed holders read fails the list rather than hiding who holds an account", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    expect((await get()).status).toBe(500);
+  });
+});

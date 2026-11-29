@@ -9,10 +9,40 @@ import { answerLostWords } from "@/lib/answer-lost";
 import { sendStep } from "@/lib/send-json";
 import { formatWhen } from "@/lib/format";
 import { SHELL_READ, useAfterPageReads } from "@/hooks/use-after-page-reads";
+import { useCan } from "@/hooks/use-admin-auth";
 
 const outcomeSchema = z
-  .enum(["not_linked", "shared_account", "choose_shop", "no_shop", "prime_down", "awaiting_approval", "login_taken", "create_failed"])
+  .enum([
+    "not_linked",
+    "shared_account",
+    "needs_code",
+    "needs_review",
+    "choose_shop",
+    "no_shop",
+    "prime_down",
+    "awaiting_approval",
+    "login_taken",
+    "create_failed",
+  ])
   .nullable();
+
+/** Another shop on the same Prime account, and how (F-01). */
+const holderSchema = z.object({
+  tenant_id: z.string(),
+  business_name: z.string().nullable(),
+  slug: z.string().nullable(),
+  how: z.enum(["linked", "holds", "asked"]),
+});
+type PrimeHolder = z.infer<typeof holderSchema>;
+
+const HOW: Record<PrimeHolder["how"], string> = {
+  linked: "linked",
+  holds: "proved it",
+  asked: "asked, not proved",
+};
+
+/** The shortest reason the server takes. */
+const REASON_MIN = 3;
 
 const primeRequestsSchema = z.object({
   requests: z.array(
@@ -31,6 +61,9 @@ const primeRequestsSchema = z.object({
       new_state: z.string().nullish(),
       new_login_id: z.string().nullish(),
       approved_at: z.string().nullish(),
+      /** The account the shop proved with its WhatsApp code (D-01), or null. */
+      code_verified_login: z.string().nullish(),
+      holders: z.array(holderSchema).default([]),
       tenants: z.object({ business_name: z.string(), slug: z.string() }).nullable(),
     }),
   ),
@@ -42,7 +75,10 @@ const PRIME_REQUESTS_KEY = ["admin", "prime-link-requests"] as const;
 /** What the team does about each request, by why it is still open. */
 const WAITING_ON: Record<NonNullable<PrimeLinkRequest["outcome"]> | "unchecked", string> = {
   not_linked: "Prime has not linked this account to our system. Ask Prime; it links by itself after.",
-  shared_account: "Another shop uses this Prime account. Approve to let this shop use it too.",
+  shared_account: "Another shop holds this Prime account. Only a super admin can link this shop too, with a reason.",
+  needs_code: "Prime lists the account. Waiting for the shop to type the WhatsApp code we sent to the phone on it.",
+  needs_review:
+    "No WhatsApp code can reach this account (no mobile on it at Prime, or codes are off). Check it is this shop's, then approve with a reason.",
   choose_shop: "The shop is picking which Prime shop to send from.",
   no_shop: "This Prime account has no active shop. Ask Prime to open one.",
   prime_down: "Prime is not answering. Retried every few minutes.",
@@ -51,6 +87,25 @@ const WAITING_ON: Record<NonNullable<PrimeLinkRequest["outcome"]> | "unchecked",
   create_failed: "Prime refused the new account. Sort it out with Prime, then approve again.",
   unchecked: "Being checked with Prime.",
 };
+
+/** Another shop holds the account: a live link, or a proof (an unproved ask holds nothing). */
+function heldElsewhere(req: PrimeLinkRequest): boolean {
+  return req.outcome === "shared_account" || req.holders.some((h) => h.how !== "asked");
+}
+
+/**
+ * The server asks staff to write why for an existing account another shop
+ * holds, or one the shop did not prove with its code; a check that found
+ * another account than the proved one waits as needs_code.
+ */
+function needsReason(req: PrimeLinkRequest): boolean {
+  return req.kind === "existing" && (heldElsewhere(req) || !proved(req));
+}
+
+/** The shop typed the code for the account the last check found. */
+function proved(req: PrimeLinkRequest): boolean {
+  return !!req.code_verified_login && req.outcome !== "needs_code" && req.outcome !== "needs_review";
+}
 
 /** A new account Prime has not refused and we have approved: the cron is opening it. */
 function creating(req: PrimeLinkRequest): boolean {
@@ -76,15 +131,20 @@ export function usePrimeLinkRequests() {
  * The bell's Prime list (Fermi A3). Most shops link themselves; what is left
  * here waits on Prime or on us. «Approve» links a shop to the Prime account
  * the merchant app found, with a shop picked when the account has several.
+ * Each row names the other shops already on the account (F-01). Linking a
+ * shop to an account another shop holds is for super admins, and like any
+ * link the shop did not prove with its code, it needs a written reason.
  */
 export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequest[] }) {
   const queryClient = useQueryClient();
+  const can = useCan();
   const [picked, setPicked] = useState<Record<string, number>>({});
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const approve = useMutation({
-    mutationFn: async ({ id, shopId }: { id: string; shopId: number | null }) => {
+    mutationFn: async ({ id, shopId, reason }: { id: string; shopId: number | null; reason: string | null }) => {
       await sendStep<unknown>(
         `/api/prime-link-requests/${id}`,
-        shopId ? { shopId } : {},
+        { ...(shopId ? { shopId } : {}), ...(reason ? { reason } : {}) },
         "POST",
         answerLostWords("the Prime link requests"),
         "The request was not approved.",
@@ -102,7 +162,12 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
         const shops = req.prime_shops ?? [];
         const shopId = req.prime_shop_id ?? picked[req.id] ?? null;
         const fresh = req.kind === "new" && (req.outcome === "awaiting_approval" || req.outcome === "create_failed");
-        const canApprove = req.kind === "new" ? fresh : req.prime_login_id !== null && (shopId !== null || shops.length > 1);
+        const shared = req.kind === "existing" && heldElsewhere(req);
+        const mayShare = can("share_prime_account");
+        const asksReason = needsReason(req);
+        const reason = (reasons[req.id] ?? "").trim();
+        const canApprove =
+          req.kind === "new" ? fresh : req.prime_login_id !== null && (shopId !== null || shops.length > 1) && (!shared || mayShare);
         const busy = approve.isPending && approve.variables?.id === req.id;
         return (
           <div key={req.id} className="flex items-start gap-3 px-4 py-3">
@@ -123,6 +188,36 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
               <p className="text-xs text-foreground/70 mt-1">
                 {creating(req) ? "Approved. Opening the Prime account and linking the shop within minutes." : WAITING_ON[req.outcome ?? "unchecked"]}
               </p>
+              {req.holders.length > 0 && (
+                <p className="text-xs text-foreground mt-1" data-testid="prime-link-holders">
+                  Also on this Prime account:{" "}
+                  {req.holders.map((h, i) => (
+                    <span key={`${h.tenant_id}-${h.how}`}>
+                      {i > 0 ? ", " : ""}
+                      <span className="name-dir font-medium">{h.business_name ?? h.slug ?? h.tenant_id}</span> ({HOW[h.how]})
+                    </span>
+                  ))}
+                </p>
+              )}
+              {req.kind === "existing" && req.prime_login_id && (
+                <p className="text-xs text-foreground/70 mt-1">
+                  {proved(req) ? "The shop proved this account with the WhatsApp code." : "The shop has not proved this account with a code."}
+                </p>
+              )}
+              {shared && !mayShare && (
+                <p className="text-xs text-foreground/70 mt-1">Only a super admin can link a second shop to this account.</p>
+              )}
+              {canApprove && asksReason && (
+                <textarea
+                  aria-label="Why approve"
+                  value={reasons[req.id] ?? ""}
+                  onChange={(e) => setReasons((r) => ({ ...r, [req.id]: e.target.value }))}
+                  maxLength={500}
+                  rows={2}
+                  placeholder={shared ? "Why may this shop share the account? (needed)" : "How did you check it is this shop's account? (needed)"}
+                  className="mt-1.5 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1 text-xs text-foreground"
+                />
+              )}
               {req.prime_login_id && req.prime_shop_id === null && shops.length > 1 && (
                 <select
                   aria-label="Prime shop"
@@ -141,8 +236,14 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
             {canApprove && (
               <button
                 type="button"
-                onClick={() => approve.mutate({ id: req.id, shopId: fresh || req.prime_shop_id !== null ? null : shopId })}
-                disabled={busy || (!fresh && shopId === null)}
+                onClick={() =>
+                  approve.mutate({
+                    id: req.id,
+                    shopId: fresh || req.prime_shop_id !== null ? null : shopId,
+                    reason: asksReason ? reason : null,
+                  })
+                }
+                disabled={busy || (!fresh && shopId === null) || (asksReason && reason.length < REASON_MIN)}
                 className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background hover:opacity-90 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
