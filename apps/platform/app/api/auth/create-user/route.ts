@@ -43,7 +43,7 @@ async function handlePOST(request: Request) {
             const field = parsed.error.issues[0]?.path[0];
             const message =
                 field === "password"
-                    ? "كلمة المرور يجب أن تكون 8 أحرف على الأقل"
+                    ? "كلمة المرور لازم تكون 8 أحرف على الأقل"
                     : field === "role"
                       ? "Invalid role"
                       : "البريد الإلكتروني وكلمة المرور مطلوبان";
@@ -64,13 +64,13 @@ async function handlePOST(request: Request) {
         }
 
         if (!resolvedTenantId) {
-            return NextResponse.json({ error: "لم يتم العثور على المتجر" }, { status: 400 });
+            return NextResponse.json({ error: "ما لكينا المتجر" }, { status: 400 });
         }
 
         // Check tenant-scoped admin role (not global user_profiles.role), from
         // an active membership AND an active profile (F-087).
         if ((await activeTenantRole(user.id, resolvedTenantId)) !== "admin") {
-            return NextResponse.json({ error: "هذا الإجراء مخصص للمسؤولين فقط" }, { status: 403 });
+            return NextResponse.json({ error: "هذا الإجراء بس للمسؤولين" }, { status: 403 });
         }
 
         // Tenant pause guard — blocks team invites when admin has paused the merchant.
@@ -113,7 +113,7 @@ async function handlePOST(request: Request) {
             // invited by email so they accept it themselves.
             if (createError.code === "email_exists") {
                 return NextResponse.json(
-                    { error: "هذا البريد مسجل مسبقاً. استخدم دعوة البريد الإلكتروني بدلاً من ذلك." },
+                    { error: "هذا الإيميل مسجّل من قبل. استعمل دعوة بالإيميل بداله." },
                     { status: 409 },
                 );
             }
@@ -122,7 +122,7 @@ async function handlePOST(request: Request) {
 
         const newUserId = data.user?.id;
         if (!newUserId) {
-            return NextResponse.json({ error: "حدث خطأ غير متوقع" }, { status: 500 });
+            return NextResponse.json({ error: "صار خطأ مو متوقع" }, { status: 500 });
         }
 
         const profileRole = role ?? "employee";
@@ -162,13 +162,13 @@ async function handlePOST(request: Request) {
                 console.error("[create-user] rollback failed:", rollbackError.message);
             }
             if (isTeamLimitError(memberError)) return teamLimitResponse();
-            return NextResponse.json({ error: "تعذر إنشاء المستخدم. حاول مرة أخرى." }, { status: 500 });
+            return NextResponse.json({ error: "ما كدرنا نسوّي المستخدم. جرّب مرة ثانية." }, { status: 500 });
         }
 
         return NextResponse.json({ success: true, userId: newUserId });
     } catch (err) {
         console.error("[create-user] unexpected error:", err);
-        return NextResponse.json({ error: "حدث خطأ غير متوقع" }, { status: 500 });
+        return NextResponse.json({ error: "صار خطأ مو متوقع" }, { status: 500 });
     }
 }
 

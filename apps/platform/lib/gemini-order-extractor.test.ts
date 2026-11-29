@@ -39,11 +39,12 @@ import {
     askGemini,
     geminiTextFields,
     parseImageOrder,
+    GEMINI_MAX_OUTPUT_TOKENS,
     GEMINI_MODEL_TIMEOUT_MS,
     GEMINI_SECOND_MODEL_AFTER_MS,
 } from "./gemini-order-extractor";
 
-const LOW = { thinkingConfig: { thinkingLevel: "low" } };
+const LOW = { maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS, thinkingConfig: { thinkingLevel: "low" } };
 
 /** A plain-text ask, as the text-box mic makes. */
 const generateGeminiText = (parts: string[]) => askGemini(parts, { read: (reply) => reply });
@@ -66,7 +67,7 @@ afterEach(() => {
 });
 
 describe("askGemini", () => {
-    it("asks 3.6 Flash first, thinking low, with a time limit", async () => {
+    it("asks 3.6 Flash first, thinking low, with a time limit and an output cap", async () => {
         const reply = generateGeminiText(["prompt"]);
         await settle();
         expect(gemini.calls.map(({ model, generationConfig, timeout }) => ({ model, generationConfig, timeout }))).toEqual([

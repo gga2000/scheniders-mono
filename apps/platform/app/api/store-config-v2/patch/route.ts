@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
+import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Field-level autosave PATCH endpoint                                  */
@@ -108,6 +109,8 @@ export function setByPath(
 
 
 async function handlePOST(request: Request): Promise<NextResponse> {
+    const crossSite = refuseCrossSiteWrite(request);
+    if (crossSite) return crossSite;
     let raw: unknown;
     try {
         raw = await request.json();

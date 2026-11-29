@@ -5,6 +5,8 @@ import { StickyNote, Plus, Trash2, ArrowUp, ArrowDown, Upload, X, Loader2 } from
 import { supabase } from "@/lib/supabase";
 import type { NoteCardFormData } from "@/hooks/use-product-editor";
 import { useLanguage } from "@/hooks/use-language";
+import { env } from "@/lib/env";
+import { storefrontAssetUrl } from "@/lib/storefront-url";
 
 // Re-exported so ProductCMSTabs can import the row type from its tab file.
 export type { NoteCardFormData } from "@/hooks/use-product-editor";
@@ -66,7 +68,7 @@ export function NoteCardsTab({ noteCards, onChange, productId }: NoteCardsTabPro
                 <div className="p-8 bg-[var(--background)] rounded-xl border border-dashed border-[var(--card-border)] text-center">
                     <StickyNote className="w-8 h-8 text-muted mx-auto mb-2" />
                     <p className="text-muted text-sm">
-                        No note cards added. Tell customers what makes this product special — each card gets a title, a short note, and an optional photo.
+                        {t("products.notes.empty")}
                     </p>
                 </div>
             ) : (
@@ -163,7 +165,7 @@ function NoteCardRow({
                     {card.image_url ? (
                         <div className="group relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--card-border)] bg-muted/20">
                             <img
-                                src={card.image_url}
+                                src={storefrontAssetUrl(card.image_url, env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)}
                                 alt={card.title || "Note card image"}
                                 className="w-full h-full object-cover"
                             />

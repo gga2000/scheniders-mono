@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { format, differenceInCalendarDays, type Locale } from "date-fns";
-import { ar } from "date-fns/locale";
+import { arIQ } from "@/lib/date-fns-iraqi";
 import { AreaChart, Area, ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -204,7 +204,7 @@ export function EmployeePayrollCard({
     const reduce = useReducedMotion();
     const { t, language } = useLanguage();
     const iqd = t("common.iqd");
-    const dateLocale = language === "ar" ? ar : undefined;
+    const dateLocale = language === "ar" ? arIQ : undefined;
     /** Short dates in the reader's language ("d MMM" in Arabic, "MMM d" in English). */
     const fd = (d: string | null | undefined, withYear = false) =>
         fmtDate(d, language === "ar" ? (withYear ? "d MMM yyyy" : "d MMM") : (withYear ? "MMM d, yyyy" : "MMM d"), dateLocale);

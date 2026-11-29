@@ -166,7 +166,7 @@ const ar: Record<string, string> = {
 
     "orders.history.created": "أُنشئ الطلب",
     "orders.history.created.source": "من {source}",
-    "orders.history.created.enteredBy": "أدخله {name}",
+    "orders.history.created.enteredBy": "دخّله {name}",
     "orders.history.created.viaClaude": "أنشأه Claude",
     "orders.history.created.replacementOf": "استبدال للطلب #{number}",
     "orders.history.created.refundOf": "استرجاع للطلب #{number}",

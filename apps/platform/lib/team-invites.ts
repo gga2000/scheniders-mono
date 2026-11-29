@@ -66,7 +66,7 @@ export type InviteRefusal = "not_found" | "used" | "revoked" | "expired";
 export const INVITE_REFUSAL_MESSAGE: Record<InviteRefusal, string> = {
     not_found: "رابط الدعوة غير صحيح. اطلب رابطاً جديداً من صاحب المتجر.",
     used: "هذا الرابط مستخدم من قبل. اطلب رابطاً جديداً من صاحب المتجر.",
-    revoked: "صاحب المتجر ألغى هذه الدعوة.",
+    revoked: "صاحب المتجر ألغى هاي الدعوة.",
     expired: "انتهت صلاحية الرابط (7 أيام). اطلب رابطاً جديداً من صاحب المتجر.",
 };
 

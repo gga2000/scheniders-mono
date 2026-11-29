@@ -496,7 +496,7 @@ describe("SummaryView", () => {
         expect(byTestId("failed-cost")?.textContent).toContain("80,000");
         // the hundred squares are named: 17 came back, 83 were accepted
         expect(byTestId("returned-parcels")?.textContent).toContain("انرفضت: 17 من 100");
-        expect(byTestId("returned-parcels")?.textContent).toContain("استلمها الزبائن: 83 من 100");
+        expect(byTestId("returned-parcels")?.textContent).toContain("استلمها الزباين: 83 من 100");
         // every refused order, whatever date filter the merchant left on Orders
         expect(byTestId("returned-parcels")?.querySelector("a")?.getAttribute("href")).toBe("/orders?status=rejected&dates=all");
         expect(byTestId("failed-fee")).toBeNull();

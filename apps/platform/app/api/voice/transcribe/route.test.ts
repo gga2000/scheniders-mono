@@ -18,7 +18,13 @@ vi.mock("@/lib/voice/transcribe-voice", () => ({
     transcribeVoice: vi.fn(),
 }));
 
+vi.mock("@/lib/voice/recording-length", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/voice/recording-length")>()),
+    recordingLength: vi.fn(async () => 3),
+}));
+
 import { POST } from "./route";
+import { recordingLength } from "@/lib/voice/recording-length";
 import { verifyAccessToken } from "@/lib/supabase-server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { transcribeVoice } from "@/lib/voice/transcribe-voice";
@@ -69,6 +75,20 @@ describe("POST /api/voice/transcribe", () => {
         big.set(WEBM);
         const res = await POST(req(new Blob([big])) as never);
         expect(res.status).toBe(413);
+        expect(transcribeVoice).not.toHaveBeenCalled();
+    });
+
+    it("413s a recording longer than 30 s however small its file, without calling Gemini", async () => {
+        vi.mocked(recordingLength).mockResolvedValueOnce(40);
+        const res = await POST(req(new Blob([WEBM])) as never);
+        expect(res.status).toBe(413);
+        expect(transcribeVoice).not.toHaveBeenCalled();
+    });
+
+    it("502s when the recording cannot be measured, without calling Gemini", async () => {
+        vi.mocked(recordingLength).mockRejectedValueOnce(new Error("count failed"));
+        const res = await POST(req(new Blob([WEBM])) as never);
+        expect(res.status).toBe(502);
         expect(transcribeVoice).not.toHaveBeenCalled();
     });
 

@@ -306,7 +306,7 @@ export function OrderCustomerCard({
                         <MapPin className="h-3 w-3" />
                         {t("orderDetail.fullAddress")}
                         {(!order.address_details || order.address_details.trim() === '') && (
-                            <span className="relative flex h-2.5 w-2.5 ml-1" title="لا يوجد تفاصيل عنوان">
+                            <span className="relative flex h-2.5 w-2.5 ml-1" title="ماكو تفاصيل عنوان">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-400 opacity-75" />
                                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-yellow-500" />
                             </span>

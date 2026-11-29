@@ -15,6 +15,16 @@ vi.mock("@/lib/tenant-asset-upload", async (importOriginal) => ({
     uploadTenantAsset: upload,
 }));
 
+/** Each `tenants` row update the card asked the database for: table, row, store id. */
+const updates = vi.hoisted(() => vi.fn<(table: string, row: unknown, id: string) => { error: { message: string } | null }>());
+vi.mock("@/lib/supabase", () => ({
+    supabase: {
+        from: (table: string) => ({
+            update: (row: unknown) => ({ eq: async (_column: string, id: string) => updates(table, row, id) }),
+        }),
+    },
+}));
+
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const LOGO = "https://cdn.example/tenant-assets/logo.png";
 const OPEN: FoundationStatus = { shop: false, product: false, open: false };
@@ -24,6 +34,8 @@ const named = (logo?: string) =>
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
     upload.mockReset();
+    updates.mockReset();
+    updates.mockReturnValue({ error: null });
     fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     URL.createObjectURL = vi.fn(() => "blob:preview");
@@ -107,6 +119,44 @@ describe("GuideShopStep: name and logo on the card", () => {
             { tenant_id: TENANT, is_draft: true, path: ["brand_kit", "identity", "logo_url"], value: LOGO },
         ]);
         expect(fetchMock.mock.calls[0][0]).toBe("/api/store-config-v2/patch");
+    });
+
+    it("renames the shop itself too, and reads every place that shows its name again", async () => {
+        upload.mockResolvedValue(LOGO);
+        const { invalidate } = renderShop();
+        fireEvent.change(screen.getByTestId("merchant-guide-shop-name"), { target: { value: "Perfume Palace" } });
+        pickLogo(png());
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(updates).toHaveBeenCalledTimes(1));
+        expect(updates).toHaveBeenCalledWith("tenants", { business_name: "Perfume Palace" }, TENANT);
+        await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tenant", TENANT] }));
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tenant-store", TENANT] });
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ["auth-store-name", TENANT] });
+    });
+
+    it("leaves the shop's name alone when it already is what the card says", async () => {
+        upload.mockResolvedValue(LOGO);
+        const { invalidate } = renderShop({ working: null });
+        pickLogo(png());
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["merchant-guide-shop", TENANT] }));
+        expect(updates).not.toHaveBeenCalled();
+        expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["tenant", TENANT] });
+    });
+
+    it("says so when the shop's name wasn't saved", async () => {
+        upload.mockResolvedValue(LOGO);
+        updates.mockReturnValue({ error: { message: "only a tenant admin can change business settings" } });
+        const onReturn = vi.fn();
+        renderShop({ revisit: true, onReturn });
+        pickLogo(png());
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(updates).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        expect(onReturn).not.toHaveBeenCalled();
     });
 
     it("a store with no identity yet gets it whole", async () => {
