@@ -249,16 +249,18 @@ async function saveDraftShopDetails(tenantId: string, working: StoreConfigV2 | n
     const patches: { path: string[]; value: unknown }[] = working?.brand_kit?.identity
         ? keys.map((key) => ({ path: ["brand_kit", "identity", key], value: fields[key] }))
         : [{ path: ["brand_kit", "identity"], value: fields }];
-    for (const { path, value } of patches) {
+    for (const patch of patches) {
         const res = await fetch("/api/store-config-v2/patch", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ tenant_id: tenantId, is_draft: true, path, value }),
+            body: JSON.stringify({ tenant_id: tenantId, is_draft: true, path: patch.path, value: patch.value }),
         });
         if (!res.ok) throw new Error(`merchant guide: shop details not saved (${res.status})`);
+        // An editor open on this store would otherwise save its older copy
+        // over it. Told field by field, so a field already saved is not
+        // missed when a later one fails.
+        announceDraftFieldsSaved(tenantId, [patch]);
     }
-    // An editor open on this store would otherwise save its older copy over them.
-    announceDraftFieldsSaved(tenantId, patches);
 }
 
 export type GuidePatch = Partial<{
