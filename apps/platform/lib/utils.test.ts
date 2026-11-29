@@ -69,7 +69,7 @@ describe("formatIQD", () => {
 
 describe("copyOrderToClipboard", () => {
     async function copied(order: Parameters<typeof copyOrderToClipboard>[0]): Promise<string> {
-        const writeText = vi.fn(async () => {});
+        const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
         vi.stubGlobal("navigator", { clipboard: { writeText } });
         try {
             expect(await copyOrderToClipboard(order)).toBe(true);
