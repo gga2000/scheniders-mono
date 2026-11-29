@@ -1,1 +1,1 @@
-auth_user_has_password auth_users_guard_password_write
+auth_user_has_password auth_users_guard_password_write auth_users_check_password_write_session

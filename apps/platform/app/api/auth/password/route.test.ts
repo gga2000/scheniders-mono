@@ -5,6 +5,7 @@ import { fakeSessionClient, TEST_SESSION_ID, TEST_USER, TEST_USER_ID, type Sessi
 const consumeRateLimit = vi.fn();
 const recordPasswordStrength = vi.fn();
 const reportOrderError = vi.fn();
+const reportError = vi.fn();
 
 let session = fakeSessionClient();
 let answer: (call: FakeCall) => FakeResult = () => ({});
@@ -22,6 +23,7 @@ vi.mock("@/lib/rate-limit", () => ({
     rateLimitHeaders: () => ({ "Retry-After": "60" }),
 }));
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: (...args: unknown[]) => reportOrderError(...args) }));
+vi.mock("@/lib/report-error", () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
 
 import { AuthApiError, AuthWeakPasswordError } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
@@ -29,6 +31,7 @@ import { POST } from "./route";
 
 const GRANT_ID = "44444444-4444-4444-8444-444444444444";
 const PROOF_ID = "55555555-5555-4555-8555-555555555555";
+const WRITE_ID = "66666666-6666-4666-8666-666666666666";
 
 /** What the database holds for this session: a live email-link grant, a live step-up proof, the passkeys. */
 let grant: { method: "recovery" | "invite" } | null = null;
@@ -47,15 +50,26 @@ function isRelease(call: FakeCall) {
 }
 
 let permissionError: { message: string } | null = null;
+/** Whether the permission row is still there when the route withdraws it; a stored change spent it. */
+let permissionUnused = false;
 const isPermission = (call: FakeCall) => call.table === "auth_password_writes" && call.op === "insert";
-const isWithdrawal = (call: FakeCall) => call.table === "auth_password_writes" && call.op === "delete";
+const isSweep = (call: FakeCall) => call.table === "auth_password_writes" && call.op === "delete" && call.filters.some((f) => f.method === "lt");
+const isWithdrawal = (call: FakeCall) =>
+    call.table === "auth_password_writes" && call.op === "delete" && call.filters.some((f) => f.method === "eq" && f.args[0] === "id");
 
 function respond(call: FakeCall): FakeResult {
-    if (isPermission(call) && permissionError) return { error: permissionError };
+    if (isPermission(call)) return permissionError ? { error: permissionError } : { data: [{ id: WRITE_ID }] };
+    if (isWithdrawal(call)) return { data: permissionUnused ? [{ id: WRITE_ID }] : [] };
     if (isGrantSpend(call)) return { data: grant ? [{ id: GRANT_ID, method: grant.method }] : [] };
     if (isProofSpend(call)) return { data: proof ? [{ id: PROOF_ID }] : [] };
     if (call.table === "user_passkeys" && call.op === "delete") return passkeyDeleteError ? { error: passkeyDeleteError } : { data: passkeys };
     return {};
+}
+
+/** The auth server refused the password before storing it, so the permission is still there. */
+function refuseNextChange(error: unknown) {
+    permissionUnused = true;
+    session.auth.updateUser.mockResolvedValueOnce({ data: { user: null }, error });
 }
 
 function signIn(options: SessionOptions) {
@@ -78,6 +92,7 @@ describe("POST /api/auth/password", () => {
         passkeys = [{ id: "pk-1" }, { id: "pk-2" }];
         passkeyDeleteError = null;
         permissionError = null;
+        permissionUnused = false;
         answer = respond;
         fake = fakeServiceClient((call) => answer(call));
         // Most cases: a session that signed in with the password a minute ago.
@@ -187,6 +202,7 @@ describe("POST /api/auth/password", () => {
             const res = await POST(request({ password: "Layla2024!" }));
             expect(res.status).toBe(200);
             expect(await res.json()).toEqual({ success: true, data: { weak: false, recovered: true, passkeys_removed: 2 } });
+            expect(session.auth.signOut).toHaveBeenCalledTimes(1);
             expect(session.auth.signOut).toHaveBeenCalledWith({ scope: "others" });
             const removal = fake.calls.find((call) => call.table === "user_passkeys");
             expect(removal).toMatchObject({ op: "delete" });
@@ -212,13 +228,29 @@ describe("POST /api/auth/password", () => {
             const res = await POST(request({ password: "Layla2024!" }));
             expect(res.status).toBe(200);
             expect(await res.json()).toMatchObject({ data: { passkeys_removed: null } });
+            // The other sessions were not signed out first, and the passkeys stay: both reported.
             expect(reportOrderError).toHaveBeenCalledTimes(2);
+            expect(session.auth.updateUser).toHaveBeenCalledTimes(1);
+        });
+
+        it("signs the other sessions out before the permission is written, so their tokens cannot ask for a password meanwhile", async () => {
+            signIn({});
+            grant = { method: "recovery" };
+            let writtenBeforeSignOut: FakeCall[] | null = null;
+            session.auth.signOut.mockImplementationOnce(async () => {
+                writtenBeforeSignOut = [...fake.calls];
+                return { error: null };
+            });
+            expect((await POST(request({ password: "Layla2024!" }))).status).toBe(200);
+            expect(writtenBeforeSignOut).not.toBeNull();
+            expect((writtenBeforeSignOut ?? []).some(isGrantSpend)).toBe(true);
+            expect((writtenBeforeSignOut ?? []).some(isPermission)).toBe(false);
         });
 
         it("gives the proof back when Supabase refuses the new password, so the owner can try another", async () => {
             signIn({});
             proof = { token: "tok" };
-            session.auth.updateUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthApiError("same", 422, "same_password") });
+            refuseNextChange(new AuthApiError("same", 422, "same_password"));
             const res = await POST(request({ password: "Layla2024!", step_up_token: "tok" }));
             expect(res.status).toBe(422);
             const release = fake.calls.find(isRelease);
@@ -227,7 +259,7 @@ describe("POST /api/auth/password", () => {
     });
 
     describe("the database's permission for the new password (20261129190410)", () => {
-        it("is written for this account once the proof is spent, before the auth server is asked, and withdrawn after", async () => {
+        it("is written for this account and this session once the proof is spent, before the auth server is asked, and withdrawn after", async () => {
             signIn({});
             proof = { token: "tok" };
             let writtenBeforeChange: FakeCall[] = [];
@@ -237,10 +269,16 @@ describe("POST /api/auth/password", () => {
             });
             expect((await POST(request({ password: "Layla2024!", step_up_token: "tok" }))).status).toBe(200);
             const permission = writtenBeforeChange.find(isPermission);
-            expect(permission?.payload).toEqual({ user_id: TEST_USER_ID });
+            expect(permission?.payload).toEqual({ user_id: TEST_USER_ID, session_id: TEST_SESSION_ID });
             expect(writtenBeforeChange.findIndex(isProofSpend)).toBeLessThan(writtenBeforeChange.findIndex(isPermission));
-            const withdrawal = fake.calls.find(isWithdrawal);
-            expect(withdrawal?.filters).toEqual([{ method: "eq", args: ["user_id", TEST_USER_ID] }]);
+            // The account's expired rows go first.
+            const sweep = writtenBeforeChange.find(isSweep);
+            expect(sweep?.filters).toContainEqual({ method: "eq", args: ["user_id", TEST_USER_ID] });
+            expect(writtenBeforeChange.findIndex(isSweep)).toBeLessThan(writtenBeforeChange.findIndex(isPermission));
+            const withdrawals = fake.calls.filter(isWithdrawal);
+            expect(withdrawals).toHaveLength(1);
+            expect(withdrawals[0]?.filters).toContainEqual({ method: "eq", args: ["id", WRITE_ID] });
+            expect(fake.calls.some(isRelease)).toBe(false);
         });
 
         it("is never written for a session that has not proved itself", async () => {
@@ -250,9 +288,60 @@ describe("POST /api/auth/password", () => {
         });
 
         it("is withdrawn when the auth server refuses the password", async () => {
-            session.auth.updateUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthApiError("same", 422, "same_password") });
+            refuseNextChange(new AuthApiError("same", 422, "same_password"));
             await POST(request({ password: "Layla2024!" }));
             expect(fake.calls.filter(isWithdrawal)).toHaveLength(1);
+        });
+
+        it("is withdrawn, and the proof given back, when the call to the auth server breaks before the change", async () => {
+            signIn({});
+            proof = { token: "tok" };
+            permissionUnused = true;
+            session.auth.updateUser.mockRejectedValueOnce(new Error("socket hang up"));
+            await expect(POST(request({ password: "Layla2024!", step_up_token: "tok" }))).rejects.toThrow("socket hang up");
+            expect(fake.calls.filter(isWithdrawal)).toHaveLength(1);
+            expect(fake.calls.find(isRelease)?.filters).toEqual([{ method: "eq", args: ["id", PROOF_ID] }]);
+        });
+
+        it("keeps the proof spent when the call breaks after the change spent the permission (it may be stored)", async () => {
+            signIn({});
+            proof = { token: "tok" };
+            permissionUnused = false;
+            session.auth.updateUser.mockRejectedValueOnce(new Error("socket hang up"));
+            await expect(POST(request({ password: "Layla2024!", step_up_token: "tok" }))).rejects.toThrow("socket hang up");
+            expect(fake.calls.filter(isWithdrawal)).toHaveLength(1);
+            expect(fake.calls.some(isRelease)).toBe(false);
+        });
+
+        it("reports a password the database refused under its own tag, and gives the proof back", async () => {
+            signIn({});
+            proof = { token: "tok" };
+            // What the trigger's 42501 becomes on the way through the auth server.
+            refuseNextChange(new AuthApiError("Error during password storage", 500, "unexpected_failure"));
+            const res = await POST(request({ password: "Layla2024!", step_up_token: "tok" }));
+            expect(res.status).toBe(400);
+            expect(await res.json()).toMatchObject({ code: "failed" });
+            expect(reportError).toHaveBeenCalledTimes(1);
+            expect(reportError.mock.calls[0]?.[1]).toMatchObject({
+                tags: { area: "auth", operation: "password-write-refused" },
+                contexts: { password_write: { status: 500, via: "step_up", permission_unused: true } },
+            });
+            expect(fake.calls.find(isRelease)?.filters).toEqual([{ method: "eq", args: ["id", PROOF_ID] }]);
+        });
+
+        it("keeps the proof spent after a 5xx when the permission was spent (the change may be stored)", async () => {
+            signIn({});
+            proof = { token: "tok" };
+            session.auth.updateUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthApiError("gateway timeout", 504, undefined) });
+            await POST(request({ password: "Layla2024!", step_up_token: "tok" }));
+            expect(fake.calls.some(isRelease)).toBe(false);
+            expect(reportError.mock.calls[0]?.[1]).toMatchObject({ contexts: { password_write: { permission_unused: false } } });
+        });
+
+        it("does not report a password the auth server refused by its own rules", async () => {
+            refuseNextChange(new AuthWeakPasswordError("weak", 422, ["pwned"]));
+            await POST(request({ password: "12345678" }));
+            expect(reportError).not.toHaveBeenCalled();
         });
 
         it("changes nothing and gives the proof back when it cannot be written", async () => {
@@ -266,6 +355,7 @@ describe("POST /api/auth/password", () => {
     });
 
     it("passes on Supabase's refusals as codes the page words for the owner", async () => {
+        permissionUnused = true;
         session.auth.updateUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthWeakPasswordError("weak", 422, ["pwned"]) });
         let res = await POST(request({ password: "12345678" }));
         expect(res.status).toBe(422);

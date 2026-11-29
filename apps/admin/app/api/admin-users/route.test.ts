@@ -35,9 +35,14 @@ let created: string[];
 let staffReadError: { message: string } | null;
 /** admin_users rows deleted. */
 let deleted: number;
-/** What happened, in order: "allow" (an auth_password_writes row), "reset", "withdraw". */
+/** What happened, in order: "sweep" and "allow" (an auth_password_writes row), "reset", "withdraw". */
 let steps: string[];
 let allowError: { message: string } | null;
+let withdrawError: { message: string } | null;
+/** What updateUserById does instead of answering, when set. */
+let resetThrows: Error | null;
+const captureException = vi.fn();
+vi.mock("@sentry/nextjs", () => ({ captureException: (...args: unknown[]) => captureException(...args) }));
 
 function from(table: string) {
   const builder = {
@@ -51,17 +56,29 @@ function from(table: string) {
       upserts.push(table);
       return { error: null };
     },
-    insert: async (row: unknown) => {
-      if (table === "auth_password_writes") steps.push(`allow ${JSON.stringify(row)}`);
-      return { error: table === "auth_password_writes" ? allowError : null };
+    insert: (row: unknown) => {
+      if (table === "auth_password_writes") {
+        steps.push(`allow ${JSON.stringify(row)}`);
+        return {
+          select: async () => (allowError ? { data: null, error: allowError } : { data: [{ id: "w1" }], error: null }),
+        };
+      }
+      return Promise.resolve({ error: null });
     },
     delete: () => {
       if (table === "auth_password_writes") {
         return {
-          eq: async (column: string, value: string) => {
-            steps.push(`withdraw ${column}=${value}`);
-            return { error: null };
-          },
+          eq: (column: string, value: string) => ({
+            // The account's expired rows, cleared before a new one.
+            lt: async (bound: string) => {
+              steps.push(`sweep ${column}=${value} ${bound}`);
+              return { error: null };
+            },
+            then: (resolve: (answer: { error: { message: string } | null }) => void) => {
+              steps.push(`withdraw ${column}=${value}`);
+              resolve({ error: withdrawError });
+            },
+          }),
         };
       }
       deleted += 1;
@@ -79,6 +96,7 @@ const client = {
       updateUserById: async (id: string) => {
         resets.push(id);
         steps.push("reset");
+        if (resetThrows) throw resetThrows;
         return { data: null, error: resetError };
       },
       listUsers: async () =>
@@ -113,6 +131,9 @@ beforeEach(() => {
   deleted = 0;
   steps = [];
   allowError = null;
+  withdrawError = null;
+  resetThrows = null;
+  captureException.mockClear();
   logged.length = 0;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -178,15 +199,47 @@ describe("POST /api/admin-users and the database's permission for a new password
     staffRow = null;
   });
 
-  it("writes the permission for that login right before the reset, and withdraws what is left after", async () => {
+  const ALLOWED = ["sweep user_id=u1 expires_at", 'allow {"user_id":"u1","session_id":null}', "reset", "withdraw id=w1"];
+
+  it("writes the permission for that login, with no session, right before the reset, and withdraws it after", async () => {
     expect((await add()).status).toBe(200);
-    expect(steps).toEqual(['allow {"user_id":"u1"}', "reset", "withdraw user_id=u1"]);
+    expect(steps).toEqual(ALLOWED);
+    expect(captureException).not.toHaveBeenCalled();
   });
 
   it("withdraws it when the reset is refused", async () => {
     resetError = { message: "Password is known to be weak", status: 422 };
     expect((await add()).status).toBe(400);
-    expect(steps).toEqual(['allow {"user_id":"u1"}', "reset", "withdraw user_id=u1"]);
+    expect(steps).toEqual(ALLOWED);
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("withdraws it when the call to the auth server breaks, and grants nothing", async () => {
+    resetThrows = new Error("socket hang up");
+    expect((await add()).status).toBe(500);
+    expect(steps).toEqual(ALLOWED);
+    expect(upserts).toEqual([]);
+    expect(logged).toEqual([]);
+  });
+
+  it("reports a reset the database refused under its own tag, and grants nothing", async () => {
+    // What the trigger's 42501 becomes on the way through the auth server.
+    resetError = { message: "Database error updating user", status: 500 };
+    expect((await add()).status).toBe(500);
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0]?.[1]).toMatchObject({
+      tags: { area: "auth", operation: "password-write-refused", writer: "staff-password-reset" },
+      contexts: { password_write: { status: 500 } },
+    });
+    expect(upserts).toEqual([]);
+  });
+
+  it("reports a permission it could not withdraw, the way the platform does", async () => {
+    withdrawError = { message: "db down" };
+    expect((await add()).status).toBe(200);
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0]?.[1]).toMatchObject({ tags: { area: "auth", operation: "password-write-withdraw" } });
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("resets nothing and grants nothing when the permission cannot be written", async () => {

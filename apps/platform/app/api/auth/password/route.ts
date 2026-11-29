@@ -8,7 +8,7 @@ import { recordPasswordStrength } from "@/lib/password-reminder";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { isSupportViewer, refuseCrossSiteWrite, SUPPORT_VIEWER_ACCOUNT } from "@/lib/auth/own-page-write";
-import { allowPasswordWrite, withdrawPasswordWrites } from "@/lib/auth/password-write";
+import { allowPasswordWrite, reportRefusedPasswordWrite, withdrawPasswordWrite } from "@/lib/auth/password-write";
 import {
     readSignedInSession,
     releaseStepUpProof,
@@ -54,25 +54,53 @@ async function proofForChange(service: ServiceClient, session: SignedInSession, 
 type SessionClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
 /**
- * After a forgot-password reset: every other session is signed out (the auth
- * server also does that on any password change) and the passkeys go, since a
- * thief with a stolen session may have added one (the owner adds their own
- * again). A Google sign-in linked to the account is not removed here: the
- * page lists it so the owner can remove one they did not add. Answers how
- * many passkeys went; null when they could not be removed (reported, and the
- * page tells the owner to remove them in Settings).
+ * A forgot-password reset signs every other session out before the new
+ * password is allowed: the auth server refuses an access token whose session
+ * is gone (403 session_not_found), so a thief's copy of another session can
+ * no longer ask it for a password in the moment the permission is there. The
+ * auth server signs them out again with the change itself. A failure is
+ * reported and the reset goes on: the database still stores the password only
+ * for this session (lib/auth/password-write.ts).
  */
-async function lockOutOthers(client: SessionClient, service: ServiceClient, userId: string): Promise<number | null> {
-    const { error: othersError } = await client.auth.signOut({ scope: "others" });
-    if (othersError) {
-        reportOrderError(new Error(`other sessions not signed out after a password reset: ${othersError.message}`), { operation: "password-reset-sessions" });
+async function signOutOthersBeforeReset(client: SessionClient): Promise<void> {
+    const { error } = await client.auth.signOut({ scope: "others" });
+    if (error) {
+        reportOrderError(new Error(`other sessions not signed out before a password reset: ${error.message}`), { operation: "password-reset-sessions" });
     }
+}
+
+/**
+ * After a forgot-password reset the passkeys go, since a thief with a stolen
+ * session may have added one (the owner adds their own again). A Google
+ * sign-in linked to the account is not removed here: the page lists it so the
+ * owner can remove one they did not add. Answers how many passkeys went; null
+ * when they could not be removed (reported, and the page tells the owner to
+ * remove them in Settings).
+ */
+async function removePasskeysAfterReset(service: ServiceClient, userId: string): Promise<number | null> {
     const { data, error } = await service.from("user_passkeys").delete().eq("user_id", userId).select("id");
     if (error) {
         reportOrderError(new Error(`passkeys not removed after a password reset: ${error.message}`), { operation: "password-reset-passkeys" });
         return null;
     }
     return z.array(z.object({ id: z.string() })).parse(data).length;
+}
+
+type PasswordAnswer = Awaited<ReturnType<SessionClient["auth"]["updateUser"]>>;
+
+/**
+ * Whether the auth server surely stored no password, so the proof can be
+ * used for the next try: it refused the password (a 4xx answer: weak, the
+ * same, a reauthentication), or the permission was still unused when it was
+ * withdrawn (the database refused or rolled the change back, or the call
+ * broke before the change was made). After a 5xx or a broken call with the
+ * permission spent, the change may have been stored, so the proof stays spent.
+ */
+function nothingStored(answer: PasswordAnswer | null, permissionUnused: boolean | null): boolean {
+    if (answer && !answer.error) return false;
+    const status = answer?.error?.status ?? 0;
+    if (status >= 400 && status < 500) return true;
+    return permissionUnused === true;
 }
 
 /**
@@ -114,19 +142,32 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const proof = await proofForChange(service, session, stepUpToken);
     if (!proof) return NextResponse.json({ success: false, code: STEP_UP_REQUIRED }, { status: 403 });
 
+    const recovered = proof.via === "recovery";
+    if (recovered) await signOutOthersBeforeReset(client);
+
     // The database stores the new password only with this server's
-    // permission (lib/auth/password-write.ts), written once the proof is spent.
+    // permission, for this session (lib/auth/password-write.ts), written once
+    // the proof is spent.
+    let writeId: string;
     try {
-        await allowPasswordWrite(service, user.id);
+        writeId = await allowPasswordWrite(service, user.id, session.sessionId);
     } catch (allowError) {
         if (proof.id) await releaseStepUpProof(service, proof.id);
         throw allowError;
     }
-    const { error } = await client.auth.updateUser({ password });
-    await withdrawPasswordWrites(service, user.id);
+    let answer: PasswordAnswer | null = null;
+    try {
+        answer = await client.auth.updateUser({ password });
+    } finally {
+        const unused = await withdrawPasswordWrite(service, writeId);
+        if (proof.id && nothingStored(answer, unused)) await releaseStepUpProof(service, proof.id);
+        const status = answer?.error?.status ?? 0;
+        if (answer?.error && status >= 500) {
+            reportRefusedPasswordWrite(answer.error, { via: proof.via, permission_unused: unused });
+        }
+    }
+    const { error } = answer;
     if (error) {
-        // Nothing changed, so the proof can be used for the next try.
-        if (proof.id) await releaseStepUpProof(service, proof.id);
         if (isAuthWeakPasswordError(error)) {
             return NextResponse.json({ success: false, code: "weak_password", reasons: error.reasons }, { status: 422 });
         }
@@ -141,8 +182,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         return NextResponse.json({ success: false, code: "failed", error: error.message }, { status: 400 });
     }
 
-    const recovered = proof.via === "recovery";
-    const passkeysRemoved = recovered ? await lockOutOthers(client, service, user.id) : 0;
+    const passkeysRemoved = recovered ? await removePasskeysAfterReset(service, user.id) : 0;
 
     // The password is changed: a reminder that could not be saved is the
     // team's to fix, never a reason to tell the owner it failed.

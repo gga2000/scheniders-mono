@@ -51,12 +51,17 @@ grant all on public.auth_step_up_proofs to service_role;
 -- One-time permission for the auth server to store a new password hash for
 -- this account, written by the app's server just before it asks for the
 -- change (/api/auth/password once its proof is spent, the staff console's
--- password reset). 20261129190410 adds the trigger on auth.users that spends
--- one per change and refuses a new password without it; until then nothing
+-- password reset). 20261129190410 adds the triggers on auth.users that spend
+-- one per change and refuse a new password without it; until then nothing
 -- reads these rows, and the writers delete what a change did not use.
+-- session_id: the auth server session the change must come from, which must
+-- still be there when it commits (/api/auth/password writes the session it
+-- verified). Null for the staff console's reset, which must end every
+-- session of the account instead.
 create table public.auth_password_writes (
     id uuid primary key default gen_random_uuid(),
     user_id uuid not null references auth.users (id) on delete cascade,
+    session_id uuid,
     created_at timestamptz not null default now(),
     expires_at timestamptz not null default (now() + interval '60 seconds'),
     constraint auth_password_writes_window check (expires_at > created_at and expires_at <= created_at + interval '60 seconds')

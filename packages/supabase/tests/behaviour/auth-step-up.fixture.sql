@@ -1,8 +1,9 @@
 -- Throwaway Postgres database shaped like the live objects the step-up
 -- migrations (20261129190400_auth_step_up.sql and
 -- 20261129190410_auth_password_write_guard.sql) touch: auth.users with the
--- columns they read, the auth server's role, and passkey_challenges as it is
--- live (constraints copied from the live project, 2026-11-29).
+-- columns they read, auth.sessions, the auth server's role, and
+-- passkey_challenges as it is live (constraints copied from the live
+-- project, 2026-11-29).
 -- NEVER run this against Supabase: it creates roles and an auth schema.
 
 DO $roles$
@@ -27,8 +28,14 @@ CREATE TABLE auth.users (
     confirmation_token character varying(255),
     updated_at timestamptz
 );
+-- The auth server's sessions: the password guard checks at COMMIT that the
+-- session a change was allowed for is still there.
+CREATE TABLE auth.sessions (
+    id uuid PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE
+);
 GRANT USAGE ON SCHEMA auth TO supabase_auth_admin;
-GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users TO supabase_auth_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users, auth.sessions TO supabase_auth_admin;
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
 CREATE TABLE public.passkey_challenges (

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest, requireAdminPermission } from "@/lib/api-auth";
 import { logAdminAction } from "@/lib/activity-logger";
-import { allowPasswordWrite, withdrawPasswordWrites } from "@/lib/password-write";
+import { allowPasswordWrite, reportRefusedPasswordWrite, withdrawPasswordWrite } from "@/lib/password-write";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -238,13 +238,18 @@ export async function POST(request: NextRequest) {
       // was set when it was not.
       // The database stores the new password only with this permission (lib/password-write.ts).
       const allowed = await allowPasswordWrite(supabase, userId);
-      if (allowed.error) {
+      if (allowed.error !== null) {
         return NextResponse.json({ error: `Could not set the new password: ${allowed.error}` }, { status: 500 });
       }
-      const { error: resetErr } = await supabase.auth.admin.updateUserById(userId, { password });
-      const withdrawn = await withdrawPasswordWrites(supabase, userId);
-      if (withdrawn.error) console.error("[admin-users] password permission not withdrawn:", withdrawn.error);
+      let reset: Awaited<ReturnType<typeof supabase.auth.admin.updateUserById>> | null = null;
+      try {
+        reset = await supabase.auth.admin.updateUserById(userId, { password });
+      } finally {
+        await withdrawPasswordWrite(supabase, allowed.id);
+      }
+      const resetErr = reset.error;
       if (resetErr) {
+        if ((resetErr.status ?? 0) >= 500) reportRefusedPasswordWrite(resetErr);
         return NextResponse.json(
           { error: `Could not set the new password: ${resetErr.message}` },
           { status: resetErr.status && resetErr.status < 500 ? 400 : 500 },
