@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
-import { generateGeminiText } from "@/lib/gemini-order-extractor";
+import { askGemini, geminiTextFields } from "@/lib/gemini-order-extractor";
 import { findExactGovernorate } from "@/lib/address-validator";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
 
@@ -43,6 +43,8 @@ const VoiceOrderReply = z.object({
 
 export type VoiceOrder = z.infer<typeof VoiceOrderReply>;
 
+const VOICE_ORDER_SCHEMA = geminiTextFields(Object.keys(VoiceOrderReply.shape));
+
 const EMPTY: VoiceOrder = { customer_name: "", phone: "", secondary_phone: "", city: "", address: "", notes: "" };
 
 /**
@@ -71,6 +73,8 @@ export function isEmptyVoiceOrder(order: VoiceOrder): boolean {
 }
 
 export async function extractOrderFromVoice(audio: Buffer, mimeType: string): Promise<VoiceOrder> {
-    const reply = await generateGeminiText([PROMPT, { inlineData: { data: audio.toString("base64"), mimeType } }], { json: true });
-    return parseVoiceOrder(reply);
+    return askGemini([PROMPT, { inlineData: { data: audio.toString("base64"), mimeType } }], {
+        read: parseVoiceOrder,
+        responseSchema: VOICE_ORDER_SCHEMA,
+    });
 }
