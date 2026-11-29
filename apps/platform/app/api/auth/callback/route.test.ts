@@ -4,6 +4,9 @@ const reportError = vi.fn();
 /** What the code exchange answers with; null is a session. */
 let exchangeError: { message: string } | null = null;
 const exchangeCodeForSession = vi.fn(async () => ({ data: { user: null }, error: exchangeError }));
+/** Who the request's cookies sign in; null for nobody. */
+let signedIn: { id: string } | null = { id: "u1" };
+const getUser = vi.fn(async () => ({ data: { user: signedIn }, error: signedIn ? null : { message: "Auth session missing!" } }));
 
 vi.mock("@/lib/env", () => ({
     env: { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" },
@@ -11,7 +14,7 @@ vi.mock("@/lib/env", () => ({
 vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: vi.fn() }));
 vi.mock("@/lib/report-error", () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
 vi.mock("@supabase/ssr", () => ({
-    createServerClient: () => ({ auth: { exchangeCodeForSession } }),
+    createServerClient: () => ({ auth: { exchangeCodeForSession, getUser } }),
 }));
 
 import { NextRequest } from "next/server";
@@ -20,6 +23,7 @@ import { GET } from "./route";
 beforeEach(() => {
     vi.clearAllMocks();
     exchangeError = null;
+    signedIn = { id: "u1" };
 });
 
 async function callback(query: string): Promise<string | null> {
@@ -77,6 +81,14 @@ describe("auth callback after linking Google", () => {
             tags: { error: "none" },
             contexts: { identity_link: { description: "Identity [email] [redacted] refused", error: null } },
         });
+    });
+
+    it("reports nothing for a link error nobody signed in asked for, and still goes to Settings", async () => {
+        // Anyone can open the address with an error in it.
+        signedIn = null;
+        expect(await callback(`${LINK_RETURN}&error=server_error&error_description=x`)).toBe("https://app.test/settings?google_link=failed");
+        expect(getUser).toHaveBeenCalledTimes(1);
+        expect(reportError).not.toHaveBeenCalled();
     });
 
     it("sends a link whose code cannot be exchanged back to Settings, reported", async () => {

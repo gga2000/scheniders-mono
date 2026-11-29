@@ -23,15 +23,43 @@ function reportableDescription(description: string | null): string | null {
         .slice(0, 200);
 }
 
+/** The auth server client for this callback, writing its cookies onto `response`. */
+function callbackClient(request: NextRequest, response: NextResponse) {
+    return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+        cookies: {
+            getAll() {
+                return request.cookies.getAll();
+            },
+            setAll(cookiesToSet) {
+                cookiesToSet.forEach(({ name, value, options }) => {
+                    response.cookies.set(name, value, options);
+                });
+            },
+        },
+    });
+}
+
 /**
  * A Google link that came back without a session for it: the auth server
  * answered with an error (the database's refusal of an identity with another
  * email, migration 20261129190420, comes back as server_error "Error creating
- * identity"), or its code could not be exchanged. Reported under its own tag
- * with no email or token in it, and the owner goes back to Settings, which
- * says the link did not go through.
+ * identity"), or its code could not be exchanged. The owner goes back to
+ * Settings, which says the link did not go through. Anyone can open this
+ * address with an error in it, so it is reported only for a signed-in
+ * account, under its own tag and with no email or token in it. `carried`:
+ * cookies the exchange already set.
  */
-function refusedGoogleLink(origin: string, searchParams: URLSearchParams, reason: "auth_server_error" | "exchange_failed"): NextResponse {
+async function refusedGoogleLink(
+    request: NextRequest,
+    searchParams: URLSearchParams,
+    reason: "auth_server_error" | "exchange_failed",
+    carried?: NextResponse,
+): Promise<NextResponse> {
+    const response = NextResponse.redirect(`${new URL(request.url).origin}/settings?${GOOGLE_LINK_FAILED_PARAM}=failed`);
+    carried?.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    const { data } = await callbackClient(request, response).auth.getUser();
+    if (!data.user) return response;
+
     const error = searchParams.get("error");
     const errorCode = searchParams.get("error_code");
     const word = (value: string | null) => (value && ERROR_WORD.test(value) ? value : null);
@@ -46,7 +74,7 @@ function refusedGoogleLink(origin: string, searchParams: URLSearchParams, reason
             },
         },
     });
-    return NextResponse.redirect(`${origin}/settings?${GOOGLE_LINK_FAILED_PARAM}=failed`);
+    return response;
 }
 
 /**
@@ -67,28 +95,12 @@ async function handleGET(request: NextRequest) {
     const googleLinkReturn = searchParams.get(GOOGLE_LINK_RETURN_PARAM) === 'google';
 
     if (googleLinkReturn && (searchParams.has('error') || searchParams.has('error_description') || !code)) {
-        return refusedGoogleLink(origin, searchParams, 'auth_server_error');
+        return refusedGoogleLink(request, searchParams, 'auth_server_error');
     }
 
     if (code) {
         const response = NextResponse.redirect(`${origin}${next}`);
-
-        const supabase = createServerClient(
-            env.NEXT_PUBLIC_SUPABASE_URL,
-            env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-            {
-                cookies: {
-                    getAll() {
-                        return request.cookies.getAll();
-                    },
-                    setAll(cookiesToSet) {
-                        cookiesToSet.forEach(({ name, value, options }) => {
-                            response.cookies.set(name, value, options);
-                        });
-                    },
-                },
-            }
-        );
+        const supabase = callbackClient(request, response);
 
         const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
@@ -108,7 +120,7 @@ async function handleGET(request: NextRequest) {
             }
             return response;
         }
-        if (googleLinkReturn) return refusedGoogleLink(origin, searchParams, 'exchange_failed');
+        if (googleLinkReturn) return refusedGoogleLink(request, searchParams, 'exchange_failed', response);
     }
 
     // If there's an error or no code, redirect to login
