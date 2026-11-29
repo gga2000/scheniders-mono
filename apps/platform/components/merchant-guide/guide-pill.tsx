@@ -49,7 +49,7 @@ export function GuidePill({
                 {label} · {t("guide.progressDone", { done, total })}
             </span>
             {onOpen && (
-                <span className="inline-flex items-center gap-1 text-[#E5243B]">
+                <span className="inline-flex items-center gap-1 text-[var(--nav-accent)]">
                     <Compass className="h-4 w-4" aria-hidden="true" />
                     {t("guide.show")}
                 </span>
