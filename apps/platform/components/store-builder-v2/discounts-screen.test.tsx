@@ -1,12 +1,25 @@
 /// <reference types="vitest/globals" />
 
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import type { StoreConfigV2, DiscountCode } from "@scheniders/shared";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+import type { LocaleCode, StoreConfigV2, DiscountCode } from "@scheniders/shared";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
+import { EditorLocaleProvider } from "@/lib/editor-locale-context";
+
+const rpc = vi.fn();
+vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
+
 import { DiscountsScreen } from "./discounts-screen";
 
+const TENANT = "00000000-0000-4000-8000-000000000001";
+
 afterEach(cleanup);
+beforeEach(() => {
+    rpc.mockReset();
+    rpc.mockImplementation(async () => ({ data: [], error: null }));
+});
 
 function makeBuilder(discounts?: DiscountCode[]) {
     const setConfig = vi.fn();
@@ -17,6 +30,16 @@ function makeBuilder(discounts?: DiscountCode[]) {
     return { builder: { config, setConfig } as unknown as UseStoreBuilderV2Return, setConfig, config };
 }
 
+function renderScreen(builder: UseStoreBuilderV2Return, locale: LocaleCode = "en"): void {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui: ReactElement = <DiscountsScreen builder={builder} tenantId={TENANT} onClose={() => {}} />;
+    render(
+        <QueryClientProvider client={qc}>
+            <EditorLocaleProvider value={locale}>{ui}</EditorLocaleProvider>
+        </QueryClientProvider>,
+    );
+}
+
 function applyLast(setConfig: ReturnType<typeof vi.fn>, config: StoreConfigV2): StoreConfigV2 {
     const updater = setConfig.mock.calls.at(-1)?.[0] as (c: StoreConfigV2) => StoreConfigV2;
     return updater(config);
@@ -25,7 +48,7 @@ function applyLast(setConfig: ReturnType<typeof vi.fn>, config: StoreConfigV2): 
 describe("DiscountsScreen", () => {
     it("shows the empty state and adds a first code", () => {
         const { builder, setConfig, config } = makeBuilder();
-        render(<DiscountsScreen builder={builder} onClose={() => {}} />);
+        renderScreen(builder);
         expect(screen.getByTestId("discounts-screen")).toBeTruthy();
         fireEvent.click(screen.getByTestId("discounts-empty-add"));
         const next = applyLast(setConfig, config).commerce?.discounts;
@@ -37,7 +60,7 @@ describe("DiscountsScreen", () => {
         const { builder, setConfig, config } = makeBuilder([
             { code: "OLD", kind: "percent", value: 10, enabled: true },
         ]);
-        render(<DiscountsScreen builder={builder} onClose={() => {}} />);
+        renderScreen(builder);
         fireEvent.change(screen.getByTestId("discount-code-0"), {
             target: { value: "SAVE20" },
         });
@@ -52,8 +75,96 @@ describe("DiscountsScreen", () => {
         const { builder, setConfig, config } = makeBuilder([
             { code: "A", kind: "fixed", value: 5000 },
         ]);
-        render(<DiscountsScreen builder={builder} onClose={() => {}} />);
+        renderScreen(builder);
         fireEvent.click(screen.getByTestId("discount-remove-0"));
         expect(applyLast(setConfig, config).commerce?.discounts).toHaveLength(0);
+    });
+});
+
+describe("DiscountsScreen use limits", () => {
+    it("shows once per phone ON for a code saved before the switch existed", () => {
+        const { builder } = makeBuilder([{ code: "OLD", kind: "fixed", value: 5000 }]);
+        renderScreen(builder);
+        expect(screen.getByTestId("discount-once-per-phone-0").getAttribute("aria-checked")).toBe("true");
+        expect((screen.getByTestId("discount-max-uses-0") as HTMLInputElement).value).toBe("");
+    });
+
+    it("turns once per phone off and back on", () => {
+        const { builder, setConfig, config } = makeBuilder([{ code: "OLD", kind: "fixed", value: 5000 }]);
+        renderScreen(builder);
+        fireEvent.click(screen.getByTestId("discount-once-per-phone-0"));
+        expect(applyLast(setConfig, config).commerce?.discounts?.[0].once_per_phone).toBe(false);
+
+        cleanup();
+        const off = makeBuilder([{ code: "OLD", kind: "fixed", value: 5000, once_per_phone: false }]);
+        renderScreen(off.builder);
+        expect(screen.getByTestId("discount-once-per-phone-0").getAttribute("aria-checked")).toBe("false");
+        fireEvent.click(screen.getByTestId("discount-once-per-phone-0"));
+        expect(applyLast(off.setConfig, off.config).commerce?.discounts?.[0].once_per_phone).toBe(true);
+    });
+
+    it("sets a whole-number cap, and an empty field means no cap", () => {
+        const { builder, setConfig, config } = makeBuilder([{ code: "W", kind: "fixed", value: 5000 }]);
+        renderScreen(builder);
+        const cap = screen.getByTestId("discount-max-uses-0");
+        fireEvent.change(cap, { target: { value: "200" } });
+        expect(applyLast(setConfig, config).commerce?.discounts?.[0].max_uses).toBe(200);
+        fireEvent.change(cap, { target: { value: "7.9" } });
+        expect(applyLast(setConfig, config).commerce?.discounts?.[0].max_uses).toBe(7);
+
+        cleanup();
+        const capped = makeBuilder([{ code: "W", kind: "fixed", value: 5000, max_uses: 200 }]);
+        renderScreen(capped.builder);
+        const field = screen.getByTestId("discount-max-uses-0") as HTMLInputElement;
+        expect(field.value).toBe("200");
+        fireEvent.change(field, { target: { value: "" } });
+        expect(applyLast(capped.setConfig, capped.config).commerce?.discounts?.[0].max_uses).toBeUndefined();
+    });
+
+    it("asks the store's counts through the member-checked read", async () => {
+        const { builder } = makeBuilder([{ code: "W", kind: "fixed", value: 5000 }]);
+        renderScreen(builder);
+        await waitFor(() => expect(rpc).toHaveBeenCalledWith("coupon_usage_counts", { p_tenant_id: TENANT }));
+    });
+
+    it("shows «انستعمل 37 مرة من 200» with a cap and just the count without one", async () => {
+        rpc.mockImplementation(async () => ({
+            data: [
+                { code_lower: "welcome10", used: 37 },
+                { code_lower: "eid", used: 2 },
+            ],
+            error: null,
+        }));
+        const { builder } = makeBuilder([
+            { code: "WELCOME10", kind: "fixed", value: 5000, max_uses: 200 },
+            { code: "Eid", kind: "percent", value: 10 },
+            { code: "NEW", kind: "percent", value: 10, max_uses: 5 },
+        ]);
+        renderScreen(builder, "ar");
+        await waitFor(() => expect(screen.getByTestId("discount-usage-0").textContent).toBe("انستعمل 37 مرة من 200"));
+        expect(screen.getByTestId("discount-usage-1").textContent).toBe("انستعمل مرتين");
+        expect(screen.getByTestId("discount-usage-2").textContent).toBe("ما انستعمل بعد");
+    });
+
+    it("says when a code is used up", async () => {
+        rpc.mockImplementation(async () => ({ data: [{ code_lower: "last", used: 3 }], error: null }));
+        const { builder } = makeBuilder([{ code: "LAST", kind: "fixed", value: 5000, max_uses: 3 }]);
+        renderScreen(builder);
+        await waitFor(() =>
+            expect(screen.getByTestId("discount-usage-0").textContent).toBe(
+                "Used 3 of 3 · used up, customers can't use it now",
+            ),
+        );
+    });
+
+    it("says it could not load the counts, and tries again", async () => {
+        rpc.mockImplementation(async () => ({ data: null, error: { message: "boom", code: "XX000" } }));
+        const { builder } = makeBuilder([{ code: "W", kind: "fixed", value: 5000 }]);
+        renderScreen(builder);
+        await waitFor(() => expect(screen.getByTestId("discounts-usage-error")).toBeTruthy());
+        expect(screen.queryByTestId("discount-usage-0")).toBeNull();
+        rpc.mockImplementation(async () => ({ data: [{ code_lower: "w", used: 1 }], error: null }));
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        await waitFor(() => expect(screen.getByTestId("discount-usage-0").textContent).toBe("Used once"));
     });
 });

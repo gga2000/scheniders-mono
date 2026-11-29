@@ -9489,6 +9489,13 @@ export type Database = {
           reset_at: string
         }[]
       }
+      coupon_usage_counts: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          code_lower: string
+          used: number
+        }[]
+      }
       create_demo_store: {
         Args: { _owner_email: string; _owner_id: string; _storefront: Json }
         Returns: Json

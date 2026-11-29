@@ -7,21 +7,33 @@
 // code and the SERVER re-validates + records the authoritative discount_amount
 // (computeDiscount). Codes are case-insensitive; percent codes can cap with a
 // max discount; either kind can require a minimum subtotal.
+//
+// Use limits: each customer once by phone (on unless switched off, also for
+// codes saved before the switch existed) and an optional total cap. The
+// checkout's database call counts and enforces them; each row shows how many
+// times its code was used (useCouponUsage).
 // =====================================================================
 
 import { useCallback } from "react";
 import { Switch } from "@scheniders/ui/switch";
 import { Plus, Trash2, Ticket } from "lucide-react";
-import type { DiscountCode } from "@scheniders/shared";
+import {
+    discountCodeKey,
+    discountUsageLimits,
+    type DiscountCode,
+    type LocaleCode,
+} from "@scheniders/shared";
 import { cn } from "@/lib/utils";
-import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
+import { STRINGS, t, tFormat, timesCount } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { ScreenHeader, screenHeaderActionCls, settingSwitchCls } from "./screen-header";
 import { removeWithUndo } from "./undo-toast";
+import { useCouponUsage } from "./use-coupon-usage";
 
 export interface DiscountsScreenProps {
     builder: UseStoreBuilderV2Return;
+    tenantId: string;
     onClose: () => void;
 }
 
@@ -33,15 +45,40 @@ function num(v: string): number | undefined {
     return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
+/** Parse a use cap: whole uses (a fraction rounds down, a negative is 0), or
+ *  undefined when blank, which means no cap. */
+function parseUseCap(v: string): number | undefined {
+    const t = v.trim();
+    if (t === "") return undefined;
+    const n = Number(t);
+    return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : undefined;
+}
+
+/** «انستعمل 37 مرة من 200», or just the count when there is no cap. */
+function usageText(used: number, maxUses: number | null, locale: LocaleCode): { text: string; full: boolean } {
+    const A = STRINGS.advanced_chrome;
+    const full = maxUses !== null && used >= maxUses;
+    const times = timesCount(used, locale);
+    const text =
+        used === 0
+            ? t(A.disc_usage_none, locale)
+            : maxUses === null
+              ? tFormat(A.disc_usage_count, locale, { times })
+              : tFormat(A.disc_usage_of, locale, { times, count: used, max: maxUses });
+    return { text: full ? `${text} · ${t(A.disc_usage_full, locale)}` : text, full };
+}
+
 const inputCls =
     "text-foreground placeholder:text-muted-foreground rounded-lg border border-(--card-border) bg-background px-2.5 py-1.5 text-sm tabular-nums transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 export function DiscountsScreen({
     builder,
+    tenantId,
     onClose,
 }: DiscountsScreenProps): React.ReactElement {
     const locale = useResolvedEditorLocale();
     const discounts: DiscountCode[] = builder.config.commerce?.discounts ?? [];
+    const usage = useCouponUsage(tenantId);
 
     const setDiscounts = useCallback(
         (next: DiscountCode[]): void => {
@@ -97,6 +134,23 @@ export function DiscountsScreen({
 
             <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5 *:max-w-3xl">
 
+                {discounts.length > 0 && usage.isError && (
+                    <p
+                        role="alert"
+                        data-testid="discounts-usage-error"
+                        className="flex items-center gap-2 text-xs text-red-600 dark:text-red-400"
+                    >
+                        {t(STRINGS.advanced_chrome.disc_usage_error, locale)}
+                        <button
+                            type="button"
+                            onClick={() => void usage.refetch()}
+                            className="font-semibold underline underline-offset-2"
+                        >
+                            {t(STRINGS.advanced_chrome.disc_usage_retry, locale)}
+                        </button>
+                    </p>
+                )}
+
                 {discounts.length === 0 ? (
                     <button
                         type="button"
@@ -109,121 +163,171 @@ export function DiscountsScreen({
                     </button>
                 ) : (
                     <ul className="flex flex-col gap-2.5">
-                        {discounts.map((d, i) => (
-                            <li
-                                key={i}
-                                data-testid={`discount-row-${i}`}
-                                className={cn(
-                                    "rounded-xl border bg-(--card-bg) p-3",
-                                    d.enabled === false
-                                        ? "border-(--card-border) opacity-60"
-                                        : "border-(--card-border)",
-                                )}
-                            >
-                                <div className="flex flex-wrap items-end gap-2.5">
-                                    <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
-                                    {t(STRINGS.advanced_chrome.disc_code_label, locale)}
-                                    <input
-                                        type="text"
-                                        dir="ltr"
-                                        data-testid={`discount-code-${i}`}
-                                        value={d.code}
-                                        onChange={(e) =>
-                                            updateRow(i, { code: e.target.value })
-                                        }
-                                        placeholder="SAVE10"
-                                        className={cn(inputCls, "w-32 uppercase")}
-                                    />
-                                    </label>
-                                    <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
-                                    {t(STRINGS.advanced_chrome.disc_kind_label, locale)}
-                                    <select
-                                        data-testid={`discount-kind-${i}`}
-                                        value={d.kind}
-                                        onChange={(e) =>
-                                            updateRow(i, {
-                                                kind: e.target.value as DiscountCode["kind"],
-                                            })
-                                        }
-                                        className={inputCls}
-                                    >
-                                        <option value="percent">{t(STRINGS.advanced_chrome.adv_percent_off, locale)}</option>
-                                        <option value="fixed">{t(STRINGS.advanced_chrome.adv_iqd_off, locale)}</option>
-                                    </select>
-                                    </label>
-                                    <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
-                                        {t(STRINGS.advanced_chrome.adv_value, locale)}
+                        {discounts.map((d, i) => {
+                            const limits = discountUsageLimits(d);
+                            const key = discountCodeKey(d.code);
+                            const used =
+                                usage.data && key
+                                    ? usageText(usage.data[key] ?? 0, limits.maxUses, locale)
+                                    : null;
+                            return (
+                                <li
+                                    key={i}
+                                    data-testid={`discount-row-${i}`}
+                                    className={cn(
+                                        "rounded-xl border bg-(--card-bg) p-3",
+                                        d.enabled === false
+                                            ? "border-(--card-border) opacity-60"
+                                            : "border-(--card-border)",
+                                    )}
+                                >
+                                    <div className="flex flex-wrap items-end gap-2.5">
+                                        <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
+                                        {t(STRINGS.advanced_chrome.disc_code_label, locale)}
                                         <input
-                                            type="number"
-                                            min={0}
+                                            type="text"
                                             dir="ltr"
-                                            data-testid={`discount-value-${i}`}
-                                            value={d.value}
+                                            data-testid={`discount-code-${i}`}
+                                            value={d.code}
                                             onChange={(e) =>
-                                                updateRow(i, { value: num(e.target.value) ?? 0 })
+                                                updateRow(i, { code: e.target.value })
                                             }
-                                            className={cn(inputCls, "w-20")}
+                                            placeholder="SAVE10"
+                                            className={cn(inputCls, "w-32 uppercase")}
                                         />
-                                    </label>
-                                    <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
-                                        {t(STRINGS.advanced_chrome.disc_min_subtotal, locale)}
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            dir="ltr"
-                                            data-testid={`discount-min-${i}`}
-                                            value={d.min_subtotal_iqd ?? ""}
+                                        </label>
+                                        <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
+                                        {t(STRINGS.advanced_chrome.disc_kind_label, locale)}
+                                        <select
+                                            data-testid={`discount-kind-${i}`}
+                                            value={d.kind}
                                             onChange={(e) =>
                                                 updateRow(i, {
-                                                    min_subtotal_iqd: num(e.target.value),
+                                                    kind: e.target.value as DiscountCode["kind"],
                                                 })
                                             }
-                                            placeholder="—"
-                                            className={cn(inputCls, "w-24")}
-                                        />
-                                    </label>
-                                    {d.kind === "percent" && (
+                                            className={inputCls}
+                                        >
+                                            <option value="percent">{t(STRINGS.advanced_chrome.adv_percent_off, locale)}</option>
+                                            <option value="fixed">{t(STRINGS.advanced_chrome.adv_iqd_off, locale)}</option>
+                                        </select>
+                                        </label>
                                         <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
-                                            {t(STRINGS.advanced_chrome.disc_max_off, locale)}
+                                            {t(STRINGS.advanced_chrome.adv_value, locale)}
                                             <input
                                                 type="number"
                                                 min={0}
                                                 dir="ltr"
-                                                data-testid={`discount-max-${i}`}
-                                                value={d.max_discount_iqd ?? ""}
+                                                data-testid={`discount-value-${i}`}
+                                                value={d.value}
+                                                onChange={(e) =>
+                                                    updateRow(i, { value: num(e.target.value) ?? 0 })
+                                                }
+                                                className={cn(inputCls, "w-20")}
+                                            />
+                                        </label>
+                                        <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
+                                            {t(STRINGS.advanced_chrome.disc_min_subtotal, locale)}
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                dir="ltr"
+                                                data-testid={`discount-min-${i}`}
+                                                value={d.min_subtotal_iqd ?? ""}
                                                 onChange={(e) =>
                                                     updateRow(i, {
-                                                        max_discount_iqd: num(e.target.value),
+                                                        min_subtotal_iqd: num(e.target.value),
                                                     })
                                                 }
                                                 placeholder="—"
                                                 className={cn(inputCls, "w-24")}
                                             />
                                         </label>
-                                    )}
-                                    <label className="flex h-[34px] items-center gap-2 text-xs font-medium text-muted-foreground">
-                                        {t(STRINGS.advanced_chrome.disc_active, locale)}
-                                        <Switch
-                                            className={settingSwitchCls}
-                                            data-testid={`discount-enabled-${i}`}
-                                            checked={d.enabled !== false}
-                                            onCheckedChange={(on) =>
-                                                updateRow(i, { enabled: on })
-                                            }
-                                        />
-                                    </label>
-                                    <button
-                                        type="button"
-                                        aria-label={t(STRINGS.advanced_chrome.disc_remove_aria, locale)}
-                                        data-testid={`discount-remove-${i}`}
-                                        onClick={() => removeRow(i)}
-                                        className="mb-px ml-auto inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </button>
-                                </div>
-                            </li>
-                        ))}
+                                        {d.kind === "percent" && (
+                                            <label className="flex flex-col items-start gap-1 text-left! text-xs text-muted-foreground">
+                                                {t(STRINGS.advanced_chrome.disc_max_off, locale)}
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    dir="ltr"
+                                                    data-testid={`discount-max-${i}`}
+                                                    value={d.max_discount_iqd ?? ""}
+                                                    onChange={(e) =>
+                                                        updateRow(i, {
+                                                            max_discount_iqd: num(e.target.value),
+                                                        })
+                                                    }
+                                                    placeholder="—"
+                                                    className={cn(inputCls, "w-24")}
+                                                />
+                                            </label>
+                                        )}
+                                        <label className="flex h-[34px] items-center gap-2 text-xs font-medium text-muted-foreground">
+                                            {t(STRINGS.advanced_chrome.disc_active, locale)}
+                                            <Switch
+                                                className={settingSwitchCls}
+                                                data-testid={`discount-enabled-${i}`}
+                                                checked={d.enabled !== false}
+                                                onCheckedChange={(on) =>
+                                                    updateRow(i, { enabled: on })
+                                                }
+                                            />
+                                        </label>
+                                        <button
+                                            type="button"
+                                            aria-label={t(STRINGS.advanced_chrome.disc_remove_aria, locale)}
+                                            data-testid={`discount-remove-${i}`}
+                                            onClick={() => removeRow(i)}
+                                            className="mb-px ml-auto inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--card-border) pt-2.5">
+                                        <label className="flex h-[34px] items-center gap-2 text-xs font-medium text-muted-foreground">
+                                            {t(STRINGS.advanced_chrome.disc_once_per_phone, locale)}
+                                            <Switch
+                                                className={settingSwitchCls}
+                                                data-testid={`discount-once-per-phone-${i}`}
+                                                checked={limits.oncePerPhone}
+                                                onCheckedChange={(on) =>
+                                                    updateRow(i, { once_per_phone: on })
+                                                }
+                                            />
+                                        </label>
+                                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                                            {t(STRINGS.advanced_chrome.disc_max_uses, locale)}
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                step={1}
+                                                dir="ltr"
+                                                data-testid={`discount-max-uses-${i}`}
+                                                value={d.max_uses ?? ""}
+                                                onChange={(e) =>
+                                                    updateRow(i, { max_uses: parseUseCap(e.target.value) })
+                                                }
+                                                placeholder="—"
+                                                className={cn(inputCls, "w-20")}
+                                            />
+                                        </label>
+                                        {used && (
+                                            <span
+                                                data-testid={`discount-usage-${i}`}
+                                                className={cn(
+                                                    "ml-auto text-xs tabular-nums",
+                                                    used.full
+                                                        ? "font-medium text-amber-700 dark:text-amber-300"
+                                                        : "text-muted-foreground",
+                                                )}
+                                            >
+                                                {used.text}
+                                            </span>
+                                        )}
+                                    </div>
+                                </li>
+                            );
+                        })}
                     </ul>
                 )}
             </div>
