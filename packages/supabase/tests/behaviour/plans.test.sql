@@ -346,7 +346,7 @@ SELECT pg_temp.check((SELECT array_agg(right(tenant_id::text, 2) || ':' || from_
                      'a staff change on a locked trial is from the trial; after staff made the shop active it is a move');
 
 -- 18. Till › Shops reads its branches before the add-shop form (new-merchant
--- test C4, 20261129192411): the limit shop_branch_guard checks and the price
+-- test C4, 20261129205128): the limit shop_branch_guard checks and the price
 -- set_addon_quantity charges, so the page and the guard cannot disagree.
 -- Shops: 20 Team paid, 21 Start paid, 22 Business trial, 23 Business with
 -- Start waiting for the renewal, 24 internal, 25 Team with the payment overdue,

@@ -1,5 +1,5 @@
 -- Throwaway Postgres 16 database shaped like the live objects that
--- team_last_sign_ins reads (new-merchant test C9, 20261129192437): tenants,
+-- team_last_sign_ins reads (new-merchant test C9, 20261129205146): tenants,
 -- user_profiles, tenant_members and auth.users. Columns copied from the live
 -- project (information_schema, 2026-11-29); tables carry only what the
 -- functions read, plus a password column to show it is never returned.

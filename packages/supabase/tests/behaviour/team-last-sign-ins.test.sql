@@ -1,4 +1,4 @@
--- Team last sign-ins (new-merchant test C9, 20261129192437). Every check
+-- Team last sign-ins (new-merchant test C9, 20261129205146). Every check
 -- raises on a wrong result, so psql -v ON_ERROR_STOP=1 fails.
 --
 -- S: the store under test. O its owner (admin), signed in with a magic link:
