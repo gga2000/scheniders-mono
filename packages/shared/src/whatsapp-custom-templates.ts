@@ -80,6 +80,33 @@ export type CustomTemplateProblem =
 const FIELD = /\{([a-z_]+)\}/g;
 const EDGE_SPACE = /^[ \t\r\n]+|[ \t\r\n]+$/g;
 
+/*
+ * The link check reads a folded copy of the text, so a link dressed up to slip
+ * past it is still a link; custom_whatsapp_template_problem folds the same way
+ * (20261129190805). NFKC makes fullwidth letters and dots plain; invisible
+ * characters go; look-alike dots become "."; a written-out dot ("(.)",
+ * "[dot]", " dot ", a space before ".") closes up. Greek and Cyrillic letters
+ * count as letters, so a look-alike domain is caught too.
+ */
+const INVISIBLE = /[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+const DOT_LIKE = /[\u06D4\u3002\u00B7\u2027\u30FB]/g;
+const WRAPPED_DOT = /[(\[]\s*(?:\.|dot)\s*[)\]]/gi;
+const SPOKEN_DOT = /\s+dot\s+/gi;
+const SPACED_DOT = /\s+\.\s*/g;
+const LINK_START = /(https?:\/\/|www\.)/i;
+const DOMAIN = /[a-z0-9_\u0370-\u03ff\u0400-\u04ff-]+\.[a-z\u0370-\u03ff\u0400-\u04ff]{2,}/i;
+
+function hasLink(text: string): boolean {
+    const folded = text
+        .normalize("NFKC")
+        .replace(INVISIBLE, "")
+        .replace(DOT_LIKE, ".")
+        .replace(WRAPPED_DOT, ".")
+        .replace(SPOKEN_DOT, ".")
+        .replace(SPACED_DOT, ".");
+    return LINK_START.test(folded) || DOMAIN.test(folded);
+}
+
 /** The body as the database keeps it: Windows line ends made plain, ends trimmed. */
 export function normalizeCustomTemplateBody(body: string): string {
     return body.replace(/\r\n/g, "\n").replace(EDGE_SPACE, "");
@@ -99,7 +126,7 @@ export function customTemplateProblem(purpose: CustomTemplatePurpose, body: stri
     }
     if (/[{}]/.test(text.replace(FIELD, ""))) return "unknown_field";
     if (!text.includes("{store_name}")) return "no_store_name";
-    if (/(https?:\/\/|www\.)/i.test(text) || /[a-z0-9_-]+\.[a-z]{2,}/i.test(text)) return "link";
+    if (hasLink(text)) return "link";
     if (/^\{[a-z_]+\}/.test(text) || /\{[a-z_]+\}$/.test(text)) return "field_at_edge";
     return null;
 }

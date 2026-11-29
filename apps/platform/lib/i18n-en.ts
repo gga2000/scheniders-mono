@@ -8089,6 +8089,8 @@ export const en: Record<string, string> = {
     "customWa.state.atMeta": "Waiting for Meta to approve",
     "customWa.state.rejectedMeta": "Meta rejected your message; {amount} is back in your wallet",
     "customWa.state.rejectedFermi": "We didn't send your message on; {amount} is back in your wallet",
+    "customWa.state.takenDown": "We turned your message off; Fermi's message goes now",
+    "customWa.state.takenDownRefunded": "We turned your message off; Fermi's message goes now, and {amount} is back in your wallet",
     "customWa.state.marketing": "Meta filed it as marketing, so each one is priced like an offer message.",
     "customWa.reason": "Reason: {reason}",
     "customWa.write": "Write your own · {price}",
@@ -8138,6 +8140,8 @@ export const en: Record<string, string> = {
     "notifications.customWa.live": "Meta approved your own {message}; it is on now",
     "notifications.customWa.rejectedMeta": "Meta rejected your {message}; {amount} is back in your wallet. Reason: {reason}",
     "notifications.customWa.rejectedFermi": "We didn't send your {message} on; {amount} is back in your wallet. Reason: {reason}",
+    "notifications.customWa.takenDown": "We turned off your own {message}; Fermi's message goes now. Reason: {reason}",
+    "notifications.customWa.takenDownRefunded": "We turned off your own {message}; Fermi's message goes now, and {amount} is back in your wallet. Reason: {reason}",
     "billing.tx.customWhatsapp": "Your own WhatsApp message: {message}",
     "billing.tx.customWhatsappRefund": "Refund for your own message: {message}",
 };

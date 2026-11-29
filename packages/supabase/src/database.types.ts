@@ -9214,6 +9214,7 @@ export type Database = {
           p_category?: string
           p_id: string
           p_reason?: string
+          p_refund?: boolean
           p_step: string
         }
         Returns: Json

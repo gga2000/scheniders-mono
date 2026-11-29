@@ -8,7 +8,13 @@ import { ShopNameLink } from "@/components/shared/shop-name-link";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { answerLostWords } from "@/lib/answer-lost";
 import { isStaffReason } from "@/lib/billing-lock-tools";
-import { CUSTOM_WA_QUEUE_KEY, interaktFields, type CustomWaItem, type CustomWaStep } from "@/lib/custom-whatsapp-queue";
+import {
+  CUSTOM_WA_QUEUE_KEY,
+  customWaTakenDown,
+  interaktFields,
+  type CustomWaItem,
+  type CustomWaStep,
+} from "@/lib/custom-whatsapp-queue";
 import { formatIQD, formatWhen } from "@/lib/format";
 import { sendStep } from "@/lib/send-json";
 
@@ -28,13 +34,24 @@ const STATUS_LABEL: Record<CustomWaItem["status"], { text: string; tone: string 
   replaced: { text: "Replaced by a newer one", tone: "bg-foreground/10 text-foreground/70" },
 };
 
+function statusLabel(item: CustomWaItem): { text: string; tone: string } {
+  const takenDown = customWaTakenDown(item);
+  if (takenDown === null) return STATUS_LABEL[item.status];
+  return {
+    text: takenDown === "refunded" ? "Taken down by us, refunded" : "Taken down by us, not refunded",
+    tone: "bg-rose-500/15 text-[var(--ink-red)]",
+  };
+}
+
 const buttonClass =
   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50";
 
 /**
  * One shop's paid custom message: what to type into Interakt, field by field,
  * and the step it is at. Steps follow Interakt: submit it there, then come
- * back for Meta's answer. A refusal's reason is what the shop reads.
+ * back for Meta's answer. A refusal's reason is what the shop reads. A live
+ * message can be taken down (Meta paused it, or it breaks a rule found
+ * later); staff choose whether the shop gets its money back.
  */
 export function CustomMessageCard({
   item,
@@ -47,6 +64,7 @@ export function CustomMessageCard({
 }) {
   const queryClient = useQueryClient();
   const [refusing, setRefusing] = useState(false);
+  const [takingDown, setTakingDown] = useState(false);
   const [reason, setReason] = useState("");
   const step = useMutation({
     mutationFn: (body: CustomWaStep) =>
@@ -59,6 +77,7 @@ export function CustomMessageCard({
       ),
     onSuccess: () => {
       setRefusing(false);
+      setTakingDown(false);
       setReason("");
     },
     onSettled: () => {
@@ -67,7 +86,7 @@ export function CustomMessageCard({
     },
   });
   const open = item.status === "review" || item.status === "at_meta";
-  const status = STATUS_LABEL[item.status];
+  const status = statusLabel(item);
   // Waiting on us: decline. Waiting on Meta: Meta's rejection.
   const refusal = item.status === "review" ? "declined" : "rejected";
 
@@ -174,6 +193,54 @@ export function CustomMessageCard({
               className={`${buttonClass} border border-[var(--card-border)] text-foreground hover:bg-foreground/5`}
             >
               {refusal === "declined" ? "Decline" : "Meta rejected it"}
+            </button>
+          )}
+          {step.isError && <span className="text-xs text-[var(--ink-red)]">{step.error.message}</span>}
+        </div>
+      )}
+
+      {item.status === "live" && canReview && (
+        <div className="flex flex-wrap items-center gap-2">
+          {takingDown ? (
+            <>
+              <StaffReasonInput
+                value={reason}
+                onChange={setReason}
+                placeholder="Why it is taken down, in words the shop reads (Arabic is fine)"
+                className="min-w-[16rem] flex-1"
+              />
+              <button
+                type="button"
+                onClick={() => step.mutate({ step: "withdrawn", reason: reason.trim(), refund: true })}
+                disabled={step.isPending || !isStaffReason(reason)}
+                className={`${buttonClass} bg-[var(--ink-red)] text-white`}
+              >
+                {step.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
+                Take down, refund {formatIQD(item.price_iqd)}
+              </button>
+              <button
+                type="button"
+                onClick={() => step.mutate({ step: "withdrawn", reason: reason.trim(), refund: false })}
+                disabled={step.isPending || !isStaffReason(reason)}
+                className={`${buttonClass} border border-[var(--card-border)] text-foreground hover:bg-foreground/5`}
+              >
+                Take down, no refund
+              </button>
+              <button type="button" onClick={() => setTakingDown(false)} className="text-xs text-foreground/70 hover:text-foreground">
+                Cancel
+              </button>
+              <p className="w-full text-xs text-foreground/70">
+                The shop&apos;s sends go back to Fermi&apos;s message, and the shop reads this reason.
+              </p>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setTakingDown(true)}
+              disabled={step.isPending}
+              className={`${buttonClass} border border-[var(--card-border)] text-foreground hover:bg-foreground/5`}
+            >
+              Take down
             </button>
           )}
           {step.isError && <span className="text-xs text-[var(--ink-red)]">{step.error.message}</span>}
