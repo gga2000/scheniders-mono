@@ -919,7 +919,7 @@ export const en: Record<string, string> = {
     "orders.trash.restoreFailed": "Could not restore the order",
     "orders.trash.loadFailed": "Failed to load deleted orders",
     "orders.emptyState.noOrders.title": "No orders yet",
-    "orders.emptyState.noOrders.desc": "When you receive orders, they'll appear here.",
+    "orders.emptyState.noOrders.desc": "Orders from your store show up here as they arrive. You can also add one by hand with New Order.",
     "orders.emptyState.noResults.title": "No matching orders",
     "orders.emptyState.noResults.desc": "Try adjusting your search or filters.",
     "orders.emptyState.new.title": "All caught up",

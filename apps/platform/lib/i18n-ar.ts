@@ -1069,7 +1069,7 @@ export const ar: Record<string, string> = {
     "orders.trash.restoreFailed": "ما كدرنا نرجّع الطلب",
     "orders.trash.loadFailed": "ما كدرنا نحمّل الطلبات المحذوفة",
     "orders.emptyState.noOrders.title": "ماكو طلبات بعد",
-    "orders.emptyState.noOrders.desc": "طلباتك راح تطلع هنا أول ما توصل.",
+    "orders.emptyState.noOrders.desc": "طلبات متجرك تطلع هنا أول ما توصل، وتكدر تضيف طلب بإيدك من «طلب جديد».",
     "orders.emptyState.noResults.title": "ماكو طلبات مطابقة",
     "orders.emptyState.noResults.desc": "جرّب تعديل البحث أو الفلاتر.",
     "orders.emptyState.new.title": "ماكو شي ينتظرك",

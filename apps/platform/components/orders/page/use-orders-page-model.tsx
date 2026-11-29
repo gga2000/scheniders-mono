@@ -38,6 +38,7 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { dropFirstLoadHold, raiseFirstLoadHold } from "@/lib/first-load-hold";
 import { usePermission } from "@/hooks/use-permission";
+import { useTenantHasOrders } from "@/hooks/use-tenant-has-orders";
 import { PERMISSIONS } from "@/lib/permissions";
 import { drillDays } from "@/lib/orders-date-label";
 import { useRecordContact } from "@/hooks/use-record-contact";
@@ -393,14 +394,19 @@ export function useOrdersPageModel() {
 
 
 
-    // A tenant with no orders at all must not be told its filters matched nothing.
-    // `hasFilters` counts the date range, so "no filters" here means the full window.
-    const emptyStateHasFilters = !!(filters.dateFrom || filters.dateTo || filters.city || filters.product || filters.priority);
-    const isFirstRun = (orders?.length ?? 0) === 0 && !filters.searchQuery && !emptyStateHasFilters;
     // The date window alone is not "filters": the date button already names it, and on
     // Today it is the default (round 16 critic: an empty Today said «الفلاتر مفعّلة»).
     const emptyStateFiltered = !!(filters.city || filters.product || filters.priority);
     const emptyStatePeriodOnly = !emptyStateFiltered && !!(filters.dateFrom || filters.dateTo);
+    // A tenant with no orders at all must not be told its filters matched nothing, nor
+    // to pick a longer period: the list opens on Today, so an empty window is only a
+    // first run when the shop has never had an order.
+    const hasAnyOrder = useTenantHasOrders();
+    const isFirstRun = (orders?.length ?? 0) === 0
+        && !filters.searchQuery
+        && !emptyStateFiltered
+        && !showArchived
+        && (!emptyStatePeriodOnly || hasAnyOrder === false);
 
     // ARCH-6: the order store is module-level, so an open modal, a bulk
     // selection or a half-finished inline edit outlived this page and came back
