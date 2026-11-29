@@ -5715,6 +5715,7 @@ export const en: Record<string, string> = {
     "settings.overview.team.count.one": "1 person",
     "settings.overview.reminder.on": "On · between {start} and {end}",
     "settings.overview.reminder.off": "Off",
+    "settings.overview.reminder.autoSendOff": "Not running · auto-send is off",
     "settings.overview.wallet.empty": "Your wallet is empty. Top it up to keep your store running.",
     "settings.overview.wallet.low": "{amount}, runs out in about {count} days",
     "settings.overview.wallet.low.zero": "{amount}, runs out today",

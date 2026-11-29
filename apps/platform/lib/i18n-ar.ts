@@ -6449,6 +6449,7 @@ export const ar: Record<string, string> = {
     "settings.overview.team.count.many": "{count} شخص",
     "settings.overview.reminder.on": "شغّال · بين {start} و {end}",
     "settings.overview.reminder.off": "طافي",
+    "settings.overview.reminder.autoSendOff": "ما يشتغل · الإرسال التلقائي طافي",
     "settings.overview.wallet.empty": "المحفظة خلصت. اشحنها حتى يبقى متجرك شغّال.",
     "settings.overview.wallet.low": "{amount}، تخلص بعد {count} يوم تقريباً",
     "settings.overview.wallet.low.zero": "{amount}، تخلص اليوم تقريباً",
