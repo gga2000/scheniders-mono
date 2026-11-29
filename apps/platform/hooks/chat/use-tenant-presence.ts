@@ -36,12 +36,17 @@ const presenceMetaSchema = z.object({
 export type PresenceState = Record<string, readonly unknown[]>;
 
 /**
- * Who is online, as the team list knows them. Each payload is built by a
- * teammate's own browser, so any member could track one claiming another
- * id, name or role. An entry therefore counts only under its own presence
- * key and only for an active member of the shop, and the name, photo and
- * role shown are the team list's, never the payload's. One person with
- * several tabs is shown once, from their freshest tab. Newest first.
+ * Who is online, as the team list knows them. Each teammate's browser builds
+ * its own payload AND picks its own presence key (Supabase Realtime does not
+ * tie the key to the signed-in user), so neither is proof of who is there.
+ * An entry counts only when its payload id equals its key and the key is an
+ * active member of the shop, and the name, photo and role shown are the team
+ * list's, never the payload's. That stops a member posing under a made-up
+ * name or role, or as someone outside the team. It cannot stop a member
+ * tracking under a colleague's key, which makes that real colleague look
+ * online (with their real name; a tap messages the real colleague). Only
+ * status and activity come from the payload. One person with several tabs
+ * is shown once, from their freshest tab. Newest first.
  */
 export function onlineMembers(state: PresenceState, members: readonly TenantMember[]): TenantPresenceUser[] {
     const byId = new Map(members.map((m) => [m.user_id, m]));
@@ -79,11 +84,15 @@ export function onlineMembers(state: PresenceState, members: readonly TenantMemb
  * presence flicker.
  *
  * A support look-only view never joins: staff looking at a shop must not
- * show up online in that shop's team chat.
+ * show up online in that shop's team chat. The auth provider publishes the
+ * tenant before it knows whether the sign-in is look-only, so the channel
+ * waits for the tenant's access read: profileLoaded turns true in the same
+ * render as supportView. It also needs a role in the tenant, because a
+ * failed access read ends loading too, with no role and no look-only flag.
  */
 export function useTenantPresence(activity?: string) {
-    const { user, profile, tenantId, supportView } = useAuth();
-    const lookOnly = supportView !== null;
+    const { user, profile, tenantId, supportView, profileLoaded, role } = useAuth();
+    const canJoin = profileLoaded && role !== null && supportView === null;
     const { data: members } = useTenantMembers();
     const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
     // The channel's last state and the team list, kept apart so either one
@@ -125,7 +134,7 @@ export function useTenantPresence(activity?: string) {
     }, [members, publish]);
 
     useEffect(() => {
-        if (!user?.id || !tenantId || lookOnly) return;
+        if (!user?.id || !tenantId || !canJoin) return;
         const channel = supabase.channel(tenantPresenceTopic(tenantId), {
             config: { presence: { key: user.id }, private: true },
         });
@@ -170,7 +179,7 @@ export function useTenantPresence(activity?: string) {
             stateRef.current = {};
             usePresenceStore.getState().setUsers([]);
         };
-    }, [user?.id, tenantId, lookOnly, publish]);
+    }, [user?.id, tenantId, canJoin, publish]);
 
     // push a new activity label without re-subscribing (only once joined)
     useEffect(() => {

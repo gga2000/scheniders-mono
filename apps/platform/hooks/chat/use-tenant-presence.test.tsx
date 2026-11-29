@@ -16,11 +16,14 @@ const H = vi.hoisted(() => ({
         profile: { display_name: "Me", avatar_url: null, role: "admin" },
         tenantId: "t-1" as string | null,
         supportView: null as { expiresAt: string | null } | null,
+        profileLoaded: true,
+        role: "admin" as string | null,
     },
     members: [] as Array<{ user_id: string; display_name: string; avatar_url: string | null; role: string }>,
     state: {} as Record<string, unknown[]>,
     sync: null as SyncHandler | null,
     channel: vi.fn(),
+    removeChannel: vi.fn(),
     track: vi.fn(),
 }));
 
@@ -37,7 +40,7 @@ vi.mock("@/lib/supabase", () => {
         track: H.track,
     };
     H.channel.mockImplementation(() => channel);
-    return { supabase: { channel: H.channel, removeChannel: () => undefined } };
+    return { supabase: { channel: H.channel, removeChannel: H.removeChannel } };
 });
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => H.auth }));
 vi.mock("@/hooks/chat/use-tenant-members", () => ({ useTenantMembers: () => ({ data: H.members }) }));
@@ -122,11 +125,15 @@ describe("onlineMembers", () => {
 describe("useTenantPresence", () => {
     beforeEach(() => {
         H.channel.mockClear();
+        H.removeChannel.mockClear();
         H.track.mockClear();
         H.sync = null;
         H.state = {};
         H.members = [SARA, OMAR];
+        H.auth.tenantId = "t-1";
         H.auth.supportView = null;
+        H.auth.profileLoaded = true;
+        H.auth.role = "admin";
         usePresenceStore.getState().setUsers([]);
     });
 
@@ -156,5 +163,60 @@ describe("useTenantPresence", () => {
         rerender();
         expect(usePresenceStore.getState().users).toEqual([]);
         expect(H.channel).toHaveBeenCalledTimes(1);
+    });
+
+    // The auth provider publishes the tenant from the profile row before the
+    // access read says whether the sign-in is look-only; supportView and
+    // profileLoaded arrive together after it.
+    it("never joins while a look-only view's access is still being read", () => {
+        H.auth.profileLoaded = false;
+        H.auth.role = null;
+        const { rerender } = renderHook(() => useTenantPresence());
+        expect(H.channel).not.toHaveBeenCalled();
+
+        H.auth.supportView = { expiresAt: "2026-11-29T12:00:00.000Z" };
+        H.auth.role = "viewer";
+        H.auth.profileLoaded = true;
+        rerender();
+        expect(H.channel).not.toHaveBeenCalled();
+        expect(H.track).not.toHaveBeenCalled();
+    });
+
+    it("joins a member's shop only once its access read is in", () => {
+        H.auth.profileLoaded = false;
+        H.auth.role = null;
+        const { rerender } = renderHook(() => useTenantPresence());
+        expect(H.channel).not.toHaveBeenCalled();
+
+        H.auth.role = "employee";
+        H.auth.profileLoaded = true;
+        rerender();
+        expect(H.channel).toHaveBeenCalledTimes(1);
+        expect(H.channel).toHaveBeenCalledWith("chat:tenant:t-1:presence", expect.anything());
+    });
+
+    it("does not join when the access read failed (loading over, no role)", () => {
+        H.auth.role = null;
+        renderHook(() => useTenantPresence());
+        expect(H.channel).not.toHaveBeenCalled();
+    });
+
+    it("leaves the old shop on a tenant switch and joins the new one once its access is read", () => {
+        const { rerender } = renderHook(() => useTenantPresence());
+        expect(H.channel).toHaveBeenCalledTimes(1);
+
+        // The switch render: new tenant, role dropped, loading again.
+        H.auth.tenantId = "t-2";
+        H.auth.role = null;
+        H.auth.profileLoaded = false;
+        rerender();
+        expect(H.removeChannel).toHaveBeenCalledTimes(1);
+        expect(H.channel).toHaveBeenCalledTimes(1);
+
+        H.auth.role = "employee";
+        H.auth.profileLoaded = true;
+        rerender();
+        expect(H.channel).toHaveBeenCalledTimes(2);
+        expect(H.channel).toHaveBeenLastCalledWith("chat:tenant:t-2:presence", expect.anything());
     });
 });
