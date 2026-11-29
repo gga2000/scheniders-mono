@@ -24,7 +24,8 @@
 // lock and when a phone has had its codes for the day: either can mean a
 // store is keeping the owner from proving their account. The alert names
 // the stores and the last two digits of the phone, and the account only as a
-// keyed digest, never its phone or login.
+// keyed digest, never its phone or login. Staff get one an hour per account
+// and event, however often a store asks.
 // =====================================================================
 
 import { createHmac, hkdfSync } from "node:crypto";
@@ -34,6 +35,7 @@ import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templat
 import { env } from "@/lib/env";
 import { sendPlatformTemplate } from "@/lib/interakt";
 import { reportOrderError } from "@/lib/order-telemetry";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { primeMerchantKey } from "@scheniders/shared/prime-merchant-key";
 import { SIGNUP_CODE_RESEND_SECONDS, SIGNUP_CODE_TTL_SECONDS, newSignupCode } from "@/lib/signup-phone-code";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
@@ -101,14 +103,24 @@ const ALERT_WORDS: Record<PrimeCodeAlert, string> = {
 
 const tenantRowsSchema = z.array(z.object({ tenant_id: z.string() }));
 
+/** Staff hear of each account and event once in this many seconds. */
+const ALERT_EVERY_SECONDS = 60 * 60;
+
 /**
  * Tells staff that an account's codes locked, or that the phone on it had its
  * codes for the day, with the stores involved: those that typed the wrong
  * codes, or that had codes sent to the phone in the last day. This reads
  * across stores on purpose, for staff only, and takes only their ids. A
  * failed read still sends the alert, with this store and the read's error.
+ * Once an hour per account and event: a store asking again and again for a
+ * locked account sends staff one alert, and reads nothing more. When the
+ * limiter cannot count, the alert goes, saying so.
+ * Keys in `extra` avoid the words the Sentry scrubber blanks (phone, name…).
  */
 export async function alertPrimeLinkCodes(db: ServiceDb, event: PrimeCodeAlert, request: PrimeCodeRequest): Promise<void> {
+    const account = primeAccountDigest(request.prime_login_id);
+    const once = await consumeRateLimit(`prime-link-alert:${account}:${event}`, 1, ALERT_EVERY_SECONDS);
+    if (!once.allowed) return;
     const stores = new Set<string>([request.tenant_id]);
     const { data, error } =
         event === "account_locked"
@@ -119,16 +131,16 @@ export async function alertPrimeLinkCodes(db: ServiceDb, event: PrimeCodeAlert, 
                   .eq("phone", request.code_phone)
                   .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
     if (!error) for (const row of tenantRowsSchema.parse(data ?? [])) stores.add(row.tenant_id);
-    const account = primeAccountDigest(request.prime_login_id);
     Sentry.captureMessage(ALERT_WORDS[event], {
         level: "warning",
         tags: { area: "prime-link-code", event },
         fingerprint: ["prime-link-code", event, account],
         extra: {
             account,
-            phone_end: request.code_phone.slice(-2),
+            number_last2: request.code_phone.slice(-2),
             tenant_ids: [...stores].sort(),
             ...(error ? { lookup_error: error.message } : {}),
+            ...(once.error ? { limiter_error: once.error } : {}),
         },
     });
 }

@@ -325,7 +325,11 @@ DECLARE _n uuid := (SELECT id FROM public.prime_link_requests WHERE tenant_id = 
         _t uuid := '60000000-0000-4000-8000-000000000006';
 BEGIN
   -- A right code to merchant_y's phone (here under another spelling of the
-  -- login) starts the count again.
+  -- login) closes the open codes it resets, as prime_link_code_check does,
+  -- and starts the count again.
+  UPDATE public.prime_link_codes SET expires_at = now()
+  WHERE verified_at IS NULL AND expires_at > now() AND public.prime_merchant_key(prime_login_id) = 'merchant_y'
+    AND (phone = '07801112222' OR prime_login_id = 'Merchant_Y');
   INSERT INTO public.prime_link_codes (request_id, tenant_id, prime_login_id, phone, code_hash, created_at, expires_at, verified_at)
   VALUES (_n, _t, 'Merchant_Y', '07801112222', pg_temp.h('e'), now() - interval '1 minute', now() + interval '9 minutes', now());
   PERFORM pg_temp.check(public.prime_link_code_failures('merchant_y') = 0, 'a right code to the same phone starts the count again');
@@ -337,6 +341,8 @@ BEGIN
   INSERT INTO public.prime_link_codes (request_id, tenant_id, prime_login_id, phone, code_hash, attempts, created_at, expires_at)
   VALUES (_n, _t, 'merchant_y', '07801112222', pg_temp.h('f'), 3, now(), now() + interval '10 minutes');
   PERFORM pg_temp.check(public.prime_link_code_failures('merchant_y') = 3, 'tries after it count');
+  -- That code expires; then two right codes.
+  UPDATE public.prime_link_codes SET expires_at = clock_timestamp() WHERE request_id = _n AND code_hash = pg_temp.h('f');
   INSERT INTO public.prime_link_codes (request_id, tenant_id, prime_login_id, phone, code_hash, created_at, expires_at, verified_at)
   VALUES (_n, _t, 'MERCHANT_Y', '07803334444', pg_temp.h('6'), now(), now() + interval '10 minutes', clock_timestamp());
   PERFORM pg_temp.check(public.prime_link_code_failures('merchant_y') = 3, 'another right code for MERCHANT_Y, on its phone, does not reset them');
@@ -345,6 +351,46 @@ BEGIN
   PERFORM pg_temp.check(public.prime_link_code_failures('merchant_y') = 0, 'a right code for the very same login, on its new phone, does');
   DELETE FROM public.prime_link_requests WHERE linked_at IS NULL AND tenant_id IN (
     '60000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000006');
+END $$;
+
+-- 2h. A check that began before the owner's right code, and waited for the
+-- account while it passed, finds the code it closed closed: open means
+-- expires_at after clock_timestamp(), not after the transaction's start.
+-- And a code still open after a right code (one sent while it was being
+-- checked) keeps its tries counted.
+-- N types merchant_u (phone 07801112222); X is its owner.
+DO $$
+BEGIN
+  PERFORM pg_temp.send(pg_temp.request('60000000-0000-4000-8000-000000000006', 'merchant_u', 95), '07801112222', pg_temp.h('a'));
+  PERFORM pg_temp.request('60000000-0000-4000-8000-000000000005', 'merchant_u', 95);
+END $$;
+DO $$
+DECLARE _n uuid := (SELECT id FROM public.prime_link_requests WHERE tenant_id = '60000000-0000-4000-8000-000000000006' AND linked_at IS NULL);
+        _x uuid := (SELECT id FROM public.prime_link_requests WHERE tenant_id = '60000000-0000-4000-8000-000000000005' AND linked_at IS NULL);
+        _at timestamptz;
+BEGIN
+  -- This block's now() is its start. After it, as another session would
+  -- while this one waits for the account, X's right code to the same phone
+  -- passes and closes N's code.
+  _at := clock_timestamp();
+  UPDATE public.prime_link_codes SET expires_at = _at WHERE request_id = _n;
+  INSERT INTO public.prime_link_codes (request_id, tenant_id, prime_login_id, phone, code_hash, created_at, expires_at, verified_at)
+  VALUES (_x, '60000000-0000-4000-8000-000000000005', 'merchant_u', '07801112222', pg_temp.h('b'), _at - interval '1 minute', _at + interval '9 minutes', _at);
+  PERFORM pg_temp.check(pg_temp.try(_n, '60000000-0000-4000-8000-000000000006', pg_temp.h('c')) = 'expired', 'a check that began before the right code finds the closed code closed');
+  PERFORM pg_temp.check((SELECT attempts = 0 FROM public.prime_link_codes WHERE request_id = _n), 'no try landed on it, to be wiped uncounted');
+END $$;
+DO $$
+DECLARE _n uuid := (SELECT id FROM public.prime_link_requests WHERE tenant_id = '60000000-0000-4000-8000-000000000006' AND linked_at IS NULL);
+        _x uuid := (SELECT id FROM public.prime_link_requests WHERE tenant_id = '60000000-0000-4000-8000-000000000005' AND linked_at IS NULL);
+BEGIN
+  -- A code made before a right code to the same phone, but still open after it.
+  INSERT INTO public.prime_link_codes (request_id, tenant_id, prime_login_id, phone, code_hash, attempts, created_at, expires_at)
+  VALUES (_n, '60000000-0000-4000-8000-000000000006', 'merchant_u', '07801112222', pg_temp.h('d'), 2, now() - interval '1 minute', now() + interval '9 minutes');
+  INSERT INTO public.prime_link_codes (request_id, tenant_id, prime_login_id, phone, code_hash, created_at, expires_at, verified_at)
+  VALUES (_x, '60000000-0000-4000-8000-000000000005', 'merchant_u', '07801112222', pg_temp.h('e'), now(), now() + interval '10 minutes', clock_timestamp());
+  PERFORM pg_temp.check(public.prime_link_code_failures('merchant_u') = 2, 'its tries still count: only codes that can take no more tries are wiped');
+  DELETE FROM public.prime_link_requests WHERE linked_at IS NULL AND tenant_id IN (
+    '60000000-0000-4000-8000-000000000005', '60000000-0000-4000-8000-000000000006');
 END $$;
 
 -- 3. An account another store uses waits for our team, even proved; only a

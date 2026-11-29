@@ -29,9 +29,10 @@
 --    (prime_link_code_locked): the request waits as code_locked and no code
 --    passes for the account. The count (prime_link_code_wrong_tries) holds
 --    only codes made in the last 24 hours, so a store burning the tries
---    locks the owner out for a day at most; the owner's right code starts
---    the count again for the codes before it to the same phone (or the very
---    same login), and closes those codes in every store.
+--    locks the owner out for a day at most; the owner's right code closes
+--    the open codes before it to the same phone (or the very same login), in
+--    every store, and starts the count again for those codes once none of
+--    them can take a try.
 -- 4. prime_link_request_holders: the stores already on each request's Prime
 --    account, for the staff queue; prime_link_request_wrong_tries: the stores
 --    that typed the wrong codes counted now, and whether they lock it.
@@ -124,11 +125,13 @@ GRANT ALL ON public.prime_link_codes TO service_role;
 -- 3. Wrong tries on one Prime account, across its codes and stores, by store.
 -- Only codes made in the last 24 hours count: whoever burns the tries locks
 -- the account for a day at most. A right code starts the count again for the
--- codes made before it to the same phone, or for the very same login: a
--- right code on another Prime login that only shares the key (another
--- account, another phone) leaves this account's count alone. Those earlier
--- codes are closed when the right code passes (prime_link_code_check), so no
--- try on them can go uncounted.
+-- codes made before it to the same phone, or for the very same login, that
+-- could take no more tries by then (closed when it passed, expired, or
+-- themselves proved): a right code on another Prime login that only shares
+-- the key (another account, another phone) leaves this account's count
+-- alone, and a code still open after it (one sent while it was being
+-- checked) keeps counting. prime_link_code_check closes those earlier codes
+-- when the right code passes, so no try on a wiped code goes uncounted.
 CREATE OR REPLACE FUNCTION public.prime_link_code_wrong_tries(_login text)
 RETURNS TABLE(tenant_id uuid, wrong integer)
 LANGUAGE sql
@@ -145,6 +148,7 @@ AS $function$
             WHERE public.prime_merchant_key(v.prime_login_id) = public.prime_merchant_key(_login)
               AND v.verified_at > c.created_at
               AND (v.phone = c.phone OR v.prime_login_id = c.prime_login_id)
+              AND (c.expires_at <= v.verified_at OR c.verified_at <= v.verified_at)
           )
     GROUP BY c.tenant_id
 $function$;
@@ -189,6 +193,10 @@ GRANT EXECUTE ON FUNCTION public.prime_link_code_locked(text) TO service_role;
 -- Locks: the request, then the account (every check, approval and link on
 -- the account waits there), then the code rows, so the 'ok' branch can close
 -- other stores' codes without waiting on a check that holds one.
+-- A code is open while expires_at is after clock_timestamp(), read after the
+-- account lock: now() is when this call's transaction began, which can be
+-- before a right code that closed the code (expires_at = its now()) while
+-- this call waited for the lock.
 CREATE OR REPLACE FUNCTION public.prime_link_code_check(_request_id uuid, _tenant_id uuid, _code_hash text)
 RETURNS text
 LANGUAGE plpgsql
@@ -228,7 +236,7 @@ BEGIN
     IF NOT FOUND
         OR _code.tenant_id <> _req.tenant_id
         OR _code.verified_at IS NOT NULL
-        OR _code.expires_at <= now()
+        OR _code.expires_at <= clock_timestamp()
         OR _req.code_phone IS DISTINCT FROM _code.phone
         OR public.prime_merchant_key(_code.prime_login_id) <> public.prime_merchant_key(_req.prime_login_id) THEN
         RETURN 'expired';

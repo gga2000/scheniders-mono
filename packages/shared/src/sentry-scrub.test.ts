@@ -11,6 +11,10 @@ describe("redactText", () => {
         "+964 770 123 4567",
         "009647801234567",
         "9647501234567",
+        "07001234567",
+        "07101234567",
+        "0720 123 4567",
+        "+9647201234567",
     ])("redacts the Iraqi mobile %s", (phone) => {
         expect(redactText(`customer ${phone} called`)).toBe("customer [phone] called");
     });
@@ -23,6 +27,21 @@ describe("redactText", () => {
 
     it("redacts emails", () => {
         expect(redactText("sent to someone.name+x@gmail.com ok")).toBe("sent to [email] ok");
+    });
+
+    it.each([
+        ["/external/merchant-shops/merchant_q", "/external/merchant-shops/[merchant]"],
+        ["GET https://prime.example/external/merchant-shops/Merchant%20Q?x=1", "GET https://prime.example/external/merchant-shops/[merchant]?x=1"],
+        ["/external/merchant-payment-receipts/merchant_q/0/50", "/external/merchant-payment-receipts/[merchant]/0/50"],
+        ["/external/merchant-cases-in-payment-receipt/%2B9647701234567/812", "/external/merchant-cases-in-payment-receipt/[merchant]/812"],
+        ["/external/merchant-shops/07101234567", "/external/merchant-shops/[merchant]"],
+    ])("redacts the Prime login in %s", (text, redacted) => {
+        expect(redactText(text)).toBe(redacted);
+    });
+
+    it("keeps Prime paths that name no merchant", () => {
+        const text = "/external/merchants /external/case-history/52399154 /external/create-merchant";
+        expect(redactText(text)).toBe(text);
     });
 
     it("keeps order numbers, Prime case ids, merchant codes and UUIDs", () => {
@@ -98,6 +117,16 @@ describe("scrubSentryEvent", () => {
         expect(event.contexts?.order).toEqual({ customer_name: "[redacted]", status: "pending" });
         expect(event.contexts?.os).toEqual({ name: "Android" });
         expect(event.user).toEqual({ id: "u1" });
+    });
+
+    it("redacts the Prime login in fetch breadcrumbs and spans", () => {
+        const url = "https://prime.example/external/merchant-shops/merchant_q";
+        const event = scrubSentryEvent({
+            breadcrumbs: [{ message: `GET ${url}`, data: { url, method: "GET", status_code: 200 } }],
+            spans: [{ description: `GET ${url}`, data: { "http.url": url, "url.path": "/external/merchant-shops/merchant_q" } }],
+        });
+        expect(JSON.stringify(event)).not.toContain("merchant_q");
+        expect(event.breadcrumbs?.[0]?.data).toEqual({ url: "https://prime.example/external/merchant-shops/[merchant]", method: "GET", status_code: 200 });
     });
 
     it("titles a console-logged Supabase error by its message, not [object Object]", () => {

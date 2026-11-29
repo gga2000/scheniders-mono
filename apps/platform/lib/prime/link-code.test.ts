@@ -1,6 +1,7 @@
 import { createHash, createHmac, hkdfSync } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PLATFORM_WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
+import { scrubSentryEvent } from "@scheniders/shared/sentry-scrub";
 import { fakeServiceClient, type FakeCall, type FakeResult } from "@/lib/testing/fake-service-client";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 
@@ -11,6 +12,14 @@ vi.mock("@/lib/interakt", () => ({ sendPlatformTemplate: (...args: unknown[]) =>
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
 const captureMessage = vi.hoisted(() => vi.fn());
 vi.mock("@sentry/nextjs", () => ({ captureMessage }));
+type Limit = { allowed: boolean; remaining: number; resetAt: null; retryAfterSeconds: number; error?: string };
+const limiter = vi.hoisted(() => ({ calls: [] as [string, number, number][], answer: (): Limit => ({ allowed: true, remaining: 0, resetAt: null, retryAfterSeconds: 0 }) }));
+vi.mock("@/lib/rate-limit", () => ({
+    consumeRateLimit: async (key: string, max: number, seconds: number) => {
+        limiter.calls.push([key, max, seconds]);
+        return limiter.answer();
+    },
+}));
 
 import {
     alertPrimeLinkCodes,
@@ -49,6 +58,8 @@ const latest = (fields: Record<string, unknown> = {}) => ({
 beforeEach(() => {
     send.mockReset();
     captureMessage.mockReset();
+    limiter.calls = [];
+    limiter.answer = () => ({ allowed: true, remaining: 0, resetAt: null, retryAfterSeconds: 0 });
     env.SUPABASE_SERVICE_ROLE_KEY = "service-role-root";
 });
 
@@ -228,7 +239,7 @@ describe("alertPrimeLinkCodes (staff hear of a lock or a phone's day of codes)",
             level: "warning",
             tags: { area: "prime-link-code", event: "account_locked" },
             fingerprint: ["prime-link-code", "account_locked", primeAccountDigest("07701234567")],
-            extra: { account: primeAccountDigest("07701234567"), phone_end: "88", tenant_ids: [TENANT, OTHER, THIRD].sort() },
+            extra: { account: primeAccountDigest("07701234567"), number_last2: "88", tenant_ids: [TENANT, OTHER, THIRD].sort() },
         });
         const text = JSON.stringify(captureMessage.mock.calls);
         expect(text).not.toContain("07709998888");
@@ -249,7 +260,7 @@ describe("alertPrimeLinkCodes (staff hear of a lock or a phone's day of codes)",
         expect(Date.now() - Date.parse(String(since?.args[1]))).toBeLessThanOrEqual(24 * 60 * 60 * 1000 + 5_000);
         const [, context] = sent();
         expect(context.tags.event).toBe("phone_day_cap");
-        expect(context.extra).toEqual({ account: primeAccountDigest("07701234567"), phone_end: "88", tenant_ids: [TENANT, OTHER].sort() });
+        expect(context.extra).toEqual({ account: primeAccountDigest("07701234567"), number_last2: "88", tenant_ids: [TENANT, OTHER].sort() });
         expect(JSON.stringify(captureMessage.mock.calls)).not.toContain("07709998888");
     });
 
@@ -258,6 +269,48 @@ describe("alertPrimeLinkCodes (staff hear of a lock or a phone's day of codes)",
         await alertPrimeLinkCodes(d.db, "account_locked", REQUEST);
         const [, context] = sent();
         expect(context.extra).toMatchObject({ tenant_ids: [TENANT], lookup_error: "statement timeout" });
+    });
+
+    it("reaches Sentry as written: the real scrubber blanks none of it, and the login in the request's Prime calls is gone", async () => {
+        const named: PrimeCodeRequest = { ...REQUEST, prime_login_id: "merchant_q" };
+        await alertPrimeLinkCodes(db(undefined, () => ({ data: [{ tenant_id: OTHER, wrong: 10 }] })).db, "account_locked", named);
+        const [message, context] = sent();
+        const shops = "https://prime.example/external/merchant-shops/merchant_q";
+        const event = scrubSentryEvent({
+            message,
+            tags: { ...context.tags },
+            extra: { ...context.extra },
+            breadcrumbs: [{ message: `GET ${shops}`, data: { url: shops, method: "GET", status_code: 200 } }],
+        });
+        expect(event.message).toBe(message);
+        expect(event.tags).toEqual(context.tags);
+        expect(event.extra).toEqual({ account: primeAccountDigest("merchant_q"), number_last2: "88", tenant_ids: [TENANT, OTHER].sort() });
+        const text = JSON.stringify(event);
+        expect(text).not.toContain("merchant_q");
+        expect(text).not.toContain("07709998888");
+        expect(text).not.toContain("[redacted]");
+    });
+
+    it("sends one alert an hour per account and event, and reads nothing for the ones it skips", async () => {
+        const d = db(undefined, () => ({ data: [] }));
+        await alertPrimeLinkCodes(d.db, "account_locked", REQUEST);
+        expect(limiter.calls).toEqual([[`prime-link-alert:${primeAccountDigest("07701234567")}:account_locked`, 1, 60 * 60]]);
+        expect(captureMessage).toHaveBeenCalledTimes(1);
+        limiter.answer = () => ({ allowed: false, remaining: 0, resetAt: null, retryAfterSeconds: 3000 });
+        await alertPrimeLinkCodes(d.db, "account_locked", REQUEST);
+        await alertPrimeLinkCodes(d.db, "phone_day_cap", REQUEST);
+        expect(captureMessage).toHaveBeenCalledTimes(1);
+        expect(d.rpcCalls).toHaveLength(1);
+        expect(d.calls).toEqual([]);
+        expect(limiter.calls[2]?.[0]).toBe(`prime-link-alert:${primeAccountDigest("07701234567")}:phone_day_cap`);
+        expect(JSON.stringify(limiter.calls)).not.toContain("07701234567");
+    });
+
+    it("an alert the limiter cannot count still goes, saying so", async () => {
+        limiter.answer = () => ({ allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 0, error: "redis down" });
+        await alertPrimeLinkCodes(db(undefined, () => ({ data: [] })).db, "account_locked", REQUEST);
+        const [, context] = sent();
+        expect(context.extra).toMatchObject({ limiter_error: "redis down" });
     });
 
     it("a store list it does not know is an error, not a quiet alert", async () => {
