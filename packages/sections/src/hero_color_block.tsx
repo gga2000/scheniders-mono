@@ -18,6 +18,7 @@ import { z } from "zod";
 import { cn, resolveI18n } from "@scheniders/shared";
 import { formatPrice } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
+import { readsRtl } from "./helpers/reading";
 import { MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { STICKY_TWIN_ATTR } from "./helpers/sticky-twin";
@@ -74,6 +75,9 @@ function HeroColorBlockRender({ props, ctx }: { props: Props; ctx: SectionRender
   const sub = resolveI18n(props.sub_i18n, locale).trim();
   const image = props.image_url || product?.image_url || "";
   const cta = resolveI18n(props.cta_label_i18n, locale);
+  // The document is LTR in every locale: the price and the button label sit
+  // on the reading side by class, never by `dir`.
+  const rtl = readsRtl(locale);
   const onSale =
     product?.compare_at_price != null && product.compare_at_price > product.price;
   const decor = (props.decor_images ?? []).filter(Boolean).slice(0, DECOR_SPOTS.length);
@@ -131,10 +135,10 @@ function HeroColorBlockRender({ props, ctx }: { props: Props; ctx: SectionRender
         ))}
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-2xl items-center gap-bk-sm px-bk-md pb-bk-lg">
+      <div className={cn("relative z-10 mx-auto flex w-full max-w-2xl items-center gap-bk-sm px-bk-md pb-bk-lg", rtl && "flex-row-reverse")}>
         {props.show_price && product && (
           <span
-            className="flex flex-col rounded-bk-pill px-bk-md py-bk-xs leading-tight backdrop-blur-md"
+            className={cn("flex flex-col rounded-bk-pill px-bk-md py-bk-xs leading-tight backdrop-blur-md", rtl ? "items-end" : "items-start")}
             style={{ backgroundColor: "color-mix(in srgb, var(--bk-surface, #ffffff) 78%, transparent)" }}
           >
             <bdi className="font-bk-display text-lg font-black tabular-nums" style={{ color: "var(--bk-ink, #17150f)" }}>
@@ -152,13 +156,16 @@ function HeroColorBlockRender({ props, ctx }: { props: Props; ctx: SectionRender
           // When it points at the order form, the sticky bar hides while
           // it is on screen: the shopper never sees two copies of one button.
           {...(ctaHref === ORDER_FORM_ANCHOR ? { [STICKY_TWIN_ATTR]: "" } : {})}
-          className="inline-flex min-h-14 flex-1 items-center justify-between gap-bk-sm rounded-bk-pill ps-bk-lg pe-2 font-bk-display text-lg font-black transition-transform duration-bk-fast active:scale-[0.97] motion-reduce:transition-none"
+          className={cn(
+            "inline-flex min-h-14 flex-1 items-center justify-between gap-bk-sm rounded-bk-pill font-bk-display text-lg font-black transition-transform duration-bk-fast active:scale-[0.97] motion-reduce:transition-none",
+            rtl ? "flex-row-reverse pl-2 pr-bk-lg" : "pl-bk-lg pr-2",
+          )}
           style={{
             backgroundColor: "var(--bk-ink, #17150f)",
             color: "var(--bk-surface, #ffffff)",
           }}
         >
-          {cta}
+          <span data-i18n-field>{cta}</span>
           <span
             className="inline-flex h-11 w-11 items-center justify-center rounded-full"
             style={{ backgroundColor: "var(--bk-primary, #ffd83a)", color: "var(--bk-on-primary, #17150f)" }}

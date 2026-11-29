@@ -17,6 +17,7 @@ import {
   ScribbleHeading,
   Section,
 } from "./helpers/primitives";
+import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
@@ -149,6 +150,8 @@ function NumberTiles({
               key={`${i}-${item.value}`}
               className={cn(
                 "flex min-h-32 flex-col justify-between p-bk-md",
+                // LTR document: the number and its label sit on the reading edge.
+                readsRtl(locale) ? "items-end text-right" : "items-start text-left",
                 i === last && tiles.length % 2 === 1 && "col-span-2 min-h-24",
               )}
               style={{
