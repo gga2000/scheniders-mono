@@ -45,7 +45,7 @@ import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter
 import { WeakPasswordNote } from "@/components/auth/weak-password-note";
 import { LeakedPasswordNote } from "@/components/auth/leaked-password-note";
 import { useLeakedPassword } from "@/hooks/use-leaked-password";
-import { leakedPasswordFix } from "@/lib/leaked-password";
+import { strongPasswordSuggestion } from "@/lib/leaked-password";
 import {
     PASSWORD_LONG_LENGTH,
     PASSWORD_MAX_LENGTH,
@@ -223,7 +223,9 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
     const leakedWhileTyping = useLeakedPassword(password);
     const [refusedAsLeaked, setRefusedAsLeaked] = useState<string | null>(null);
     const leaked = longEnough && (leakedWhileTyping || refusedAsLeaked === password);
-    const leakFix = leaked ? leakedPasswordFix(password, storeAddress.slug, PASSWORD_MAX_LENGTH) : null;
+    // One random strong password per visit, offered whenever the typed one is leaked.
+    const [strongSuggestion] = useState(strongPasswordSuggestion);
+    const leakFix = leaked ? strongSuggestion : null;
     const takeLeakFix = (fixed: string) => {
         clearError("password");
         setPassword(fixed);
