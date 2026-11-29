@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { boutiqueString } from "./helpers/boutique-strings";
 import { isOptimizableImageHost } from "./helpers/image";
+import { readsRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -82,7 +83,11 @@ export function ShopTheLookClient({
         {spot && (
           <div
             data-look-card
-            className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[1.25rem] p-2 pe-3 backdrop-blur-md"
+            className={cn(
+              "absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[1.25rem] p-2 backdrop-blur-md",
+              // LTR document: the row runs the reading way by class, never `dir`.
+              readsRtl(locale) ? "flex-row-reverse pl-3" : "pr-3",
+            )}
             style={{ backgroundColor: "color-mix(in srgb, var(--bk-surface, #ffffff) 82%, transparent)" }}
           >
             {spot.image && (
@@ -91,7 +96,9 @@ export function ShopTheLookClient({
               </span>
             )}
             <p className="min-w-0 flex-1 font-bk-body text-sm text-bk-ink">
-              <b className="block truncate font-semibold">{spot.name}</b>
+              <b data-i18n-field className="block truncate font-semibold">
+                {spot.name}
+              </b>
               <bdi className="tabular-nums">{spot.price}</bdi>
             </p>
             <StoreLink
@@ -105,8 +112,13 @@ export function ShopTheLookClient({
         )}
       </div>
       {total && (
-        <p className="mt-bk-sm flex items-baseline justify-between font-bk-body text-sm text-bk-ink-soft">
-          <span>{boutiqueString("pieces", locale, { count: spots.length })}</span>
+        <p
+          className={cn(
+            "mt-bk-sm flex items-baseline justify-between font-bk-body text-sm text-bk-ink-soft",
+            readsRtl(locale) && "flex-row-reverse",
+          )}
+        >
+          <span data-i18n-field>{boutiqueString("pieces", locale, { count: spots.length })}</span>
           <bdi className="font-bk-display text-lg font-bold tabular-nums text-bk-ink">{total}</bdi>
         </p>
       )}

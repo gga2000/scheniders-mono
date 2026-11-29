@@ -18,6 +18,7 @@ import {
 import { StoreLink } from "./helpers/store-context";
 import { SHOWROOM_WARM_PANEL } from "./helpers/showroom-card";
 import { isOptimizableImageHost } from "./helpers/image";
+import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
@@ -188,7 +189,14 @@ function CategoryGridRender({
           {heading && (
             <h2 className="mb-bk-xs font-bk-display text-lg font-black text-bk-ink">{heading}</h2>
           )}
-          <div className="-mx-bk-md flex gap-bk-xs overflow-x-auto px-bk-md pb-1 sm:mx-0 sm:px-0">
+          <div
+            className={cn(
+              "-mx-bk-md flex gap-bk-xs overflow-x-auto px-bk-md pb-1 sm:mx-0 sm:px-0",
+              // The document is LTR in every locale, so the row starts on the
+              // reading side by class; a reversed row still scrolls from it.
+              readsRtl(locale) && "flex-row-reverse",
+            )}
+          >
             {items.map((c, i) => {
               const name = pickName(c, locale);
               return (
@@ -224,7 +232,7 @@ function CategoryGridRender({
                       />
                     )}
                   </span>
-                  <span className="line-clamp-1 max-w-full text-center font-bk-body text-xs font-bold text-bk-ink">
+                  <span data-i18n-field className="line-clamp-1 max-w-full text-center font-bk-body text-xs font-bold text-bk-ink">
                     {name}
                   </span>
                 </StoreLink>

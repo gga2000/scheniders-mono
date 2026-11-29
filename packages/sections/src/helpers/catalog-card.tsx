@@ -19,6 +19,7 @@ import { keySpecLine } from "./key-spec";
 import { productTint } from "./product-tint";
 import { cardName } from "./product-name";
 import { souqString } from "./souq-strings";
+import { readsRtl } from "./reading";
 import { unitsLeft } from "./stock";
 import { StoreLink } from "./store-context";
 import { cn, PRESSABLE } from "./utils";
@@ -79,7 +80,13 @@ export function CatalogCard({
         {(soldOut || low) && (
           <span
             data-stock-tag={soldOut ? "sold_out" : "low"}
-            className="absolute start-2 top-2 rounded-full px-2.5 py-1 font-bk-body text-[11px] font-bold"
+            data-i18n-field
+            // The document is LTR, so `start` is always the left corner; the
+            // tag sits on the reading corner by locale instead.
+            className={cn(
+              "absolute top-2 rounded-full px-2.5 py-1 font-bk-body text-[11px] font-bold",
+              readsRtl(locale) ? "right-2" : "left-2",
+            )}
             style={
               soldOut
                 ? { backgroundColor: "var(--bk-ink, #0e1420)", color: "var(--bk-surface-alt, #ffffff)" }
@@ -92,7 +99,7 @@ export function CatalogCard({
       </StoreLink>
 
       <div className="flex min-h-0 flex-1 flex-col px-1">
-        <StoreLink href={href} className="line-clamp-2 font-bk-display text-sm font-bold leading-snug text-bk-ink">
+        <StoreLink href={href} data-i18n-field className="line-clamp-2 font-bk-display text-sm font-bold leading-snug text-bk-ink">
           {name}
         </StoreLink>
         {spec && (

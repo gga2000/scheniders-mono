@@ -80,28 +80,32 @@ function titleWords(title: string, highlight: string): Array<{ word: string; on:
   return words.map((word) => ({ word, on: mark.has(word) }));
 }
 
-const BUTTON_CLS = cn(
-  "absolute inset-x-[18px] bottom-[22px] flex h-[58px] items-center justify-between rounded-full bg-bk-surface/75 ps-[22px] pe-2 font-bk-display text-lg font-bold text-bk-ink shadow-bk-card backdrop-blur-xl",
-  PRESSABLE,
-);
+const BUTTON_CLS =
+  "absolute inset-x-[18px] bottom-[22px] flex h-[58px] items-center justify-between rounded-full bg-bk-surface/75 font-bk-display text-lg font-bold text-bk-ink shadow-bk-card backdrop-blur-xl";
 
 /** A jump down the page stays a plain anchor; a page path goes through the store's base. */
-function HeroButton({ href, label, delay }: { href: string; label: string; delay: number }) {
+function HeroButton({ href, label, delay, rtl }: { href: string; label: string; delay: number; rtl: boolean }) {
+  // LTR document in every locale: the label sits on the reading side and the
+  // arrow points the reading way by class, never by `dir`.
+  const cls = cn(BUTTON_CLS, rtl ? "flex-row-reverse pl-2 pr-[22px]" : "pl-[22px] pr-2", PRESSABLE);
   const inner = (
     <>
-      {label}
+      <span data-i18n-field>{label}</span>
       <span className="grid size-[42px] place-items-center rounded-full bg-bk-primary text-bk-on-primary">
-        <MaterialIcon name={href.startsWith("#") ? "arrow_downward" : "arrow_back"} className="text-xl ltr:rotate-180" />
+        <MaterialIcon
+          name={href.startsWith("#") ? "arrow_downward" : "arrow_back"}
+          className={cn("text-xl", !rtl && !href.startsWith("#") && "rotate-180")}
+        />
       </span>
     </>
   );
   const style = { "--i": delay } as CSSProperties;
   return href.startsWith("#") ? (
-    <a href={href} data-rise style={style} className={BUTTON_CLS}>
+    <a href={href} data-rise style={style} className={cls}>
       {inner}
     </a>
   ) : (
-    <StoreLink href={href} data-rise style={style} className={BUTTON_CLS}>
+    <StoreLink href={href} data-rise style={style} className={cls}>
       {inner}
     </StoreLink>
   );
@@ -173,7 +177,7 @@ function HeroMenuRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
           </p>
         )}
       </div>
-      {cta && props.cta_href && <HeroButton href={props.cta_href} label={cta} delay={n + 3} />}
+      {cta && props.cta_href && <HeroButton href={props.cta_href} label={cta} delay={n + 3} rtl={readsRtl(locale)} />}
     </section>
   );
 }
