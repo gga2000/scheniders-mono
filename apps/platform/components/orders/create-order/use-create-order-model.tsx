@@ -21,9 +21,10 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { appendSpoken } from "@/lib/voice/speech-text";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
-import { VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
+import { VOICE_ORDER_DAILY_LIMIT, VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
+import { GEMINI_REFUSAL_MESSAGE_KEY, geminiRefusalCode, readGeminiRefusal } from "@/lib/gemini-refusal";
 import { filledFields, NO_FILL, type AutoFill } from "./fill-effect";
-import { voiceCatalogue, voiceLines } from "./voice-catalogue";
+import { voiceCatalogue, withVoiceLines } from "./voice-catalogue";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -106,6 +107,12 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [isAnalyzingVoice, setIsAnalyzingVoice] = useState(false);
     const [voiceFilled, setVoiceFilled] = useState(false);
+    /**
+     * Voice heard that the customer already paid. That is never filled in by
+     * itself (audit E-03: a misheard «مو مدفوع» made the cash to collect 0);
+     * the form asks, and only the merchant's press sets "prepaid".
+     */
+    const [prepaidHeard, setPrepaidHeard] = useState(false);
     /** The latest voice or screenshot fill, for the fields' fill animation (fill-effect.tsx). */
     const [autoFill, setAutoFill] = useState<AutoFill>(NO_FILL);
     const [showBulkUpload, setShowBulkUpload] = useState(false);
@@ -225,6 +232,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setCustomCreatedAt(new Date().toISOString());
         setDateTouched(false);
         setAutoFill(NO_FILL);
+        setPrepaidHeard(false);
     };
 
     const handleClose = () => {
@@ -266,10 +274,15 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const updateField = (field: string, value: string | number | boolean | undefined | string[]) => {
         // A Prime district belongs to one governorate: changing it drops the pick.
         setFormData((prev) => ({ ...prev, [field]: value, ...(field === "city" && value !== prev.city ? { prime_district: null } : {}) }));
+        // The merchant chose how the customer pays: the voice question is answered.
+        if (field === "payment_status") setPrepaidHeard(false);
         if (errors[field]) {
             setErrors((prev) => ({ ...prev, [field]: undefined }));
         }
     };
+
+    /** The merchant confirms what voice heard: the customer already paid. */
+    const confirmPrepaidHeard = () => updateField("payment_status", "prepaid");
 
     const setPrimeDistrict = (district: PrimeDistrict | null) => {
         setFormData((prev) => ({ ...prev, prime_district: district }));
@@ -319,6 +332,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         });
         setUploadedImage(null);
         setVoiceFilled(false);
+        setPrepaidHeard(false);
         setDiscount(0);
         setDeliveryFee(5000);
         setIncludeDeliveryFee(false);
@@ -398,7 +412,10 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 }
             } else {
                 console.error("Failed to analyze image:", result.error);
-                toast.error(t("orders.create.analyzeFailed", { error: result.error || t("orders.create.unknownError") }));
+                const refused = geminiRefusalCode(result);
+                toast.error(refused
+                    ? t(GEMINI_REFUSAL_MESSAGE_KEY[refused])
+                    : t("orders.create.analyzeFailed", { error: result.error || t("orders.create.unknownError") }));
             }
         } catch (error) {
             console.error("Error uploading image:", error);
@@ -412,7 +429,9 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
      * «احجي الطلب»: the recording goes to Gemini, with the shop's product
      * names so it can pick the ones said, and what it heard fills the form.
      * A field it did not hear keeps what is there; notes are added after the
-     * merchant's own; products already in the order are not added twice.
+     * merchant's own; a product already in the order gets the quantity said
+     * instead of a second line. "Paid on delivery" fills in; "already paid"
+     * only asks (prepaidHeard), however many times the order is said.
      */
     const handleVoiceOrder = async (recording: Blob) => {
         setIsAnalyzingVoice(true);
@@ -422,8 +441,14 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             body.append("audio", recording, "order");
             body.append("catalogue", JSON.stringify(catalogue.map((line) => line.label)));
             const response = await authedFetch("/api/orders/analyze-voice", { method: "POST", body });
+            const refused = await readGeminiRefusal(response);
+            if (refused) {
+                toast.error(t(GEMINI_REFUSAL_MESSAGE_KEY[refused]));
+                return;
+            }
             if (response.status === 429) {
-                toast.error(t("voice.order.limit"));
+                // The store's own allowance, which is smaller for a trial store's first day.
+                toast.error(t("voice.order.limit", { n: response.headers.get("X-RateLimit-Limit") ?? String(VOICE_ORDER_DAILY_LIMIT) }));
                 return;
             }
             if (!response.ok) {
@@ -437,7 +462,11 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 return;
             }
             const delivery = orderType === "delivery" && heard.delivery ? heard.delivery : undefined;
-            const lines = voiceLines(catalogue, heard.items, formData.items);
+            // Only cash on delivery fills in by itself: it is the safe guess,
+            // the courier still collects the order's price.
+            const payment = heard.payment === "cod" ? "cod" : "";
+            const asksPrepaid = heard.payment === "prepaid" && formData.payment_status !== "prepaid";
+            const { changed: linesChanged } = withVoiceLines(catalogue, heard.items, formData.items);
             setFormData((prev) => ({
                 ...prev,
                 customer_name: heard.customer_name || prev.customer_name,
@@ -447,29 +476,33 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 address_details: heard.address || prev.address_details,
                 notes: appendSpoken(prev.notes ?? "", heard.notes),
                 internal_notes: appendSpoken(prev.internal_notes ?? "", heard.internal_notes),
-                payment_status: heard.payment || prev.payment_status,
+                payment_status: payment || prev.payment_status,
                 delivery_slot: delivery ?? prev.delivery_slot,
                 source: heard.source || prev.source,
-                items: [...prev.items, ...voiceLines(catalogue, heard.items, prev.items)],
+                items: withVoiceLines(catalogue, heard.items, prev.items).items,
                 prime_district: heard.city && heard.city !== prev.city ? null : prev.prime_district,
             }));
-            setAutoFill((prev) => ({
-                run: prev.run + 1,
-                source: "voice",
-                fields: filledFields({
-                    source: heard.source,
-                    customer_name: heard.customer_name,
-                    phone: heard.phone,
-                    secondary_phone: heard.secondary_phone,
-                    city: heard.city,
-                    address_details: heard.address,
-                    payment_status: heard.payment,
-                    delivery_slot: delivery,
-                    items: lines.length > 0 ? "added" : "",
-                    notes: heard.notes,
-                    internal_notes: heard.internal_notes,
-                }),
-            }));
+            if (heard.payment === "cod") setPrepaidHeard(false);
+            else if (asksPrepaid) setPrepaidHeard(true);
+            const fields = filledFields({
+                source: heard.source,
+                customer_name: heard.customer_name,
+                phone: heard.phone,
+                secondary_phone: heard.secondary_phone,
+                city: heard.city,
+                address_details: heard.address,
+                payment_status: payment,
+                delivery_slot: delivery,
+                items: linesChanged > 0 ? "changed" : "",
+                notes: heard.notes,
+                internal_notes: heard.internal_notes,
+            });
+            if (fields.length === 0) {
+                // Nothing in the form changed: say so, or ask the one thing heard.
+                toast.warning(t(asksPrepaid ? "voice.order.prepaidConfirm" : "voice.order.unchanged"));
+                return;
+            }
+            setAutoFill((prev) => ({ run: prev.run + 1, source: "voice", fields }));
             setVoiceFilled(true);
             toast.success(t("voice.order.filled"));
         } catch (error) {
@@ -743,6 +776,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setUploadedImage,
         isAnalyzingVoice,
         voiceFilled,
+        prepaidHeard,
+        confirmPrepaidHeard,
         handleVoiceOrder,
         voiceRecorder,
         autoFill,

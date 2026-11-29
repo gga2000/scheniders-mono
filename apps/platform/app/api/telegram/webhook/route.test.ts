@@ -12,7 +12,10 @@ const state = vi.hoisted(() => ({
     tables: {} as Record<string, Row[]>,
     upserts: [] as { table: string; row: Row }[],
     sent: [] as string[],
+    edited: [] as string[],
     createOrder: vi.fn(),
+    extract: vi.fn(async () => ({})),
+    spend: vi.fn(),
 }));
 
 class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
@@ -77,14 +80,19 @@ vi.mock("@/lib/telegram", () => ({
         state.sent.push(text);
         return { message_id: 1 };
     },
-    editMessageText: async () => ({ message_id: 1 }),
+    editMessageText: async (_chatId: number, _messageId: number, text: string) => {
+        state.edited.push(text);
+        return { message_id: 1 };
+    },
     answerCallbackQuery: async () => undefined,
     downloadFile: async () => ({ buffer: Buffer.from(""), mimeType: "image/png" }),
 }));
 
 vi.mock("@/lib/gemini-order-extractor", () => ({
-    extractOrderFromImage: async () => ({}),
+    extractOrderFromImage: state.extract,
 }));
+
+vi.mock("@/lib/gemini-budget", () => ({ spendGeminiCall: state.spend }));
 
 vi.mock("@/lib/order-service", () => ({
     createOrderForTenant: state.createOrder,
@@ -150,10 +158,25 @@ function update(text: string, token: string | null = SECRET) {
     });
 }
 
+function photo() {
+    return new NextRequest("http://x/api/telegram/webhook", {
+        method: "POST",
+        headers: { "x-telegram-bot-api-secret-token": SECRET },
+        body: JSON.stringify({
+            update_id: 2,
+            message: { message_id: 11, from: { id: TG_USER }, chat: { id: 1 }, photo: [{ file_id: "f1", file_unique_id: "u1", width: 800, height: 600 }] },
+        }),
+    });
+}
+
 beforeEach(() => {
     vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", SECRET);
     state.upserts = [];
     state.sent = [];
+    state.edited = [];
+    state.extract.mockClear();
+    state.spend.mockReset();
+    state.spend.mockResolvedValue({ ok: true, ticket: { use: () => undefined } });
     state.createOrder.mockReset();
     state.createOrder.mockResolvedValue({ success: true, data: { id: "o1", order_id: "A-1" } });
 });
@@ -249,5 +272,31 @@ describe("telegram webhook: orders.create", () => {
         );
         expect(state.createOrder).not.toHaveBeenCalled();
         expect(state.sent.at(-1)).toContain("🚫");
+    });
+});
+
+/** Audit C-02: the Telegram photo reader had no meter at all; it now spends from the Gemini budget too. */
+describe("telegram webhook: Gemini budget", () => {
+    it("counts the photo read against the employee's store and pays Gemini with that ticket", async () => {
+        seed(true);
+        linkTelegramUser();
+        await POST(photo());
+        expect(state.spend).toHaveBeenCalledWith(TENANT);
+        const ticket = (await state.spend.mock.results[0].value).ticket;
+        expect(state.extract.mock.calls[0]).toEqual([ticket, expect.any(Buffer), "image/png"]);
+    });
+
+    it("tells the employee and does not read the photo when the budget refuses", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.spend.mockResolvedValueOnce({ ok: false, code: "gemini_store_day", retryAfterSeconds: 3600 });
+        await POST(photo());
+        expect(state.extract).not.toHaveBeenCalled();
+        expect(state.edited.at(-1)).toContain("متجرك خلّص قراءات الذكاء الاصطناعي لليوم");
+
+        state.spend.mockResolvedValueOnce({ ok: false, code: "gemini_budget_unreadable", retryAfterSeconds: 60 });
+        await POST(photo());
+        expect(state.extract).not.toHaveBeenCalled();
+        expect(state.edited.at(-1)).toBe("ما كدرنا نقرا الصورة هسه. جرّب مرة ثانية بعد دقيقة.");
     });
 });

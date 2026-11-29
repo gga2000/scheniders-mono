@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
+import { spendGeminiCall } from "@/lib/gemini-budget";
+import type { GeminiRefusalCode } from "@/lib/gemini-refusal";
 import {
     sendMessage,
     editMessageText,
@@ -181,6 +183,13 @@ async function handleMessage(msg: TgMessage) {
 
 // ─── Photo → Gemini → pending row ────────────────────────────────────────────
 
+/** What the employee is told when the Gemini budget refuses a photo (lib/gemini-budget). */
+const GEMINI_REFUSAL_TEXT: Record<GeminiRefusalCode, string> = {
+    gemini_store_day: "ما كدرنا نقرا الصورة: متجرك خلّص قراءات الذكاء الاصطناعي لليوم. ترجع باجر، وهسه تكدر تسوّي الطلب من التطبيق.",
+    gemini_platform_day: "ما كدرنا نقرا الصورة: قراءة الذكاء الاصطناعي واكفة لليوم. ترجع باجر، وهسه تكدر تسوّي الطلب من التطبيق.",
+    gemini_budget_unreadable: "ما كدرنا نقرا الصورة هسه. جرّب مرة ثانية بعد دقيقة.",
+};
+
 async function startNewOrderFromPhoto(
     msg: TgMessage,
     link: EmployeeLink,
@@ -202,9 +211,15 @@ async function startNewOrderFromPhoto(
         );
     }
 
+    // A paid read: counted in the store's share and the platform's day.
+    const spend = await spendGeminiCall(link.tenant_id);
+    if (!spend.ok) {
+        return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT[spend.code]);
+    }
+
     let extracted: ExtractedCustomer;
     try {
-        extracted = await extractOrderFromImage(buffer, mimeType);
+        extracted = await extractOrderFromImage(spend.ticket, buffer, mimeType);
     } catch (err) {
         return editMessageText(
             msg.chat.id,

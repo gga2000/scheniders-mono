@@ -7,7 +7,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null }) }));
 const shop = vi.hoisted(() => ({ products: [] as unknown[] }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: shop.products }) }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k, locale: "ar" }) }));
+vi.mock("@/hooks/use-language", () => ({
+    useLanguage: () => ({ t: (k: string, p?: Record<string, string>) => (p ? `${k} ${JSON.stringify(p)}` : k), locale: "ar" }),
+}));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ success: true })) }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));
@@ -132,7 +134,7 @@ describe("voice order fill", () => {
             { id: "p3", name: "كرتون", price: 0, is_archived: false, is_supply: true },
         ];
         const { result } = open();
-        heard({ ...empty, items: [{ ref: 2, quantity: 2 }, { ref: 3, quantity: 1 }], payment: "prepaid", delivery: "evening", source: "tiktok", internal_notes: "زبون قديم" });
+        heard({ ...empty, items: [{ ref: 2, quantity: 2 }, { ref: 3, quantity: 1 }], payment: "cod", delivery: "evening", source: "tiktok", internal_notes: "زبون قديم" });
         await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
 
         const body = fetched.authedFetch.mock.calls.at(-1)?.[1]?.body as FormData;
@@ -142,14 +144,62 @@ describe("voice order fill", () => {
             ["p1", "v2", "تيشيرت قطن", 15000, 2],
             ["p2", undefined, "كاب أسود", 8000, 1],
         ]);
-        expect([f.payment_status, f.delivery_slot, f.source, f.internal_notes]).toEqual(["prepaid", "evening", "tiktok", "زبون قديم"]);
+        expect([f.payment_status, f.delivery_slot, f.source, f.internal_notes]).toEqual(["cod", "evening", "tiktok", "زبون قديم"]);
         expect(result.current.autoFill.fields).toEqual(["source", "payment_status", "delivery_slot", "items", "internal_notes"]);
 
-        // Saying it again does not add the same products twice.
+        // Saying it again does not add the same products twice, and says nothing changed.
         heard({ ...empty, items: [{ ref: 2, quantity: 2 }] });
         await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
         expect(result.current.formData.items).toHaveLength(2);
+        expect(toasts.warning).toHaveBeenLastCalledWith("voice.order.unchanged");
+
+        // Audit E-08: "3 of" a product already in the order sets it to 3, and the toast says filled.
+        toasts.success.mockClear();
+        heard({ ...empty, items: [{ ref: 3, quantity: 3 }] });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(result.current.formData.items.map((item) => [item.product_id, item.quantity])).toEqual([["p1", 2], ["p2", 3]]);
+        expect(result.current.autoFill.fields).toEqual(["items"]);
+        expect(toasts.success).toHaveBeenCalledWith("voice.order.filled");
         shop.products = [];
+    });
+
+    /**
+     * Audit E-03: a misheard «مو مدفوع» used to set "prepaid", which makes the
+     * cash to collect 0. Voice only asks; the merchant's press sets it, and
+     * saying the order again never sets it either.
+     */
+    it("asks before it sets prepaid, and never sets it on a second run", async () => {
+        const { result } = open();
+        heard({ ...empty, customer_name: "حيدر", payment: "prepaid" });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(result.current.formData.payment_status).toBe("cod");
+        expect(result.current.prepaidHeard).toBe(true);
+        expect(result.current.autoFill.fields).toEqual(["customer_name"]);
+
+        // The merchant picks cash on delivery: the question is answered.
+        act(() => result.current.updateField("payment_status", "cod"));
+        expect(result.current.prepaidHeard).toBe(false);
+
+        // Saying it again asks again, and still does not set it.
+        heard({ ...empty, payment: "prepaid" });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(result.current.formData.payment_status).toBe("cod");
+        expect(result.current.prepaidHeard).toBe(true);
+        // Nothing else was heard: the toast asks the one thing, it does not say filled.
+        expect(toasts.warning).toHaveBeenLastCalledWith("voice.order.prepaidConfirm");
+
+        act(() => result.current.confirmPrepaidHeard());
+        expect(result.current.formData.payment_status).toBe("prepaid");
+        expect(result.current.prepaidHeard).toBe(false);
+    });
+
+    it("fills cash on delivery by itself, over a prepaid the form had", async () => {
+        const { result } = open();
+        act(() => result.current.updateField("payment_status", "prepaid"));
+        heard({ ...empty, payment: "cod" });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(result.current.formData.payment_status).toBe("cod");
+        expect(result.current.autoFill.fields).toEqual(["payment_status"]);
     });
 
     it("warns and changes nothing when no order was heard", async () => {
@@ -161,12 +211,32 @@ describe("voice order fill", () => {
         expect(result.current.voiceFilled).toBe(false);
     });
 
-    it("says the day's tries are used up on 429", async () => {
+    it("says the day's tries are used up on 429, with the store's own allowance", async () => {
         const { result } = open();
         fetched.authedFetch.mockResolvedValueOnce(new Response("{}", { status: 429 }));
         await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
-        expect(toasts.error).toHaveBeenCalledWith("voice.order.limit");
+        expect(toasts.error).toHaveBeenCalledWith('voice.order.limit {"n":"100"}');
         expect(result.current.isAnalyzingVoice).toBe(false);
+
+        // A trial store's first day has half.
+        fetched.authedFetch.mockResolvedValueOnce(new Response("{}", { status: 429, headers: { "X-RateLimit-Limit": "50" } }));
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(toasts.error).toHaveBeenLastCalledWith('voice.order.limit {"n":"50"}');
+    });
+
+    it("says why when the Gemini budget refuses, not that the store's tries are used up", async () => {
+        const { result } = open();
+        const refused = (code: string, status: number) =>
+            fetched.authedFetch.mockResolvedValueOnce(new Response(JSON.stringify({ success: false, code }), { status, headers: { "content-type": "application/json" } }));
+        refused("gemini_store_day", 429);
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(toasts.error).toHaveBeenLastCalledWith("aiReader.storeDay");
+        refused("gemini_platform_day", 503);
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(toasts.error).toHaveBeenLastCalledWith("aiReader.platformDay");
+        refused("gemini_budget_unreadable", 503);
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(toasts.error).toHaveBeenLastCalledWith("aiReader.unreadable");
     });
 
     it("says it could not read the recording on a server failure", async () => {

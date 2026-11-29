@@ -28,6 +28,11 @@ vi.mock("@/lib/whatsapp-wallet", () => ({
     whatsappSendRefusal: async () => null,
 }));
 
+// A Gemini read is first counted in the platform's daily budget; it has room here.
+vi.mock("@/lib/rate-limit", () => ({
+    consumeRateLimit: async () => ({ allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 0 }),
+}));
+
 const QSTASH_KEYS = { currentSigningKey: "sig_test_current", nextSigningKey: "sig_test_next" };
 
 describe("platform provider base URLs (lib/env.ts)", () => {
@@ -111,7 +116,10 @@ describe("platform provider clients reach the host from env (against the provide
 
     it("Gemini", async () => {
         const { extractOrderFromImage } = await import("./gemini-order-extractor");
-        const order = await extractOrderFromImage(Buffer.from("img"), "image/png");
+        const { spendGeminiCall } = await import("./gemini-budget");
+        const spend = await spendGeminiCall("11111111-1111-4111-8111-111111111111");
+        if (!spend.ok) throw new Error("the test budget refused a read");
+        const order = await extractOrderFromImage(spend.ticket, Buffer.from("img"), "image/png");
         expect(order.phone).toBe("07700000000");
         expect(paths()).toEqual(["gemini POST /v1beta/models/gemini-3.6-flash:generateContent"]);
     });

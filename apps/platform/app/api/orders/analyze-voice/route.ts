@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
+import { geminiRefusalResponse, spendGeminiCall } from "@/lib/gemini-budget";
 import { withFailureReport } from "@/lib/job-monitor";
 import { voiceKind } from "@/lib/support/voice";
+import { declaresTooLarge } from "@/lib/voice/declared-size";
 import { extractOrderFromVoice, VoiceCatalogue } from "@/lib/voice/order-from-voice";
 import { recordingLength, tooLong } from "@/lib/voice/recording-length";
-import { VOICE_ORDER_DAILY_LIMIT, VOICE_ORDER_MAX_BYTES, VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
+import {
+    VOICE_CATALOGUE_MAX_BYTES,
+    VOICE_ORDER_DAILY_LIMIT,
+    VOICE_ORDER_MAX_BYTES,
+    VOICE_ORDER_MAX_SECONDS,
+} from "@/lib/voice/voice-order-limits";
 
 const DAY_SECONDS = 24 * 60 * 60;
 
@@ -23,15 +30,24 @@ function catalogueOf(form: FormData): string[] {
 /**
  * «احجي الطلب» on New Order: one recording (and the shop's product names, so
  * products said can be picked) in, the order's fields out. Each call is a
- * paid Gemini listen, so it is metered per store per day and, like the
- * screenshot reader, only a member who may create orders may spend.
+ * paid Gemini listen, so it is metered per store per day (half for a trial
+ * store in its first day), counted in the platform's daily Gemini budget,
+ * and, like the screenshot reader, only a member who may create orders may
+ * spend.
  */
 async function handlePOST(request: NextRequest) {
+    // Refused unread, before the meter is charged: parsing the form would read
+    // the whole body into memory first.
+    if (declaresTooLarge(request, VOICE_ORDER_MAX_BYTES + VOICE_CATALOGUE_MAX_BYTES)) {
+        return NextResponse.json({ error: "Recording too long" }, { status: 413 });
+    }
+
     const caller = await requireMeteredCaller(request, {
         bucket: "analyze-voice",
         limit: VOICE_ORDER_DAILY_LIMIT,
         windowSeconds: DAY_SECONDS,
         permission: "orders.create",
+        halfForNewTrialStores: true,
     });
     if (!caller.ok) return caller.response;
 
@@ -69,8 +85,11 @@ async function handlePOST(request: NextRequest) {
         return NextResponse.json({ error: "Recording too long" }, { status: 413 });
     }
 
+    const spend = await spendGeminiCall(caller.tenantId);
+    if (!spend.ok) return geminiRefusalResponse(spend);
+
     try {
-        const data = await extractOrderFromVoice(bytes, kind.contentType, catalogueOf(form));
+        const data = await extractOrderFromVoice(spend.ticket, bytes, kind.contentType, catalogueOf(form));
         return NextResponse.json({ success: true, data });
     } catch (err) {
         // Log the detail; never return it. Upstream messages can carry model

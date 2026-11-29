@@ -117,6 +117,10 @@ const serverSchema = z.object({
     VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
     VERCEL_PROJECT_PRODUCTION_URL: z.string().min(1).optional(),
     GEMINI_API_KEY: z.string().min(1).optional(),
+    // The most paid Gemini reads the whole platform makes in a day, every
+    // store and every reader together (lib/gemini-budget, which holds the
+    // default used while this is unset).
+    GEMINI_DAILY_CALL_CAP: z.coerce.number().int().min(1).max(10_000_000).optional(),
     TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
     TELEGRAM_WEBHOOK_SECRET: z.string().min(1).optional(),
     // Tenants whose STOREFRONT orders get the instant WhatsApp confirmation
@@ -192,6 +196,7 @@ function validateEnv() {
             VERCEL_ENV: orUndef(process.env.VERCEL_ENV),
             VERCEL_PROJECT_PRODUCTION_URL: orUndef(process.env.VERCEL_PROJECT_PRODUCTION_URL),
             GEMINI_API_KEY: orUndef(process.env.GEMINI_API_KEY),
+            GEMINI_DAILY_CALL_CAP: orUndef(process.env.GEMINI_DAILY_CALL_CAP),
             TELEGRAM_BOT_TOKEN: orUndef(process.env.TELEGRAM_BOT_TOKEN),
             TELEGRAM_WEBHOOK_SECRET: orUndef(process.env.TELEGRAM_WEBHOOK_SECRET),
             STOREFRONT_WA_CONFIRM_TENANT_IDS: orUndef(process.env.STOREFRONT_WA_CONFIRM_TENANT_IDS),

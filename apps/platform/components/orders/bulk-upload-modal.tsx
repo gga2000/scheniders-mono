@@ -22,6 +22,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { authedFetch } from "@/lib/authed-fetch";
+import { GEMINI_REFUSAL_MESSAGE_KEY, geminiRefusalCode } from "@/lib/gemini-refusal";
 
 interface ExtractedData {
     id: string;
@@ -107,9 +108,11 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                             : item
                     ));
                 } else {
+                    const refused = geminiRefusalCode(result);
+                    const error = refused ? t(GEMINI_REFUSAL_MESSAGE_KEY[refused]) : result.error || t("orders.bulk.analyzeFailed");
                     setExtractedData(prev => prev.map(item =>
                         item.id === dataId
-                            ? { ...item, status: 'error' as const, error: result.error || t("orders.bulk.analyzeFailed") }
+                            ? { ...item, status: 'error' as const, error }
                             : item
                     ));
                 }

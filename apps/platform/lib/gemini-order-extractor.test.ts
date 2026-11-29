@@ -35,6 +35,12 @@ vi.mock("@google/generative-ai", async (importOriginal) => ({
     },
 }));
 
+// The platform's Gemini budget always has room here; lib/gemini-budget.test.ts covers it.
+vi.mock("@/lib/rate-limit", () => ({
+    consumeRateLimit: vi.fn(async () => ({ allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 0 })),
+}));
+
+import { spendGeminiCall, type GeminiTicket } from "./gemini-budget";
 import {
     askGemini,
     geminiTextFields,
@@ -46,13 +52,19 @@ import {
 
 const LOW = { maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS, thinkingConfig: { thinkingLevel: "low" } };
 
+/** The read each test pays with, spent from the (always open) budget. */
+let ticket: GeminiTicket;
+
 /** A plain-text ask, as the text-box mic makes. */
-const generateGeminiText = (parts: string[]) => askGemini(parts, { read: (reply) => reply });
+const generateGeminiText = (parts: string[]) => askGemini(ticket, parts, { read: (reply) => reply });
 
 /** Lets the helper's promise callbacks run. */
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
-beforeEach(() => {
+beforeEach(async () => {
+    const spend = await spendGeminiCall("t1");
+    if (!spend.ok) throw new Error("the test budget refused a read");
+    ticket = spend.ticket;
     vi.useFakeTimers();
     gemini.calls = [];
     vi.stubEnv("GEMINI_API_KEY", "test-key");
@@ -79,7 +91,7 @@ describe("askGemini", () => {
 
     it("asks for a JSON reply in the caller's shape, and reads it without a code fence", async () => {
         const responseSchema = geminiTextFields(["phone"]);
-        const reply = askGemini(["prompt"], { read: (text) => JSON.parse(text) as unknown, responseSchema });
+        const reply = askGemini(ticket, ["prompt"], { read: (text) => JSON.parse(text) as unknown, responseSchema });
         await settle();
         expect(gemini.calls[0].generationConfig).toEqual({ ...LOW, responseMimeType: "application/json", responseSchema });
         gemini.calls[0].answer('```json\n{"phone":"07701234567"}\n```');
@@ -87,7 +99,7 @@ describe("askGemini", () => {
     });
 
     it("asks Flash-Lite at once when 3.6 Flash's reply can't be read, and logs its shape without the words", async () => {
-        const reply = askGemini(["prompt"], { read: (text) => JSON.parse(text) as unknown });
+        const reply = askGemini(ticket, ["prompt"], { read: (text) => JSON.parse(text) as unknown });
         await settle();
         gemini.calls[0].answer('{}{"customer_name":"حيدر","phone":"0770"}');
         await settle();
@@ -145,6 +157,15 @@ describe("askGemini", () => {
     it("refuses without a key", async () => {
         vi.stubEnv("GEMINI_API_KEY", "");
         await expect(generateGeminiText(["prompt"])).rejects.toThrow("GEMINI_API_KEY is not configured");
+    });
+
+    it("lets one ticket pay for one read only", async () => {
+        const first = generateGeminiText(["prompt"]);
+        await settle();
+        await expect(generateGeminiText(["again"])).rejects.toThrow("already paid for a read");
+        expect(gemini.calls).toHaveLength(1);
+        gemini.calls[0].answer("ok");
+        await expect(first).resolves.toBe("ok");
     });
 });
 

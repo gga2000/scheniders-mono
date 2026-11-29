@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI, SchemaType, type GenerationConfig, type ResponseSchema } from "@google/generative-ai";
 import { z } from "zod";
+import type { GeminiTicket } from "@/lib/gemini-budget";
 import { providerBaseUrls } from "./env";
 
 const PROMPT = `
@@ -151,13 +152,16 @@ function replyShape(reply: string): string {
  * reply `read` refuses) or has not answered within
  * GEMINI_SECOND_MODEL_AFTER_MS. The other request is then cancelled. Any
  * markdown code fence is removed before `read` sees the reply.
+ * The ticket is the read counted in the platform's daily budget
+ * (spendGeminiCall); one ticket pays for one request, hedge included.
  * Throws when the key is missing or every model fails; callers log the detail
  * and never return it to the browser.
  */
-export async function askGemini<T>(parts: GeminiPart[], { read, responseSchema }: GeminiAsk<T>): Promise<T> {
+export async function askGemini<T>(ticket: GeminiTicket, parts: GeminiPart[], { read, responseSchema }: GeminiAsk<T>): Promise<T> {
     if (!process.env.GEMINI_API_KEY) {
         throw new Error("GEMINI_API_KEY is not configured");
     }
+    ticket.use();
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const errors: string[] = [];
@@ -260,10 +264,11 @@ export function parseImageOrder(reply: string): ExtractedOrder {
 }
 
 export async function extractOrderFromImage(
+    ticket: GeminiTicket,
     buffer: Buffer,
     mimeType: string
 ): Promise<ExtractedOrder> {
-    return askGemini([PROMPT, { inlineData: { data: buffer.toString("base64"), mimeType } }], {
+    return askGemini(ticket, [PROMPT, { inlineData: { data: buffer.toString("base64"), mimeType } }], {
         read: parseImageOrder,
         responseSchema: IMAGE_ORDER_SCHEMA,
     });

@@ -2,10 +2,11 @@ import { SchemaType, type ResponseSchema } from "@google/generative-ai";
 import { z } from "zod";
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
 import { askGemini } from "@/lib/gemini-order-extractor";
+import type { GeminiTicket } from "@/lib/gemini-budget";
 import { findExactGovernorate } from "@/lib/address-validator";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
 import { DeliverySlotSchema, type DeliverySlot } from "@/lib/orders/delivery-slot";
-import { VOICE_CATALOGUE_MAX_CHARS, VOICE_CATALOGUE_MAX_LINES } from "@/lib/voice/voice-order-limits";
+import { VOICE_CATALOGUE_MAX_LINES, voiceCatalogueLabel } from "@/lib/voice/voice-order-limits";
 
 /**
  * «احجي الطلب»: the merchant says the order out loud on New Order, Gemini
@@ -168,10 +169,10 @@ export function isEmptyVoiceOrder(order: VoiceOrder): boolean {
 export const VoiceCatalogue = z
     .array(z.string())
     .catch([])
-    .transform((lines) => lines.slice(0, VOICE_CATALOGUE_MAX_LINES).map((line) => line.replace(/\s+/g, " ").trim().slice(0, VOICE_CATALOGUE_MAX_CHARS)));
+    .transform((lines) => lines.slice(0, VOICE_CATALOGUE_MAX_LINES).map(voiceCatalogueLabel));
 
-export async function extractOrderFromVoice(audio: Buffer, mimeType: string, catalogue: readonly string[] = []): Promise<VoiceOrder> {
-    return askGemini([promptFor(catalogue), { inlineData: { data: audio.toString("base64"), mimeType } }], {
+export async function extractOrderFromVoice(ticket: GeminiTicket, audio: Buffer, mimeType: string, catalogue: readonly string[]): Promise<VoiceOrder> {
+    return askGemini(ticket, [promptFor(catalogue), { inlineData: { data: audio.toString("base64"), mimeType } }], {
         read: (reply) => parseVoiceOrder(reply, catalogue.length),
         responseSchema: VOICE_ORDER_SCHEMA,
     });

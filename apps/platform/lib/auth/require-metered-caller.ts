@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireRequestCaller, type CallerOptions, type RequestCaller } from "@/lib/auth/require-request-caller";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { callerHasPermission } from "@/lib/auth/caller-has-permission";
+import { readNewTrialStore } from "@/lib/auth/new-trial-store";
 import type { PermissionKey } from "@/lib/permissions";
 
 type Meter = {
@@ -14,7 +15,28 @@ type Meter = {
      * meter is charged, so a refused caller never spends the store's budget.
      */
     permission?: PermissionKey;
+    /**
+     * Each member's own share of the store's limit per window, so one member
+     * (a viewer, say) cannot use up the whole store's allowance (audit C-09).
+     * Charged before the store's meter, so a member past their share does not
+     * spend the store's.
+     */
+    perUserLimit?: number;
+    /**
+     * A store on trial that opened less than a day ago gets half of `limit`
+     * (audit C-02): anyone can sign up, and each fresh store used to get the
+     * full paid allowance.
+     */
+    halfForNewTrialStores?: boolean;
 } & CallerOptions;
+
+function busy(bucket: string, what: string, error: string): { ok: false; response: NextResponse } {
+    console.error(`[${bucket}] ${what} unavailable: ${error}`);
+    return {
+        ok: false,
+        response: NextResponse.json({ error: "Busy right now. Try again in a minute." }, { status: 503 }),
+    };
+}
 
 /**
  * Authorize a route that spends platform money per call (paid AI APIs,
@@ -39,27 +61,40 @@ export async function requireMeteredCaller(
         if (!check.ok) return check;
     }
 
+    let limit = meter.limit;
+    if (meter.halfForNewTrialStores) {
+        const store = await readNewTrialStore(caller.tenantId);
+        if (!store.ok) return busy(meter.bucket, "store age check", store.error);
+        if (store.newTrial) limit = Math.ceil(limit / 2);
+    }
+
+    if (meter.perUserLimit !== undefined) {
+        const share = Math.min(meter.perUserLimit, limit);
+        const own = await consumeRateLimit(`${meter.bucket}:${caller.tenantId}:${caller.userId}`, share, meter.windowSeconds);
+        if (own.error) return busy(meter.bucket, "rate limiter", own.error);
+        if (!own.allowed) {
+            return {
+                ok: false,
+                response: NextResponse.json(
+                    { error: `Too many requests. Try again in ${own.retryAfterSeconds}s.` },
+                    { status: 429, headers: rateLimitHeaders(own, share) },
+                ),
+            };
+        }
+    }
+
     const result = await consumeRateLimit(
         `${meter.bucket}:${caller.tenantId}`,
-        meter.limit,
+        limit,
         meter.windowSeconds,
     );
-    if (result.error) {
-        console.error(`[${meter.bucket}] rate limiter unavailable: ${result.error}`);
-        return {
-            ok: false,
-            response: NextResponse.json(
-                { error: "Busy right now. Try again in a minute." },
-                { status: 503 },
-            ),
-        };
-    }
+    if (result.error) return busy(meter.bucket, "rate limiter", result.error);
     if (!result.allowed) {
         return {
             ok: false,
             response: NextResponse.json(
                 { error: `Too many requests. Try again in ${result.retryAfterSeconds}s.` },
-                { status: 429, headers: rateLimitHeaders(result, meter.limit) },
+                { status: 429, headers: rateLimitHeaders(result, limit) },
             ),
         };
     }

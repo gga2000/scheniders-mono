@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
 import { validateImageUpload } from "@/lib/order-image-upload";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
+import { geminiRefusalResponse, spendGeminiCall } from "@/lib/gemini-budget";
 import { withFailureReport } from "@/lib/job-monitor";
 
 /**
@@ -16,13 +17,15 @@ const ANALYZE_IMAGE_WINDOW_SECONDS = 60;
 async function handlePOST(request: NextRequest) {
   try {
     // Each analysis is a billed Gemini call: only a store member who may create
-    // orders may spend, the store's spend is capped, and the cap fails closed.
+    // orders may spend, the store's spend is capped (half for a trial store in
+    // its first day), and the cap fails closed.
     const caller = await requireMeteredCaller(request, {
       bucket: "analyze-image",
       limit: ANALYZE_IMAGE_LIMIT,
       windowSeconds: ANALYZE_IMAGE_WINDOW_SECONDS,
       // Reading an order off a photo is the first step of creating one.
       permission: "orders.create",
+      halfForNewTrialStores: true,
     });
     if (!caller.ok) return caller.response;
 
@@ -44,9 +47,13 @@ async function handlePOST(request: NextRequest) {
 
     const buffer = Buffer.from(await image.arrayBuffer());
 
+    // Counted in the platform's daily Gemini budget, which fails closed.
+    const spend = await spendGeminiCall(caller.tenantId);
+    if (!spend.ok) return geminiRefusalResponse(spend);
+
     try {
       // Forward the normalized type, never the raw client header.
-      const data = await extractOrderFromImage(buffer, validation.mimeType);
+      const data = await extractOrderFromImage(spend.ticket, buffer, validation.mimeType);
       return NextResponse.json({ success: true, data });
     } catch (err) {
       // Log the detail; do not return it. The upstream message can carry model
