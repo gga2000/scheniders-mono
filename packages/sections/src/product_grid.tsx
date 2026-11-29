@@ -383,18 +383,25 @@ function ProductGridRender({
     // `query.limit` caps the first paint; the rest reveals on "show more".
     const pillItems = category ? ctx.products : items;
     const pageSize = props.query?.limit;
-    const pillGridCls =
-      "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
-    // A short row of catalogue cards (the product page's "goes with it", the
-    // thank-you page) keeps its cards at card size on a wide screen instead
-    // of leaving empty columns beside them: two sit in the buy column, three
-    // or four fill a box of their own width.
-    const shortRow = catalogCards && !category ? SHORT_ROW[pillItems.length] : undefined;
-    // Catalog cards fill from the reading side in Arabic; price_pill grids
-    // keep their frozen markup.
+    // The directions' own cards (catalogue, editorial) are laid out by this
+    // grid; price_pill grids keep their frozen markup.
+    const ownCards = catalogCards || editorialCards;
+    // Editorial cards are tall photos: four across at most, so a shelf of
+    // eight fills two rows.
+    const pillGridCls = editorialCards
+      ? "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4"
+      : "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    // A short row of cards (the product page's "goes with it", the thank-you
+    // page) keeps its cards at card size on a wide screen instead of leaving
+    // empty columns beside them: two sit in the buy column, three or four
+    // fill a box of their own width.
+    const shortRow = ownCards && !category ? SHORT_ROW[pillItems.length] : undefined;
+    // The directions' cards fill from the reading side in Arabic, and their
+    // "see all" points the reading way (price_pill keeps its frozen markup).
+    const seeAllRtl = ownCards && readsRtl(locale);
     const gridCls = cn(
       shortRow ? shortRow.grid : pillGridCls,
-      catalogCards && readsRtl(locale) && "[direction:rtl]",
+      ownCards && readsRtl(locale) && "[direction:rtl]",
     );
 
     // Category shortcuts. A shelf of six is a sample of the shop; without
@@ -617,6 +624,9 @@ function ProductGridRender({
               className={cn(
                 "inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold",
                 PRESSABLE,
+                // The directions' own grids point onward the reading way:
+                // the arrow after the words, pointing left in Arabic.
+                seeAllRtl && "[direction:rtl]",
               )}
               style={{
                 backgroundColor: "var(--bk-surface, #ffffff)",
@@ -629,7 +639,7 @@ function ProductGridRender({
               <span className="underline underline-offset-4">
                 {seeAllLabel ?? chromeString("see_all", locale)}
               </span>
-              <MaterialIcon name="arrow_forward" className="text-base" />
+              <MaterialIcon name={seeAllRtl ? "arrow_back" : "arrow_forward"} className="text-base" />
             </StoreLink>
           </div>
         )}
@@ -638,7 +648,7 @@ function ProductGridRender({
 
     return (
       <Section>
-        {catalogCards ? (
+        {ownCards ? (
           // On a wide screen the catalogue keeps to the page's content box,
           // the same one as the search bar, the category tiles and the
           // footer, instead of running to the screen's edges.

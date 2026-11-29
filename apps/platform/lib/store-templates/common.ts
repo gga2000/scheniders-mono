@@ -56,7 +56,7 @@ export function commercePages(
          *  to the Candy Bento card on these two pages. The search grid has
          *  no catalogue card: a catalogue template seeds its own search
          *  page from its catalogue grid. */
-        productCardStyle?: "price_pill" | "catalog";
+        productCardStyle?: "price_pill" | "catalog" | "editorial";
     } = {},
 ): Partial<Record<PageId, SectionInstance[]>> {
     const cardStyle = opts.productCardStyle

@@ -14,7 +14,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { PdpVariantsRender } from "./pdp_variants.lazy";
 import { VariantAxes } from "./pdp_variants.axes.lazy";
-import { toClientContext } from "./helpers/client-context";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   /** "axes": one row per option (colour swatches, then size chips), for
@@ -33,9 +33,12 @@ const defaultProps: Props = {
   show_oos: true,
 };
 
+/** The flat buttons, handed the client context only (no catalogue lists
+ *  written into the page). */
+const Buttons = withClientContext(PdpVariantsRender);
+
 /** "axes" needs variants that carry their option values; anything else
- *  (and a product sold without them) keeps the flat buttons, which get the
- *  client context only (no catalogue lists in the page). */
+ *  (and a product sold without them) keeps the flat buttons. */
 function PdpVariantsSection({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const product = ctx.product;
   const hasAxes = product?.variants?.some((v) => v.option_values && Object.keys(v.option_values).length > 0);
@@ -48,12 +51,7 @@ function PdpVariantsSection({ props, ctx }: { props: Props; ctx: SectionRenderCo
       />
     );
   }
-  return (
-    <PdpVariantsRender
-      props={props.layout === "axes" ? { ...props, layout: "buttons" } : props}
-      ctx={toClientContext(ctx)}
-    />
-  );
+  return <Buttons props={props.layout === "axes" ? { ...props, layout: "buttons" } : props} ctx={ctx} />;
 }
 
 const definition: SectionDefinition<Props> = {

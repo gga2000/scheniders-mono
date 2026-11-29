@@ -124,7 +124,9 @@ export function EditorialCard({
           <span data-i18n-field className="line-clamp-2 font-bk-body text-sm font-medium leading-snug text-bk-ink">
             {name}
           </span>
-          <span className={cn("mt-1 flex items-center justify-between gap-2", readsRtl(locale) && "flex-row-reverse")}>
+          {/* The grid around the card reads right to left in Arabic, so the
+              price leads on the reading side without a flip of its own. */}
+          <span className="mt-1 flex items-center justify-between gap-2">
             <bdi className="font-bk-display text-base font-bold tabular-nums text-bk-ink">
               {formatPrice(product.price, locale)}
             </bdi>
