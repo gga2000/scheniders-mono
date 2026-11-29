@@ -17,26 +17,35 @@ const VALID_FORMATS = ["csv", "json"] as const;
 type ExportType = (typeof VALID_TYPES)[number];
 type ExportFormat = (typeof VALID_FORMATS)[number];
 
-/** A cell that starts with one of these runs as a formula when the sheet is opened. */
-const FORMULA_START = /^[=+\-@\t\r]/;
 /**
- * The same start after a separator. A spreadsheet set to split on ";" (the
- * list separator in many locales) or on a tab opens the part after it as a
- * cell of its own, so a shop named `x;=WEBSERVICE(…)` ran as a formula there
- * (audit F-03).
+ * A cell that starts with one of these, after any spaces or quote marks,
+ * runs as a formula when the sheet is opened.
  */
-const FORMULA_AFTER_SEPARATOR = /[,;\t\r\n]\s*[=+\-@]/;
-/** A value holding one of these is quoted whole, so no spreadsheet splits it, whatever it splits on. */
+const FORMULA_START = /^(?:[\s"]*[=+\-@]|[\t\r])/;
+/**
+ * A separator or a line break, then a formula character. A spreadsheet that
+ * splits on ";" (the list separator in many locales) or a tab treats a quote
+ * mark as a text qualifier only at the start of a cell, so it splits a quoted
+ * value there too, and a line break inside one starts a new row: the part
+ * after it is a cell of its own, and `x;=WEBSERVICE(…)` ran as a formula
+ * (audit F-03). Every such spot gets the quote mark, not only the start.
+ */
+const FORMULA_AFTER_BREAK = /([;,\t\r\n][\s"]*)(?=[=+\-@])/g;
+/** A value holding one of these is quoted whole, so a sheet that splits on "," keeps it one cell. */
 const NEEDS_QUOTES = /[",;\t\n\r]/;
 const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
 
 function toCell(value: unknown): string {
   if (value === null || value === undefined) return "";
   const text = String(value);
-  // Names, notes and cities are typed by merchants. A leading quote makes the sheet show them as text.
-  const formula =
-    typeof value === "string" && !PLAIN_NUMBER.test(text) && (FORMULA_START.test(text) || FORMULA_AFTER_SEPARATOR.test(text));
-  const safe = formula ? `'${text}` : text;
+  let safe = text;
+  // Names, notes and cities are typed by merchants. A quote mark before a
+  // formula character makes the sheet show what follows as text. Numbers
+  // (phones, amounts) are left as they are.
+  if (typeof value === "string" && !PLAIN_NUMBER.test(text)) {
+    safe = text.replace(FORMULA_AFTER_BREAK, "$1'");
+    if (FORMULA_START.test(safe)) safe = `'${safe}`;
+  }
   return NEEDS_QUOTES.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 

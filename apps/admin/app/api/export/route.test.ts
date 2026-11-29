@@ -119,6 +119,45 @@ const ledgerLine = (n: number): Row => ({
 });
 
 const linesOf = (csv: string) => csv.replace(/^﻿/, "").split("\n");
+const stripMark = (csv: string) => csv.replace(/^\uFEFF/, "");
+
+/**
+ * The cells a spreadsheet makes of a file when it splits on `separator`: a
+ * quote mark is a text qualifier only at the start of a cell, and a line
+ * break outside one ends the row (as Excel does with a ";" list separator).
+ */
+function cellsAs(csv: string, separator: string): string[] {
+  const cells: string[] = [];
+  let at = 0;
+  while (at <= csv.length) {
+    let cell = "";
+    if (csv[at] === '"') {
+      at += 1;
+      while (at < csv.length) {
+        if (csv[at] === '"' && csv[at + 1] === '"') {
+          cell += '"';
+          at += 2;
+        } else if (csv[at] === '"') {
+          at += 1;
+          break;
+        } else {
+          cell += csv[at];
+          at += 1;
+        }
+      }
+    }
+    while (at < csv.length && csv[at] !== separator && csv[at] !== "\n" && csv[at] !== "\r") {
+      cell += csv[at];
+      at += 1;
+    }
+    cells.push(cell);
+    at += 1;
+  }
+  return cells;
+}
+
+/** A cell the sheet runs: a formula character after any spaces, unless the whole cell is a number. */
+const runsAsFormula = (cell: string) => /^\s*[=+\-@]/.test(cell) && !/^\s*[+-]?\d+(\.\d+)?\s*$/.test(cell);
 
 beforeEach(() => {
   tables = { tenants: [shop(1)], wallet_transactions: [ledgerLine(1)] };
@@ -209,43 +248,57 @@ describe("GET /api/export", () => {
     expect(row).toContain("'@SUM(A1)");
   });
 
-  // Audit F-03: Excel set to split on ";" (or a tab) opened the part after it
-  // as a cell of its own, and only the first letter was checked.
-  it("keeps a formula after a ; or a tab from running in a sheet that splits on them", async () => {
+  // Audit F-03: a sheet that splits on ";" (Excel in many locales) takes a
+  // quote mark as a text qualifier only at the start of a cell, and starts a
+  // new row at a line break even inside quotes. Checking only a value's first
+  // letter left `x;=WEBSERVICE(…)` to run there.
+  it.each([";", ",", "\t"])("leaves no cell starting with a formula when the sheet splits on %j", async (separator) => {
     tables.tenants = [
       shop(1, {
         business_name: "x;=WEBSERVICE(CHAR(104)&A2);",
+        slug: "a;b; +SUM(1);c",
         city: "Karrada\t@SUM(A1)",
-        slug: "plain;name",
-        contact_email: "x; -2+3",
+        contact_email: 'x; "=1+1";-2+3',
+        contact_phone: "Shop\n=1+1\r\n -cmd",
       }),
+      shop(2, { business_name: " =HYPERLINK(1)", city: "a,=1, @x" }),
     ];
 
-    const [header, row] = linesOf(await (await call("type=merchants")).text());
+    const cells = cellsAs(stripMark(await (await call("type=merchants")).text()), separator);
 
-    expect(header).toContain("business_name");
-    expect(row).toContain(`,"'x;=WEBSERVICE(CHAR(104)&A2);",`);
-    expect(row).toContain(`,"'Karrada\t@SUM(A1)",`);
-    // Quoted whole, so it stays one cell; no formula after the separator, so no quote mark.
+    expect(cells.some((cell) => cell.includes("WEBSERVICE"))).toBe(true);
+    expect(cells.filter(runsAsFormula)).toEqual([]);
+  });
+
+  it("puts the quote mark before each formula after a separator, and keeps the rest as typed", async () => {
+    tables.tenants = [shop(1, { business_name: "x;=WEBSERVICE(CHAR(104)&A2);", city: "Shop\n=1+1" })];
+
+    const csv = stripMark(await (await call("type=merchants")).text());
+
+    expect(csv).toContain(`,"x;'=WEBSERVICE(CHAR(104)&A2);",`);
+    expect(csv).toContain(`,"Shop\n'=1+1",`);
+  });
+
+  it("quotes a value holding ; or a tab whole, and adds no quote mark where nothing runs", async () => {
+    tables.tenants = [shop(1, { slug: "plain;name", city: "Karrada\tMansour" })];
+
+    const [, row] = linesOf(await (await call("type=merchants")).text());
+
     expect(row).toContain(`,"plain;name",`);
-    expect(row).toContain(`,"'x; -2+3",`);
+    expect(row).toContain(`,"Karrada\tMansour",`);
   });
 
-  it("keeps a formula on a line of its own inside a cell from running", async () => {
-    tables.tenants = [shop(1, { business_name: "Shop\n=1+1" })];
-
-    const csv = (await (await call("type=merchants")).text()).replace(/^\uFEFF/, "");
-
-    expect(csv).toContain(`"'Shop\n=1+1"`);
-  });
-
-  it("leaves a name with a dash or an @ inside it as typed", async () => {
-    tables.tenants = [shop(1, { business_name: "Al-Rafidain @ Karrada", city: "Baghdad - Mansour" })];
+  it("leaves a name with a dash or an @ inside it, a phone and a typed number as typed", async () => {
+    tables.tenants = [
+      shop(1, { business_name: "Al-Rafidain @ Karrada", city: "Baghdad - Mansour", slug: "-250", contact_phone: "+9647701234567" }),
+    ];
 
     const [, row] = linesOf(await (await call("type=merchants")).text());
 
     expect(row).toContain(",Al-Rafidain @ Karrada,");
     expect(row).toContain(",Baghdad - Mansour,");
+    expect(row).toContain(",-250,");
+    expect(row).toContain(",+9647701234567,");
   });
 
   it("leaves phone numbers and negative amounts as they are", async () => {
