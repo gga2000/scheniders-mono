@@ -152,7 +152,7 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
 -- "Allow the trial" gives free trial days through admin_extend_trial, which
 -- writes a gift row worth the plan's price per day
--- (20261129213400_free_days_gift_rows): the price list, add-ons, wallet and
+-- (20261129223000_free_days_gift_rows): the price list, add-ons, wallet and
 -- ledger record_free_days_gift and subscription_price_iqd read.
 CREATE TABLE public.plan_limits (
     plan public.plan_tier PRIMARY KEY,

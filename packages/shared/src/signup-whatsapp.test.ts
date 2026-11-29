@@ -8,8 +8,15 @@ describe("signup WhatsApp switches (Fermi B11)", () => {
     });
 
     it("keeps a saved code switch and video", () => {
-        const saved = { phone_code: true, welcome: true, welcome_video_url: "https://youtu.be/abc" };
+        const saved = { phone_code: true, welcome: true, welcome_video_url: "https://youtu.be/abc", sign_in_notice: false };
         expect(readSignupWhatsAppSettings(saved)).toEqual(saved);
+    });
+
+    it("keeps the computer sign-in notice switch, and reads a row saved before it as off", () => {
+        expect(readSignupWhatsAppSettings({ phone_code: false, welcome: false, welcome_video_url: null, sign_in_notice: true }).sign_in_notice).toBe(true);
+        const before = readSignupWhatsAppSettings({ phone_code: true, welcome: false, welcome_video_url: null });
+        expect(before).toEqual({ phone_code: true, welcome: false, welcome_video_url: null, sign_in_notice: false });
+        expect(readSignupWhatsAppSettings({ phone_code: false, welcome: false, welcome_video_url: null, sign_in_notice: "on" })).toEqual(SIGNUP_WHATSAPP_OFF);
     });
 
     it("refuses a welcome without the code, or without a video", () => {

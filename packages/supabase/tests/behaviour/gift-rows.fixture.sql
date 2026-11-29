@@ -1,5 +1,5 @@
 -- Throwaway Postgres 16 database for free days as gift rows (money desk g3,
--- g4, r2, r4: 20261129213400_free_days_gift_rows). The money-check database
+-- g4, r2, r4: 20261129223000_free_days_gift_rows). The money-check database
 -- (shops, plans, add-ons, wallet and ledger as live before the gift rows,
 -- staff log, subscriptions, receipts) plus what the four staff steps write:
 -- trial end, renewal, updated_at, usage and the staff label. Columns copied
@@ -78,3 +78,19 @@ INSERT INTO public.admin_activity_logs (id, admin_user_id, actor_email, tenant_i
   ('a1000000-0000-4000-8000-000000000007', NULL, 'x@fermi.test', 'f1000000-0000-4000-8000-000000000001', 'extend_trial',
    jsonb_build_object('days', 1, 'reason', 'One more day to set up', 'new_trial_ends_at', now() + interval '6 days'),
    now() - interval '9 days');
+
+-- Staff, as live (information_schema 2026-11-29): convert trial and extend
+-- subscription take the staff member's email from here (staff_actor_email,
+-- 20261129213657, security week B-02) and refuse anyone else.
+-- e1: super admin. e2: support staff. e3: a super admin who left the team.
+CREATE TABLE public.admin_users (
+    user_id uuid PRIMARY KEY,
+    admin_role text NOT NULL,
+    is_active boolean NOT NULL DEFAULT true,
+    display_name text,
+    email text
+);
+INSERT INTO public.admin_users (user_id, admin_role, is_active, display_name, email) VALUES
+    ('e1000000-0000-4000-8000-000000000001', 'super_admin', true, 'Sara', 's@fermi.test'),
+    ('e1000000-0000-4000-8000-000000000002', 'support_staff', true, 'Karrar', 'k@fermi.test'),
+    ('e1000000-0000-4000-8000-000000000003', 'super_admin', false, 'Gone', 'g@fermi.test');

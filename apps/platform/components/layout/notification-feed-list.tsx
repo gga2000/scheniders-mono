@@ -187,6 +187,11 @@ export function NotificationFeedList({
                 return t(
                     payloadText(n, "by") === "meta" ? "notifications.customWa.rejectedMeta" : "notifications.customWa.rejectedFermi",
                     { message: customWaMessage(n), amount: money(payloadNumber(n, "amount")), reason: payloadText(n, "reason") ?? "" });
+            // Staff took a live message down (admin_custom_whatsapp_template_step), with or without a refund.
+            case "whatsapp.custom_withdrawn":
+                return t(
+                    n.payload.refunded === true ? "notifications.customWa.takenDownRefunded" : "notifications.customWa.takenDown",
+                    { message: customWaMessage(n), amount: money(payloadNumber(n, "amount")), reason: payloadText(n, "reason") ?? "" });
             case "customer.review_created": {
                 const rating = typeof n.payload.rating === "number" ? n.payload.rating : null;
                 return t("notifications.msgReview",

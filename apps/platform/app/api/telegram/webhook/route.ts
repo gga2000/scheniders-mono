@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
+import { spendGeminiCall } from "@/lib/gemini-budget";
+import { readNewTrialStore } from "@/lib/auth/new-trial-store";
+import type { GeminiRefusalCode } from "@/lib/gemini-refusal";
 import {
     sendMessage,
     editMessageText,
@@ -191,6 +194,13 @@ async function handleMessage(msg: TgMessage) {
 
 // ─── Photo → Gemini → pending row ────────────────────────────────────────────
 
+/** What the employee is told when the Gemini budget refuses a photo (lib/gemini-budget). */
+const GEMINI_REFUSAL_TEXT: Record<GeminiRefusalCode, string> = {
+    gemini_store_day: "ما كدرنا نقرا الصورة: متجرك خلّص قراءات الذكاء الاصطناعي لليوم. ترجع باجر، وهسه تكدر تسوّي الطلب من التطبيق.",
+    gemini_platform_day: "ما كدرنا نقرا الصورة: قراءة الذكاء الاصطناعي واكفة لليوم. ترجع باجر، وهسه تكدر تسوّي الطلب من التطبيق.",
+    gemini_budget_unreadable: "ما كدرنا نقرا الصورة هسه. جرّب مرة ثانية بعد دقيقة.",
+};
+
 async function startNewOrderFromPhoto(
     msg: TgMessage,
     link: EmployeeLink,
@@ -212,11 +222,24 @@ async function startNewOrderFromPhoto(
         );
     }
 
+    // A paid read: counted in the store's share (the smaller trial share for
+    // a store on trial in its first day) and the platform's day. A store
+    // whose age cannot be read is refused, never given the full share.
+    const store = await readNewTrialStore(link.tenant_id);
+    if (!store.ok) {
+        console.error(`[telegram] store age check unavailable: ${store.error}`);
+        return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT.gemini_budget_unreadable);
+    }
+    const spend = await spendGeminiCall(link.tenant_id, { newTrial: store.newTrial });
+    if (!spend.ok) {
+        return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT[spend.code]);
+    }
+
     let extracted: ExtractedCustomer;
     try {
         // The bot asks for the product itself (renderCustomerAndPicker), so
         // only the customer is kept from the read.
-        const read = await extractOrderFromImage(buffer, mimeType);
+        const read = await extractOrderFromImage(spend.ticket, buffer, mimeType);
         extracted = {
             customer_name: read.customer_name,
             phone: read.phone,

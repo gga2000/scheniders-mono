@@ -20,11 +20,20 @@ const SENSITIVE_KEY =
 
 /**
  * Iraqi mobile numbers in every shape customers type them: 07xx…, 7xx…,
- * +964 7xx…, 00964 7xx…, 9647xx…. No lookbehind: older in-app browsers
- * (TikTok, Instagram on old iOS) throw on it at parse time.
+ * +964 7xx…, 00964 7xx…, 9647xx…. Any 07 and nine digits, as
+ * normalizeIraqiMobile (phone.ts) takes them. No lookbehind: older in-app
+ * browsers (TikTok, Instagram on old iOS) throw on it at parse time.
  */
-const IRAQ_PHONE = /(?:(?:\+|00)964[\s-]?|\b964[\s-]?|\b0|\b)7[3-9]\d[\s-]?\d{3}[\s-]?\d{4}\b/g;
+const IRAQ_PHONE = /(?:(?:\+|00)964[\s-]?|\b964[\s-]?|\b0|\b)7\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/g;
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+/**
+ * The merchant's Prime login in Prime's per-merchant paths
+ * (/external/merchant-shops/<login>, /external/merchant-payment-receipts/<login>/…,
+ * /external/merchant-cases-in-payment-receipt/<login>/…), as fetch breadcrumbs,
+ * spans and error messages carry them. A login is often a phone, and names
+ * the merchant either way.
+ */
+const PRIME_MERCHANT_PATH = /(\/external\/merchant-[a-z-]+\/)[^/?#\s"'<>]+/gi;
 
 /** Headers worth keeping for debugging; everything else (cookies, auth, signatures) is dropped. */
 const SAFE_HEADERS = new Set([
@@ -75,9 +84,9 @@ export function isSensitiveKey(key: string): boolean {
     return SENSITIVE_KEY.test(normaliseKey(key));
 }
 
-/** Replace phone numbers and emails inside free text (error messages, URLs, log lines). */
+/** Replace phone numbers, emails and Prime logins inside free text (error messages, URLs, log lines). */
 export function redactText(text: string): string {
-    return text.replace(EMAIL, "[email]").replace(IRAQ_PHONE, "[phone]");
+    return text.replace(PRIME_MERCHANT_PATH, "$1[merchant]").replace(EMAIL, "[email]").replace(IRAQ_PHONE, "[phone]");
 }
 
 /** Deep copy with sensitive keys blanked and phones/emails in strings redacted. */

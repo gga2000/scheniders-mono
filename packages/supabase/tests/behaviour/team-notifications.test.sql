@@ -83,10 +83,14 @@ SELECT pg_temp.check(
 INSERT INTO public.team_invites (id, tenant_id, role, invited_by, token_hash)
 VALUES ('22000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-00000000000a', 'employee',
         '21000000-0000-4000-8000-000000000001', 'hash-omar');
+-- The join route calls it with the service-role client, so the caller is the
+-- service role (accept_team_invite refuses any other caller, 20261129212151).
+SELECT set_config('test.role', 'service_role', false);
 SELECT pg_temp.check(
   (public.accept_team_invite('22000000-0000-4000-8000-000000000004', '21000000-0000-4000-8000-000000000004',
                              'omar@example.test', NULL) ->> 'success')::boolean,
   'Omar takes the link');
+SELECT set_config('test.role', '', false);
 SELECT pg_temp.check((
   SELECT invited_by = '21000000-0000-4000-8000-000000000001' FROM public.tenant_members
   WHERE tenant_id = '20000000-0000-4000-8000-00000000000a' AND user_id = '21000000-0000-4000-8000-000000000004'),
@@ -104,8 +108,10 @@ SELECT pg_temp.check(
 INSERT INTO public.team_invites (id, tenant_id, role, invited_by, token_hash)
 VALUES ('22000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-00000000000a', 'viewer',
         '21000000-0000-4000-8000-000000000001', 'hash-nameless');
+SELECT set_config('test.role', 'service_role', false);
 SELECT public.accept_team_invite('22000000-0000-4000-8000-000000000003', '21000000-0000-4000-8000-000000000003',
                                  'nameless@example.test', NULL);
+SELECT set_config('test.role', '', false);
 SELECT pg_temp.check((
   SELECT entity_label IS NULL AND actor_name = 'Automation'
   FROM public.notifications WHERE entity_id = '21000000-0000-4000-8000-000000000003'),
@@ -161,8 +167,10 @@ SELECT pg_temp.check((
 INSERT INTO public.team_invites (id, tenant_id, role, invited_by, token_hash)
 VALUES ('22000000-0000-4000-8000-000000000014', '20000000-0000-4000-8000-00000000000a', 'viewer',
         '21000000-0000-4000-8000-000000000001', 'hash-omar-again');
+SELECT set_config('test.role', 'service_role', false);
 SELECT public.accept_team_invite('22000000-0000-4000-8000-000000000014', '21000000-0000-4000-8000-000000000004',
                                  'omar@example.test', NULL);
+SELECT set_config('test.role', '', false);
 SELECT pg_temp.check((
   SELECT actor_name = 'عمر' AND payload = '{"old_role": "employee", "new_role": "viewer"}'::jsonb
   FROM public.notifications WHERE type = 'team.role_changed' AND entity_id = '21000000-0000-4000-8000-000000000004'),

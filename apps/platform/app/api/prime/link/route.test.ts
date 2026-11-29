@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { fakeServiceClient, type FakeCall, type FakeResult } from "@/lib/testing/fake-service-client";
 import type { RequestCaller } from "@/lib/auth/require-request-caller";
 import type { PrimeLinkResult } from "@/lib/prime/self-link";
+import type { PrimeCodeCheck, PrimeCodeState } from "@/lib/prime/link-code";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 
@@ -15,6 +16,19 @@ const state = vi.hoisted(() => ({
     check: vi.fn(),
     link: vi.fn(),
     key: null as Buffer | null,
+    /** Limiter answers by key prefix; any other key is allowed. */
+    limits: {} as Record<string, { allowed: boolean; error?: string }>,
+    limitKeys: [] as string[],
+    /** Each limit asked for, as [key, max, seconds]. */
+    limitCalls: [] as [string, number, number][],
+    codeState: { sent: false, resendIn: 0, sentAt: null } as PrimeCodeState,
+    send: vi.fn(),
+    codeCheck: vi.fn(),
+    reported: vi.fn(),
+    /** Whether the account's codes are locked (ten wrong in a day, across its stores). */
+    locked: false,
+    markLocked: vi.fn(),
+    alert: vi.fn(),
 }));
 
 let fake = fakeServiceClient((call) => respond(call));
@@ -31,9 +45,15 @@ vi.mock("@/lib/auth/require-request-caller", () => ({
 }));
 vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => fake.client }));
 vi.mock("@/lib/rate-limit", () => ({
-    consumeRateLimit: async () => ({ allowed: state.allowed, remaining: 0, reset: 0 }),
+    consumeRateLimit: async (key: string, max: number, seconds: number) => {
+        state.limitKeys.push(key);
+        state.limitCalls.push([key, max, seconds]);
+        const set = Object.entries(state.limits).find(([prefix]) => key.startsWith(prefix))?.[1];
+        return { allowed: set ? set.allowed : state.allowed, remaining: 0, reset: 0, ...(set?.error ? { error: set.error } : {}) };
+    },
     rateLimitHeaders: () => ({}),
 }));
+vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: (...args: unknown[]) => state.reported(...args) }));
 vi.mock("@/lib/prime/client", () => ({ getPrimeClient: () => ({ prime: true }) }));
 vi.mock("@/lib/prime/connection", () => ({
     loadPrimeLink: async () => (state.connected ? { client: { prime: true }, connection: { merchantLoginId: "m", shopId: 1, branchName: null } } : null),
@@ -42,9 +62,18 @@ vi.mock("@/lib/prime/login-seal", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/prime/login-seal")>()),
     primeLoginKeyFromEnv: () => state.key,
 }));
-vi.mock("@/lib/prime/self-link", () => ({
+vi.mock("@/lib/prime/self-link", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/prime/self-link")>()),
     checkPrimeLinkRequest: (...args: unknown[]) => state.check(...args),
     linkPrimeRequest: (...args: unknown[]) => state.link(...args),
+}));
+vi.mock("@/lib/prime/link-code", () => ({
+    primeLinkCodeLocked: async () => state.locked,
+    markPrimeLinkCodeLocked: (...args: unknown[]) => state.markLocked(...args),
+    alertPrimeLinkCodes: (...args: unknown[]) => state.alert(...args),
+    primeLinkCodeState: async () => state.codeState,
+    sendPrimeLinkCode: (...args: unknown[]) => state.send(...args),
+    checkPrimeLinkCode: (...args: unknown[]) => state.codeCheck(...args),
 }));
 
 import { randomBytes } from "node:crypto";
@@ -61,6 +90,10 @@ const post = (body: unknown) =>
     );
 const get = () => GET(new NextRequest("http://localhost/api/prime/link", { headers: { Authorization: "Bearer t" } }));
 
+/** The check found the account 07701234567, whose phone is 07709998888, and a code proved it. */
+const PROVED = { prime_login_id: "07701234567", code_phone: "07709998888", code_verified_login: "07701234567" };
+const NEEDS_CODE = { outcome: "needs_code", prime_login_id: "07701234567", code_phone: "07709998888", code_verified_login: null };
+
 const openRow = (fields: Record<string, unknown> = {}) => ({
     id: "req-1",
     tenant_id: TENANT,
@@ -69,6 +102,12 @@ const openRow = (fields: Record<string, unknown> = {}) => ({
     checked_at: "2026-11-16T00:01:00Z",
     outcome: "not_linked",
     prime_shops: null,
+    kind: "existing",
+    new_login_id: null,
+    approved_at: null,
+    prime_login_id: null,
+    code_phone: null,
+    code_verified_login: null,
     ...fields,
 });
 
@@ -81,6 +120,16 @@ beforeEach(() => {
     state.check = vi.fn(async (): Promise<PrimeLinkResult> => ({ outcome: "not_linked" }));
     state.link = vi.fn(async () => "connected");
     state.key = randomBytes(32);
+    state.limits = {};
+    state.limitKeys = [];
+    state.limitCalls = [];
+    state.codeState = { sent: false, resendIn: 0, sentAt: null };
+    state.send = vi.fn(async () => ({ ok: true }));
+    state.codeCheck = vi.fn(async (): Promise<PrimeCodeCheck> => "ok");
+    state.reported = vi.fn();
+    state.locked = false;
+    state.markLocked = vi.fn(async () => undefined);
+    state.alert = vi.fn(async () => undefined);
     fake = fakeServiceClient((call) => respond(call));
 });
 
@@ -133,11 +182,20 @@ describe("POST /api/prime/link", () => {
         expect(state.check).toHaveBeenCalledWith(fake.client, { prime: true }, expect.objectContaining({ id: "req-1", prime_phone: "07701234567" }));
     });
 
-    it("a new number replaces the open request's, and forgets what was found for the old one", async () => {
-        state.open = openRow({ outcome: "shared_account" });
+    it("a new number replaces the open request's, and forgets what was found and proved for the old one", async () => {
+        state.open = openRow({ outcome: "shared_account", code_verified_login: "07701234567" });
         await post({ phone: "07801234567" });
         const update = fake.calls.find((c) => c.table === "prime_link_requests" && c.op === "update");
-        expect(update?.payload).toMatchObject({ prime_phone: "07801234567", outcome: null, prime_login_id: null, prime_shops: null });
+        expect(update?.payload).toMatchObject({
+            prime_phone: "07801234567",
+            outcome: null,
+            prime_login_id: null,
+            prime_shops: null,
+            code_phone: null,
+            code_verified_login: null,
+            code_verified_at: null,
+            approval_reason: null,
+        });
         expect(update?.filters).toContainEqual({ method: "is", args: ["linked_at", null] });
         expect(fake.calls.some((c) => c.op === "insert")).toBe(false);
     });
@@ -145,7 +203,7 @@ describe("POST /api/prime/link", () => {
     it("the store picks a shop only when it was asked to", async () => {
         state.open = openRow({ outcome: "not_linked" });
         expect((await post({ shopId: 2 })).status).toBe(409);
-        state.open = openRow({ outcome: "choose_shop", prime_shops: [{ id: 2, name: "Second" }] });
+        state.open = openRow({ outcome: "choose_shop", prime_shops: [{ id: 2, name: "Second" }], ...PROVED });
         expect((await post({ shopId: 2 })).status).toBe(200);
         expect(state.link).toHaveBeenCalledWith(fake.client, "req-1", 2);
         state.link = vi.fn(async () => "unknown_shop");
@@ -171,6 +229,218 @@ describe("POST /api/prime/link", () => {
         expect(await res.json()).toEqual({ success: true, connected: true, request: null });
         expect(fake.calls).toEqual([]);
         expect(state.check).not.toHaveBeenCalled();
+    });
+});
+
+describe("the code that proves the account (D-01)", () => {
+    const FOR_CODE = { id: "req-1", tenant_id: TENANT, prime_login_id: "07701234567", code_phone: "07709998888" };
+
+    it("GET shows the phone on the account only masked, and where its code stands", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.codeState = { sent: true, resendIn: 42, sentAt: "2026-11-29T10:00:00Z" };
+        const res = await get();
+        const text = await res.text();
+        expect(text).not.toContain("07709998888");
+        expect(JSON.parse(text).request).toMatchObject({
+            outcome: "needs_code",
+            code: { phone: "0770 ••• 8888", sent: true, resendIn: 42, sentAt: "2026-11-29T10:00:00Z" },
+        });
+    });
+
+    it("a number the store types for a listed account sends the code at once, to the phone on the account", async () => {
+        let reads = 0;
+        fake = fakeServiceClient((call) => {
+            if (call.table === "prime_link_requests" && call.op === "select") {
+                reads += 1;
+                return { data: reads === 1 ? null : openRow(reads === 2 ? { outcome: null } : NEEDS_CODE) };
+            }
+            return {};
+        });
+        state.check = vi.fn(async (): Promise<PrimeLinkResult> => ({ outcome: "needs_code" }));
+        const res = await post({ phone: "07701234567" });
+        expect(res.status).toBe(200);
+        expect(state.send).toHaveBeenCalledWith(fake.client, FOR_CODE);
+        expect(state.limitKeys).toEqual(
+            expect.arrayContaining([`prime-link-code:tenant:${TENANT}`, "prime-link-code:phone:07709998888"]),
+        );
+        expect(state.link).not.toHaveBeenCalled();
+    });
+
+    it("a code sent a moment ago is still the one to type: no second message", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.check = vi.fn(async (): Promise<PrimeLinkResult> => ({ outcome: "needs_code" }));
+        state.codeState = { sent: true, resendIn: 30, sentAt: "2026-11-29T10:00:00Z" };
+        expect((await post({ phone: "07701234567" })).status).toBe(200);
+        expect(state.send).not.toHaveBeenCalled();
+    });
+
+    it("a code WhatsApp did not take is an error the store sees, and is reported", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.check = vi.fn(async (): Promise<PrimeLinkResult> => ({ outcome: "needs_code" }));
+        state.send = vi.fn(async () => ({ ok: false, error: "template not approved" }));
+        const res = await post({ phone: "07701234567" });
+        expect(res.status).toBe(502);
+        expect(await res.json()).toEqual({ success: false, code: "code_send_failed" });
+        expect(state.reported).toHaveBeenCalled();
+    });
+
+    it("sends again only for a request waiting for its code, and only after the wait", async () => {
+        state.open = openRow({ outcome: "not_linked" });
+        expect((await post({ sendCode: true })).status).toBe(409);
+        state.open = openRow({ ...NEEDS_CODE, kind: "new" });
+        expect((await post({ sendCode: true })).status).toBe(409);
+        state.open = openRow(NEEDS_CODE);
+        state.codeState = { sent: true, resendIn: 42, sentAt: "2026-11-29T10:00:00Z" };
+        const waiting = await post({ sendCode: true });
+        expect(waiting.status).toBe(429);
+        expect(waiting.headers.get("Retry-After")).toBe("42");
+        expect(state.send).not.toHaveBeenCalled();
+        state.codeState = { sent: false, resendIn: 0, sentAt: "2026-11-29T10:00:00Z" };
+        expect((await post({ sendCode: true })).status).toBe(200);
+        expect(state.send).toHaveBeenCalledWith(fake.client, FOR_CODE);
+    });
+
+    it("sends nothing when the limiter cannot count, or the store or phone had enough codes", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.limits = { "prime-link-code:": { allowed: true, error: "redis down" } };
+        const down = await post({ sendCode: true });
+        expect(down.status).toBe(503);
+        expect(await down.json()).toEqual({ success: false, code: "code_unavailable" });
+        state.limits = { "prime-link-code:phone:": { allowed: false } };
+        const many = await post({ sendCode: true });
+        expect(many.status).toBe(429);
+        expect(await many.json()).toEqual({ success: false, code: "code_too_many" });
+        expect(state.send).not.toHaveBeenCalled();
+    });
+
+    it("caps codes to one phone at six a day across all stores, and tells staff when the phone has had them", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.limits = { "prime-link-code:phone-day:": { allowed: false } };
+        const res = await post({ sendCode: true });
+        expect(res.status).toBe(429);
+        expect(await res.json()).toEqual({ success: false, code: "code_too_many" });
+        expect(state.limitCalls).toContainEqual(["prime-link-code:phone-day:07709998888", 6, 24 * 60 * 60]);
+        expect(state.send).not.toHaveBeenCalled();
+        expect(state.alert).toHaveBeenCalledTimes(1);
+        expect(state.alert).toHaveBeenCalledWith(fake.client, "phone_day_cap", FOR_CODE);
+    });
+
+    it("one store gets at most three of a phone's six codes a day", async () => {
+        state.open = openRow(NEEDS_CODE);
+        expect((await post({ sendCode: true })).status).toBe(200);
+        expect(state.limitCalls).toContainEqual([`prime-link-code:store-phone-day:${TENANT}:07709998888`, 3, 24 * 60 * 60]);
+    });
+
+    it("a store over its own share of the phone never counts against the phone, and alerts nobody", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.limits = { "prime-link-code:store-phone-day:": { allowed: false } };
+        const res = await post({ sendCode: true });
+        expect(res.status).toBe(429);
+        expect(await res.json()).toEqual({ success: false, code: "code_too_many" });
+        expect(state.limitKeys.filter((key) => key.startsWith("prime-link-code:"))).toEqual([
+            `prime-link-code:tenant:${TENANT}`,
+            `prime-link-code:store-phone-day:${TENANT}:07709998888`,
+        ]);
+        expect(state.send).not.toHaveBeenCalled();
+        expect(state.alert).not.toHaveBeenCalled();
+    });
+
+    it("a phone over its hourly codes is refused without telling staff", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.limits = { "prime-link-code:phone:": { allowed: false } };
+        expect((await post({ sendCode: true })).status).toBe(429);
+        expect(state.alert).not.toHaveBeenCalled();
+    });
+
+    it("an account whose codes are locked gets no more: the request waits as code_locked", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.locked = true;
+        const res = await post({ sendCode: true });
+        expect(res.status).toBe(429);
+        expect(await res.json()).toEqual({ success: false, code: "code_account_locked" });
+        expect(state.markLocked).toHaveBeenCalledWith(fake.client, FOR_CODE);
+        expect(state.send).not.toHaveBeenCalled();
+        expect(state.alert).toHaveBeenCalledWith(fake.client, "account_locked", FOR_CODE);
+    });
+
+    it("the try that locks the account's codes tells the store so", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.codeCheck = vi.fn(async () => "account_locked");
+        const res = await post({ code: "123456" });
+        expect(res.status).toBe(429);
+        expect(await res.json()).toEqual({ success: false, code: "code_account_locked" });
+        expect(state.check).not.toHaveBeenCalled();
+        expect(state.alert).toHaveBeenCalledWith(fake.client, "account_locked", FOR_CODE);
+    });
+
+    it("a code_locked request takes no code and sends none", async () => {
+        state.open = openRow({ ...NEEDS_CODE, outcome: "code_locked" });
+        expect((await post({ sendCode: true })).status).toBe(409);
+        expect((await post({ code: "123456" })).status).toBe(409);
+        expect(state.send).not.toHaveBeenCalled();
+        expect(state.codeCheck).not.toHaveBeenCalled();
+    });
+
+    it("a request row the server cannot read is an error, not a guess", async () => {
+        state.open = openRow({ kind: "something_else" });
+        await expect(get()).rejects.toThrow();
+    });
+
+    it("a right code keeps the proof and checks again with it, which links", async () => {
+        state.open = openRow(NEEDS_CODE);
+        expect((await post({ code: " 123456 " })).status).toBe(200);
+        expect(state.codeCheck).toHaveBeenCalledWith(fake.client, FOR_CODE, "123456");
+        expect(state.check).toHaveBeenCalledWith(
+            fake.client,
+            { prime: true },
+            expect.objectContaining({ id: "req-1", code_verified_login: "07701234567" }),
+        );
+    });
+
+    it.each([
+        ["wrong", 422, "code_wrong"],
+        ["locked", 429, "code_locked"],
+        ["expired", 410, "code_expired"],
+        ["not_open", 410, "code_expired"],
+    ] as const)("a code the database finds %s is refused (%i %s) and nothing is checked", async (answer, status, code) => {
+        state.open = openRow(NEEDS_CODE);
+        state.codeCheck = vi.fn(async () => answer);
+        const res = await post({ code: "123456" });
+        expect(res.status).toBe(status);
+        expect(await res.json()).toEqual({ success: false, code });
+        expect(state.check).not.toHaveBeenCalled();
+        expect(state.alert).not.toHaveBeenCalled();
+    });
+
+    it("a code that is not six digits is wrong without asking the database", async () => {
+        state.open = openRow(NEEDS_CODE);
+        expect((await post({ code: "12a456" })).status).toBe(422);
+        expect(state.codeCheck).not.toHaveBeenCalled();
+    });
+
+    it("checks no code when the limiter cannot count, or after too many tries", async () => {
+        state.open = openRow(NEEDS_CODE);
+        state.limits = { "prime-link-code-check:": { allowed: true, error: "redis down" } };
+        expect((await post({ code: "123456" })).status).toBe(503);
+        state.limits = { "prime-link-code-check:": { allowed: false } };
+        expect((await post({ code: "123456" })).status).toBe(429);
+        expect(state.codeCheck).not.toHaveBeenCalled();
+    });
+
+    it("no code is checked for a request that is not waiting for one", async () => {
+        state.open = openRow({ outcome: "choose_shop" });
+        expect((await post({ code: "123456" })).status).toBe(409);
+        expect(state.codeCheck).not.toHaveBeenCalled();
+    });
+
+    it("picking a shop of an account nobody proved checks again instead of linking", async () => {
+        state.open = openRow({ outcome: "choose_shop", prime_shops: [{ id: 2, name: "Second" }], prime_login_id: "07701234567", code_verified_login: null });
+        expect((await post({ shopId: 2 })).status).toBe(200);
+        expect(state.link).not.toHaveBeenCalled();
+        expect(state.check).toHaveBeenCalledTimes(1);
+        state.open = openRow({ outcome: "choose_shop", prime_shops: [{ id: 2, name: "Second" }], prime_login_id: "07701234567", code_verified_login: "07801234567" });
+        await post({ shopId: 2 });
+        expect(state.link).not.toHaveBeenCalled();
     });
 });
 

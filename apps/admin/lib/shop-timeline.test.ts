@@ -268,6 +268,16 @@ describe("changeTitle", () => {
     expect(changeTitle("receipt_question", { topic: "not_found" })).toBe("Asked the shop on WhatsApp about its receipt: transfer not found");
     expect(changeTitle("receipt_question", { topic: "other" })).toBe("Asked the shop on WhatsApp about its receipt");
   });
+
+  // Security week E-05: staff can take a live custom message down, with or without a refund.
+  it("says whether a custom message staff took down was refunded", () => {
+    expect(changeTitle("custom_wa_step", { purpose: "reminder", step: "withdrawn", refunded_iqd: 15000 })).toBe(
+      "Custom reminder message taken down, refunded",
+    );
+    expect(changeTitle("custom_wa_step", { purpose: "reminder", step: "withdrawn", refunded_iqd: null })).toBe(
+      "Custom reminder message taken down, not refunded",
+    );
+  });
 });
 
 describe("paging", () => {

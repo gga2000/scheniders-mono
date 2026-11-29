@@ -7,6 +7,7 @@ import { CityPerformanceMetrics } from "@/lib/analytics/reports-calculations";
 import { MapPin, ChevronDown, ChevronUp, Medal } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { durationText } from "./summary/duration";
 
 interface CityPerformanceProps {
     data: CityPerformanceMetrics[];
@@ -192,7 +193,7 @@ export function CityPerformance({ data }: CityPerformanceProps) {
                                             </span>
                                         </td>
                                         <td className="py-3 px-4 text-muted">
-                                            {city.avgDeliveryDays > 0 ? <bdi>{t("reports.unit.days", { n: city.avgDeliveryDays.toFixed(1) })}</bdi> : '-'}
+                                            {city.avgDeliveryDays > 0 ? <bdi>{durationText(city.avgDeliveryDays * 24, t)}</bdi> : "—"}
                                         </td>
                                     </motion.tr>
                                 );

@@ -1337,3 +1337,43 @@ BEGIN
     PERFORM dblink_disconnect('a');
     PERFORM dblink_disconnect('b');
 END $$;
+
+-- Security week B-01 (20261129213537): settle_billing_lock and
+-- billing_lock_snapshot check their caller inside, whatever the grants say.
+-- Our server passes; a member of the shop passes (pay_billing_lock and
+-- billing_lock_status keep the merchant's JWT); anyone else is refused, and
+-- so is a session with no JWT unless the database owner opened it.
+SELECT pg_temp.check(public.is_internal_caller(), 'the service role is not internal');
+SELECT set_config('test.role', 'authenticated', false);
+SELECT set_config('test.member_of', '20000000-0000-4000-8000-00000000000b', false);
+SELECT pg_temp.check(NOT public.is_internal_caller(), 'a merchant is internal');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.settle_billing_lock('20000000-0000-4000-8000-00000000000c', true)$$) = 'not allowed',
+  'a merchant of another shop settled its lock');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.billing_lock_snapshot('20000000-0000-4000-8000-00000000000c')$$) = 'not allowed',
+  'a merchant of another shop read its lock');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.settle_billing_lock('20000000-0000-4000-8000-00000000000b', false)$$) IS NULL,
+  'a merchant could not settle its own shop''s lock');
+SELECT pg_temp.check(public.billing_lock_snapshot('20000000-0000-4000-8000-00000000000b') ? 'locked',
+  'a merchant could not read its own shop''s lock');
+SELECT set_config('test.role', 'anon', false);
+SELECT set_config('test.member_of', '', false);
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.billing_lock_snapshot('20000000-0000-4000-8000-00000000000b')$$) = 'not allowed',
+  'anon read a shop''s lock');
+SELECT set_config('test.role', '', false);
+
+-- No JWT at all: internal only for the database owner (pg_cron runs as postgres).
+CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT CASE current_setting('test.role', true) WHEN 'none' THEN NULL
+                ELSE coalesce(nullif(current_setting('test.role', true), ''), 'service_role') END
+$$;
+SELECT set_config('test.role', 'none', false);
+SELECT pg_temp.check(public.is_internal_caller(), 'a job with no JWT run by the owner is not internal');
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'b01_other_login') THEN CREATE ROLE b01_other_login NOLOGIN; END IF;
+END $$;
+GRANT USAGE ON SCHEMA auth TO b01_other_login;
+SET SESSION AUTHORIZATION b01_other_login;
+SELECT set_config('tt.b01_other', public.is_internal_caller()::text, false);
+RESET SESSION AUTHORIZATION;
+SELECT pg_temp.check(current_setting('tt.b01_other') = 'false', 'another login with no JWT is internal');
+SELECT set_config('test.role', '', false);

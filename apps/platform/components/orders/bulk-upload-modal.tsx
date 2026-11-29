@@ -22,6 +22,7 @@ import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { authedFetch } from "@/lib/authed-fetch";
+import { GEMINI_REFUSAL_MESSAGE_KEY, geminiRefusalCode } from "@/lib/gemini-refusal";
 import { calculateTotal } from "@/lib/order-utils";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
@@ -81,7 +82,9 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                 if (parsed?.success) {
                     updateRow(rowId, row => bulkRowRead(row, parsed.data));
                 } else {
-                    updateRow(rowId, row => ({ ...row, status: "error", error: result.error || t("orders.bulk.analyzeFailed") }));
+                    const refused = geminiRefusalCode(result);
+                    const error = refused ? t(GEMINI_REFUSAL_MESSAGE_KEY[refused]) : result.error || t("orders.bulk.analyzeFailed");
+                    updateRow(rowId, row => ({ ...row, status: "error", error }));
                 }
             } catch {
                 updateRow(rowId, row => ({ ...row, status: "error", error: t("orders.bulk.connectionError") }));

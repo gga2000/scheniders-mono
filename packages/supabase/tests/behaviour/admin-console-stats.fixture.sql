@@ -70,7 +70,7 @@ CREATE TABLE public.wallet_transactions (
     reference_id text,
     created_by uuid,
     created_at timestamptz NOT NULL DEFAULT now(),
-    -- Free days staff give are gift rows (20261129213400_free_days_gift_rows).
+    -- Free days staff give are gift rows (20261129223000_free_days_gift_rows).
     gift_kind text,
     gift_days integer,
     gift_worth_iqd integer,

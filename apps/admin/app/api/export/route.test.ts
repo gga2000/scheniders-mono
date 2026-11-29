@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { rowPassesOr } from "@/lib/supabase-stub.test-data";
 
 /*
@@ -10,8 +10,11 @@ import { rowPassesOr } from "@/lib/supabase-stub.test-data";
  * ran as a formula, and Arabic names opened as broken letters in Excel.
  */
 
+const who = vi.hoisted(() => ({ role: "super_admin" as "super_admin" | "support_staff" }));
 vi.mock("@/lib/api-auth", () => ({
-  requireAdminPermission: async () => ({ user: { id: "a", email: "a@b.co" }, role: "super_admin" }),
+  requireAdminPermission: async () => ({ user: { id: "a", email: "a@b.co" }, role: who.role }),
+  forbidden: (permission: string) =>
+    NextResponse.json({ error: "Your login cannot do this. Ask a super admin.", permission }, { status: 403 }),
 }));
 
 type Row = Record<string, unknown>;
@@ -22,13 +25,17 @@ let ranges: Array<[number, number]>;
 let limits: number[];
 let orders: string[];
 let ins: number[];
+let selects: string[];
 
 /** A stand-in for the query builder: filters by eq, or and match, answers a range, never more than the server cap. */
 function query(table: string) {
   let rows = tables[table] ?? [];
   let window: [number, number] = [0, SERVER_MAX_ROWS - 1];
   const builder = {
-    select: () => builder,
+    select: (columns: string) => {
+      selects.push(`${table}: ${columns}`);
+      return builder;
+    },
     order: (column: string) => {
       orders.push(`${table}.${column}`);
       return builder;
@@ -112,6 +119,45 @@ const ledgerLine = (n: number): Row => ({
 });
 
 const linesOf = (csv: string) => csv.replace(/^﻿/, "").split("\n");
+const stripMark = (csv: string) => csv.replace(/^\uFEFF/, "");
+
+/**
+ * The cells a spreadsheet makes of a file when it splits on `separator`: a
+ * quote mark is a text qualifier only at the start of a cell, and a line
+ * break outside one ends the row (as Excel does with a ";" list separator).
+ */
+function cellsAs(csv: string, separator: string): string[] {
+  const cells: string[] = [];
+  let at = 0;
+  while (at <= csv.length) {
+    let cell = "";
+    if (csv[at] === '"') {
+      at += 1;
+      while (at < csv.length) {
+        if (csv[at] === '"' && csv[at + 1] === '"') {
+          cell += '"';
+          at += 2;
+        } else if (csv[at] === '"') {
+          at += 1;
+          break;
+        } else {
+          cell += csv[at];
+          at += 1;
+        }
+      }
+    }
+    while (at < csv.length && csv[at] !== separator && csv[at] !== "\n" && csv[at] !== "\r") {
+      cell += csv[at];
+      at += 1;
+    }
+    cells.push(cell);
+    at += 1;
+  }
+  return cells;
+}
+
+/** A cell the sheet runs: a formula character after any spaces, unless the whole cell is a number. */
+const runsAsFormula = (cell: string) => /^\s*[=+\-@]/.test(cell) && !/^\s*[+-]?\d+(\.\d+)?\s*$/.test(cell);
 
 beforeEach(() => {
   tables = { tenants: [shop(1)], wallet_transactions: [ledgerLine(1)] };
@@ -120,6 +166,8 @@ beforeEach(() => {
   limits = [];
   orders = [];
   ins = [];
+  selects = [];
+  who.role = "super_admin";
   logAdminAction.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -198,6 +246,59 @@ describe("GET /api/export", () => {
 
     expect(row).toContain(`"'=HYPERLINK(""http://bad.test"",""Open"")"`);
     expect(row).toContain("'@SUM(A1)");
+  });
+
+  // Audit F-03: a sheet that splits on ";" (Excel in many locales) takes a
+  // quote mark as a text qualifier only at the start of a cell, and starts a
+  // new row at a line break even inside quotes. Checking only a value's first
+  // letter left `x;=WEBSERVICE(…)` to run there.
+  it.each([";", ",", "\t"])("leaves no cell starting with a formula when the sheet splits on %j", async (separator) => {
+    tables.tenants = [
+      shop(1, {
+        business_name: "x;=WEBSERVICE(CHAR(104)&A2);",
+        slug: "a;b; +SUM(1);c",
+        city: "Karrada\t@SUM(A1)",
+        contact_email: 'x; "=1+1";-2+3',
+        contact_phone: "Shop\n=1+1\r\n -cmd",
+      }),
+      shop(2, { business_name: " =HYPERLINK(1)", city: "a,=1, @x" }),
+    ];
+
+    const cells = cellsAs(stripMark(await (await call("type=merchants")).text()), separator);
+
+    expect(cells.some((cell) => cell.includes("WEBSERVICE"))).toBe(true);
+    expect(cells.filter(runsAsFormula)).toEqual([]);
+  });
+
+  it("puts the quote mark before each formula after a separator, and keeps the rest as typed", async () => {
+    tables.tenants = [shop(1, { business_name: "x;=WEBSERVICE(CHAR(104)&A2);", city: "Shop\n=1+1" })];
+
+    const csv = stripMark(await (await call("type=merchants")).text());
+
+    expect(csv).toContain(`,"x;'=WEBSERVICE(CHAR(104)&A2);",`);
+    expect(csv).toContain(`,"Shop\n'=1+1",`);
+  });
+
+  it("quotes a value holding ; or a tab whole, and adds no quote mark where nothing runs", async () => {
+    tables.tenants = [shop(1, { slug: "plain;name", city: "Karrada\tMansour" })];
+
+    const [, row] = linesOf(await (await call("type=merchants")).text());
+
+    expect(row).toContain(`,"plain;name",`);
+    expect(row).toContain(`,"Karrada\tMansour",`);
+  });
+
+  it("leaves a name with a dash or an @ inside it, a phone and a typed number as typed", async () => {
+    tables.tenants = [
+      shop(1, { business_name: "Al-Rafidain @ Karrada", city: "Baghdad - Mansour", slug: "-250", contact_phone: "+9647701234567" }),
+    ];
+
+    const [, row] = linesOf(await (await call("type=merchants")).text());
+
+    expect(row).toContain(",Al-Rafidain @ Karrada,");
+    expect(row).toContain(",Baghdad - Mansour,");
+    expect(row).toContain(",-250,");
+    expect(row).toContain(",+9647701234567,");
   });
 
   it("leaves phone numbers and negative amounts as they are", async () => {
@@ -287,6 +388,36 @@ describe("GET /api/export", () => {
   it("refuses a type it does not know", async () => {
     expect((await call("type=orders")).status).toBe(400);
   });
+
+  // Audit F-07: support staff exported every shop's wallet balance and its
+  // totals charged and topped up, billing data the ledger export keeps from them.
+  it("leaves the wallet columns out of the shops file for a login that cannot change balances", async () => {
+    who.role = "support_staff";
+
+    const [header, row] = linesOf(await (await call("type=merchants")).text());
+    const [json] = await (await call("type=merchants&format=json")).json();
+
+    expect(header).toBe("id,business_name,slug,plan,status,city,contact_email,contact_phone,created_at");
+    expect(row).not.toContain("1200");
+    expect(Object.keys(json)).not.toContain("balance_iqd");
+    expect(json).not.toHaveProperty("total_charged_iqd");
+    expect(json).not.toHaveProperty("total_topped_up_iqd");
+    // Not read either: the wallets never leave the database for this login.
+    expect(selects.every((columns) => !columns.includes("wallet"))).toBe(true);
+  });
+
+  it("puts the wallet columns in the shops file for a login that can change balances", async () => {
+    const [json] = await (await call("type=merchants&format=json")).json();
+
+    expect(json).toMatchObject({ balance_iqd: 1200, total_charged_iqd: 9055, total_topped_up_iqd: 10255 });
+  });
+
+  it("keeps the ledger from a login that cannot change balances", async () => {
+    who.role = "support_staff";
+
+    expect((await call("type=transactions")).status).toBe(403);
+    expect(logAdminAction).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/export: the ticked shops", () => {
@@ -335,6 +466,16 @@ describe("POST /api/export: the ticked shops", () => {
   ])("refuses %s", async (_name, body) => {
     expect((await post(body)).status).toBe(400);
     expect(logAdminAction).not.toHaveBeenCalled();
+  });
+
+  it("leaves the wallet columns out of the ticked shops for a login that cannot change balances", async () => {
+    who.role = "support_staff";
+
+    const rows = await (await post({ type: "merchants", format: "json", ids: [uuid(1)] })).json();
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).not.toHaveProperty("balance_iqd");
+    expect(selects.every((columns) => !columns.includes("wallet"))).toBe(true);
   });
 
   it("answers a CSV file the page can save under its name", async () => {

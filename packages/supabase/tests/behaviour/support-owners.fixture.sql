@@ -114,3 +114,11 @@ LANGUAGE sql AS $$
     ON CONFLICT (jobname) DO UPDATE SET schedule = excluded.schedule, command = excluded.command;
     SELECT 1::bigint;
 $$;
+
+-- support_request_begin and support_request_finish check their caller
+-- (20261129213721): the service role unless a test sets test.role.
+CREATE SCHEMA IF NOT EXISTS auth;
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
+$$;

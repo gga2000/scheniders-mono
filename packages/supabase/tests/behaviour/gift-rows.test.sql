@@ -1,5 +1,5 @@
 -- Behaviour test for free days as gift rows (money desk g3, g4, r2, r4:
--- 20261129213400_free_days_gift_rows), run against the newest definitions in
+-- 20261129223000_free_days_gift_rows), run against the newest definitions in
 -- packages/supabase/migrations (see run.sh). Every check raises on a wrong
 -- result, so psql -v ON_ERROR_STOP=1 fails.
 --
@@ -244,15 +244,15 @@ DECLARE
 BEGIN
   res := public.admin_extend_trial('f2000000-0000-4000-8000-000000000002', 3, 'Paid shop, no trial');
   PERFORM pg_temp.check(res->>'error' = 'not_trial', 'more trial days for a paid shop: ' || res::text);
-  res := public.admin_extend_subscription('f2000000-0000-4000-8000-000000000001', 3, 'Still on trial');
+  res := public.admin_extend_subscription('f2000000-0000-4000-8000-000000000001', 3, 'Still on trial', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'still_trial', 'free month days on a trial: ' || res::text);
   res := public.admin_force_unlock('f2000000-0000-4000-8000-000000000002', 3, 'Not even locked');
   PERFORM pg_temp.check(res->>'error' = 'not_locked', 'a free unlock of an open shop: ' || res::text);
-  res := public.admin_convert_trial('f2000000-0000-4000-8000-000000000020', 30, 'Demo store month');
+  res := public.admin_convert_trial('f2000000-0000-4000-8000-000000000020', 30, 'Demo store month', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'demo_store', 'a paid month for the demo store: ' || res::text);
-  res := public.admin_convert_trial('f2000000-0000-4000-8000-000000000021', 30, 'Lead store month');
+  res := public.admin_convert_trial('f2000000-0000-4000-8000-000000000021', 30, 'Lead store month', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'prospect_store', 'a paid month for a lead''s store: ' || res::text);
-  res := public.admin_extend_subscription('f2000000-0000-4000-8000-000000000022', 3, 'Paused shop days');
+  res := public.admin_extend_subscription('f2000000-0000-4000-8000-000000000022', 3, 'Paused shop days', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'paused', 'free month days for a paused shop: ' || res::text);
   res := public.admin_force_unlock('f2000000-0000-4000-8000-000000000003', 3, 'Paused or not');
   PERFORM pg_temp.check(res->>'success' = 'true', 'setup: T3 unlocks');
@@ -261,6 +261,26 @@ BEGIN
     PERFORM public.admin_extend_trial('f2000000-0000-4000-8000-000000000004', 3, 'ok');
     RAISE EXCEPTION 'FAIL free days with a two-letter reason';
   EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
+  -- Paid time with no charge stays super admins' only (B-02): support staff,
+  -- a super admin who left and no staff id at all are refused before any
+  -- write, so none of them leaves a gift row.
+  BEGIN
+    PERFORM public.admin_convert_trial('f2000000-0000-4000-8000-000000000004', 30, 'Paid in cash at the office',
+                                       'e1000000-0000-4000-8000-000000000002');
+    RAISE EXCEPTION 'FAIL support staff turned a trial into a free paid month';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.admin_extend_subscription('f2000000-0000-4000-8000-000000000002', 5, 'Delivery company was down',
+                                             'e1000000-0000-4000-8000-000000000003');
+    RAISE EXCEPTION 'FAIL a super admin who left gave free days on the paid month';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.admin_extend_subscription('f2000000-0000-4000-8000-000000000002', 5, 'Delivery company was down');
+    RAISE EXCEPTION 'FAIL free days on the paid month with no staff member';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   PERFORM pg_temp.check(pg_temp.all_gifts() = before + 1, 'refused steps wrote gift rows');
   PERFORM pg_temp.check(pg_temp.gifts('f2000000-0000-4000-8000-000000000004') = 0, 'a step with no reason wrote a gift row');
@@ -364,9 +384,9 @@ BEGIN
     'O1: worth rounds to whole dinars');
 
   r1 := public.admin_extend_subscription_once(_request_id => 'aa000000-0000-4000-8000-000000000002', _tenant_id => 'f2000000-0000-4000-8000-000000000012',
-                                              _days => 7, _reason => 'Delivery company was down');
+                                              _days => 7, _reason => 'Delivery company was down', _admin_user_id => 'e1000000-0000-4000-8000-000000000001');
   r2 := public.admin_extend_subscription_once(_request_id => 'aa000000-0000-4000-8000-000000000002', _tenant_id => 'f2000000-0000-4000-8000-000000000012',
-                                              _days => 7, _reason => 'Delivery company was down');
+                                              _days => 7, _reason => 'Delivery company was down', _admin_user_id => 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(r1->>'success' = 'true' AND r2->>'repeat' = 'true', 'O2 once: ' || r1::text || ' then ' || r2::text);
   PERFORM pg_temp.check(pg_temp.gifts('f2000000-0000-4000-8000-000000000012') = 1, 'O2: a repeat wrote a second gift row');
 
@@ -378,9 +398,9 @@ BEGIN
   PERFORM pg_temp.check(pg_temp.gifts('f2000000-0000-4000-8000-000000000013') = 1, 'O3: a repeat wrote a second gift row');
 
   r1 := public.admin_convert_trial_once(_request_id => 'aa000000-0000-4000-8000-000000000004', _tenant_id => 'f2000000-0000-4000-8000-000000000014',
-                                        _days => 31, _reason => 'Paid in cash at the office');
+                                        _days => 31, _reason => 'Paid in cash at the office', _admin_user_id => 'e1000000-0000-4000-8000-000000000001');
   r2 := public.admin_convert_trial_once(_request_id => 'aa000000-0000-4000-8000-000000000004', _tenant_id => 'f2000000-0000-4000-8000-000000000014',
-                                        _days => 31, _reason => 'Paid in cash at the office');
+                                        _days => 31, _reason => 'Paid in cash at the office', _admin_user_id => 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(r1->>'success' = 'true' AND r2->>'repeat' = 'true', 'O4 once: ' || r1::text || ' then ' || r2::text);
   PERFORM pg_temp.check(pg_temp.gifts('f2000000-0000-4000-8000-000000000014') = 1, 'O4: a repeat wrote a second gift row');
   PERFORM pg_temp.check((SELECT gift_worth_iqd FROM public.wallet_transactions WHERE tenant_id = 'f2000000-0000-4000-8000-000000000014' AND type = 'gift') = 9300,
@@ -648,7 +668,7 @@ BEGIN
   PERFORM dblink_exec('staff', 'BEGIN');
   BEGIN
     SELECT r::jsonb INTO _r FROM dblink('staff',
-        'SELECT public.admin_extend_subscription(''f2000000-0000-4000-8000-000000000032'', 2, ''Courier strike, second day'')::text') AS t(r text);
+        'SELECT public.admin_extend_subscription(''f2000000-0000-4000-8000-000000000032'', 2, ''Courier strike, second day'', ''e1000000-0000-4000-8000-000000000001'')::text') AS t(r text);
   EXCEPTION WHEN OTHERS THEN
     RAISE EXCEPTION 'FAIL the staff step waited on the fee''s wallet: %', SQLERRM;
   END;

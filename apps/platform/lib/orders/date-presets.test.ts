@@ -5,7 +5,6 @@ import {
     MAIN_DATE_PRESETS,
     DATE_PRESETS,
     monthCells,
-    ordersIn,
     presetFor,
     presetRange,
     shiftMonth,
@@ -89,12 +88,6 @@ describe("calendar arithmetic", () => {
     it("counts both ends of a range", () => {
         expect(daySpan(TODAY, TODAY)).toBe(1);
         expect(daySpan("2026-10-31", TODAY)).toBe(30);
-    });
-
-    it("adds up the orders inside a range only", () => {
-        const counts = { "2026-11-22": 4, "2026-11-23": 5, "2026-11-29": 2 };
-        expect(ordersIn(counts, ["2026-11-23", TODAY])).toBe(7);
-        expect(ordersIn({}, ["2026-11-23", TODAY])).toBe(0);
     });
 });
 

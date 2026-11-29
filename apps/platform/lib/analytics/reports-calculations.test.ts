@@ -5,6 +5,7 @@ import {
     calculateCityPerformance,
     calculateContactAttempts,
     calculateKPIs,
+    calculateOrderFunnel,
     calculateRejectionReasons,
     calculateStatusFlow,
     calculateTimeAnalysis,
@@ -17,9 +18,39 @@ function order(over: Partial<ReportOrder> = {}): ReportOrder {
         contact_count: 1, city: "Baghdad", governorate_code: "BG", validated_governorate_code: null,
         rejection_reason: null, phone: "07701234567", needs_attention: false, attention_reasons: null,
         source: "manual", is_return: false, notes: null, price: 10000,
-        refund_status: null, is_replacement: null, order_id: null, ...over,
+        refund_status: null, is_replacement: null, order_id: null, ad_channel: null, ...over,
     };
 }
+
+describe("calculateOrderFunnel", () => {
+    it("puts every order in one bucket, so the leaks add back up to what arrived", () => {
+        const statuses = [
+            "new", "contacted", "no_response", "no_response", "cancelled", "suspended", "confirmed",
+            "in_transit", "rejected", "delivered", "completed", "completed", "return_pending", "refund_delivered", "brand_new_status",
+        ];
+        const f = calculateOrderFunnel(statuses.map((status) => order({ status })));
+        expect(f.arrived).toBe(15);
+        expect(f.waiting).toBe(3);
+        expect(f.noResponse).toBe(2);
+        expect(f.cancelled).toBe(1);
+        expect(f.suspended).toBe(1);
+        expect(f.delivered).toBe(3);
+        expect(f.returnedAfterDelivery).toBe(2);
+        expect(f.shipped).toBe(f.inTransit + f.rejected + f.delivered + f.returnedAfterDelivery);
+        expect(f.confirmed).toBe(f.shipped + f.confirmedNotShipped);
+        expect(f.confirmed + f.waiting + f.noResponse + f.cancelled + f.suspended).toBe(f.arrived);
+    });
+
+    it("counts delivered the way the KPI does, so the band and the funnel agree", () => {
+        const orders = ["delivered", "completed", "rejected", "in_transit", "new"].map((status) => order({ status }));
+        expect(calculateOrderFunnel(orders).delivered).toBe(calculateKPIs(orders).deliveredCount);
+    });
+
+    it("an empty period is all zeros", () => {
+        const f = calculateOrderFunnel([]);
+        for (const v of Object.values(f)) expect(v).toBe(0);
+    });
+});
 
 describe("calculateKPIs", () => {
     it("delivery and rejection rates share one denominator: delivered + rejected", () => {

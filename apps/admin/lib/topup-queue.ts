@@ -9,7 +9,7 @@ import { planLabel } from "@/types/admin";
 /**
  * Shops that paid us by transfer and uploaded the receipt (Fermi B3). Read
  * from admin_topup_queue (20261116062511_fermi_qi_transfer_payments.sql; the
- * money desk's fields since 20261129213500): each request with what staff need
+ * money desk's fields since 20261129223100): each request with what staff need
  * to decide it.
  */
 
@@ -85,7 +85,7 @@ export const topupQueueRowSchema = z.object({
   same_file: z.array(sameFileSchema),
   same_amount_recent: z.number().int(),
   /*
-   * The money desk's fields (20261129213500_money_desk_receipts_and_needs_money.sql).
+   * The money desk's fields (20261129223100_money_desk_receipts_and_needs_money.sql).
    * That migration is applied after this console build is live (its header),
    * and the queue before it has none of them: they read as no owner phone,
    * nobody checking, no transfer number and no notes, so the page and the bell
