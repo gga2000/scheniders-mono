@@ -675,6 +675,16 @@ function customerPhoneProblem(phone: string): string | null {
     return readPhoneMessage(arabic, normalized, phoneIssue(normalized));
 }
 
+/**
+ * What is wrong with the second number, in the same words; null when there is
+ * none or it is a mobile. As on New Order and bulk upload, it is said but
+ * does not hold the order.
+ */
+function secondPhoneProblem(phone: string): string | null {
+    const normalized = normalizeIraqiPhone(phone);
+    return normalized ? readPhoneMessage(arabic, normalized, phoneIssue(normalized)) : null;
+}
+
 function escapeHtml(s: string): string {
     return s.replace(/[&<>"']/g, (c) =>
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!)
@@ -691,14 +701,17 @@ function renderCustomerAndPicker(
         .map((p, i) => `${i + 1}. ${escapeHtml(p.name)} — <b>${formatIqdNumber(p.price)} IQD</b>`)
         .join("\n");
     // A number that is not an Iraqi mobile is shown with what is wrong with
-    // it, never as if it were right: the order waits for the right one.
+    // it, never as if it were right: the order waits for the right customer
+    // phone, and a wrong second number is said under it.
     const phoneProblem = customerPhoneProblem(e.phone);
+    const secondProblem = secondPhoneProblem(e.secondary_phone);
     return [
         "📋 <b>بيانات الزبون</b>",
         row("الاسم", e.customer_name),
         row("الهاتف", e.phone),
         ...(phoneProblem ? [`⚠️ ${escapeHtml(phoneProblem)}`] : []),
         row("هاتف ثاني", e.secondary_phone),
+        ...(secondProblem ? [`⚠️ ${escapeHtml(secondProblem)}`] : []),
         row("المحافظة", e.city),
         row("العنوان", e.address),
         "",

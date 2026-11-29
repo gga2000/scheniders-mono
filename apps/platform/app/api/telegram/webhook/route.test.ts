@@ -174,17 +174,17 @@ function photo() {
 }
 
 /** What the reader got off the photo. */
-function readOff(customer: { customer_name: string; phone: string }) {
+function readOff(customer: { customer_name: string; phone: string; secondary_phone?: string }) {
     return {
         secondary_phone: "", city: "بغداد", address: "الكرادة", notes: "", payment: "", delivery: "", source: "", items: [],
         ...customer,
     };
 }
 
-/** The phone of the order the employee is making. */
-function pendingPhone(phone: string) {
+/** The numbers of the order the employee is making. */
+function pendingPhone(phone: string, secondary_phone = "") {
     const [pending] = state.tables.telegram_pending_orders;
-    pending.extracted = { ...(pending.extracted as Row), phone };
+    pending.extracted = { ...(pending.extracted as Row), phone, secondary_phone };
 }
 
 function update(text: string, token: string | null = SECRET) {
@@ -340,6 +340,25 @@ describe("telegram webhook: the customer's phone", () => {
         expect(state.createOrder).not.toHaveBeenCalled();
         expect(state.sent.at(-1)).toContain("الرقم ناقص رقم واحد، تأكد منه وصلّحه");
         expect(state.sent.at(-1)).toContain("<code>07701234567</code>");
+    });
+
+    it("says what is wrong with a second number under it, without asking for another phone", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "07700000003", secondary_phone: "077012345678" }));
+        await POST(photo());
+        const summary = state.edited.at(-1) ?? "";
+        expect(summary).toContain("<b>هاتف ثاني:</b> 077012345678\n⚠️ الرقم بيه رقم زايد، تأكد منه وصلّحه");
+        expect(summary).not.toContain("دز رقم الزبون الصحيح");
+    });
+
+    it("makes the order when only the second number is not a mobile, as New Order does", async () => {
+        seed(true);
+        linkTelegramUser();
+        pendingPhone("07700000003", "077012345678");
+        await POST(update("1"));
+        expect(state.createOrder).toHaveBeenCalledTimes(1);
+        expect(state.createOrder.mock.calls[0][0]).toMatchObject({ phone: "07700000003", secondary_phone: "077012345678" });
     });
 
     it("makes no order without a phone", async () => {
