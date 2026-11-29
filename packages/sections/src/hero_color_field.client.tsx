@@ -6,6 +6,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { beautyString } from "./helpers/beauty-strings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { MaterialIcon } from "./helpers/primitives";
+import { readsRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -43,6 +44,9 @@ export function HeroColorFieldClient({
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  // The document is LTR in every locale, so the name sits on the reading
+  // side and the arrow points the reading way by class, never by `dir`.
+  const rtl = readsRtl(locale);
 
   // Which slide is on screen, from the scroll position (works the same
   // in RTL, where scrollLeft runs negative).
@@ -101,8 +105,13 @@ export function HeroColorFieldClient({
                 />
               </div>
             </div>
-            <div className="relative mx-auto mt-bk-md flex w-full max-w-3xl items-end justify-between gap-bk-sm">
-              <div className="min-w-0">
+            <div
+              className={cn(
+                "relative mx-auto mt-bk-md flex w-full max-w-3xl items-end justify-between gap-bk-sm",
+                rtl && "flex-row-reverse",
+              )}
+            >
+              <div className={cn("min-w-0", rtl && "text-right")}>
                 <h2 className="font-bk-display text-3xl font-black leading-tight text-balance">{s.name}</h2>
                 {s.line && <p className="mt-1 font-bk-body text-sm leading-snug">{s.line}</p>}
                 {s.price && (
@@ -117,7 +126,7 @@ export function HeroColorFieldClient({
                 className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-full", PRESSABLE)}
                 style={{ backgroundColor: "var(--bk-ink, #2b1f23)", color: s.tint }}
               >
-                <MaterialIcon name="arrow_forward" className="text-2xl rtl:rotate-180" />
+                <MaterialIcon name="arrow_forward" className={cn("text-2xl", rtl && "rotate-180")} />
               </StoreLink>
             </div>
           </article>

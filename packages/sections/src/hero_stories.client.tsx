@@ -6,6 +6,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { boutiqueString } from "./helpers/boutique-strings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { MaterialIcon } from "./helpers/primitives";
+import { readsRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -24,7 +25,7 @@ const CSS = `
 @keyframes bk-story-word{from{opacity:0;transform:translateY(60%)}to{opacity:1;transform:none}}
 .bk-story-bar{transform-origin:var(--bk-story-origin,right);animation:bk-story-bar linear both}
 .bk-story-zoom{animation:bk-story-zoom linear both}
-.bk-story-word{display:inline-block;animation:bk-story-word .6s cubic-bezier(.2,.8,.2,1) both}
+.bk-story-word{display:inline-block;unicode-bidi:plaintext;animation:bk-story-word .6s cubic-bezier(.2,.8,.2,1) both}
 `;
 
 function usePrefersReducedMotion(): boolean {
@@ -39,14 +40,27 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-function StoryText({ story, animate }: { story: Story; animate: boolean }) {
+function StoryText({ story, animate, locale }: { story: Story; animate: boolean; locale: LocaleCode }) {
+  // The document is LTR in every locale. Word spans are inline-blocks, which
+  // carry no direction of their own, so a plain heading of them would lay
+  // Arabic words out left to right. The heading is a wrapping flex row that
+  // runs the reading way instead, and the CTA sits on the reading side.
+  const rtl = readsRtl(locale);
   return (
-    <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5 pb-6" style={{ color: "#ffffff" }}>
+    <div
+      className={cn("absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5 pb-6", rtl ? "items-end" : "items-start")}
+      style={{ color: "#ffffff" }}
+    >
       {story.kicker && <p className="font-bk-body text-sm opacity-90">{story.kicker}</p>}
       {story.headline && (
-        <h2 className="font-bk-display text-4xl font-bold leading-[1.1] text-balance">
+        <h2
+          className={cn(
+            "flex flex-wrap gap-x-[0.25em] font-bk-display text-4xl font-bold leading-[1.1]",
+            rtl && "flex-row-reverse",
+          )}
+        >
           {story.headline.split(/\s+/).map((w, i) => (
-            <span key={`${story.id}-${i}`} className="inline-block overflow-hidden pe-[0.25em] align-bottom">
+            <span key={`${story.id}-${i}`} className="inline-block overflow-hidden align-bottom [unicode-bidi:plaintext]">
               <span
                 className={animate ? "bk-story-word" : undefined}
                 style={animate ? { animationDelay: `${80 + i * 120}ms` } : undefined}
@@ -62,12 +76,13 @@ function StoryText({ story, animate }: { story: Story; animate: boolean }) {
         data-story-cta
         className={cn(
           "relative z-10 inline-flex min-h-12 w-fit items-center gap-2 rounded-full px-5 font-bk-body text-base font-semibold",
+          rtl && "flex-row-reverse",
           PRESSABLE,
         )}
         style={{ backgroundColor: "var(--bk-surface, #ffffff)", color: "var(--bk-ink, #15171a)" }}
       >
         {story.cta}
-        <MaterialIcon name="arrow_forward" className="text-xl rtl:rotate-180" />
+        <MaterialIcon name="arrow_forward" className={cn("text-xl", rtl && "rotate-180")} />
       </StoreLink>
     </div>
   );
@@ -128,7 +143,7 @@ export function HeroStoriesClient({ stories, seconds, locale }: { stories: Story
             >
               <Image src={s.image} alt="" fill priority={i === 0} sizes="100vw" unoptimized={!isOptimizableImageHost(s.image)} className="object-cover" />
               <div className="absolute inset-0" style={{ background: SCRIM }} />
-              <StoryText story={s} animate={false} />
+              <StoryText story={s} animate={false} locale={locale} />
             </article>
           ))}
         </div>
@@ -211,7 +226,7 @@ export function HeroStoriesClient({ stories, seconds, locale }: { stories: Story
       )}
 
       <div aria-live="polite" className="contents">
-        <StoryText key={story.id} story={story} animate />
+        <StoryText key={story.id} story={story} animate locale={locale} />
       </div>
     </section>
   );
