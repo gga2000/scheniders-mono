@@ -11,7 +11,7 @@
 //                  WhatsApp messages and the staff console read.
 //
 // Saves keep the two in step (set_shop_identity and publish_store_config_v2,
-// migration 20261129183512). Shops saved before that can still differ, so a
+// migration 20261129202500). Shops saved before that can still differ, so a
 // reader never picks one source on its own: the published identity wins, the
 // tenant row fills in, the same order as the storefront header and the SEO
 // title (packages/sections toSectionTenant, apps/storefront/lib/seo.ts).

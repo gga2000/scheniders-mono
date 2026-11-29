@@ -271,7 +271,7 @@ function compose(n: DispatchPayload, locale: Locale = "ar"): Composed {
                 url: "/store/recovery",
                 actions: [],
             };
-        // A member with no name has none in the row (20261129184409).
+        // A member with no name has none in the row (20261129202600).
         case "team.member_joined":
             return { title: t.newTeammate, body: t.joined(ref.trim()), url: "/team", actions: [] };
         case "team.role_changed": {

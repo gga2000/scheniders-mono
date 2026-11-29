@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
  * the live store config's brand_kit.identity (the storefront shows it at
  * once), the draft when the shop has one (never a new draft, so nothing else
  * in it goes live), and tenants.business_name / branding.logo_url, which the
- * rest of the app reads (migration 20261129183512). The store editor's own
+ * rest of the app reads (migration 20261129202500). The store editor's own
  * identity field stays a draft edit; publishing it updates the same columns.
  *
  * The shop is the caller's active, membership-verified shop
