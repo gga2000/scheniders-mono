@@ -83,6 +83,8 @@ export interface GuideFirstProduct {
 export interface GuideShopState {
     status: FoundationStatus;
     slug: string;
+    /** The name the shop signed up with, which signup also gave the owner. */
+    businessName: string;
     working: StoreConfigV2 | null;
     firstProduct: GuideFirstProduct | null;
 }
@@ -133,7 +135,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
     const [tenantRes, plainRes, sizedRes] = await Promise.all([
         supabase
             .from("tenants")
-            .select("slug, store_config_v2, store_config_v2_draft")
+            .select("slug, business_name, store_config_v2, store_config_v2_draft")
             .eq("id", tenantId)
             .single(),
         // The count says whether a ready product exists; the oldest one is
@@ -157,6 +159,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
     if (sizedRes.error) throw sizedRes.error;
     const tenant = tenantRes.data as {
         slug: string;
+        business_name: string | null;
         store_config_v2: StoreConfigV2 | null;
         store_config_v2_draft: StoreConfigV2 | null;
     };
@@ -165,6 +168,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
         .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
     return {
         slug: tenant.slug,
+        businessName: tenant.business_name ?? "",
         working,
         firstProduct: first ? { name: first.name, imageUrl: first.image_url ?? "", price: first.price } : null,
         status: foundationStatus({
@@ -343,4 +347,17 @@ export function usePracticeOrderActions(tenantId: string | null) {
         end: end.mutateAsync,
         ending: end.isPending,
     };
+}
+
+/**
+ * Saves the owner's own name on their profile, which the whole app greets
+ * them by. Signup filled in the shop's name there; the welcome asks for the
+ * real one (Ali, 29 Nov). A person may write only their own row.
+ */
+export async function saveOwnerName(userId: string, name: string): Promise<void> {
+    const { error } = await supabase
+        .from("user_profiles")
+        .update({ display_name: name, updated_at: new Date().toISOString() })
+        .eq("id", userId);
+    if (error) throw error;
 }

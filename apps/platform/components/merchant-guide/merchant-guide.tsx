@@ -9,9 +9,11 @@
 // Each step lights up the real field, says one line (Ali's recorded voice,
 // or a caption), and ticks only when the shop itself shows it is done
 // (lib/merchant-guide/foundation.ts). Off a step's page the light walks the
-// way there, one real click at a time (lib/merchant-guide/route.ts), and the
-// back arrow revisits finished steps. The basics can't be skipped, but the
-// card can be tucked away into the corner pill while the merchant works.
+// way there, one real click at a time (lib/merchant-guide/route.ts). «رجوع»
+// retraces the way back on every card, to the welcome questions from the
+// first step, and the track across the card's top opens a finished step on a
+// tap (Ali, 29 Nov). The basics can't be skipped, but the card can be tucked
+// away into the corner pill while the merchant works.
 //
 // Who sees it: the store's admins, on a computer or a phone, on a shop whose
 // basics are not finished. On a phone the card rests at the bottom of the
@@ -35,8 +37,16 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useIsMobileEditor } from "@/hooks/use-is-mobile-editor";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { toast } from "@/hooks/use-toast";
-import { FOUNDATION_STEPS, nextFoundationStep, type FoundationStep } from "@/lib/merchant-guide/foundation";
-import { STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
+import {
+    FOUNDATION_STEPS,
+    canRevisit,
+    cardBefore,
+    nextFoundationStep,
+    type BasicsCard,
+    type FoundationStep,
+} from "@/lib/merchant-guide/foundation";
+import { FOUNDATION_PLACES, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
+import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { GuideDone } from "./guide-done";
 import { GuideAfterBasics } from "./guide-after-basics";
 import { GuideFindProduct } from "./guide-find-product";
@@ -44,10 +54,13 @@ import { GuideFoundationStep } from "./guide-foundation-step";
 import { GuideStaffTour } from "./guide-staff-tour";
 import { GuideWelcome } from "./guide-welcome";
 import { useGuideSetup } from "./guide-setup-store";
+import type { GuideTrackStep } from "./guide-track";
 import {
+    saveOwnerName,
     useGuideProgress,
     useGuideShop,
     useSaveGuideProgress,
+    type GuideAnswers,
     type GuidePatch,
 } from "./use-merchant-guide-data";
 
@@ -69,7 +82,7 @@ export function MerchantGuide() {
     const pathname = usePathname() ?? "/";
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { user, tenantId, role } = useAuth();
+    const { user, tenantId, role, profile, refreshProfile } = useAuth();
     const { language, t } = useLanguage();
     const isMobile = useIsMobile();
     const isMobileEditor = useIsMobileEditor();
@@ -95,6 +108,9 @@ export function MerchantGuide() {
     const [viewing, setViewing] = useState<FoundationStep | null>(null);
     // «بعدين» on the logo, before the saved record comes back.
     const [logoLaterNow, setLogoLaterNow] = useState(false);
+    // «رجوع» from the first step: the welcome questions again, answers kept.
+    const [askAgain, setAskAgain] = useState(false);
+    const [savingName, setSavingName] = useState(false);
 
     const persist = useCallback(
         (patch: GuidePatch) => {
@@ -156,7 +172,7 @@ export function MerchantGuide() {
         }
     }, [welcomed, status, next, finished, persist]);
 
-    if (!enabled || !progressQ.isSuccess || !tenantId) return null;
+    if (!enabled || !progressQ.isSuccess || !tenantId || !userId) return null;
 
     const soundOn = progress?.sound_on ?? true;
     const toggleSound = (): void => persist({ sound_on: !soundOn });
@@ -211,28 +227,70 @@ export function MerchantGuide() {
     }
 
     if (!status || !shopQ.data) return null;
+    const shop = shopQ.data;
 
-    if (!welcomed) {
+    if (!welcomed || askAgain) {
         // A shop that is already complete is never interrupted.
-        if (!progress && next === null) return null;
+        if (!welcomed && !progress && next === null) return null;
+        // Signup gave the owner the shop's name: that one is asked for again.
+        const knownName = ownerNameGuess(profile?.display_name, [shop.businessName, shop.working?.brand_kit?.identity?.name]);
+        const begin = async (answers: GuideAnswers, name: string): Promise<void> => {
+            if (name !== profile?.display_name?.trim()) {
+                setSavingName(true);
+                try {
+                    await saveOwnerName(userId, name);
+                } catch {
+                    toast.error(t("guide.nameSaveFailed"));
+                    return;
+                } finally {
+                    setSavingName(false);
+                }
+                void refreshProfile();
+            }
+            persist({ answers });
+            setAskAgain(false);
+        };
         return (
             <GuideWelcome
+                key={askAgain ? "again" : "first"}
                 locale={locale}
                 soundOn={soundOn}
                 onToggleSound={toggleSound}
-                saving={saving}
-                onStart={(answers) => persist({ answers })}
+                saving={saving || savingName}
+                initialName={knownName}
+                initial={askAgain ? progress?.answers : undefined}
+                onStart={(answers, name) => void begin(answers, name)}
             />
         );
     }
 
     if (next === null) return null;
 
-    const nextIndex = FOUNDATION_STEPS.indexOf(next);
-    const productIndex = FOUNDATION_STEPS.indexOf("product");
+    const practiceDone = !!phases.find_product?.done_at;
+    const showStep = (step: FoundationStep): void => setViewing(step === next ? null : step);
+    // «رجوع» on every card: the way back the merchant came (cardBefore).
+    const backFrom =
+        (card: BasicsCard) =>
+        (): void => {
+            const before = cardBefore(card, { logoLater, practiceDone });
+            if (before === "welcome") setAskAgain(true);
+            else if (before === "practice") setViewing(null);
+            else showStep(before);
+        };
+    // The three steps across the card's top; a finished one opens on a tap.
+    const track = (shown: FoundationStep | null): { steps: GuideTrackStep[]; labels: boolean } => ({
+        labels: true,
+        steps: FOUNDATION_STEPS.map((step) => ({
+            key: step,
+            label: t(FOUNDATION_PLACES[step].labelKey),
+            state: step === shown ? "now" : status[step] ? "done" : "todo",
+            onOpen:
+                step !== shown && (canRevisit(step, next, status) || (step === next && viewing !== null)) ? () => showStep(step) : undefined,
+        })),
+    });
 
     // The first product is in: a short practice, from Orders back to it.
-    if (viewing === null && status.product && !phases.find_product?.done_at) {
+    if (viewing === null && status.product && !practiceDone) {
         return (
             <GuideFindProduct
                 record={phases.find_product}
@@ -243,15 +301,13 @@ export function MerchantGuide() {
                 pillLeft={pillLeft}
                 saving={saving}
                 onRecord={(find_product) => persist({ phases: { ...phases, find_product } })}
-                onBack={productIndex < nextIndex ? () => setViewing("product") : null}
+                onBack={backFrom("practice")}
+                track={track(null)}
             />
         );
     }
 
-    // The back arrow walks the steps in their usual order, so a logo put off
-    // for later is one tap back from the product step.
-    const stepShown = viewing !== null && FOUNDATION_STEPS.indexOf(viewing) < nextIndex ? viewing : next;
-    const shownIndex = FOUNDATION_STEPS.indexOf(stepShown);
+    const stepShown = viewing !== null && canRevisit(viewing, next, status) ? viewing : next;
     const putLogoOff = (): void => {
         setLogoLaterNow(true);
         persist({ phases: { ...phases, logo_later_at: new Date().toISOString() } });
@@ -265,8 +321,9 @@ export function MerchantGuide() {
             revisit={stepShown !== next}
             logoLater={logoLater}
             onLater={putLogoOff}
-            onBack={shownIndex > 0 ? () => setViewing(FOUNDATION_STEPS[shownIndex - 1]) : null}
+            onBack={backFrom(stepShown)}
             onReturn={() => setViewing(null)}
+            track={track(stepShown)}
             status={status}
             working={shopQ.data.working}
             locale={locale}

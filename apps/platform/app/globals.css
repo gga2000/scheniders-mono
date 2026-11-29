@@ -3559,6 +3559,19 @@ html[lang="ar"] .till-screen .tracking-wide {
 }
 /* A phase the merchant's answer just added to their path. */
 .merchant-guide-path-in { animation: merchant-guide-in 0.35s ease both; }
+/* The road's line runs from each circle to the next as the answers add a phase. */
+.merchant-guide-road-line { transform-origin: left center; animation: merchant-guide-draw 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes merchant-guide-draw { from { transform: scaleX(0); } }
+/* The card waits for the merchant: a small red dot breathes (scale and fade only). */
+.merchant-guide-waiting-dot { position: relative; width: 7px; height: 7px; border-radius: 9999px; background: #E5243B; flex: none; }
+.merchant-guide-waiting-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #E5243B;
+  animation: merchant-guide-ripple 1.6s ease-out infinite;
+}
 .merchant-guide-word { opacity: 0.38; transition: opacity 0.18s ease; }
 .merchant-guide-word[data-lit="true"] { opacity: 1; }
 .merchant-guide-wave i {
@@ -3606,6 +3619,8 @@ html[lang="ar"] .till-screen .tracking-wide {
   .merchant-guide-wave[data-speaking="true"] i,
   .merchant-guide-mark::before,
   .merchant-guide-mark::after,
+  .merchant-guide-waiting-dot::after,
+  .merchant-guide-road-line,
   .merchant-guide-path-in { animation: none; }
   .merchant-guide-word { transition: none; }
 }

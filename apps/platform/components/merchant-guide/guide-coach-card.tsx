@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Minus } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Minus } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { CARD_EDGE, cardSpot, freeArea, KEEP_CLEAR_ATTR, type CardSide } from "./card-spot";
 import { GuideCaption } from "./guide-caption";
 import { useGuidePillBottom } from "./guide-setup-store";
 import { GuideSoundButton } from "./guide-sound-button";
+import { GuideTrack, type GuideTrackStep } from "./guide-track";
 import { GUIDE_GLIDE_MS, useGlide } from "./use-glide";
 import type { GuideVoice } from "./use-guide-voice";
 import { GUIDE_PHONE_MAX_WIDTH, usePhoneTyping } from "./use-phone-typing";
@@ -47,7 +48,7 @@ function placeCard(card: HTMLElement, box: TargetBox | null, dockLeft: number, p
 }
 
 export interface GuideCoachCardProps {
-    /** "The basics · 2 of 4" */
+    /** "The basics · 2 of 3" */
     heading: string;
     voice: GuideVoice;
     soundOn: boolean;
@@ -58,8 +59,10 @@ export interface GuideCoachCardProps {
     dockLeft: number;
     /** Position within a step that walks several fields (name, photo...). */
     part?: { index: number; count: number; onNext: () => void };
-    /** The step or field before this one. Null shows the arrow switched off (the very first one); left out, there is none. */
+    /** The step or field before this one: «رجوع» with its word (Ali, 29 Nov). Null shows it switched off; left out, there is none. */
     onBack?: (() => void) | null;
+    /** The phase's steps across the top; a finished one opens again on a tap. */
+    track?: { steps: readonly GuideTrackStep[]; labels: boolean };
     /** Shown when the merchant isn't on the step's page or screen. */
     onGo?: () => void;
     /** A stop that only explains: the merchant moves on with this button. */
@@ -88,6 +91,7 @@ export function GuideCoachCard({
     dockLeft,
     part,
     onBack,
+    track,
     onGo,
     next,
     later,
@@ -131,6 +135,10 @@ export function GuideCoachCard({
     });
     useEffect(() => () => clearTimeout(hopTimer.current), []);
 
+    // The red bar of the step on the card fills as its fields are walked.
+    const fill = part && part.count > 1 ? (part.index + 1) / part.count : 0;
+    const primary = "inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E5243B] text-sm font-bold text-white shadow-[0_6px_16px_-6px_rgba(229,36,59,0.7)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+
     return (
         <div
             ref={ref}
@@ -140,23 +148,26 @@ export function GuideCoachCard({
             data-testid="merchant-guide-card"
             data-glide={glide ? "true" : undefined}
             className={cn(
-                "merchant-guide-card fixed grid w-[min(360px,calc(100vw-32px))] gap-3 rounded-2xl bg-neutral-900 p-4 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.6)]",
+                "merchant-guide-card fixed grid w-[min(360px,calc(100vw-32px))] gap-3.5 rounded-[20px] bg-neutral-900 p-4 text-white shadow-[0_24px_48px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/10",
                 raised ? "z-[63]" : "z-[46]",
                 // Out of the keyboard's way while the merchant types on a phone.
                 typing && "hidden",
             )}
         >
-            <div className="flex items-center justify-between gap-2 text-xs text-neutral-400">
-                <span dir={dir} className="inline-flex flex-wrap items-center gap-x-2">
+            <div className="flex items-center justify-between gap-2">
+                <span dir={dir} className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-neutral-400">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/10" aria-hidden="true">
+                        <Compass className="h-3.5 w-3.5 text-[#E5243B]" />
+                    </span>
                     {heading}
                     {done && (
-                        <span data-testid="merchant-guide-step-done" className="inline-flex items-center gap-1 font-semibold text-[#E5243B]">
+                        <span data-testid="merchant-guide-step-done" className="inline-flex items-center gap-1 rounded-full bg-[#E5243B]/15 px-2 py-0.5 font-bold text-[#FF5A6E]">
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             {t("guide.stepDone")}
                         </span>
                     )}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                     <GuideSoundButton soundOn={soundOn} speaking={voice.speaking} onToggle={onToggleSound} />
                     <button
                         type="button"
@@ -170,11 +181,13 @@ export function GuideCoachCard({
                 </div>
             </div>
 
-            <GuideCaption voice={voice} className="text-[15px] font-semibold" />
+            {track && <GuideTrack steps={track.steps} labels={track.labels} fill={fill} />}
+
+            <GuideCaption voice={voice} className="text-base font-semibold" />
 
             {children}
 
-            <div className="flex items-start gap-2 text-xs text-neutral-400">
+            <div className="flex items-start gap-2 border-t border-white/10 pt-3 text-xs text-neutral-400">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#E5243B]" aria-hidden="true" />
                 <span dir={dir} className="text-left">{checkText}</span>
             </div>
@@ -185,76 +198,75 @@ export function GuideCoachCard({
                         type="button"
                         onClick={onBack ?? undefined}
                         disabled={onBack === null}
-                        aria-label={t("guide.back")}
-                        title={t("guide.back")}
                         data-testid="merchant-guide-back"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 hover:bg-white/10 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                        className="inline-flex h-10 items-center gap-1 rounded-full border border-white/30 bg-white/5 pe-4 ps-2.5 text-sm font-semibold text-white hover:border-white/60 hover:bg-white/10 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                     >
                         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                        <span dir={dir}>{t("guide.back")}</span>
                     </button>
                 )}
-                {onGo ? (
-                    <button
-                        type="button"
-                        onClick={onGo}
-                        data-testid="merchant-guide-go"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                        {t("guide.takeMeThere")}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                ) : next ? (
-                    <button
-                        type="button"
-                        onClick={next.onClick}
-                        disabled={next.busy}
-                        data-testid="merchant-guide-next"
-                        className="inline-flex h-9 items-center gap-1 rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                        {next.label}
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                ) : part && part.count > 1 ? (
-                    <>
+                {part && part.count > 1 && !onGo && !next && (
+                    <span className="text-xs tabular-nums text-neutral-500" data-testid="merchant-guide-part">
+                        {part.index + 1}/{part.count}
+                    </span>
+                )}
+                <div className="ml-auto flex items-center gap-2">
+                    {onGo ? (
+                        <button type="button" onClick={onGo} data-testid="merchant-guide-go" className={cn(primary, "px-4")}>
+                            <span dir={dir}>{t("guide.takeMeThere")}</span>
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    ) : next ? (
+                        <button
+                            type="button"
+                            onClick={next.onClick}
+                            disabled={next.busy}
+                            data-testid="merchant-guide-next"
+                            className={cn(primary, "pe-3 ps-5 disabled:opacity-50")}
+                        >
+                            <span dir={dir}>{next.label}</span>
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    ) : part && part.count > 1 ? (
                         <button
                             type="button"
                             onClick={part.onNext}
                             disabled={part.index >= part.count - 1}
                             data-testid="merchant-guide-next"
-                            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className={cn(primary, "pe-3 ps-5 disabled:bg-white/10 disabled:text-neutral-500 disabled:shadow-none")}
                         >
-                            {t("guide.next")}
+                            <span dir={dir}>{t("guide.next")}</span>
                             <ChevronRight className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <span className="text-xs tabular-nums text-neutral-500">
-                            {part.index + 1}/{part.count}
+                    ) : later ? (
+                        <button
+                            type="button"
+                            onClick={later.onClick}
+                            data-testid="merchant-guide-later"
+                            className="inline-flex h-10 items-center rounded-full border border-white/20 px-4 text-sm hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                        >
+                            <span dir={dir}>{later.label}</span>
+                        </button>
+                    ) : (
+                        <span dir={dir} className="inline-flex items-center gap-2 text-xs text-neutral-400" data-testid="merchant-guide-waiting">
+                            <span className="merchant-guide-waiting-dot" aria-hidden="true" />
+                            {t(waitingFor === "click" ? "guide.route.waiting" : "guide.waiting")}
                         </span>
-                    </>
-                ) : later ? (
-                    <button
-                        type="button"
-                        onClick={later.onClick}
-                        data-testid="merchant-guide-later"
-                        className="inline-flex h-9 items-center rounded-full border border-white/20 px-4 text-sm hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
-                    >
-                        <span dir={dir}>{later.label}</span>
-                    </button>
-                ) : (
-                    <span dir={dir} className="text-xs text-neutral-500">
-                        {t(waitingFor === "click" ? "guide.route.waiting" : "guide.waiting")}
-                    </span>
-                )}
-                {onLost && (
+                    )}
+                </div>
+            </div>
+            {onLost && (
+                <div className="-mt-1 flex justify-end">
                     <button
                         type="button"
                         onClick={onLost}
                         data-testid="merchant-guide-lost"
-                        className="ml-auto text-xs text-neutral-400 underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                        className="text-xs text-neutral-400 underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
                     >
                         <span dir={dir}>{t("guide.route.lost")}</span>
                     </button>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 }
