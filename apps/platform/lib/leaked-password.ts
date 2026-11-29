@@ -1,12 +1,12 @@
 /**
- * Whether a password is in the public lists of leaked passwords (Have I Been
- * Pwned). Such a password is accepted (Ali, 29 Nov: Supabase's own leak check
- * is off) but counted as weak: the owner is told so while typing, and asked
- * for a stronger one a week later (lib/password-reminder.ts).
+ * Whether a password is in the public lists of leaked passwords, the same
+ * lists Supabase Auth checks on sign-up and on a password change (it refuses
+ * one with `weak_password` and the reason "pwned"). Asked while the owner types,
+ * so they hear it before pressing the button, not after.
  *
- * Only the first 5 characters of the password's SHA-1 are sent (the
- * k-anonymity range API); the list that comes back is matched here. Padding
- * hides how many entries the range really has.
+ * Only the first 5 characters of the password's SHA-1 leave the browser
+ * (Have I Been Pwned's k-anonymity range API); the list that comes back is
+ * matched here. Padding hides how many entries the range really has.
  */
 const RANGE_URL = "https://api.pwnedpasswords.com/range/";
 
@@ -26,7 +26,7 @@ export function rangeHasSuffix(range: string, suffix: string): boolean {
     return false;
 }
 
-/** True or false; null when the list could not be reached in time. */
+/** True or false; null when the list could not be reached (Supabase still checks on its own). */
 export async function passwordIsLeaked(password: string, signal?: AbortSignal): Promise<boolean | null> {
     const hash = await sha1Hex(password);
     try {
@@ -34,7 +34,19 @@ export async function passwordIsLeaked(password: string, signal?: AbortSignal): 
         if (!res.ok) return null;
         return rangeHasSuffix(await res.text(), hash.slice(5));
     } catch {
-        // Offline, blocked, slow or aborted: unknown, and the password is judged by its strength alone.
+        // Offline, blocked or aborted: unknown, and the server's own check decides.
         return null;
     }
+}
+
+/**
+ * The one-tap way out the leak note offers: the same password with the shop's
+ * address on the end (ahmead11 -> ahmead11lmi), still easy to remember. None
+ * when there is no address yet, or the result would pass the length limit.
+ */
+export function leakedPasswordFix(password: string, shopAddress: string, maxLength: number): string | null {
+    const tail = shopAddress.trim().toLowerCase();
+    if (tail.length === 0 || password.toLowerCase().endsWith(tail)) return null;
+    const fixed = `${password}${tail}`;
+    return fixed.length <= maxLength ? fixed : null;
 }
