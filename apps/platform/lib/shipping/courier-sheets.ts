@@ -93,6 +93,21 @@ export function courierNotes(order: CourierSheetOrder): string {
     return isPrepaid ? [PREPAID_NOTE, order.notes].filter(Boolean).join(" - ") : order.notes || "";
 }
 
+const payAmount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+/**
+ * The notes cell of the Prime and Al-Waseet files. Where the courier pays the
+ * customer (a refund, or a replacement for a cheaper item) the amount column
+ * says 0 to collect, so what to pay leads the note, as on the label and in
+ * the Prime API's remark: «ادفع للزبون 29,750 د.ع».
+ */
+export function sheetNotes(order: CourierSheetOrder): string {
+    const { pay } = doorCashAmounts(order);
+    const notes = courierNotes(order);
+    if (pay <= 0) return notes;
+    return [`ادفع للزبون ${payAmount.format(pay)} د.ع`, notes].filter(Boolean).join(" - ");
+}
+
 /** The order's governorate code (BGD, BAS…), read from the city text when the order has none. */
 export function courierGovernorateCode(
     order: Pick<CourierSheetOrder, "validated_governorate_code" | "governorate_code" | "city" | "address_details">,
@@ -159,7 +174,7 @@ export function primeSheet(orders: CourierSheetOrder[]): CourierSheet {
         }
 
         return {
-            "ملاحظات": courierNotes(order),
+            "ملاحظات": sheetNotes(order),
             "عدد القطع": totalQuantity(order),
             "يحتوي على ارجاع بضاعة؟": order.is_return || order.is_replacement ? "Y" : "N",
             "هاتف المستلم": cleanPhoneForExport(order.phone),
@@ -214,7 +229,7 @@ export function waseetSheet(orders: CourierSheetOrder[]): CourierSheet {
             // What the courier collects; 0 on a refund, as on the label.
             "السعر مع التوصيل": doorCashAmounts(order).collect,
             "حجم الطلب": "عادي",
-            "الملاحظات": courierNotes(order),
+            "الملاحظات": sheetNotes(order),
             "نوع الطلب": "طلب جديد",
         };
     });

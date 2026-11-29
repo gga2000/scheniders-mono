@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it, expect } from "vitest";
 import { doorCash } from "./dispatch-label";
 import { computeRefundPayout, doorCashAmounts } from "./order-money";
@@ -52,5 +54,40 @@ describe("every path that tells a courier about cash agrees (lib/order-money doo
         expect(primeSheet([order]).rows[0]["المبلغ عراقي"]).toBe(collect);
         expect(waseetSheet([order]).rows[0]["السعر مع التوصيل"]).toBe(collect);
         expect(exportCellValue(order, "cod_amount", { storeName: "متجر", phoneFormat: "local" })).toBe(collect);
+        // Where the courier pays, both files' notes say what to pay; elsewhere they say nothing of it.
+        const notes = [primeSheet([order]).rows[0]["ملاحظات"], waseetSheet([order]).rows[0]["الملاحظات"]];
+        for (const note of notes) {
+            if (pay > 0) expect(String(note).startsWith(`ادفع للزبون ${pay.toLocaleString("en-US")} د.ع`)).toBe(true);
+            else expect(String(note)).not.toContain("ادفع للزبون");
+        }
+    });
+
+    it("puts the pay instruction ahead of the shop's own note in the courier files", () => {
+        const order = { ...base, is_return: true, price: -34750, delivery_fee: 5000, notes: "اتصل قبل" } as unknown as Order & CourierSheetOrder;
+        expect(primeSheet([order]).rows[0]["ملاحظات"]).toBe("ادفع للزبون 29,750 د.ع - اتصل قبل");
+        expect(waseetSheet([order]).rows[0]["الملاحظات"]).toBe("ادفع للزبون 29,750 د.ع - اتصل قبل");
+    });
+});
+
+describe("every screen that shows the courier's cash reads it from doorCashAmounts", () => {
+    const source = (file: string) => fs.readFileSync(path.resolve(__dirname, "..", file), "utf8");
+    // Each once showed price + delivery_fee to collect on a refund.
+    const readers = [
+        "app/shipping-export/[batchId]/page.tsx",
+        "lib/mcp/tools/delivery.ts",
+        "components/orders/card/prime-resend-form.tsx",
+        "components/orders/card/prime-resend-button.tsx",
+        "components/orders/card/prime-call-band.tsx",
+        "hooks/use-prime-board.ts",
+    ];
+
+    it.each(readers)("%s", (file) => {
+        const src = source(file);
+        expect(src).toMatch(/doorCashAmounts\(\w+\)\.collect/);
+        expect(src).not.toMatch(/computeCodAmount/);
+    });
+
+    it("the Prime board reads the refund flag doorCashAmounts needs", () => {
+        expect(source("hooks/use-prime-board.ts")).toMatch(/const ORDER_COLUMNS = "[^"]*\bis_return\b/);
     });
 });

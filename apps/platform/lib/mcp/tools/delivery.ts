@@ -6,7 +6,7 @@ import { findOrder, findOrders, orderRefSchema } from "@/lib/mcp/orders";
 import { findProduct, pickVariant, productRefSchema, variantRefSchema } from "@/lib/mcp/products";
 import { baghdadTime, baghdadToday, iqd, shopperText, statusText } from "@/lib/mcp/format";
 import { COURIER_LABELS, courierSheet, type CourierCompany } from "@/lib/shipping/courier-sheets";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { isAdminRole, PERMISSIONS } from "@/lib/permissions";
 import { partitionByShipDay } from "@/lib/order-bulk-scope";
 import { loadAfterSaleState } from "@/lib/after-sale/state";
@@ -123,7 +123,8 @@ export function registerDeliveryTools(server: McpServer): void {
 
             const label = COURIER_LABELS[input.company];
             const sheet = courierSheet(input.company, orders);
-            const cod = orders.reduce((sum, o) => sum + computeCodAmount(o), 0);
+            // Cash the courier collects: a refund collects nothing (lib/order-money).
+            const cod = orders.reduce((sum, o) => sum + doorCashAmounts(o).collect, 0);
 
             const warnings: string[] = [];
             const notConfirmed = orders.filter((o) => o.status !== "confirmed");
@@ -143,7 +144,7 @@ export function registerDeliveryTools(server: McpServer): void {
 
             const summary = [
                 `${label} batch: ${orders.length} order${orders.length === 1 ? "" : "s"}, COD to collect ${iqd(cod)}.`,
-                ...orders.map((o) => `  #${o.order_id} ${shopperText(o.customer_name, 80)}, ${o.city ? shopperText(o.city, 60) : "no city"}: COD ${iqd(computeCodAmount(o))}`),
+                ...orders.map((o) => `  #${o.order_id} ${shopperText(o.customer_name, 80)}, ${o.city ? shopperText(o.city, 60) : "no city"}: COD ${iqd(doorCashAmounts(o).collect)}`),
                 ...(held.length > 0
                     ? [`Kept back (scheduled for a later day): ${held.map((o) => `#${o.order_id} (${o.scheduled_date})`).join(", ")}.`]
                     : []),

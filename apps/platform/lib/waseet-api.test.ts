@@ -78,5 +78,6 @@ describe("mapOrderToWaseet: the cash at the door", () => {
         expect(WASEET_REFUND_REFUSED).toMatch(/استرجاع/);
         expect(WASEET_REFUND_REFUSED).toMatch(/ما يكدر/);
         expect(WASEET_REFUND_REFUSED).toMatch(/للزبون/);
+        expect(WASEET_REFUND_REFUSED).toContain("دزّه ويه برايم أو رجّع المبلغ للزبون بنفسك.");
     });
 });

@@ -444,7 +444,7 @@ export interface OrderMappingResult {
 
 /** Why a refund cannot go through the Al-Waseet API, as the merchant reads it. */
 export const WASEET_REFUND_REFUSED =
-    "هذا طلب استرجاع، والوسيط ما يكدر ينقل فلوس ترجع للزبون. أرسله ويه برايم أو رجّع المبلغ للزبون بنفسك.";
+    "هذا طلب استرجاع، والوسيط ما يكدر ينقل فلوس ترجع للزبون. دزّه ويه برايم أو رجّع المبلغ للزبون بنفسك.";
 
 /**
  * Map our Order to Al-Waseet's create-order body.
