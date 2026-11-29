@@ -25,7 +25,12 @@
 --     * start ends every sign-in the staff member's viewer held before the
 --       look, and no one else's; a refused start ends none;
 --     * end signs that viewer out, whether a look was still running or not,
---       and no one else.
+--       and no one else;
+--     * neither signs out an account that is not flagged support_viewer;
+--     * a look reads only through a token whose sign-in still exists: one
+--       ended by a later start (its token not expired yet), one of another
+--       account, or a token with no session_id read nothing; members and
+--       the service role are as before.
 --
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
 -- failed check.
@@ -70,10 +75,10 @@ INSERT INTO public.tenants (id, business_name) VALUES
 INSERT INTO public.admin_users (user_id, display_name) VALUES
     ('a0000000-0000-4000-8000-000000000001', 'Noor'),
     ('a0000000-0000-4000-8000-000000000002', 'Karrar');
-INSERT INTO auth.users (id) VALUES
-    ('20000000-0000-4000-8000-000000000001'),
-    ('30000000-0000-4000-8000-000000000001'),
-    ('30000000-0000-4000-8000-000000000002');
+INSERT INTO auth.users (id, raw_app_meta_data) VALUES
+    ('20000000-0000-4000-8000-000000000001', '{"provider": "email"}'),
+    ('30000000-0000-4000-8000-000000000001', '{"provider": "email", "support_viewer": true}'),
+    ('30000000-0000-4000-8000-000000000002', '{"provider": "email", "support_viewer": true}');
 INSERT INTO public.user_profiles (id, email) VALUES
     ('20000000-0000-4000-8000-000000000001', 'owner@shop.test'),
     ('30000000-0000-4000-8000-000000000001', 'viewer1@test'),
@@ -130,8 +135,11 @@ BEGIN
         '30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', now(), now() + interval '31 minutes')$q$) <> 'none');
 END $$;
 
--- Look as the viewer.
-SELECT pg_temp.as_user('30000000-0000-4000-8000-000000000001', '{"app_metadata":{"support_viewer":true}}');
+-- Look as the viewer, signed in by the look's link (the start ended every
+-- older sign-in): the token names that sign-in.
+INSERT INTO auth.sessions (id, user_id) VALUES ('5e550000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001');
+SELECT pg_temp.as_user('30000000-0000-4000-8000-000000000001',
+    '{"app_metadata":{"support_viewer":true},"session_id":"5e550000-0000-4000-8000-000000000001"}');
 DO $$
 BEGIN
     PERFORM pg_temp.check('look: reads the shop', ARRAY(SELECT public.get_user_tenant_ids()) = ARRAY['10000000-0000-4000-8000-000000000001'::uuid]);
@@ -313,6 +321,76 @@ BEGIN
         NOT EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = noor_viewer));
     PERFORM pg_temp.check('sign-out: still only the viewer', (SELECT count(*) FROM auth.sessions) = 2);
 END $$;
+
+-- An account that is not flagged as a viewer is never signed out, even when
+-- a viewer row names it.
+SELECT pg_temp.as_user('', '');
+DO $$
+DECLARE
+    unflagged constant uuid := '30000000-0000-4000-8000-000000000003';
+BEGIN
+    INSERT INTO public.admin_users (user_id, display_name) VALUES ('a0000000-0000-4000-8000-000000000003', 'Zainab');
+    INSERT INTO auth.users (id, raw_app_meta_data) VALUES (unflagged, '{"provider": "email"}');
+    INSERT INTO public.user_profiles (id, email) VALUES (unflagged, 'someone@shop.test');
+    INSERT INTO public.support_viewer_users (user_id, admin_id) VALUES (unflagged, 'a0000000-0000-4000-8000-000000000003');
+    INSERT INTO auth.sessions (user_id) VALUES (unflagged), (unflagged);
+
+    PERFORM public.support_view_start('a0000000-0000-4000-8000-000000000003', unflagged, '10000000-0000-4000-8000-000000000001');
+    PERFORM pg_temp.check('sign-out: start leaves an unflagged account signed in',
+        (SELECT count(*) FROM auth.sessions WHERE user_id = unflagged) = 2);
+    PERFORM public.support_view_end('a0000000-0000-4000-8000-000000000003');
+    PERFORM pg_temp.check('sign-out: end leaves an unflagged account signed in',
+        (SELECT count(*) FROM auth.sessions WHERE user_id = unflagged) = 2);
+END $$;
+
+-- A look belongs to the sign-in its link opened. A token of a sign-in a later
+-- start ended stays valid until it expires; it reads nothing.
+SELECT pg_temp.as_user('', '');
+DO $$
+BEGIN
+    DELETE FROM auth.sessions;
+    -- An older window, still signed in, then a new look: the start ends it.
+    INSERT INTO auth.sessions (id, user_id) VALUES ('5e550000-0000-4000-8000-0000000000a1', '30000000-0000-4000-8000-000000000001');
+    PERFORM public.support_view_start('a0000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001',
+        '10000000-0000-4000-8000-000000000001');
+    -- The new look's link signs in; Karrar's viewer and the shop owner are signed in too.
+    INSERT INTO auth.sessions (id, user_id) VALUES
+        ('5e550000-0000-4000-8000-0000000000a2', '30000000-0000-4000-8000-000000000001'),
+        ('5e550000-0000-4000-8000-0000000000b1', '30000000-0000-4000-8000-000000000002'),
+        ('5e550000-0000-4000-8000-0000000000c1', '20000000-0000-4000-8000-000000000001');
+END $$;
+
+SELECT pg_temp.as_user('30000000-0000-4000-8000-000000000001',
+    '{"app_metadata":{"support_viewer":true},"session_id":"5e550000-0000-4000-8000-0000000000a2"}');
+SELECT pg_temp.check('binding: the look''s own sign-in reads the shop',
+    ARRAY(SELECT public.get_user_tenant_ids()) = ARRAY['10000000-0000-4000-8000-000000000001'::uuid]);
+SELECT pg_temp.as_user('30000000-0000-4000-8000-000000000001',
+    '{"app_metadata":{"support_viewer":true},"session_id":"5e550000-0000-4000-8000-0000000000a1"}');
+SELECT pg_temp.check('binding: an ended sign-in''s token reads no shop', NOT EXISTS (SELECT 1 FROM public.get_user_tenant_ids()));
+SELECT pg_temp.check('binding: an ended sign-in''s token has no look', public.support_view_tenant() IS NULL);
+SELECT pg_temp.as_user('30000000-0000-4000-8000-000000000001',
+    '{"app_metadata":{"support_viewer":true},"session_id":"5e550000-0000-4000-8000-0000000000b1"}');
+SELECT pg_temp.check('binding: another account''s sign-in reads no shop', NOT EXISTS (SELECT 1 FROM public.get_user_tenant_ids()));
+SELECT pg_temp.as_user('30000000-0000-4000-8000-000000000001', '{"app_metadata":{"support_viewer":true}}');
+SELECT pg_temp.check('binding: a token with no session_id reads no shop', NOT EXISTS (SELECT 1 FROM public.get_user_tenant_ids()));
+SELECT pg_temp.as_user('30000000-0000-4000-8000-000000000001', '{"app_metadata":{"support_viewer":true},"session_id":""}');
+SELECT pg_temp.check('binding: an empty session_id reads no shop', NOT EXISTS (SELECT 1 FROM public.get_user_tenant_ids()));
+
+-- Members and the service role are as before, with or without a session_id.
+SELECT pg_temp.as_user('20000000-0000-4000-8000-000000000001', '{"role":"authenticated"}');
+SELECT pg_temp.check('binding: a member with no session_id keeps their shops',
+    ARRAY(SELECT public.get_user_tenant_ids()) = ARRAY['10000000-0000-4000-8000-000000000001'::uuid]);
+SELECT pg_temp.as_user('20000000-0000-4000-8000-000000000001', '{"role":"authenticated","session_id":"5e550000-0000-4000-8000-0000000000ff"}');
+SELECT pg_temp.check('binding: a member whose sign-in is gone keeps their shops (their rule is unchanged)',
+    ARRAY(SELECT public.get_user_tenant_ids()) = ARRAY['10000000-0000-4000-8000-000000000001'::uuid]);
+SELECT pg_temp.check('binding: a member has no look', public.support_view_tenant() IS NULL);
+SELECT pg_temp.as_user('', '{"role":"service_role"}');
+SELECT pg_temp.check('binding: the service role has no look and no error', public.support_view_tenant() IS NULL);
+SELECT pg_temp.as_user('', '');
+SELECT pg_temp.check('binding: the grants are as live',
+    has_function_privilege('authenticated', 'public.support_view_tenant()', 'EXECUTE')
+    AND has_function_privilege('service_role', 'public.support_view_tenant()', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.support_view_tenant()', 'EXECUTE'));
 
 DO $$
 BEGIN
