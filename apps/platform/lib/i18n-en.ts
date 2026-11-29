@@ -591,7 +591,8 @@ export const en: Record<string, string> = {
     "dashboard.forecast.projectedRevenue": "Projected Revenue",
     "dashboard.forecast.soFar": "so far",
     "dashboard.forecast.perDay": "/day",
-    "dashboard.forecast.basis": "Linear projection based on a {count}-day sample",
+    "dashboard.forecast.basis": "Based on {count} days so far",
+    "dashboard.forecast.basis.one": "Based on 1 day so far",
 
     // Rejection Breakdown
     "dashboard.rejection.title": "Rejection by City",
@@ -684,6 +685,8 @@ export const en: Record<string, string> = {
     "dashboard.bento.realizedNote": "delivered orders only",
     "dashboard.bento.perDay": "{count} orders a day",
     "dashboard.bento.perDay.one": "1 order a day",
+    "dashboard.bento.perDay.zero": "No orders in this period",
+    "dashboard.bento.perDayUnderOne": "Under 1 order a day",
     "dashboard.bento.vsPrevious": "vs previous {count} days",
     "dashboard.bento.lastDays": "Last {count} days",
     "dashboard.bento.hourlyTitle": "Orders by hour",
@@ -2602,6 +2605,7 @@ export const en: Record<string, string> = {
     "finances.forecast.title": "Cash-in projection",
     "finances.forecast.sub": "60-day history + 90-day forecast (best · likely · worst), by delivery day",
     "finances.forecast.momentum": "Momentum {pct}%",
+    "finances.forecast.momentumNone": "Momentum —",
     "finances.forecast.series.best": "Best case",
     "finances.forecast.series.worst": "Worst case",
     "finances.forecast.series.likely": "Likely",

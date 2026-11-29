@@ -122,7 +122,12 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                         ) : (
                             <>
                                 {/* One phrase, so the noun agrees with its number: «طلب واحد يومياً», «12 طلباً يومياً». */}
-                                <span className="font-medium text-foreground/80">{t("dashboard.bento.perDay", { count: Math.round(fig.total / days) })}</span>
+                                {/* A few orders over the period round to 0 a day: say under one, not none. */}
+                                <span className="font-medium text-foreground/80">
+                                    {fig.total > 0 && Math.round(fig.total / days) === 0
+                                        ? t("dashboard.bento.perDayUnderOne")
+                                        : t("dashboard.bento.perDay", { count: Math.round(fig.total / days) })}
+                                </span>
                             </>
                         )}
                         {fig.deltaPct !== null && <>{" · "}{t("dashboard.bento.vsPrevious", { count: days })}</>}

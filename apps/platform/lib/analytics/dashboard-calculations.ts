@@ -433,7 +433,10 @@ export interface MonthForecast {
     projectedOrders: number;
     /** null when the viewer lacks VIEW_FINANCIALS (SEC-D2). */
     projectedRevenue: number | null;
+    /** The day of the month (Baghdad): the card's progress bar. */
     daysElapsed: number;
+    /** Days the shop was open this month: the pace and the projection are taken over these. */
+    daysOfData: number;
     daysInMonth: number;
     ordersThisMonth: number;
     /** null when the viewer lacks VIEW_FINANCIALS (SEC-D2). */

@@ -10,7 +10,8 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useFinancePeriod } from "@/hooks/use-finance-period";
 import { useFinanceSummary } from "@/hooks/use-finance-summary";
 import { useHydrated } from "@/hooks/use-sidebar-collapsed";
-import { baghdadDayKey } from "@/lib/order-window";
+import { useTenant } from "@/hooks/use-tenant";
+import { baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
 import { summaryCsvTable } from "@/lib/finance/summary-export";
 import { PeriodPicker } from "@/components/finances/hub/period-picker";
 import { FINANCE_TABS, FinanceTabs, type FinanceTab } from "@/components/finances/summary/finance-tabs";
@@ -66,6 +67,8 @@ function FinancesContent() {
         [compareRange],
     );
     const { current, previous } = useFinanceSummary(dateRangeStrings, compareDays);
+    const { data: tenant } = useTenant();
+    const shopStartDay = toBaghdadDayKey(tenant?.created_at);
 
     const openTab = (tab: FinanceTab) => {
         router.push(tab === "summary" ? "/finances" : `/finances?tab=${tab}`, { scroll: false });
@@ -123,7 +126,7 @@ function FinancesContent() {
 
                 <FinanceTabs active={activeTab} onChange={openTab} />
 
-                {activeTab === "summary" && <SummaryView current={current} previous={previous} onOpenTab={openTab} />}
+                {activeTab === "summary" && <SummaryView current={current} previous={previous} onOpenTab={openTab} shopStartDay={shopStartDay} />}
                 {activeTab === "expenses" && (
                     <ExpensesTab period={period} comparePeriod={compareRange} dateRangeStrings={dateRangeStrings} />
                 )}
