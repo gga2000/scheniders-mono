@@ -17,7 +17,7 @@ vi.mock("@/lib/rate-limit", () => ({
 
 import { issuePriceConfirmToken, PRICE_CONFIRM_TTL_SECONDS, redeemPriceConfirmToken, type PriceChange } from "./price-confirm";
 
-const CHANGE: PriceChange = { tenantId: "tenant-a", userId: "u1", productId: "p1", variantId: null, price: 9000 };
+const CHANGE: PriceChange = { tenantId: "tenant-a", userId: "u1", productId: "p1", variantId: null, patch: { price: 9000, compare_at_price: null } };
 const NOW = Date.parse("2026-11-29T12:00:00Z");
 
 beforeEach(() => {
@@ -36,20 +36,30 @@ describe("price confirm token", () => {
         expect(limiter.keys[0]).toEqual([`mcp-price-confirm:${nonce}`, 1, PRICE_CONFIRM_TTL_SECONDS]);
     });
 
-    it("is refused for another store, person, product, variant or price", async () => {
+    it("is refused for another store, person, product, variant, or any other change", async () => {
         const token = issuePriceConfirmToken(CHANGE, NOW);
         for (const other of [
             { ...CHANGE, tenantId: "tenant-b" },
             { ...CHANGE, userId: "u2" },
             { ...CHANGE, productId: "p2" },
             { ...CHANGE, variantId: "v1" },
-            { ...CHANGE, price: 1000 },
+            { ...CHANGE, patch: { price: 1000, compare_at_price: null } },
+            // Audit H#10 round 2: a token for a price change was good for a website price added to it.
+            { ...CHANGE, patch: { ...CHANGE.patch, website_price: 1000 } },
+            { ...CHANGE, patch: { price: 9000 } },
+            { ...CHANGE, patch: { price: 9000, compare_at_price: 0 } },
+            { ...CHANGE, patch: { ...CHANGE.patch, is_visible: false } },
         ]) {
             expect(await redeemPriceConfirmToken(token, other, NOW)).toEqual({ ok: false, reason: "mismatch" });
         }
         // None of those spent it.
         expect(limiter.keys).toEqual([]);
         expect(await redeemPriceConfirmToken(token, CHANGE, NOW)).toEqual({ ok: true });
+    });
+
+    it("reads the same change the same way whatever order its fields come in", async () => {
+        const token = issuePriceConfirmToken(CHANGE, NOW);
+        expect(await redeemPriceConfirmToken(token, { ...CHANGE, patch: { compare_at_price: null, price: 9000 } }, NOW)).toEqual({ ok: true });
     });
 
     it("expires after ten minutes", async () => {

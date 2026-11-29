@@ -1,10 +1,15 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+// consume_gemini_budget, behind the real lib/gemini-budget.
+const budget = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: vi.fn(),
     createSupabaseServerClientWithToken: () => ({
         rpc: async () => ({ data: true, error: null }),
+    }),
+    createSupabaseServiceClient: () => ({
+        rpc: (name: string, args: Record<string, unknown>) => ({ single: async () => budget.answer(name, args) }),
     }),
 }));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({
@@ -55,6 +60,7 @@ const ALLOWED = { allowed: true, remaining: 1, resetAt: null, retryAfterSeconds:
 beforeEach(() => {
     vi.clearAllMocks();
     store.newTrial = false;
+    budget.answer.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: "2026-11-30T00:00:00Z" }, error: null });
     vi.mocked(verifyAccessToken).mockResolvedValue({ user: { id: "u1" }, error: null } as never);
 });
 
@@ -104,15 +110,23 @@ describe("POST /api/voice/transcribe", () => {
     });
 
     it("refuses with the budget's code, without calling Gemini, when the platform's Gemini day is used up", async () => {
-        vi.mocked(consumeRateLimit)
-            .mockResolvedValueOnce(ALLOWED)
-            .mockResolvedValueOnce(ALLOWED)
-            .mockResolvedValueOnce(ALLOWED)
-            .mockResolvedValueOnce(REFUSED);
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        budget.answer.mockResolvedValueOnce({ data: { allowed: false, refused: "platform", reset_at: "2026-11-30T00:00:00Z" }, error: null });
         const res = await POST(req(new Blob([WEBM])) as never);
         expect(res.status).toBe(503);
         expect(await res.json()).toMatchObject({ code: "gemini_platform_day" });
         expect(transcribeVoice).not.toHaveBeenCalled();
+        vi.mocked(console.error).mockRestore();
+    });
+
+    /** Audit C-02: the trial halving used to stop at the route meter; the Gemini share was a full store's. */
+    it("charges the store's Gemini share, the trial share for a trial store in its first day", async () => {
+        vi.mocked(transcribeVoice).mockResolvedValue("مرحبا");
+        await POST(req(new Blob([WEBM])) as never);
+        expect(budget.answer).toHaveBeenLastCalledWith("consume_gemini_budget", { _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 });
+        store.newTrial = true;
+        await POST(req(new Blob([WEBM])) as never);
+        expect(budget.answer).toHaveBeenLastCalledWith("consume_gemini_budget", expect.objectContaining({ _store_cap: 100 }));
     });
 
     it("400s with no recording", async () => {

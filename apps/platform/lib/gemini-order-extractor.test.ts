@@ -35,9 +35,19 @@ vi.mock("@google/generative-ai", async (importOriginal) => ({
     },
 }));
 
-// The platform's Gemini budget always has room here; lib/gemini-budget.test.ts covers it.
-vi.mock("@/lib/rate-limit", () => ({
-    consumeRateLimit: vi.fn(async () => ({ allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 0 })),
+// consume_gemini_budget behind the real lib/gemini-budget (which its own test
+// covers): it has room unless a test says otherwise.
+const budget = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[], refused: null as "store" | "platform" | null }));
+vi.mock("@/lib/supabase-server", () => ({
+    createSupabaseServiceClient: () => ({
+        rpc: (_name: string, args: Record<string, unknown>) => ({
+            single: async () => {
+                budget.calls.push(args);
+                const reset_at = new Date(Date.now() + 3_600_000).toISOString();
+                return { data: budget.refused ? { allowed: false, refused: budget.refused, reset_at } : { allowed: true, refused: null, reset_at }, error: null };
+            },
+        }),
+    }),
 }));
 
 import { spendGeminiCall, type GeminiTicket } from "./gemini-budget";
@@ -62,9 +72,11 @@ const generateGeminiText = (parts: string[]) => askGemini(ticket, parts, { read:
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
 beforeEach(async () => {
-    const spend = await spendGeminiCall("t1");
+    budget.refused = null;
+    const spend = await spendGeminiCall("t1", { newTrial: false });
     if (!spend.ok) throw new Error("the test budget refused a read");
     ticket = spend.ticket;
+    budget.calls = [];
     vi.useFakeTimers();
     gemini.calls = [];
     vi.stubEnv("GEMINI_API_KEY", "test-key");
@@ -157,6 +169,46 @@ describe("askGemini", () => {
     it("refuses without a key", async () => {
         vi.stubEnv("GEMINI_API_KEY", "");
         await expect(generateGeminiText(["prompt"])).rejects.toThrow("GEMINI_API_KEY is not configured");
+    });
+
+    it("pays for the second model from the same store's budget before it starts", async () => {
+        const reply = generateGeminiText(["prompt"]);
+        await settle();
+        expect(budget.calls).toEqual([]);
+        await vi.advanceTimersByTimeAsync(GEMINI_SECOND_MODEL_AFTER_MS);
+        expect(budget.calls).toEqual([{ _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }]);
+        expect(gemini.calls).toHaveLength(2);
+        gemini.calls[1].answer("from lite");
+        await expect(reply).resolves.toBe("from lite");
+    });
+
+    it("does not start the second model when the budget refuses it, and still takes the first model's answer", async () => {
+        const reply = generateGeminiText(["prompt"]);
+        await settle();
+        budget.refused = "platform";
+        await vi.advanceTimersByTimeAsync(GEMINI_SECOND_MODEL_AFTER_MS);
+        expect(budget.calls).toHaveLength(1);
+        expect(gemini.calls.map((c) => c.model)).toEqual(["gemini-3.6-flash"]);
+        expect(String(vi.mocked(console.warn).mock.calls[0]?.[0])).toContain("not started: the budget refused it (gemini_platform_day)");
+        gemini.calls[0].answer("from flash");
+        await expect(reply).resolves.toBe("from flash");
+    });
+
+    it("fails with the budget's refusal when the first model fails and the second is not paid for", async () => {
+        const reply = generateGeminiText(["prompt"]);
+        const failed = expect(reply).rejects.toThrow(/gemini-3.6-flash: 503[\s\S]*gemini-3.5-flash-lite: not started, the budget refused it \(gemini_store_day\)/);
+        await settle();
+        budget.refused = "store";
+        gemini.calls[0].fail(new Error("503"));
+        await settle();
+        await failed;
+        expect(gemini.calls).toHaveLength(1);
+    });
+
+    it("refuses an object that only looks like a ticket, before asking Google", async () => {
+        const lookalike = { use: () => undefined } as unknown as GeminiTicket;
+        await expect(askGemini(lookalike, ["prompt"], { read: (reply) => reply })).rejects.toThrow("Only a ticket from spendGeminiCall");
+        expect(gemini.calls).toHaveLength(0);
     });
 
     it("lets one ticket pay for one read only", async () => {

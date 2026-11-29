@@ -160,6 +160,12 @@ describe("voice order fill", () => {
         expect(result.current.formData.items.map((item) => [item.product_id, item.quantity])).toEqual([["p1", 2], ["p2", 3]]);
         expect(result.current.autoFill.fields).toEqual(["items"]);
         expect(toasts.success).toHaveBeenCalledWith("voice.order.filled");
+
+        // Saying that product again with no number keeps the 3, and says nothing changed.
+        heard({ ...empty, items: [{ ref: 3, quantity: null }] });
+        await act(async () => { await result.current.handleVoiceOrder(new Blob(["x"])); });
+        expect(result.current.formData.items.map((item) => [item.product_id, item.quantity])).toEqual([["p1", 2], ["p2", 3]]);
+        expect(toasts.warning).toHaveBeenLastCalledWith("voice.order.unchanged");
         shop.products = [];
     });
 

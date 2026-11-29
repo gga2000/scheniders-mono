@@ -15,7 +15,9 @@ const state = vi.hoisted(() => ({
     edited: [] as string[],
     createOrder: vi.fn(),
     extract: vi.fn(async () => ({})),
-    spend: vi.fn(),
+    // consume_gemini_budget, behind the real lib/gemini-budget.
+    budget: vi.fn(),
+    failingTable: null as string | null,
 }));
 
 class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
@@ -61,6 +63,7 @@ class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
         );
     }
     async maybeSingle() {
+        if (state.failingTable === this.table) return { data: null, error: { message: `${this.table} is down` } };
         return { data: this.rows()[0] ?? null, error: null };
     }
     then<T1 = { data: Row[] | null; error: null }, T2 = never>(
@@ -72,7 +75,10 @@ class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
 }
 
 vi.mock("@/lib/supabase-server", () => ({
-    createSupabaseServiceClient: () => ({ from: (table: string) => new FakeQuery(table) }),
+    createSupabaseServiceClient: () => ({
+        from: (table: string) => new FakeQuery(table),
+        rpc: (name: string, args: Row) => ({ single: async () => state.budget(name, args) }),
+    }),
 }));
 
 vi.mock("@/lib/telegram", () => ({
@@ -92,8 +98,6 @@ vi.mock("@/lib/gemini-order-extractor", () => ({
     extractOrderFromImage: state.extract,
 }));
 
-vi.mock("@/lib/gemini-budget", () => ({ spendGeminiCall: state.spend }));
-
 vi.mock("@/lib/order-service", () => ({
     createOrderForTenant: state.createOrder,
 }));
@@ -103,6 +107,7 @@ const memberHasPermission = vi.hoisted(() => vi.fn(async (member: { role: string
 vi.mock("@/lib/auth/member-has-permission", () => ({ memberHasPermission }));
 
 import { POST } from "./route";
+import { GeminiTicket } from "@/lib/gemini-budget";
 
 const TENANT = "tenant-a";
 const USER = "user-1";
@@ -124,6 +129,7 @@ function seed(isActive: boolean) {
         telegram_employee_link: [],
         telegram_pending_orders: [],
         products: [{ id: "p1", tenant_id: TENANT, name: "Perfume", price: 25000, is_archived: false }],
+        tenants: [{ id: TENANT, status: "active", created_at: "2026-01-01T00:00:00Z" }],
     };
 }
 
@@ -175,8 +181,9 @@ beforeEach(() => {
     state.sent = [];
     state.edited = [];
     state.extract.mockClear();
-    state.spend.mockReset();
-    state.spend.mockResolvedValue({ ok: true, ticket: { use: () => undefined } });
+    state.failingTable = null;
+    state.budget.mockReset();
+    state.budget.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: "2026-11-30T12:00:00Z" }, error: null });
     state.createOrder.mockReset();
     state.createOrder.mockResolvedValue({ success: true, data: { id: "o1", order_id: "A-1" } });
 });
@@ -277,26 +284,54 @@ describe("telegram webhook: orders.create", () => {
 
 /** Audit C-02: the Telegram photo reader had no meter at all; it now spends from the Gemini budget too. */
 describe("telegram webhook: Gemini budget", () => {
-    it("counts the photo read against the employee's store and pays Gemini with that ticket", async () => {
+    it("counts the photo read against the employee's store and pays Gemini with the ticket it got", async () => {
         seed(true);
         linkTelegramUser();
         await POST(photo());
-        expect(state.spend).toHaveBeenCalledWith(TENANT);
-        const ticket = (await state.spend.mock.results[0].value).ticket;
-        expect(state.extract.mock.calls[0]).toEqual([ticket, expect.any(Buffer), "image/png"]);
+        expect(state.budget.mock.calls).toEqual([
+            ["consume_gemini_budget", { _tenant: TENANT, _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }],
+        ]);
+        const [ticket, buffer, mimeType] = state.extract.mock.calls[0] as unknown[];
+        expect(ticket).toBeInstanceOf(GeminiTicket);
+        expect([buffer, mimeType]).toEqual([expect.any(Buffer), "image/png"]);
+    });
+
+    it("charges a store on trial in its first day against the trial share", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.tables.tenants = [{ id: TENANT, status: "trial", created_at: new Date(Date.now() - 3_600_000).toISOString() }];
+        await POST(photo());
+        expect(state.budget).toHaveBeenCalledWith("consume_gemini_budget", expect.objectContaining({ _tenant: TENANT, _store_cap: 100 }));
+    });
+
+    it("refuses the read, spending nothing, when the store's age cannot be read", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.failingTable = "tenants";
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        await POST(photo());
+        expect(state.budget).not.toHaveBeenCalled();
+        expect(state.extract).not.toHaveBeenCalled();
+        expect(state.edited.at(-1)).toBe("ما كدرنا نقرا الصورة هسه. جرّب مرة ثانية بعد دقيقة.");
+        expect(String(logged.mock.calls[0]?.[0])).toContain("tenants is down");
+        logged.mockRestore();
     });
 
     it("tells the employee and does not read the photo when the budget refuses", async () => {
         seed(true);
         linkTelegramUser();
-        state.spend.mockResolvedValueOnce({ ok: false, code: "gemini_store_day", retryAfterSeconds: 3600 });
+        const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        state.budget.mockResolvedValueOnce({ data: { allowed: false, refused: "store", reset_at: "2026-11-30T12:00:00Z" }, error: null });
         await POST(photo());
         expect(state.extract).not.toHaveBeenCalled();
         expect(state.edited.at(-1)).toContain("متجرك خلّص قراءات الذكاء الاصطناعي لليوم");
 
-        state.spend.mockResolvedValueOnce({ ok: false, code: "gemini_budget_unreadable", retryAfterSeconds: 60 });
+        state.budget.mockResolvedValueOnce({ data: null, error: { message: "down" } });
         await POST(photo());
         expect(state.extract).not.toHaveBeenCalled();
         expect(state.edited.at(-1)).toBe("ما كدرنا نقرا الصورة هسه. جرّب مرة ثانية بعد دقيقة.");
+        warned.mockRestore();
+        logged.mockRestore();
     });
 });

@@ -1,19 +1,22 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { env } from "@/lib/env";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { GeminiRefusalCode } from "@/lib/gemini-refusal";
 
 /**
  * The platform's daily Gemini budget (audit C-02). Every route meter is per
- * store, so without this the bill grew with every new signup. Each paid read
- * (voice order, voice typing, screenshot, Telegram photo) spends one unit of
- * one shared daily counter, and one unit of the store's share of it, right
- * before Google is asked. Counting a recording's length is free and is not
- * counted.
+ * store, so without this the bill grew with every new signup. Each paid
+ * request to Google (voice order, voice typing, screenshot, Telegram photo,
+ * and the second model a slow read starts) spends one unit of one shared
+ * daily counter, and one unit of the store's share of it, right before Google
+ * is asked. Counting a recording's length is free and is not counted.
  *
- * Fails CLOSED: when a counter cannot be read the read is refused, never sent
- * uncounted. Uses the same atomic Postgres counter as the route meters
- * (consume_rate_limit), in a rolling day like theirs.
+ * Fails CLOSED: when the counters cannot be read the read is refused, never
+ * sent uncounted. Both units are spent in one step (consume_gemini_budget),
+ * and only when both counters allow, so a refused read costs the store
+ * nothing. The window is the route meters' (consume_rate_limit): a fixed day
+ * that opens at the first spend after the last one closed, not a rolling one.
  */
 
 /** Used while GEMINI_DAILY_CALL_CAP is unset. */
@@ -26,71 +29,119 @@ export const GEMINI_DAILY_CALL_CAP_DEFAULT = 5_000;
  */
 const STORE_SHARE_OF_PLATFORM = 5;
 
+/**
+ * A store on trial that opened less than a day ago (readNewTrialStore) gets a
+ * much smaller share: anyone can sign up, so a fresh signup must not be a way
+ * to a fifth of the platform's day. 100 reads at the default cap.
+ */
+const NEW_TRIAL_SHARE_OF_PLATFORM = 50;
+
 const DAY_SECONDS = 24 * 60 * 60;
 
 /** When a refused caller may try again after a counter could not be read. */
 const UNREADABLE_RETRY_SECONDS = 60;
 
-export const GEMINI_PLATFORM_BUCKET = "gemini-platform";
-export const GEMINI_STORE_BUCKET = "gemini-store";
-
-/** The platform's daily reads, and each store's share of them. */
+/** The platform's daily reads, a store's share of them, and a new trial store's. */
 export function geminiDailyCaps(platform = env.GEMINI_DAILY_CALL_CAP ?? GEMINI_DAILY_CALL_CAP_DEFAULT) {
-    return { platform, store: Math.ceil(platform / STORE_SHARE_OF_PLATFORM) };
+    return {
+        platform,
+        store: Math.ceil(platform / STORE_SHARE_OF_PLATFORM),
+        newTrialStore: Math.ceil(platform / NEW_TRIAL_SHARE_OF_PLATFORM),
+    };
+}
+
+/** Who pays for a read: whether the store is a new trial store decides its share. */
+export interface GeminiPayer {
+    newTrial: boolean;
 }
 
 const ISSUED: unique symbol = Symbol("gemini-ticket");
 
 /**
- * Proof that one paid read was counted. Only spendGeminiCall makes one, and
- * askGemini takes one per request, so no code path can reach Google without
- * spending from the budget, and one unit never pays for two reads.
+ * Proof that one paid request was counted. Only spendGeminiCall makes one, and
+ * askGemini redeems one per request, so no code path can reach Google without
+ * spending from the budget, and one unit never pays for two requests.
  */
 export class GeminiTicket {
     #used = false;
+    readonly #tenantId: string;
+    readonly #newTrial: boolean;
 
-    constructor(issued: typeof ISSUED) {
+    constructor(issued: typeof ISSUED, tenantId: string, { newTrial }: GeminiPayer) {
         if (issued !== ISSUED) throw new Error("Gemini tickets come from spendGeminiCall");
+        this.#tenantId = tenantId;
+        this.#newTrial = newTrial;
     }
 
-    /** Marks the ticket spent; a second use throws. */
-    use(): void {
-        if (this.#used) throw new Error("This Gemini ticket already paid for a read");
-        this.#used = true;
+    /**
+     * Marks the ticket spent, right before the request it pays for. Throws for
+     * a ticket already spent, and for anything that is not a ticket
+     * spendGeminiCall made (an object shaped like one has no private field).
+     */
+    static redeem(ticket: GeminiTicket): void {
+        if (!GeminiTicket.isIssued(ticket)) throw new Error("Only a ticket from spendGeminiCall pays for a Gemini read");
+        if (ticket.#used) throw new Error("This Gemini ticket already paid for a read");
+        ticket.#used = true;
+    }
+
+    /**
+     * Spends one more unit for the store the ticket was issued to: a second
+     * request for the same read (the second model of a slow read) is a second
+     * paid request.
+     */
+    static spendAnother(ticket: GeminiTicket): Promise<GeminiSpend> {
+        if (!GeminiTicket.isIssued(ticket)) throw new Error("Only a ticket from spendGeminiCall pays for a Gemini read");
+        return spendGeminiCall(ticket.#tenantId, { newTrial: ticket.#newTrial });
+    }
+
+    private static isIssued(ticket: unknown): ticket is GeminiTicket {
+        return typeof ticket === "object" && ticket !== null && #used in ticket;
     }
 }
 
 export type GeminiRefusal = { code: GeminiRefusalCode; retryAfterSeconds: number };
 export type GeminiSpend = { ok: true; ticket: GeminiTicket } | ({ ok: false } & GeminiRefusal);
 
+const BudgetAnswer = z.discriminatedUnion("allowed", [
+    z.object({ allowed: z.literal(true), refused: z.null(), reset_at: z.string() }),
+    z.object({ allowed: z.literal(false), refused: z.enum(["store", "platform"]), reset_at: z.string() }),
+]);
+
+function secondsUntil(resetAt: string): number {
+    return Math.max(0, Math.ceil((Date.parse(resetAt) - Date.now()) / 1000));
+}
+
 /**
- * Spends one paid read for the store: its share first, so a store over its
- * share never touches the platform's counter, then the platform's.
+ * Spends one paid request for the store, from its share (the new trial share
+ * when `newTrial`) and from the platform's day together, or from neither.
  */
-export async function spendGeminiCall(tenantId: string): Promise<GeminiSpend> {
+export async function spendGeminiCall(tenantId: string, { newTrial }: GeminiPayer): Promise<GeminiSpend> {
     const caps = geminiDailyCaps();
+    const storeCap = newTrial ? caps.newTrialStore : caps.store;
 
-    const store = await consumeRateLimit(`${GEMINI_STORE_BUCKET}:${tenantId}`, caps.store, DAY_SECONDS);
-    if (store.error) {
-        console.error(`[gemini-budget] store counter unavailable: ${store.error}`);
+    const { data, error } = await createSupabaseServiceClient()
+        .rpc("consume_gemini_budget", {
+            _tenant: tenantId,
+            _store_cap: storeCap,
+            _platform_cap: caps.platform,
+            _window_seconds: DAY_SECONDS,
+        })
+        .single();
+    const answer = BudgetAnswer.safeParse(data);
+    if (error || !answer.success) {
+        console.error(`[gemini-budget] counters unavailable: ${error?.message ?? "unexpected answer"}`);
         return { ok: false, code: "gemini_budget_unreadable", retryAfterSeconds: UNREADABLE_RETRY_SECONDS };
     }
-    if (!store.allowed) {
-        console.warn(`[gemini-budget] store ${tenantId} used its ${caps.store} reads for the day`);
-        return { ok: false, code: "gemini_store_day", retryAfterSeconds: store.retryAfterSeconds };
-    }
 
-    const platform = await consumeRateLimit(GEMINI_PLATFORM_BUCKET, caps.platform, DAY_SECONDS);
-    if (platform.error) {
-        console.error(`[gemini-budget] platform counter unavailable: ${platform.error}`);
-        return { ok: false, code: "gemini_budget_unreadable", retryAfterSeconds: UNREADABLE_RETRY_SECONDS };
-    }
-    if (!platform.allowed) {
-        console.error(`[gemini-budget] the platform used its ${caps.platform} reads for the day`);
-        return { ok: false, code: "gemini_platform_day", retryAfterSeconds: platform.retryAfterSeconds };
-    }
+    if (answer.data.allowed) return { ok: true, ticket: new GeminiTicket(ISSUED, tenantId, { newTrial }) };
 
-    return { ok: true, ticket: new GeminiTicket(ISSUED) };
+    const retryAfterSeconds = secondsUntil(answer.data.reset_at);
+    if (answer.data.refused === "store") {
+        console.warn(`[gemini-budget] store ${tenantId} used its ${storeCap} reads for the day`);
+        return { ok: false, code: "gemini_store_day", retryAfterSeconds };
+    }
+    console.error(`[gemini-budget] the platform used its ${caps.platform} reads for the day`);
+    return { ok: false, code: "gemini_platform_day", retryAfterSeconds };
 }
 
 const REFUSAL_ERROR: Record<GeminiRefusalCode, string> = {

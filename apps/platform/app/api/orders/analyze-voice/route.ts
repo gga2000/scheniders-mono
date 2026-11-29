@@ -85,7 +85,7 @@ async function handlePOST(request: NextRequest) {
         return NextResponse.json({ error: "Recording too long" }, { status: 413 });
     }
 
-    const spend = await spendGeminiCall(caller.tenantId);
+    const spend = await spendGeminiCall(caller.tenantId, { newTrial: caller.newTrial });
     if (!spend.ok) return geminiRefusalResponse(spend);
 
     try {

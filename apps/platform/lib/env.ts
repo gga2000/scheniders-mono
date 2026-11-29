@@ -117,9 +117,10 @@ const serverSchema = z.object({
     VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
     VERCEL_PROJECT_PRODUCTION_URL: z.string().min(1).optional(),
     GEMINI_API_KEY: z.string().min(1).optional(),
-    // The most paid Gemini reads the whole platform makes in a day, every
-    // store and every reader together (lib/gemini-budget, which holds the
-    // default used while this is unset).
+    // The most paid requests to Google's Gemini API the whole platform makes
+    // in a day, every store and every reader together. It counts requests,
+    // not reads: a slow read that also asks the second model is two.
+    // lib/gemini-budget holds the default used while this is unset.
     GEMINI_DAILY_CALL_CAP: z.coerce.number().int().min(1).max(10_000_000).optional(),
     TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
     TELEGRAM_WEBHOOK_SECRET: z.string().min(1).optional(),

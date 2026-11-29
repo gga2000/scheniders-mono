@@ -59,6 +59,13 @@ describe("parseVoiceOrder", () => {
         expect(items).toEqual([{ ref: 2, quantity: 3 }, { ref: 3, quantity: 1 }, { ref: 1, quantity: 99 }]);
     });
 
+    it("keeps no quantity for a product said without a number, so the form keeps its own (audit E-08)", () => {
+        const items = parseVoiceOrder(JSON.stringify({
+            items: [{ ref: 1, quantity: null }, { ref: 2, quantity: null }, { ref: 2, quantity: 2 }, { ref: 3, quantity: "lots" }, { ref: 3 }],
+        }), 3).items;
+        expect(items).toEqual([{ ref: 1, quantity: null }, { ref: 2, quantity: 2 }, { ref: 3, quantity: null }]);
+    });
+
     it("takes no products when no list was sent", () => {
         expect(parseVoiceOrder(JSON.stringify({ items: [{ ref: 1, quantity: 1 }] })).items).toEqual([]);
     });

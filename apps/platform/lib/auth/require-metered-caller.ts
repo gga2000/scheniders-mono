@@ -25,10 +25,17 @@ type Meter = {
     /**
      * A store on trial that opened less than a day ago gets half of `limit`
      * (audit C-02): anyone can sign up, and each fresh store used to get the
-     * full paid allowance.
+     * full paid allowance. The store's age is read once (one tenants read)
+     * and handed back as `newTrial`, so the Gemini budget gives the same
+     * store its trial share without reading it again.
      */
     halfForNewTrialStores?: boolean;
 } & CallerOptions;
+
+type AllowedCaller = Extract<RequestCaller, { ok: true }>;
+
+/** A caller whose store's age was read: `newTrial` is a store on trial that opened less than a day ago. */
+export type TrialAwareCaller = (AllowedCaller & { newTrial: boolean }) | Exclude<RequestCaller, AllowedCaller>;
 
 function busy(bucket: string, what: string, error: string): { ok: false; response: NextResponse } {
     console.error(`[${bucket}] ${what} unavailable: ${error}`);
@@ -49,10 +56,9 @@ function busy(bucket: string, what: string, error: string): { ok: false; respons
  * Unlike free routes, this fails CLOSED when the limiter is down: refusing a
  * paid call briefly is cheaper than an unbounded bill.
  */
-export async function requireMeteredCaller(
-    request: Request,
-    meter: Meter,
-): Promise<RequestCaller> {
+export function requireMeteredCaller(request: Request, meter: Meter & { halfForNewTrialStores: true }): Promise<TrialAwareCaller>;
+export function requireMeteredCaller(request: Request, meter: Meter): Promise<RequestCaller>;
+export async function requireMeteredCaller(request: Request, meter: Meter): Promise<TrialAwareCaller | RequestCaller> {
     const caller = await requireRequestCaller(request, "member", { refuseWhileLocked: meter.refuseWhileLocked });
     if (!caller.ok) return caller;
 
@@ -62,10 +68,12 @@ export async function requireMeteredCaller(
     }
 
     let limit = meter.limit;
+    let newTrial: boolean | undefined;
     if (meter.halfForNewTrialStores) {
         const store = await readNewTrialStore(caller.tenantId);
         if (!store.ok) return busy(meter.bucket, "store age check", store.error);
-        if (store.newTrial) limit = Math.ceil(limit / 2);
+        newTrial = store.newTrial;
+        if (newTrial) limit = Math.ceil(limit / 2);
     }
 
     if (meter.perUserLimit !== undefined) {
@@ -98,5 +106,5 @@ export async function requireMeteredCaller(
             ),
         };
     }
-    return caller;
+    return newTrial === undefined ? caller : { ...caller, newTrial };
 }

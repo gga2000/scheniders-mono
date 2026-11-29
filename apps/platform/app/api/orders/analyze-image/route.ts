@@ -48,7 +48,7 @@ async function handlePOST(request: NextRequest) {
     const buffer = Buffer.from(await image.arrayBuffer());
 
     // Counted in the platform's daily Gemini budget, which fails closed.
-    const spend = await spendGeminiCall(caller.tenantId);
+    const spend = await spendGeminiCall(caller.tenantId, { newTrial: caller.newTrial });
     if (!spend.ok) return geminiRefusalResponse(spend);
 
     try {

@@ -130,7 +130,7 @@ describe("update_product", () => {
 
         // The token is for 9,000 only.
         const other = await call("update_product", { product: "SR-1", price: 1000, confirm_token: token });
-        expect(other).toMatchObject({ isError: true, text: expect.stringContaining("not for this price change") });
+        expect(other).toMatchObject({ isError: true, text: expect.stringContaining("not for this exact change") });
         expect(env.tables.products[0].price).toBe(25000);
 
         const applied = await call("update_product", { product: "SR-1", price: 9000, confirm_token: token });
@@ -148,13 +148,69 @@ describe("update_product", () => {
         const preview = await call("update_product", { product: "SR-1", price: 9000 });
         const token = /confirm_token: "([^"]+)"/.exec(preview.text)?.[1] ?? "";
         const otherProduct = await call("update_product", { product: "T-shirt", price: 9000, confirm_token: token });
-        expect(otherProduct.text).toContain("not for this price change");
+        expect(otherProduct.text).toContain("not for this exact change");
         const variant = await call("update_product", { product: "T-shirt", variant: "Red", price: 9000, confirm_token: token });
-        expect(variant.text).toContain("not for this price change");
+        expect(variant.text).toContain("not for this exact change");
         asCaller("admin", "u2");
         const otherPerson = await call("update_product", { product: "SR-1", price: 9000, confirm_token: token });
-        expect(otherPerson.text).toContain("not for this price change");
+        expect(otherPerson.text).toContain("not for this exact change");
         expect(env.tables.products.map((p) => p.price)).toEqual([25000, 25000, 25000]);
+    });
+
+    /**
+     * Audit H#10 round 2: the website charges website_price over price
+     * (apps/storefront/lib/catalogue-line.ts), so a large move of the website
+     * price went through with no preview.
+     */
+    it("previews a website price that drops below half, and applies it only with the preview's token", async () => {
+        const preview = await call("update_product", { product: "SR-1", website_price: 1000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(preview.text).toContain("website price: none → 1,000 IQD");
+        expect(env.tables.products[0].website_price).toBeNull();
+        expect(env.calls.some((c) => c.table === "products" && c.op === "update")).toBe(false);
+
+        const token = /confirm_token: "([^"]+)"/.exec(preview.text)?.[1] ?? "";
+        const applied = await call("update_product", { product: "SR-1", website_price: 1000, confirm_token: token });
+        expect(applied.text).toMatch(/^Updated Vitamin C Serum/);
+        expect(env.tables.products[0].website_price).toBe(1000);
+    });
+
+    it("previews clearing a website price far above the price, since the website then charges the price", async () => {
+        env.tables.products[0].website_price = 80000;
+        const preview = await call("update_product", { product: "SR-1", website_price: null });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(env.tables.products[0].website_price).toBe(80000);
+    });
+
+    it("previews a variant's own price that moves far from what the website charges for it", async () => {
+        env.tables.products[2].website_price = 60000;
+        const preview = await call("update_product", { product: "T-shirt", variant: "Red", price: 26000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(env.tables.product_variants[0].price).toBeNull();
+    });
+
+    /** Audit H#10 round 2: a token for a price change was good for any other field added to the confirming call. */
+    it("refuses a price change's token when the confirming call adds a website price", async () => {
+        const preview = await call("update_product", { product: "SR-1", price: 9000 });
+        const token = /confirm_token: "([^"]+)"/.exec(preview.text)?.[1] ?? "";
+        const widened = await call("update_product", { product: "SR-1", price: 9000, website_price: 9500, confirm_token: token });
+        expect(widened).toMatchObject({ isError: true, text: expect.stringContaining("not for this exact change") });
+        expect(env.tables.products[0]).toMatchObject({ price: 25000, website_price: null });
+        // Refused unspent: the change it was made for still applies with it.
+        const applied = await call("update_product", { product: "SR-1", price: 9000, confirm_token: token });
+        expect(applied.text).toMatch(/^Updated Vitamin C Serum/);
+    });
+
+    it("keeps the confirm_token out of the activity log", async () => {
+        const preview = await call("update_product", { product: "SR-1", price: 9000 });
+        const token = /confirm_token: "([^"]+)"/.exec(preview.text)?.[1] ?? "";
+        await call("update_product", { product: "SR-1", price: 9000, confirm_token: token });
+        const logged = env.tables.activity_logs.map((row) => (row.details as { input: Record<string, unknown> }).input);
+        expect(logged).toEqual([
+            { product: "SR-1", price: 9000 },
+            { product: "SR-1", price: 9000, confirm_token: "[redacted]" },
+        ]);
+        expect(JSON.stringify(env.tables.activity_logs)).not.toContain(token);
     });
 
     it("says when the website keeps charging its own price, and can clear it", async () => {

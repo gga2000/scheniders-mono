@@ -10,12 +10,16 @@ import { startProviderMock, type ProviderMock } from "@scheniders/provider-mock"
 import { PLATFORM_PROVIDER_DEFAULTS, parsePlatformProviderBaseUrls } from "./env";
 
 // Waseet and LightFunnels write audit rows through the service client; keep
-// those off the network.
+// those off the network. A Gemini read is first counted in the platform's
+// daily budget (consume_gemini_budget); it has room here.
 vi.mock("@/lib/supabase-server", () => ({
     createSupabaseServiceClient: () => ({
         from: () => ({
             insert: async () => ({ error: null }),
             upsert: async () => ({ error: null }),
+        }),
+        rpc: () => ({
+            single: async () => ({ data: { allowed: true, refused: null, reset_at: "2026-11-30T00:00:00Z" }, error: null }),
         }),
     }),
 }));
@@ -26,11 +30,6 @@ vi.mock("@/lib/whatsapp-wallet", () => ({
     takeDailySendSlot: async () => true,
     SHOP_DEMO_NOT_SENT: "Demo store, not sent",
     whatsappSendRefusal: async () => null,
-}));
-
-// A Gemini read is first counted in the platform's daily budget; it has room here.
-vi.mock("@/lib/rate-limit", () => ({
-    consumeRateLimit: async () => ({ allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 0 }),
 }));
 
 const QSTASH_KEYS = { currentSigningKey: "sig_test_current", nextSigningKey: "sig_test_next" };
@@ -117,7 +116,7 @@ describe("platform provider clients reach the host from env (against the provide
     it("Gemini", async () => {
         const { extractOrderFromImage } = await import("./gemini-order-extractor");
         const { spendGeminiCall } = await import("./gemini-budget");
-        const spend = await spendGeminiCall("11111111-1111-4111-8111-111111111111");
+        const spend = await spendGeminiCall("11111111-1111-4111-8111-111111111111", { newTrial: false });
         if (!spend.ok) throw new Error("the test budget refused a read");
         const order = await extractOrderFromImage(spend.ticket, Buffer.from("img"), "image/png");
         expect(order.phone).toBe("07700000000");

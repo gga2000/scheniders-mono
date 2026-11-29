@@ -2,10 +2,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const perm = vi.hoisted(() => ({ allowed: true }));
+// consume_gemini_budget, behind the real lib/gemini-budget.
+const budget = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: vi.fn(),
     createSupabaseServerClientWithToken: () => ({
         rpc: async () => ({ data: perm.allowed, error: null }),
+    }),
+    createSupabaseServiceClient: () => ({
+        rpc: (name: string, args: Record<string, unknown>) => ({ single: async () => budget.answer(name, args) }),
     }),
 }));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({
@@ -34,6 +39,7 @@ import { recordingLength } from "@/lib/voice/recording-length";
 import { verifyAccessToken } from "@/lib/supabase-server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { extractOrderFromVoice, type VoiceOrder } from "@/lib/voice/order-from-voice";
+import { GeminiTicket } from "@/lib/gemini-budget";
 
 /** First bytes of a WebM (EBML) recording, padded past the 12-byte sniff. */
 const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -53,11 +59,14 @@ function req(audio: Blob | null, auth = "Bearer tok", catalogue?: string, conten
 }
 
 const buckets = () => vi.mocked(consumeRateLimit).mock.calls.map(([key]) => key);
+const RESET_AT = "2026-11-30T00:00:00Z";
+const budgetSays = (refused: "store" | "platform" | null) => ({ data: { allowed: refused === null, refused, reset_at: RESET_AT }, error: null });
 
 beforeEach(() => {
     vi.clearAllMocks();
     store.newTrial = false;
     store.ok = true;
+    budget.answer.mockResolvedValue(budgetSays(null));
     vi.mocked(verifyAccessToken).mockResolvedValue({ user: { id: "u1" }, error: null } as never);
 });
 
@@ -166,36 +175,48 @@ describe("POST /api/orders/analyze-voice", () => {
         expect(extractOrderFromVoice).not.toHaveBeenCalled();
     });
 
-    it("counts the listen in the store's share and the platform's Gemini day, only once it is about to be paid for", async () => {
+    it("counts the listen in the store's share and the platform's Gemini day in one step, only once it is about to be paid for", async () => {
         vi.mocked(recordingLength).mockResolvedValueOnce(400);
         await POST(req(new Blob([WEBM])) as never);
-        expect(buckets()).toEqual(["analyze-voice:t1"]);
+        expect(budget.answer).not.toHaveBeenCalled();
 
-        vi.mocked(consumeRateLimit).mockClear();
         vi.mocked(extractOrderFromVoice).mockResolvedValueOnce(HEARD);
         await POST(req(new Blob([WEBM])) as never);
-        expect(buckets()).toEqual(["analyze-voice:t1", "gemini-store:t1", "gemini-platform"]);
-        expect(consumeRateLimit).toHaveBeenCalledWith("gemini-platform", 5_000, 86_400);
-        expect(consumeRateLimit).toHaveBeenCalledWith("gemini-store:t1", 1_000, 86_400);
+        expect(budget.answer.mock.calls).toEqual([
+            ["consume_gemini_budget", { _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }],
+        ]);
+        expect(buckets()).toEqual(["analyze-voice:t1", "analyze-voice:t1"]);
+        expect(vi.mocked(extractOrderFromVoice).mock.calls[0][0]).toBeInstanceOf(GeminiTicket);
     });
 
-    it("refuses without calling Gemini when the platform's Gemini day is used up, or its counter cannot be read", async () => {
-        const allowed = { allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 0 };
-        vi.mocked(consumeRateLimit)
-            .mockResolvedValueOnce(allowed)
-            .mockResolvedValueOnce(allowed)
-            .mockResolvedValueOnce({ allowed: false, remaining: 0, resetAt: null, retryAfterSeconds: 600 });
+    /** Audit C-02: the trial halving used to stop at the route meter; the Gemini share was a full store's. */
+    it("charges a trial store in its first day against the trial share of the Gemini day", async () => {
+        store.newTrial = true;
+        vi.mocked(extractOrderFromVoice).mockResolvedValueOnce(HEARD);
+        await POST(req(new Blob([WEBM])) as never);
+        expect(budget.answer).toHaveBeenCalledWith("consume_gemini_budget", expect.objectContaining({ _tenant: "t1", _store_cap: 100 }));
+    });
+
+    it("refuses without calling Gemini when the store's share or the platform's day is used up, or the counters cannot be read", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        budget.answer.mockResolvedValueOnce(budgetSays("store"));
         let res = await POST(req(new Blob([WEBM])) as never);
+        expect(res.status).toBe(429);
+        expect(await res.json()).toMatchObject({ code: "gemini_store_day" });
+
+        budget.answer.mockResolvedValueOnce(budgetSays("platform"));
+        res = await POST(req(new Blob([WEBM])) as never);
         expect(res.status).toBe(503);
         expect(await res.json()).toMatchObject({ code: "gemini_platform_day" });
 
-        vi.mocked(consumeRateLimit)
-            .mockResolvedValueOnce(allowed)
-            .mockResolvedValueOnce({ ...allowed, error: "connection refused" });
+        budget.answer.mockResolvedValueOnce({ data: null, error: { message: "connection refused" } });
         res = await POST(req(new Blob([WEBM])) as never);
         expect(res.status).toBe(503);
         expect(await res.json()).toMatchObject({ code: "gemini_budget_unreadable" });
         expect(extractOrderFromVoice).not.toHaveBeenCalled();
+        vi.mocked(console.warn).mockRestore();
+        vi.mocked(console.error).mockRestore();
     });
 
     it("502s without the upstream detail when Gemini fails", async () => {

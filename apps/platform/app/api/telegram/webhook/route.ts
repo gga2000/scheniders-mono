@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
 import { spendGeminiCall } from "@/lib/gemini-budget";
+import { readNewTrialStore } from "@/lib/auth/new-trial-store";
 import type { GeminiRefusalCode } from "@/lib/gemini-refusal";
 import {
     sendMessage,
@@ -211,8 +212,15 @@ async function startNewOrderFromPhoto(
         );
     }
 
-    // A paid read: counted in the store's share and the platform's day.
-    const spend = await spendGeminiCall(link.tenant_id);
+    // A paid read: counted in the store's share (the smaller trial share for
+    // a store on trial in its first day) and the platform's day. A store
+    // whose age cannot be read is refused, never given the full share.
+    const store = await readNewTrialStore(link.tenant_id);
+    if (!store.ok) {
+        console.error(`[telegram] store age check unavailable: ${store.error}`);
+        return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT.gemini_budget_unreadable);
+    }
+    const spend = await spendGeminiCall(link.tenant_id, { newTrial: store.newTrial });
     if (!spend.ok) {
         return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT[spend.code]);
     }

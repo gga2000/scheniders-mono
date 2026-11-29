@@ -46,9 +46,10 @@ export interface VoiceItemsFill {
 
 /**
  * The order's lines with the products heard: a product the form does not
- * have yet is added; one it already has is set to the quantity said ("3 of
- * X" when X is in the order at 1 makes it 3), so saying the order again
- * neither adds a line twice nor drops what was said (audit E-08).
+ * have yet is added (1 piece when no number was said); one it already has is
+ * set to the quantity said ("3 of X" when X is in the order at 1 makes it 3)
+ * and keeps its own when no number was said, so saying the order again
+ * neither adds a line twice nor drops what was said or typed (audit E-08).
  */
 export function withVoiceLines(catalogue: VoiceCatalogueLine[], heard: VoiceOrderItem[], have: OrderItem[]): VoiceItemsFill {
     const items = [...have];
@@ -56,12 +57,12 @@ export function withVoiceLines(catalogue: VoiceCatalogueLine[], heard: VoiceOrde
     for (const { ref, quantity } of heard) {
         const line = catalogue[ref - 1];
         if (!line) continue;
-        const picked = pickedLine(line.product, line.variant, quantity, false);
+        const picked = pickedLine(line.product, line.variant, quantity ?? 1, false);
         const at = items.findIndex((item) => lineKey(item) === lineKey(picked));
         if (at === -1) {
             items.push(picked);
             changed += 1;
-        } else if (items[at].quantity !== quantity) {
+        } else if (quantity !== null && items[at].quantity !== quantity) {
             items[at] = { ...items[at], quantity };
             changed += 1;
         }
