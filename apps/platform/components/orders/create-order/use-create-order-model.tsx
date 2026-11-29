@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { calculateTotal, normalizeIraqiPhone, type OrderFormData, type ValidationErrors } from "@/lib/order-utils";
+import { calculateTotal, normalizeIraqiPhone, validatePhoneDetailed, type OrderFormData, type ValidationErrors } from "@/lib/order-utils";
 import type { OrderItem } from "@/lib/supabase";
 import type { CreateOrderInput, CreateOrderResult, OrderSource, PickedOrderLine, TakeKind } from "@/types/order";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -513,16 +513,18 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         } else if (!formData.customer_name.trim()) {
             newErrors.customer_name = t("orders.create.errName");
         }
-        // Phone required only for delivery orders
+        // Phone required only for delivery orders. Same rule as OrderSchema
+        // (lib/schemas.ts), so a number the form lets through is never refused
+        // afterwards with the schema's English message (a 10-digit 07… used to).
         if (isTake) {
             // A take has no customer, phone or address.
         } else if (orderType === "delivery") {
             if (!normalizedPhone.trim()) {
                 newErrors.phone = t("orders.create.errPhone");
-            } else if (!/^07\d{8,9}$/.test(normalizedPhone.trim())) {
+            } else if (!validatePhoneDetailed(normalizedPhone).isValid) {
                 newErrors.phone = t("orders.create.errPhoneInvalid");
             }
-        } else if (normalizedPhone.trim() && !/^07\d{8,9}$/.test(normalizedPhone.trim())) {
+        } else if (normalizedPhone.trim() && !validatePhoneDetailed(normalizedPhone).isValid) {
             // For shop orders, validate phone only if provided
             newErrors.phone = t("orders.create.errPhoneInvalid");
         }

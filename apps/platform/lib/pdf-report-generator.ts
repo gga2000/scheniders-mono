@@ -137,7 +137,7 @@ export async function generatePDFReport(options: PDFReportOptions): Promise<void
     doc.setFont("helvetica", "bold");
     doc.setFontSize(42);
     doc.setTextColor(...COLORS.accent);
-    doc.text("SCHNEIDER", pageWidth / 2, 105, { align: "center" });
+    doc.text("FERMI", pageWidth / 2, 105, { align: "center" });
 
     // Report title
     doc.setFontSize(16);
