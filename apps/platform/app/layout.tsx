@@ -26,7 +26,7 @@ import { BOOT_SCRIPT } from "@/lib/boot/script";
 import { NAV_ACCENT_SCRIPT } from "@/lib/nav-accent";
 
 export const metadata: Metadata = {
-  title: "شنايدر",
+  title: "نظام فيرمي المتطور لإدارة الطلبات",
   description: "نظام إدارة الطلبات - Advanced order management dashboard for Scheniders team",
   manifest: "/manifest.json",
   appleWebApp: {
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     telephone: false,
   },
   icons: {
-    // The browser tab icon: the Fermi mark in neon on the sidebar's dark tile.
+    // The browser tab icon: the Fermi mark in red on a white tile (Ali, 2026-11-29).
     // The 192/512 app icons stay in manifest.json for installing the app;
     // listed here they could win the tab on high-density screens.
     icon: [
