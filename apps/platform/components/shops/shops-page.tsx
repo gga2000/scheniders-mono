@@ -6,9 +6,14 @@ import { Plus, ScanBarcode, Store } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
-import { useShops, useTillMembers, type Shop } from "@/hooks/use-shops";
+import { useShops, useTillBranches, useTillMembers, type Shop } from "@/hooks/use-shops";
+import { branchRoom } from "@/lib/till/branch-room";
+import { formatIQD } from "@/lib/utils";
 import { ShopsTable } from "./shops-table";
 import { ShopDialog } from "./shop-dialog";
+import { BranchAllowance } from "./branch-allowance";
+import { BranchLimitDialog } from "./branch-limit-dialog";
+import { branchRoomCopy } from "./branch-room-copy";
 import { TillRulesCard } from "./till-rules-card";
 import { TillPinsCard } from "./till-pins-card";
 import { TillChipsCard } from "./till-chips-card";
@@ -25,7 +30,7 @@ const CARD = "rounded-[24px] border border-[var(--card-border)] bg-[var(--card-b
  * also opens the selling screen for those who may sell.
  */
 export function ShopsPage() {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const { can } = usePermission();
     const manage = can(PERMISSIONS.MANAGE_SHOPS);
     // Same rule as the /till route: admins, or anyone granted till.sell.
@@ -34,6 +39,23 @@ export function ShopsPage() {
     const members = useTillMembers();
     // null = closed; "new" = adding; a shop = editing it.
     const [editing, setEditing] = useState<Shop | "new" | null>(null);
+    // The plan's POS branches. Until they load (or if the read fails) the add
+    // action opens the form as before, and shop_branch_guard still has the last word.
+    const branches = useTillBranches(manage);
+    const room = branches.data ? branchRoom(branches.data) : null;
+    const copy = branches.data && room ? branchRoomCopy(branches.data, room, t, language) : null;
+    // No branch left: one can be bought ("buy"), or only another plan has one ("upgrade").
+    const full = room?.kind === "buy" || room?.kind === "upgrade" ? room.kind : null;
+    const [limitOpen, setLimitOpen] = useState(false);
+    // A new shop takes a branch: with none left, the add action explains the cost instead of opening the form.
+    const add = () => (full ? setLimitOpen(true) : setEditing("new"));
+    const addCost =
+        room?.kind === "buy" ? t("plans.month", { amount: formatIQD(room.price) }) : room?.kind === "upgrade" ? t("shops.branches.needsPlan") : null;
+    const costChip = addCost && (
+        <span className="rounded-full bg-[var(--pastel-yellow)] px-2.5 py-0.5 text-xs font-semibold text-[#4A3500] dark:bg-white/10 dark:text-[#e2be6e]">
+            {addCost}
+        </span>
+    );
 
     return (
         <div className="min-h-screen p-6 md:p-8">
@@ -47,11 +69,12 @@ export function ShopsPage() {
                         {manage && (
                             <button
                                 type="button"
-                                onClick={() => setEditing("new")}
+                                onClick={add}
                                 className={`${CARD} inline-flex h-12 items-center gap-2 px-5 text-sm font-semibold text-foreground hover:bg-[var(--card-hover,transparent)]`}
                             >
                                 <Plus className="h-4 w-4" aria-hidden="true" />
                                 {t("till.shops.add")}
+                                {costChip}
                             </button>
                         )}
                         {sell && (
@@ -68,6 +91,7 @@ export function ShopsPage() {
 
                 {manage && (
                     <section className={`${CARD} p-5`} aria-label={t("till.shops.title")}>
+                        {room && copy && <BranchAllowance room={room} copy={copy} />}
                         {shops.isError ? (
                             <p className="text-sm text-muted">{t("till.shops.loadFailed")}</p>
                         ) : shops.isPending || members.isPending ? (
@@ -81,14 +105,20 @@ export function ShopsPage() {
                                 <p className="max-w-md text-sm text-muted" dir="auto">{t("till.shops.emptyBody")}</p>
                                 <button
                                     type="button"
-                                    onClick={() => setEditing("new")}
-                                    className="mt-1 inline-flex h-12 items-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-[#E5243B] dark:text-white"
+                                    onClick={add}
+                                    className="mt-1 inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-[#E5243B] dark:text-white"
                                 >
                                     {t("till.shops.addFirst")}
+                                    {costChip}
                                 </button>
                             </div>
                         ) : (
-                            <ShopsTable shops={shops.data} members={members.data ?? []} onEdit={setEditing} />
+                            <ShopsTable
+                                shops={shops.data}
+                                members={members.data ?? []}
+                                onEdit={setEditing}
+                                onNoBranch={full ? () => setLimitOpen(true) : undefined}
+                            />
                         )}
                     </section>
                 )}
@@ -110,6 +140,7 @@ export function ShopsPage() {
                     onClose={() => setEditing(null)}
                 />
             )}
+            {limitOpen && full && copy && <BranchLimitDialog kind={full} copy={copy} onClose={() => setLimitOpen(false)} />}
         </div>
     );
 }

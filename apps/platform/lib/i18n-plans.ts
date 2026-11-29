@@ -1,6 +1,7 @@
 // Strings of the plans on the billing page (Fermi B1): the plan cards, the
 // calculator, the plan switch and add-on dialogs, and the wallet lines they
-// write. Plan names are not here: they live in @scheniders/shared/plans.
+// write, and the POS branches Till › Shops shows before a shop is added.
+// Plan names are not here: they live in @scheniders/shared/plans.
 import type { Locale } from "@/lib/i18n";
 
 const en: Record<string, string> = {
@@ -93,6 +94,25 @@ const en: Record<string, string> = {
     "shops.branchLimit": "Your plan has no room for another POS branch. Add a branch on the billing page.",
     "shops.branchLimit.open": "Open billing",
     "shops.branchLimit.starter": "The Start plan has no POS. Move to Team or Business on the billing page to open a shop.",
+    "shops.branches.unlimited": "{used} open. Your plan has no limit on branches.",
+    "shops.branches.inUse": "{used} of {limit} open.",
+    "shops.branches.full": "{used} of {limit} open. No branch left.",
+    "shops.branches.noneIncluded": "Your plan includes no POS branch.",
+    "shops.branches.noPos": "Your plan has no POS.",
+    "shops.branches.price": "Each extra branch: {price} a month.",
+    "shops.branches.chargedNow": "Added now, it is taken from your wallet for the rest of this month.",
+    "shops.branches.paidWithPlan": "Nothing is taken now. It is paid with your plan.",
+    "shops.branches.tillPlans": "Plans with a till:",
+    "shops.branches.planPrice": "{plan}: {amount} a month",
+    "shops.branches.buy": "Add a branch",
+    "shops.branches.plans": "See plans",
+    "shops.branches.askOwner": "The store owner can add a branch on the billing page.",
+    "shops.branches.askOwnerPlan": "The store owner can change the plan on the billing page.",
+    "shops.branches.needsPlan": "Needs another plan",
+    "shops.branches.dialog.buyTitle": "You need one more POS branch",
+    "shops.branches.dialog.planTitle": "A shop needs a plan with a till",
+    "shops.branches.dialog.body": "Every open shop takes one POS branch of your plan.",
+    "shops.branches.dialog.later": "Not now",
 };
 
 const ar: Record<string, string> = {
@@ -191,6 +211,25 @@ const ar: Record<string, string> = {
     "shops.branchLimit": "ما بقى مكان لفرع كاشير بباقتك. ضيف فرع من صفحة الفوترة.",
     "shops.branchLimit.open": "افتح الفوترة",
     "shops.branchLimit.starter": "باقة البداية ما بيها كاشير. انتقل لباقة الفريق أو الأعمال من صفحة الفوترة حتى تفتح محل.",
+    "shops.branches.unlimited": "{used} شغالة. باقتك ما بيها حد للفروع.",
+    "shops.branches.inUse": "{used} من {limit} شغالة.",
+    "shops.branches.full": "{used} من {limit} شغالة. ما بقى فرع فاضي.",
+    "shops.branches.noneIncluded": "باقتك ما بيها فرع كاشير مشمول.",
+    "shops.branches.noPos": "باقتك ما بيها كاشير.",
+    "shops.branches.price": "كل فرع إضافي: {price} بالشهر.",
+    "shops.branches.chargedNow": "إذا تضيفه هسه، ينخصم من محفظتك عن باقي هذا الشهر.",
+    "shops.branches.paidWithPlan": "ما ينخصم شي هسه. يندفع ويا باقتك.",
+    "shops.branches.tillPlans": "الباقات اللي بيها كاشير:",
+    "shops.branches.planPrice": "{plan}: {amount} بالشهر",
+    "shops.branches.buy": "ضيف فرع",
+    "shops.branches.plans": "شوف الباقات",
+    "shops.branches.askOwner": "صاحب المتجر يكدر يضيف فرع من صفحة الفوترة.",
+    "shops.branches.askOwnerPlan": "صاحب المتجر يكدر يغيّر الباقة من صفحة الفوترة.",
+    "shops.branches.needsPlan": "تحتاج باقة ثانية",
+    "shops.branches.dialog.buyTitle": "تحتاج فرع كاشير إضافي",
+    "shops.branches.dialog.planTitle": "المحل يحتاج باقة بيها كاشير",
+    "shops.branches.dialog.body": "كل محل شغال ياخذ فرع كاشير واحد من باقتك.",
+    "shops.branches.dialog.later": "مو هسه",
 };
 
 export function planTranslations(locale: Locale): Record<string, string> {
