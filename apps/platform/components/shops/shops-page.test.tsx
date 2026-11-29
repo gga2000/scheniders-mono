@@ -168,7 +168,7 @@ describe("Till › Shops branch allowance", () => {
         state.branches = { data: status({ can_buy: false }), isError: false };
         renderPage();
 
-        expect(plain(strip())).toContain("صاحب المتجر يكدر يضيف فرع من صفحة الفوترة.");
+        expect(plain(strip())).toContain("صاحب المتجر يكدر يضيف فرع من «الباقة والمحفظة».");
         expect(within(strip()).queryByRole("link")).toBeNull();
     });
 
@@ -223,7 +223,7 @@ describe("Till › Shops branch allowance", () => {
 
         const text = plain(strip());
         expect(text).toContain("باقة البداية اللي تنتقل إلها ويا دفعتك الجاية ما بيها كاشير.");
-        expect(text).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من صفحة الفوترة.");
+        expect(text).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من «الباقة والمحفظة».");
         expect(text).not.toContain("باقتك ما بيها كاشير.");
         // Not the list of plans with a till: the store is on one.
         expect(text).not.toContain("الباقات اللي بيها كاشير:");
@@ -234,7 +234,7 @@ describe("Till › Shops branch allowance", () => {
         expect(screen.queryByTestId("shop-form")).toBeNull();
         const dialog = plain(screen.getByTestId("branch-limit-dialog"));
         expect(dialog).toContain("باقتك الجاية ما بيها مكان لمحل");
-        expect(dialog).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من صفحة الفوترة.");
+        expect(dialog).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من «الباقة والمحفظة».");
     });
 
     it("Business with Team waiting: a branch can be bought, and staying on Business is the other way", () => {
@@ -246,7 +246,7 @@ describe("Till › Shops branch allowance", () => {
         expect(text).not.toContain("باقتك ما بيها فرع كاشير مشمول.");
         expect(text).toContain("كل فرع إضافي: 15,000 د.ع بالشهر.");
         expect(text).toContain("إذا تضيفه هسه، ينخصم من محفظتك عن باقي هذا الشهر.");
-        expect(text).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من صفحة الفوترة.");
+        expect(text).toContain("إذا تريد تبقى على باقة الأعمال، اختارها مرة ثانية من «الباقة والمحفظة».");
         expect(within(strip()).getByRole("link", { name: "ضيف فرع" }).getAttribute("href")).toBe(
             "/settings?section=billing&focus=addon-pos_branch",
         );
@@ -286,7 +286,7 @@ describe("Till › Shops branch allowance", () => {
 
         const text = plain(strip());
         expect(text).toContain("باقة البداية اللي تنتقل إلها ويا دفعتك الجاية ما بيها كاشير.");
-        expect(text).toContain("صاحب المتجر يكدر يغيّر الباقة من صفحة الفوترة.");
+        expect(text).toContain("صاحب المتجر يكدر يغيّر الباقة من «الباقة والمحفظة».");
         expect(text).not.toContain("اختارها مرة ثانية");
         expect(within(strip()).queryByRole("link")).toBeNull();
     });
@@ -297,7 +297,7 @@ describe("Till › Shops branch allowance", () => {
         renderPage();
 
         await waitFor(() => expect(plain(strip())).toContain("The Start plan you move to with your next payment has no POS."));
-        expect(plain(strip())).toContain("To stay on Business, pick it again on the billing page.");
+        expect(plain(strip())).toContain("To stay on Business, pick it again in Plan & wallet.");
         expect(within(strip()).getByRole("link", { name: "See plans" })).toBeTruthy();
         expect(plain(strip())).not.toContain("shops.branches.");
     });
