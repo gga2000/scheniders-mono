@@ -73,7 +73,7 @@ function photosAttachedLabel(count: number, locale: Locale): string {
   if (locale === "ku") return count === 1 ? "1 وێنە هاوپێچ کراوە" : `${count} وێنە هاوپێچ کراوە`;
   return formatCount(count, locale, {
     one: locale === "en" ? "1 photo attached" : "صورة واحدة مرفقة",
-    two: "صورتان مرفقتان",
+    two: "صورتين مرفقة",
     few: "{count} صور مرفقة",
     other: locale === "en" ? "{count} photos attached" : "{count} صورة مرفقة",
   });
@@ -289,8 +289,8 @@ export function ProductReviewsRender({
     if (picked.length > MAX_PHOTOS) {
       setPhotoError(
         t(
-          `You can attach up to ${MAX_PHOTOS} photos.`,
-          `يمكنك إرفاق ${MAX_PHOTOS} صور كحد أقصى.`,
+          `You can add up to ${MAX_PHOTOS} photos.`,
+          `تكدر تضيف لحد ${MAX_PHOTOS} صور بس.`,
         ),
       );
       return;
@@ -360,14 +360,14 @@ export function ProductReviewsRender({
           className="font-label font-bold text-bk-ink"
         >
           {t(
-            "Thanks! Your review is pending approval.",
-            "شكرًا! تقييمك قيد المراجعة.",
+            "Thanks! We'll check your review, then it shows here.",
+            "شكراً! راح نراجع تقييمك وبعدين يطلع هنا.",
           )}
         </p>
       ) : (
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-bk-sm">
           <p className="font-display font-bold text-bk-ink">
-            {t("Write a review", "اكتب تقييمًا")}
+            {t("Write your review", "اكتب تقييمك")}
           </p>
           <div
             className="flex items-center gap-1"
@@ -429,7 +429,7 @@ export function ProductReviewsRender({
               tabIndex={-1}
               aria-label={t(
                 `Add photos (up to ${MAX_PHOTOS})`,
-                `أضف صور (حتى ${MAX_PHOTOS})`,
+                `ضيف صور (لحد ${MAX_PHOTOS})`,
               )}
               onChange={handlePickPhotos}
               className="sr-only"
@@ -446,7 +446,7 @@ export function ProductReviewsRender({
               <MaterialIcon name="add_a_photo" className="text-base" />
               {t(
                 `Add photos (up to ${MAX_PHOTOS})`,
-                `أضف صور (حتى ${MAX_PHOTOS})`,
+                `ضيف صور (لحد ${MAX_PHOTOS})`,
               )}
             </button>
             {files.length > 0 && (
@@ -467,7 +467,7 @@ export function ProductReviewsRender({
                       onClick={() =>
                         setFiles((prev) => prev.filter((_, j) => j !== i))
                       }
-                      aria-label={t(`Remove ${f.name}`, `إزالة ${f.name}`)}
+                      aria-label={t(`Remove ${f.name}`, `شيل ${f.name}`)}
                       className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-bk-ink/10"
                     >
                       <MaterialIcon name="close" className="text-sm" />
@@ -496,7 +496,7 @@ export function ProductReviewsRender({
           <ChunkyButton type="submit" disabled={submitting}>
             {submitting
               ? t("Sending…", "دا ندز…")
-              : t("Submit review", "إرسال التقييم")}
+              : t("Send review", "دز التقييم")}
           </ChunkyButton>
         </form>
       )}
@@ -664,7 +664,7 @@ export function ProductReviewsRender({
         </div>
       ) : (
         <p className="mt-bk-md font-body text-base text-bk-ink-soft text-pretty">
-          {t("Be the first to review", "كن أول من يقيّم هذا المنتج")}
+          {t("Be the first to review", "كون أول واحد يقيّم هذا المنتج")}
         </p>
       )}
 

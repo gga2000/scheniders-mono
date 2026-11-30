@@ -6,7 +6,9 @@
 // in their fields and buttons: «رقم الموبايل», «اختار», «اكتب», «استعمل»,
 // «ضيف», «مثل:», «ماكو شي بسلتك», «انطبق الكود». The one exception is the
 // cart button, «أضف للسلة», one name for that action everywhere
-// (COPY_ACTIONS.addToCart).
+// (COPY_ACTIONS.addToCart). The review form on the product page speaks it
+// too: «ضيف صور», «تكدر تضيف لحد 4 صور بس», «دز التقييم», «راح نراجع
+// تقييمك», «كون أول واحد يقيّم».
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,6 +41,7 @@ const FORMS = [
   "track_order_lookup.client.tsx",
   "newsletter_inline.client.tsx",
   "order_confirmation_call_card.client.tsx",
+  "product_reviews.client.tsx",
 ] as const;
 
 const sectionsRoot = join(appRoot, "..", "..", "packages", "sections", "src");
@@ -65,6 +68,13 @@ const FORM_WORDING: { pattern: RegExp; say: string }[] = [
   { pattern: /(?<![ء-ي])أدخل/, say: "اكتب" },
   { pattern: /فارغ/, say: "ماكو شي …" },
   { pattern: /تم تطبيق/, say: "انطبق" },
+  { pattern: /يمكنك/, say: "تكدر" },
+  { pattern: /كحد أقصى/, say: "لحد … بس" },
+  { pattern: /(?<![ء-ي])إرسال/, say: "دز" },
+  { pattern: /(?<![ء-ي])إزالة/, say: "شيل" },
+  { pattern: /قيد المراجعة/, say: "راح نراجع" },
+  { pattern: /(?<![ء-ي])كن(?![ء-ي])/, say: "كون" },
+  { pattern: /[ء-ي]تان(?![ء-ي])/, say: "the dual with ين (صورتين)" },
 ];
 
 /** The Arabic string literals of a source file, comments left out. */
