@@ -16,7 +16,7 @@
 // day, across its codes, lock that store's codes for the account, and thirty
 // on the account by all stores lock them for every store
 // (prime_link_code_locked_for, where both limits live; the migration
-// 20261130100100 explains the numbers). A locked store gets no code and none
+// 20261130031123 explains the numbers). A locked store gets no code and none
 // passes for it, its request waits as code_locked, and only a super admin
 // links it, after phoning the number on the account. Other stores' tries
 // never count against a store's own ten, so a store typing someone else's

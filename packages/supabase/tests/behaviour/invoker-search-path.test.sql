@@ -2,7 +2,7 @@
 -- invoker-search-path: behaviour test
 -- =============================================================================
 --
--- WHAT THIS PROVES (20261130100440_invoker_functions_fixed_search_path, R3-DB-04)
+-- WHAT THIS PROVES (20261130031602_invoker_functions_fixed_search_path, R3-DB-04)
 --   * each of the 14 invoker functions has search_path '' after the
 --     migration, and nothing else in its settings;
 --   * each gives the same answers as before: the plain functions for the
@@ -146,9 +146,9 @@ SELECT pg_temp.check('before: the look-alike was not reachable (the test proves 
     AND public.normalize_phone('0770') = 'hijacked');
 RESET search_path;
 
-\ir ../../migrations/20261130100440_invoker_functions_fixed_search_path.sql
+\ir ../../migrations/20261130031602_invoker_functions_fixed_search_path.sql
 -- A second run changes nothing.
-\ir ../../migrations/20261130100440_invoker_functions_fixed_search_path.sql
+\ir ../../migrations/20261130031602_invoker_functions_fixed_search_path.sql
 
 DO $t$
 DECLARE

@@ -47,7 +47,7 @@ INSERT INTO public.plan_limits (plan, base_price_iqd, order_price_iqd, trial_ord
 
 -- Staff: a super admin, a support login and a super admin who left. Top-ups,
 -- lock orders and shop changes take the staff member, the role and the
--- email in the log from here (20261130100420).
+-- email in the log from here (20261130031531).
 INSERT INTO public.admin_users (user_id, admin_role, is_active, email) VALUES
   ('20000000-0000-4000-8000-0000000000ff', 'super_admin', true, 'staff@example.test'),
   ('20000000-0000-4000-8000-0000000000fe', 'support_staff', true, 'support@example.test'),

@@ -70,7 +70,7 @@ INSERT INTO auth.users (id) VALUES
   ('e3000000-0000-4000-8000-000000000003'), ('e3000000-0000-4000-8000-000000000004'),
   ('e3000000-0000-4000-8000-0000000000a1');
 -- In admin_users from the start: approving a receipt takes the staff member
--- from here (20261130100420).
+-- from here (20261130031531).
 INSERT INTO public.admin_users (user_id, admin_role, is_active, email) VALUES
   ('e3000000-0000-4000-8000-000000000001', 'super_admin', true, 'ali@example.test'),
   ('e3000000-0000-4000-8000-000000000002', 'support_staff', true, 'sara@example.test'),

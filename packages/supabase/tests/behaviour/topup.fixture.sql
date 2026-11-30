@@ -74,7 +74,7 @@ GRANT INSERT (tenant_id, amount_iqd, method, receipt_path) ON public.wallet_topu
 GRANT ALL ON public.wallet_topup_requests TO service_role;
 
 -- A shop's Qi card payments, as live (only the columns admin_topup_wallet
--- reads for a 'qi_payment:<id>' credit, 20261130100420).
+-- reads for a 'qi_payment:<id>' credit, 20261130031531).
 CREATE TABLE public.qi_payments (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,

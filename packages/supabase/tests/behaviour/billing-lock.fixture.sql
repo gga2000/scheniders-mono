@@ -161,7 +161,7 @@ CREATE TABLE public.admin_activity_logs (
 
 -- Staff, as live: admin_topup_wallet, admin_add_lock_orders and
 -- admin_update_shop take the staff member, the role and the email in the log
--- from here (staff_actor_email, 20261130100420).
+-- from here (staff_actor_email, 20261130031531).
 CREATE TABLE public.admin_users (
     user_id uuid PRIMARY KEY,
     admin_role text NOT NULL,

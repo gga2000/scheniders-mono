@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Fixture for invoker-search-path.test.sql: the tables and types the 14
--- SECURITY INVOKER functions of 20261130100440 read or fire on, shaped like
+-- SECURITY INVOKER functions of 20261130031602 read or fire on, shaped like
 -- live (information_schema, 30 Nov; only the columns they use).
 -- =============================================================================
 --

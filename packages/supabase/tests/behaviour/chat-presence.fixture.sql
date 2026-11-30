@@ -2,7 +2,7 @@
 -- Fixture for chat-presence.test.sql: shops, members, a support look, and a
 -- stand-in for Supabase Realtime's realtime.messages with the two shop
 -- presence policies and the two order presence policies as they are live
--- (30 Nov, pg_policies) before 20261130100410 and 20261130100450.
+-- (30 Nov, pg_policies) before 20261130031305 and 20261130031621.
 -- =============================================================================
 --
 -- NEVER run this against Supabase: it creates roles and the auth and
@@ -95,7 +95,7 @@ CREATE TABLE public.support_view_sessions (
 CREATE FUNCTION public.support_view_tenant() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULL::uuid $$;
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$ SELECT NULL::uuid WHERE false $$;
 
--- As live before 20261130100410 (20260621100000_chat_audit_hardening.sql).
+-- As live before 20261130031305 (20260621100000_chat_audit_hardening.sql).
 CREATE POLICY chat_realtime_presence_read ON realtime.messages
     FOR SELECT TO authenticated
     USING (
@@ -109,7 +109,7 @@ CREATE POLICY chat_realtime_presence_write ON realtime.messages
         AND substring(realtime.topic() from '^chat:tenant:([0-9a-fA-F-]{36}):presence$')::uuid IN (SELECT get_user_tenant_ids())
     );
 
--- As live before 20261130100450 (20261107154945_realtime_order_presence_private.sql).
+-- As live before 20261130031621 (20261107154945_realtime_order_presence_private.sql).
 CREATE FUNCTION public.realtime_order_presence_allowed(p_topic text)
  RETURNS boolean
  LANGUAGE sql

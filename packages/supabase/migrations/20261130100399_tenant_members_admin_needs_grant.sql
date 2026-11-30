@@ -1,7 +1,7 @@
 -- APPLY AFTER DEPLOYING r4/auth (platform), never before: the code on main
 -- changes a member's role with a plain browser UPDATE of tenant_members, and
 -- with this trigger in place its "make admin" would be refused. Needs
--- 20261130100301_team_admin_grants.sql first.
+-- 20261130031221_team_admin_grants.sql first.
 --
 -- EMERGENCY (making someone admin fails for every shop): run
 --   drop trigger if exists tenant_members_admin_needs_grant on public.tenant_members;

@@ -26,7 +26,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
 $$;
 
 -- Staff, as live: admin_whatsapp_pause takes the staff member from here
--- (staff_actor_email, 20261130100420).
+-- (staff_actor_email, 20261130031531).
 CREATE TABLE public.admin_users (
     user_id uuid PRIMARY KEY,
     admin_role text NOT NULL,

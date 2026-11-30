@@ -45,7 +45,7 @@
 --   All or nothing:
 --     * status and plan asked together, status refused: the plan is not
 --       written either, and no log row.
---   The actor (20261130100420): the admin's id and the email in admin_users
+--   The actor (20261130031531): the admin's id and the email in admin_users
 --     are on the row, never the email the console sends; no staff id, an
 --     unknown one, support staff and a super admin who left are refused
 --     and nothing is written.

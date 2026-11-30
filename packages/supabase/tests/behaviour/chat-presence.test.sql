@@ -2,7 +2,7 @@
 -- chat-presence: behaviour test
 -- =============================================================================
 --
--- WHAT THIS PROVES (after 20261130100410_chat_presence_members_only, D-05)
+-- WHAT THIS PROVES (after 20261130031305_chat_presence_members_only, D-05)
 --   The shop's team presence channel, chat:tenant:<shop>:presence:
 --     * an active member of the shop joins (reads) and broadcasts (writes);
 --     * a support viewer whose look at the shop is running, and whose token
@@ -14,7 +14,7 @@
 --     * anon cannot run the check; a signed-in caller can (Realtime runs the
 --       policy as the user).
 --   "Who is viewing this order", presence:<order id> (after
---   20261130100450_order_presence_members_only):
+--   20261130031621_order_presence_members_only):
 --     * an active member of the order's shop joins and broadcasts;
 --     * the support viewer looking at that shop can do neither;
 --     * another shop's member, an invited member, a member whose profile is

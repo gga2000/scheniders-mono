@@ -1,5 +1,5 @@
 -- Security round 4 (30 Nov 2026), lane prime. AFTER DEPLOY: apply right
--- after the r4/prime code is deployed, after 20261130100100.
+-- after the r4/prime code is deployed, after 20261130031123.
 --
 -- D-01 rest (also Staff N1, TI-R3-02), part 2 of 2. While the WhatsApp code
 -- switch is off (live: no admin_settings 'signup_whatsapp' row), or the Prime
@@ -10,7 +10,7 @@
 -- Now an existing-account link the store did not prove with its code
 -- (code_verified_login not this account) is a super admin's, whatever the
 -- outcome: _may_override passed AND an active admin_users row with
--- admin_role 'super_admin' for _approved_by (20261130100100). A refused
+-- admin_role 'super_admin' for _approved_by (20261130031123). A refused
 -- needs_review answers super_admin_required. Its reason is 10 characters or
 -- more (reason_too_short): who answered on the Prime account's number and
 -- what they confirmed, not "ok". A link the store proved, or a share of a
@@ -22,7 +22,7 @@
 -- refused ("Could not link"); nothing is linked wrongly in that window.
 --
 -- Rollback: approve_prime_link_request as in
---   20261130100100_prime_link_store_counts_super_admin.sql.
+--   20261130031123_prime_link_store_counts_super_admin.sql.
 
 CREATE OR REPLACE FUNCTION public.approve_prime_link_request(
     _request_id uuid,

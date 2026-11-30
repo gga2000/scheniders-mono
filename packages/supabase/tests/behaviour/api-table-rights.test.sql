@@ -2,7 +2,7 @@
 -- api-table-rights: behaviour test
 -- =============================================================================
 --
--- WHAT THIS PROVES (after 20261130100430_api_roles_no_table_ddl_rights, R3-DB-03)
+-- WHAT THIS PROVES (after 20261130031600_api_roles_no_table_ddl_rights, R3-DB-03)
 --   On every public table, view and materialized view:
 --     * anon and authenticated hold no REFERENCES, TRIGGER or TRUNCATE (and
 --       no MAINTAIN, on a server that has it);
@@ -44,7 +44,7 @@ LANGUAGE sql AS $$
 $$;
 
 -- Applied a second time: a re-run changes nothing.
-\ir ../../migrations/20261130100430_api_roles_no_table_ddl_rights.sql
+\ir ../../migrations/20261130031600_api_roles_no_table_ddl_rights.sql
 
 DO $t$
 DECLARE

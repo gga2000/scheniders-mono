@@ -12,10 +12,10 @@
 -- shop named in the topic, with an active profile: the member half of
 -- get_user_tenant_ids(), without the look. Members join as before: the
 -- topic is parsed by an anchored pattern of the full uuid shape (so a
--- look-alike such as 36 dashes is refused, never a cast error), and their membership is the
--- same rule. The other chat policies (conversations, my own inbox) are not
--- touched: a look reads no conversation it is not a member of
--- (chat_is_member).
+-- look-alike such as 36 dashes is refused, never a cast error), and their
+-- membership is the same rule. The other chat policies (conversations, my
+-- own inbox) are not touched: a look reads no conversation it is not a
+-- member of (chat_is_member).
 
 CREATE OR REPLACE FUNCTION public.chat_presence_member(p_topic text)
  RETURNS boolean

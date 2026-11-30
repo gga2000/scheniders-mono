@@ -6,7 +6,7 @@
 -- admin_topup_wallet and staff_actor_email are the real ones (qi.functions),
 -- so a card credit goes through the reference check that ships: the
 -- payment of this shop, still open, with its payer and amount
--- (20261130100420); the wallet, the ledger and admin_users carry the columns
+-- (20261130031531); the wallet, the ledger and admin_users carry the columns
 -- they read and write (live information_schema, 2026-11-30).
 -- NEVER run this against Supabase: it creates roles and an auth stub.
 

@@ -30,7 +30,7 @@ CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb
 $$;
 -- Sign-ins, as live: member_has_permission reads a look through
--- support_view_tenant(), which needs the token's own (20261130100400).
+-- support_view_tenant(), which needs the token's own (20261130031303).
 CREATE TABLE auth.sessions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id uuid NOT NULL

@@ -247,7 +247,7 @@ SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('200000
                      'a pause names the staff member');
 -- Pausing and resuming are a super admin's (pause_whatsapp), by admin_users:
 -- support staff, a super admin who left and an unknown id are refused, and
--- the shop stays as it was (20261130100420).
+-- the shop stays as it was (20261130031531).
 SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true,
                                                                        '90000000-0000-4000-8000-0000000000ab')$$) = '42501',
                      'support staff may not pause a shop');

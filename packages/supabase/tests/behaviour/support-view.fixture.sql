@@ -30,7 +30,7 @@ CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb
 $$;
 -- The console calls start and end with the service key; staff_actor_email
--- (20261130100420) is service-role only.
+-- (20261130031531) is service-role only.
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
 $$;
@@ -61,7 +61,7 @@ CREATE TABLE public.tenants (
 );
 
 -- Staff as live: start and end take the staff member, and the email in the
--- log, from here (20261130100420).
+-- log, from here (20261130031531).
 CREATE TABLE public.admin_users (
     user_id uuid PRIMARY KEY,
     display_name text,

@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Fixture for api-table-rights.test.sql: public tables, a view and a
 -- materialized view with the API roles' rights as live (30 Nov) before
--- 20261130100430, and a copy of those rights to compare with after it.
+-- 20261130031600, and a copy of those rights to compare with after it.
 -- =============================================================================
 --
 -- NEVER run this against Supabase: it creates roles and changes default

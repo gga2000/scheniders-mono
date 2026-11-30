@@ -1,5 +1,5 @@
 -- Throwaway Postgres database for consume_ai_budget
--- (20261130100200_consume_ai_budget.sql): the rate-limit table as it is live
+-- (20261130031155_consume_ai_budget.sql): the rate-limit table as it is live
 -- (as in gemini-budget.fixture.sql), the two columns of tenants and the five
 -- of wallet_transactions the function reads, and auth.role() as a setting
 -- (test.role, the service role when unset). Supabase's default privileges are

@@ -14,7 +14,7 @@
 --   when the same receipt file or the same amount came in before;
 --   a shop sends only its own request and the file's fingerprint; it can never
 --   write what staff decide, decide, or read the queue;
---   who decides, and who adds money, comes from admin_users (20261130100420):
+--   who decides, and who adds money, comes from admin_users (20261130031531):
 --   an unknown or inactive staff id is refused and nothing moves; the
 --   add-more flag counts only for a super admin; a top-up with no receipt is
 --   a super admin's; a receipt credit must name that shop's open receipt, and
@@ -433,7 +433,7 @@ $t$;
 
 -- ---------------------------------------------------------------------------
 -- 5d. A receipt credit is support's only up to the receipt's amount, and a
--- card credit only while the payment is still open (20261130100420).
+-- card credit only while the payment is still open (20261130031531).
 SELECT set_config('test.role', 'authenticated', false),
        set_config('test.uid', '31000000-0000-4000-8000-00000000000b', false),
        set_config('test.admin_of', '30000000-0000-4000-8000-00000000000b', false);

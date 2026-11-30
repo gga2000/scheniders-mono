@@ -63,7 +63,7 @@ export interface AdminGrant {
 /**
  * The database's permission for `grantedBy` to make `userId` an admin of
  * `tenantId`, once, in the next 60 seconds (team_admin_grants, migration
- * 20261130100301; the trigger of 20261130100399 spends it and refuses the
+ * 20261130031221; the trigger of 20261130100399 spends it and refuses the
  * change without one). Write it only once the proof is spent, right before
  * the change, after clearing the shop's expired ones; answers its id for
  * withdrawAdminGrant.

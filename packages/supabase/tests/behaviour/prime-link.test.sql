@@ -1,8 +1,8 @@
 -- Prime self-serve link (Fermi A3, 20261116034713), with the WhatsApp code
 -- proof for an existing account (D-01) and the staff approval rules (F-01),
 -- 20261129211322 and 20261129224711; wrong tries counted per asking store
--- (TI-R3-03, 20261130100100); every unproven link a super admin's, decided
--- from admin_users (D-01 rest, 20261130100100 and 20261130100190).
+-- (TI-R3-03, 20261130031123); every unproven link a super admin's, decided
+-- from admin_users (D-01 rest, 20261130031123 and 20261130100190).
 -- AA: a store already linked to Prime account 07779703832 (shop 48522).
 -- S, T, V, W, X, N: stores asking to link. U: the store admin.
 -- Staff: Z (…0f) an active super admin, Y (…0e) support staff, Q (…0d) a

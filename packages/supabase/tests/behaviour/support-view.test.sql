@@ -24,7 +24,7 @@
 --     * start and end take the staff member, and the email in the log, from
 --       admin_users: an unknown, inactive or missing staff id is refused and
 --       changes nothing, and the email the console sends is not used
---       (20261130100420, B-02).
+--       (20261130031531, B-02).
 --   Sign-out (audit F-02, 20261129211707):
 --     * start ends every sign-in the staff member's viewer held before the
 --       look, and no one else's; a refused start ends none;
@@ -38,7 +38,7 @@
 --     * the money and settings reads follow the same sign-in: an ended
 --       sign-in's token, another account's token, a token with no session_id
 --       and the service role get neither, and nobody else's token can ask
---       for the viewer's (20261130100400, TI-R3-01).
+--       for the viewer's (20261130031303, TI-R3-01).
 --
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
 -- failed check.
