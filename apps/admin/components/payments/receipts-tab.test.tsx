@@ -16,7 +16,7 @@ const OTHER_SHOP = "55555555-5555-4555-8555-555555555555";
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: send }));
-const auth = vi.hoisted(() => ({ role: "support_staff" as "support_staff" | null }));
+const auth = vi.hoisted(() => ({ role: "support_staff" as "support_staff" | "super_admin" | null }));
 vi.mock("@/hooks/use-admin-auth", () => ({
   useAdminAuth: () => ({ role: auth.role, user: { id: "11111111-1111-4111-8111-111111111111" } }),
 }));
@@ -237,6 +237,90 @@ describe("the transfer number", () => {
     fireEvent.change(await screen.findByLabelText("Transfer no."), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("A transfer number is 4 to 40 letters and digits")).toBeTruthy();
+  });
+});
+
+describe("a receipt already credited (MD-03, Ali's rule of 30 Nov)", () => {
+  const credited = {
+    id: OTHER_SHOP,
+    tenant_id: OTHER_SHOP,
+    display_id: 100012,
+    business_name: "Basra Shoes",
+    amount_iqd: 9000,
+    outcome: "approved",
+    created_at: "2026-11-27T09:00:00Z",
+    same_shop: false,
+  };
+  const repeatedRow = () => ({ ...ROW, transfer_no: "445566", transfer_no_repeats: [credited] });
+  const addButton = () => screen.getByTestId("payment-approve") as HTMLButtonElement;
+
+  it("tells support the number was already credited, keeps Add shut, and leaves Refuse open", async () => {
+    queue = [repeatedRow()];
+    drawTab();
+    const panel = await screen.findByTestId("payment-repeat");
+    expect(panel.textContent).toContain("Same transfer number as a receipt already credited to Basra Shoes #100012");
+    expect(panel.textContent).toContain("Only a super admin can add it. You can refuse it.");
+    expect(addButton().disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Refuse" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("shows a refused or waiting receipt with the same number as only a warning: Add stays open", async () => {
+    queue = [{ ...ROW, transfer_no: "445566", transfer_no_repeats: [{ ...credited, outcome: "rejected" }, { ...credited, id: OMAR, outcome: null }] }];
+    drawTab();
+    expect(await screen.findAllByTestId("transfer-repeat")).toHaveLength(2);
+    expect(screen.queryByTestId("payment-repeat")).toBeNull();
+    expect(addButton().disabled).toBe(false);
+  });
+
+  it("lets a super admin add it with a reason, and sends the reason with the amount", async () => {
+    auth.role = "super_admin";
+    queue = [repeatedRow()];
+    answers[ROW.id] = () => json({ ok: true, outcome: "approved", credited: 9000, receipt_no: 12 });
+    drawTab();
+    expect((await screen.findByTestId("payment-repeat")).textContent).toContain("You can add it anyway, with a reason.");
+    fireEvent.click(addButton());
+    const yes = () => screen.getByRole("button", { name: "Yes, add it" }) as HTMLButtonElement;
+    expect(yes().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "no" } });
+    expect(yes().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "  Two transfers, one number  " } });
+    expect(yes().disabled).toBe(false);
+    fireEvent.click(yes());
+    await waitFor(() => expect(posts(ROW.id)).toEqual([{ approve: true, amount: 9000, override_reason: "Two transfers, one number" }]));
+  });
+
+  it("asks for no reason when nothing repeats", async () => {
+    auth.role = "super_admin";
+    answers[ROW.id] = () => json({ ok: true });
+    drawTab();
+    fireEvent.click(await screen.findByTestId("payment-approve"));
+    expect(screen.queryByLabelText("Reason")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, add it" }));
+    await waitFor(() => expect(posts(ROW.id)).toEqual([{ approve: true, amount: 9000 }]));
+  });
+
+  it("shows what the database found when the list did not: the receipt's file was credited under a made-up hash", async () => {
+    const found = {
+      id: OTHER_SHOP,
+      display_id: 100012,
+      business_name: "Basra Shoes",
+      amount_iqd: 9000,
+      credited_iqd: 9000,
+      decided_at: "2026-11-29T09:00:00Z",
+      same_shop: false,
+      same_transfer_no: false,
+      same_file: true,
+    };
+    answers[ROW.id] = () => json({ error: "This receipt was already credited.", code: "repeat_receipt", repeats: [found], can_override: false }, 422);
+    drawTab();
+    fireEvent.click(await screen.findByTestId("payment-approve"));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, add it" }));
+    const panel = await screen.findByTestId("payment-repeat");
+    expect(panel.textContent).toContain("Same file as a receipt already credited to Basra Shoes #100012");
+    expect(panel.textContent).toContain("Only a super admin can add it");
+    // Back on the decision, where the money was not added.
+    expect(screen.queryByTestId("payment-confirm")).toBeNull();
+    expect(addButton().disabled).toBe(true);
   });
 });
 

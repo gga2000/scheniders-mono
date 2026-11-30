@@ -1,3 +1,4 @@
 20261116062511_fermi_qi_transfer_payments.sql
 20261116093642_staff_console_money_limits.sql
 20261129230113_money_desk_receipts_and_needs_money.sql
+20261130105930_receipt_repeat_block.sql

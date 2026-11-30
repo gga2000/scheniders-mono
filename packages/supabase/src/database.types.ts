@@ -8634,6 +8634,7 @@ export type Database = {
           credited_iqd: number | null
           decided_at: string | null
           decided_by: string | null
+          file_sha256: string | null
           id: string
           method: string
           outcome: string | null
@@ -8650,6 +8651,7 @@ export type Database = {
           credited_iqd?: number | null
           decided_at?: string | null
           decided_by?: string | null
+          file_sha256?: string | null
           id?: string
           method: string
           outcome?: string | null
@@ -8666,6 +8668,7 @@ export type Database = {
           credited_iqd?: number | null
           decided_at?: string | null
           decided_by?: string | null
+          file_sha256?: string | null
           id?: string
           method?: string
           outcome?: string | null
@@ -9713,7 +9716,9 @@ export type Database = {
           _admin_id: string
           _amount?: number
           _approve: boolean
+          _file_sha256?: string
           _may_add_more?: boolean
+          _override_reason?: string
           _reason?: string
           _request_id: string
         }

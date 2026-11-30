@@ -1,12 +1,22 @@
+import { createHash } from "node:crypto";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const ADMIN_ID = "11111111-1111-4111-8111-111111111111";
 const REQ_ID = "44444444-4444-4444-8444-444444444444";
 const TENANT = "33333333-3333-4333-8333-333333333333";
+const EARLIER = "55555555-5555-4555-8555-555555555555";
+const RECEIPT_PATH = `${TENANT}/${REQ_ID}.jpg`;
+const FILE_BYTES = "a receipt photo";
+const FILE_SHA256 = "098232995cafc01d20ed133cb43a049d8c4ade175b15e1473dbca00739054f99";
 
 const rpc = vi.fn();
 const createSignedUrls = vi.fn();
+const download = vi.fn();
+const storageFrom = vi.fn((bucket: string) => {
+  void bucket;
+  return { createSignedUrls, download };
+});
 
 /** What the decision route reads about the request before it decides. */
 let asked: { data: unknown; error: { message: string } | null } = { data: null, error: null };
@@ -27,7 +37,7 @@ vi.mock("@/lib/admin-supabase", () => ({
   createAdminClient: () => ({
     rpc,
     from: () => askedQuery(),
-    storage: { from: () => ({ createSignedUrls }) },
+    storage: { from: storageFrom },
   }),
 }));
 
@@ -55,8 +65,12 @@ function post(body: unknown, id = REQ_ID) {
 beforeEach(() => {
   rpc.mockReset();
   createSignedUrls.mockReset();
+  download.mockReset();
+  storageFrom.mockClear();
   logAdminAction.mockClear();
-  asked = { data: { tenant_id: TENANT, amount_iqd: 25000, method: "qi_card" }, error: null };
+  asked = { data: { tenant_id: TENANT, amount_iqd: 25000, method: "qi_card", receipt_path: RECEIPT_PATH }, error: null };
+  // The stored receipt the console reads and hashes itself.
+  download.mockResolvedValue({ data: new Blob([FILE_BYTES]), error: null });
 });
 
 describe("POST /api/wallet-topup-requests/[id]", () => {
@@ -72,7 +86,12 @@ describe("POST /api/wallet-topup-requests/[id]", () => {
       _amount: undefined,
       _reason: undefined,
       _may_add_more: true,
+      // Worked out here from the stored file, never taken from the shop's browser.
+      _file_sha256: FILE_SHA256,
+      _override_reason: undefined,
     });
+    expect(storageFrom).toHaveBeenCalledWith("wallet-receipts");
+    expect(download).toHaveBeenCalledWith(RECEIPT_PATH);
   });
 
   it("approves what really arrived when staff type a different amount", async () => {
@@ -109,7 +128,11 @@ describe("POST /api/wallet-topup-requests/[id]", () => {
       _amount: undefined,
       _reason: "The receipt is cut off",
       _may_add_more: true,
+      _file_sha256: undefined,
+      _override_reason: undefined,
     });
+    // A refusal needs no file.
+    expect(download).not.toHaveBeenCalled();
   });
 
   it("writes the decision to the staff log with the shop, the amount and what was added or why not", async () => {
@@ -176,6 +199,89 @@ describe("POST /api/wallet-topup-requests/[id]", () => {
   it("refuses a bad id before touching the database", async () => {
     expect((await post({ approve: true }, "not-a-uuid")).status).toBe(404);
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  describe("a receipt already credited (MD-03)", () => {
+    const REPEAT = {
+      id: EARLIER,
+      display_id: 100012,
+      business_name: "Basra Shoes",
+      amount_iqd: 25000,
+      credited_iqd: 25000,
+      decided_at: "2026-11-29T09:00:00Z",
+      same_shop: false,
+      same_transfer_no: true,
+      same_file: false,
+    };
+
+    it("hashes the stored file itself", () => {
+      expect(createHash("sha256").update(FILE_BYTES).digest("hex")).toBe(FILE_SHA256);
+    });
+
+    it("does not approve when the file cannot be read: nothing was checked, so nothing is added", async () => {
+      download.mockResolvedValue({ data: null, error: { message: "Object not found" } });
+      const res = await post({ approve: true });
+      expect(res.status).toBe(502);
+      expect((await res.json()).error).toMatch(/could not be read/);
+      expect(rpc).not.toHaveBeenCalled();
+      expect(logAdminAction).not.toHaveBeenCalled();
+    });
+
+    it("leaves an unknown request to the database, with no file to read", async () => {
+      asked = { data: null, error: null };
+      rpc.mockResolvedValue({ data: { success: false, error: "not_found" }, error: null });
+      expect((await post({ approve: true })).status).toBe(404);
+      expect(download).not.toHaveBeenCalled();
+      expect(rpc.mock.calls[0][1]._file_sha256).toBeUndefined();
+    });
+
+    it("answers 422 with the earlier receipts when the database finds a repeat, and logs nothing", async () => {
+      asSupportStaff();
+      rpc.mockResolvedValue({ data: { success: false, error: "repeat_receipt", repeats: [REPEAT], can_override: false }, error: null });
+      const res = await post({ approve: true });
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({ code: "repeat_receipt", repeats: [REPEAT], can_override: false });
+      expect(logAdminAction).not.toHaveBeenCalled();
+    });
+
+    it("passes a super admin's reason on, trimmed, and keeps it in the staff log when the database used it", async () => {
+      rpc.mockResolvedValue({ data: { success: true, outcome: "approved", credited: 25000, receipt_no: 11, overridden: true }, error: null });
+      const res = await post({ approve: true, override_reason: "  Two transfers, one number  " });
+      expect(res.status).toBe(200);
+      expect(rpc).toHaveBeenCalledWith(
+        "decide_wallet_topup_request",
+        expect.objectContaining({ _file_sha256: FILE_SHA256, _override_reason: "Two transfers, one number" }),
+      );
+      expect(logAdminAction).toHaveBeenCalledWith(
+        expect.anything(),
+        "approve_topup_request",
+        expect.objectContaining({
+          details: expect.objectContaining({ credited_iqd: 25000, receipt_no: 11, repeat_override_reason: "Two transfers, one number" }),
+        }),
+      );
+    });
+
+    it("keeps a reason out of the staff log when there was nothing to override", async () => {
+      rpc.mockResolvedValue({ data: { success: true, outcome: "approved", credited: 25000, receipt_no: 12, overridden: false }, error: null });
+      await post({ approve: true, override_reason: "Just in case" });
+      const [, , entry] = logAdminAction.mock.calls[0] as unknown as [unknown, string, { details: Record<string, unknown> }];
+      expect(entry.details).not.toHaveProperty("repeat_override_reason");
+    });
+
+    it("says a support login cannot add a repeat, and asks for a reason of 3 letters", async () => {
+      asSupportStaff();
+      rpc.mockResolvedValue({ data: { success: false, error: "override_needs_super_admin", repeats: [REPEAT] }, error: null });
+      const refused = await post({ approve: true, override_reason: "The bank app shows it" });
+      expect(refused.status).toBe(403);
+      expect((await refused.json()).error).toMatch(/needs a super admin/);
+
+      rpc.mockResolvedValue({ data: { success: false, error: "override_reason_required", repeats: [REPEAT] }, error: null });
+      expect((await post({ approve: true, override_reason: "Two transfers" })).status).toBe(400);
+
+      rpc.mockClear();
+      expect((await post({ approve: true, override_reason: "no" })).status).toBe(400);
+      expect(rpc).not.toHaveBeenCalled();
+    });
   });
 });
 

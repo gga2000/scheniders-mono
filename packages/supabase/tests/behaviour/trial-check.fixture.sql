@@ -86,7 +86,8 @@ CREATE TABLE public.tenant_members (
 CREATE TABLE public.admin_users (
     user_id uuid PRIMARY KEY REFERENCES auth.users(id),
     admin_role text NOT NULL DEFAULT 'support_staff',
-    is_active boolean NOT NULL DEFAULT true
+    is_active boolean NOT NULL DEFAULT true,
+    email text
 );
 
 CREATE TABLE public.prime_connections (
