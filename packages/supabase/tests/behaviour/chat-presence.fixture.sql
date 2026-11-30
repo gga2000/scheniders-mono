@@ -1,8 +1,8 @@
 -- =============================================================================
 -- Fixture for chat-presence.test.sql: shops, members, a support look, and a
 -- stand-in for Supabase Realtime's realtime.messages with the two shop
--- presence policies as they are live (30 Nov, pg_policies) before
--- 20261130100410.
+-- presence policies and the two order presence policies as they are live
+-- (30 Nov, pg_policies) before 20261130100410 and 20261130100450.
 -- =============================================================================
 --
 -- NEVER run this against Supabase: it creates roles and the auth and
@@ -76,6 +76,11 @@ CREATE TABLE public.tenant_members (
     status text NOT NULL DEFAULT 'active'
 );
 
+CREATE TABLE public.orders (
+    id uuid PRIMARY KEY,
+    tenant_id uuid NOT NULL
+);
+
 CREATE TABLE public.support_view_sessions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     viewer_user_id uuid NOT NULL,
@@ -103,3 +108,26 @@ CREATE POLICY chat_realtime_presence_write ON realtime.messages
         realtime.topic() LIKE 'chat:tenant:%:presence'
         AND substring(realtime.topic() from '^chat:tenant:([0-9a-fA-F-]{36}):presence$')::uuid IN (SELECT get_user_tenant_ids())
     );
+
+-- As live before 20261130100450 (20261107154945_realtime_order_presence_private.sql).
+CREATE FUNCTION public.realtime_order_presence_allowed(p_topic text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.orders o
+     WHERE o.id = (substring(p_topic FROM '^presence:([0-9a-fA-F-]{36})$'))::uuid
+       AND o.tenant_id IN (SELECT public.get_user_tenant_ids())
+  );
+$function$;
+REVOKE EXECUTE ON FUNCTION public.realtime_order_presence_allowed(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.realtime_order_presence_allowed(text) TO authenticated;
+CREATE POLICY order_presence_read ON realtime.messages
+  FOR SELECT TO authenticated
+  USING (realtime.topic() ~ '^presence:[0-9a-fA-F-]{36}$' AND public.realtime_order_presence_allowed(realtime.topic()));
+CREATE POLICY order_presence_write ON realtime.messages
+  FOR INSERT TO authenticated
+  WITH CHECK (realtime.topic() ~ '^presence:[0-9a-fA-F-]{36}$' AND public.realtime_order_presence_allowed(realtime.topic()));

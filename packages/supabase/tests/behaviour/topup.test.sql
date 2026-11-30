@@ -17,8 +17,9 @@
 --   who decides, and who adds money, comes from admin_users (20261130100420):
 --   an unknown or inactive staff id is refused and nothing moves; the
 --   add-more flag counts only for a super admin; a top-up with no receipt is
---   a super admin's; a receipt credit must name that shop's open receipt; a
---   Qi card credit must name that shop's payment, its payer and its amount.
+--   a super admin's; a receipt credit must name that shop's open receipt, and
+--   more than the receipt is a super admin's; a Qi card credit must name that
+--   shop's payment, still open, its payer and its amount.
 
 \set ON_ERROR_STOP 1
 
@@ -426,6 +427,87 @@ BEGIN
     IF (res->>'success')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL an auto refill with no payer: %', res; END IF;
     IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop) <> before + 1000 + 7000 + 6000 THEN
         RAISE EXCEPTION 'FAIL the credits that went through';
+    END IF;
+END;
+$t$;
+
+-- ---------------------------------------------------------------------------
+-- 5d. A receipt credit is support's only up to the receipt's amount, and a
+-- card credit only while the payment is still open (20261130100420).
+SELECT set_config('test.role', 'authenticated', false),
+       set_config('test.uid', '31000000-0000-4000-8000-00000000000b', false),
+       set_config('test.admin_of', '30000000-0000-4000-8000-00000000000b', false);
+SET ROLE authenticated;
+INSERT INTO public.wallet_topup_requests (tenant_id, amount_iqd, method, receipt_path, receipt_sha256) VALUES
+  ('30000000-0000-4000-8000-00000000000b', 5000, 'zain_cash',
+   '30000000-0000-4000-8000-00000000000b/50000000-0000-4000-8000-000000000009.jpg', repeat('d', 64));
+RESET ROLE;
+SELECT set_config('test.role', '', false), set_config('test.uid', '', false), set_config('test.admin_of', '', false);
+INSERT INTO public.qi_payments (id, tenant_id, requested_by, amount_iqd, kind, status) VALUES
+  ('60000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-00000000000b', '31000000-0000-4000-8000-00000000000b', 7000, 'topup', 'success'),
+  ('60000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-00000000000b', '31000000-0000-4000-8000-00000000000b', 7000, 'topup', 'failed');
+DO $t$
+DECLARE
+    shop constant uuid := '30000000-0000-4000-8000-00000000000b';
+    payer constant uuid := '31000000-0000-4000-8000-00000000000b';
+    support constant uuid := '32000000-0000-4000-8000-000000000001';
+    super constant uuid := '32000000-0000-4000-8000-000000000002';
+    req uuid := (SELECT id FROM public.wallet_topup_requests WHERE receipt_sha256 = repeat('d', 64));
+    before numeric := (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop);
+    res jsonb;
+    why text;
+BEGIN
+    -- Support straight to the top-up with more than the receipt: refused, as
+    -- decide_wallet_topup_request's over_asked refuses it.
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 5001, 'x', %L, 'zain_cash', 'topup_request:%s')$q$,
+        shop, support, req));
+    IF why <> 'not an active staff member allowed to do this' THEN RAISE EXCEPTION 'FAIL support credited more than the receipt: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 10000000, 'x', %L, 'zain_cash', 'topup_request:%s')$q$,
+        shop, support, req));
+    IF why <> 'not an active staff member allowed to do this' THEN RAISE EXCEPTION 'FAIL support credited 10,000,000 on a 5,000 receipt: %', why; END IF;
+    -- A paid, failed or canceled card payment is never credited again under a
+    -- new call: only settle_qi_payment's credit, while it is still open.
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 7000, 'x', %L, 'qi_card', 'qi_payment:60000000-0000-4000-8000-000000000003')$q$, shop, payer));
+    IF why <> 'no such card payment for this shop' THEN RAISE EXCEPTION 'FAIL a settled card payment credited: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 7000, 'x', %L, 'qi_card', 'qi_payment:60000000-0000-4000-8000-000000000004')$q$, shop, payer));
+    IF why <> 'no such card payment for this shop' THEN RAISE EXCEPTION 'FAIL a failed card payment credited: %', why; END IF;
+    IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop) <> before THEN
+        RAISE EXCEPTION 'FAIL a refused credit moved money';
+    END IF;
+
+    -- Support approving exactly the receipt still works.
+    res := public.decide_wallet_topup_request(req, true, support, 5000, NULL);
+    IF (res->>'success')::boolean IS NOT TRUE OR (res->>'credited')::int <> 5000 THEN
+        RAISE EXCEPTION 'FAIL support approving the receipt''s own amount: %', res;
+    END IF;
+    IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop) <> before + 5000 THEN
+        RAISE EXCEPTION 'FAIL the receipt''s 5,000';
+    END IF;
+END;
+$t$;
+
+-- A super admin straight to the top-up with more than an open receipt: theirs to add.
+SELECT set_config('test.role', 'authenticated', false),
+       set_config('test.uid', '31000000-0000-4000-8000-00000000000b', false),
+       set_config('test.admin_of', '30000000-0000-4000-8000-00000000000b', false);
+SET ROLE authenticated;
+INSERT INTO public.wallet_topup_requests (tenant_id, amount_iqd, method, receipt_path, receipt_sha256) VALUES
+  ('30000000-0000-4000-8000-00000000000b', 5000, 'zain_cash',
+   '30000000-0000-4000-8000-00000000000b/50000000-0000-4000-8000-00000000000a.jpg', repeat('e', 64));
+RESET ROLE;
+SELECT set_config('test.role', '', false), set_config('test.uid', '', false), set_config('test.admin_of', '', false);
+DO $t$
+DECLARE
+    shop constant uuid := '30000000-0000-4000-8000-00000000000b';
+    req uuid := (SELECT id FROM public.wallet_topup_requests WHERE receipt_sha256 = repeat('e', 64));
+    before numeric := (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop);
+    res jsonb;
+BEGIN
+    res := public.admin_topup_wallet(shop, 6000, 'Top-up by Zain Cash', '32000000-0000-4000-8000-000000000002', 'zain_cash',
+                                     'topup_request:' || req::text);
+    IF (res->>'success')::boolean IS NOT TRUE
+       OR (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop) <> before + 6000 THEN
+        RAISE EXCEPTION 'FAIL a super admin''s credit over the receipt: %', res;
     END IF;
 END;
 $t$;

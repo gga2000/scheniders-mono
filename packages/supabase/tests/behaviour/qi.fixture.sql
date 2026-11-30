@@ -3,8 +3,11 @@
 -- note_qi_auto_refill, qi_auto_refill_due, start_qi_auto_refill). Qi tables
 -- are as their migrations leave them; the rest carry only the columns the
 -- functions read (live information_schema, 2026-11-15), with enums as text.
--- admin_topup_wallet is a stub with the live signature and the one property
--- these functions rely on: one credit per reference.
+-- admin_topup_wallet and staff_actor_email are the real ones (qi.functions),
+-- so a card credit goes through the reference check that ships: the
+-- payment of this shop, still open, with its payer and amount
+-- (20261130100420); the wallet, the ledger and admin_users carry the columns
+-- they read and write (live information_schema, 2026-11-30).
 -- NEVER run this against Supabase: it creates roles and an auth stub.
 
 DO $roles$
@@ -28,7 +31,30 @@ CREATE TABLE public.tenants (
 
 CREATE TABLE public.wallet (
     tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id),
-    balance_iqd numeric NOT NULL DEFAULT 0
+    balance_iqd numeric NOT NULL DEFAULT 0,
+    id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+    total_topped_up_iqd numeric NOT NULL DEFAULT 0,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.wallet_transactions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    type text NOT NULL,
+    amount_iqd numeric NOT NULL,
+    balance_after_iqd numeric NOT NULL,
+    description text,
+    reference_id text,
+    payment_method text,
+    created_by uuid,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.admin_users (
+    user_id uuid PRIMARY KEY,
+    admin_role text NOT NULL,
+    is_active boolean NOT NULL DEFAULT true,
+    email text
 );
 
 CREATE TABLE public.subscriptions (
@@ -68,23 +94,6 @@ CREATE TABLE public.notifications (
     group_key text,
     created_at timestamptz NOT NULL DEFAULT now()
 );
-
--- Stub: credits the wallet once per reference, like the live function.
-CREATE TABLE public.topup_refs (reference text PRIMARY KEY, tenant_id uuid, amount numeric, description text);
-CREATE FUNCTION public.admin_topup_wallet(
-    _tenant_id uuid, _amount numeric, _description text, _created_by uuid, _payment_method text, _reference_id text)
-RETURNS jsonb LANGUAGE plpgsql AS $$
-DECLARE _balance numeric;
-BEGIN
-    INSERT INTO public.topup_refs VALUES (_reference_id, _tenant_id, _amount, _description) ON CONFLICT DO NOTHING;
-    IF NOT FOUND THEN
-        SELECT balance_iqd INTO _balance FROM public.wallet WHERE tenant_id = _tenant_id;
-        RETURN jsonb_build_object('success', true, 'duplicate', true, 'new_balance', _balance);
-    END IF;
-    UPDATE public.wallet SET balance_iqd = balance_iqd + _amount WHERE tenant_id = _tenant_id RETURNING balance_iqd INTO _balance;
-    RETURN jsonb_build_object('success', true, 'new_balance', _balance);
-END;
-$$;
 
 CREATE TABLE public.qi_payments (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

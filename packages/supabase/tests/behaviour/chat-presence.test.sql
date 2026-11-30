@@ -13,6 +13,15 @@
 --       name, no id) is refused and never errors;
 --     * anon cannot run the check; a signed-in caller can (Realtime runs the
 --       policy as the user).
+--   "Who is viewing this order", presence:<order id> (after
+--   20261130100450_order_presence_members_only):
+--     * an active member of the order's shop joins and broadcasts;
+--     * the support viewer looking at that shop can do neither;
+--     * another shop's member, an invited member, a member whose profile is
+--       off and a signed-out caller can do neither;
+--     * an unknown order, and a topic the policies' pattern lets through that
+--       is no uuid, are refused and never error;
+--     * anon cannot run the check; a signed-in caller can.
 --
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
 -- failed check.
@@ -89,6 +98,16 @@ INSERT INTO realtime.messages (topic, extension, event, payload) VALUES
     ('chat:tenant:10000000-0000-4000-8000-00000000000a:presence:x', 'presence', 'track', '{}'),
     ('chat:tenant:10000000-0000-4000-8000-00000000000a-presence', 'presence', 'track', '{}');
 
+-- An order in each shop, and someone already viewing each.
+INSERT INTO public.orders (id, tenant_id) VALUES
+    ('40000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-00000000000a'),
+    ('40000000-0000-4000-8000-00000000000b', '10000000-0000-4000-8000-00000000000b');
+INSERT INTO realtime.messages (topic, extension, event, payload) VALUES
+    ('presence:40000000-0000-4000-8000-00000000000a', 'presence', 'track', '{}'),
+    ('presence:40000000-0000-4000-8000-00000000000b', 'presence', 'track', '{}'),
+    ('presence:40000000-0000-4000-8000-0000000000ff', 'presence', 'track', '{}'),
+    ('presence:------------------------------------', 'presence', 'track', '{}');
+
 DO $t$
 DECLARE
     a_topic constant text := 'chat:tenant:10000000-0000-4000-8000-00000000000a:presence';
@@ -137,6 +156,38 @@ BEGIN
           WHERE schemaname = 'realtime' AND tablename = 'messages'
             AND policyname IN ('chat_realtime_presence_read', 'chat_realtime_presence_write')
             AND roles = '{authenticated}') = 2);
+END
+$t$;
+
+-- Who is viewing an order.
+DO $t$
+DECLARE
+    oa constant text := 'presence:40000000-0000-4000-8000-00000000000a';
+    ob constant text := 'presence:40000000-0000-4000-8000-00000000000b';
+    viewer_jwt constant text := '{"app_metadata":{"support_viewer":true},"session_id":"5e550000-0000-4000-8000-000000000001"}';
+BEGIN
+    PERFORM pg_temp.check('order: member joins', pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}', oa));
+    PERFORM pg_temp.check('order: member broadcasts', pg_temp.broadcasts('20000000-0000-4000-8000-00000000000a', '{}', oa));
+    PERFORM pg_temp.check('order: member not on another shop''s order', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}', ob));
+    PERFORM pg_temp.check('order: member no broadcast on another shop''s order', NOT pg_temp.broadcasts('20000000-0000-4000-8000-00000000000a', '{}', ob));
+
+    PERFORM pg_temp.check('order: viewer does not join', NOT pg_temp.joins('30000000-0000-4000-8000-000000000001', viewer_jwt, oa));
+    PERFORM pg_temp.check('order: viewer does not broadcast', NOT pg_temp.broadcasts('30000000-0000-4000-8000-000000000001', viewer_jwt, oa));
+
+    PERFORM pg_temp.check('order: other shop does not join A''s order', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000b', '{}', oa));
+    PERFORM pg_temp.check('order: other shop joins its own order', pg_temp.joins('20000000-0000-4000-8000-00000000000b', '{}', ob));
+    PERFORM pg_temp.check('order: invited does not join', NOT pg_temp.joins('20000000-0000-4000-8000-000000000001', '{}', oa));
+    PERFORM pg_temp.check('order: profile off does not join', NOT pg_temp.joins('20000000-0000-4000-8000-000000000d15', '{}', oa));
+    PERFORM pg_temp.check('order: signed out does not join', NOT pg_temp.joins('', '{}', oa));
+    PERFORM pg_temp.check('order: signed out does not broadcast', NOT pg_temp.broadcasts('', '{}', oa));
+
+    PERFORM pg_temp.check('order: an unknown order', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}',
+        'presence:40000000-0000-4000-8000-0000000000ff'));
+    PERFORM pg_temp.check('order: no uuid, refused without an error', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}',
+        'presence:------------------------------------'));
+
+    PERFORM pg_temp.check('order grants: anon cannot run the check', NOT has_function_privilege('anon', 'public.realtime_order_presence_allowed(text)', 'EXECUTE'));
+    PERFORM pg_temp.check('order grants: a signed-in caller runs the check', has_function_privilege('authenticated', 'public.realtime_order_presence_allowed(text)', 'EXECUTE'));
 END
 $t$;
 

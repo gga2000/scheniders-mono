@@ -30,11 +30,13 @@
 -- admin_topup_wallet also credits a shop's own Qi card payment
 -- (settle_qi_payment): there the actor is the shop member who paid, or no one
 -- for an auto refill, never staff. A 'qi_payment:<id>' reference must name
--- that payment of this shop, with the same payer and amount. A
+-- that payment of this shop, with the same payer and amount, still 'created'
+-- (settle_qi_payment credits before it closes the payment). A
 -- 'topup_request:<id>' reference is a receipt staff are deciding
 -- (decide_wallet_topup_request, which holds it locked): it must name that
--- shop's receipt, still open, and either staff role may credit it. Any other
--- top-up has no receipt: top_up_wallet, super admins only (the console's
+-- shop's receipt, still open; either staff role may credit up to the
+-- receipt's amount, and only a super admin more than that. Any other
+-- top-up has no receipt (topUpWallet): super admins only (the console's
 -- /api/billing/topup and bulk top-up, both super admins only). Those three
 -- are every caller (live, 30 Nov).
 --
@@ -140,6 +142,7 @@ DECLARE
     _wallet_id uuid;
     _new_balance numeric;
     _existing_balance numeric;
+    _asked integer;
 BEGIN
     IF auth.role() IS DISTINCT FROM 'service_role' THEN
         RAISE EXCEPTION 'admin_topup_wallet is service-role only' USING ERRCODE = '42501';
@@ -153,9 +156,12 @@ BEGIN
     END IF;
 
     -- Who added the money (B-02). A shop's own card payment names its payer
-    -- on the payment row; a receipt staff checked, either staff role; a
-    -- top-up with no receipt, super admins only.
+    -- on the payment row; a receipt staff checked, either staff role up to
+    -- the receipt's amount; a top-up with no receipt, super admins only.
     IF starts_with(_reference_id, 'qi_payment:') THEN
+        -- settle_qi_payment holds the payment locked and calls this before it
+        -- moves the payment out of 'created': a settled, failed or canceled
+        -- payment is never credited here.
         IF NOT EXISTS (
             SELECT 1 FROM public.qi_payments q
              WHERE q.id = (substring(_reference_id FROM
@@ -163,20 +169,25 @@ BEGIN
                AND q.tenant_id = _tenant_id
                AND q.amount_iqd = _amount
                AND q.requested_by IS NOT DISTINCT FROM _created_by
+               AND q.status = 'created'
         ) THEN
             RAISE EXCEPTION 'no such card payment for this shop' USING ERRCODE = '42501';
         END IF;
     ELSIF starts_with(_reference_id, 'topup_request:') THEN
-        IF NOT EXISTS (
-            SELECT 1 FROM public.wallet_topup_requests r
-             WHERE r.id = (substring(_reference_id FROM
-                       '^topup_request:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$'))::uuid
-               AND r.tenant_id = _tenant_id
-               AND r.decided_at IS NULL
-        ) THEN
+        SELECT r.amount_iqd INTO _asked
+          FROM public.wallet_topup_requests r
+         WHERE r.id = (substring(_reference_id FROM
+                   '^topup_request:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$'))::uuid
+           AND r.tenant_id = _tenant_id
+           AND r.decided_at IS NULL;
+        IF NOT FOUND THEN
             RAISE EXCEPTION 'no such open receipt for this shop' USING ERRCODE = '42501';
         END IF;
-        PERFORM public.staff_actor_email(_created_by, ARRAY['super_admin', 'support_staff']);
+        -- More than the shop said it sent is a plain top-up: a super admin's
+        -- (decide_wallet_topup_request's over_asked rule, held here too).
+        PERFORM public.staff_actor_email(_created_by,
+            CASE WHEN _amount > _asked THEN ARRAY['super_admin']
+                 ELSE ARRAY['super_admin', 'support_staff'] END);
     ELSE
         PERFORM public.staff_actor_email(_created_by, ARRAY['super_admin']);
     END IF;
