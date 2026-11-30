@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
+import type { McpCaller } from "@/lib/mcp/caller";
 import { McpToolError, actorName, registerTool, requireWriter } from "@/lib/mcp/tool";
 import { PERMISSIONS } from "@/lib/permissions";
 import { findProduct, pickVariant, productRefSchema, variantRefSchema, type CatalogProduct, type CatalogVariant } from "@/lib/mcp/products";
@@ -20,6 +21,72 @@ const PRICE_JUMP = 2;
 function largeMove(from: number | null, to: number | null): boolean {
     if (from === null || from <= 0 || to === null) return false;
     return to === 0 || to * PRICE_JUMP < from || to > from * PRICE_JUMP;
+}
+
+/** The first price of `seen` that a move to `to` is a large change from, or null. */
+function largeFrom(seen: readonly (number | null)[], to: number | null): number | null {
+    return seen.find((from) => largeMove(from, to)) ?? null;
+}
+
+/** How far back a price counts (audit N-03): a day. */
+const PRICE_DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A numeric column: a number, or text when PostgREST keeps the precision. */
+const amount = z.union([z.number(), z.string().trim().regex(/^-?\d+(\.\d+)?$/).transform(Number)]).nullable().catch(null);
+const PriceHistoryRow = z.object({ variant_id: z.string().nullable().catch(null), old_price: amount, new_price: amount });
+const WebsitePriceChange = z.object({
+    changes_json: z
+        .object({ website_price: z.object({ before: amount, after: amount }).optional().catch(undefined) })
+        .nullable()
+        .catch(null),
+});
+
+/**
+ * Every price the line had in the last day, in the app and on the website,
+ * from the history the database records with each change (product_price_history
+ * for the price, product_activity_log for the website price). A variant counts
+ * its own prices and the product's, which it follows while it has none of its
+ * own. Throws when the history cannot be read: a change is never let through
+ * unchecked.
+ */
+async function dayPrices(caller: McpCaller, productId: string, variantId: string | null): Promise<{ app: number[]; website: number[] }> {
+    const since = new Date(Date.now() - PRICE_DAY_MS).toISOString();
+    const [history, activity] = await Promise.all([
+        caller.db
+            .from("product_price_history")
+            .select("variant_id, old_price, new_price")
+            .eq("tenant_id", caller.tenantId)
+            .eq("product_id", productId)
+            .gte("created_at", since),
+        caller.db
+            .from("product_activity_log")
+            .select("changes_json")
+            .eq("tenant_id", caller.tenantId)
+            .eq("product_id", productId)
+            .gte("created_at", since),
+    ]);
+    if (history.error || activity.error) {
+        console.error("[mcp] could not read the day's prices:", history.error?.message ?? activity.error?.message);
+        throw new McpToolError("The day's prices for this product could not be checked right now. Nothing changed; try again in a minute.");
+    }
+    const known = (values: (number | null)[]) => values.filter((value): value is number => value !== null);
+    const app = known(
+        (history.data ?? []).flatMap((row: unknown) => {
+            const parsed = PriceHistoryRow.safeParse(row);
+            if (!parsed.success) return [];
+            const { variant_id, old_price, new_price } = parsed.data;
+            return variant_id === null || variant_id === variantId ? [old_price, new_price] : [];
+        }),
+    );
+    const website = known(
+        (activity.data ?? []).flatMap((row: unknown) => {
+            const change = WebsitePriceChange.safeParse(row);
+            const moved = change.success ? change.data.changes_json?.website_price : undefined;
+            return moved ? [moved.before, moved.after] : [];
+        }),
+    );
+    // Where the website has no price of its own it charges the app's price.
+    return { app, website: [...app, ...website] };
 }
 
 const NEW_PREVIEW = "Nothing changed. Call again without confirm_token for a new preview, and show it to the user.";
@@ -55,7 +122,8 @@ export function registerCatalogWriteTools(server: McpServer): void {
         description:
             "Change a product's (or one variant's) price and compare-at price, the website's own price, or show/hide the product in the store. " +
             "A price that drops below half or more than doubles, in the app or on the website (website_price, or price where the website has no " +
-            "price of its own), returns a preview and a confirm_token first; show the preview to the user and, only if they agree, call again " +
+            "price of its own), from its current price or from any price it had in the last 24 hours, " +
+            "returns a preview and a confirm_token first; show the preview to the user and, only if they agree, call again " +
             `with exactly the same change and that confirm_token (it works once, for ${PRICE_CONFIRM_TTL_SECONDS / 60} minutes).`,
         input: z
             .object({
@@ -134,7 +202,21 @@ export function registerCatalogWriteTools(server: McpServer): void {
             const shopAfter = variant
                 ? (("price" in patch ? (patch.price as number) : variant.price) ?? product.website_price ?? product.price)
                 : (websitePriceAfter ?? newPrice);
-            const jump = largeMove(oldPrice, newPrice) || largeMove(shopBefore, shopAfter);
+            // Audit N-03: against the current price alone, a run of drops each
+            // just under half (100,000 → 50,000 → 25,000 …) needed no token.
+            // A price is also checked against every price the line had in the
+            // last day: the highest catches a run of drops, the lowest a run
+            // of rises.
+            const appMoves = "price" in patch;
+            const websiteMoves = shopAfter !== shopBefore;
+            const day = appMoves || websiteMoves ? await dayPrices(caller, product.id, variant?.id ?? null) : { app: [], website: [] };
+            const appFrom = appMoves ? largeFrom([oldPrice, ...day.app], newPrice) : null;
+            const websiteFrom = websiteMoves ? largeFrom([shopBefore, ...day.website], shopAfter) : null;
+            const earlier = [
+                ...(appFrom !== null && appFrom !== oldPrice ? [`  in the last 24 hours the price was ${iqd(appFrom)}`] : []),
+                ...(websiteFrom !== null && websiteFrom !== shopBefore ? [`  in the last 24 hours the website charged ${iqd(websiteFrom)}`] : []),
+            ];
+            const jump = appFrom !== null || websiteFrom !== null;
             if (jump) {
                 // The token is bound to this whole change: a confirming call that
                 // adds, leaves out or changes any field is refused.
@@ -144,7 +226,8 @@ export function registerCatalogWriteTools(server: McpServer): void {
                     return [
                         `Preview — nothing changed yet. ${label(product, variant)}:`,
                         ...summary,
-                        "⚠ This is a large price change. Show it to the user. Only if they agree, call again with the same change and " +
+                        ...earlier,
+                        `⚠ This is a large price change${earlier.length > 0 ? " over the day" : ""}. Show it to the user. Only if they agree, call again with the same change and ` +
                             `confirm_token: "${issuePriceConfirmToken(change)}" (works once, for ${PRICE_CONFIRM_TTL_SECONDS / 60} minutes).`,
                     ].join("\n");
                 }

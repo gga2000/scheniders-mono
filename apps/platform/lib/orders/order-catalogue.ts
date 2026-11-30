@@ -3,10 +3,11 @@ import type { OrderItem, PickedOrderLine } from "@/types/order";
 import { bySizeOrder } from "@/lib/products/size-stock";
 
 /**
- * The shop's products as the two order readers show them to Gemini:
- * «احجي الطلب» (the browser builds the list from the products it has loaded
- * and sends it with the recording) and the chat screenshot (the server builds
- * it from the store the session belongs to, lib/orders/shop-catalogue.ts).
+ * The shop's products as the two order readers show them to Gemini,
+ * «احجي الطلب» and the chat screenshot: the server builds the list from the
+ * store the session belongs to (lib/orders/shop-catalogue.ts). The browser
+ * builds the same list from the products it has loaded, to add the lines a
+ * read picked.
  * One numbered line per product, or per size or colour of a product sold in
  * sizes. Gemini answers with line numbers and quantities; only numbers on the
  * list become order lines, built the way New Order's product picker builds them.
