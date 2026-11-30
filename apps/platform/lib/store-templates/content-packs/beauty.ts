@@ -104,8 +104,8 @@ export const beautyPack: ContentPack = {
             en: "Cash on delivery",
         },
         {
-            ar: "افتحي وتأكدي قبل ما تدفعين",
-            en: "Check before you pay",
+            ar: "تفتحين وتتأكدين",
+            en: "Open and check",
         },
         {
             ar: "توصيل لكل المحافظات",
@@ -326,7 +326,7 @@ export const beautyPack: ContentPack = {
         faq: {
             ...NEUTRAL_HEADINGS.faq,
             sub_more_i18n: {
-                ar: "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاجين شي ثاني راسلينا بأي وقت.",
+                ar: "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاجين شي ثاني راسلينا.",
                 en: "Answers to the questions we hear most, and you can always message us for more.",
             },
         },
@@ -334,8 +334,8 @@ export const beautyPack: ContentPack = {
             eyebrow_i18n: { ar: "تواصلي ويانا", en: "Contact us" },
             title_i18n: { ar: "عندج سؤال؟ خلّي نساعدج", en: "Questions? Let us help" },
             sub_i18n: {
-                ar: "راسلينا بأي سؤال ونرد عليج بأسرع وقت، وتكدرين تشوفين الأسئلة الشائعة هم.",
-                en: "Send us any question and we'll get back to you as soon as we can. The FAQ may help too.",
+                ar: "راسلينا بأي سؤال، وتكدرين تشوفين الأسئلة الشائعة هم.",
+                en: "Send us any question. The FAQ may help too.",
             },
         },
         see_all_i18n: { ar: "شوفيهم كلهم", en: "See them all" },
@@ -343,12 +343,12 @@ export const beautyPack: ContentPack = {
     contact: {
         home: {
             title_i18n: { ar: "عندج سؤال؟", en: "Have a question?" },
-            sub_i18n: { ar: "راسلينا على واتساب ونرد عليج بسرعة", en: "Message us on WhatsApp and we'll answer fast" },
+            sub_i18n: { ar: "اكتبي سؤالج على واتساب", en: "Write your question on WhatsApp" },
             cta_label_i18n: { ar: "راسلينا على واتساب", en: "Chat on WhatsApp" },
         },
         more: {
             title_i18n: { ar: "عندج أسئلة ثانية؟", en: "More questions?" },
-            sub_i18n: { ar: "إذا تحتاجين معلومات أكثر، راسلينا بأي وقت.", en: "If you need anything else, message us any time." },
+            sub_i18n: { ar: "إذا تحتاجين معلومات أكثر، راسلينا.", en: "If you need anything else, message us." },
             cta_label_i18n: { ar: "تواصلي ويانا", en: "Contact us" },
         },
     },

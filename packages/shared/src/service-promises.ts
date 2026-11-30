@@ -109,6 +109,8 @@ export const DOOR_CHECK_LABELS: readonly I18nString[] = [
  */
 export const DOOR_CHECK_SLOT_LINES: readonly I18nString[] = [
   { ar: "افتح الطلب وتأكد قبل ما تدفع", en: "Open and check your order before you pay" },
+  { ar: "افتحي الطلب وتأكدي قبل ما تدفعين", en: "Open and check your order before you pay" },
+  { ar: "تفتحين وتتأكدين قبل ما تدفعين — الدفع عند الاستلام", en: "Open and check before you pay — cash on delivery" },
   { ar: "افتح الطلب وتأكد من العطر والختم قبل ما تدفع", en: "Open your order and check the perfume and its seal before you pay" },
   { ar: "تدفع بعد ما تشوف الشغل", en: "Pay after you see the work" },
   { ar: "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام", en: "Open and check before you pay — cash on delivery" },
