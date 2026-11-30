@@ -5405,6 +5405,7 @@ export const en: Record<string, string> = {
     "prime.cash.nothingToApprove": "No delivered orders to close on this payment.",
     "prime.cash.priceAccepted": "Price changed to {price}.",
     "prime.cash.error.conflict": "This order just changed. Try again.",
+    "prime.cash.error.paysCustomer": "The driver pays the customer on this parcel, so Prime's 1 IQD is not the price. Nothing was changed.",
     "prime.cash.error.prepaid": "This order is prepaid, so Prime should not have collected for it.",
     "prime.cash.error.notOnPayment": "This order is no longer on this payment.",
     "prime.cash.error.unknownPayment": "Prime no longer lists this payment.",

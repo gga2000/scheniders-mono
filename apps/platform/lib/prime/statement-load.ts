@@ -2,7 +2,8 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { PrimeClient, PrimeManifestCase, PrimePaymentReceipt } from "@/lib/prime/client";
 import type { PrimeConnection } from "@/lib/prime/connection";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
-import { computeCodAmount } from "@/lib/order-money";
+import { computeCodAmount, doorCashAmounts } from "@/lib/order-money";
+import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
 import { matchPrimeStatement, type PrimeStatement, type PrimeStatementOurs } from "@/lib/prime/statement";
 import { primeHistoryTime } from "@/lib/prime/track";
 
@@ -32,7 +33,7 @@ export function primeStatementEntry(r: PrimePaymentReceipt): PrimeStatementEntry
 }
 
 /** The order fields both matches read: what receiptCollect and the statement row need. */
-const ORDER_COLUMNS = "id, order_id, customer_name, price, delivery_fee, payment_status, status, is_return";
+const ORDER_COLUMNS = "id, order_id, customer_name, price, delivery_fee, payment_status, status, is_return, is_replacement";
 
 /**
  * Our side of a manifest's parcels, in the caller's tenant only: by case id
@@ -62,6 +63,7 @@ async function loadOurs(db: ServiceDb, tenantId: string, cases: readonly PrimeMa
                 orderNumber: String(order.order_id ?? ""),
                 customerName: order.customer_name ?? null,
                 collect: receiptCollect(order),
+                paysCustomer: parcelPaysCustomer(order),
                 fee: row.shipment_charge === null ? null : Number(row.shipment_charge),
                 status: String(order.status),
                 linked: true,
@@ -114,6 +116,7 @@ async function loadOurs(db: ServiceDb, tenantId: string, cases: readonly PrimeMa
                 orderNumber: String(order.order_id),
                 customerName: order.customer_name ?? null,
                 collect: receiptCollect(order),
+                paysCustomer: parcelPaysCustomer(order),
                 fee: null,
                 status: String(order.status),
                 linked: false,
@@ -137,16 +140,25 @@ export interface OrderRow {
     payment_status: string | null;
     status: string;
     is_return: boolean | null;
+    is_replacement?: boolean | null;
 }
 
 /**
  * What Prime should collect on an order's parcel. A refund trip pays the
  * customer back, so it is negative: the refund (a negative price) plus the
  * pickup fee the store keeps. Every other order collects its cash on delivery.
+ * A parcel where the driver pays the customer goes to Prime as the 1 IQD
+ * placeholder (shipment-payload.ts); statement.ts treats that figure as
+ * matching such a parcel, so it is never read as a price (Money M4-01).
  */
 export function receiptCollect(order: OrderRow): number {
     if (!order.is_return) return computeCodAmount(order);
     return Math.round((Number(order.price) || 0) + (Number(order.delivery_fee) || 0));
+}
+
+/** Whether the driver pays the customer on this order's parcel: a refund, or a replacement cheaper than the item it swaps. */
+export function parcelPaysCustomer(order: OrderRow): boolean {
+    return doorCashAmounts(order).pay > 0;
 }
 
 /**
@@ -156,7 +168,7 @@ export function receiptCollect(order: OrderRow): number {
  */
 export function pickReceiptOrder(list: readonly PrimeStatementOurs[], primeCollect: number | undefined): PrimeStatementOurs | null {
     if (list.length === 0) return null;
-    const byAmount = primeCollect === undefined ? [] : list.filter((o) => o.collect === primeCollect);
+    const byAmount = primeCollect === undefined ? [] : list.filter((o) => o.collect === primeCollect || (o.paysCustomer === true && primeCollect === PRIME_PAY_PLACEHOLDER_IQD));
     const pool = byAmount.length > 0 ? byAmount : list;
     const open = pool.filter((o) => o.status === "in_transit" || o.status === "delivered");
     const ranked = (open.length > 0 ? open : pool).slice().sort((a, b) => b.orderNumber.localeCompare(a.orderNumber, "en", { numeric: true }));

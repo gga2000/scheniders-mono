@@ -41,6 +41,7 @@ beforeEach(() => {
   stub.state.tables.subscriptions = [];
   stub.state.tables.whatsapp_custom_templates = [];
   stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
+  stub.state.functions.staff_vercel_cron_runs = () => ({ data: [], error: null });
   stub.state.functions.admin_money_check = () => ({ data: { shops: 6, orders: 8, issues: [] }, error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -52,6 +53,22 @@ describe("GET /api/cron/hourly-jobs", () => {
     const res = await run();
     expect(await res.json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0 });
     expect(sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it("sends a platform cron job that stopped or failed, as its own issue (WJ-R4-02)", async () => {
+    stub.state.functions.staff_vercel_cron_runs = () => ({
+      data: [
+        { job: "prime-sync", last_run_at: new Date(NOW - 40 * 60_000).toISOString(), last_ok_at: new Date(NOW - 40 * 60_000).toISOString(), last_status: "ok", last_message: null, every_seconds: 300 },
+        { job: "billing-lock", last_run_at: new Date(NOW - 10 * 60_000).toISOString(), last_ok_at: null, last_status: "failed", last_message: "db down", every_seconds: 3600 },
+      ],
+      error: null,
+    });
+    await run();
+    const sent = sentry.captureException.mock.calls.map(([err, opts]) => [String(err), opts.fingerprint]);
+    expect(sent).toEqual([
+      ["Error: Platform job vercel:prime-sync has stopped running", ["hourly-job", "stopped", "vercel:prime-sync"]],
+      ["Error: Platform job vercel:billing-lock failed", ["hourly-job", "failed", "vercel:billing-lock"]],
+    ]);
   });
 
   it("sends a failed run with what it said, a stopped job and an unscheduled one, each as its own issue, before it answers", async () => {

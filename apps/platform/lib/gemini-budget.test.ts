@@ -20,12 +20,15 @@ const refusedBy = (refused: "store" | "never_paid" | "platform") => ({
     data: { allowed: false, refused, reset_at: IN_TWO_HOURS, never_paid: refused === "never_paid" },
     error: null,
 });
-/** What spendGeminiCall asks consume_ai_budget for: `share` is the store's, whether or not it has paid. */
+/**
+ * What spendGeminiCall asks consume_ai_budget for: `share` is the store's if
+ * it has paid; one that never paid has at most a fiftieth of the day (100).
+ */
 const budgetArgs = (tenant: string, share: number) => ({
     _budget: "gemini",
     _tenant: tenant,
     _store_cap: share,
-    _never_paid_store_cap: share,
+    _never_paid_store_cap: Math.min(share, 100),
     _never_paid_cap: 2_500,
     _platform_cap: 5_000,
     _window_seconds: 86_400,
@@ -66,6 +69,15 @@ describe("spendGeminiCall", () => {
         const spend = await spendGeminiCall("t1", { newTrial: false });
         expect(spend.ok && spend.ticket).toBeInstanceOf(GeminiTicket);
         expect(db.answer.mock.calls).toEqual([["consume_ai_budget", budgetArgs("t1", 1_000)]]);
+    });
+
+    it("holds a store that never paid to a fiftieth of the day however old it is, so a few throwaway stores cannot use up the day (IA-R4-01)", async () => {
+        await spendGeminiCall("t1", { newTrial: false });
+        const args = db.answer.mock.calls[0]?.[1] as { _store_cap: number; _never_paid_store_cap: number; _never_paid_cap: number };
+        expect(args._never_paid_store_cap).toBe(100);
+        expect(args._store_cap).toBe(1_000);
+        // Even all 25 such stores at their share cannot pass the half they share.
+        expect(args._never_paid_store_cap * 25).toBe(args._never_paid_cap);
     });
 
     it("charges a store on trial in its first day against the trial share, 100 at the default cap", async () => {
@@ -112,15 +124,15 @@ describe("spendGeminiCall", () => {
 
 describe("the daily cap", () => {
     it("is 5,000 requests a day, a fifth per store, a fiftieth for a new trial store and half for every store that never paid, while GEMINI_DAILY_CALL_CAP is unset", () => {
-        expect(geminiDailyCaps()).toEqual({ platform: 5_000, store: 1_000, newTrialStore: 100, neverPaid: 2_500 });
-        expect(geminiDailyCaps(13)).toEqual({ platform: 13, store: 3, newTrialStore: 1, neverPaid: 7 });
+        expect(geminiDailyCaps()).toEqual({ platform: 5_000, store: 1_000, newTrialStore: 100, neverPaid: 2_500, neverPaidStore: 100 });
+        expect(geminiDailyCaps(13)).toEqual({ platform: 13, store: 3, newTrialStore: 1, neverPaid: 7, neverPaidStore: 1 });
     });
 
     it("is read from GEMINI_DAILY_CALL_CAP through lib/env, which refuses a value that is not a whole number", async () => {
         vi.resetModules();
         vi.stubEnv("GEMINI_DAILY_CALL_CAP", "20000");
         const budget = await import("./gemini-budget");
-        expect(budget.geminiDailyCaps()).toEqual({ platform: 20_000, store: 4_000, newTrialStore: 400, neverPaid: 10_000 });
+        expect(budget.geminiDailyCaps()).toEqual({ platform: 20_000, store: 4_000, newTrialStore: 400, neverPaid: 10_000, neverPaidStore: 400 });
 
         vi.resetModules();
         vi.stubEnv("GEMINI_DAILY_CALL_CAP", "lots");

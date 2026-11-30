@@ -5,7 +5,7 @@ import { checkBilling, type MissedBilling } from "@/lib/billing-check";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { checkCustomWhatsappAge, type WaitingCustomWa } from "@/lib/custom-whatsapp-age";
 import { checkHourlyJobs } from "@/lib/hourly-check";
-import { isHourlyJob, type JobProblem } from "@/lib/hourly-jobs";
+import { isHourlyJob, isVercelJob, type JobProblem } from "@/lib/hourly-jobs";
 import { checkMoney, moneyFaultsByKind, MONEY_PROBLEM_WORDS } from "@/lib/money-check";
 
 /** Order numbers and ids per money issue sent: enough to start from, small enough for one event. */
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     ]);
     const moneyGroups = moneyFaultsByKind(moneyIssues);
     for (const { job, problem, last_run, message } of jobs) {
-      Sentry.captureException(new Error(`${isHourlyJob(job) ? "Hourly job" : "Database job"} ${job} ${PROBLEM_WORDS[problem]}`), {
+      Sentry.captureException(new Error(`${isVercelJob(job) ? "Platform job" : isHourlyJob(job) ? "Hourly job" : "Database job"} ${job} ${isVercelJob(job) && problem === "stopped" ? "has stopped running" : PROBLEM_WORDS[problem]}`), {
         fingerprint: ["hourly-job", problem, job],
         extra: { last_run, message },
       });

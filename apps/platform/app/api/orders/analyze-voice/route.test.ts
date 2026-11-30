@@ -223,7 +223,7 @@ describe("POST /api/orders/analyze-voice", () => {
         vi.mocked(extractOrderFromVoice).mockResolvedValueOnce(HEARD);
         await POST(req(new Blob([WEBM])) as never);
         expect(budget.answer.mock.calls).toEqual([
-            ["consume_ai_budget", { _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }],
+            ["consume_ai_budget", { _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 100, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }],
         ]);
         expect(buckets()).toEqual(["analyze-voice:t1", "analyze-voice:t1"]);
         expect(vi.mocked(extractOrderFromVoice).mock.calls[0][0]).toBeInstanceOf(GeminiTicket);

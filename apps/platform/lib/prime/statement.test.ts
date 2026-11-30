@@ -29,6 +29,24 @@ describe("matchPrimeStatement", () => {
         expect(summary).toEqual({ parcels: 3, matched: 2, different: 0, unknown: 1, collect: 101750, fees: 16000, net: 85750, diff: 0 });
     });
 
+    it("matches Prime's 1 IQD placeholder on a parcel where the driver pays the customer, and counts it as 0 collected (M4-01)", () => {
+        const refund = { ...ours("RTN-7-1", -39750, 5000), paysCustomer: true };
+        const dear = ours("8", 0, 5000);
+        const { rows, summary } = matchPrimeStatement(
+            [
+                { caseid: 1, receiptAmtIqd: 1, shipmentCharge: 5000 },
+                { caseid: 2, receiptAmtIqd: 1, shipmentCharge: 5000 },
+            ],
+            new Map([[1, refund], [2, dear]]),
+            new Map(),
+        );
+        // The refund parcel matches; an ordinary parcel that shows 1 IQD is still a difference.
+        expect(rows.map((r) => r.kind)).toEqual(["match", "different"]);
+        expect(rows[0].primeCollect).toBe(1);
+        expect(summary.collect).toBe(1);
+        expect(summary.matched).toBe(1);
+    });
+
     it("flags a lower collection and a changed fee, with the money difference", () => {
         const byCase = new Map([
             [1, ours("A", 36750, 6000)],

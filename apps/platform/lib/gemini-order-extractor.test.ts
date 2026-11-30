@@ -186,7 +186,7 @@ describe("askGemini", () => {
         await settle();
         expect(budget.calls).toEqual([]);
         await vi.advanceTimersByTimeAsync(GEMINI_SECOND_MODEL_AFTER_MS);
-        expect(budget.calls).toEqual([{ _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }]);
+        expect(budget.calls).toEqual([{ _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 100, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }]);
         expect(gemini.calls).toHaveLength(2);
         gemini.calls[1].answer("from lite");
         await expect(reply).resolves.toBe("from lite");

@@ -163,7 +163,7 @@ describe("POST /api/orders/analyze-image", () => {
         expect(res.status).toBe(200);
         expect(vi.mocked(consumeRateLimit).mock.calls.map(([key]) => key)).toEqual(["analyze-image:t1"]);
         expect(budget.answer.mock.calls).toEqual([
-            ["consume_ai_budget", { _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }],
+            ["consume_ai_budget", { _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 100, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }],
         ]);
         expect(vi.mocked(extractOrderFromImage).mock.calls[0][0]).toBeInstanceOf(GeminiTicket);
     });
