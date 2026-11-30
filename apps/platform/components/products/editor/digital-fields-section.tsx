@@ -3,7 +3,18 @@
 import { useState, useRef } from "react";
 import { Download, Key, FileText, Upload, Loader2, ExternalLink } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { env } from "@/lib/env";
+import {
+    DIGITAL_FILES_BUCKET,
+    DIGITAL_FILE_MAX_BYTES,
+    DIGITAL_FILE_TYPES,
+    digitalFilePath,
+    digitalFilePathOf,
+    digitalFileRef,
+    digitalFileType,
+} from "@/lib/digital-file";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
@@ -11,39 +22,46 @@ import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 interface DigitalFieldsSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
-    productId?: string;
 }
 
-export function DigitalFieldsSection({ formData, updateField, productId }: DigitalFieldsSectionProps) {
+/** How long a link to open the shop's own file lasts: long enough to open it, no longer. */
+const OPEN_LINK_SECONDS = 60;
+
+export function DigitalFieldsSection({ formData, updateField }: DigitalFieldsSectionProps) {
     const { t } = useLanguage();
+    const { tenantId } = useAuth();
     const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    // A file uploaded here sits in the private bucket and opens only through a signed link.
+    const privatePath = formData.download_url ? digitalFilePathOf(formData.download_url, env.NEXT_PUBLIC_SUPABASE_URL) : null;
 
     const handleFileUpload = async (file: File) => {
-        if (file.size > 100 * 1024 * 1024) {
+        if (file.size > DIGITAL_FILE_MAX_BYTES) {
             toast.error(t("products.digital.tooBig"));
+            return;
+        }
+        const kind = digitalFileType(file.name);
+        if (!kind) {
+            toast.error(t("products.digital.badType"));
+            return;
+        }
+        if (!tenantId) {
+            toast.error(t("products.digital.uploadFailed"));
             return;
         }
 
         setUploading(true);
         try {
-            const fileExt = file.name.split(".").pop()?.toLowerCase() || "bin";
-            const fileName = `digital/${productId || "temp"}/${Date.now()}.${fileExt}`;
-
+            // The shop's own folder in the private bucket, stored under the
+            // type its extension names (the bucket refuses any other type).
+            const path = digitalFilePath(tenantId, kind.ext);
             const { error: uploadError } = await supabase.storage
-                .from("product-images")
-                .upload(fileName, file, {
-                    cacheControl: "3600",
-                    upsert: true,
-                });
+                .from(DIGITAL_FILES_BUCKET)
+                .upload(path, file, { contentType: kind.contentType, upsert: false });
 
             if (uploadError) throw uploadError;
 
-            const { data: urlData } = supabase.storage
-                .from("product-images")
-                .getPublicUrl(fileName);
-
-            updateField("download_url", urlData.publicUrl);
+            updateField("download_url", digitalFileRef(env.NEXT_PUBLIC_SUPABASE_URL, path));
             updateField("file_size", formatFileSize(file.size));
             toast.success(t("products.digital.uploaded"));
         } catch (err) {
@@ -52,6 +70,26 @@ export function DigitalFieldsSection({ formData, updateField, productId }: Digit
         } finally {
             setUploading(false);
         }
+    };
+
+    const openPrivateFile = async (path: string) => {
+        // The tab is opened in the click itself: Safari blocks one opened
+        // after the await. "noopener" would hand back no tab to send to the
+        // link, so the tab's opener is cut by hand before it goes anywhere.
+        const tab = window.open("", "_blank");
+        if (!tab) {
+            toast.error(t("products.digital.openFailed"));
+            return;
+        }
+        tab.opener = null;
+        const { data, error } = await supabase.storage.from(DIGITAL_FILES_BUCKET).createSignedUrl(path, OPEN_LINK_SECONDS);
+        if (error || !data?.signedUrl) {
+            tab.close();
+            console.error("Digital file link error:", error);
+            toast.error(t("products.digital.openFailed"));
+            return;
+        }
+        tab.location.replace(data.signedUrl);
     };
 
     return (
@@ -78,14 +116,26 @@ export function DigitalFieldsSection({ formData, updateField, productId }: Digit
                                 <p className="text-xs text-green-700 dark:text-green-300">{/^\d+$/.test(formData.file_size) ? formatFileSize(Number(formData.file_size)) : formData.file_size}</p>
                             )}
                         </div>
-                        <a
-                            href={formData.download_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 text-green-700 hover:text-green-900 transition-colors dark:text-green-300 dark:hover:text-green-300"
-                        >
-                            <ExternalLink className="w-4 h-4" />
-                        </a>
+                        {privatePath ? (
+                            <button
+                                type="button"
+                                onClick={() => void openPrivateFile(privatePath)}
+                                aria-label={t("products.digital.open")}
+                                title={t("products.digital.open")}
+                                className="p-1.5 text-green-700 hover:text-green-900 transition-colors dark:text-green-300 dark:hover:text-green-300"
+                            >
+                                <ExternalLink className="w-4 h-4" />
+                            </button>
+                        ) : (
+                            <a
+                                href={formData.download_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1.5 text-green-700 hover:text-green-900 transition-colors dark:text-green-300 dark:hover:text-green-300"
+                            >
+                                <ExternalLink className="w-4 h-4" />
+                            </a>
+                        )}
                         <button
                             type="button"
                             onClick={() => {
@@ -116,6 +166,7 @@ export function DigitalFieldsSection({ formData, updateField, productId }: Digit
                 <input
                     ref={fileInputRef}
                     type="file"
+                    accept={DIGITAL_FILE_ACCEPT}
                     className="hidden"
                     onChange={(e) => {
                         const file = e.target.files?.[0];
@@ -159,6 +210,9 @@ export function DigitalFieldsSection({ formData, updateField, productId }: Digit
         </div>
     );
 }
+
+/** The file picker offers only the kinds the shop can sell. */
+const DIGITAL_FILE_ACCEPT = Object.keys(DIGITAL_FILE_TYPES).map((ext) => `.${ext}`).join(",");
 
 function formatFileSize(bytes: number): string {
     if (bytes < 1024) return bytes + " B";

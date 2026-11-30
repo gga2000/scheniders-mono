@@ -27,6 +27,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { isOptimizableImageHost } from "./helpers/image";
 import { readingAlignClass, readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 
@@ -296,6 +297,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: BrandStory,
+  withCurrentCopy: withPromiseCopy<Props>("brand_story"),
 };
 
 registerSection(definition);

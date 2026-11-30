@@ -1,6 +1,7 @@
 -- Throwaway Postgres 16 database with the tenants columns and the version
 -- table that publish_store_config_v2 and seed_store_config_v2_draft read
--- and write (live types, 2026-11-29). auth.uid, auth.users and the
+-- and write (live types, 2026-11-29; the publish also writes the shop's
+-- name and logo columns). auth.uid, auth.users and the
 -- membership checks are stubs, set per test.
 -- NEVER run this against Supabase: it creates an auth schema.
 
@@ -26,6 +27,8 @@ $$;
 
 CREATE TABLE public.tenants (
     id uuid PRIMARY KEY,
+    business_name text NOT NULL DEFAULT 'shop',
+    branding jsonb NOT NULL DEFAULT '{"logo_url": null, "primary_color": "#3b82f6", "secondary_color": "#8b5cf6"}'::jsonb,
     store_config_v2 jsonb,
     store_config_v2_draft jsonb,
     config_version integer,

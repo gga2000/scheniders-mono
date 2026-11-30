@@ -20,6 +20,8 @@
 --   or subscription on Internal (round 20, data new 4);
 --   each month and each paying shop carry the month's own end, without the
 --   wait day (round 20, data new 3);
+--   a month says it is final only after its wait day and the renewal run
+--   after it (security week E-06);
 --   only the service role may read it, and the browser roles have no EXECUTE.
 --
 -- One transaction, so now() is the same moment in the seed and the checks.
@@ -123,6 +125,14 @@ BEGIN
     -- last month's end began before it.
     IF (ends->1->>'payers')::int <> (CASE WHEN e.e1 - e.e2 < interval '30 days' THEN 2 ELSE 0 END) THEN
         RAISE EXCEPTION 'two months back: %', ends;
+    END IF;
+
+    -- E-06 (20261129214846): a month is final once its wait day and the daily
+    -- renewal after it (24 hours and an hour of slack) are over; before that
+    -- a shop renewing on its wait day can still count.
+    IF (ends->0->>'final')::boolean IS NOT TRUE OR (ends->1->>'final')::boolean IS NOT TRUE
+       OR (ends->2->>'final')::boolean IS DISTINCT FROM (now() >= e.e1 + interval '1 day' + interval '25 hours') THEN
+        RAISE EXCEPTION 'final: %', ends;
     END IF;
 
     -- A month count is 1 to 36.

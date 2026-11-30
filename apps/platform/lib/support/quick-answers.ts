@@ -21,8 +21,8 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "wallet_topup",
         question: { ar: "شلون أشحن محفظتي؟", en: "How do I top up my wallet?" },
         answer: {
-            ar: "من الإعدادات، الفواتير: حوّل المبلغ بزين كاش أو كي كارد إلى الرقم الظاهر، وارفع صورة الوصل. نفعّل خلال ساعة بأوقات الدوام.",
-            en: "In Settings, Billing: send the amount by Zain Cash or Qi Card to the number shown, then upload the receipt. We approve it within an hour during working hours.",
+            ar: "من الإعدادات، «الباقة والمحفظة»: حوّل المبلغ بزين كاش أو كي كارد إلى الرقم الظاهر، وارفع صورة الوصل. نفعّل خلال ساعة بأوقات الدوام.",
+            en: "In Settings, Plan & wallet: send the amount by Zain Cash or Qi Card to the number shown, then upload the receipt. We approve it within an hour during working hours.",
         },
         href: "/settings?section=billing",
         words: ["شحن", "اشحن", "محفظه", "رصيد", "وصل", "زين كاش", "كي كارد", "تحويل", "top up", "wallet", "balance", "receipt", "zain", "qi"],
@@ -31,8 +31,8 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "wallet_charges",
         question: { ar: "ليش ينخصم من محفظتي؟", en: "Why is money taken from my wallet?" },
         answer: {
-            ar: "المحفظة تدفع الباقة الشهرية وأجور الطلبات المسلَّمة ورسائل واتساب. كل خصم مكتوب في الفواتير.",
-            en: "The wallet pays the monthly plan, the fee on delivered orders and WhatsApp messages. Every charge is listed in Billing.",
+            ar: "المحفظة تدفع الباقة الشهرية وأجور الطلبات المسلَّمة ورسائل واتساب. كل خصم مكتوب في «الباقة والمحفظة».",
+            en: "The wallet pays the monthly plan, the fee on delivered orders and WhatsApp messages. Every charge is listed in Plan & wallet.",
         },
         href: "/settings?section=billing",
         words: ["خصم", "انخصم", "ينخصم", "فلوس", "اجور", "باقه", "اشتراك", "فاتوره", "charge", "charged", "fee", "plan", "invoice", "subscription"],

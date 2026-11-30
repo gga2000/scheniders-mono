@@ -67,6 +67,16 @@ export const checkoutOrderBodySchema = z.object({
   ab_test_arms: z.record(z.string(), z.string()).optional(),
 });
 
+/** Warm-up: the order forms call this once the shopper starts on them
+ *  (warmOrderRoute in @scheniders/sections). On a fresh server instance the
+ *  first request to this route loads its code, measured at ~400 ms on top of
+ *  the order itself; this request pays that while the shopper is still
+ *  typing, so the order lands on a route that is already loaded. It reads
+ *  and writes nothing, and BotID guards POST only. */
+export function GET(): NextResponse {
+  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(req: Request): Promise<NextResponse> {
   try {
     let body: unknown;
@@ -74,7 +84,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       body = await req.json();
     } catch {
       return NextResponse.json(
-        { success: false, error: "بيانات غير صالحة" },
+        { success: false, error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." },
         { status: 400 },
       );
     }
@@ -82,7 +92,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     const parsed = checkoutOrderBodySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "بيانات غير صالحة" },
+        { success: false, error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." },
         { status: 400 },
       );
     }
@@ -96,7 +106,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     const altPhone = data.alt_phone ? normalizeIraqiMobile(data.alt_phone) : null;
     if (data.alt_phone && !altPhone) {
       return NextResponse.json(
-        { success: false, error: "الرقم البديل غير صالح" },
+        { success: false, error: "الرقم البديل مو صحيح." },
         { status: 422 },
       );
     }
@@ -183,7 +193,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   } catch (e) {
     console.error("[api/checkout/orders]", e);
     return NextResponse.json(
-      { success: false, error: "فشل إنشاء الطلب. حاول مرة أخرى." },
+      { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية." },
       { status: 500 },
     );
   }

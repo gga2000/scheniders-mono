@@ -54,7 +54,7 @@ export const STRINGS = {
   yourNumber: { en: "Your number", ar: "رقمك", ku: "ژمارەکەت" },
   wrongNumber: { en: "Wrong number? Message us", ar: "الرقم غلط؟ راسلنا", ku: "ژمارەکە هەڵەیە؟ نامەمان بۆ بنێرە" },
   wrongNumberMessage: { en: "The number on my order {order} is wrong. The right one is: ", ar: "رقمي بالطلب {order} غلط، الرقم الصحيح: ", ku: "ژمارەکەم لە داواکاری {order} هەڵەیە، ژمارە دروستەکە: " },
-  addBackup: { en: "Add a second number", ar: "أضف رقم ثاني", ku: "ژمارەیەکی دووەم زیاد بکە" },
+  addBackup: { en: "Add a second number", ar: "ضيف رقم ثاني", ku: "ژمارەیەکی دووەم زیاد بکە" },
   addBackupHint: { en: "If you miss our call, we'll try this one", ar: "إذا ما رديت على رقمك، نتصل على هذا", ku: "ئەگەر وەڵامی پەیوەندییەکەمانت نەدایەوە، پەیوەندی بەمەوە دەکەین" },
   backupLabel: { en: "Second number", ar: "الرقم الثاني", ku: "ژمارەی دووەم" },
   backupPlaceholder: { en: "0770 123 4567", ar: "0770 123 4567", ku: "0770 123 4567" },

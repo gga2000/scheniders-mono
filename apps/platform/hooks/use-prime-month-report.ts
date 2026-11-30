@@ -7,8 +7,12 @@ import { primeShipmentsKey } from "@/hooks/use-prime-shipments";
 import { supabase } from "@/lib/supabase";
 import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
 import { primeMonthRange, primeMonthReport, type PrimeMonthParcel, type PrimeMonthReport } from "@/lib/prime/month-report";
+import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
 
 const PAGE = 1000;
+
+/** The order fields shown, and the ones the cash at the door depends on (lib/order-money doorCashAmounts). */
+const ORDER_COLUMNS = "order_id, customer_name, city, status, price, delivery_fee, payment_status, is_return, is_replacement";
 
 const rowSchema = z.object({
     sent_at: z.string(),
@@ -20,8 +24,35 @@ const rowSchema = z.object({
         customer_name: z.string().nullable(),
         city: z.string().nullable(),
         status: z.string(),
+        price: z.coerce.number().nullable(),
+        delivery_fee: z.coerce.number().nullable(),
+        payment_status: z.string().nullable(),
+        is_return: z.boolean().nullable(),
+        is_replacement: z.boolean().nullable(),
     }),
 });
+export type PrimeMonthRow = z.infer<typeof rowSchema>;
+
+/**
+ * One prime_shipments row as the report reads it. What Prime collected is
+ * its receipt amount, except on a parcel where the driver pays the customer
+ * (a refund, or a replacement cheaper than the item it swaps): that receipt
+ * carries the 1 IQD placeholder, not cash Prime collected, so it counts 0
+ * (Money N-04: the month's collected total added 1 IQD for each). A parcel
+ * Prime has not reported an amount for stays empty.
+ */
+export function primeMonthParcel(r: PrimeMonthRow): PrimeMonthParcel {
+    return {
+        orderNumber: r.orders.order_id,
+        customerName: r.orders.customer_name ?? "",
+        city: r.orders.city,
+        sentAt: r.sent_at,
+        orderStatus: r.orders.status,
+        collected: r.receipt_amount_iqd === null ? null : primeCollectIqd(r.receipt_amount_iqd, r.orders),
+        fee: r.shipment_charge,
+        primeStatus: r.step_name,
+    };
+}
 
 async function fetchRange(tenantId: string, range: { from: string; to: string }): Promise<PrimeMonthParcel[]> {
     const parcels: PrimeMonthParcel[] = [];
@@ -29,7 +60,7 @@ async function fetchRange(tenantId: string, range: { from: string; to: string })
     for (let from = 0; ; from += PAGE) {
         const { data, error } = await supabase
             .from("prime_shipments")
-            .select("sent_at, step_name, receipt_amount_iqd, shipment_charge, orders!inner(order_id, customer_name, city, status)")
+            .select(`sent_at, step_name, receipt_amount_iqd, shipment_charge, orders!inner(${ORDER_COLUMNS})`)
             .eq("tenant_id", tenantId)
             .gte("sent_at", range.from)
             .lt("sent_at", range.to)
@@ -38,18 +69,7 @@ async function fetchRange(tenantId: string, range: { from: string; to: string })
             .range(from, from + PAGE - 1);
         if (error) throw error;
         const rows = z.array(rowSchema).parse(data ?? []);
-        for (const r of rows) {
-            parcels.push({
-                orderNumber: r.orders.order_id,
-                customerName: r.orders.customer_name ?? "",
-                city: r.orders.city,
-                sentAt: r.sent_at,
-                orderStatus: r.orders.status,
-                collected: r.receipt_amount_iqd,
-                fee: r.shipment_charge,
-                primeStatus: r.step_name,
-            });
-        }
+        parcels.push(...rows.map(primeMonthParcel));
         if (rows.length < PAGE) return parcels;
     }
 }

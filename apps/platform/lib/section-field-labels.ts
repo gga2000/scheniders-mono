@@ -49,6 +49,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     body_md: { en: "Page text", ar: "نص الصفحة", ku: "دەقی پەڕە" },
     last_updated_label: { en: "“Last updated” label", ar: "نص «آخر تحديث»", ku: "دەقی «دوایین نوێکردنەوە»" },
     last_updated: { en: "Last updated", ar: "آخر تحديث", ku: "دوایین نوێکردنەوە" },
+    reviewed_at: { en: "Accepted on", ar: "تاريخ الاعتماد", ku: "ڕێکەوتی پەسەندکردن" },
     empty_state_message: { en: "Message when empty", ar: "رسالة عند عدم وجود نتائج", ku: "نامە کاتێک بەتاڵە" },
     rating_chip: { en: "Rating badge", ar: "شارة التقييم", ku: "نیشانەی هەڵسەنگاندن" },
     form_title: { en: "Order form title", ar: "عنوان نموذج الطلب", ku: "ناونیشانی فۆڕمی داواکاری" },

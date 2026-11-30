@@ -53,7 +53,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         pathname?.startsWith('/signup') ||
         pathname?.startsWith('/join/') ||
         pathname?.startsWith('/pair/') ||
-        pathname?.startsWith('/landing');
+        pathname?.startsWith('/landing') ||
+        pathname?.startsWith('/legal/');
 
     if (isAuthPage) {
         return (

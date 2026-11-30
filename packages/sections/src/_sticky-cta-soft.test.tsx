@@ -112,11 +112,20 @@ describe("sticky_cta_bar 1f pieces on their own", () => {
   });
 
   it("soft link primary on the cart: an anchor, no product, so no prefill", () => {
+    // A link to the checkout waits for the cart, which is empty on the
+    // server (_cart-copy.test.tsx draws the soft one once it holds
+    // something); the anchor is the same for any link.
     const html = render(
-      { ...sticky_cta_bar.defaultProps, style: "soft", secondary_display: "icon" },
+      {
+        ...sticky_cta_bar.defaultProps,
+        primary_href: "/products",
+        primary_label_i18n: { ar: "شوف المنتجات", en: "See the products" },
+        style: "soft",
+        secondary_display: "icon",
+      },
       null,
     );
-    expect(html).toContain('<a href="/s/fixture-store/checkout"');
+    expect(html).toContain('<a href="/s/fixture-store/products"');
     expect(html).toContain('data-sticky-primary="link"');
     expect(html).toContain('href="https://wa.me/9647701234567" target="_blank"');
   });

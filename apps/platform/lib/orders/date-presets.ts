@@ -140,15 +140,6 @@ export function monthCells(ref: MonthRef, weekStart: number): (string | null)[] 
     return cells;
 }
 
-/** Orders over a range of days, from a per-day count map. */
-export function ordersIn(counts: Readonly<Record<string, number>>, range: DayRange): number {
-    let total = 0;
-    for (const [day, n] of Object.entries(counts)) {
-        if (day >= range[0] && day <= range[1]) total += n;
-    }
-    return total;
-}
-
 /**
  * Days as numbers, day then month, the way shops write them: «23/11», a range
  * «23/11 – 29/11». The year only where it is not this year's: «29/11/2025».

@@ -1,0 +1,171 @@
+// supabase/functions/send-staff-push/payload.ts
+//
+// What a staff push says, read from the body the database posts and written
+// as the notification the console's service worker shows. No Deno or npm
+// imports, so the console's tests read it as it ships
+// (apps/admin/lib/staff-push-payload.test.ts checks every kind the
+// migrations send).
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface SupportPushPayload {
+    kind: "new" | "late";
+    caseId: string;
+    shop: string;
+    sender: string;
+    preview: string;
+    waitedMin: number;
+    recipients: string[];
+}
+
+export interface WeeklyPayload {
+    kind: "weekly";
+    opened: number;
+    firstReplyMedianS: number | null;
+    solved: number;
+    ratedNo: number;
+    recipients: string[];
+}
+
+/**
+ * A transfer receipt waiting on Payments (money desk q6): one new receipt
+ * (topup_notify_staff, count 1), or the receipts no phone heard about yet,
+ * named by the oldest (topup_alert_waiting, every 5 minutes).
+ */
+export interface ReceiptPayload {
+    kind: "receipt";
+    requestId: string;
+    count: number;
+    shop: string;
+    amountIqd: number;
+    method: string;
+    recipients: string[];
+}
+
+export type Payload = SupportPushPayload | WeeklyPayload | ReceiptPayload;
+
+/** The notification the service worker shows. */
+export interface StaffNotification {
+    title: string;
+    body: string;
+    url: string;
+    tag: string;
+}
+
+const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+
+const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+
+export function parse(raw: unknown): Payload | null {
+    if (!raw || typeof raw !== "object") return null;
+    const r = raw as Record<string, unknown>;
+    const recipients = Array.isArray(r.recipients)
+        ? r.recipients.filter((id): id is string => typeof id === "string" && UUID_RE.test(id))
+        : [];
+    if (r.kind === "weekly") {
+        return {
+            kind: "weekly",
+            opened: count(r.opened),
+            firstReplyMedianS:
+                typeof r.first_reply_median_s === "number" && Number.isFinite(r.first_reply_median_s)
+                    ? Math.max(0, r.first_reply_median_s)
+                    : null,
+            solved: count(r.solved),
+            ratedNo: count(r.rated_no),
+            recipients,
+        };
+    }
+    if (r.kind === "receipt") {
+        const requestId = str(r.request_id);
+        if (!UUID_RE.test(requestId)) return null;
+        return {
+            kind: "receipt",
+            requestId,
+            count: Math.max(1, count(r.count)),
+            shop: str(r.shop),
+            amountIqd: count(r.amount_iqd),
+            method: str(r.method),
+            recipients,
+        };
+    }
+    const caseId = str(r.case_id);
+    if (!UUID_RE.test(caseId)) return null;
+    return {
+        kind: r.kind === "late" ? "late" : "new",
+        caseId,
+        shop: str(r.shop),
+        sender: str(r.sender),
+        preview: str(r.preview),
+        waitedMin: count(r.waited_min),
+        recipients,
+    };
+}
+
+/** "45 s", "3 min", "1 h 20 min" for the weekly first-reply time. */
+function duration(seconds: number): string {
+    const whole = Math.round(seconds);
+    if (whole < 60) return `${whole} s`;
+    const minutes = Math.round(whole / 60);
+    if (minutes < 60) return `${minutes} min`;
+    const rest = minutes % 60;
+    return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+}
+
+const METHOD_WORDS: Record<string, string> = { qi_card: "Qi Card", zain_cash: "Zain Cash" };
+
+/** "25,000 IQD by Qi Card", as the Receipts tab says it. */
+function receiptMoney(p: ReceiptPayload): string {
+    const how = METHOD_WORDS[p.method];
+    return `${p.amountIqd.toLocaleString("en-US")} IQD${how ? ` by ${how}` : ""}`;
+}
+
+/** Staff console copy is English, like the rest of the console. */
+export function compose(p: Payload): StaffNotification {
+    if (p.kind === "weekly") {
+        const reply = p.firstReplyMedianS === null ? "no replies yet" : `first reply ${duration(p.firstReplyMedianS)}`;
+        return {
+            title: "Support this week",
+            body: `${p.opened} questions · ${reply} · ${p.solved} solved · ${p.ratedNo} said not solved`,
+            url: "/support?view=scoreboard",
+            tag: "support-weekly",
+        };
+    }
+    if (p.kind === "receipt") {
+        if (p.count > 1) {
+            return {
+                title: `${p.count} receipts waiting`,
+                body: `Oldest: ${p.shop ? `${p.shop}, ` : ""}${receiptMoney(p)}`,
+                url: "/payments",
+                // The sweep's summary replaces the last one instead of stacking.
+                tag: "receipts-waiting",
+            };
+        }
+        return {
+            title: p.shop ? `New receipt · ${p.shop}` : "New receipt",
+            body: receiptMoney(p),
+            url: "/payments",
+            tag: `receipt:${p.requestId}`,
+        };
+    }
+    if (p.kind === "late") {
+        return {
+            title: `No reply for ${p.waitedMin} min${p.shop ? ` · ${p.shop}` : ""}`,
+            body: [p.sender, p.preview].filter(Boolean).join(": ") || "A merchant is still waiting for a reply.",
+            url: `/support?case=${p.caseId}`,
+            tag: `support-late:${p.caseId}`,
+        };
+    }
+    return {
+        title: p.shop ? `Support · ${p.shop}` : "Support · new message",
+        body: [p.sender, p.preview].filter(Boolean).join(": ") || "A merchant is waiting for a reply.",
+        url: `/support?case=${p.caseId}`,
+        // One notification per conversation: a second message replaces the
+        // first instead of stacking, and still rings (renotify in the worker).
+        tag: `support:${p.caseId}`,
+    };
+}
+
+/** How long a push waits for a phone that is off: the weekly report half a day, alerts an hour. */
+export function deliveryOptions(p: Payload): { TTL: number; urgency: "normal" | "high" } {
+    return p.kind === "weekly" ? { TTL: 12 * 60 * 60, urgency: "normal" } : { TTL: 60 * 60, urgency: "high" };
+}

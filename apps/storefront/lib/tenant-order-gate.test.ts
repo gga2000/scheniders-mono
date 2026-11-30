@@ -10,13 +10,13 @@ describe("tenantOrderBlock", () => {
   });
 
   it("refuses a demo store built for a sales lead", () => {
-    expect(tenantOrderBlock({ ...live, is_prospect: true })).toBe("هذا متجر تجريبي ولا يستقبل الطلبات");
+    expect(tenantOrderBlock({ ...live, is_prospect: true })).toBe("هذا متجر تجريبي وما يستقبل طلبات.");
   });
 
   it("refuses an inactive store and a paused one", () => {
-    expect(tenantOrderBlock({ ...live, status: "suspended" })).toBe("المتجر غير نشط حالياً");
+    expect(tenantOrderBlock({ ...live, status: "suspended" })).toBe("المتجر مو شغّال هسه.");
     const paused = { ...live, status: "limited", restrictions: { blocks: { new_orders: true } } };
-    expect(tenantOrderBlock(paused)).toBe("المتجر متوقف مؤقتاً عن استقبال الطلبات");
+    expect(tenantOrderBlock(paused)).toBe("المتجر موقّف الطلبات هسه.");
     const ended = { ...paused, restrictions: { ...paused.restrictions, paused_until: "2020-01-01T00:00:00Z" } };
     expect(tenantOrderBlock(ended)).toBeNull();
   });
@@ -28,7 +28,7 @@ describe("billingPausedMessage", () => {
   });
 
   it("still reads kindly when the store has no WhatsApp number", () => {
-    expect(billingPausedMessage(null)).toBe("المتجر ما يستقبل طلبات جديدة هسه. حاول مرة ثانية بعدين.");
+    expect(billingPausedMessage(null)).toBe("المتجر ما يستقبل طلبات جديدة هسه. جرّب مرة ثانية بعدين.");
     expect(billingPausedMessage("  ")).not.toContain("واتساب");
   });
 });

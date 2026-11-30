@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { resolveI18n } from "@scheniders/shared";
+import { isBuilderConfig, resolveI18n } from "@scheniders/shared";
 import { resolveStoreTenant, requireStoreTenant } from "@/lib/route-guards";
 import {
   listProducts,
@@ -54,8 +54,10 @@ export default async function AllProductsPage({ params }: Props) {
   // from the merchant's own category grid (same card style, stars, eyebrow…)
   // with the limit lifted and the title swapped — see deriveCatalogPage. The
   // grid's heading renders as an h2 (product_grid only emits an h1 for a real
-  // ctx.category hero), so the route owns a visually-hidden h1.
-  if (v2) {
+  // ctx.category hero), so the route owns a visually-hidden h1. A config whose
+  // pages are not a list is no builder config (isBuilderConfig, EC7), as on
+  // every other route.
+  if (isBuilderConfig(v2)) {
     const runtime = buildRuntimeContext({
       pageId: "category",
       locale: v2.default_locale ?? "ar",
@@ -79,8 +81,8 @@ export default async function AllProductsPage({ params }: Props) {
     );
   }
 
-  // Legacy fallback (pre-V2 tenants): the search view lists all products when
-  // no query is entered.
+  // Legacy fallback (stores without a builder config): the search view lists
+  // all products when no query is entered.
   const wa = tenant.store_config?.contact?.whatsapp_number ?? null;
   return (
     <SchneidersPageShell

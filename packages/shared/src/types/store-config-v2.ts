@@ -17,6 +17,15 @@
 // =====================================================================
 
 import type { GovernorateCode } from "../governorates";
+import type { DiscountCode } from "./discount-code";
+
+/** The largest cap a code can have: create_storefront_order takes up to nine
+ *  digits and refuses anything bigger, which would fail every order. */
+export const DISCOUNT_MAX_USES = 999_999_999;
+
+/** The longest code (trimmed) a store can save: create_storefront_order
+ *  refuses a longer one, which would fail every checkout that uses it. */
+export const DISCOUNT_CODE_MAX_LENGTH = 64;
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Locale & i18n                                                       */
@@ -265,6 +274,16 @@ export interface GlobalSections {
   analytics_pixels?: SectionInstance;
 }
 
+/**
+ * The id of the built-in section a site-wide slot shows while the store has
+ * none of its own there (the default header and footer). The storefront
+ * renders it under this id, the editor selects and edits it by it, and a
+ * health fix that opens that part names it.
+ */
+export function defaultGlobalSectionId(slot: keyof GlobalSections): string {
+  return `__default_${slot}__`;
+}
+
 /* ─────────────────────────────────────────────────────────────────── */
 /* Experiments (A/B testing)                                            */
 /* ─────────────────────────────────────────────────────────────────── */
@@ -351,32 +370,16 @@ export interface GovernorateShippingRate {
 
 /**
  * Per-governorate shipping engine. `rates` overrides specific governorates;
- * `default_rate` is the fallback for the rest. When the whole config is absent,
- * the storefront + server fall back to the legacy flat fee (back-compat).
+ * `default_rate` is the fallback for the rest. A governorate with neither, or
+ * every governorate when the whole config is absent, pays the platform's
+ * flat fee, free over its threshold (deliveryCharge; back-compat). The
+ * delivery screen never saves rates without a default fee.
  * (Named with the `Governorate` prefix to avoid clashing with the legacy V1
  * `ShippingConfig` in store-config.ts.)
  */
 export interface GovernorateShippingConfig {
   rates?: Partial<Record<GovernorateCode, GovernorateShippingRate>>;
   default_rate?: GovernorateShippingRate;
-}
-
-/** A coupon / discount code (definitions; redemption caps tracked in DB later). */
-export interface DiscountCode {
-  /** Case-insensitive code the customer enters. */
-  code: string;
-  kind: "percent" | "fixed";
-  /** percent: 0–100; fixed: IQD off. */
-  value: number;
-  /** Minimum cart subtotal (IQD) to qualify. */
-  min_subtotal_iqd?: number;
-  /** Cap (IQD) for a percent discount. */
-  max_discount_iqd?: number;
-  /** Active window (UTC ISO). */
-  starts_iso?: string;
-  ends_iso?: string;
-  /** Default true. */
-  enabled?: boolean;
 }
 
 export interface StoreCommerceConfig {

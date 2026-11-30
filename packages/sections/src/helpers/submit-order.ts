@@ -12,6 +12,9 @@
 // may or may not exist, and the caller must say so and offer a way out.
 // =====================================================================
 
+/** The order route both order forms post to (and warm, see warmOrderRoute). */
+export const ORDER_ENDPOINT = "/api/checkout/orders";
+
 /** Per-attempt deadline: room for a slow 3G round trip through the
  *  checkout's database reads, short enough not to strand the buyer. */
 export const ORDER_SUBMIT_TIMEOUT_MS = 20_000;
@@ -123,6 +126,20 @@ function connectionBack(maxMs: number): Promise<void> {
     };
     const timer = setTimeout(done, maxMs);
     window.addEventListener("online", done);
+  });
+}
+
+/** Wakes the order route while the shopper fills the form; the forms call it
+ *  once, when the shopper starts on them.
+ *  A fresh server instance loads the route's code on its first request
+ *  (~400 ms measured); a GET sent when the shopper starts the form moves that
+ *  cost off the order button. The order never depends on it: a warm-up that
+ *  gets no answer only means the order pays the load itself, as it did
+ *  before, so the failure is logged at debug level and nothing else. */
+export function warmOrderRoute(url: string): void {
+  if (typeof fetch === "undefined") return;
+  fetch(url, { method: "GET", cache: "no-store", priority: "low" }).catch((error: unknown) => {
+    console.debug("[submit-order] order route warm-up got no answer", error);
   });
 }
 

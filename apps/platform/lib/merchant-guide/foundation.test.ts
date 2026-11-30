@@ -44,6 +44,17 @@ describe("foundationStatus", () => {
         expect(foundationStatus({ working: complete, published: live, readyProducts: 1 }).open).toBe(false);
     });
 
+    it("the sign-up store is not open until the merchant publishes it, even with the name and logo live", () => {
+        // The guide's shop step saves straight onto the live sign-up store.
+        const signup = { ...complete, template: { direction_id: "soft_light", version: 1, source: "signup" } } as unknown as StoreConfigV2;
+        const status = foundationStatus({ working: signup, published: signup, readyProducts: 1 });
+        expect(status).toEqual({ shop: true, product: true, open: false });
+        expect(nextFoundationStep(status)).toBe("open");
+        // The publish drops the stamp.
+        const published = { ...complete, template: { direction_id: "soft_light", version: 1 } } as unknown as StoreConfigV2;
+        expect(foundationStatus({ working: published, published, readyProducts: 1 }).open).toBe(true);
+    });
+
     it("doesn't wait on delivery prices: checkout charges the default fee until they are set (Ali, 28 Nov)", () => {
         const status = foundationStatus({ working: complete, published: complete, readyProducts: 3 });
         expect(complete.commerce).toBeUndefined();

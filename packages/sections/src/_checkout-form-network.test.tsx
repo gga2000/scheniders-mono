@@ -105,7 +105,7 @@ describe("checkout_form on a bad connection", () => {
     const keys = stubOrders(dropped, dropped, dropped, dropped);
     const { view, submit } = renderForm();
     await submit();
-    await waitFor(() => expect(view.container.textContent).toContain("تعذّر الاتصال بالخادم"));
+    await waitFor(() => expect(view.container.textContent).toContain("ما كدرنا نتصل. تأكد من الإنترنت"));
     expect(keys).toHaveLength(2);
     expect(useCart.getState().items).toHaveLength(1);
     await submit();

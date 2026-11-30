@@ -44,6 +44,57 @@ export function isValidIraqiMobile(raw: string | null | undefined): boolean {
 }
 
 /**
+ * True when `phone` is a number a shopper can reach the shop on. Rejects
+ * empty, too-short and obviously-placeholder values — e.g. a seed like
+ * `9647700000000` whose long run of zeros marks it as fake. Conservative:
+ * only < 8 digits or a run of 6+ identical digits is treated as a
+ * placeholder, so real numbers (landlines and foreign ones too) are never
+ * dropped. Every WhatsApp and call button the storefront renders decides
+ * through this, and so does every health check that asks whether one
+ * shows, so the two never disagree about a number.
+ */
+export function isPlausiblePhone(phone: string | null | undefined): boolean {
+  if (!phone) return false;
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 8) return false;
+  if (/(\d)\1{5,}/.test(digits)) return false;
+  return true;
+}
+
+/**
+ * The first of `numbers` a shopper can reach, in the order given, or null.
+ * A blank or placeholder number is no number, so it hands the say to the
+ * next one instead of hiding it: a placeholder left in the builder never
+ * shadows the real number the merchant saved in Settings › Business.
+ */
+export function firstPlausiblePhone(...numbers: (string | null | undefined)[]): string | null {
+  for (const n of numbers) {
+    if (n && isPlausiblePhone(n)) return n;
+  }
+  return null;
+}
+
+/**
+ * A phone number as the international digits `wa.me` and a `tel:+` link
+ * take. The market is Iraq (country code 964), and merchants mostly store
+ * local numbers with the leading 0, mobiles and landlines alike
+ * (`0780 123 4567`, `01 555 1234`):
+ *   - `00…` → the `00` IDD prefix dropped
+ *   - already `964…` → unchanged
+ *   - `0…` (local) → the 0 dropped, `964` put in front
+ *   - anything else → as typed (taken as already international)
+ * One rule for every link the storefront builds to the shop's number
+ * (sections' `whatsappDigits`, the policy pages), so they never disagree.
+ */
+export function internationalPhoneDigits(phone: string): string {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("964")) return digits;
+  if (digits.startsWith("0")) return `964${digits.slice(1)}`;
+  return digits;
+}
+
+/**
  * Display form of an Iraqi mobile for storefront chrome (footer, contact
  * cards): `0777 970 3832` — the national `07XX XXX XXXX` grouping Iraqi
  * readers expect, never raw E.164. Anything that is not an Iraqi mobile
@@ -67,4 +118,18 @@ export function maskIraqiMobile(raw: string | null | undefined): string | null {
   const local = normalizeIraqiMobile(raw);
   if (!local) return null;
   return `${local.slice(0, 4)} ••• ${local.slice(7)}`;
+}
+
+/**
+ * A number the viewer may not own, shown by its last two digits only
+ * (`07•• ••• ••67`): the phone on a Prime account, to the store proving it
+ * and to staff (TI-R3-04). Every Iraqi mobile starts 07, so two digits are
+ * all it gives away, enough to tell the number apart from another without
+ * handing over most of someone else's phone. Null when the input is not an
+ * Iraqi mobile.
+ */
+export function maskIraqiMobileLastTwo(raw: string | null | undefined): string | null {
+  const local = normalizeIraqiMobile(raw);
+  if (!local) return null;
+  return `07•• ••• ••${local.slice(9)}`;
 }

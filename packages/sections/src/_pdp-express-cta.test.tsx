@@ -161,6 +161,7 @@ describe("express WhatsApp message", () => {
     product: saleProduct,
     qty: 2,
     form,
+    delivery: 5000,
     total: 50000,
     locale: "ar" as const,
   };
@@ -189,6 +190,15 @@ describe("express WhatsApp message", () => {
 
   it("stays off when the model has no link", () => {
     expect(expressWhatsappHref({ ...base, waHref: null }, "قرب")).toBeNull();
+  });
+
+  it("marks the total before delivery while the model's total leaves delivery out, as the model's link does", () => {
+    // Governorates that pay differently and none picked: `delivery` is null.
+    const unpicked = { ...base, delivery: null, total: 45000, form: { ...form, governorate_code: "" } };
+    const msg = text(expressWhatsappHref(unpicked, "قرب مصرف الرافدين"));
+    expect(msg).toContain("\nالمجموع بدون التوصيل: 45,000 د.ع");
+    expect(msg).not.toContain("\nالمجموع: ");
+    expect(text(expressWhatsappHref(base, "قرب مصرف الرافدين"))).toContain("\nالمجموع: 50,000 د.ع");
   });
 });
 

@@ -1,13 +1,16 @@
 import { z } from "zod";
+import { supportClockStart, supportWaitMinutes } from "@scheniders/shared/support-hours";
 import { lockedBecause } from "@/lib/billing-lock-label";
 import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
-import { formatIQD } from "@/lib/format";
+import { formatDay, formatIQD } from "@/lib/format";
+import { staffRequestIdSchema } from "@/lib/staff-reason";
 import { planLabel } from "@/types/admin";
 
 /**
  * Shops that paid us by transfer and uploaded the receipt (Fermi B3). Read
- * from admin_topup_queue (20261116062511_fermi_qi_transfer_payments.sql): each
- * request with what staff need to decide it.
+ * from admin_topup_queue (20261116062511_fermi_qi_transfer_payments.sql; the
+ * money desk's fields since 20261129230113): each request with what staff need
+ * to decide it.
  */
 
 /** The console's cache key for the queue (the page and the bell share it). */
@@ -44,6 +47,28 @@ const billingSchema = z.object({
   renewal_off: z.boolean(),
 });
 
+/** Another receipt, from any shop, that staff gave the same transfer number (topup_transfer_no_repeats). */
+export const transferRepeatSchema = z.object({
+  id: z.string().uuid(),
+  tenant_id: z.string().uuid(),
+  display_id: z.number().int().nullable(),
+  business_name: z.string().nullable(),
+  amount_iqd: z.number().int(),
+  outcome: z.enum(["approved", "rejected"]).nullable(),
+  created_at: z.string(),
+  same_shop: z.boolean(),
+});
+export type TransferRepeat = z.infer<typeof transferRepeatSchema>;
+
+/** A team note on a receipt (wallet_topup_notes). The shop never sees it. */
+export const topupNoteSchema = z.object({
+  id: z.string().uuid(),
+  admin_name: z.string(),
+  body: z.string(),
+  created_at: z.string(),
+});
+export type TopupNote = z.infer<typeof topupNoteSchema>;
+
 export const topupQueueRowSchema = z.object({
   id: z.string().uuid(),
   tenant_id: z.string().uuid(),
@@ -59,6 +84,23 @@ export const topupQueueRowSchema = z.object({
   billing: billingSchema.nullable(),
   same_file: z.array(sameFileSchema),
   same_amount_recent: z.number().int(),
+  /*
+   * The money desk's fields (20261129230113_money_desk_receipts_and_needs_money.sql).
+   * That migration is applied after this console build is live (its header),
+   * and the queue before it has none of them: they read as no owner phone,
+   * nobody checking, no transfer number and no notes, so the page and the bell
+   * keep working in between.
+   */
+  /** The shop owner's phone (tenants.contact_phone), for "Ask the shop". */
+  contact_phone: z.string().nullable().default(null),
+  /** Who said "I'll check it", and when (wallet_topup_checks). */
+  claimed_by: z.string().uuid().nullable().default(null),
+  claimed_name: z.string().nullable().default(null),
+  claimed_at: z.string().nullable().default(null),
+  /** The transfer number staff read off the receipt, cleaned by the database. */
+  transfer_no: z.string().nullable().default(null),
+  transfer_no_repeats: z.array(transferRepeatSchema).default([]),
+  notes: z.array(topupNoteSchema).default([]),
 });
 
 export const topupQueueSchema = z.object({ requests: z.array(topupQueueRowSchema) });
@@ -80,6 +122,14 @@ export const topupDecisionSchema = z.discriminatedUnion("approve", [
   z.object({
     approve: z.literal(true),
     amount: z.number().int().min(TOPUP_MIN_IQD).max(TOPUP_MAX_IQD).optional(),
+    // Why a receipt already credited is credited again. Only a super admin can
+    // use it; the database refuses it for anyone else (decide_wallet_topup_request).
+    override_reason: z
+      .string()
+      .trim()
+      .max(REJECT_REASON_MAX)
+      .refine((reason) => staffReasonLetters(reason) >= STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT)
+      .optional(),
   }),
   z.object({
     approve: z.literal(false),
@@ -151,6 +201,175 @@ export function topupWarnings(row: Pick<TopupQueueRow, "same_file" | "same_amoun
     );
   }
   return warnings;
+}
+
+function waitWords(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/**
+ * How long a receipt has waited for the team, in minutes of support hours
+ * (9 AM to midnight Baghdad, as a support chat): one sent at night starts
+ * waiting at 9 AM. The chip turns amber at 5 minutes and red at 15
+ * (lib/wait-tone.ts).
+ */
+export function receiptWait(createdAt: string, nowMs: number): { minutes: number; label: string } {
+  const sentMs = Date.parse(createdAt);
+  const minutes = supportWaitMinutes(sentMs, nowMs);
+  if (nowMs < supportClockStart(sentMs)) return { minutes, label: "Waits from 9 AM" };
+  return { minutes, label: minutes < 1 ? "Just in" : `Waiting ${waitWords(minutes)}` };
+}
+
+/**
+ * "I'll check it" (false), or take a receipt over from the colleague checking
+ * it (true), with the press's id: a press again after a lost answer logs once.
+ */
+export const topupClaimSchema = z.object({ take_over: z.boolean(), request_id: staffRequestIdSchema });
+
+/** A team note is 1 to 500 characters (wallet_topup_notes.body). */
+export const TOPUP_NOTE_MAX = 500;
+
+/** A team note's words; the route adds the press's request id. */
+export const topupNoteBodySchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write the note first")
+    .max(TOPUP_NOTE_MAX, `Keep the note under ${TOPUP_NOTE_MAX} characters`),
+});
+
+/** The longest transfer number staff may type before the database cleans it (40 letters and digits after). */
+export const TRANSFER_NO_TYPED_MAX = 80;
+
+/**
+ * The transfer number as staff typed it, empty to clear it, with the press's
+ * id (a save again after a lost answer logs once). The database cleans and
+ * checks it.
+ */
+export const transferNoSchema = z.object({ transfer_no: z.string().max(TRANSFER_NO_TYPED_MAX), request_id: staffRequestIdSchema });
+
+const OUTCOME_WORDS: Record<NonNullable<TransferRepeat["outcome"]>, string> = { approved: "approved", rejected: "refused" };
+
+/**
+ * The warning for another receipt with the same transfer number, in parts so
+ * the shop's name, often Arabic, sits in its own direction on the page.
+ * `text` is the whole line.
+ */
+export interface TransferRepeatLine {
+  /** Another shop's receipt: one transfer shown as two shops' payment, so it is said louder. */
+  otherShop: boolean;
+  intro: string;
+  shop: string;
+  /** " #100012", or "" for a shop without a number. */
+  shopNo: string;
+  after: string;
+  text: string;
+}
+
+/**
+ * One line for each other receipt with the same transfer number: plain for
+ * the same shop (a receipt sent twice), stronger for another shop.
+ */
+export function transferRepeatLines(repeats: readonly TransferRepeat[], now: Date = new Date()): TransferRepeatLine[] {
+  return repeats.map((other) => {
+    const intro = other.same_shop ? "Same number on another receipt: " : "Same number on a receipt from another shop: ";
+    const shop = other.business_name ?? "Shop";
+    const shopNo = other.display_id ? ` #${other.display_id}` : "";
+    const state = other.outcome ? OUTCOME_WORDS[other.outcome] : "waiting";
+    const after = `, ${formatDay(other.created_at, now)}, ${state}${other.same_shop ? "" : ". Check before adding money."}`;
+    return { otherShop: !other.same_shop, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
+  });
+}
+
+/** An approved receipt that another receipt repeats (the 'repeats' of decide_wallet_topup_request). */
+export const creditedRepeatSchema = z.object({
+  id: z.string().uuid(),
+  display_id: z.number().int().nullable(),
+  business_name: z.string().nullable(),
+  amount_iqd: z.number().int(),
+  credited_iqd: z.number().int().nullable(),
+  decided_at: z.string().nullable(),
+  same_shop: z.boolean(),
+  same_transfer_no: z.boolean(),
+  same_file: z.boolean(),
+});
+export type CreditedRepeat = z.infer<typeof creditedRepeatSchema>;
+
+/** The console's answer when the database refuses to credit a receipt twice (HTTP 422). */
+export const repeatReceiptAnswerSchema = z.object({
+  code: z.literal("repeat_receipt"),
+  repeats: z.array(creditedRepeatSchema),
+  can_override: z.boolean(),
+});
+export type RepeatReceiptAnswer = z.infer<typeof repeatReceiptAnswerSchema>;
+
+/** What the words about a repeat need: the earlier receipt's shop and why it counts as a repeat. */
+export type RepeatSummary = Pick<CreditedRepeat, "id" | "display_id" | "business_name" | "same_transfer_no" | "same_file"> & {
+  /** Null when the queue cannot tell (the file match carries no shop id). */
+  same_shop: boolean | null;
+};
+
+/**
+ * The approved receipts this one repeats, as far as the queue can tell before
+ * the database decides: another receipt, from any shop, that was approved and
+ * has the transfer number staff typed here, or the browser's file hash. The
+ * database has the last word (it reads the stored file itself), so a repeat it
+ * finds that this misses is shown when staff press Add.
+ */
+export function creditedRepeatsOf(row: Pick<TopupQueueRow, "same_file" | "transfer_no_repeats">): RepeatSummary[] {
+  const found = new Map<string, RepeatSummary>();
+  for (const other of row.transfer_no_repeats) {
+    if (other.outcome !== "approved") continue;
+    found.set(other.id, {
+      id: other.id,
+      display_id: other.display_id,
+      business_name: other.business_name,
+      same_shop: other.same_shop,
+      same_transfer_no: true,
+      same_file: false,
+    });
+  }
+  for (const other of row.same_file) {
+    if (other.outcome !== "approved") continue;
+    const known = found.get(other.id);
+    if (known) known.same_file = true;
+    else {
+      found.set(other.id, {
+        id: other.id,
+        display_id: other.display_id,
+        business_name: other.business_name,
+        same_shop: null,
+        same_transfer_no: false,
+        same_file: true,
+      });
+    }
+  }
+  return [...found.values()];
+}
+
+/** One line about an earlier credited receipt, in parts so the shop's name sits in its own direction. */
+export interface RepeatLine {
+  id: string;
+  intro: string;
+  shop: string;
+  /** " #100012", or "" for a shop without a number. */
+  shopNo: string;
+  after: string;
+  text: string;
+}
+
+export function repeatLines(repeats: readonly RepeatSummary[]): RepeatLine[] {
+  return repeats.map((other) => {
+    const why = other.same_transfer_no && other.same_file ? "Same transfer number and same file" : other.same_transfer_no ? "Same transfer number" : "Same file";
+    const intro = `${why} as a receipt already credited to `;
+    const shop = other.business_name ?? "a shop";
+    const shopNo = other.display_id ? ` #${other.display_id}` : "";
+    const after = other.same_shop === true ? " (this shop)" : "";
+    return { id: other.id, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
+  });
 }
 
 /** Where shops send the money, and what the printed receipt names (admin_settings 'topup_payment'). */

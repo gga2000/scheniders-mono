@@ -111,7 +111,7 @@ describe("pdp_direct_order loyalty (W5.2)", () => {
     expect(JSON.parse(String(init.body))).toMatchObject({ phone: "07701234567", order_number: "4260910007" });
     const box = screen.getByTestId("pdp-redeem-points");
     expect(box.textContent).toContain("عندك 40 نقطة");
-    fireEvent.click(screen.getByRole("button", { name: "استخدم الكل" }));
+    fireEvent.click(screen.getByRole("button", { name: "استعمل الكل" }));
     // 40 points × 100 IQD = 4,000 off a 25,500 subtotal.
     expect(screen.getByTestId("pdp-redeem-points").textContent).toContain("خصم −");
     expect(screen.getByTestId("pdp-redeem-points").textContent).toContain("4,000");

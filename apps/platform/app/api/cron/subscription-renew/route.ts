@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { EXEMPT_PLANS_SQL_LIST, isBillingExempt } from "@/lib/billing-exempt";
@@ -102,17 +103,18 @@ async function runScheduled(request: Request) {
 
     console.log(`[subscription-renew] ${expiredSubs.length} subscription(s) due for renewal`);
 
-    // 2. Get tenant names for logging
+    // 2. Get tenant names for logging: the name the shop's storefront and the
+    // staff console show (packages/shared shop-identity).
     const tenantIds = expiredSubs.map(s => s.tenant_id);
     const { data: tenants } = await supabaseAdmin()
         .from("tenants")
-        .select("id, business_name, plan")
+        .select(`id, plan, ${SHOP_IDENTITY_COLUMNS}`)
         .in("id", tenantIds);
 
     const nameMap: Record<string, string> = {};
     const planMap: Record<string, string> = {};
-    for (const t of tenants ?? []) {
-        nameMap[t.id] = t.business_name;
+    for (const t of (tenants ?? []) as (ShopIdentityRow & { id: string; plan: string })[]) {
+        nameMap[t.id] = shopIdentityFromRow(t).name;
         planMap[t.id] = t.plan;
     }
 

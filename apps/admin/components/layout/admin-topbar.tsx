@@ -66,7 +66,7 @@ export function AdminTopbar({ user, onMenuClick, isMobile, onOpenCommandPalette,
   // The browser tab says where you are, in the menu's words or the shop's name.
   // React puts this <title> in the document head, on the server and after every
   // change; the root layout sets none, so nothing writes over it.
-  const tabTitle = `${tab ?? pageName ?? pageTitle} · Scheniders Admin`;
+  const tabTitle = `${tab ?? pageName ?? pageTitle} · Fermi Admin`;
 
   // The global merchant search queries /api/merchants and jumps to a merchant
   // profile — it only belongs on the Merchants directory, not every page.

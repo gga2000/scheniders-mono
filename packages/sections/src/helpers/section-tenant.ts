@@ -13,7 +13,8 @@
 // Fields and who reads them:
 //   id                      newsletter_inline, product_reviews, site_footer,
 //                           checkout_form, pdp_direct_order, order_tracker
-//   business_name           site_header, site_footer, brand_story
+//   business_name           site_header, site_footer, brand_story,
+//                           policy_content (the policy pages' shop name)
 //   branding.logo_url       site_header, site_footer
 //                           Both resolve from the rendered config's brand kit
 //                           identity first (the shop name and logo the merchant
@@ -22,7 +23,9 @@
 //                           (apps/storefront/lib/seo.ts).
 //   contact_phone           cart_summary, checkout_form, helpers/whatsapp
 //   store_config.contact.{whatsapp_number,phone_number}
-//                           helpers/whatsapp (every WhatsApp / call CTA)
+//                           helpers/whatsapp (every WhatsApp / call CTA, and
+//                           through helpers/promise-settings whether a
+//                           shopper can reach the shop)
 //   store_config_v2.commerce
 //                           cart_summary, checkout_form, checkout_order_summary,
 //                           pdp_direct_order, product_bundles (delivery fees,
@@ -32,7 +35,21 @@
 //                           order_confirmation (contact: the call card),
 //                           helpers/whatsapp (contact: resolveTrackerContact;
 //                           commerce.whatsapp_number: first choice for every
-//                           WhatsApp CTA, last fallback for call CTAs)
+//                           WhatsApp CTA, last fallback for call CTAs),
+//                           policy_content (shipping, returns_policy,
+//                           delivery_promise, socials.email: the policy pages
+//                           written from the shop's settings), and every
+//                           section with a service-promise line, through
+//                           helpers/promise-settings (shipping,
+//                           returns_policy, delivery_promise: the door
+//                           check, delivery times and return window;
+//                           socials.email with the numbers: whether a
+//                           returns answer may ask to be messaged):
+//                           trust_strip, trust_badge_row, marquee_strip,
+//                           announcement_bar, pillars_grid, feature_grid,
+//                           faq_accordion, faq_contact_split,
+//                           accordion_richtext, pdp_info_tabs,
+//                           delivery_promise, pdp_buy_box (CodCard)
 //   store_config_v2.enabled_locales
 //                           helpers/locale-switch (site_header locale switch)
 //   slug, status, contact_email, city

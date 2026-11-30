@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  resolveTenantPhone,
   resolveTenantWhatsapp,
   resolveTrackerContact,
   whatsappOrderLink,
@@ -43,9 +44,40 @@ describe("resolveTenantWhatsapp (S3-01 single source)", () => {
       store_config_v2: { commerce: { whatsapp_number: "000000000000" } },
       contact_phone: "07905556677",
     };
-    // The whole candidate chain resolves via ?? (first non-null wins), so a
-    // fake-looking V2 number yields null rather than silently deep-linking.
-    expect(resolveTenantWhatsapp(tenant)).toBe(null);
+    // A fake-looking number is no number: the next one in the chain that a
+    // shopper can reach answers, as it would with the field blank.
+    expect(resolveTenantWhatsapp(tenant)).toBe("07905556677");
+    expect(
+      resolveTenantWhatsapp({ store_config_v2: { commerce: { whatsapp_number: "000000000000" } } }),
+    ).toBe(null);
+  });
+
+  it("a real WhatsApp saved in Settings › Business is not hidden by a placeholder left in the builder", () => {
+    // mtjr-tjryby-claude as read on 30 Nov 2026, after its owner saves a
+    // real WhatsApp where Settings › Business keeps it.
+    const tenant = {
+      store_config_v2: { commerce: { whatsapp_number: "07700000000" } },
+      store_config: { contact: { whatsapp_number: "07712345678" } },
+      contact_phone: "07700000000",
+    };
+    expect(resolveTenantWhatsapp(tenant)).toBe("07712345678");
+    expect(resolveTenantPhone(tenant)).toBe("07712345678");
+  });
+
+  it("the call number is the first real one: a placeholder contact_phone does not hide the Settings numbers", () => {
+    expect(
+      resolveTenantPhone({
+        contact_phone: "07700000000",
+        store_config: { contact: { phone_number: "07901112233", whatsapp_number: "07712345678" } },
+      }),
+    ).toBe("07901112233");
+    expect(
+      resolveTenantPhone({
+        contact_phone: "07700000000",
+        store_config: { contact: { whatsapp_number: "0770000000" } },
+        store_config_v2: { commerce: { whatsapp_number: "07700000000" } },
+      }),
+    ).toBe(null);
   });
 
   it("treats a blank V2 number as unset and falls through", () => {
@@ -168,7 +200,7 @@ describe("whatsappCartLink (EC26)", () => {
           area: "Karrada",
           address: "St 14",
         },
-        total: "95,000 IQD",
+        total: { amount: "95,000 IQD", withDelivery: true },
       },
       "en",
     )!;
@@ -185,12 +217,28 @@ describe("whatsappCartLink (EC26)", () => {
   it("omits the delivery block when no customer details are given", () => {
     const link = whatsappCartLink(
       PHONE,
-      { items: [{ name: "Cap", quantity: 1 }], total: "10,000 د.ع" },
+      { items: [{ name: "Cap", quantity: 1 }], total: { amount: "10,000 د.ع", withDelivery: true } },
       "ar",
     )!;
     const decoded = decodeURIComponent(link.split("?text=")[1]!);
     expect(decoded).toContain("هلا، أريد أكمل طلبي");
     expect(decoded).toContain("المجموع: 10,000 د.ع");
     expect(decoded).not.toContain("بيانات التوصيل");
+  });
+
+  it("marks a total that leaves delivery out, as the order summary does", () => {
+    // Before a governorate is picked in a shop whose governorates pay
+    // differently, the amount is the order before delivery (quoteDelivery):
+    // the shop must not read it as what the shopper pays.
+    const text = (locale: "ar" | "en") =>
+      decodeURIComponent(
+        whatsappCartLink(PHONE, { items: [{ name: "Cap", quantity: 2 }], total: { amount: "128,500", withDelivery: false } }, locale)!.split(
+          "?text=",
+        )[1]!,
+      );
+    expect(text("ar")).toContain("\nالمجموع بدون التوصيل: 128,500");
+    expect(text("ar")).not.toContain("المجموع: ");
+    expect(text("en")).toContain("\nTotal before delivery: 128,500");
+    expect(text("en")).not.toContain("Total: ");
   });
 });

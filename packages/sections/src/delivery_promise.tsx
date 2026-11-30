@@ -3,20 +3,39 @@
 // =====================================================================
 // Per-governorate delivery promise card. Surfaces Baghdad lead time,
 // provinces lead time, the set of covered governorates, and an optional
-// "free inspection on delivery" line. Highlights the visitor's own
-// governorate (from `ctx.runtime.governorate`) when known.
+// door-check line. Highlights the visitor's own governorate (from
+// `ctx.runtime.governorate`) when known.
+//
+// Every promise on the card is decided by the store's settings, by the
+// shared rules (@scheniders/shared/service-promises) the shipping policy
+// is written from:
+//   - the times are the ones the merchant entered (delivery rates, else
+//     the store-wide promise), rounded up the same way; times the
+//     merchant typed into the section are the fallback. A time nobody
+//     set is not said: its card is not shown. The 6 hours / 48 hours
+//     every card was once seeded with is nobody's, and reads as unset
+//     (withCurrentCopy). The merchant's own times live in fields of
+//     their own, so a time typed today is theirs, even 6 and 48.
+//   - the door-check line is a door-check slot (doorCheckSlot): a line
+//     the templates seed, or the platform's line when it is left empty,
+//     only while the door check is on; the merchant's own words as
+//     written.
 // =====================================================================
 
 import type { CSSProperties } from "react";
 import { z } from "zod";
 import {
   IRAQ_GOVERNORATES,
-  etaForGovernorate,
   formatHours,
   governorateLabel,
   resolveI18n,
-  type StoreConfigV2,
 } from "@scheniders/shared";
+import {
+  baghdadAndProvincesHours,
+  deliveryCardOwnHours,
+  doorCheckSlot,
+  promisedHours,
+} from "@scheniders/shared/service-promises";
 import {
   BentoCard,
   MaterialIcon,
@@ -24,24 +43,34 @@ import {
   Section,
   Sticker,
 } from "./helpers/primitives";
+import { promiseSettingsOf } from "./helpers/promise-settings";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
-  baghdad_hours: z.number().int().positive(),
-  provinces_hours: z.number().int().positive(),
+  /** The merchant's own times, said only when the settings carry none
+   *  for that card. Unset: the settings' time, or no card. */
+  own_baghdad_hours: z.number().int().positive().optional(),
+  own_provinces_hours: z.number().int().positive().optional(),
   governorates_covered: z.array(z.string()),
   inspection_text_i18n: i18nStringOptional,
 });
 
 type Props = z.infer<typeof schema>;
 
+/**
+ * A card as stored before the merchant's times had fields of their own:
+ * every card created until now holds `baghdad_hours` and
+ * `provinces_hours`, seeded 6 and 48 (SEEDED_DELIVERY_CARD_HOURS) unless
+ * the merchant changed them.
+ */
+type StoredProps = Props & { baghdad_hours?: unknown; provinces_hours?: unknown };
+
 const defaultProps: Props = {
   heading_i18n: { en: "Delivery promise", ar: "وعد التوصيل" },
-  baghdad_hours: 6,
-  provinces_hours: 48,
   governorates_covered: [
     "Baghdad",
     "Basra",
@@ -62,11 +91,38 @@ const defaultProps: Props = {
     "Saladin",
     "Diyala",
   ],
-  inspection_text_i18n: {
-    en: "Free inspection on delivery — pay only if you're happy.",
-    ar: "فحص مجاني عند الاستلام — لا تدفع إلا إذا أعجبتك القطعة.",
-  },
+  inspection_text_i18n: undefined,
 };
+
+const withSeededPromiseCopy = withPromiseCopy<Props>("delivery_promise");
+
+/**
+ * The props as the card shows them (its `withCurrentCopy`): the door-check
+ * line every card was seeded with reads as unset, so the door-check slot
+ * says the platform's line only while the door check is on. A card stored
+ * with the old time fields reads them as the merchant's own times, unless
+ * both still hold what every card was seeded with, which no shop set:
+ * those read as unset, so the card says only times the shop set. A time
+ * the merchant changed keeps both as theirs. The editor reads a stored
+ * card the same way, so its first edit saves the times in their own
+ * fields and a time typed there is never taken for the old seed.
+ */
+function withCurrentDeliveryPromiseCopy(props: Props): Props {
+  const shown: StoredProps = withSeededPromiseCopy(props);
+  if (typeof shown !== "object" || shown === null) return shown;
+  if (!("baghdad_hours" in shown) && !("provinces_hours" in shown)) return shown;
+  const own = deliveryCardOwnHours(shown);
+  const current: StoredProps = { ...shown };
+  delete current.baghdad_hours;
+  delete current.provinces_hours;
+  delete current.own_baghdad_hours;
+  delete current.own_provinces_hours;
+  return {
+    ...current,
+    ...(own.baghdad === null ? {} : { own_baghdad_hours: own.baghdad }),
+    ...(own.provinces === null ? {} : { own_provinces_hours: own.provinces }),
+  };
+}
 
 function DeliveryPromise({
   props,
@@ -77,42 +133,19 @@ function DeliveryPromise({
 }) {
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);
-  // "Open it before you pay" is a promise the merchant makes at the door, so
-  // the store-wide switch (commerce.returns_policy.inspect_before_paying)
-  // governs the callout when it is set: off hides it even if the section
-  // still carries text, on shows it (the section's copy, or the default)
-  // when the merchant cleared the text. Unset keeps the section's own copy —
-  // tenants who never touched the switch render exactly as before.
-  const commerce = (
-    ctx.tenant as { store_config_v2?: Pick<StoreConfigV2, "commerce"> | null } | undefined
-  )?.store_config_v2?.commerce;
-  const inspectSwitch = commerce?.returns_policy?.inspect_before_paying;
-  const inspection =
-    inspectSwitch === false
-      ? null
-      : (resolveI18n(props.inspection_text_i18n, locale) ||
-        (inspectSwitch === true
-          ? resolveI18n(defaultProps.inspection_text_i18n, locale)
-          : null));
+  const settings = promiseSettingsOf(ctx.tenant);
+  const inspection = doorCheckSlot(resolveI18n(props.inspection_text_i18n, locale), settings, locale);
 
-  // The merchant's shipping config is the truth when it carries one. The
-  // section's own hours and list are the fallback for tenants who never set
-  // it — never the other way round, or a merchant who sets a 12h Baghdad ETA
-  // would keep seeing the 6h this file shipped with.
-  const shipping = commerce?.shipping;
-  const baghdadHours = etaForGovernorate(shipping, "BG") ?? props.baghdad_hours;
-  // Provinces: the slowest province ETA, but only when the config gives one
-  // for EVERY province — a promise that holds for some provinces and is
-  // silent for others falls back to the section's own copy.
-  const provincesHours = (() => {
-    if (!shipping) return props.provinces_hours;
-    const etas = IRAQ_GOVERNORATES.filter((g) => g.code !== "BG").map((g) =>
-      etaForGovernorate(shipping, g.code),
-    );
-    return etas.every((h): h is number => h !== null)
-      ? Math.max(...etas)
-      : props.provinces_hours;
-  })();
+  // The times the merchant entered in the settings are the truth when they
+  // give one; the section's own hours are the fallback, never the other
+  // way round, or a merchant who sets a 12h Baghdad time would keep seeing
+  // what the section held. The provinces time is the slowest province's,
+  // only when every province has one (baghdadAndProvincesHours).
+  const fromSettings = baghdadAndProvincesHours(settings);
+  const ownHours = (hours: number | undefined) => (hours === undefined ? null : promisedHours(hours));
+  const baghdadHours = fromSettings.baghdad ?? ownHours(props.own_baghdad_hours);
+  const provincesHours = fromSettings.provinces ?? ownHours(props.own_provinces_hours);
+  const shipping = settings?.shipping;
   // Coverage follows the delivery engine: it prices every governorate (a
   // governorate without its own rate falls back to the default, then to the
   // platform's flat fee) and the checkout accepts all of them. So with a
@@ -142,7 +175,15 @@ function DeliveryPromise({
             {heading}
           </ScribbleHeading>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        {(baghdadHours !== null || provincesHours !== null) && (
+        <div
+          className={
+            baghdadHours !== null && provincesHours !== null
+              ? "grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
+              : "grid grid-cols-1 gap-3 sm:gap-4"
+          }
+        >
+          {baghdadHours !== null && (
           <div
             className={
               "relative bg-bk-surface-alt text-bk-ink p-5 shadow-bk-button " +
@@ -167,6 +208,8 @@ function DeliveryPromise({
               {formatHours(baghdadHours, locale)}
             </div>
           </div>
+          )}
+          {provincesHours !== null && (
           <div
             className={
               "relative bg-bk-surface-alt text-bk-ink p-5 shadow-bk-button " +
@@ -191,7 +234,9 @@ function DeliveryPromise({
               {formatHours(provincesHours, locale)}
             </div>
           </div>
+          )}
         </div>
+        )}
         {covered.length > 0 && (
           <div className="mt-5">
             <p className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-ink-soft mb-2">
@@ -211,11 +256,11 @@ function DeliveryPromise({
         )}
         {inspection && (
           <p
-            data-i18n-field="inspection_text_i18n"
+            data-i18n-field={inspection.own ? "inspection_text_i18n" : undefined}
             className="mt-5 font-body text-sm sm:text-base text-bk-ink-soft inline-flex items-center gap-2"
           >
             <MaterialIcon name="verified" className="text-xl text-bk-primary" />
-            {inspection}
+            {inspection.text}
           </p>
         )}
       </BentoCard>
@@ -228,14 +273,20 @@ const definition: SectionDefinition<Props> = {
   category: "conversion",
   name: { en: "Delivery promise", ar: "وعد التوصيل" },
   description: {
-    en: "Per-governorate delivery lead times with inspection-on-delivery callout.",
-    ar: "أوقات توصيل لكل محافظة مع ميزة الفحص عند الاستلام.",
+    en: "Delivery times from your settings, the governorates you deliver to, and the door check when it is on.",
+    ar: "مدة التوصيل من إعداداتك، والمحافظات اللي توصلها، والفحص عند الباب إذا مشغّل.",
   },
   thumbnail: "/sections/delivery_promise.svg",
   valid_on: ["product", "cart", "home", "policy_shipping"],
   schema,
   defaultProps,
   render: DeliveryPromise,
+  withCurrentCopy: withCurrentDeliveryPromiseCopy,
+  promiseFields: {
+    inspection_text_i18n: { kind: "door_check_slot" },
+    own_baghdad_hours: { kind: "fallback_hours" },
+    own_provinces_hours: { kind: "fallback_hours" },
+  },
 };
 
 registerSection(definition);

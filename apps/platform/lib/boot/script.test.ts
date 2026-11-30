@@ -37,7 +37,7 @@ describe("the first-load head script", () => {
     });
 
     it("asks nothing on the sign-in pages", async () => {
-        for (const page of ["/login", "/signup", "/forgot-password", "/reset-password", "/join/abc", "/landing", "/offline"]) {
+        for (const page of ["/login", "/signup", "/forgot-password", "/reset-password", "/join/abc", "/landing", "/legal/privacy", "/offline"]) {
             const { requested, result } = await run(`https://app.example${page}`, json({}));
             expect(requested).toEqual([]);
             expect(result).toBeUndefined();

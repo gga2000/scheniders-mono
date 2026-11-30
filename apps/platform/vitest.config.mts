@@ -43,6 +43,9 @@ export default defineConfig({
             // Server actions are public POST endpoints; their guard tests
             // must be collected like the API routes'.
             "app/actions/**/*.test.ts",
+            // Route handlers outside /api (the Google link claim) are public
+            // GET endpoints too.
+            "app/link-google/**/*.test.ts",
             // Root-document tests (layout / global-error) sit beside the files
             // they render, at the top of app/.
             "app/*.test.tsx",
@@ -58,6 +61,7 @@ export default defineConfig({
             "apps/platform/lib/**/*.test.tsx",
             "apps/platform/app/api/**/*.test.ts",
             "apps/platform/app/actions/**/*.test.ts",
+            "apps/platform/app/link-google/**/*.test.ts",
             "apps/platform/app/*.test.tsx",
         ],
     },

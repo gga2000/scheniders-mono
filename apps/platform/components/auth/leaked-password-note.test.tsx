@@ -10,13 +10,13 @@ vi.mock("@/hooks/use-language", () => ({
 describe("LeakedPasswordNote", () => {
     afterEach(cleanup);
 
-    it("offers the shop's address on the end in one tap", () => {
+    it("offers the strong password it is given in one tap", () => {
         const onUseFix = vi.fn();
-        render(<LeakedPasswordNote fix="ahmead11lmi" onUseFix={onUseFix} />);
-        expect(screen.getByText("password.leaked.addShop")).toBeTruthy();
+        render(<LeakedPasswordNote fix="Kp7q-2mZx-9rTa-B4wn" onUseFix={onUseFix} />);
+        expect(screen.getByText("password.leaked.useStrong")).toBeTruthy();
         fireEvent.click(screen.getByTestId("leaked-password-fix"));
-        expect(onUseFix).toHaveBeenCalledWith("ahmead11lmi");
-        expect(screen.getByText("password.leaked.use:ahmead11lmi")).toBeTruthy();
+        expect(onUseFix).toHaveBeenCalledWith("Kp7q-2mZx-9rTa-B4wn");
+        expect(screen.getByText("password.leaked.use:Kp7q-2mZx-9rTa-B4wn")).toBeTruthy();
     });
 
     it("asks for a word of their own when there is no address to add", () => {
