@@ -106,4 +106,30 @@ describe("the form's messages", () => {
     });
     await waitFor(() => expect(alert()).toBe("ما كدرنا ندز تقييمك. جرّب مرة ثانية."));
   });
+
+  it("says a sent review shows once the shop approves it, and promises no more", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+        Promise.resolve(
+          init?.method === "POST"
+            ? new Response(JSON.stringify({ success: true, pending: true }), { status: 200 })
+            : new Response(JSON.stringify({ reviews: [] }), { status: 200 }),
+        ),
+      ),
+    );
+    const { container, findByText } = mount(LIVE);
+    const form = container.querySelector("form");
+    if (!form) throw new Error("missing the review form");
+    const stars = form.querySelectorAll('[role="radiogroup"] button');
+    const fifth = stars[stars.length - 1];
+    if (!fifth) throw new Error("missing the stars");
+    fireEvent.click(fifth);
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    // The store lists approved reviews only: one the shop turns down never
+    // shows, so the line names the approval and promises nothing past it.
+    expect(await findByText("شكراً! تقييمك يطلع هنا بعد ما نوافق عليه.")).toBeTruthy();
+  });
 });

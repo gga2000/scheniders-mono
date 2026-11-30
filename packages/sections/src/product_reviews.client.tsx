@@ -360,8 +360,8 @@ export function ProductReviewsRender({
           className="font-label font-bold text-bk-ink"
         >
           {t(
-            "Thanks! We'll check your review, then it shows here.",
-            "شكراً! راح نراجع تقييمك وبعدين يطلع هنا.",
+            "Thanks! Your review shows here once we approve it.",
+            "شكراً! تقييمك يطلع هنا بعد ما نوافق عليه.",
           )}
         </p>
       ) : (

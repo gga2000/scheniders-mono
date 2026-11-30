@@ -7,8 +7,8 @@
 // «ضيف», «مثل:», «ماكو شي بسلتك», «انطبق الكود». The one exception is the
 // cart button, «أضف للسلة», one name for that action everywhere
 // (COPY_ACTIONS.addToCart). The review form on the product page speaks it
-// too: «ضيف صور», «تكدر تضيف لحد 4 صور بس», «دز التقييم», «راح نراجع
-// تقييمك», «كون أول واحد يقيّم».
+// too: «ضيف صور», «تكدر تضيف لحد 4 صور بس», «دز التقييم», «تقييمك يطلع
+// هنا بعد ما نوافق عليه», «كون أول واحد يقيّم».
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -72,7 +72,7 @@ const FORM_WORDING: { pattern: RegExp; say: string }[] = [
   { pattern: /كحد أقصى/, say: "لحد … بس" },
   { pattern: /(?<![ء-ي])إرسال/, say: "دز" },
   { pattern: /(?<![ء-ي])إزالة/, say: "شيل" },
-  { pattern: /قيد المراجعة/, say: "راح نراجع" },
+  { pattern: /قيد المراجعة/, say: "يطلع بعد ما نوافق عليه" },
   { pattern: /(?<![ء-ي])كن(?![ء-ي])/, say: "كون" },
   { pattern: /[ء-ي]تان(?![ء-ي])/, say: "the dual with ين (صورتين)" },
 ];
