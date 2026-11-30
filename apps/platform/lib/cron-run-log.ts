@@ -10,7 +10,7 @@ export async function recordCronRun(job: { slug: string; everyMinutes: number },
     const { error } = await createSupabaseServiceClient().rpc("record_cron_run", {
         _job: job.slug,
         _ok: ok,
-        _message: message ?? undefined,
+        _message: message,
         _every_seconds: job.everyMinutes * 60,
     });
     if (error) console.error(`cron_last_runs: could not record ${job.slug}: ${error.message}`);

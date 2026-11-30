@@ -12,7 +12,7 @@ describe("recordCronRun", () => {
 
     it("writes the run with its interval in seconds", async () => {
         await recordCronRun(job, true, null);
-        expect(db.rpc).toHaveBeenLastCalledWith("record_cron_run", { _job: "billing-lock", _ok: true, _message: undefined, _every_seconds: 3600 });
+        expect(db.rpc).toHaveBeenLastCalledWith("record_cron_run", { _job: "billing-lock", _ok: true, _message: null, _every_seconds: 3600 });
         await recordCronRun(job, false, "db down");
         expect(db.rpc).toHaveBeenLastCalledWith("record_cron_run", { _job: "billing-lock", _ok: false, _message: "db down", _every_seconds: 3600 });
     });
