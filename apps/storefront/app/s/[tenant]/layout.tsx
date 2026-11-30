@@ -43,10 +43,10 @@ export default async function TenantLayout({ params, children }: Props) {
       <main className="min-h-screen flex items-center justify-center bg-zinc-50">
         <div className="text-center px-6 max-w-md">
           <h1 className="text-2xl font-bold mb-2 text-zinc-900">
-            المتجر غير متاح
+            المتجر مو متاح هسه
           </h1>
           <p className="text-zinc-600">
-            هذا المتجر متوقف مؤقتاً. يرجى المحاولة لاحقاً.
+            هذا المتجر متوقف شوية. جرّب مرة ثانية بعدين.
           </p>
         </div>
       </main>

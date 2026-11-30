@@ -152,6 +152,7 @@ describe("checkout page — redesign draft", () => {
     expect(page.querySelector('button[type="submit"]')?.textContent).toBe("ثبّت طلبي128,500 د.عarrow_back");
     expect(page.textContent).toContain(SLICE_1H_CHECKOUT_FORM_PATCH.reassurance_text_i18n.ar);
     expect(page.textContent).not.toContain("لا تدفع إلا بعد فحص الطلب");
+    expect(page.querySelector('[data-i18n-field="cod_note_i18n"]')).toBeNull();
   });
 });
 

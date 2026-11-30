@@ -133,7 +133,7 @@ describe("product_reviews — zero-review state", () => {
     const html = render(product_reviews, product_reviews.defaultProps, {
       product: baseProduct,
     });
-    expect(html).toContain("كن أول من يقيّم هذا المنتج");
+    expect(html).toContain("كون أول واحد يقيّم هذا المنتج");
     expect(html).not.toContain("0.0");
     expect(html).not.toContain('aria-label="5 / 5"');
     expect(html).toContain("<form");

@@ -3,6 +3,7 @@ import {
   normalizeIraqiMobile,
   isValidIraqiMobile,
   formatIraqiPhoneDisplay,
+  internationalPhoneDigits,
   maskIraqiMobile,
   maskIraqiMobileLastTwo,
 } from "./phone";
@@ -56,6 +57,16 @@ describe("formatIraqiPhoneDisplay", () => {
   it("leaves non-mobile numbers untouched (trimmed)", () => {
     expect(formatIraqiPhoneDisplay(" 01 234 5678 ")).toBe("01 234 5678");
     expect(formatIraqiPhoneDisplay("+1 555 0100")).toBe("+1 555 0100");
+  });
+});
+
+describe("internationalPhoneDigits", () => {
+  it("puts 964 in front of a local mobile or landline, and keeps an international one", () => {
+    expect(internationalPhoneDigits("0780 123 4567")).toBe("9647801234567");
+    expect(internationalPhoneDigits("01 555 1234")).toBe("96415551234");
+    expect(internationalPhoneDigits("+964 780 123 4567")).toBe("9647801234567");
+    expect(internationalPhoneDigits("00964 1 555 1234")).toBe("96415551234");
+    expect(internationalPhoneDigits("+44 20 7946 0958")).toBe("442079460958");
   });
 });
 

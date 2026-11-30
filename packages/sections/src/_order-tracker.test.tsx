@@ -259,8 +259,8 @@ describe("too many tries", () => {
   });
 
   it("says to wait a few minutes for a bucket, and to try again tomorrow for the day's budget", () => {
-    expect(lookupErrorText("rate", "ar")).toBe("محاولات كثيرة. انتظر كم دقيقة وحاول مرة ثانية.");
-    expect(lookupErrorText("rate_day", "ar")).toBe("محاولات كثيرة اليوم. حاول مرة ثانية غداً.");
+    expect(lookupErrorText("rate", "ar")).toBe("جرّبت هواية مرات. انتظر كم دقيقة وجرّب مرة ثانية.");
+    expect(lookupErrorText("rate_day", "ar")).toBe("جرّبت هواية مرات اليوم. جرّب مرة ثانية باجر.");
     expect(lookupErrorText("rate", "en")).toBe("Too many tries. Wait a few minutes, then try again.");
     expect(lookupErrorText("rate_day", "en")).toBe("Too many tries today. Try again tomorrow.");
   });

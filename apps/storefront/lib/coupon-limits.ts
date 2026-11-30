@@ -16,15 +16,15 @@ export type CouponRefusalReason = "used_by_phone" | "used_up";
 
 export interface CouponRefusal {
   reason: CouponRefusalReason;
-  /** The shopper's line (formal Arabic, like the rest of the checkout). */
+  /** The shopper's line, in the short Iraqi shopper voice of the rest of the checkout. */
   message: string;
 }
 
 const MESSAGES: Record<CouponRefusalReason, string> = {
   used_by_phone:
-    "سبق استخدام كود الخصم هذا بهذا الرقم. احذف الكود من السلة لإكمال الطلب بدون خصم.",
+    "هذا الكود انستعمل قبل بهذا الرقم. شيل الكود من السلة حتى تكمل الطلب بدون خصم.",
   used_up:
-    "انتهت مرات استخدام كود الخصم هذا. احذف الكود من السلة لإكمال الطلب بدون خصم.",
+    "خلصت مرات استعمال هذا الكود. شيل الكود من السلة حتى تكمل الطلب بدون خصم.",
 };
 
 /** The refusal a create_storefront_order error carries, or null when the

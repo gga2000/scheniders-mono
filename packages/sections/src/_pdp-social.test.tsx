@@ -161,8 +161,8 @@ describe("product_reviews — SSR list from product.reviews", () => {
     const html = render(product_reviews, product_reviews.defaultProps, {
       product: { ...baseProduct, reviews: [] },
     });
-    expect(html).toContain("كن أول من يقيّم هذا المنتج");
-    expect(html).toContain("أضف صور (حتى 4)");
+    expect(html).toContain("كون أول واحد يقيّم هذا المنتج");
+    expect(html).toContain("ضيف صور (لحد 4)");
     expect(html).toMatch(/<input[^>]*type="file"[^>]*class="sr-only"/);
     expect(html).toMatch(/<input[^>]*type="file"[^>]*aria-label="/);
   });

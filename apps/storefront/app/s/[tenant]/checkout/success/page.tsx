@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await resolveTenant(tenantParam);
   const v2 = tenant?.store_config_v2 ?? null;
   const locale = v2?.default_locale ?? "ar";
-  const pageName = locale === "en" ? "Order received" : "تم استلام طلبك";
+  const pageName = locale === "en" ? "Order received" : "طلبك وصلنا";
   return {
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
     // A per-order thank-you URL is never a search result.
@@ -67,7 +67,10 @@ export default async function CheckoutSuccessPage({
   // P0-4: the thank-you page is the tenant's V2 `checkout_success` page
   // (seeded as order_confirmation + product_grid) rendered in the brand
   // chrome. The order number travels through the runtime so the section can
-  // print / copy / prefill it; the legacy Candy shell below only remains for
+  // print / copy / prefill it. With no sections, or no such page, it shows
+  // the default order confirmation (pickV2Page, as the editor preview
+  // does): the legacy Candy shell below promises a call within 30 minutes,
+  // same-day dispatch and a check before paying, and only remains for
   // tenants without a V2 config.
   const v2 = tenant.store_config_v2 ?? null;
   const v2Page = pickV2Page(v2, "checkout_success");

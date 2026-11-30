@@ -97,8 +97,8 @@ afterEach(() => {
 });
 
 const CASES: { locale: LocaleCode; reason: "used_by_phone" | "used_up"; says: string }[] = [
-  { locale: "ar", reason: "used_by_phone", says: "سبق استخدام كود الخصم هذا بهذا الرقم، لذا أزلناه من السلة." },
-  { locale: "ar", reason: "used_up", says: "انتهت مرات استخدام كود الخصم هذا، لذا أزلناه من السلة." },
+  { locale: "ar", reason: "used_by_phone", says: "هذا الكود انستعمل قبل بهذا الرقم، وشلناه من سلتك." },
+  { locale: "ar", reason: "used_up", says: "خلصت مرات استعمال هذا الكود، وشلناه من سلتك." },
   { locale: "en", reason: "used_by_phone", says: "This discount code was already used with this phone number" },
   { locale: "en", reason: "used_up", says: "This discount code has no uses left" },
   { locale: "ku", reason: "used_by_phone", says: "ئەم کۆدی داشکاندنە پێشتر بەم ژمارەیە بەکارهاتووە" },
@@ -124,7 +124,7 @@ describe("checkout_form refused discount code", () => {
     const bodies = stubOrders("used_up");
     const { view, submit } = renderForm("ar");
     await submit();
-    await waitFor(() => expect(view.container.textContent).toContain("انتهت مرات استخدام كود الخصم هذا"));
+    await waitFor(() => expect(view.container.textContent).toContain("خلصت مرات استعمال هذا الكود"));
     await submit();
     await waitFor(() => expect(bodies).toHaveLength(2));
     expect(bodies[1]).not.toHaveProperty("coupon_code");

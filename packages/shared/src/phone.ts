@@ -44,6 +44,26 @@ export function isValidIraqiMobile(raw: string | null | undefined): boolean {
 }
 
 /**
+ * A phone number as the international digits `wa.me` and a `tel:+` link
+ * take. The market is Iraq (country code 964), and merchants mostly store
+ * local numbers with the leading 0, mobiles and landlines alike
+ * (`0780 123 4567`, `01 555 1234`):
+ *   - `00…` → the `00` IDD prefix dropped
+ *   - already `964…` → unchanged
+ *   - `0…` (local) → the 0 dropped, `964` put in front
+ *   - anything else → as typed (taken as already international)
+ * One rule for every link the storefront builds to the shop's number
+ * (sections' `whatsappDigits`, the policy pages), so they never disagree.
+ */
+export function internationalPhoneDigits(phone: string): string {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("964")) return digits;
+  if (digits.startsWith("0")) return `964${digits.slice(1)}`;
+  return digits;
+}
+
+/**
  * Display form of an Iraqi mobile for storefront chrome (footer, contact
  * cards): `0777 970 3832` — the national `07XX XXX XXXX` grouping Iraqi
  * readers expect, never raw E.164. Anything that is not an Iraqi mobile

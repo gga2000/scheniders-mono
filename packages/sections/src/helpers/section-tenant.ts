@@ -13,7 +13,8 @@
 // Fields and who reads them:
 //   id                      newsletter_inline, product_reviews, site_footer,
 //                           checkout_form, pdp_direct_order, order_tracker
-//   business_name           site_header, site_footer, brand_story
+//   business_name           site_header, site_footer, brand_story,
+//                           policy_content (the policy pages' shop name)
 //   branding.logo_url       site_header, site_footer
 //                           Both resolve from the rendered config's brand kit
 //                           identity first (the shop name and logo the merchant
@@ -32,9 +33,16 @@
 //                           order_confirmation (contact: the call card),
 //                           helpers/whatsapp (contact: resolveTrackerContact;
 //                           commerce.whatsapp_number: first choice for every
-//                           WhatsApp CTA, last fallback for call CTAs)
+//                           WhatsApp CTA, last fallback for call CTAs),
+//                           policy_content (shipping, returns_policy,
+//                           delivery_promise, socials.email: the policy pages
+//                           written from the shop's settings)
 //   store_config_v2.enabled_locales
 //                           helpers/locale-switch (site_header locale switch)
+//   has_contact_page        policy_content (links /contact only when it shows
+//                           the store's builder contact page, not the
+//                           pre-builder one). Read off the rendered config's
+//                           `pages`, which are never passed on.
 //   slug, status, contact_email, city
 //                           not read by any section today; kept because they
 //                           are public scalars on `BaseTenant` (a few bytes) and
@@ -45,17 +53,23 @@
 // =====================================================================
 
 import type { StoreConfigV2 } from "@scheniders/shared";
+import { contactPageShown } from "@scheniders/shared/policy-pages";
 import type { SectionTenant } from "../types";
 
 /** The brand kit identity fields that override the signup name and logo. */
 export type SectionBrandIdentity = Pick<StoreConfigV2["brand_kit"]["identity"], "name" | "logo_url">;
+
+/** The tenant row with the config being rendered, which may carry its pages. */
+export type SectionTenantSource = Omit<SectionTenant, "store_config_v2"> & {
+  store_config_v2?: (Pick<StoreConfigV2, "commerce" | "enabled_locales"> & Partial<Pick<StoreConfigV2, "pages">>) | null;
+};
 
 /**
  * @param identity the brand kit identity of the config being rendered: the
  *   published config on the live store, the draft in the editor preview.
  */
 export function toSectionTenant(
-  tenant: SectionTenant,
+  tenant: SectionTenantSource,
   identity?: SectionBrandIdentity | null,
 ): SectionTenant {
   const contact = tenant.store_config?.contact;
@@ -83,5 +97,6 @@ export function toSectionTenant(
           enabled_locales: v2.enabled_locales,
         }
       : null,
+    has_contact_page: contactPageShown(v2),
   };
 }

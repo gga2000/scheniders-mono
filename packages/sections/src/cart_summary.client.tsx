@@ -310,7 +310,7 @@ export function CartSummaryRender({
                   borderRadius: "var(--bk-radius-input, 0.75rem)",
                   color: "var(--bk-ink, #1a1a1a)",
                 }}
-                placeholder={t ? "أدخل الكود" : "Enter code"}
+                placeholder={t ? "اكتب الكود" : "Enter code"}
               />
               <ChunkyButton
                 type="button"
@@ -327,7 +327,7 @@ export function CartSummaryRender({
                 role="alert"
                 className="font-label font-bold text-xs text-bk-danger"
               >
-                {t ? "الكود غير صالح" : "Code not valid"}
+                {t ? "الكود مو صحيح" : "Code not valid"}
               </p>
             )}
             {promoStatus === "applied" && (
@@ -335,7 +335,7 @@ export function CartSummaryRender({
                 id="cart-promo-status"
                 className="font-label font-bold text-xs text-bk-ink"
               >
-                {t ? "تم تطبيق الكود" : "Code applied"}
+                {t ? "انطبق الكود" : "Code applied"}
               </p>
             )}
           </div>

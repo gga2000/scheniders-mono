@@ -110,7 +110,7 @@ import { EXPRESS_FIELD_ORDER } from "./pdp_express/model";
 export const STRINGS = {
   fullName: { en: "Full name", ar: "الاسم الكامل", ku: "ناوی تەواو" },
   namePlaceholder: { en: "Your name", ar: "اكتب اسمك", ku: "ناوت بنووسە" },
-  phone: { en: "Phone number", ar: "رقم الهاتف", ku: "ژمارەی مۆبایل" },
+  phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
   phoneHint: { en: "(WhatsApp preferred)", ar: "(يفضل عليه واتساب)", ku: "(واتسئاپ پەسەندترە)" },
   phonePlaceholder: { en: "0770 123 4567", ar: "0770 123 4567", ku: "0770 123 4567" },
   altPhone: { en: "Alternative phone", ar: "رقم بديل", ku: "ژمارەی جێگرەوە" },
@@ -120,13 +120,13 @@ export const STRINGS = {
     ku: "(ئارەزوومەندانە — ئەگەر پێت نەگەیشتین)",
   },
   governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
-  governoratePlaceholder: { en: "Choose governorate", ar: "اختر المحافظة", ku: "پارێزگا هەڵبژێرە" },
+  governoratePlaceholder: { en: "Choose governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   address: { en: "Address", ar: "العنوان", ku: "ناونیشان" },
   optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
   notes: { en: "Order notes", ar: "ملاحظات على الطلب", ku: "تێبینی لەسەر داواکاری" },
   notesPlaceholder: {
     en: "e.g. call before delivery, gift wrap",
-    ar: "مثال: اتصلوا قبل التوصيل، تغليف هدية",
+    ar: "مثل: اتصلوا قبل التوصيل، تغليف هدية",
     ku: "نموونە: پێش گەیاندن پەیوەندی بکەن",
   },
   addressPlaceholder: {
@@ -134,23 +134,23 @@ export const STRINGS = {
     ar: "أقرب نقطة دالة، الشارع، رقم الدار…",
     ku: "نزیکترین شوێنی ناسراو، شەقام، ژمارەی خانوو…",
   },
-  required: { en: "This field is required.", ar: "هذا الحقل مطلوب.", ku: "ئەم خانەیە پێویستە." },
+  required: { en: "This field is required.", ar: "لازم تعبّي هذا الحقل.", ku: "ئەم خانەیە پێویستە." },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
-    ar: "أدخل رقم هاتف عراقي صحيح، مثال: \u20660770 123 4567\u2069.",
+    ar: "اكتب رقم موبايل عراقي صحيح، مثل: \u20660770 123 4567\u2069.",
     ku: "ژمارەیەکی مۆبایلی عێراقی دروست بنووسە، نموونە: \u20660770 123 4567\u2069.",
   },
   governorateRequired: {
     en: "Choose your governorate so we can price delivery.",
-    ar: "اختر محافظتك حتى نحسب أجرة التوصيل.",
+    ar: "اختار محافظتك حتى نحسب أجرة التوصيل.",
     ku: "پارێزگاکەت هەڵبژێرە تاکو کرێی گەیاندن بژمێرین.",
   },
   /** When the fee is flat the price is already known — the governorate is
    *  needed for the address, and the copy must not pretend otherwise. */
   governorateRequiredFlat: {
     en: "Choose your governorate for delivery.",
-    ar: "اختر محافظتك للتوصيل.",
+    ar: "اختار محافظتك حتى نعرف وين نوصّل.",
     ku: "پارێزگاکەت بۆ گەیاندن هەڵبژێرە.",
   },
   deliveryAllGovernorates: { en: "all governorates", ar: "لكل المحافظات", ku: "بۆ هەموو پارێزگاکان" },
@@ -162,12 +162,12 @@ export const STRINGS = {
   youHavePoints: { en: "You have {points}", ar: "عندك {points}", ku: "{points}ت هەیە" },
   pointsOrderLabel: { en: "Have points? Enter a previous order number", ar: "عندك نقاط؟ اكتب رقم طلب سابق", ku: "خاڵت هەیە؟ ژمارەی داواکارییەکی پێشووت بنووسە" },
   pointsOrderPlaceholder: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
-  useAll: { en: "Use all", ar: "استخدم الكل", ku: "هەمووی بەکاربهێنە" },
-  enterPoints: { en: "Enter points to redeem", ar: "أدخل عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
+  useAll: { en: "Use all", ar: "استعمل الكل", ku: "هەمووی بەکاربهێنە" },
+  enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   pointsOff: { en: "{amount} off", ar: "خصم {amount}", ku: "{amount} داشکاندن" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
   referralLabel: { en: "Friend's code (optional)", ar: "رمز صديق (اختياري)", ku: "کۆدی هاوڕێ (ئارەزوومەندانە)" },
-  referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثال: AB3K7M", ku: "نموونە: AB3K7M" },
+  referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثل: AB3K7M", ku: "نموونە: AB3K7M" },
   referralOff: { en: "{amount} off with your friend's code", ar: "خصم {amount} برمز صديقك", ku: "{amount} داشکاندن بە کۆدی هاوڕێکەت" },
   referralUnknown: { en: "We don't recognise that code.", ar: "ما نعرف هذا الرمز.", ku: "ئەم کۆدە ناناسین." },
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },
@@ -198,19 +198,19 @@ export const STRINGS = {
   deliveryFree: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
   total: { en: "Total amount", ar: "إجمالي المبلغ", ku: "کۆی گشتی" },
   outOfStock: { en: "Out of stock", ar: "نفد المخزون", ku: "لە کۆگا نەماوە" },
-  placingOrder: { en: "Placing your order…", ar: "جارٍ تأكيد الطلب…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
-  orderReceived: { en: "Order received!", ar: "تم استلام طلبك!", ku: "داواکارییەکەت گەیشت!" },
+  placingOrder: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
+  orderReceived: { en: "Order received!", ar: "طلبك وصلنا!", ku: "داواکارییەکەت گەیشت!" },
   /** The single same-key resend after an unanswered attempt. */
-  checkingOrder: { en: "Checking your order…", ar: "نتأكد من طلبك…", ku: "داواکارییەکەت دەپشکنین…" },
+  checkingOrder: { en: "Checking your order…", ar: "دا نتأكد من طلبك…", ku: "داواکارییەکەت دەپشکنین…" },
   /** Neither attempt was answered — the order may or may not exist. */
   orderUnconfirmed: {
     en: "We couldn't confirm your order went through. Send the same order on WhatsApp and we'll place it for you.",
-    ar: "ما قدرنا نتأكد إذا طلبك وصل. ابعث نفس الطلب بالواتساب ونثبّته إلك.",
+    ar: "ما كدرنا نتأكد إذا طلبك وصلنا. دز نفس الطلب على واتساب ونثبّته إلك.",
     ku: "نەمانتوانی دڵنیا بین داواکارییەکەت گەیشتووە. هەمان داواکاری بە واتسئاپ بنێرە و بۆت تۆماری دەکەین.",
   },
   sendOnWhatsapp: {
     en: "Send the same order on WhatsApp",
-    ar: "ابعث نفس الطلب بالواتساب",
+    ar: "دز نفس الطلب على واتساب",
     ku: "هەمان داواکاری بە واتسئاپ بنێرە",
   },
   /** The server's soft duplicate guard answered with an existing order. */
@@ -220,13 +220,13 @@ export const STRINGS = {
     ku: "داواکارییەکەت گەیشتووە، دووبارە داوای مەکەرەوە.",
   },
   errGeneric: {
-    en: "Something went wrong. Please try again.",
-    ar: "حدث خطأ. حاول مرة أخرى.",
+    en: "We couldn't place your order. Try again.",
+    ar: "ما كدرنا نكمّل طلبك. جرّب مرة ثانية.",
     ku: "هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.",
   },
   priceChanged: {
     en: "The price changed to {price} — tap confirm again.",
-    ar: "تغيّر السعر إلى {price} — اضغط التأكيد مرة أخرى",
+    ar: "تغيّر السعر إلى {price}، اضغط التأكيد مرة ثانية",
     ku: "نرخەکە گۆڕا بۆ {price} — دووبارە پشتڕاستکردنەوە دابگرە",
   },
   viewImage: { en: "View image {count}", ar: "عرض الصورة {count}", ku: "وێنەی {count} ببینە" },

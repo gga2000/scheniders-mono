@@ -399,19 +399,22 @@ export function TrustPill({
 
 /**
  * Glorified Cash-on-Delivery card — the recurring butter hero that sells COD
- * as a feature (24h delivery + pay-cash + inspect-before-paying), used on the
- * PDP, checkout, thank-you, and tracking screens. Self-contained i18n so any
- * surface can drop it in. Copy is overridable for page-specific phrasing.
+ * as a feature (24h delivery + pay-cash, and inspect-before-paying where the
+ * shop allows it). Self-contained i18n so any surface can drop it in.
+ *
+ * `showInspect` has no default: opening the parcel before paying is the
+ * merchant's to allow (commerce.returns_policy.inspect_before_paying), so
+ * every caller passes that switch rather than promising it to every shopper.
  */
 export function CodCard({
   locale = "en",
   rotate = 1,
-  showInspect = true,
+  showInspect,
   className,
 }: {
   locale?: "ar" | "en" | "ku";
   rotate?: number;
-  showInspect?: boolean;
+  showInspect: boolean;
   className?: string;
 }) {
   const t = locale !== "en";

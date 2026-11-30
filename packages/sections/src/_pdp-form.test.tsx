@@ -78,7 +78,7 @@ describe("pdp_direct_order form labels (P1-3)", () => {
     const rendered = ids(html);
     for (const target of targets) expect(rendered.has(target)).toBe(true);
     expect(html).toContain("الاسم الكامل");
-    expect(html).toContain("رقم الهاتف");
+    expect(html).toContain("رقم الموبايل");
     expect(html).toContain("رقم بديل");
     expect(html).toContain("المحافظة");
     expect(html).toContain("العنوان");
@@ -117,7 +117,7 @@ describe("pdp_direct_order governorate (P1-2)", () => {
     expect(placeholder).toBeDefined();
     expect(placeholder).toContain("disabled");
     expect(placeholder).toContain("selected");
-    expect(placeholder).toContain("اختر المحافظة");
+    expect(placeholder).toContain("اختار المحافظة");
     // Only the placeholder is selected.
     expect(html.match(/<option[^>]*\bselected\b/g)).toHaveLength(1);
     // "Never a silent Baghdad" means never ASSUME a governorate's rate. With

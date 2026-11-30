@@ -89,7 +89,7 @@ describe("cart_summary soft", () => {
     const apply = [...view.querySelectorAll("button")].find((b) => b.textContent === "تطبيق");
     if (!apply) throw new Error("missing apply");
     fireEvent.click(apply);
-    await waitFor(() => expect(view.querySelector('[role="alert"]')?.textContent).toBe("الكود غير صالح"));
+    await waitFor(() => expect(view.querySelector('[role="alert"]')?.textContent).toBe("الكود مو صحيح"));
     expect(useCart.getState().couponCode).toBeNull();
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toMatch(/^\/api\/coupon\/validate\?tenant_id=.+&code=NOPE$/);
   });

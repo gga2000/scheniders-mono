@@ -42,6 +42,9 @@ export interface SectionTenantContact {
 export interface SectionTenant extends Omit<BaseTenant, "plan" | "settings"> {
   store_config?: { contact?: SectionTenantContact | null } | null;
   store_config_v2?: Pick<StoreConfigV2, "commerce" | "enabled_locales"> | null;
+  /** True when the store's /contact shows its own builder contact page,
+   *  read off the rendered config's pages (the pages themselves stay out). */
+  has_contact_page?: boolean;
 }
 
 export type Tenant = SectionTenant;

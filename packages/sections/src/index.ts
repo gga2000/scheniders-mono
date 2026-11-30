@@ -118,6 +118,9 @@ export type {
 export { toSectionTenant } from "./helpers/section-tenant";
 /** Lets a page emit structured data for the exact products a grid renders. */
 export { selectProducts } from "./product_grid";
+/** A page with no sections that the store fills: the built policy, the
+ *  default checkout, cart, tracking and thank-you sections. */
+export { withDefaultSections, hasDefaultSections } from "./default-pages";
 
 /** All built-in section definitions, in registration order. */
 export const BUILTIN_SECTIONS = [

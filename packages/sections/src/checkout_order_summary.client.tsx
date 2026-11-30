@@ -28,6 +28,7 @@ import { readsRtl } from "./helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
 import { cs } from "./cart_checkout.strings";
+import { withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./checkout_order_summary";
 
@@ -37,12 +38,15 @@ const DASHED_DIVIDER =
   "var(--bk-border-thickness, 3px) dashed var(--bk-divider, rgb(26 26 26 / 0.15))";
 
 export function CheckoutOrderSummaryRender({
-  props,
+  props: stored,
   ctx,
 }: {
   props: Props;
   ctx: ClientSectionContext;
 }) {
+  // A store keeps the note it was seeded with; the old one reads as today's
+  // words, the merchant's own as written (checkout_order_summary.copy).
+  const props = withCurrentCheckoutSummaryCopy(stored);
   const locale = ctx.runtime.locale;
   const t = locale !== "en";
   const items = useCart((s) => s.items);
@@ -120,7 +124,7 @@ export function CheckoutOrderSummaryRender({
 
           {items.length === 0 ? (
             <p className="font-body text-sm text-bk-ink-soft">
-              {t ? "السلة فارغة." : "Your cart is empty."}
+              {t ? "ماكو شي بسلتك." : "Your cart is empty."}
             </p>
           ) : (
             <ul className="space-y-bk-sm mb-bk-md">

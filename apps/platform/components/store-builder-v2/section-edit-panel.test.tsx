@@ -16,7 +16,8 @@ function render(ui: React.ReactElement) {
     });
     return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
-import type { SectionInstance } from "@scheniders/shared";
+import type { LocaleCode, SectionInstance } from "@scheniders/shared";
+import type { PolicyFacts } from "@scheniders/shared/policy-pages";
 
 vi.mock("@/lib/supabase", () => ({
     supabase: {
@@ -34,6 +35,9 @@ vi.mock("@/hooks/use-toast", () => ({
 }));
 
 import { SectionEditPanel } from "./section-edit-panel";
+import { EditorPolicyProvider } from "@/lib/editor-policy-context";
+import { getManifestEntry } from "@/lib/sections-manifest";
+import { SEEDED_CHECKOUT_COPY, SEEDED_THANK_YOU_COPY } from "@/lib/__fixtures__/seeded-copy";
 
 function heroInstance(overrides: Partial<SectionInstance> = {}): SectionInstance {
     return {
@@ -259,5 +263,182 @@ describe("SectionEditPanel focusField", () => {
         expect(scrolled).toHaveLength(1);
         expect((scrolled[0] as HTMLElement).dataset.testid).toMatch(/^auto-form-(?:\w+\.)*image_url(?:-|$)/);
         expect(onDone).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("SectionEditPanel — policy page review card", () => {
+    const facts = {
+        shopName: "بيت الحقائب",
+        commerce: null,
+        whatsapp: "07802301677",
+        phone: "07802301677",
+        contactPage: false,
+    };
+    function policy(base: Record<string, unknown>): SectionInstance {
+        return { id: "sec-policy-1", type: "policy_content", enabled: true, base };
+    }
+    function renderOn(
+        pageId: string,
+        instance: SectionInstance,
+        onChange = vi.fn(),
+        pageFacts: PolicyFacts = facts,
+        locale: LocaleCode = "en",
+    ) {
+        render(
+            <EditorPolicyProvider value={{ pageId, facts: pageFacts }}>
+                <SectionEditPanel instance={instance} onChange={onChange} onClose={() => {}} activeLocale={locale} />
+            </EditorPolicyProvider>,
+        );
+        return onChange;
+    }
+    const SEEDED = { heading_i18n: { ar: "سياستنا", en: "Our policy" }, body_md_i18n: { ar: "## نظرة عامة\n\nنوصّل في كل العراق بنظام الدفع عند الاستلام مع فحص مجاني عند الوصول.\n\n## ماذا يشمل ذلك\n\n- فحص مجاني عند التسليم\n- شحن بنفس اليوم داخل بغداد\n- **إرجاع خلال 14 يوماً** للمنتجات غير المفتوحة\n- الدفع عند الاستلام في كل المحافظات\n\n## كيف تتواصل معنا\n\nنحن متواجدون عبر واتساب أو صفحة التواصل — نردّ خلال يوم عمل واحد." } };
+
+    it("stands in for the seeded text's fields and accepts the written policy", () => {
+        const onChange = renderOn("policy_shipping", policy(SEEDED));
+        const card = screen.getByTestId("policy-review-card");
+        expect(card.getAttribute("data-state")).toBe("pending");
+        // The seeded «سياستنا» text is nothing shoppers see: no fields for it.
+        expect(screen.queryByTestId("auto-form-essential.heading_i18n-root")).toBeNull();
+        expect(screen.queryByTestId("auto-form-essential.body_md_i18n-root")).toBeNull();
+        // The accept stamp is the platform's, never a field.
+        expect(screen.queryAllByTestId(/reviewed_at/)).toHaveLength(0);
+        fireEvent.click(screen.getByTestId("policy-review-accept"));
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(Number.isNaN(Date.parse(String(next.base.reviewed_at)))).toBe(false);
+        expect(next.base.body_md_i18n).toEqual(SEEDED.body_md_i18n);
+    });
+
+    it("copies the written policy into the fields to start the merchant's own", () => {
+        const onChange = renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {}, reviewed_at: "2026-11-29T10:00:00.000Z" }));
+        expect(screen.getByTestId("policy-review-card").getAttribute("data-state")).toBe("accepted");
+        expect(screen.queryByTestId("policy-review-accept")).toBeNull();
+        fireEvent.click(screen.getByTestId("policy-review-write-own"));
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        const body = next.base.body_md_i18n as Record<string, string>;
+        expect(body.ar).toContain("أجرة التوصيل 5,000 د.ع لكل المحافظات");
+        expect(body.en).toContain("Delivery costs 5,000 IQD to every governorate");
+        expect(next.base.heading_i18n).toEqual({ ar: "الشحن والتوصيل", en: "Shipping & delivery" });
+    });
+
+    it("shows the merchant's own text in the fields, with a way back to the written policy", () => {
+        const onChange = renderOn("policy_returns", policy({ heading_i18n: { en: "Returns" }, body_md_i18n: { en: "7 days, unopened." } }));
+        expect(screen.getByTestId("policy-review-card").getAttribute("data-state")).toBe("own");
+        expect(screen.getByTestId("auto-form-essential.body_md_i18n-root")).toBeTruthy();
+        fireEvent.click(screen.getByTestId("policy-review-use-built"));
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(next.base.heading_i18n).toEqual({});
+        expect(next.base.body_md_i18n).toEqual({});
+    });
+
+    it("says the returns page names no return window, without sending the merchant to a setting", () => {
+        renderOn("policy_returns", policy({ heading_i18n: {}, body_md_i18n: {} }));
+        const hint = screen.getByTestId("policy-review-returns-hint");
+        // No screen sets a return window: the hint points at none.
+        expect(hint.textContent).not.toMatch(/have not set/);
+        expect(screen.queryByTestId("policy-review-default-fees")).toBeNull();
+    });
+
+    it("says the shipping page states the platform's fees while the shop set none, and claims no more", () => {
+        const onChange = renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }));
+        // Both terms the page states there, as the checkout applies them:
+        // the fee, and free delivery from the threshold.
+        const note = screen.getByTestId("policy-review-default-fees").textContent ?? "";
+        expect(note).toContain("delivery costs 5,000 IQD, and it is free on orders of 75,000 IQD or more");
+        fireEvent.click(screen.getByTestId("policy-review-write-own"));
+        const body = (onChange.mock.calls[0][0] as SectionInstance).base.body_md_i18n as Record<string, string>;
+        expect(body.en).toContain("Delivery costs 5,000 IQD to every governorate, and it is free when your order comes to 75,000 IQD or more.");
+        // The page also promises delivery everywhere and a confirmation,
+        // which no setting holds: the card never says it promises only
+        // what the merchant set.
+        expect(screen.getByTestId("policy-review-card").textContent).not.toMatch(/promises nothing/);
+    });
+
+    it("names both platform terms in Arabic and Kurdish too", () => {
+        for (const locale of ["ar", "ku"] as const) {
+            renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }), vi.fn(), facts, locale);
+            const note = screen.getByTestId("policy-review-default-fees").textContent ?? "";
+            expect(note).toContain("5,000 د.ع");
+            expect(note).toContain("75,000 د.ع");
+            expect(note).not.toMatch(/[{}]/);
+            cleanup();
+        }
+    });
+
+    it("names no default fee once the shop set its own", () => {
+        const withFees: PolicyFacts = { ...facts, commerce: { shipping: { default_rate: { fee_iqd: 4_000 } } } };
+        renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }), vi.fn(), withFees);
+        expect(screen.getByTestId("policy-review-card")).toBeTruthy();
+        expect(screen.queryByTestId("policy-review-default-fees")).toBeNull();
+    });
+
+    it("shows no card for the same section on the about page", () => {
+        renderOn("about", policy({ heading_i18n: {}, body_md_i18n: { en: "Our story" } }));
+        expect(screen.queryByTestId("policy-review-card")).toBeNull();
+        expect(screen.getByTestId("auto-form-essential.body_md_i18n-root")).toBeTruthy();
+    });
+});
+
+describe("SectionEditPanel — copy a store was seeded with", () => {
+    /** A section as a store created before the copy rewrite still holds
+     *  it: today's defaults with the old seeded copy laid over them. */
+    function seededBefore(type: string, copy: Record<string, unknown>): SectionInstance {
+        const defaults = getManifestEntry(type)?.defaultProps;
+        if (!defaults || typeof defaults !== "object") throw new Error(`no defaults for ${type}`);
+        return {
+            id: `sec-${type}`,
+            type,
+            enabled: true,
+            base: { ...structuredClone(defaults), ...structuredClone(copy) },
+        };
+    }
+
+    function renderSeeded(instance: SectionInstance, onChange = vi.fn()) {
+        render(<SectionEditPanel instance={instance} onChange={onChange} onClose={() => {}} activeLocale="ar" />);
+        return onChange;
+    }
+
+    it("the thank-you fields show the words shoppers see, and an edit saves those, not the old copy", () => {
+        const onChange = renderSeeded(seededBefore("order_confirmation", SEEDED_THANK_YOU_COPY));
+        expect(screen.queryByDisplayValue(SEEDED_THANK_YOU_COPY.call_promise_i18n.ar)).toBeNull();
+        const promise = screen.getByDisplayValue("راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.");
+        fireEvent.change(promise, { target: { value: "راح نتواصل وياك اليوم حتى نأكد الطلب." } });
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        // The English the store was seeded with promised a call; it saves as
+        // today's words too.
+        expect(next.base.call_promise_i18n).toEqual({
+            ar: "راح نتواصل وياك اليوم حتى نأكد الطلب.",
+            en: "We'll contact you on your number to confirm your order and address before it ships.",
+        });
+        // Every other field saves today's words: no old formal line and no
+        // "inspect, then pay" step comes back with the edit.
+        expect(next.base.eyebrow_i18n).toEqual({ ar: "طلبك وصلنا", en: "We have your order" });
+        const saved = JSON.stringify(next.base);
+        for (const old of ["تم استلام طلبك", "ماذا يحدث الآن", "افحص طلبك", "تواصل معنا عبر واتساب", "متابعة التسوّق"]) {
+            expect(saved).not.toContain(old);
+        }
+        expect(saved).toContain("تدفع نقداً للمندوب، وما تدفع شي قبلها.");
+    });
+
+    it("the checkout shows no free-inspection line, and an edit cannot bring it back", () => {
+        const onChange = renderSeeded(seededBefore("checkout_form", SEEDED_CHECKOUT_COPY));
+        expect(screen.queryByDisplayValue(SEEDED_CHECKOUT_COPY.reassurance_text_i18n.ar)).toBeNull();
+        expect(screen.queryByDisplayValue(SEEDED_CHECKOUT_COPY.call_promise_i18n.ar)).toBeNull();
+        const note = screen.getByDisplayValue("ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.");
+        fireEvent.change(note, { target: { value: "ما تدفع شي هسه." } });
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(next.base.call_promise_note_i18n).toEqual({
+            ar: "ما تدفع شي هسه.",
+            en: "Nothing to pay now. You pay the courier when your order arrives.",
+        });
+        expect(next.base.call_promise_i18n).toEqual({ ar: "راح نتواصل وياك حتى نأكد طلبك", en: "We'll contact you to confirm your order" });
+        expect(JSON.stringify(next.base)).not.toMatch(/فحص مجاني|Free inspection/);
+    });
+
+    it("text the merchant wrote shows and saves as they wrote it", () => {
+        const own = { ar: "نتصل بيك خلال ساعة", en: "We call within the hour" };
+        const onChange = renderSeeded(seededBefore("order_confirmation", { ...SEEDED_THANK_YOU_COPY, call_promise_i18n: own }));
+        fireEvent.change(screen.getByDisplayValue(own.ar), { target: { value: `${own.ar}!` } });
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(next.base.call_promise_i18n).toEqual({ ar: `${own.ar}!`, en: own.en });
     });
 });

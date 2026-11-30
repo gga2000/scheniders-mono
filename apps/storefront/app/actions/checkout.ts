@@ -128,7 +128,7 @@ function isReplayRow(row: Record<string, unknown> | null): boolean {
 }
 
 const REDEMPTION_NEEDS_PROOF =
-  "لاستخدام النقاط اكتب رقم طلب سابق وصلك من نفس الرقم، أو أكمل طلبك بدون استخدام النقاط.";
+  "حتى تستعمل نقاطك، اكتب رقم طلب سابق وصلك على نفس الرقم، أو كمّل طلبك بدون نقاط.";
 
 /** Why a points redemption is refused, or null when the phone is proven the
  *  shopper's by a previous order of this store (lib/loyalty-proof). */
@@ -151,10 +151,10 @@ async function loyaltyRedemptionRefusal(
       return REDEMPTION_NEEDS_PROOF;
     case "rate_limited":
       return proof.window === "day"
-        ? "محاولات خاطئة كثيرة اليوم. حاول مرة أخرى غداً، أو أكمل طلبك بدون استخدام النقاط."
-        : "محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.";
+        ? "جرّبت هواية مرات اليوم. جرّب مرة ثانية باجر، أو كمّل طلبك بدون النقاط."
+        : "جرّبت هواية مرات. انتظر شوية وجرّب مرة ثانية.";
     case "unavailable":
-      return "تعذّر التحقق من النقاط. حاول مرة أخرى.";
+      return "ما كدرنا نتأكد من نقاطك. جرّب مرة ثانية.";
   }
 }
 
@@ -175,12 +175,12 @@ export async function submitCheckout(
 ): Promise<SubmitCheckoutResult> {
   const parsedPayload = submitCheckoutPayloadSchema.safeParse(input);
   if (!parsedPayload.success) {
-    return { success: false, error: "بيانات غير صالحة" };
+    return { success: false, error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." };
   }
   const payload = parsedPayload.data;
 
   if (payload.items.length === 0) {
-    return { success: false, error: "السلة فارغة" };
+    return { success: false, error: "ماكو شي بسلتك." };
   }
 
   // EC23: COD needs a reachable number. Validate as a real Iraqi mobile and
@@ -189,14 +189,14 @@ export async function submitCheckout(
   // unconfirmable, undeliverable orders.
   const phone = normalizeIraqiMobile(payload.customer.phone);
   if (!phone) {
-    return { success: false, error: "رقم الهاتف غير صالح" };
+    return { success: false, error: "رقم الموبايل مو صحيح." };
   }
   // Same rule for the optional second number the courier tries.
   const altPhone = payload.customer.alt_phone
     ? normalizeIraqiMobile(payload.customer.alt_phone)
     : null;
   if (payload.customer.alt_phone && !altPhone) {
-    return { success: false, error: "الرقم البديل غير صالح" };
+    return { success: false, error: "الرقم البديل مو صحيح." };
   }
 
   // Loyalty redemption needs proof the phone is the shopper's. The phone
@@ -243,11 +243,11 @@ export async function submitCheckout(
 
   if (tenantErr) {
     console.error("[checkout] tenant lookup failed:", tenantErr);
-    return { success: false, error: "المتجر غير متاح", retryable: isTransientDbError(tenantErr) };
+    return { success: false, error: "المتجر مو متاح هسه.", retryable: isTransientDbError(tenantErr) };
   }
   if (!tenantRaw) {
     console.error("[checkout] tenant not found:", payload.tenantId);
-    return { success: false, error: "المتجر غير متاح" };
+    return { success: false, error: "المتجر مو متاح هسه." };
   }
 
   const tenant = tenantRaw as unknown as TenantOrderGateRow & {
@@ -271,7 +271,7 @@ export async function submitCheckout(
     const { data: existing, error: existingErr } = existingRead;
     if (existingErr) {
       console.error("[checkout] idempotency lookup failed:", existingErr);
-      return { success: false, error: "فشل إنشاء الطلب. حاول مرة أخرى.", retryable: isTransientDbError(existingErr) };
+      return { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.", retryable: isTransientDbError(existingErr) };
     }
     if (existing) return replayResult(existing);
   }
@@ -279,7 +279,7 @@ export async function submitCheckout(
   // Invisible bot check (Vercel BotID): scripted fake orders are refused
   // before they reach the rate limits, stock, WhatsApp or the courier.
   if (isBot) {
-    return { success: false, error: "تعذر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى." };
+    return { success: false, error: "ما كدرنا ندز طلبك. حدّث الصفحة وجرّب مرة ثانية." };
   }
 
   // F-041: a public endpoint where every call is a real COD order, so it is
@@ -289,7 +289,7 @@ export async function submitCheckout(
   if (retryAfterSeconds !== null) {
     return {
       success: false,
-      error: "طلبات كثيرة خلال وقت قصير. حاول مرة أخرى بعد قليل.",
+      error: "اكو طلبات هواية بوقت قصير. جرّب مرة ثانية بعد شوية.",
       retryAfterSeconds,
     };
   }
@@ -335,7 +335,7 @@ export async function submitCheckout(
 
   if (productsErr || !products) {
     console.error("[checkout] product lookup failed:", productsErr);
-    return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(productsErr) };
+    return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(productsErr) };
   }
   // The orders page draws each line from the order's own items (photo and
   // chip colour), so they are snapshotted with the order. The free gift adds
@@ -362,14 +362,14 @@ export async function submitCheckout(
     console.error("[checkout]", e.message);
     // Classified from the failed read's own code (carried by VariantReadError)
     // like every other read here — never assumed transient.
-    return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(e) };
+    return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(e) };
   }
   const soldByVariant = soldByVariantRead.ids;
   if (variantsRead) {
     const { data: variants, error: variantsErr } = variantsRead;
     if (variantsErr || !variants) {
       console.error("[checkout] variant lookup failed:", variantsErr);
-      return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(variantsErr) };
+      return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(variantsErr) };
     }
     for (const v of variants as VariantRow[]) variantMap.set(v.id, v);
   }
@@ -387,7 +387,7 @@ export async function submitCheckout(
       // instead would tell a shopper who was shown a tier price that their
       // prices "changed" upward when nothing had.
       console.error("[checkout] tier lookup failed:", tiersErr);
-      return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(tiersErr) };
+      return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(tiersErr) };
     }
     for (const row of tierRows) {
       const list = tiersByProduct.get(row.product_id) ?? [];
@@ -411,7 +411,7 @@ export async function submitCheckout(
     if (bumpsErr || !bumpRows) {
       // Fail closed, for the same reason as the tier read above.
       console.error("[checkout] bump lookup failed:", bumpsErr);
-      return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(bumpsErr) };
+      return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(bumpsErr) };
     }
     for (const row of bumpRows) {
       bumpOffers.push({
@@ -505,8 +505,8 @@ export async function submitCheckout(
     return {
       success: false,
       error: hasPriceChange
-        ? "تغيّرت أسعار بعض المنتجات — يرجى مراجعة سلتك وتأكيد الطلب."
-        : "بعض المنتجات في سلتك لم تعد متوفرة — تمت إزالتها، راجع سلتك.",
+        ? "تغيّرت أسعار بعض المنتجات. راجع سلتك وأكّد الطلب."
+        : "بعض المنتجات بسلتك ما بقت متوفرة وشلناها. راجع سلتك.",
       issues,
     };
   }
@@ -554,7 +554,7 @@ export async function submitCheckout(
         // promised this shopper a gift, so placing the order without it on a
         // transient error would break that promise silently.
         console.error("[checkout] free gift lookup failed:", giftErr);
-        return { success: false, error: "تعذّر التحقق من المنتجات. حاول مرة أخرى.", retryable: isTransientDbError(giftErr) };
+        return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(giftErr) };
       }
       const giftOrderable =
         gift !== null &&
@@ -634,7 +634,7 @@ export async function submitCheckout(
         // Fail closed: the form previewed this discount, so placing the order
         // without it on a transient error would charge more than was shown.
         console.error("[checkout] referral check failed:", checkErr);
-        return { success: false, error: "تعذّر التحقق من رمز الصديق. حاول مرة أخرى.", retryable: isTransientDbError(checkErr) };
+        return { success: false, error: "ما كدرنا نتأكد من رمز صديقك. جرّب مرة ثانية.", retryable: isTransientDbError(checkErr) };
       }
       const row = Array.isArray(check) ? check[0] : null;
       // The SQL already refuses a buyer's own code; the phone comparison here
@@ -842,7 +842,7 @@ export async function submitCheckout(
     // outcome is unknown; the client's same-key resend is then answered by
     // the replay lookup above.
     await refundRedemption();
-    return { success: false, error: "فشل إنشاء الطلب. حاول مرة أخرى.", retryable: isTransientDbError(error) };
+    return { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.", retryable: isTransientDbError(error) };
   }
 
   // create_order_atomic returns the created order row (or its id)
