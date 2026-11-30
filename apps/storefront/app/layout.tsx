@@ -6,8 +6,10 @@ import { ICON_FONT_SUBSET_HREF } from "@scheniders/sections/helpers/icon-names";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
 
 export const metadata: Metadata = {
-  title: "Scheniders Storefront",
-  description: "E-commerce storefronts powered by Scheniders Platform",
+  // The fallback for a page with no store of its own; a store's pages name
+  // the shop (see app/s/[tenant]/layout.tsx).
+  title: "Fermi",
+  description: "فيرمي: نظام الطلبات للمتاجر الإلكترونية بالعراق. Fermi, the order system for online stores in Iraq.",
 };
 
 export default function RootLayout({
