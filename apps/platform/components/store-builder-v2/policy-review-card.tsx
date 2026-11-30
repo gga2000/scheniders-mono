@@ -16,7 +16,13 @@
 
 import type { ReactElement } from "react";
 import { Check, FileText, PenLine, RotateCcw } from "lucide-react";
-import type { LocaleCode, SectionInstance } from "@scheniders/shared";
+import {
+    FLAT_DELIVERY_FEE_IQD,
+    FREE_DELIVERY_THRESHOLD_IQD,
+    formatIqdNumber,
+    type LocaleCode,
+    type SectionInstance,
+} from "@scheniders/shared";
 import {
     buildPolicyI18n,
     hasMerchantPolicyText,
@@ -26,7 +32,7 @@ import {
     type PolicyFacts,
     type PolicyKind,
 } from "@scheniders/shared/policy-pages";
-import { STRINGS, t } from "@/lib/editor-i18n";
+import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useEditorStoreLocales } from "@/lib/editor-store-locales-context";
 import { cn } from "@/lib/utils";
 
@@ -134,7 +140,10 @@ export function PolicyReviewCard({
             </p>
             {kind === "shipping" && usesPlatformDeliveryFee(facts) ? (
                 <p data-testid="policy-review-default-fees" className="text-xs leading-relaxed text-foreground/80">
-                    {t(STRINGS.policy_review.default_fees, locale)}
+                    {tFormat(STRINGS.policy_review.default_fees, locale, {
+                        fee: formatIqdNumber(FLAT_DELIVERY_FEE_IQD),
+                        free: formatIqdNumber(FREE_DELIVERY_THRESHOLD_IQD),
+                    })}
                 </p>
             ) : null}
             {kind === "returns" && !hasReturnWindow(facts) ? (

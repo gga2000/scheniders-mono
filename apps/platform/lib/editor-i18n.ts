@@ -2027,10 +2027,12 @@ export const STRINGS = {
             ku: "کڕیاران ئەم پەڕەیە دەبینن کە لە کرێی گەیاندن و پارەدان لە کاتی وەرگرتن و ژمارەکانی پەیوەندیت نووسراوە. کاتێک دەیانگۆڕیت خۆی نوێ دەبێتەوە.",
         },
         // Shipping page, while some governorate has no fee of the shop's.
+        // tFormat: {fee} {free}, the platform's flat fee and the order total
+        // it is free from (FLAT_DELIVERY_FEE_IQD, FREE_DELIVERY_THRESHOLD_IQD).
         default_fees: {
-            en: "Where you have not set a delivery fee, this page states the platform's default fee, the one the checkout charges there. Set your own under «Delivery fees».",
-            ar: "المحافظات اللي ما حددت إلها أجرة توصيل، هاي الصفحة تكتب إلها أجرة المنصة الافتراضية، وهي نفسها اللي تنحسب على الزبون بالسلة. حدد أجورك من «أجور التوصيل».",
-            ku: "بۆ ئەو پارێزگایانەی کرێی گەیاندنت بۆ دیاری نەکردوون، ئەم پەڕەیە کرێی بنەڕەتی پلاتفۆرمەکە دەنووسێت، هەمان ئەو کرێیەی لە سەبەتەکەدا لە کڕیار وەردەگیرێت. کرێکانی خۆت لە «کرێی گەیاندن» دیاری بکە.",
+            en: "Where you have not set a delivery fee, this page states the platform's defaults, the ones the checkout applies there: delivery costs {fee} IQD, and it is free on orders of {free} IQD or more. Set your own under «Delivery fees».",
+            ar: "المحافظات اللي ما حددت إلها أجرة توصيل، هاي الصفحة تكتب إلها أجور المنصة الافتراضية، وهي نفسها اللي تنحسب على الزبون بالسلة: أجرة التوصيل {fee} د.ع، ويصير مجاني إذا مجموع الطلب {free} د.ع أو أكثر. حدد أجورك من «أجور التوصيل».",
+            ku: "بۆ ئەو پارێزگایانەی کرێی گەیاندنت بۆ دیاری نەکردوون، ئەم پەڕەیە کرێ بنەڕەتییەکانی پلاتفۆرمەکە دەنووسێت، هەمان ئەوانەی لە سەبەتەکەدا لە کڕیار وەردەگیرێن: کرێی گەیاندن {fee} د.ع، و بەخۆڕاییە ئەگەر کۆی داواکاری {free} د.ع یان زیاتر بێت. کرێکانی خۆت لە «کرێی گەیاندن» دیاری بکە.",
         },
         returns_no_window: {
             en: "This page names no return window. If you take orders back, write your own text and say for how long.",

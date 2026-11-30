@@ -16,7 +16,7 @@ function render(ui: React.ReactElement) {
     });
     return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
-import type { SectionInstance } from "@scheniders/shared";
+import type { LocaleCode, SectionInstance } from "@scheniders/shared";
 import type { PolicyFacts } from "@scheniders/shared/policy-pages";
 
 vi.mock("@/lib/supabase", () => ({
@@ -277,10 +277,16 @@ describe("SectionEditPanel — policy page review card", () => {
     function policy(base: Record<string, unknown>): SectionInstance {
         return { id: "sec-policy-1", type: "policy_content", enabled: true, base };
     }
-    function renderOn(pageId: string, instance: SectionInstance, onChange = vi.fn(), pageFacts: PolicyFacts = facts) {
+    function renderOn(
+        pageId: string,
+        instance: SectionInstance,
+        onChange = vi.fn(),
+        pageFacts: PolicyFacts = facts,
+        locale: LocaleCode = "en",
+    ) {
         render(
             <EditorPolicyProvider value={{ pageId, facts: pageFacts }}>
-                <SectionEditPanel instance={instance} onChange={onChange} onClose={() => {}} activeLocale="en" />
+                <SectionEditPanel instance={instance} onChange={onChange} onClose={() => {}} activeLocale={locale} />
             </EditorPolicyProvider>,
         );
         return onChange;
@@ -333,12 +339,29 @@ describe("SectionEditPanel — policy page review card", () => {
     });
 
     it("says the shipping page states the platform's fees while the shop set none, and claims no more", () => {
-        renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }));
-        expect(screen.getByTestId("policy-review-default-fees")).toBeTruthy();
+        const onChange = renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }));
+        // Both terms the page states there, as the checkout applies them:
+        // the fee, and free delivery from the threshold.
+        const note = screen.getByTestId("policy-review-default-fees").textContent ?? "";
+        expect(note).toContain("delivery costs 5,000 IQD, and it is free on orders of 75,000 IQD or more");
+        fireEvent.click(screen.getByTestId("policy-review-write-own"));
+        const body = (onChange.mock.calls[0][0] as SectionInstance).base.body_md_i18n as Record<string, string>;
+        expect(body.en).toContain("Delivery costs 5,000 IQD to every governorate, and it is free when your order comes to 75,000 IQD or more.");
         // The page also promises delivery everywhere and a confirmation,
         // which no setting holds: the card never says it promises only
         // what the merchant set.
         expect(screen.getByTestId("policy-review-card").textContent).not.toMatch(/promises nothing/);
+    });
+
+    it("names both platform terms in Arabic and Kurdish too", () => {
+        for (const locale of ["ar", "ku"] as const) {
+            renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }), vi.fn(), facts, locale);
+            const note = screen.getByTestId("policy-review-default-fees").textContent ?? "";
+            expect(note).toContain("5,000 د.ع");
+            expect(note).toContain("75,000 د.ع");
+            expect(note).not.toMatch(/[{}]/);
+            cleanup();
+        }
     });
 
     it("names no default fee once the shop set its own", () => {
