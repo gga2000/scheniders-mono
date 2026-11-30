@@ -30,10 +30,12 @@ const STATUS = { wrong: 422, locked: 429, expired: 410 } as const;
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const limit = await consumeRateLimit(`signup-code-check:${requestIp(request)}`, IP_LIMIT, WINDOW_SECONDS);
     // Open on purpose when the limiter cannot be read (audit H#9, accepted):
-    // guessing stays bounded without it, since signup_phone_code_check locks
-    // a code after 5 wrong tries in the same step that checks it, whatever
-    // the IP. Closed, a limiter outage would stop every signup. Reported,
-    // never silent.
+    // guessing a code that is not verified yet stays bounded without it,
+    // since signup_phone_code_check locks such a code after 5 wrong tries in
+    // the same step that checks it, whatever the IP. (A code already
+    // verified is not counted again; its proof is spent once by signup.)
+    // Closed, a limiter outage would stop every signup. Reported, never
+    // silent.
     if (limit.error) reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "signup-code-check-rate-limit" });
     if (!limit.allowed) {
         return NextResponse.json({ success: false, error: "too_many" }, { status: 429, headers: rateLimitHeaders(limit, IP_LIMIT) });

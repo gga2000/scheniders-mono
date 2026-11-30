@@ -11,7 +11,8 @@
 -- chat_presence_member(topic) answers true only for an active member of the
 -- shop named in the topic, with an active profile: the member half of
 -- get_user_tenant_ids(), without the look. Members join as before: the
--- topic is parsed by the same anchored pattern, and their membership is the
+-- topic is parsed by an anchored pattern of the full uuid shape (so a
+-- look-alike such as 36 dashes is refused, never a cast error), and their membership is the
 -- same rule. The other chat policies (conversations, my own inbox) are not
 -- touched: a look reads no conversation it is not a member of
 -- (chat_is_member).
@@ -26,7 +27,8 @@ AS $function$
         SELECT 1
           FROM public.tenant_members tm
           JOIN public.user_profiles up ON up.id = tm.user_id
-         WHERE tm.tenant_id = (substring(p_topic FROM '^chat:tenant:([0-9a-fA-F-]{36}):presence$'))::uuid
+         WHERE tm.tenant_id = (substring(p_topic FROM
+               '^chat:tenant:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}):presence$'))::uuid
            AND tm.user_id = auth.uid()
            AND tm.status = 'active'
            AND COALESCE(up.is_active, true)

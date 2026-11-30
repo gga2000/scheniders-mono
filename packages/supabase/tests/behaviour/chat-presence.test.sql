@@ -96,7 +96,8 @@ INSERT INTO realtime.messages (topic, extension, event, payload) VALUES
     ('chat:tenant:10000000-0000-4000-8000-00000000000b:presence', 'presence', 'track', '{}'),
     ('chat:tenant:not-a-shop:presence', 'presence', 'track', '{}'),
     ('chat:tenant:10000000-0000-4000-8000-00000000000a:presence:x', 'presence', 'track', '{}'),
-    ('chat:tenant:10000000-0000-4000-8000-00000000000a-presence', 'presence', 'track', '{}');
+    ('chat:tenant:10000000-0000-4000-8000-00000000000a-presence', 'presence', 'track', '{}'),
+    ('chat:tenant:------------------------------------:presence', 'presence', 'track', '{}');
 
 -- An order in each shop, and someone already viewing each.
 INSERT INTO public.orders (id, tenant_id) VALUES
@@ -145,6 +146,8 @@ BEGIN
         'chat:tenant:10000000-0000-4000-8000-00000000000a:presence:x'));
     PERFORM pg_temp.check('shape: another shape', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}',
         'chat:tenant:10000000-0000-4000-8000-00000000000a-presence'));
+    PERFORM pg_temp.check('shape: 36 dashes is not a shop id', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}',
+        'chat:tenant:------------------------------------:presence'));
     PERFORM pg_temp.check('shape: no broadcast on a look-alike', NOT pg_temp.broadcasts('20000000-0000-4000-8000-00000000000a', '{}',
         'chat:tenant:10000000-0000-4000-8000-00000000000a:presence:x'));
 
