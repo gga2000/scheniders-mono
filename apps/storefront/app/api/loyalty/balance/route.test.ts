@@ -179,7 +179,7 @@ describe("/api/loyalty/balance", () => {
   describe("the day's wrong guesses (round 3, G#7)", () => {
     const IP = "203.0.113.7";
     const PHONE_MISSES = `proof-miss:phone:${phoneBucket(TENANT, PHONE)}`.toLowerCase();
-    const IP_MISSES = `proof-miss:ip:${IP}`;
+    const IP_MISSES = `proof-miss:ip:${TENANT}:${IP}`;
     const startedAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
     const missSpends = (fake: ReturnType<typeof install>) =>
       fake.rpcCalls

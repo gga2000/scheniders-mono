@@ -60,6 +60,9 @@ const CODE_KEY_PURPOSE = "scheniders/platform/prime-link-code/v1";
 /** HKDF purpose of the key that names an account in staff alerts. */
 const ALERT_KEY_PURPOSE = "scheniders/platform/prime-link-alert/v1";
 
+/** HKDF purpose of the key that names a phone in rate-limit keys. */
+const PHONE_KEY_PURPOSE = "scheniders/platform/prime-link-phone/v1";
+
 /** A key for one use, derived from the service-role key. Throws when it is not set. */
 function derivedKey(purpose: string): Buffer {
     const root = env.SUPABASE_SERVICE_ROLE_KEY;
@@ -99,6 +102,15 @@ export async function primeLinkCodeLocked(db: ServiceDb, request: { prime_login_
  */
 export function primeAccountDigest(loginId: string): string {
     return createHmac("sha256", derivedKey(ALERT_KEY_PURPOSE)).update(primeMerchantKey(loginId)).digest("hex").slice(0, 16);
+}
+
+/**
+ * A phone as the code limiters name it (TI-R4-02): the same value for the same
+ * phone, from which the phone cannot be worked back (a plain hash of a
+ * phone can), so no rate-limit row holds another merchant's number.
+ */
+export function primePhoneDigest(phone: string): string {
+    return createHmac("sha256", derivedKey(PHONE_KEY_PURPOSE)).update(phone).digest("hex").slice(0, 24);
 }
 
 export type PrimeCodeAlert = "account_locked" | "phone_day_cap";

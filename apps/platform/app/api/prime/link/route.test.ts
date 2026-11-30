@@ -69,6 +69,7 @@ vi.mock("@/lib/prime/self-link", async (importOriginal) => ({
     linkPrimeRequest: (...args: unknown[]) => state.link(...args),
 }));
 vi.mock("@/lib/prime/link-code", () => ({
+    primePhoneDigest: (phone: string) => `digest-${phone}`,
     primeLinkCodeLocked: async (...args: unknown[]) => {
         state.lockedAsked.push(args);
         return state.locked;
@@ -269,7 +270,7 @@ describe("the code that proves the account (D-01)", () => {
         expect(res.status).toBe(200);
         expect(state.send).toHaveBeenCalledWith(fake.client, FOR_CODE);
         expect(state.limitKeys).toEqual(
-            expect.arrayContaining([`prime-link-code:tenant:${TENANT}`, "prime-link-code:phone-day:07709998888"]),
+            expect.arrayContaining([`prime-link-code:tenant:${TENANT}`, "prime-link-code:phone-day:digest-07709998888"]),
         );
         expect(state.link).not.toHaveBeenCalled();
     });
@@ -327,7 +328,7 @@ describe("the code that proves the account (D-01)", () => {
         const res = await post({ sendCode: true });
         expect(res.status).toBe(429);
         expect(await res.json()).toEqual({ success: false, code: "code_too_many" });
-        expect(state.limitCalls).toContainEqual(["prime-link-code:phone-day:07709998888", 9, 24 * 60 * 60]);
+        expect(state.limitCalls).toContainEqual(["prime-link-code:phone-day:digest-07709998888", 9, 24 * 60 * 60]);
         expect(state.send).not.toHaveBeenCalled();
         expect(state.alert).toHaveBeenCalledTimes(1);
         expect(state.alert).toHaveBeenCalledWith(fake.client, "phone_day_cap", FOR_CODE);
@@ -336,7 +337,7 @@ describe("the code that proves the account (D-01)", () => {
     it("one store gets at most three of a phone's nine codes a day: two other stores spending theirs leave it all three", async () => {
         state.open = openRow(NEEDS_CODE);
         expect((await post({ sendCode: true })).status).toBe(200);
-        expect(state.limitCalls).toContainEqual([`prime-link-code:store-phone-day:${TENANT}:07709998888`, 3, 24 * 60 * 60]);
+        expect(state.limitCalls).toContainEqual([`prime-link-code:store-phone-day:${TENANT}:digest-07709998888`, 3, 24 * 60 * 60]);
     });
 
     it("a store over its own share of the phone never counts against the phone, and alerts nobody", async () => {
@@ -347,7 +348,7 @@ describe("the code that proves the account (D-01)", () => {
         expect(await res.json()).toEqual({ success: false, code: "code_too_many" });
         expect(state.limitKeys.filter((key) => key.startsWith("prime-link-code:"))).toEqual([
             `prime-link-code:tenant:${TENANT}`,
-            `prime-link-code:store-phone-day:${TENANT}:07709998888`,
+            `prime-link-code:store-phone-day:${TENANT}:digest-07709998888`,
         ]);
         expect(state.send).not.toHaveBeenCalled();
         expect(state.alert).not.toHaveBeenCalled();
@@ -359,8 +360,8 @@ describe("the code that proves the account (D-01)", () => {
         const keys = state.limitKeys.filter((key) => key.startsWith("prime-link-code:"));
         expect(keys).toEqual([
             `prime-link-code:tenant:${TENANT}`,
-            `prime-link-code:store-phone-day:${TENANT}:07709998888`,
-            "prime-link-code:phone-day:07709998888",
+            `prime-link-code:store-phone-day:${TENANT}:digest-07709998888`,
+            "prime-link-code:phone-day:digest-07709998888",
         ]);
         expect(state.limitCalls).toContainEqual([`prime-link-code:tenant:${TENANT}`, 5, 60 * 60]);
     });
