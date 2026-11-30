@@ -158,10 +158,13 @@ function buildSouq(): StoreTemplate {
                     show_quantity_picker: true,
                     sticky_on_mobile: true,
                 }),
-                // The warranty card: empty until the merchant writes the
-                // store's warranty terms, and an empty card renders nothing.
+                // The terms card: empty until the merchant writes their own
+                // terms, and an empty card renders nothing. It carries no
+                // heading of its own, since a heading seeded here would name
+                // a promise (a warranty) only the merchant can make; the
+                // merchant names the card when they fill it.
                 s("accordion_richtext", {
-                    heading_i18n: { ar: "الضمان", en: "Warranty", ku: "گەرەنتی" },
+                    heading_i18n: undefined,
                     layout: "quiet",
                     items: [],
                 }),
