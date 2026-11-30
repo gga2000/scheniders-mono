@@ -7,7 +7,16 @@ import {
   coerceStage,
   resolveNarrative,
   stageForStatus,
+  type ResolvedNarrative,
+  type TrackerChannels,
 } from "./order-status";
+
+/** A store's ways in, as the tracker reads them. */
+const NO_CHANNEL: TrackerChannels = { call: null, whatsapp: null, confirmationSent: false };
+const CALL_ONLY: TrackerChannels = { call: "07701234567", whatsapp: null, confirmationSent: false };
+const BOTH: TrackerChannels = { call: "07701234567", whatsapp: "07701234567", confirmationSent: false };
+
+const words = (r: ResolvedNarrative): string => [r.title, r.body, r.next ?? ""].join("\n");
 
 /** Every status observed in production on 2026-09-10 (13). If ops add one,
  *  this list is where it must be mapped — an unmapped status silently
@@ -81,29 +90,29 @@ describe("defaults", () => {
 
 describe("resolveNarrative", () => {
   it("fills the tenant's number into {contact}", () => {
-    const r = resolveNarrative("placed", "ar", undefined, "0770 123 4567");
+    const r = resolveNarrative("placed", "ar", undefined, { ...NO_CHANNEL, call: "0770 123 4567" });
     expect(r.next).toContain("0770 123 4567");
     expect(r.next).not.toContain("{contact}");
   });
 
   it("drops a line that needs a number the tenant has not set", () => {
     // Never render "Call us on {contact}" with a hole in it.
-    const r = resolveNarrative("placed", "ar", undefined, null);
+    const r = resolveNarrative("placed", "ar", undefined, NO_CHANNEL);
     expect(r.next).toBeNull();
   });
 
   it("drops a phone or WhatsApp button when there is no number to dial", () => {
-    expect(resolveNarrative("placed", "ar", undefined, null).cta).toBeNull();
-    expect(resolveNarrative("no_response", "ar", undefined, null).cta).toBeNull();
+    expect(resolveNarrative("placed", "ar", undefined, NO_CHANNEL).cta).toBeNull();
+    expect(resolveNarrative("no_response", "ar", undefined, NO_CHANNEL).cta).toBeNull();
     // A review CTA needs no number and survives.
-    expect(resolveNarrative("delivered", "ar", undefined, null).cta?.kind).toBe("review");
+    expect(resolveNarrative("delivered", "ar", undefined, NO_CHANNEL).cta?.kind).toBe("review");
   });
 
   it("lets the merchant override one field without losing the rest", () => {
     const r = resolveNarrative(
       "confirmed", "ar",
       { confirmed: { title_i18n: { ar: "أكّدنا طلبك" } } },
-      "0770",
+      BOTH,
     );
     expect(r.title).toBe("أكّدنا طلبك");
     expect(r.body).toBe(DEFAULT_NARRATIVES.confirmed.body_i18n.ar);
@@ -113,19 +122,106 @@ describe("resolveNarrative", () => {
     const r = resolveNarrative(
       "delivered", "en",
       { delivered: { cta: { kind: "link", label_i18n: { en: "See your points" }, value: "/account" } } },
-      null,
+      NO_CHANNEL,
     );
     expect(r.cta).toEqual({ kind: "link", label: "See your points", value: "/account" });
   });
 
   it("falls back to the default when the merchant's override is empty for the locale", () => {
-    const r = resolveNarrative("shipped", "en", { shipped: { title_i18n: { ar: "بالطريق" } } }, null);
+    const r = resolveNarrative("shipped", "en", { shipped: { title_i18n: { ar: "بالطريق" } } }, NO_CHANNEL);
     expect(r.title).toBe(DEFAULT_NARRATIVES.shipped.title_i18n.en);
   });
 
   it("reports the timeline position, or -1 off the happy path", () => {
-    expect(resolveNarrative("shipped", "ar", undefined, null).timeline_index).toBe(3);
-    expect(resolveNarrative("cancelled", "ar", undefined, null).timeline_index).toBe(-1);
+    expect(resolveNarrative("shipped", "ar", undefined, NO_CHANNEL).timeline_index).toBe(3);
+    expect(resolveNarrative("cancelled", "ar", undefined, NO_CHANNEL).timeline_index).toBe(-1);
+  });
+});
+
+describe("resolveNarrative names a channel only when the shop used it", () => {
+  // `contacted` is set by the WhatsApp bot when it sends AND by staff by
+  // hand after a call (the merchant app labels it «تم الاتصال»); the 48h job
+  // moves a bot-messaged order on to no_response without anyone calling.
+
+  it("tells a contacted order the shop got in touch on the shopper's number, by no named channel", () => {
+    for (const channels of [NO_CHANNEL, CALL_ONLY, BOTH]) {
+      for (const locale of ["ar", "en"] as const) {
+        const r = resolveNarrative("awaiting_confirmation", locale, undefined, channels);
+        expect(words(r), `${locale} ${JSON.stringify(channels)}`).not.toMatch(/واتساب|whatsapp|رسالة|message/i);
+      }
+    }
+    expect(resolveNarrative("awaiting_confirmation", "ar", undefined, NO_CHANNEL).body).toBe(
+      "تواصلنا وياك على رقمك حتى نأكد الطلب. ردّ علينا حتى نكمل.",
+    );
+  });
+
+  it("says a WhatsApp went out, with a button to confirm on it, once the send log shows the confirmation was sent", () => {
+    const r = resolveNarrative("awaiting_confirmation", "ar", undefined, { ...BOTH, confirmationSent: true });
+    expect(r.body).toBe("دزينالك رسالة على واتساب. أكّد الطلب حتى نكمل.");
+    expect(r.next).toBe("ما لكيت الرسالة؟ تواصل ويانا على 07701234567.");
+    expect(r.cta).toEqual({ kind: "whatsapp", label: "أكّد على واتساب", value: null });
+  });
+
+  it("leaves a store with no number no line that asks the shopper to write in", () => {
+    for (const confirmationSent of [false, true]) {
+      const r = resolveNarrative("awaiting_confirmation", "ar", undefined, { ...NO_CHANNEL, confirmationSent });
+      expect(r.next, String(confirmationSent)).toBeNull();
+      expect(r.cta, String(confirmationSent)).toBeNull();
+      expect(words(r)).not.toContain("اكتبلنا");
+    }
+  });
+
+  it("never tells an unanswered order the shop called", () => {
+    for (const locale of ["ar", "en"] as const) {
+      const r = resolveNarrative("no_response", locale, undefined, BOTH);
+      expect(words(r), locale).not.toMatch(/نتصل|اتصلنا|اتصال|call|phoned/i);
+    }
+    const r = resolveNarrative("no_response", "ar", undefined, BOTH);
+    expect([r.title, r.body]).toEqual(["ما كدرنا نوصلك", "طلبك محفوظ. راجعنا حتى نكمله."]);
+  });
+
+  it("offers its button through a channel the store has: WhatsApp, else a call, else none", () => {
+    expect(resolveNarrative("no_response", "ar", undefined, BOTH).cta).toEqual({
+      kind: "whatsapp",
+      label: "راجعنا على واتساب",
+      value: null,
+    });
+    expect(resolveNarrative("no_response", "ar", undefined, CALL_ONLY).cta).toEqual({
+      kind: "phone",
+      label: "اتصل بينا",
+      value: null,
+    });
+    expect(resolveNarrative("awaiting_confirmation", "en", undefined, CALL_ONLY).cta).toEqual({
+      kind: "phone",
+      label: "Call us",
+      value: null,
+    });
+    expect(
+      resolveNarrative("awaiting_confirmation", "ar", undefined, { ...CALL_ONLY, confirmationSent: true }).cta,
+    ).toEqual({ kind: "phone", label: "اتصل بينا", value: null });
+    for (const stage of ["awaiting_confirmation", "no_response", "on_hold", "returning"] as const) {
+      expect(resolveNarrative(stage, "ar", undefined, NO_CHANNEL).cta, stage).toBeNull();
+    }
+  });
+
+  it("keeps a merchant's own WhatsApp button as written, and drops it in a store without WhatsApp", () => {
+    const own = { no_response: { cta: { kind: "whatsapp" as const, label_i18n: { ar: "دزلنا" } } } };
+    expect(resolveNarrative("no_response", "ar", own, BOTH).cta?.label).toBe("دزلنا");
+    expect(resolveNarrative("no_response", "ar", own, CALL_ONLY).cta).toBeNull();
+  });
+
+  it("tells a held order it is held, and how to reach the shop, in the shopper's voice", () => {
+    const held = resolveNarrative("on_hold", "ar", undefined, BOTH);
+    expect(held.title).toBe("طلبك موقّف هسه");
+    expect(held.body).toBe("تواصل ويانا حتى نشوف شنو صار.");
+    expect(held.cta?.label).toBe("تواصل ويانا");
+  });
+
+  it("keeps a merchant's own words over either default", () => {
+    const own = { awaiting_confirmation: { body_i18n: { ar: "ننتظر ردّك." } } };
+    for (const confirmationSent of [false, true]) {
+      expect(resolveNarrative("awaiting_confirmation", "ar", own, { ...BOTH, confirmationSent }).body).toBe("ننتظر ردّك.");
+    }
   });
 });
 

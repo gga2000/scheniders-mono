@@ -11,7 +11,12 @@
 // other locale falls back to English.
 // =====================================================================
 
-import { internationalPhoneDigits, parseStoreContact } from "@scheniders/shared";
+import {
+  firstPlausiblePhone,
+  internationalPhoneDigits,
+  isPlausiblePhone,
+  parseStoreContact,
+} from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 
 export interface WhatsappProductInfo {
@@ -27,6 +32,20 @@ export interface WhatsappOrderItem {
   name: string;
   variant?: string | null;
   quantity: number;
+}
+
+/**
+ * The total of a full-order WhatsApp message, as the order summary beside
+ * it shows it: with the delivery fee counted, or before delivery while the
+ * shop's governorates pay differently and none is picked (quoteDelivery).
+ * A total before delivery reads «المجموع بدون التوصيل», as the summary's
+ * does, so the shop never takes it for what the shopper pays.
+ */
+export interface WhatsappOrderTotal {
+  /** The amount, formatted with its currency. */
+  amount: string;
+  /** True when the delivery fee is counted in `amount`. */
+  withDelivery: boolean;
 }
 
 /** Optional delivery details to include in a full-order WhatsApp message. */
@@ -60,36 +79,10 @@ function formatPrice(price: WhatsappProductInfo["price"]): string {
 }
 
 /**
- * True when `phone` is a usable number. Rejects empty, too-short, and
- * obviously-placeholder values — e.g. a seed like `9647700000000` whose
- * long run of zeros marks it as fake. Conservative: only < 8 digits or a
- * run of 6+ identical digits is treated as a placeholder, so real numbers
- * are never dropped. Use this before rendering any WhatsApp/call CTA so it
- * never deep-links to a dead number.
- */
-export function isPlausiblePhone(phone: string | null | undefined): boolean {
-  if (!phone) return false;
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 8) return false;
-  if (/(\d)\1{5,}/.test(digits)) return false;
-  return true;
-}
-
-/**
  * The contact shape we read off the tenant. The storefront passes the full
  * tenant (which carries `store_config`), but sections are typed against
  * `BaseTenant` (no `store_config`), so we read defensively via `unknown`.
  */
-/**
- * The V2 commerce number, or null when it is unset or blank. A blank string
- * means "not configured" (the health rule reads it the same way), so it must
- * fall through to the older sources instead of ending the `??` chain.
- */
-function commerceWhatsapp(t: TenantContactShape): string | null {
-  const n = t.store_config_v2?.commerce?.whatsapp_number;
-  return n && n.trim().length > 0 ? n : null;
-}
-
 interface TenantContactShape {
   /** V2 config — the store builder's single source of truth (S3-01).
    *  `contact` is the structured "who contacts you" config (P4), validated
@@ -115,25 +108,25 @@ interface TenantContactShape {
  * Every WhatsApp CTA across the store resolves through this so a tenant sets
  * their number ONCE and it applies everywhere. The store builder's
  * `store_config_v2.commerce.whatsapp_number` (what the onboarding wizard and
- * the launch checklist write) wins; the V1 `store_config.contact` numbers and
- * then `contact_phone` are fallbacks for stores that predate it. Pass a
- * per-section `override` to point an individual button at a different number.
- * Returns `null` when nothing plausible is configured — the caller must then
- * not render the CTA (never deep-link to a dead number).
+ * the launch checklist write) wins; the V1 `store_config.contact` numbers
+ * (Settings › Business) and then `contact_phone` are fallbacks for stores
+ * that predate it. Pass a per-section `override` to point an individual
+ * button at a different number. The first plausible number answers
+ * (firstPlausiblePhone); `null` when none is — the caller must then not
+ * render the CTA (never deep-link to a dead number).
  */
 export function resolveTenantWhatsapp(
   tenant: unknown,
   override?: string | null,
 ): string | null {
-  if (override && isPlausiblePhone(override)) return override;
   const t = (tenant ?? {}) as TenantContactShape;
-  const candidate =
-    commerceWhatsapp(t) ??
-    t.store_config?.contact?.whatsapp_number ??
-    t.store_config?.contact?.phone_number ??
-    t.contact_phone ??
-    null;
-  return isPlausiblePhone(candidate) ? candidate : null;
+  return firstPlausiblePhone(
+    override,
+    t.store_config_v2?.commerce?.whatsapp_number,
+    t.store_config?.contact?.whatsapp_number,
+    t.store_config?.contact?.phone_number,
+    t.contact_phone,
+  );
 }
 
 /**
@@ -155,23 +148,23 @@ export function resolveTrackerContact(tenant: unknown): string | null {
 }
 
 /**
- * Resolve a tenant's voice-call number. Prefers an explicit `contact_phone`,
- * then the configured WhatsApp number, then a per-section override. Same
- * plausibility guard as {@link resolveTenantWhatsapp}.
+ * Resolve a tenant's voice-call number: a per-section `override`, then the
+ * explicit `contact_phone`, the V1 call and WhatsApp numbers, then the
+ * builder's WhatsApp number. The first plausible one answers, as in
+ * {@link resolveTenantWhatsapp}.
  */
 export function resolveTenantPhone(
   tenant: unknown,
   override?: string | null,
 ): string | null {
-  if (override && isPlausiblePhone(override)) return override;
   const t = (tenant ?? {}) as TenantContactShape;
-  const candidate =
-    t.contact_phone ??
-    t.store_config?.contact?.phone_number ??
-    t.store_config?.contact?.whatsapp_number ??
-    commerceWhatsapp(t) ??
-    null;
-  return isPlausiblePhone(candidate) ? candidate : null;
+  return firstPlausiblePhone(
+    override,
+    t.contact_phone,
+    t.store_config?.contact?.phone_number,
+    t.store_config?.contact?.whatsapp_number,
+    t.store_config_v2?.commerce?.whatsapp_number,
+  );
 }
 
 /**
@@ -210,6 +203,13 @@ export function whatsappOrderLink(
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
+/** The total line of a full-order message: the summary's «المجموع», and
+ *  its «بدون التوصيل» mark while delivery is left out. */
+const TOTAL_LABELS = {
+  ar: { withDelivery: "المجموع", beforeDelivery: "المجموع بدون التوصيل" },
+  en: { withDelivery: "Total", beforeDelivery: "Total before delivery" },
+} as const;
+
 /**
  * EC26: a `wa.me` link carrying the FULL order — every line (with variant +
  * quantity), an optional delivery block, and the total — so the merchant
@@ -222,7 +222,7 @@ export function whatsappCartLink(
   order: {
     items: WhatsappOrderItem[];
     customer?: WhatsappCustomerInfo;
-    total?: string | null;
+    total?: WhatsappOrderTotal | null;
   },
   locale: LocaleCode,
 ): string | null {
@@ -235,8 +235,10 @@ export function whatsappCartLink(
     const variant = i.variant ? ` — ${i.variant}` : "";
     parts.push(`• ${i.name}${variant} × ${i.quantity}`);
   }
-  if (order.total) {
-    parts.push(ar ? `المجموع: ${order.total}` : `Total: ${order.total}`);
+  const total = order.total;
+  if (total) {
+    const label = TOTAL_LABELS[ar ? "ar" : "en"];
+    parts.push(`${total.withDelivery ? label.withDelivery : label.beforeDelivery}: ${total.amount}`);
   }
   const c = order.customer;
   if (c && (c.name || c.phone || c.governorate || c.area || c.address)) {

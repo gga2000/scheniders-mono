@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { StoreConfigV2, PageConfig } from "@scheniders/shared";
-import { contactPageShown } from "@scheniders/shared/policy-pages";
+import { isBuilderConfig, type StoreConfigV2, type PageConfig } from "@scheniders/shared";
 import {
   buildRuntimeContext,
   deriveCatalogPage,
@@ -119,14 +118,20 @@ describe("pickV2Page", () => {
     expect(pickV2Page(null, "home")).toBeNull();
   });
 
-  it("fills an empty or missing checkout, cart, tracking or thank-you page, never the legacy page", () => {
+  it("fills an empty or missing product, checkout, cart, tracking, thank-you, contact or FAQ page, never the legacy page", () => {
     // The pre-builder pages there promise a call within 30 minutes and a
-    // check before paying, in English, for every shop alike.
+    // check before paying, and tell every shop's shoppers it replies within
+    // 15 minutes, with an email and hours nobody set, in English, for every
+    // shop alike; its product page says "Delivered in 24h" whatever time
+    // the shop set.
     const expected = {
+      product: ["pdp_gallery", "pdp_buy_box"],
       checkout: ["checkout_form", "checkout_order_summary"],
       cart: ["cart_line_items", "cart_summary"],
       track: ["order_tracker"],
       checkout_success: ["order_confirmation"],
+      contact: ["faq_contact_split"],
+      faq: ["faq_accordion"],
     } as const;
     for (const [pageId, types] of Object.entries(expected) as [keyof typeof expected, readonly string[]][]) {
       const empty: PageConfig = { page_id: pageId, sections: [], meta: { noindex: true } };
@@ -141,11 +146,13 @@ describe("pickV2Page", () => {
   });
 
   it("keeps the merchant's own sections on those pages, hidden ones included", () => {
-    const page: PageConfig = {
-      page_id: "checkout",
-      sections: [{ id: "a", type: "trust_strip", enabled: false, base: {} }],
-    };
-    expect(pickV2Page(makeV2([page]), "checkout")).toBe(page);
+    const pages: PageConfig[] = [
+      { page_id: "checkout", sections: [{ id: "a", type: "trust_strip", enabled: false, base: {} }] },
+      { page_id: "contact", sections: [{ id: "a", type: "faq_contact_split", enabled: false, base: {} }] },
+    ];
+    for (const page of pages) {
+      expect(pickV2Page(makeV2([page]), page.page_id)).toBe(page);
+    }
   });
 
   it("returns null (no crash) when pages is malformed — EC7", () => {
@@ -163,25 +170,21 @@ describe("pickV2Page", () => {
     expect(pickV2Page(makeV2([page]), "home")).toBeNull();
   });
 
-  it("shows the contact page exactly when a built policy links to it (contactPageShown)", () => {
-    // A policy links /contact only when this route shows the store's own
-    // page there, never the pre-builder one.
-    const contact: PageConfig = {
-      page_id: "contact",
-      sections: [{ id: "c", type: "faq_contact_split", enabled: true, base: {} }],
-    };
-    const configs: (StoreConfigV2 | null)[] = [
-      makeV2([contact]),
-      makeV2([{ ...contact, sections: [] }]),
-      makeV2([{ ...contact, page_id: "about" }]),
-      makeV2([{ page_id: "contact", sections: {} } as unknown as PageConfig]),
-      { pages: "oops" } as unknown as StoreConfigV2,
+  it("renders the contact page from the builder exactly when the config is a builder config", () => {
+    // A builder store always has a contact page to show (the store fills an
+    // empty one); any other config keeps the pre-builder page.
+    const configs: Array<StoreConfigV2 | null | undefined> = [
+      makeV2([]),
+      makeV2([{ page_id: "contact", sections: [] }]),
       null,
+      undefined,
+      {} as unknown as StoreConfigV2,
+      { pages: {} } as unknown as StoreConfigV2,
+      { pages: "oops" } as unknown as StoreConfigV2,
     ];
     for (const v2 of configs) {
-      expect(contactPageShown(v2)).toBe(pickV2Page(v2, "contact") !== null);
+      expect(pickV2Page(v2, "contact") !== null, JSON.stringify(v2)).toBe(isBuilderConfig(v2));
     }
-    expect(contactPageShown(makeV2([contact]))).toBe(true);
   });
 });
 

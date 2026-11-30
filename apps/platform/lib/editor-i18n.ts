@@ -337,9 +337,6 @@ export const STRINGS = {
         preset_ab_auto_name: { en: "Test on {section}", ar: "اختبار على {section}", ku: "تاقیکردنەوە لەسەر {section}" },
 
         // Iraqi-market preset shortcuts
-        preset_baghdad_same_day_title: { en: "Baghdad same-day promise", ar: "وعد التوصيل خلال اليوم في بغداد", ku: "بەڵێنی گەیاندنی هەمان ڕۆژ لە بەغدا" },
-        preset_baghdad_same_day_desc: { en: "Show a faster delivery promise to shoppers in Baghdad.", ar: "اعرض وعد توصيل أسرع لزوار بغداد.", ku: "بەڵێنی گەیاندنی خێراتر بۆ کڕیارانی بەغدا پیشان بدە." },
-        preset_baghdad_same_day_label: { en: "Baghdad same-day", ar: "بغداد — نفس اليوم", ku: "بەغدا — هەمان ڕۆژ" },
         preset_ramadan_title: { en: "Ramadan banner", ar: "لافتة رمضان", ku: "بانەری ڕەمەزان" },
         preset_ramadan_desc: { en: "Activate a Ramadan-themed version during the holy month.", ar: "شغّل نسخة بطابع رمضاني طول الشهر.", ku: "وەشانێکی بە تەمای ڕەمەزان لە مانگی پیرۆزدا چالاک بکە." },
         preset_ramadan_label: { en: "Ramadan banner", ar: "لافتة رمضان", ku: "بانەری ڕەمەزان" },
@@ -704,6 +701,11 @@ export const STRINGS = {
             ku: "هیچ ژمارەیەکی پەیوەندی بۆ ئەم فرۆشگایە دانەنراوە، بۆیە هەموو دێڕێک کە {contact} تێدایە شاراوە دەبێت.",
         },
         off_path: { en: "Exception", ar: "حالة شاذة", ku: "حاڵەتی تایبەت" },
+        when_whatsapp_sent: {
+            en: "Once the WhatsApp confirmation has gone out:",
+            ar: "لمن تندز رسالة التأكيد بواتساب:",
+            ku: "کاتێک پەیامی پشتڕاستکردنەوە لە واتسئاپ نێردرا:",
+        },
         edited: { en: "Edited", ar: "معدّل", ku: "دەستکاریکراو" },
         field_title: { en: "Headline", ar: "العنوان", ku: "سەردێڕ" },
         field_body: { en: "What is happening", ar: "شنو دا يصير", ku: "چی ڕوودەدات" },
@@ -905,6 +907,9 @@ export const STRINGS = {
         sitewide_hint: { en: "Changes here show on every page of the store.", ar: "أي تعديل هنا يطلع بكل صفحات المتجر.", ku: "هەر گۆڕانکارییەک لێرە لە هەموو پەڕەکانی فرۆشگا دەردەکەوێت." },
         sitewide_back: { en: "Back to page sections", ar: "ارجع لأقسام الصفحة", ku: "گەڕانەوە بۆ بەشەکانی پەڕە" },
         sitewide_show: { en: "Show on store", ar: "يطلع بالمتجر", ku: "لە فرۆشگا پیشان بدە" },
+        // The open part's form, while the part is hidden from the store.
+        sitewide_hidden: { en: "Hidden — shoppers don't see it.", ar: "مخفي — الزباين ما يشوفوه.", ku: "شاراوەیە — کڕیاران نایبینن." },
+        sitewide_show_button: { en: "Show on store", ar: "طلّعه بالمتجر", ku: "لە فرۆشگا پیشانی بدە" },
         sitewide_edit: { en: "Edit", ar: "تعديل", ku: "دەستکاری" },
         // Style tab routes to the full-screen Brand Kit — the full editor
         // is a two-pane layout that cannot fit in the 380px rail.
@@ -1010,7 +1015,6 @@ export const STRINGS = {
         area_whatsapp: { en: "WhatsApp", ar: "واتساب", ku: "واتسئاپ" },
         area_socials: { en: "Social links", ar: "روابط التواصل الاجتماعي", ku: "بەستەرە کۆمەڵایەتییەکان" },
         area_returns: { en: "Returns policy", ar: "سياسة الإرجاع", ku: "سیاسەتی گەڕاندنەوە" },
-        area_delivery_promise: { en: "Delivery promise", ar: "وعد التوصيل", ku: "بەڵێنی گەیاندن" },
         area_contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
         area_referral: { en: "Referrals", ar: "الإحالات", ku: "ناساندن" },
         key_default_rate: { en: "Standard fee", ar: "الأجرة العادية", ku: "کرێی ئاسایی" },
@@ -1733,14 +1737,14 @@ export const STRINGS = {
         ship_door_heading: { en: "Promise at the door", ar: "وعد عند الباب", ku: "بەڵێن لەبەردەم دەرگا" },
         ship_door_label: { en: "Customers may open and check the parcel before paying", ar: "الزبون يكدر يفتح الطلب ويفحصه قبل ما يدفع", ku: "کڕیار دەتوانێت پاکەتەکە بکاتەوە و بیپشکنێت پێش پارەدان" },
         ship_door_help: {
-            en: "Shown on the product page and delivery promise as «افتح الطلب وتأكد قبل ما تدفع». Only turn this on if your courier honours it.",
-            ar: "تطلع بصفحة المنتج ووعد التوصيل بجملة «افتح الطلب وتأكد قبل ما تدفع». شغّلها بس إذا شركة التوصيل تلتزم بيها.",
-            ku: "لە پەڕەی بەرهەم و بەڵێنی گەیاندن وەک «افتح الطلب وتأكد قبل ما تدفع» دەردەکەوێت. تەنها هەڵیبکە ئەگەر کۆمپانیای گەیاندنەکەت پابەندی بێت.",
+            en: "While on, your store promises it on the product page, at checkout, in the delivery promise and on the template's badges and cards that say it («افتح الطلب وتأكد قبل ما تدفع»). Only turn it on if your courier honours it.",
+            ar: "لما تكون مشغّلة، متجرك يوعد بيها بصفحة المنتج وبصفحة الطلب وبوعد التوصيل وبشارات وبطاقات القالب اللي تذكرها («افتح الطلب وتأكد قبل ما تدفع»). شغّلها بس إذا شركة التوصيل تلتزم بيها.",
+            ku: "کاتێک هەڵکرابێت، فرۆشگاکەت لە پەڕەی بەرهەم، لە کاتی داواکردن، لە بەڵێنی گەیاندن و لەو نیشانە و کارتانەی قاڵبەکە کە باسی دەکەن بەڵێنی پێدەدات («افتح الطلب وتأكد قبل ما تدفع»). تەنها هەڵیبکە ئەگەر کۆمپانیای گەیاندنەکەت پابەندی بێت.",
         },
         ship_door_off_note: {
-            en: "Off: we add nothing. Lines you wrote yourself in your sections and pages still show as written.",
-            ar: "طافي: ما نضيف شي. النصوص اللي كتبتها انت بالأقسام والصفحات تبقى مثل ما كتبتها.",
-            ku: "کوژاوە: هیچ زیاد ناکەین. ئەو دەقانەی خۆت لە بەشەکان و پەڕەکاندا نووسیوتن وەک خۆیان دەمێننەوە.",
+            en: "Off: your store promises it nowhere, and the template's lines that say it are hidden. Lines you wrote yourself in your sections and pages still show as written.",
+            ar: "طافي: متجرك ما يوعد بيها بأي مكان، وجمل القالب اللي تذكرها ما تطلع. النصوص اللي كتبتها انت بالأقسام والصفحات تبقى مثل ما كتبتها.",
+            ku: "کوژاوە: فرۆشگاکەت لە هیچ شوێنێک بەڵێنی پێنادات، و ئەو دێڕانەی قاڵبەکە کە باسی دەکەن دەرناکەون. ئەو دەقانەی خۆت لە بەشەکان و پەڕەکاندا نووسیوتن وەک خۆیان دەمێننەوە.",
         },
         ship_door_on: { en: "Promised open-before-paying", ar: "شغّل الفحص قبل الدفع", ku: "چالاککردنی پشکنین پێش پارەدان" },
         ship_door_off: { en: "Removed open-before-paying", ar: "طفّي الفحص قبل الدفع", ku: "لابردنی پشکنین پێش پارەدان" },
@@ -1748,6 +1752,26 @@ export const STRINGS = {
         ship_preview_free: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
         ship_preview_free_everywhere: { en: "Delivery is free to every governorate, whatever the basket.", ar: "التوصيل مجاني لكل المحافظات مهما كانت قيمة السلة.", ku: "گەیاندن بۆ هەموو پارێزگاکان بەخۆڕاییە، بەهەر بڕێکی سەبەتە." },
         ship_preview_basket: { en: "For a basket of {n} IQD", ar: "على سلة بـ {n} د.ع", ku: "لەسەر سەبەتەی {n} IQD" },
+        // «وقت التوصيل»: the store-wide times every delivery line of the
+        // store says (commerce.delivery_promise), whatever the fees.
+        ship_time_heading: { en: "Delivery time", ar: "وقت التوصيل", ku: "کاتی گەیاندن" },
+        ship_time_baghdad: { en: "Baghdad", ar: "بغداد", ku: "بەغدا" },
+        ship_time_provinces: { en: "Other governorates", ar: "باقي المحافظات", ku: "پارێزگاکانی تر" },
+        // Each time with its unit, where it shows as a number: a version's
+        // changes, and the delivery card's own times.
+        ship_time_baghdad_hours: { en: "Delivery time to Baghdad (hours)", ar: "وقت التوصيل لبغداد (بالساعات)", ku: "کاتی گەیاندن بۆ بەغدا (کاتژمێر)" },
+        ship_time_provinces_hours: {
+            en: "Delivery time to the other governorates (hours)",
+            ar: "وقت التوصيل لباقي المحافظات (بالساعات)",
+            ku: "کاتی گەیاندن بۆ پارێزگاکانی تر (کاتژمێر)",
+        },
+        ship_time_none: { en: "Not set", ar: "ما محدد", ku: "دیاری نەکراوە" },
+        ship_time_preview: { en: "Customers read:", ar: "الزبون يقرا:", ku: "کڕیار ئەمە دەخوێنێتەوە:" },
+        ship_time_unset: {
+            en: "No delivery time is set, so your store doesn't tell customers when an order arrives.",
+            ar: "ماكو وقت توصيل محدد، فمتجرك ما يكول للزبون إيمتى يوصله الطلب.",
+            ku: "هیچ کاتێکی گەیاندن دیاری نەکراوە، بۆیە فرۆشگاکەت بە کڕیار ناڵێت داواکاری کەی دەگات.",
+        },
 
         // Redirects screen
         redir_close_aria: { en: "Close redirects", ar: "سدّ إعادة التوجيه", ku: "داخستنی ئاراستەکردنەکان" },

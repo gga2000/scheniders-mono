@@ -9,7 +9,7 @@ import {
     FREE_DELIVERY_THRESHOLD_IQD,
     IRAQ_GOVERNORATES,
     computeDeliveryFee,
-    resolveShippingRate,
+    deliveryCharge,
     type GovernorateCode,
     type GovernorateShippingConfig,
 } from "@scheniders/shared";
@@ -32,18 +32,19 @@ export interface GovernorateFee {
 }
 
 /**
- * Each governorate's fee exactly as checkout prices it (computeDeliveryFee):
- * its own rate, else the shop's default rate, else the platform's flat fee.
+ * Each governorate's fee exactly as checkout prices it and the shipping
+ * policy states it (deliveryCharge): its own rate, else the shop's default
+ * rate, else the platform's flat fee.
  */
 export function governorateFees(shipping: GovernorateShippingConfig | null): GovernorateFee[] {
     return IRAQ_GOVERNORATES.map((g) => {
-        const rate = resolveShippingRate(shipping, g.code);
+        const charge = deliveryCharge(shipping, g.code);
         return {
             code: g.code,
             nameAr: g.name,
             nameEn: g.name_en,
-            fee: rate ? Math.max(0, Math.round(rate.fee_iqd)) : FLAT_DELIVERY_FEE_IQD,
-            freeFrom: rate ? (rate.free_threshold_iqd ?? 0) : FREE_DELIVERY_THRESHOLD_IQD,
+            fee: charge.fee_iqd,
+            freeFrom: charge.free_from_iqd ?? 0,
         };
     });
 }

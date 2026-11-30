@@ -3,7 +3,7 @@
 // "under_cta"`). Two per row at phone width, four in one row from `sm`.
 // Arabic flips the visual order with classes only — the document stays LTR.
 
-import { cn, resolveI18n } from "@scheniders/shared";
+import { cn } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon } from "../helpers/primitives";
 import type { ExpressModel } from "./model";
@@ -40,9 +40,9 @@ export function ExpressTrustStrip({
           <MaterialIcon name={c.icon} className="shrink-0 text-lg text-bk-ink" />
           <span
             className="min-w-0 font-bk-body text-xs font-bold leading-tight text-bk-ink-soft"
-            data-i18n-field="trust_chips.label_i18n"
+            data-i18n-field={c.field}
           >
-            {resolveI18n(c.label_i18n, locale)}
+            {c.label}
           </span>
         </li>
       ))}

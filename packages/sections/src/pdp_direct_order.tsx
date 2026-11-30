@@ -26,6 +26,7 @@
 
 import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { PdpDirectOrderRender } from "./pdp_direct_order.lazy";
@@ -396,22 +397,14 @@ const defaultProps: Props = {
     en: "Product highlights",
     ar: "مميزات المنتج",
   },
+  // Cash on delivery only: every order on this form is paid on arrival.
+  // Original products, a quality guarantee or a customer service team are
+  // the merchant's to claim (helpers/promise-copy reads the chips stores
+  // were seeded with as gone).
   trust_chips: [
     {
       icon: "payments",
       label_i18n: { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
-    },
-    {
-      icon: "verified",
-      label_i18n: { en: "Original products", ar: "منتجات أصلية" },
-    },
-    {
-      icon: "workspace_premium",
-      label_i18n: { en: "Quality guarantee", ar: "ضمان الجودة" },
-    },
-    {
-      icon: "support_agent",
-      label_i18n: { en: "Customer service", ar: "خدمة عملاء" },
     },
   ],
 };
@@ -429,6 +422,12 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: withClientContext(PdpDirectOrderRender),
+  withCurrentCopy: withPromiseCopy<Props>("pdp_direct_order"),
+  promiseFields: {
+    "trust_chips[].label_i18n": { kind: "label" },
+    reassurance_i18n: { kind: "door_check_slot" },
+    delivery_sla_i18n: { kind: "own_delivery_time" },
+  },
   // Classic shows the gallery only when asked; express shows it unless
   // turned off (express-view reads `!== false`).
   unsetReads: (props) => ({ show_gallery: props.layout === "express" }),

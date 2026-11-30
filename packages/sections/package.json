@@ -15,7 +15,9 @@
     "./helpers/countdown": "./src/helpers/countdown.ts",
     "./helpers/pixels": "./src/helpers/pixels.ts",
     "./helpers/utils": "./src/helpers/utils.ts",
-    "./helpers/whatsapp": "./src/helpers/whatsapp.ts"
+    "./helpers/whatsapp": "./src/helpers/whatsapp.ts",
+    "./helpers/promise-copy": "./src/helpers/promise-copy.ts",
+    "./helpers/promise-fields": "./src/helpers/promise-fields.ts"
   },
   "scripts": {
     "test": "vitest run"

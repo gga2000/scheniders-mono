@@ -44,6 +44,37 @@ export function isValidIraqiMobile(raw: string | null | undefined): boolean {
 }
 
 /**
+ * True when `phone` is a number a shopper can reach the shop on. Rejects
+ * empty, too-short and obviously-placeholder values — e.g. a seed like
+ * `9647700000000` whose long run of zeros marks it as fake. Conservative:
+ * only < 8 digits or a run of 6+ identical digits is treated as a
+ * placeholder, so real numbers (landlines and foreign ones too) are never
+ * dropped. Every WhatsApp and call button the storefront renders decides
+ * through this, and so does every health check that asks whether one
+ * shows, so the two never disagree about a number.
+ */
+export function isPlausiblePhone(phone: string | null | undefined): boolean {
+  if (!phone) return false;
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 8) return false;
+  if (/(\d)\1{5,}/.test(digits)) return false;
+  return true;
+}
+
+/**
+ * The first of `numbers` a shopper can reach, in the order given, or null.
+ * A blank or placeholder number is no number, so it hands the say to the
+ * next one instead of hiding it: a placeholder left in the builder never
+ * shadows the real number the merchant saved in Settings › Business.
+ */
+export function firstPlausiblePhone(...numbers: (string | null | undefined)[]): string | null {
+  for (const n of numbers) {
+    if (n && isPlausiblePhone(n)) return n;
+  }
+  return null;
+}
+
+/**
  * A phone number as the international digits `wa.me` and a `tel:+` link
  * take. The market is Iraq (country code 964), and merchants mostly store
  * local numbers with the leading 0, mobiles and landlines alike

@@ -5,10 +5,13 @@
 // =====================================================================
 // One espresso card under the order status messages, so a failed submit's
 // message is never pushed below it. Three rows, each only with its data:
-//   1. try before you pay (`reassurance_i18n`), the return line
-//      (`return_promise_i18n`) and a «الشروط» link to the guarantee terms;
+//   1. try before you pay (`reassurance_i18n`, a door-check slot: a line
+//      the templates seed only while the shop has the door check on), the
+//      return line (`return_promise_i18n`) and a «الشروط» link to the
+//      guarantee terms — the return line alone heads the row when there is
+//      no reassurance to say;
 //   2. «التوصيل مجاني» when every governorate is free (else «التوصيل»),
-//      with the merchant's delivery SLA;
+//      with the delivery time (the merchant's words, else the settings');
 //   3. who calls, from the one shared contact resolver (the same sentence
 //      as the contact line and the thank-you card), and «احفظ رقمنا».
 // No row → no card. The number stays text, never a tel: link (D12): a
@@ -28,33 +31,50 @@ import { pickSaveRoute, shareOrCopy, type SaveOutcome } from "./save-number";
 import type { ExpressStringKey } from "./strings";
 import { readsRtl, xs } from "./text";
 
+/** `titleField` / `factField`: the field inline editing writes back, unset
+ *  for a line that is not the merchant's text. */
 export interface PromiseRows {
-  trust: { title: string; fact: string; anchorId: string | undefined } | null;
-  delivery: { title: string; fact: string } | null;
+  trust: {
+    title: string;
+    titleField: string | undefined;
+    fact: string;
+    anchorId: string | undefined;
+  } | null;
+  delivery: { title: string; fact: string; factField: string | undefined } | null;
 }
 
 /** Rows 1 and 2 from the model; row 3 comes from the ticking contact line. */
 export function promiseRows(input: {
   reassurance: string;
+  /** The reassurance is the merchant's words, not the platform's line. */
+  reassuranceOwn: boolean;
   returnPromise: string;
   guaranteeAnchorId: string | undefined;
   freeEverywhere: boolean;
   deliverySla: string;
+  /** The delivery time is the merchant's words, not the settings' line. */
+  deliverySlaOwn: boolean;
   locale: LocaleCode;
 }): PromiseRows {
-  const trust = input.reassurance.trim()
+  const reassurance = input.reassurance.trim();
+  const returnPromise = input.returnPromise.trim();
+  const trust = reassurance
     ? {
         title: input.reassurance,
-        fact: input.returnPromise.trim(),
+        titleField: input.reassuranceOwn ? "reassurance_i18n" : undefined,
+        fact: returnPromise,
         anchorId: input.guaranteeAnchorId,
       }
-    : null;
+    : returnPromise
+      ? { title: input.returnPromise, titleField: "return_promise_i18n", fact: "", anchorId: input.guaranteeAnchorId }
+      : null;
   const sla = input.deliverySla.trim();
   const delivery =
     input.freeEverywhere || sla
       ? {
           title: xs(input.freeEverywhere ? "freeDeliveryTitle" : "delivery", input.locale),
           fact: sla,
+          factField: sla && input.deliverySlaOwn ? "delivery_sla_i18n" : undefined,
         }
       : null;
   return { trust, delivery };
@@ -114,10 +134,12 @@ export function PromiseBand({
   const [outcome, setOutcome] = useState<SaveOutcome>(null);
   const { trust, delivery } = promiseRows({
     reassurance: m.reassurance,
+    reassuranceOwn: m.reassuranceOwn,
     returnPromise: m.returnPromise,
     guaranteeAnchorId: m.guaranteeAnchorId,
     freeEverywhere,
     deliverySla: m.deliverySla,
+    deliverySlaOwn: m.deliverySlaOwn,
     locale,
   });
   if (!trust && !delivery && !line) return null;
@@ -166,7 +188,7 @@ export function PromiseBand({
         className="divide-y divide-bk-on-secondary/15 rounded-bk-card bg-bk-secondary px-4 py-1 text-bk-on-secondary"
       >
         {trust && (
-          <BandRow row="trust" icon="verified_user" rtl={rtl} title={trust.title} titleField="reassurance_i18n">
+          <BandRow row="trust" icon="verified_user" rtl={rtl} title={trust.title} titleField={trust.titleField}>
             {(trust.fact || trust.anchorId) && (
               <p className={FACT_CLS}>
                 {trust.fact && <span data-i18n-field="return_promise_i18n">{trust.fact}</span>}
@@ -186,7 +208,7 @@ export function PromiseBand({
         {delivery && (
           <BandRow row="delivery" icon="local_shipping" rtl={rtl} title={delivery.title}>
             {delivery.fact && (
-              <p className={FACT_CLS} data-i18n-field="delivery_sla_i18n">
+              <p className={FACT_CLS} data-i18n-field={delivery.factField}>
                 {delivery.fact}
               </p>
             )}

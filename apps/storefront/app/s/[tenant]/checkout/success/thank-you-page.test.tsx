@@ -1,7 +1,9 @@
 // A store builder store's thank-you page is always built from its own
 // config. With no sections it shows the default order confirmation, never
 // the pre-builder page, which promised every shop's shoppers a call within
-// 30 minutes, same-day dispatch and a check before paying.
+// 30 minutes, same-day dispatch and a check before paying. A store without
+// a builder config shows that same order confirmation in the pre-builder
+// chrome.
 
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
@@ -40,11 +42,13 @@ vi.mock("@/components/v2-page", async () => {
   };
 });
 
-// The pre-builder page's chrome reads the request; its body is the point.
+// The pre-builder page's chrome reads the request; its body is the point,
+// and so is its promo bar: left unset, the chrome shows the platform's own
+// default promo («24h Delivery • Cash on Delivery • 15% Off First Order»).
 vi.mock("@/components/schneiders/page-shell", () => ({
-  SchneidersPageShell: ({ promo, children }: { promo?: React.ReactNode; children: React.ReactNode }) => (
-    <div>
-      {promo}
+  SchneidersPageShell: ({ promo, children }: { promo?: string | null; children: React.ReactNode }) => (
+    <div data-pre-builder-chrome="">
+      {promo === undefined ? <p data-default-promo="" /> : promo}
       {children}
     </div>
   ),
@@ -78,6 +82,25 @@ function expectNoPreBuilderPromises(html: string): void {
   expect(html).not.toContain("افحص"); // a check before paying
   expect(html).not.toContain("سنتصل بك"); // a call within N minutes
   expect(html).not.toContain("نفس اليوم"); // same-day dispatch
+  expect(html).not.toMatch(/\d+ دقيقة|within \d+ min|same day|Inspect/i);
+}
+
+/** A tenant without a store builder config, or with one whose pages do not
+ *  read as a list (EC7): its pages render in the pre-builder chrome. */
+function withoutBuilder(v2: StoreConfigV2 | null): Tenant {
+  return {
+    id: "t1",
+    business_name: "متجر العطور",
+    slug: "shop",
+    status: "active",
+    branding: {},
+    store_config: { contact: { whatsapp_number: "07701234567" } },
+    store_config_v2: v2,
+  };
+}
+
+function malformed(locale: "ar" | "en"): StoreConfigV2 {
+  return { ...emptyStoreConfigV2(), default_locale: locale, pages: {} } as unknown as StoreConfigV2;
 }
 
 describe("thank-you page of a store builder store", () => {
@@ -100,6 +123,36 @@ describe("thank-you page of a store builder store", () => {
     });
     const html = await thankYouMarkup();
     expect(html).toContain('data-section-type="order_confirmation"');
+    expectNoPreBuilderPromises(html);
+  });
+});
+
+describe("thank-you page of a store without a builder config", () => {
+  for (const [name, v2] of [
+    ["no builder config", null],
+    ["pages that do not read as a list (EC7)", malformed("ar")],
+  ] as const) {
+    it(`${name}: shows the same order confirmation, no call time, same-day dispatch or check before paying`, async () => {
+      currentTenant = withoutBuilder(v2);
+      const html = await thankYouMarkup();
+      expect(html).toContain("data-pre-builder-chrome");
+      expect(html).toContain('data-section-type="order_confirmation"');
+      expect(html).toContain("شكراً على طلبك");
+      expect(html).toContain("راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.");
+      expect(html).toContain("SH-1001");
+      // The shop's own WhatsApp, from its settings.
+      expect(html).toContain("https://wa.me/9647701234567");
+      expectNoPreBuilderPromises(html);
+      // Nor the chrome's default promo bar.
+      expect(html).not.toContain("data-default-promo");
+    });
+  }
+
+  it("says the same in English", async () => {
+    currentTenant = withoutBuilder(malformed("en"));
+    const html = await thankYouMarkup();
+    expect(html).toContain('data-section-type="order_confirmation"');
+    expect(html).toContain("Thank you for your order");
     expectNoPreBuilderPromises(html);
   });
 });

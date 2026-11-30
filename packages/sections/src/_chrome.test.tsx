@@ -310,6 +310,8 @@ describe("WhatsApp CTAs use the brand's success green, not Candy mint", () => {
         StoreBaseProvider,
         { base: "", children: null },
         React.createElement(sticky_cta_bar.render, {
+          // The default bar: its button to the checkout waits for the cart,
+          // which is empty on the server, and its WhatsApp shows regardless.
           props: { ...sticky_cta_bar.defaultProps, secondary_kind: "whatsapp" },
           ctx: {
             tenant: {

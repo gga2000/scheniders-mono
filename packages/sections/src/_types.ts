@@ -13,6 +13,7 @@ import type { ComponentType } from "react";
 import type { z } from "zod";
 import type { PageId, RuntimeContext } from "@scheniders/shared";
 import type { Tenant, Product, Category } from "./types";
+import type { PromiseField } from "./helpers/promise-fields";
 
 /**
  * Context handed to a section's render component at request time.
@@ -160,6 +161,14 @@ export interface SectionDefinition<Props> {
    * anything else untouched.
    */
   withCurrentCopy?: (props: Props) => Props;
+  /**
+   * The fields whose text the render decides from the store's settings
+   * (helpers/promise-fields), keyed by their path in the props, a list
+   * written `[]` after its name: `pills[].label_i18n`, `messages_i18n[]`.
+   * Each names the rule the render applies to that field, so the editor
+   * says under it what the store does with what it holds (promiseNote).
+   */
+  promiseFields?: Readonly<Record<string, PromiseField>>;
 }
 
 /** Convenience alias for the registry — props are erased to `unknown`. */

@@ -1,5 +1,5 @@
 import type { HealthContext, StoreConfigV2 } from "@scheniders/shared";
-import { contactPageShown, type PolicyFacts } from "@scheniders/shared/policy-pages";
+import type { PolicyFacts } from "@scheniders/shared/policy-pages";
 import {
     resolveTenantPhone,
     resolveTenantWhatsapp,
@@ -46,12 +46,11 @@ export function healthContextFor(
  * What the policy pages are written from for this config, exactly as the
  * storefront's policy_content reads it: the shop name the header shows
  * (brand kit name, else the signup name), the commerce settings being
- * edited, the WhatsApp and call numbers the footer shows, and whether
- * /contact shows the config's own contact page.
+ * edited, and the WhatsApp and call numbers the footer shows.
  */
 export function policyFactsFor(
     tenant: { business_name: string; contact_fields?: TenantContactFields },
-    config: Pick<StoreConfigV2, "commerce" | "brand_kit" | "pages">,
+    config: Pick<StoreConfigV2, "commerce" | "brand_kit">,
 ): PolicyFacts {
     const like = contactShape(tenant.contact_fields, config);
     return {
@@ -59,6 +58,5 @@ export function policyFactsFor(
         commerce: config.commerce,
         whatsapp: resolveTenantWhatsapp(like),
         phone: resolveTenantPhone(like),
-        contactPage: contactPageShown(config),
     };
 }

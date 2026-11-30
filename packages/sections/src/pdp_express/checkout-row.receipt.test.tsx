@@ -15,7 +15,7 @@ type ReceiptFields = Pick<
   ExpressModel,
   | "props" | "product" | "locale" | "s" | "price" | "compareAt" | "qty"
   | "subtotal" | "referralAmount" | "pointsDiscount" | "pointsEarn" | "pointsRedeem" | "delivery" | "total"
-  | "shipping" | "oos" | "submitting" | "status" | "errorMsg" | "submitErrorId"
+  | "shipping" | "arrivalHours" | "oos" | "submitting" | "status" | "errorMsg" | "submitErrorId"
   | "waHref" | "reassurance" | "trustChips" | "form"
 >;
 
@@ -36,6 +36,7 @@ function receipt(fields: Partial<ReceiptFields>): string {
     delivery: 0,
     total: 36750,
     shipping: { default_rate: { fee_iqd: 0 } } as ExpressModel["shipping"],
+    arrivalHours: null,
     oos: false,
     submitting: false,
     status: "idle",
@@ -81,7 +82,7 @@ describe("expected arrival row", () => {
   it("is never in server markup, so a cached page cannot show a stale day", () => {
     const html = receipt({
       props: { ...pdp_direct_order.defaultProps, layout: "express", show_arrival_day: true },
-      shipping: { default_rate: { fee_iqd: 0, eta_hours: 24 } } as ExpressModel["shipping"],
+      arrivalHours: 24,
     });
     expect(html).not.toContain("data-arrival-day");
     expect(html).not.toContain("الوصول المتوقع");

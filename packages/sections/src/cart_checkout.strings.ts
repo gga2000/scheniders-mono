@@ -6,7 +6,8 @@
 // (one name per action, F12).
 
 import { resolveI18n } from "@scheniders/shared";
-import type { LocaleCode } from "@scheniders/shared";
+import type { LocaleCode, Range } from "@scheniders/shared";
+import { formatPrice } from "./helpers/format";
 
 export const CART_STRINGS = {
   subtotal: { en: "Subtotal", ar: "المجموع الفرعي", ku: "کۆی لاوەکی" },
@@ -14,12 +15,11 @@ export const CART_STRINGS = {
   deliveryFree: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
   discount: { en: "Discount", ar: "الخصم", ku: "داشکاندن" },
   total: { en: "Total", ar: "المجموع", ku: "کۆی گشتی" },
-  /** The cart's per-governorate fee range, before a governorate is chosen. */
-  deliveryVaries: {
-    en: "Varies by governorate: {range}",
-    ar: "يختلف حسب المحافظة: {range}",
-    ku: "بەپێی پارێزگا دەگۆڕێت: {range}",
-  },
+  /** Under the delivery row while it shows the governorates' range. */
+  deliveryVaries: { en: "Varies by governorate", ar: "يختلف حسب المحافظة", ku: "بەپێی پارێزگا دەگۆڕێت" },
+  /** Beside the total while the delivery is not counted in it: the order
+   *  form's words (pdp_direct_order). */
+  totalBeforeDelivery: { en: "before delivery", ar: "بدون التوصيل", ku: "بەبێ گەیاندن" },
   /** The merchant's configured delivery window. */
   deliveryWithin: { en: "Delivery in {hours}", ar: "التوصيل خلال {hours}", ku: "گەیاندن لە ماوەی {hours}" },
   /** A checkout summary line's quantity. */
@@ -50,4 +50,10 @@ export function cs(
     }
   }
   return out;
+}
+
+/** The delivery row before a governorate is picked, when the governorates
+ *  pay differently for this basket (quoteDelivery). */
+export function deliveryRangeText(range: Range, locale: LocaleCode): string {
+  return `${formatPrice(range.min, locale)} – ${formatPrice(range.max, locale)}`;
 }

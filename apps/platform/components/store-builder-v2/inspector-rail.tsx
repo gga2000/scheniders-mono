@@ -235,6 +235,8 @@ export function InspectorRail(props: InspectorRailProps): React.ReactElement {
                         activeBreakpoint={activeBreakpoint}
                         experiments={experiments}
                         segments={segments}
+                        focusField={focusField}
+                        onFocusFieldDone={onFocusFieldDone}
                     />
                 ) : effectiveTab === "blocks" ? (
                     <div className="flex flex-1 flex-col overflow-hidden">

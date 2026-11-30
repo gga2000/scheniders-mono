@@ -38,6 +38,7 @@ import {
   EMPTY_BRAND_KIT,
   buildBrandKitFontsUrl,
   buildBrandKitVars,
+  isBuilderConfig,
 } from "@scheniders/shared";
 import type {
   BrandKit,
@@ -97,6 +98,11 @@ const VALID_PAGE_IDS = new Set<PageId>([
   "policy_terms",
   "not_found",
 ]);
+
+/** Pages the preview shows as a shopper with something in the cart sees
+ *  them: the cart and the checkout, and the product page, whose sticky bar's
+ *  button to the checkout waits for something in the cart. */
+const SAMPLE_CART_PAGES = new Set<PageId>(["product", "cart", "checkout"]);
 
 const VALID_BREAKPOINTS = new Set<Breakpoint>(["mobile", "tablet", "desktop"]);
 const VALID_LOCALES = new Set<LocaleCode>(["ar", "en", "ku"]);
@@ -379,11 +385,14 @@ export default async function PreviewPage({
   }
 
   // The preview has no shopper cart, so the cart and checkout pages would
-  // only ever show their empty state; give them two real products to show.
-  const sampleCart =
-    pageId === "cart" || pageId === "checkout"
-      ? sampleCartLines(await listProducts(tenant.id, { limit: 2 }))
-      : [];
+  // only ever show their empty state, and a product page's sticky bar would
+  // draw its button to the checkout only if the merchant had opened the
+  // cart or checkout first (the preview cart keeps its lines). Those pages
+  // start an empty preview cart with two real products, so the canvas shows
+  // them the same way every time.
+  const sampleCart = SAMPLE_CART_PAGES.has(pageId)
+    ? sampleCartLines(await listProducts(tenant.id, { limit: 2 }))
+    : [];
 
   /* ───── Runtime context ───── */
 
@@ -423,7 +432,10 @@ export default async function PreviewPage({
 
   /* ───── Legacy fallback path ───── */
 
-  if (!v2) {
+  // A config the store does not render from its builder (isBuilderConfig:
+  // none, or pages that are not a list, EC7) previews as the live store
+  // shows it: the legacy home, or no builder page.
+  if (!isBuilderConfig(v2)) {
     if (pageId === "home" && tenant.store_config?.template) {
       const LegacyTemplate = getTemplate(tenant.store_config.template);
       return (

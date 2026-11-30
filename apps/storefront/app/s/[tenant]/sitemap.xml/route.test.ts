@@ -42,10 +42,11 @@ const customPages = [
     { id: "5", slug: "noindex-page", sections: [], meta: { noindex: true } },
 ];
 
+/** A store builder store: its pages read as a list, an empty one too. */
 const tenant = {
     id: "t1",
     business_name: "Scheniders Iraq",
-    store_config_v2: { default_locale: "ar", custom_pages: customPages },
+    store_config_v2: { default_locale: "ar", pages: [], custom_pages: customPages },
 };
 
 async function body(tenantParam = "my-store"): Promise<string> {
@@ -145,6 +146,38 @@ describe("what it refuses to list", () => {
         // It is excluded as an article; it must not slip back in as an
         // ordinary custom page.
         expect(await body()).not.toContain("coming-soon");
+    });
+
+    it("omits the about page of a store builder store that has none", async () => {
+        // The shop's own story: with no sections there is no about page,
+        // while the contact and FAQ pages show the store's own questions.
+        const about = (sections: unknown[]) =>
+            ({
+                ...tenant,
+                store_config_v2: { ...tenant.store_config_v2, pages: [{ page_id: "about", sections }] },
+            }) as never;
+        const loc = (path: string) => `<loc>https://shop.example/s/my-store${path}</loc>`;
+
+        vi.mocked(getTenantBySlug).mockResolvedValue(about([]));
+        const empty = await body();
+        expect(empty).not.toContain(loc("/about"));
+        expect(empty).toContain(loc("/faq"));
+        expect(empty).toContain(loc("/contact"));
+
+        vi.mocked(getTenantBySlug).mockResolvedValue(
+            about([{ id: "a1", type: "brand_story", enabled: true, base: {} }]),
+        );
+        expect(await body()).toContain(loc("/about"));
+    });
+
+    it("omits custom pages where the config is no store builder config, as /p/<slug> does", async () => {
+        // EC7: pages patched to something that is not a list. The store
+        // shows its pre-builder pages there, and its custom pages are not found.
+        vi.mocked(getTenantBySlug).mockResolvedValue({
+            ...tenant,
+            store_config_v2: { ...tenant.store_config_v2, pages: {} },
+        } as never);
+        expect(await body()).not.toContain("/p/");
     });
 
     it("omits the cart and checkout funnel", async () => {

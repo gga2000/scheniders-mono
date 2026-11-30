@@ -18,7 +18,9 @@ import fc from "fast-check";
 import {
   assignAbArm,
   deepMerge,
+  emptyStoreConfigV2,
   evaluateSegments,
+  isBuilderConfig,
   isSectionEnabled,
   matchesVisibility,
   resolveGlobals,
@@ -421,6 +423,21 @@ describe("variant priority + stacking", () => {
 /* ─────────────────────────────────────────────────────────────────── */
 /* 4. Page-level resolution                                             */
 /* ─────────────────────────────────────────────────────────────────── */
+
+describe("isBuilderConfig", () => {
+  it("is true for a config whose pages read as a list, an empty list too", () => {
+    expect(isBuilderConfig(emptyStoreConfigV2())).toBe(true);
+    expect(isBuilderConfig({ pages: [] })).toBe(true);
+  });
+
+  it("is false with no config, or with pages that are not a list (EC7)", () => {
+    expect(isBuilderConfig(null)).toBe(false);
+    expect(isBuilderConfig(undefined)).toBe(false);
+    for (const config of [{}, { pages: {} }, { pages: "oops" }, { pages: null }]) {
+      expect(isBuilderConfig(config), JSON.stringify(config)).toBe(false);
+    }
+  });
+});
 
 describe("resolvePage", () => {
   function makeConfig(pages: StoreConfigV2["pages"]): StoreConfigV2 {

@@ -1,9 +1,10 @@
 /**
- * The copy every store was seeded with before the thank-you, checkout and
- * policy pages were rewritten, exactly as live stores still hold it in
- * their stored config. Frozen on purpose: it is data, not today's words.
- * Tests lay it over a freshly seeded section to stand for a store created
- * before the rewrite (see SectionDefinition.withCurrentCopy).
+ * The copy every store was seeded with before the thank-you, checkout,
+ * product order form, cart and policy pages were rewritten, exactly as live
+ * stores still hold it in their stored config. Frozen on purpose: it is
+ * data, not today's words. Tests lay it over a freshly seeded section to
+ * stand for a store created before the rewrite (see
+ * SectionDefinition.withCurrentCopy).
  */
 
 import { RETIRED_POLICY_BODIES, RETIRED_POLICY_HEADINGS } from "@scheniders/shared/policy-pages";
@@ -51,6 +52,20 @@ export const SEEDED_CHECKOUT_COPY = {
     },
     call_promise_i18n: { en: "We'll call to confirm your order", ar: "سنتصل بك لتأكيد الطلب" },
     call_promise_note_i18n: { en: "No upfront payment needed.", ar: "لا حاجة لأي دفع مسبق." },
+    trust_pills: [
+        { label_i18n: { en: "Secure order", ar: "طلب آمن" }, icon: "verified_user" },
+        { label_i18n: { en: "Verified seller", ar: "بائع موثّق" }, icon: "storefront" },
+    ],
+};
+
+/** The chips under the product page's direct order form. */
+export const SEEDED_ORDER_FORM_COPY = {
+    trust_chips: [
+        { icon: "payments", label_i18n: { en: "Cash on delivery", ar: "الدفع عند الاستلام" } },
+        { icon: "verified", label_i18n: { en: "Original products", ar: "منتجات أصلية" } },
+        { icon: "workspace_premium", label_i18n: { en: "Quality guarantee", ar: "ضمان الجودة" } },
+        { icon: "support_agent", label_i18n: { en: "Customer service", ar: "خدمة عملاء" } },
+    ],
 };
 
 export const SEEDED_CHECKOUT_SUMMARY_COPY = {
@@ -58,6 +73,21 @@ export const SEEDED_CHECKOUT_SUMMARY_COPY = {
         en: "Cash on delivery — pay only after inspection.",
         ar: "الدفع عند الاستلام — لا تدفع إلا بعد فحص الطلب.",
     },
+};
+
+/** The cart page's words every store was seeded with before the cart spoke
+ *  the checkout's voice: the empty cart, the summary's way on to the
+ *  checkout, and the sticky bar's button. */
+export const SEEDED_CART_LINES_COPY = {
+    empty_state_message_i18n: { en: "Your cart is empty — keep shopping.", ar: "سلتك فارغة — تابع التسوّق." },
+};
+
+export const SEEDED_CART_SUMMARY_COPY = {
+    checkout_label_i18n: { en: "Continue to checkout", ar: "متابعة الدفع" },
+};
+
+export const SEEDED_STICKY_BAR_COPY = {
+    primary_label_i18n: { en: "Continue", ar: "متابعة" },
 };
 
 /** The one «سياستنا» text all four policy pages were seeded with. */

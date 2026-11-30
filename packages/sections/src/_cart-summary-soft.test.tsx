@@ -58,7 +58,7 @@ describe("cart_summary soft", () => {
     const wa = view.querySelector<HTMLAnchorElement>("[data-soft-whatsapp]");
     expect(wa?.textContent).toBe(COPY_ACTIONS.orderOnWhatsapp);
     expect(wa?.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/9647779703832\?text=/);
-    expect(view.textContent).not.toContain("لا دفع مسبق");
+    expect(view.textContent).not.toContain("ما تدفع شي قبلها");
     expect(view.textContent).not.toContain("أو");
   });
 

@@ -870,6 +870,68 @@ describe("EditorShell", () => {
         expect(bridge.scrollToSection).not.toHaveBeenCalled();
     });
 
+    it("opens the footer's form at its layout from each store-health fix that names the footer", async () => {
+        // The store has a number and the default footer, whose lockup shows
+        // none, so store health asks for a footer layout with a phone line.
+        // Its fix opens the footer's own form there, as a click on the
+        // footer in the preview does, from the health tab, the publish
+        // sheet and the Command Center link alike. Simple mode, as a
+        // first-time merchant has it.
+        setViewportWidth(1440);
+        const cfg = emptyStoreConfigV2();
+        cfg.commerce = { ...cfg.commerce, whatsapp_number: "07712345678" };
+        const scrolled: HTMLElement[] = [];
+        Element.prototype.scrollIntoView = function (this: HTMLElement) {
+            scrolled.push(this);
+        };
+        const open = async (deepLink: { initialSectionId?: string; initialFieldKey?: string }) => {
+            scrolled.length = 0;
+            const view = render(
+                <EditorShell
+                    tenant={TENANT}
+                    initialConfig={cfg}
+                    hasPublished
+                    builderOverride={makeBuilder({ config: cfg, has_unpublished_changes: true })}
+                    storefrontUrlOverride="http://localhost:3001/s/test-store"
+                    initialSystemScreen={null}
+                    {...deepLink}
+                />,
+            );
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 30));
+            });
+            return view;
+        };
+        const expectFooterFormAtLayout = async () => {
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 50));
+            });
+            expect(screen.getByTestId("sitewide-editor-footer")).toBeTruthy();
+            expect(
+                scrolled.some((el) => /^auto-form-(?:\w+\.)*layout(?:-|$)/.test(el.dataset.testid ?? "")),
+            ).toBe(true);
+        };
+
+        // The health tab.
+        const fromHealth = await open({});
+        fireEvent.click(screen.getByTestId("inspector-tab-health"));
+        fireEvent.click(screen.getByTestId("health-fix-contact_phone_set"));
+        await expectFooterFormAtLayout();
+        expect(getBridgeSpies().scrollToSection).toHaveBeenCalledWith("__default_footer__");
+        fromHealth.unmount();
+
+        // The publish sheet.
+        const fromPublish = await open({});
+        fireEvent.click(screen.getByTestId("publish-button"));
+        fireEvent.click(screen.getByTestId("publish-confirm-sheet-fix-contact_phone_set"));
+        await expectFooterFormAtLayout();
+        fromPublish.unmount();
+
+        // The Command Center's link to the fix.
+        await open({ initialSectionId: "__default_footer__", initialFieldKey: "layout" });
+        await expectFooterFormAtLayout();
+    });
+
     it("reviews a policy section only on a policy page, not on a custom page opened after one", async () => {
         setViewportWidth(1440);
         Element.prototype.scrollIntoView = vi.fn();

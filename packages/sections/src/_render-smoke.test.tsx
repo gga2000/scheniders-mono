@@ -18,7 +18,7 @@ import { RenderPage } from "./RenderSection";
 import { toSectionTenant } from "./helpers/section-tenant";
 import { withBuiltPolicy } from "@scheniders/shared/policy-pages";
 import type { PageConfig } from "@scheniders/shared";
-import type { Product } from "./types";
+import type { Product, SectionTenant } from "./types";
 
 const runtime = {
   page_id: "home" as const,
@@ -366,10 +366,12 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(own).toContain('href="tel:+9647700000000"');
   });
 
-  it("links the store's contact page only when /contact shows it", () => {
-    // No number to show: the built policy points at the contact page, but
-    // only when it is the store's own. Otherwise /contact is the
-    // pre-builder page (English, with reply times nobody set).
+  it("sends no shopper to /contact while the store has no way to be reached", () => {
+    // No number and no email: the store's own contact page offers no
+    // channel either (its card shows with the WhatsApp it offers), and
+    // without a builder config /contact is the pre-builder page (English,
+    // with reply times nobody set). The policy says nothing of reaching
+    // the shop, and the heading over that line goes with it.
     const noNumber = {
       id: "t1",
       business_name: "Bag House",
@@ -377,29 +379,43 @@ describe("policy_content (P1-9, P3-11)", () => {
       status: "active" as const,
       branding: {},
     };
-    const terms = (pages: PageConfig[]) =>
+    // The rendered config, as the storefront hands it over: pages included.
+    type Config = (NonNullable<SectionTenant["store_config_v2"]> & { pages?: PageConfig[] }) | null;
+    const policy = (page_id: "policy_shipping" | "policy_returns" | "policy_privacy" | "policy_terms", config: Config) =>
       renderToStaticMarkup(
         <StoreBaseProvider base="/s/bag-house">
           {React.createElement(policy_content.render, {
             props: policy_content.defaultProps,
             ctx: {
               ...renderCtx,
-              tenant: toSectionTenant({
-                ...noNumber,
-                store_config_v2: { commerce: {}, enabled_locales: ["en"], pages },
-              }),
-              runtime: { ...runtime, page_id: "policy_terms" },
+              tenant: toSectionTenant({ ...noNumber, store_config_v2: config }),
+              runtime: { ...runtime, page_id },
             },
           } as never)}
         </StoreBaseProvider>,
       );
-    const contactPage: PageConfig = {
+    const seededContact: PageConfig = {
       page_id: "contact",
       sections: [{ id: "c1", type: "faq_contact_split", enabled: true, base: {} }],
     };
-    expect(terms([contactPage])).toContain('href="/s/bag-house/contact"');
-    expect(terms([])).not.toContain("/contact");
-    expect(terms([{ ...contactPage, sections: [] }])).not.toContain("/contact");
+    const configs: Config[] = [
+      { commerce: {}, enabled_locales: ["en"], pages: [seededContact] },
+      { commerce: {}, enabled_locales: ["en"], pages: [{ ...seededContact, sections: [] }] },
+      // A number the storefront cannot dial is no number.
+      { commerce: { whatsapp_number: "07700000000" }, enabled_locales: ["en"], pages: [seededContact] },
+      { commerce: {}, enabled_locales: ["en"], pages: [] },
+      { commerce: {}, enabled_locales: ["en"] },
+      null,
+    ];
+    for (const page_id of ["policy_shipping", "policy_returns", "policy_privacy", "policy_terms"] as const) {
+      for (const config of configs) {
+        expect(policy(page_id, config), `${page_id} ${JSON.stringify(config?.pages)}`).not.toContain("/contact");
+      }
+      // The email, when the shop gave one, is the way to reach it.
+      const withEmail = policy(page_id, { commerce: { socials: { email: "hi@bag.iq" } }, enabled_locales: ["en"], pages: [seededContact] });
+      expect(withEmail, page_id).toContain('href="mailto:hi@bag.iq"');
+      expect(withEmail, page_id).not.toContain("/contact");
+    }
   });
 
   it("shows the built policy on a policy page with no sections, through the same validation as any section", () => {

@@ -26,6 +26,9 @@ import { EXPRESS_IRAQ_DRAFT_PDP_PROPS, IRAQ_DRAFT_STICKY_PROPS } from "./_pdp-fi
 import { EXPRESS_STRINGS } from "./pdp_express/strings";
 import { FAQ_STRINGS } from "./faq_contact_split.strings";
 import { STICKY_STRINGS } from "./sticky_cta_bar.strings";
+import cart_summary from "./cart_summary";
+import faq_contact_split from "./faq_contact_split";
+import sticky_cta_bar from "./sticky_cta_bar";
 
 /** "<file> <key>: <rule>" for every hit. */
 type HitLine = string;
@@ -144,12 +147,11 @@ describe("Arabic copy lint — the redesign's tenant copy", () => {
 
 describe("Arabic copy lint — the policy pages written from the shop's settings", () => {
   const KINDS: PolicyKind[] = ["shipping", "returns", "privacy", "terms"];
-  // A bare shop, one reached only by email or its contact page, and one
-  // that set everything a policy page can say.
+  // A bare shop, one reached only by email, and one that set everything a
+  // policy page can say.
   const SHOPS: PolicyFacts[] = [
-    { shopName: "", commerce: null, whatsapp: null, phone: null, contactPage: false },
-    { shopName: "", commerce: { socials: { email: "hello@example.com" } }, whatsapp: null, phone: null, contactPage: false },
-    { shopName: "", commerce: { socials: { email: "hello@example.com" } }, whatsapp: null, phone: null, contactPage: true },
+    { shopName: "", commerce: null, whatsapp: null, phone: null },
+    { shopName: "", commerce: { socials: { email: "hello@example.com" } }, whatsapp: null, phone: null },
     {
       shopName: "بيت الحقائب",
       commerce: {
@@ -162,7 +164,6 @@ describe("Arabic copy lint — the policy pages written from the shop's settings
       },
       whatsapp: "07802301677",
       phone: "07712345678",
-      contactPage: true,
     },
   ];
 
@@ -182,11 +183,19 @@ describe("one name per action", () => {
     expect(IRAQ_DRAFT_STICKY_PROPS.primary_label_i18n.ar).toBe(COPY_ACTIONS.startOrder);
     expect(EXPRESS_IRAQ_DRAFT_PDP_PROPS.submit_label_i18n.ar).toBe(COPY_ACTIONS.placeOrder);
     expect(STICKY_STRINGS.continueOrder.ar).toBe(COPY_ACTIONS.continueOrder);
+    // The cart's way on to the checkout, on the summary and on the sticky
+    // bar a new store is seeded with, in English too.
+    expect(cart_summary.defaultProps.checkout_label_i18n).toMatchObject({ ar: COPY_ACTIONS.continueOrder, en: "Finish your order" });
+    expect(sticky_cta_bar.defaultProps.primary_label_i18n).toMatchObject({ ar: COPY_ACTIONS.continueOrder, en: "Finish your order" });
     expect(FAQ_STRINGS.whatsapp.ar).toBe(COPY_ACTIONS.whatsapp);
     expect(FAQ_STRINGS.call.ar).toBe(COPY_ACTIONS.call);
     expect(EXPRESS_STRINGS.saveNumber.ar).toBe(COPY_ACTIONS.saveNumber);
     expect(REDESIGN.SLICE_1D_ACCORDION_PATCH.heading_i18n.ar).toBe(COPY_ACTIONS.guarantee);
     expect(EXPRESS_STRINGS.addToCart.ar).toBe(COPY_ACTIONS.addToCart);
     expect(EXPRESS_STRINGS.viewCart.ar).toBe(COPY_ACTIONS.viewCart);
+    // What a new store's cart and FAQ card are seeded with, and what an
+    // empty contact page shows.
+    expect(cart_summary.defaultProps.checkout_label_i18n.ar).toBe(COPY_ACTIONS.continueOrder);
+    expect(faq_contact_split.defaultProps.contact.cta_label_i18n.ar).toBe(COPY_ACTIONS.whatsapp);
   });
 });
