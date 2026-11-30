@@ -11,6 +11,7 @@ import { recordingSupabase, respond, resetRecording, queriesOn, type RecordedQue
  */
 
 const captureMessage = vi.hoisted(() => vi.fn());
+const flush = vi.hoisted(() => vi.fn(async () => true));
 const env = vi.hoisted(() => ({
     QI_API_BASE_URL: "https://qi.test/api/v1",
     QI_TERMINAL_ID: "237984",
@@ -20,7 +21,7 @@ const env = vi.hoisted(() => ({
     QI_TOKEN_KEY: undefined as string | undefined,
 }));
 vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => recordingSupabase }));
-vi.mock("@sentry/nextjs", async (importOriginal) => ({ ...(await importOriginal<object>()), captureMessage }));
+vi.mock("@sentry/nextjs", async (importOriginal) => ({ ...(await importOriginal<object>()), captureMessage, flush }));
 vi.mock("@/lib/env", () => ({ env }));
 
 const { POST } = await import("./route");
@@ -71,6 +72,7 @@ let qiAnswer: () => Response;
 beforeEach(() => {
     resetRecording();
     captureMessage.mockReset();
+    flush.mockClear();
     env.QI_WEBHOOK_PUBLIC_KEY = QI_PUBLIC_KEY;
     found = row();
     qiAnswer = () => json(200, qiRecord());
@@ -208,10 +210,36 @@ describe("Qi webhook", () => {
             const res = await POST(webhook(message(), { signature }));
             expect(res.status).toBe(503);
             expect(await res.json()).toEqual({ error: "qi_webhook_key_missing" });
-            expect(console.error).toHaveBeenCalledWith(expect.stringContaining("QI_WEBHOOK_PUBLIC_KEY is not set"));
             expect(fetchMock).not.toHaveBeenCalled();
             expect(queriesOn("qi_payments")).toEqual([]);
             expect(settles()).toEqual([]);
+        });
+
+        // R3-WH-01: a missing key is a setup state, not a failed run. Anyone can
+        // post here, so a report per call would let a stranger fill Sentry and
+        // hold the function 2 s for each flush. It is logged once per instance.
+        it.each([
+            ["the webhook key", { QI_WEBHOOK_PUBLIC_KEY: undefined }, "qi_webhook_key_missing", "QI_WEBHOOK_PUBLIC_KEY is not set"],
+            ["Qi itself", { QI_TERMINAL_ID: undefined }, "qi_not_configured", "Qi is not configured"],
+        ])("answers 503 while %s is not set, logs it once and reports nothing", async (_name, unset, error, logged) => {
+            vi.resetModules();
+            const { POST: fresh } = await import("./route");
+            const saved = { ...env };
+            Object.assign(env, unset);
+            try {
+                for (let i = 0; i < 3; i++) {
+                    const res = await fresh(webhook(message(), { signature: null }));
+                    expect(res.status).toBe(503);
+                    expect(await res.json()).toEqual({ error });
+                }
+            } finally {
+                Object.assign(env, saved);
+            }
+            const said = vi.mocked(console.error).mock.calls.filter(([line]) => String(line).includes(logged));
+            expect(said).toHaveLength(1);
+            expect(captureMessage).not.toHaveBeenCalled();
+            expect(flush).not.toHaveBeenCalled();
+            expect(fetchMock).not.toHaveBeenCalled();
         });
     });
 });

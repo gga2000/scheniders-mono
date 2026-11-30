@@ -8,6 +8,10 @@
 // (computeDiscount). Codes are case-insensitive; percent codes can cap with a
 // max discount; either kind can require a minimum subtotal.
 //
+// A code is at most DISCOUNT_CODE_MAX_LENGTH characters (checkout refuses a
+// longer one); a longer code saved before the limit loads as it is, with a
+// line saying to shorten it, and the cart treats it as not valid.
+//
 // Use limits: each customer once by phone (on unless switched off, also for
 // codes saved before the switch existed) and an optional total cap. The
 // checkout's database call counts and enforces them; each row shows how many
@@ -18,7 +22,9 @@ import { useCallback } from "react";
 import { Switch } from "@scheniders/ui/switch";
 import { Plus, Trash2, Ticket } from "lucide-react";
 import {
+    DISCOUNT_CODE_MAX_LENGTH,
     DISCOUNT_MAX_USES,
+    discountCodeFits,
     discountCodeKey,
     discountUsageLimits,
     type DiscountCode,
@@ -190,6 +196,7 @@ export function DiscountsScreen({
                                             type="text"
                                             dir="ltr"
                                             data-testid={`discount-code-${i}`}
+                                            maxLength={DISCOUNT_CODE_MAX_LENGTH}
                                             value={d.code}
                                             onChange={(e) =>
                                                 updateRow(i, { code: e.target.value })
@@ -285,6 +292,14 @@ export function DiscountsScreen({
                                             <Trash2 className="h-4 w-4" />
                                         </button>
                                     </div>
+                                    {!discountCodeFits(d.code) && (
+                                        <p
+                                            data-testid={`discount-code-too-long-${i}`}
+                                            className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300"
+                                        >
+                                            {tFormat(STRINGS.advanced_chrome.disc_code_too_long, locale, { max: DISCOUNT_CODE_MAX_LENGTH })}
+                                        </p>
+                                    )}
                                     <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--card-border) pt-2.5">
                                         <label className="flex h-[34px] items-center gap-2 text-xs font-medium text-muted-foreground">
                                             {t(STRINGS.advanced_chrome.disc_once_per_phone, locale)}

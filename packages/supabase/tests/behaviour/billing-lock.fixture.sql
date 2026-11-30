@@ -159,6 +159,16 @@ CREATE TABLE public.admin_activity_logs (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Staff, as live: admin_topup_wallet, admin_add_lock_orders and
+-- admin_update_shop take the staff member, the role and the email in the log
+-- from here (staff_actor_email, 20261130031531).
+CREATE TABLE public.admin_users (
+    user_id uuid PRIMARY KEY,
+    admin_role text NOT NULL,
+    is_active boolean NOT NULL DEFAULT true,
+    email text
+);
+
 -- Fermi B5: what billing_lock_status reads to say "we found an earlier store"
 -- (20261116103536_trial_one_per_merchant.sql; only the columns it reads).
 CREATE TABLE public.trial_checks (

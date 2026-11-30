@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { rpc, consumeRateLimit } = vi.hoisted(() => ({ rpc: vi.fn(), consumeRateLimit: vi.fn() }));
+const { rpc, consumeRateLimit, rateLimitSpent } = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  consumeRateLimit: vi.fn(),
+  rateLimitSpent: vi.fn(),
+}));
 // lookup_order is EXECUTE-granted to service_role only (migration
 // 20261021090300): called with the anon key it is a limiter-free oracle. The
 // route must go through the service client; any other client is a failure.
@@ -15,10 +19,11 @@ vi.mock("@supabase/supabase-js", () => ({
 
 vi.mock("@/lib/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
-  return { ...actual, consumeRateLimit };
+  return { ...actual, consumeRateLimit, rateLimitSpent };
 });
 
 import { POST } from "./route";
+import { phoneBucket } from "@/lib/rate-limit";
 
 const TENANT = "a1b2c3d4-e5f6-4789-ab12-cd34ef567890";
 
@@ -43,7 +48,11 @@ const ROW = {
 beforeEach(() => {
   vi.clearAllMocks();
   consumeRateLimit.mockResolvedValue(ok);
+  rateLimitSpent.mockResolvedValue({ spent: 0, retryAfterSeconds: 0 });
 });
+
+/** The ten-minute tracking buckets, apart from the day's wrong-guess ones. */
+const trackCalls = () => consumeRateLimit.mock.calls.filter((c) => String(c[0]).startsWith("track:"));
 
 describe("POST /api/orders/lookup", () => {
   it("400s without a phone or a valid tenant, before touching the limiter or the RPC", async () => {
@@ -83,14 +92,14 @@ describe("POST /api/orders/lookup", () => {
     expect(keys).toContain(`track:order:${TENANT}:4260910007`);
     expect(keys.some((k) => k.startsWith("track:phone:"))).toBe(true);
     expect(keys.join(" ")).not.toContain("7701234567");
-    // Every bucket states its failure mode; tracking fails open.
-    for (const call of consumeRateLimit.mock.calls) expect(call[3]).toBe("fail-open");
+    // Every bucket states its failure mode; the ten-minute tracking ones fail open.
+    for (const call of trackCalls()) expect(call[3]).toBe("fail-open");
   });
 
   it("skips the per-IP bucket when the edge reports no address", async () => {
     rpc.mockResolvedValue({ data: [], error: null });
     await POST(req({ tenant_id: TENANT, order_number: "4260910007", phone: "07701234567" }));
-    const keys = consumeRateLimit.mock.calls.map((c) => String(c[0]));
+    const keys = trackCalls().map((c) => String(c[0]));
     expect(keys.some((k) => k.startsWith("track:ip:"))).toBe(false);
     expect(keys).toHaveLength(2);
   });
@@ -113,6 +122,68 @@ describe("POST /api/orders/lookup", () => {
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("120");
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  // Round 3 (G#7): for a known phone and day about 1,000 order numbers are
+  // left, and the ten-minute buckets let that many through in hours. Wrong
+  // guesses also spend a day's budget per phone and per IP, shared with the
+  // loyalty proof (lib/loyalty-proof.ts), fail-closed.
+  describe("the day's wrong guesses", () => {
+    const PHONE_KEY = `proof-miss:phone:${phoneBucket(TENANT, "07701234567")}`;
+    const missCalls = () => consumeRateLimit.mock.calls.filter((c) => String(c[0]).startsWith("proof-miss:"));
+
+    it("spends one from the phone's and the address's day budget on a wrong guess, fail-closed", async () => {
+      rpc.mockResolvedValue({ data: [], error: null });
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910007", phone: "+964 770 123 4567" }, { "x-real-ip": "198.51.100.2" }));
+      expect(res.status).toBe(404);
+      expect(missCalls()).toEqual([
+        [PHONE_KEY, 20, 86_400, "fail-closed"],
+        ["proof-miss:ip:198.51.100.2", 200, 86_400, "fail-closed"],
+      ]);
+    });
+
+    it("spends nothing from it on a right answer, so the live refresh of one's own order never runs it down", async () => {
+      rpc.mockResolvedValue({ data: [ROW], error: null });
+      for (let i = 0; i < 30; i++) {
+        expect((await POST(req({ tenant_id: TENANT, order_number: "4260910007", phone: "07701234567" }))).status).toBe(200);
+      }
+      expect(missCalls()).toEqual([]);
+    });
+
+    it("429s without asking lookup_order once the phone's day is used up", async () => {
+      rateLimitSpent.mockImplementation(async (key: string) =>
+        key === PHONE_KEY ? { spent: 20, retryAfterSeconds: 50_000 } : { spent: 0, retryAfterSeconds: 0 },
+      );
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910008", phone: "0770 123 4567" }, { "x-real-ip": "198.51.100.2" }));
+      expect(res.status).toBe(429);
+      expect(res.headers.get("Retry-After")).toBe("50000");
+      expect(rpc).not.toHaveBeenCalled();
+      expect(rateLimitSpent).toHaveBeenCalledWith(PHONE_KEY, 86_400);
+    });
+
+    it("429s once the address's day is used up, whatever the phone", async () => {
+      rateLimitSpent.mockImplementation(async (key: string) =>
+        key === "proof-miss:ip:198.51.100.2" ? { spent: 200, retryAfterSeconds: 300 } : { spent: 0, retryAfterSeconds: 0 },
+      );
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910008", phone: "07801234567" }, { "x-real-ip": "198.51.100.2" }));
+      expect(res.status).toBe(429);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it("fails closed when the day's budget cannot be read", async () => {
+      rateLimitSpent.mockResolvedValue(null);
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910007", phone: "07701234567" }));
+      expect(res.status).toBe(429);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it("leaves the phone-only list out of it: it names no order", async () => {
+      rateLimitSpent.mockResolvedValue(null);
+      rpc.mockResolvedValue({ data: [], error: null });
+      expect((await POST(req({ tenant_id: TENANT, phone: "07701234567" }))).status).toBe(404);
+      expect(rateLimitSpent).not.toHaveBeenCalled();
+      expect(missCalls()).toEqual([]);
+    });
   });
 
   describe("phone only", () => {

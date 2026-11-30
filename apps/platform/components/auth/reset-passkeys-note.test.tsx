@@ -7,6 +7,7 @@ vi.mock("@/hooks/use-language", () => ({
     useTextDir: () => "ltr",
 }));
 vi.mock("@/components/auth/reset-other-sign-ins", () => ({ ResetOtherSignIns: () => <div data-testid="other-sign-ins-list" /> }));
+vi.mock("@/components/auth/reset-recent-admins", () => ({ ResetRecentAdmins: () => <div data-testid="recent-admins-list" /> }));
 
 describe("ResetPasskeysNote", () => {
     afterEach(cleanup);
@@ -33,5 +34,12 @@ describe("ResetPasskeysNote", () => {
     it("lists the other ways into the account, to remove any the owner did not add", () => {
         render(<ResetPasskeysNote removed={1} />);
         expect(screen.getByTestId("other-sign-ins-list")).toBeTruthy();
+    });
+
+    it("lists the admins added to the owner's shops lately, under the other ways in", () => {
+        render(<ResetPasskeysNote removed={1} />);
+        const signIns = screen.getByTestId("other-sign-ins-list");
+        const admins = screen.getByTestId("recent-admins-list");
+        expect(signIns.compareDocumentPosition(admins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 });

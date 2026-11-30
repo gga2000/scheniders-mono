@@ -45,6 +45,14 @@ INSERT INTO public.plan_limits (plan, base_price_iqd, order_price_iqd, trial_ord
   ('starter', 9000, 55, 0, 3),
   ('internal', 0, 0, 0, 50);
 
+-- Staff: a super admin, a support login and a super admin who left. Top-ups,
+-- lock orders and shop changes take the staff member, the role and the
+-- email in the log from here (20261130031531).
+INSERT INTO public.admin_users (user_id, admin_role, is_active, email) VALUES
+  ('20000000-0000-4000-8000-0000000000ff', 'super_admin', true, 'staff@example.test'),
+  ('20000000-0000-4000-8000-0000000000fe', 'support_staff', true, 'support@example.test'),
+  ('20000000-0000-4000-8000-0000000000fd', 'super_admin', false, 'gone@example.test');
+
 -- T: on trial, ends during the test, no subscription row.  F: fresh trial.
 -- P: paid starter shop whose month just ended.  I: house shop past its trial date.
 -- G: trial ended with the month's money in the wallet.  E: trial ended, then extended.
@@ -238,11 +246,11 @@ SELECT pg_temp.check(
 
 -- 8. Money in: a credit short of the month keeps the lock; one that covers it
 --    pays the month and unlocks at once.
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-00000000000a', 5000, 'receipt', NULL, 'manual', 'r-1');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-00000000000a', 5000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'r-1');
 SELECT pg_temp.check(pg_temp.balance('20000000-0000-4000-8000-00000000000a') = 5000, 'a short credit stays in the wallet');
 SELECT pg_temp.check(pg_temp.lock('20000000-0000-4000-8000-00000000000a') = 'trial_ended', 'a short credit keeps the lock');
 SELECT pg_temp.check(pg_temp.sub_status('20000000-0000-4000-8000-00000000000a') = 'past_due', 'still past_due');
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-00000000000a', 5000, 'receipt', NULL, 'manual', 'r-2');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-00000000000a', 5000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'r-2');
 SELECT pg_temp.check(pg_temp.balance('20000000-0000-4000-8000-00000000000a') = 1000, 'the covering credit pays the 9,000 month');
 SELECT pg_temp.check(pg_temp.lock('20000000-0000-4000-8000-00000000000a') IS NULL, 'paying unlocks at once');
 SELECT pg_temp.check(pg_temp.shop_status('20000000-0000-4000-8000-00000000000a') = 'active', 'the shop is active');
@@ -255,7 +263,7 @@ SELECT pg_temp.check(
      FROM public.wallet_transactions WHERE tenant_id = '20000000-0000-4000-8000-00000000000a' AND type = 'charge'),
   'one subscription charge, keyed to its period');
 -- A replayed credit is not money in twice and charges nothing more.
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-00000000000a', 5000, 'receipt', NULL, 'manual', 'r-2');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-00000000000a', 5000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'r-2');
 SELECT pg_temp.check(pg_temp.balance('20000000-0000-4000-8000-00000000000a') = 1000, 'a replayed credit changes nothing');
 
 -- 9. The per-order fee: orders from the trial and its lock never pay, even
@@ -392,34 +400,59 @@ SELECT pg_temp.shop_order('20000000-0000-4000-8000-000000000010', 'X1');
 SELECT pg_temp.shop_order('20000000-0000-4000-8000-000000000010', 'X2');
 SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-000000000010') = 1, 'X used 2 of 3');
 SELECT pg_temp.check(
-  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked', NULL, 'staff@example.test'))->>'orders_left' = '6',
+  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked',
+     '20000000-0000-4000-8000-0000000000fe', 'forged@example.test'))->>'orders_left' = '6',
   'adding 5 to 1 left gives 6');
 SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-000000000010') = 6, 'the counter holds 6');
 SELECT pg_temp.check(
-  (SELECT details->>'reason' = 'customer asked' AND (details->>'orders_left_before')::int = 1 AND actor_email = 'staff@example.test' AND admin_label IS NULL
+  (SELECT details->>'reason' = 'customer asked' AND (details->>'orders_left_before')::int = 1
+      AND admin_user_id = '20000000-0000-4000-8000-0000000000fe' AND actor_email = 'support@example.test' AND admin_label IS NULL
      FROM public.admin_activity_logs WHERE tenant_id = '20000000-0000-4000-8000-000000000010' AND action = 'add_lock_orders'),
-  'add_lock_orders is logged with its reason and the counter before');
--- Y did not pay its month: support staff (no flag) are refused and nothing
--- moves; a super admin (the console sets the flag) may grant.
+  'add_lock_orders is logged with its reason, the counter before and the email in admin_users, not the one sent');
+-- Only an active staff member in admin_users adds them: no staff id, an
+-- unknown one or a super admin who left is refused, and nothing moves.
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked')$$)
+  = 'not an active staff member allowed to do this', 'lock orders need a staff member');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked',
+  '20000000-0000-4000-8000-0000000000aa')$$) = 'not an active staff member allowed to do this', 'an unknown staff id is refused');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked',
+  '20000000-0000-4000-8000-0000000000fd', _may_grant_unpaid => true)$$) = 'not an active staff member allowed to do this',
+  'a super admin who left is refused');
+SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-000000000010') = 6
+  AND pg_temp.logs('20000000-0000-4000-8000-000000000010', 'add_lock_orders') = 1, 'a refused staff member moves nothing');
+-- Y did not pay its month: support staff are refused and nothing moves, even
+-- when the flag is sent; a super admin (the console sets the flag) may grant.
+-- The flag counts only with a super admin in admin_users (B-02).
 SELECT pg_temp.check(
-  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 1000, 'keeps selling'))->>'error' = 'unpaid_lock'
+  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 1000, 'keeps selling', '20000000-0000-4000-8000-0000000000fe'))->>'error' = 'unpaid_lock'
   AND pg_temp.left_('20000000-0000-4000-8000-000000000011') IS NULL
   AND pg_temp.logs('20000000-0000-4000-8000-000000000011', 'add_lock_orders') = 0,
   'an unpaid month gets no orders without a super admin, and nothing is logged');
 SELECT pg_temp.check(
-  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 2, 'courier delay', _may_grant_unpaid => true))->>'orders_left' = '5',
+  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 1000, 'keeps selling', '20000000-0000-4000-8000-0000000000fe',
+     _may_grant_unpaid => true))->>'error' = 'unpaid_lock'
+  AND pg_temp.left_('20000000-0000-4000-8000-000000000011') IS NULL
+  AND pg_temp.logs('20000000-0000-4000-8000-000000000011', 'add_lock_orders') = 0,
+  'the flag sent for a support login grants nothing');
+SELECT pg_temp.check(
+  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 1000, 'keeps selling', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'unpaid_lock'
+  AND pg_temp.left_('20000000-0000-4000-8000-000000000011') IS NULL,
+  'a super admin without the flag grants nothing either');
+SELECT pg_temp.check(
+  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 2, 'courier delay', '20000000-0000-4000-8000-0000000000ff',
+     _may_grant_unpaid => true))->>'orders_left' = '5',
   'a lock whose counter has not started gets the allowance plus the grant');
 SELECT pg_temp.check(
   (SELECT details->>'lock_reason' FROM public.admin_activity_logs
     WHERE tenant_id = '20000000-0000-4000-8000-000000000011' AND action = 'add_lock_orders') = 'unpaid',
   'the grant log names the lock it was given on');
 SELECT pg_temp.check(
-  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000012', 5, 'customer asked'))->>'error' = 'not_locked'
+  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000012', 5, 'customer asked', '20000000-0000-4000-8000-0000000000fe'))->>'error' = 'not_locked'
   AND pg_temp.left_('20000000-0000-4000-8000-000000000012') IS NULL
   AND pg_temp.logs('20000000-0000-4000-8000-000000000012', 'add_lock_orders') = 0,
   'a store that is not locked gets nothing');
 SELECT pg_temp.check(
-  (public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked'))->>'error' = 'not_found', 'unknown store');
+  (public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000fe'))->>'error' = 'not_found', 'unknown store');
 
 -- 15c. Extending an ended trial lifts the lock and revives the past_due
 --      subscription; it still refuses a shop that is not on trial.
@@ -649,8 +682,8 @@ END $$;
 DO $$
 DECLARE _ref text := 'admin_topup:' || gen_random_uuid()::text; _r1 jsonb; _r2 jsonb;
 BEGIN
-  _r1 := public.admin_topup_wallet('20000000-0000-4000-8000-00000000001a', 25000, 'first', NULL, 'manual', _ref);
-  _r2 := public.admin_topup_wallet('20000000-0000-4000-8000-00000000001a', 25000, 'first', NULL, 'manual', _ref);
+  _r1 := public.admin_topup_wallet('20000000-0000-4000-8000-00000000001a', 25000, 'first', '20000000-0000-4000-8000-0000000000ff', 'manual', _ref);
+  _r2 := public.admin_topup_wallet('20000000-0000-4000-8000-00000000001a', 25000, 'first', '20000000-0000-4000-8000-0000000000ff', 'manual', _ref);
   PERFORM pg_temp.check((_r1->>'success')::boolean AND (_r2->>'duplicate')::boolean, 'a repeated top-up reports duplicate');
   PERFORM pg_temp.check(pg_temp.balance('20000000-0000-4000-8000-00000000001a') = 25000
     AND (SELECT count(*) = 1 FROM public.wallet_transactions WHERE tenant_id = '20000000-0000-4000-8000-00000000001a'),
@@ -751,7 +784,7 @@ SELECT pg_temp.check(pg_temp.lock('20000000-0000-4000-8000-0000000000a1') IS NUL
 --     a2: the paused ended trial from 19.  a3: the paused unpaid paying shop
 --     from 19.  a5: paused with no end date.  a6: an end date that does not
 --     parse.
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000a3', 1000, 'receipt', NULL, 'manual', 'p-1');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000a3', 1000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'p-1');
 SELECT pg_temp.check(pg_temp.balance('20000000-0000-4000-8000-0000000000a3') = 1000, 'a credit while paused stays in the wallet');
 SELECT pg_temp.check(pg_temp.lock('20000000-0000-4000-8000-0000000000a3') = 'unpaid', 'a credit while paused keeps the unpaid lock');
 SELECT pg_temp.check(pg_temp.sub_status('20000000-0000-4000-8000-0000000000a3') = 'past_due', 'and its month stays past_due');
@@ -807,7 +840,7 @@ SELECT pg_temp.check(public.lift_ended_pauses() = 0
 -- Back from the pause, the unpaid month is due again: still locked until the
 -- wallet covers it, then charged once.
 SELECT pg_temp.check(pg_temp.lock('20000000-0000-4000-8000-0000000000a3') = 'unpaid', 'back from the pause, still locked');
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000a3', 8000, 'receipt', NULL, 'manual', 'p-2');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000a3', 8000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'p-2');
 SELECT pg_temp.check(
   pg_temp.lock('20000000-0000-4000-8000-0000000000a3') IS NULL
   AND pg_temp.balance('20000000-0000-4000-8000-0000000000a3') = 0
@@ -834,9 +867,9 @@ INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES
 INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end, created_at) VALUES
   ('20000000-0000-4000-8000-0000000000b1', 'starter', 'past_due', now() - interval '32 days', now() - interval '2 days', now() - interval '40 days'),
   ('20000000-0000-4000-8000-0000000000b2', 'starter', 'past_due', now() - interval '32 days', now() - interval '2 days', now() - interval '40 days');
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000b1', 9000, 'receipt', NULL, 'manual', 'b-1');
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000b2', 9000, 'receipt', NULL, 'manual', 'b-2');
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000b3', 9000, 'receipt', NULL, 'manual', 'b-3');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000b1', 9000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'b-1');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000b2', 9000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'b-2');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000b3', 9000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'b-3');
 SELECT pg_temp.check(
   pg_temp.lock('20000000-0000-4000-8000-0000000000b1') = 'unpaid'
   AND pg_temp.lock('20000000-0000-4000-8000-0000000000b3') = 'trial_ended'
@@ -1053,7 +1086,7 @@ SELECT pg_temp.check(
   (SELECT s.updated_at = b.updated_at FROM public.subscriptions s, off_before b
     WHERE s.tenant_id = '20000000-0000-4000-8000-0000000000d1'),
   'settling the lock with renewal off does not touch the month');
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000d1', 9000, 'receipt', NULL, 'manual', 'off-1');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000d1', 9000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'off-1');
 SELECT pg_temp.check(
   pg_temp.balance('20000000-0000-4000-8000-0000000000d1') = 59000
   AND pg_temp.debits('20000000-0000-4000-8000-0000000000d1') = 0
@@ -1104,7 +1137,7 @@ SELECT pg_temp.check(
   (SELECT (s->>'locked')::boolean AND s->>'renewal_off' = 'false'
      FROM public.billing_lock_snapshot('20000000-0000-4000-8000-0000000000d2') s),
   'staff turned renewal on: the snapshot says money opens the lock again');
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000d2', 9000, 'receipt', NULL, 'manual', 'off-2');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000d2', 9000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'off-2');
 SELECT pg_temp.check(
   pg_temp.lock('20000000-0000-4000-8000-0000000000d2') IS NULL
   AND pg_temp.balance('20000000-0000-4000-8000-0000000000d2') = 0
@@ -1175,7 +1208,7 @@ SELECT pg_temp.check(
   AND pg_temp.debits('20000000-0000-4000-8000-0000000000e1') = 0
   AND pg_temp.sub_status('20000000-0000-4000-8000-0000000000e1') = 'past_due',
   'settling an ended trial with renewal off charges nothing');
-SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000e1', 9000, 'receipt', NULL, 'manual', 'off-trial-1');
+SELECT public.admin_topup_wallet('20000000-0000-4000-8000-0000000000e1', 9000, 'receipt', '20000000-0000-4000-8000-0000000000ff', 'manual', 'off-trial-1');
 SELECT pg_temp.check(
   pg_temp.balance('20000000-0000-4000-8000-0000000000e1') = 59000
   AND pg_temp.debits('20000000-0000-4000-8000-0000000000e1') = 0
@@ -1272,7 +1305,8 @@ BEGIN
     PERFORM dblink_exec('a', 'BEGIN');
     SELECT r::jsonb INTO _a FROM dblink('a', format(_pay, '20000000-0000-4000-8000-0000000000f1')) AS t(r text);
     PERFORM dblink_send_query('b', 'SELECT public.admin_update_shop(_tenant_id => ''20000000-0000-4000-8000-0000000000f1'', '
-        '_auto_renew => false, _actor_email => ''staff@example.test'', _reason => ''Owner asked to stop renewing'')::text');
+        '_auto_renew => false, _admin_user_id => ''20000000-0000-4000-8000-0000000000ff'', '
+        '_reason => ''Owner asked to stop renewing'')::text');
     PERFORM pg_temp.wait_for(_b_pid, 'staff switch');
     PERFORM dblink_exec('a', 'COMMIT');
     SELECT r::jsonb INTO _b FROM dblink_get_result('b') AS t(r text);

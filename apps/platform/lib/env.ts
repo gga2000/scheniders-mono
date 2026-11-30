@@ -128,6 +128,10 @@ const serverSchema = z.object({
     // not reads: a slow read that also asks the second model is two.
     // lib/gemini-budget holds the default used while this is unset.
     GEMINI_DAILY_CALL_CAP: z.coerce.number().int().min(1).max(10_000_000).optional(),
+    // The most calls to Anthropic's API (store copy and product copy
+    // together) the whole platform makes in a day. lib/anthropic-budget
+    // holds the default used while this is unset.
+    ANTHROPIC_DAILY_CALL_CAP: z.coerce.number().int().min(1).max(1_000_000).optional(),
     TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
     TELEGRAM_WEBHOOK_SECRET: z.string().min(1).optional(),
     // Tenants whose STOREFRONT orders get the instant WhatsApp confirmation
@@ -206,6 +210,7 @@ function validateEnv() {
             META_PARTNER_BUSINESS_ID: orUndef(process.env.META_PARTNER_BUSINESS_ID),
             META_PARTNER_ACCESS_TOKEN: orUndef(process.env.META_PARTNER_ACCESS_TOKEN),
             GEMINI_DAILY_CALL_CAP: orUndef(process.env.GEMINI_DAILY_CALL_CAP),
+            ANTHROPIC_DAILY_CALL_CAP: orUndef(process.env.ANTHROPIC_DAILY_CALL_CAP),
             TELEGRAM_BOT_TOKEN: orUndef(process.env.TELEGRAM_BOT_TOKEN),
             TELEGRAM_WEBHOOK_SECRET: orUndef(process.env.TELEGRAM_WEBHOOK_SECRET),
             STOREFRONT_WA_CONFIRM_TENANT_IDS: orUndef(process.env.STOREFRONT_WA_CONFIRM_TENANT_IDS),

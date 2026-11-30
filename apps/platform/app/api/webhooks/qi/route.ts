@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { env } from "@/lib/env";
-import { withFailureReport } from "@/lib/job-monitor";
+import { notConfigured, withFailureReport } from "@/lib/job-monitor";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { getQiPaymentStatus, qiConfigFromEnv, qiWebhookSchema, verifyQiSignature, type QiPayment } from "@/lib/qi/client";
 import { QI_PAYMENT_COLUMNS, attachQiPaymentId, qiMoneyAlarm, qiPaymentRowSchema, settleQiPayment } from "@/lib/qi/settle";
@@ -28,15 +28,15 @@ export const dynamic = "force-dynamic";
  * payments answer 200; only our own failures answer 5xx to get a retry.
  */
 async function handlePOST(request: NextRequest) {
+    // Our setup fault, not Qi's: 503 so Qi keeps repeating the message until
+    // it is set. A setup state, not a failed run: anyone can post here, so it
+    // is logged once per instance and raises no Sentry report per call.
     const config = qiConfigFromEnv();
-    if (!config) return NextResponse.json({ error: "qi_not_configured" }, { status: 503 });
+    if (!config) return notConfigured("[qi] webhook refused: Qi is not configured", { error: "qi_not_configured" });
 
     const publicKey = env.QI_WEBHOOK_PUBLIC_KEY;
     if (!publicKey) {
-        // Our setup fault, not Qi's: 503 so Qi keeps repeating the message
-        // until the key is set.
-        console.error("[qi] webhook refused: QI_WEBHOOK_PUBLIC_KEY is not set");
-        return NextResponse.json({ error: "qi_webhook_key_missing" }, { status: 503 });
+        return notConfigured("[qi] webhook refused: QI_WEBHOOK_PUBLIC_KEY is not set", { error: "qi_webhook_key_missing" });
     }
 
     const parsed = qiWebhookSchema.safeParse(await request.json().catch(() => null));

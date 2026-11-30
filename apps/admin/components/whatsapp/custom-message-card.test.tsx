@@ -30,11 +30,11 @@ const item = (status: CustomWaItem["status"]): CustomWaItem => ({
   tenant: { business_name: "متجر علي", display_id: 1001 },
 });
 
-const card = (status: CustomWaItem["status"], client: QueryClient) =>
+const card = (status: CustomWaItem["status"], client: QueryClient, canRefundTakeDown = true) =>
   createElement(
     QueryClientProvider,
     { client },
-    createElement(CustomMessageCard, { item: item(status), headerImageUrl: null, canReview: true }),
+    createElement(CustomMessageCard, { item: item(status), headerImageUrl: null, canReview: true, canRefundTakeDown }),
   );
 
 afterEach(cleanup);
@@ -51,6 +51,20 @@ describe("CustomMessageCard reasons", () => {
     fireEvent.click(screen.getByRole("button", { name: "Take down" }));
     expect((screen.getByRole("textbox", { name: "Reason" }) as HTMLInputElement).value).toBe("");
     expect((screen.getByRole("button", { name: "Take down, no refund" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  // Round 4, N4: money back on a take-down is a super admin's choice only.
+  it("offers the take-down refund only to a login that may top up wallets", () => {
+    const { unmount } = render(card("live", new QueryClient()));
+    fireEvent.click(screen.getByRole("button", { name: "Take down" }));
+    expect(screen.getByRole("button", { name: /Take down, refund/ })).toBeTruthy();
+    unmount();
+
+    render(card("live", new QueryClient(), false));
+    fireEvent.click(screen.getByRole("button", { name: "Take down" }));
+    expect(screen.queryByRole("button", { name: /Take down, refund/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Take down, no refund" })).toBeTruthy();
+    expect(screen.getByText(/Only a super admin can refund it/)).toBeTruthy();
   });
 
   it("says the refund choice is final", () => {

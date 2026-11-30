@@ -34,6 +34,13 @@ const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
  * the merchant either way.
  */
 const PRIME_MERCHANT_PATH = /(\/external\/merchant-[a-z-]+\/)[^/?#\s"'<>]+/gi;
+/**
+ * The same login as Prime's ticket list takes it, in the query
+ * (/external/list-tickets/ALL/0/50?merchant-login-id=<login>&sort-type=desc):
+ * in a URL, or in a query string on its own, as a fetch breadcrumb's
+ * `http.query` and a span's `url.query` carry it, with or without its "?".
+ */
+const PRIME_MERCHANT_QUERY = /(^|[?&;\s])(merchant-login-id=)[^&#\s"'<>]+/gi;
 
 /** Headers worth keeping for debugging; everything else (cookies, auth, signatures) is dropped. */
 const SAFE_HEADERS = new Set([
@@ -86,7 +93,11 @@ export function isSensitiveKey(key: string): boolean {
 
 /** Replace phone numbers, emails and Prime logins inside free text (error messages, URLs, log lines). */
 export function redactText(text: string): string {
-    return text.replace(PRIME_MERCHANT_PATH, "$1[merchant]").replace(EMAIL, "[email]").replace(IRAQ_PHONE, "[phone]");
+    return text
+        .replace(PRIME_MERCHANT_PATH, "$1[merchant]")
+        .replace(PRIME_MERCHANT_QUERY, "$1$2[merchant]")
+        .replace(EMAIL, "[email]")
+        .replace(IRAQ_PHONE, "[phone]");
 }
 
 /** Deep copy with sensitive keys blanked and phones/emails in strings redacted. */

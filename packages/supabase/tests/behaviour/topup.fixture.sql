@@ -19,11 +19,9 @@ CREATE TABLE auth.users (id uuid PRIMARY KEY);
 -- their phones (topup_alert_recipients), the staff push sender's settings,
 -- and stand-ins for pg_net and pg_cron. Columns as
 -- 20261116092201_support_staff_push.sql and the live tables (2026-11-29).
-CREATE TABLE public.admin_users (
-    user_id uuid PRIMARY KEY REFERENCES auth.users(id),
-    admin_role text NOT NULL,
-    is_active boolean NOT NULL DEFAULT true
-);
+-- admin_users comes from billing-lock.fixture.sql; here it gets its tie to
+-- auth.users, as live.
+ALTER TABLE public.admin_users ADD FOREIGN KEY (user_id) REFERENCES auth.users(id);
 CREATE TABLE public.admin_push_subscriptions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     admin_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -74,6 +72,17 @@ CREATE POLICY wallet_topup_requests_insert ON public.wallet_topup_requests
 GRANT SELECT ON public.wallet_topup_requests TO authenticated;
 GRANT INSERT (tenant_id, amount_iqd, method, receipt_path) ON public.wallet_topup_requests TO authenticated;
 GRANT ALL ON public.wallet_topup_requests TO service_role;
+
+-- A shop's Qi card payments, as live (only the columns admin_topup_wallet
+-- reads for a 'qi_payment:<id>' credit, 20261130031531).
+CREATE TABLE public.qi_payments (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+    requested_by uuid,
+    amount_iqd integer NOT NULL CHECK (amount_iqd BETWEEN 1000 AND 10000000),
+    status text NOT NULL DEFAULT 'created',
+    kind text NOT NULL DEFAULT 'topup'
+);
 
 CREATE TABLE public.notifications (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

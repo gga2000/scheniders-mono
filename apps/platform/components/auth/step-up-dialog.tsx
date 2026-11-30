@@ -8,12 +8,14 @@ import { proveWithPasskey } from "@/lib/passkey-client";
 import { loadStepUpMethods, proveWithPassword, sendStepUpEmailLink, type StepUpMethods } from "@/lib/step-up-client";
 
 /** What the owner is about to do, said at the top. */
-export type StepUpPurpose = "passkey" | "password" | "google";
+export type StepUpPurpose = "passkey" | "password" | "google" | "admin" | "primePassword";
 
 const WHY: Record<StepUpPurpose, string> = {
     passkey: "stepup.why.passkey",
     password: "stepup.why.password",
     google: "stepup.why.google",
+    admin: "stepup.why.admin",
+    primePassword: "stepup.why.primePassword",
 };
 
 const PRIMARY =
@@ -22,8 +24,9 @@ const SECONDARY =
     "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-(--card-border) bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-(--pastel-mint) hover:text-teal-800 disabled:opacity-50";
 
 /**
- * "Confirm it's you" before adding a passkey, setting a new password or
- * linking Google from a normal session (lib/auth/step-up.ts). The account
+ * "Confirm it's you" before adding a passkey, setting a new password,
+ * linking Google, making someone a shop admin or showing the saved Prime
+ * password from a normal session (lib/auth/step-up.ts). The account
  * proves itself with what it has: its current password, else one of its
  * passkeys, else a password reset by email (which opens the new-password
  * page, signs the other devices out and takes the passkeys off, so the

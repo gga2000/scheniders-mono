@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { GeminiTicket } from "@/lib/gemini-budget";
 import { askGemini, geminiOrderReply } from "@/lib/gemini-order-extractor";
-import { catalogueLabel, ORDER_CATALOGUE_MAX_LINES, type VoiceOrderItem } from "@/lib/orders/order-catalogue";
+import { catalogueLabel, ORDER_CATALOGUE_MAX_LINES, type CatalogueLine, type VoiceOrderItem } from "@/lib/orders/order-catalogue";
 import { orderReadOf, readItems, readText, type OrderRead } from "@/lib/orders/order-read";
 import { catalogueText, cityRule, deliveryRule, itemsRule, PAYMENT_RULE } from "@/lib/orders/order-reader-prompt";
 
@@ -113,7 +113,13 @@ export function isEmptyVoiceOrder(order: VoiceOrder): boolean {
     return Object.values(order).every((value) => value.length === 0);
 }
 
-/** The catalogue a request sent, trimmed to what one listen may carry. Anything malformed counts as none. */
+/**
+ * The product list the browser sent, trimmed to what one request may carry;
+ * anything malformed counts as none. It never goes into the prompt (audit
+ * N-04: its size, not the recording's, set the bill): the prompt carries the
+ * store's own products, read on the server, and this list only numbers the
+ * answer for the browser (numberedForBrowser).
+ */
 export const VoiceCatalogue = z
     .array(z.string())
     .catch([])
@@ -124,4 +130,44 @@ export async function extractOrderFromVoice(ticket: GeminiTicket, audio: Buffer,
         read: (reply) => parseVoiceOrder(reply, catalogue.length),
         responseSchema: VOICE_ORDER_SCHEMA,
     });
+}
+
+/**
+ * What heads the line of products heard that the browser's list lacks, in the
+ * notes. Arabic like the rest of the notes, which the prompt asks for in Arabic.
+ */
+const HEARD_PRODUCTS = "منتجات انسمعت:";
+
+/**
+ * A voice order read against the store's own products (`catalogue`, the list
+ * the prompt carried), numbered on the list the browser sent: the browser
+ * adds lines from its own products by those numbers (withVoiceLines). A line
+ * is the browser's line with the same text, the second of two same-named
+ * lines the browser's second. A product heard that the browser's list does
+ * not have (its products are out of date) goes to the notes by name, on a
+ * line of its own after HEARD_PRODUCTS, so the merchant still sees it and
+ * tells it apart from what was said for the notes.
+ */
+export function numberedForBrowser(order: VoiceOrder, catalogue: readonly CatalogueLine[], browserList: readonly string[]): VoiceOrder {
+    const unused = new Map<string, number[]>();
+    browserList.forEach((label, index) => {
+        const refs = unused.get(label);
+        if (refs) refs.push(index + 1);
+        else unused.set(label, [index + 1]);
+    });
+    const browserRef = catalogue.map((line) => unused.get(line.label)?.shift() ?? null);
+
+    const items: VoiceOrderItem[] = [];
+    const unlisted: string[] = [];
+    for (const { ref, quantity } of order.items) {
+        const line = catalogue[ref - 1];
+        if (!line) continue;
+        const at = browserRef[ref - 1];
+        if (at) items.push({ ref: at, quantity });
+        else unlisted.push(quantity === null ? line.label : `${line.label} × ${quantity}`);
+    }
+    if (unlisted.length === 0) return { ...order, items };
+    const heard = `${HEARD_PRODUCTS} ${unlisted.join("، ")}`;
+    const said = order.notes.trim();
+    return { ...order, items, notes: said.length === 0 ? heard : `${said}\n${heard}` };
 }

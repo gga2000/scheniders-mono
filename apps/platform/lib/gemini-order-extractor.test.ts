@@ -38,7 +38,7 @@ vi.mock("@google/generative-ai", async (importOriginal) => ({
     },
 }));
 
-// consume_gemini_budget behind the real lib/gemini-budget (which its own test
+// consume_ai_budget behind the real lib/gemini-budget (which its own test
 // covers): it has room unless a test says otherwise.
 const budget = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[], refused: null as "store" | "platform" | null }));
 vi.mock("@/lib/supabase-server", () => ({
@@ -47,7 +47,12 @@ vi.mock("@/lib/supabase-server", () => ({
             single: async () => {
                 budget.calls.push(args);
                 const reset_at = new Date(Date.now() + 3_600_000).toISOString();
-                return { data: budget.refused ? { allowed: false, refused: budget.refused, reset_at } : { allowed: true, refused: null, reset_at }, error: null };
+                return {
+                    data: budget.refused
+                        ? { allowed: false, refused: budget.refused, reset_at, never_paid: false }
+                        : { allowed: true, refused: null, reset_at, never_paid: false, half_crossed: false },
+                    error: null,
+                };
             },
         }),
     }),
@@ -181,7 +186,7 @@ describe("askGemini", () => {
         await settle();
         expect(budget.calls).toEqual([]);
         await vi.advanceTimersByTimeAsync(GEMINI_SECOND_MODEL_AFTER_MS);
-        expect(budget.calls).toEqual([{ _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }]);
+        expect(budget.calls).toEqual([{ _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }]);
         expect(gemini.calls).toHaveLength(2);
         gemini.calls[1].answer("from lite");
         await expect(reply).resolves.toBe("from lite");

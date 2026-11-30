@@ -7,6 +7,7 @@ import { voiceKind } from "@/lib/support/voice";
 import { declaresTooLarge } from "@/lib/voice/declared-size";
 import { transcribeVoice } from "@/lib/voice/transcribe-voice";
 import { recordingLength, tooLong } from "@/lib/voice/recording-length";
+import type { RecordingMeasure } from "@/lib/voice/recording-seconds";
 import {
     VOICE_TYPING_DAILY_LIMIT,
     VOICE_TYPING_DAILY_LIMIT_PER_MEMBER,
@@ -66,14 +67,16 @@ async function handlePOST(request: NextRequest) {
     }
     // Gemini bills a listen by its length, not its size: a file at a very
     // low bit rate fits hours into the size cap. Measure before paying.
-    let seconds: number;
+    let length: RecordingMeasure;
     try {
-        seconds = await recordingLength(bytes, kind);
+        length = await recordingLength(bytes, kind);
     } catch (err) {
         console.error("[voice-transcribe] could not measure the recording:", err);
         return NextResponse.json({ error: "Failed to read the recording" }, { status: 502 });
     }
-    if (tooLong(seconds, VOICE_TYPING_MAX_SECONDS)) {
+    // Also refused when the file's own timeline runs far past its sound (audit N-06).
+    if (tooLong(length, VOICE_TYPING_MAX_SECONDS)) {
+        console.warn(`[voice-transcribe] refused a recording of ${length.seconds.toFixed(1)} s stating ${length.statedSeconds?.toFixed(1) ?? "no"} s`);
         return NextResponse.json({ error: "Recording too long" }, { status: 413 });
     }
 

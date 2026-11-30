@@ -88,3 +88,17 @@ export function maskIraqiMobile(raw: string | null | undefined): string | null {
   if (!local) return null;
   return `${local.slice(0, 4)} ••• ${local.slice(7)}`;
 }
+
+/**
+ * A number the viewer may not own, shown by its last two digits only
+ * (`07•• ••• ••67`): the phone on a Prime account, to the store proving it
+ * and to staff (TI-R3-04). Every Iraqi mobile starts 07, so two digits are
+ * all it gives away, enough to tell the number apart from another without
+ * handing over most of someone else's phone. Null when the input is not an
+ * Iraqi mobile.
+ */
+export function maskIraqiMobileLastTwo(raw: string | null | undefined): string | null {
+  const local = normalizeIraqiMobile(raw);
+  if (!local) return null;
+  return `07•• ••• ••${local.slice(9)}`;
+}

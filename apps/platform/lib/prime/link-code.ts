@@ -11,21 +11,27 @@
 // Only an HMAC of the code is kept (prime_link_codes, server-only), keyed by a
 // secret derived from the service-role key for this use alone and bound to
 // the request, the account and the phone: a leaked row cannot be guessed
-// back from its hash. Five wrong tries lock a code. Ten on one Prime account
-// within a day, across its codes and stores, lock the account's codes
-// (prime_link_code_locked): none is sent or passes, the request waits as
-// code_locked, and only a super admin links it, after phoning the number on
-// the account. Tries on codes over a day old, or made before the account's
-// last right code, no longer count, so the owner can prove it again. The
-// check (prime_link_code_check) keeps the proof on the request, and only
-// then can the store's own link go through (link_prime_request).
+// back from its hash. Five wrong tries lock a code. Wrong tries count per
+// asking store (TI-R3-03): ten by one store on one Prime account within a
+// day, across its codes, lock that store's codes for the account, and thirty
+// on the account by all stores lock them for every store
+// (prime_link_code_locked_for, where both limits live; the migration
+// 20261130031123 explains the numbers). A locked store gets no code and none
+// passes for it, its request waits as code_locked, and only a super admin
+// links it, after phoning the number on the account. Other stores' tries
+// never count against a store's own ten, so a store typing someone else's
+// account cannot lock its owner out. Tries on codes over a day old, or made
+// before the account's last right code, no longer count, so the owner can
+// prove it again. The check (prime_link_code_check) keeps the proof on the
+// request, and only then can the store's own link go through
+// (link_prime_request).
 //
-// Staff hear (alertPrimeLinkCodes, a Sentry warning) when an account's codes
-// lock and when a phone has had its codes for the day: either can mean a
-// store is keeping the owner from proving their account. The alert names
-// the stores and the last two digits of the phone, and the account only as a
-// keyed digest, never its phone or login. Staff get one an hour per account
-// and event, however often a store asks.
+// Staff hear (alertPrimeLinkCodes, a Sentry warning) when a store is locked
+// out of an account's codes and when a phone has had its codes for the day:
+// either can mean a store is keeping the owner from proving their account.
+// The alert names the stores and the last two digits of the phone, and the
+// account only as a keyed digest, never its phone or login. Staff get one an
+// hour per account, event and store, however often that store asks.
 // =====================================================================
 
 import { createHmac, hkdfSync } from "node:crypto";
@@ -77,12 +83,13 @@ export function hashPrimeLinkCode(request: PrimeCodeRequest, code: string): stri
 }
 
 /**
- * Whether this Prime account's codes are locked: wrong codes typed ten times
- * within a day, across its stores (prime_link_code_locked, where the limit lives).
+ * Whether this store is locked out of this Prime account's codes: ten wrong
+ * codes of its own within a day, or thirty on the account by all stores
+ * (prime_link_code_locked_for, where the limits live).
  */
-export async function primeLinkCodeLocked(db: ServiceDb, loginId: string): Promise<boolean> {
-    const { data, error } = await db.rpc("prime_link_code_locked", { _login: loginId });
-    if (error) throw new Error(`prime_link_code_locked failed: ${error.message}`);
+export async function primeLinkCodeLocked(db: ServiceDb, request: { prime_login_id: string; tenant_id: string }): Promise<boolean> {
+    const { data, error } = await db.rpc("prime_link_code_locked_for", { _login: request.prime_login_id, _tenant_id: request.tenant_id });
+    if (error) throw new Error(`prime_link_code_locked_for failed: ${error.message}`);
     return z.boolean().parse(data);
 }
 
@@ -97,29 +104,30 @@ export function primeAccountDigest(loginId: string): string {
 export type PrimeCodeAlert = "account_locked" | "phone_day_cap";
 
 const ALERT_WORDS: Record<PrimeCodeAlert, string> = {
-    account_locked: "Prime link codes: an account's codes locked after ten wrong tries in a day",
+    account_locked: "Prime link codes: a store is locked out of an account's codes after wrong tries in a day",
     phone_day_cap: "Prime link codes: a phone had all its codes for the day",
 };
 
 const tenantRowsSchema = z.array(z.object({ tenant_id: z.string() }));
 
-/** Staff hear of each account and event once in this many seconds. */
+/** Staff hear of each account, event and store once in this many seconds. */
 const ALERT_EVERY_SECONDS = 60 * 60;
 
 /**
- * Tells staff that an account's codes locked, or that the phone on it had its
- * codes for the day, with the stores involved: those that typed the wrong
- * codes, or that had codes sent to the phone in the last day. This reads
- * across stores on purpose, for staff only, and takes only their ids. A
- * failed read still sends the alert, with this store and the read's error.
- * Once an hour per account and event: a store asking again and again for a
- * locked account sends staff one alert, and reads nothing more. When the
- * limiter cannot count, the alert goes, saying so.
+ * Tells staff that a store is locked out of an account's codes, or that the
+ * phone on it had its codes for the day, with the stores involved: those
+ * that typed the wrong codes, or that had codes sent to the phone in the last
+ * day. This reads across stores on purpose, for staff only, and takes only
+ * their ids. A failed read still sends the alert, with this store and the
+ * read's error. Once an hour per account, event and store: a store asking
+ * again and again for a locked account sends staff one alert, and reads
+ * nothing more, while each other store it locks out (or that meets the cap)
+ * is heard of too. When the limiter cannot count, the alert goes, saying so.
  * Keys in `extra` avoid the words the Sentry scrubber blanks (phone, name…).
  */
 export async function alertPrimeLinkCodes(db: ServiceDb, event: PrimeCodeAlert, request: PrimeCodeRequest): Promise<void> {
     const account = primeAccountDigest(request.prime_login_id);
-    const once = await consumeRateLimit(`prime-link-alert:${account}:${event}`, 1, ALERT_EVERY_SECONDS);
+    const once = await consumeRateLimit(`prime-link-alert:${account}:${event}:${request.tenant_id}`, 1, ALERT_EVERY_SECONDS);
     if (!once.allowed) return;
     const stores = new Set<string>([request.tenant_id]);
     const { data, error } =
@@ -139,6 +147,7 @@ export async function alertPrimeLinkCodes(db: ServiceDb, event: PrimeCodeAlert, 
             account,
             number_last2: request.code_phone.slice(-2),
             tenant_ids: [...stores].sort(),
+            asking_tenant_id: request.tenant_id,
             ...(error ? { lookup_error: error.message } : {}),
             ...(once.error ? { limiter_error: once.error } : {}),
         },
@@ -244,7 +253,7 @@ export async function sendPrimeLinkCode(db: ServiceDb, request: PrimeCodeRequest
     return { ok: true };
 }
 
-/** 'account_locked': the account's codes are locked; the request now waits as code_locked. */
+/** 'account_locked': this store is locked out of the account's codes; the request now waits as code_locked. */
 export const PRIME_CODE_CHECKS = ["ok", "wrong", "locked", "expired", "not_open", "account_locked"] as const;
 export type PrimeCodeCheck = (typeof PRIME_CODE_CHECKS)[number];
 

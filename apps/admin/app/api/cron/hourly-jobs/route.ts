@@ -5,7 +5,7 @@ import { checkBilling, type MissedBilling } from "@/lib/billing-check";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { checkCustomWhatsappAge, type WaitingCustomWa } from "@/lib/custom-whatsapp-age";
 import { checkHourlyJobs } from "@/lib/hourly-check";
-import type { JobProblem } from "@/lib/hourly-jobs";
+import { isHourlyJob, type JobProblem } from "@/lib/hourly-jobs";
 import { checkMoney, moneyFaultsByKind, MONEY_PROBLEM_WORDS } from "@/lib/money-check";
 
 /** Order numbers and ids per money issue sent: enough to start from, small enough for one event. */
@@ -23,8 +23,8 @@ const PROBLEM_WORDS: Record<JobProblem["problem"], string> = {
  * database's hourly jobs have run (:21 and :27; hourly-jobs.test.ts keeps it
  * at least 5 minutes after both). Every problem the staff bell
  * would show goes to Sentry, one issue per job and problem, one event per
- * hour while it lasts: a failed run with what it said, a job that stopped or
- * was never scheduled, paused shops the lift missed, and trials and months
+ * hour while it lasts: a failed run of any active database job with what it
+ * said (R3-WH-02), an hourly job that stopped or was never scheduled, paused shops the lift missed, and trials and months
  * the daily renewal job missed (lib/billing-check.ts; round 20: the renewal
  * runs on the platform and its Sentry monitor has never checked in, so a
  * missed run reached no one), and each kind of mismatch the money check finds
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     ]);
     const moneyGroups = moneyFaultsByKind(moneyIssues);
     for (const { job, problem, last_run, message } of jobs) {
-      Sentry.captureException(new Error(`Hourly job ${job} ${PROBLEM_WORDS[problem]}`), {
+      Sentry.captureException(new Error(`${isHourlyJob(job) ? "Hourly job" : "Database job"} ${job} ${PROBLEM_WORDS[problem]}`), {
         fingerprint: ["hourly-job", problem, job],
         extra: { last_run, message },
       });

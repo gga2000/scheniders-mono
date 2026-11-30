@@ -10,7 +10,7 @@
 // order lock.
 // =====================================================================
 
-import { DISCOUNT_MAX_USES } from "./types/store-config-v2";
+import { DISCOUNT_CODE_MAX_LENGTH, DISCOUNT_MAX_USES } from "./types/store-config-v2";
 import type { DiscountCode } from "./types/discount-code";
 
 export interface DiscountResult {
@@ -76,9 +76,19 @@ export function discountRedemption(d: DiscountCode): DiscountRedemption {
   };
 }
 
-/** A code customers can use at `now`: enabled and inside its dates. */
+/** Whether checkout can take this code at all: create_storefront_order
+ *  refuses a code longer than DISCOUNT_CODE_MAX_LENGTH once trimmed. */
+export function discountCodeFits(code: string): boolean {
+  return discountCodeKey(code).length <= DISCOUNT_CODE_MAX_LENGTH;
+}
+
+/** A code customers can use at `now`: enabled, inside its dates, and short
+ *  enough for checkout to take. A longer code saved before the editor
+ *  limited it is never offered, so the cart says the code is not valid
+ *  instead of the checkout failing with a general error. */
 export function isDiscountActive(d: DiscountCode, now: number): boolean {
   if (d.enabled === false) return false;
+  if (!discountCodeFits(d.code)) return false;
   if (d.starts_iso) {
     const s = Date.parse(d.starts_iso);
     if (!Number.isNaN(s) && now < s) return false;

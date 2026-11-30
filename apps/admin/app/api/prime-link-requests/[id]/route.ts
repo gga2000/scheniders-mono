@@ -11,7 +11,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const bodySchema = z
   .object({
     shopId: z.number().int().positive().optional(),
-    /** Why staff link without the shop's code proof, or to an account another shop holds (F-01). */
+    /**
+     * Why staff link to an account another shop holds (F-01), or without the
+     * shop's code proof, where the database asks for 10 characters or more
+     * (reason_too_short): it alone knows whether the shop proved the account.
+     */
     reason: z.string().trim().min(3).max(500).optional(),
   })
   .nullable();
@@ -20,7 +24,7 @@ const answerSchema = z.object({
   error: z.string().optional(),
   shared: z.boolean().optional(),
   proven: z.boolean().optional(),
-  /** Wrong codes typed ten times for the account within a day (or the request says so), and how many there are now. */
+  /** Wrong tries locked this shop out of the account's codes (its own ten in a day, or thirty by all shops; or the request says so), and how many there are on the account now. */
   code_locked: z.boolean().optional(),
   wrong_tries: z.number().int().nonnegative().optional(),
 });
@@ -44,11 +48,20 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
   code_locked: {
     status: 403,
     error:
-      "Someone typed wrong codes for this Prime account 10 times. Only a super admin can link it, after phoning the number on the Prime account, with a reason.",
+      "Wrong codes were typed for this Prime account too many times. Only a super admin can link it, after phoning the number on the Prime account, with a reason.",
+  },
+  super_admin_required: {
+    status: 403,
+    error:
+      "The shop has not proved this Prime account with a WhatsApp code. Only a super admin can link it, after phoning the number on the Prime account, with a reason.",
   },
   reason_required: {
     status: 400,
     error: "Write why: the shop did not prove this account with a WhatsApp code, or another shop holds it.",
+  },
+  reason_too_short: {
+    status: 400,
+    error: "Write at least 10 characters: who answered on the Prime account's number, and what they confirmed.",
   },
   reason_too_long: { status: 400, error: "Keep the reason under 500 characters." },
 };
@@ -60,13 +73,16 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
  * `shopId` picks the Prime shop when the account has several.
  *
  * approve_prime_link_request decides, under one lock on the account (F-01):
- * an account another shop already holds links only for a super admin
- * (`override_prime_link`) and only with a written `reason`. An account the
- * shop did not prove with its WhatsApp code (D-01) links only with a
- * `reason`, and only for a super admin while a code can still reach its
- * owner, or while its codes are locked because someone typed wrong codes
- * ten times in a day (code_locked, whatever the outcome says): any staff
- * member may link one no code can reach (needs_review) and not locked.
+ * an account another shop already holds links only for a super admin, and
+ * only with a written `reason`. An account the shop did not prove with its
+ * WhatsApp code (D-01) links only for a super admin, whatever the outcome
+ * (a code can still reach the owner, its codes are locked by wrong tries, or
+ * no code can reach it: needs_review, which is every request while the
+ * WhatsApp code switch is off), and only with a `reason` of 10 characters
+ * or more: who answered on the Prime account's number. The super admin
+ * right is `override_prime_link` here AND an active super admin row for the
+ * approver in admin_users, read by the database itself. Support staff link
+ * only an account the shop proved and nobody else holds.
  * The link, the closed request, the reason and the shop's notice are one
  * transaction; the staff log keeps the reason.
  */

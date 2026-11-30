@@ -8,18 +8,35 @@ vi.mock("@/lib/supabase-server", () => ({
     }),
 }));
 
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
+vi.mock("@sentry/nextjs", () => sentry);
+
 import { GeminiTicket, geminiDailyCaps, geminiRefusalResponse, spendGeminiCall } from "./gemini-budget";
 
 const NOW = Date.parse("2026-11-29T12:00:00Z");
 const IN_TWO_HOURS = new Date(NOW + 7_200_000).toISOString();
-const allowed = { data: { allowed: true, refused: null, reset_at: IN_TWO_HOURS }, error: null };
-const refusedBy = (refused: "store" | "platform") => ({ data: { allowed: false, refused, reset_at: IN_TWO_HOURS }, error: null });
+const allowed = { data: { allowed: true, refused: null, reset_at: IN_TWO_HOURS, never_paid: false, half_crossed: false }, error: null };
+const refusedBy = (refused: "store" | "never_paid" | "platform") => ({
+    data: { allowed: false, refused, reset_at: IN_TWO_HOURS, never_paid: refused === "never_paid" },
+    error: null,
+});
+/** What spendGeminiCall asks consume_ai_budget for: `share` is the store's, whether or not it has paid. */
+const budgetArgs = (tenant: string, share: number) => ({
+    _budget: "gemini",
+    _tenant: tenant,
+    _store_cap: share,
+    _never_paid_store_cap: share,
+    _never_paid_cap: 2_500,
+    _platform_cap: 5_000,
+    _window_seconds: 86_400,
+});
 
 beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     db.answer.mockReset();
     db.answer.mockResolvedValue(allowed);
+    sentry.captureMessage.mockReset();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -41,20 +58,35 @@ async function ticketFor(tenantId: string, newTrial = false): Promise<GeminiTick
  * Audit C-02: every Gemini meter was per store, so the bill grew with every
  * signup. One daily counter for the whole platform now caps it, failing
  * closed; no store may take more than a fifth of it, and a store on trial in
- * its first day a fiftieth.
+ * its first day a fiftieth. Round 4, N-02: the stores that never paid take at
+ * most half of it together, so paying stores keep the other half.
  */
 describe("spendGeminiCall", () => {
-    it("spends from the store's share and the platform's day in one step, and hands back a ticket", async () => {
+    it("spends from the store's share, the never-paid half and the platform's day in one step, and hands back a ticket", async () => {
         const spend = await spendGeminiCall("t1", { newTrial: false });
         expect(spend.ok && spend.ticket).toBeInstanceOf(GeminiTicket);
-        expect(db.answer.mock.calls).toEqual([
-            ["consume_gemini_budget", { _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }],
-        ]);
+        expect(db.answer.mock.calls).toEqual([["consume_ai_budget", budgetArgs("t1", 1_000)]]);
     });
 
     it("charges a store on trial in its first day against the trial share, 100 at the default cap", async () => {
         await spendGeminiCall("t1", { newTrial: true });
-        expect(db.answer).toHaveBeenCalledWith("consume_gemini_budget", expect.objectContaining({ _tenant: "t1", _store_cap: 100 }));
+        expect(db.answer).toHaveBeenCalledWith("consume_ai_budget", budgetArgs("t1", 100));
+    });
+
+    it("tells a store that never paid that AI reading is paused once the never-paid half is used up", async () => {
+        db.answer.mockResolvedValueOnce(refusedBy("never_paid"));
+        expect(await spendGeminiCall("t1", { newTrial: false })).toEqual({ ok: false, code: "gemini_platform_day", retryAfterSeconds: 7_200 });
+    });
+
+    it("warns Sentry once, on the read that takes the platform's day past half", async () => {
+        db.answer.mockResolvedValueOnce({ data: { ...allowed.data, half_crossed: true }, error: null });
+        await spendGeminiCall("t1", { newTrial: false });
+        await spendGeminiCall("t1", { newTrial: false });
+        expect(sentry.captureMessage).toHaveBeenCalledTimes(1);
+        expect(sentry.captureMessage).toHaveBeenCalledWith(
+            "AI budget: gemini passed half of the platform's 5000 calls for the day",
+            expect.objectContaining({ level: "warning", fingerprint: ["ai-budget-half", "gemini"] }),
+        );
     });
 
     it("refuses a store past its share, until its window ends", async () => {
@@ -71,7 +103,7 @@ describe("spendGeminiCall", () => {
         const unreadable = { ok: false, code: "gemini_budget_unreadable", retryAfterSeconds: 60 };
         db.answer.mockResolvedValueOnce({ data: null, error: { message: "connection refused" } });
         expect(await spendGeminiCall("t1", { newTrial: false })).toEqual(unreadable);
-        db.answer.mockResolvedValueOnce({ data: { allowed: false, refused: null, reset_at: IN_TWO_HOURS }, error: null });
+        db.answer.mockResolvedValueOnce({ data: { allowed: false, refused: null, reset_at: IN_TWO_HOURS, never_paid: false }, error: null });
         expect(await spendGeminiCall("t1", { newTrial: false })).toEqual(unreadable);
         db.answer.mockResolvedValueOnce({ data: { allowed: "yes" }, error: null });
         expect(await spendGeminiCall("t1", { newTrial: false })).toEqual(unreadable);
@@ -79,16 +111,16 @@ describe("spendGeminiCall", () => {
 });
 
 describe("the daily cap", () => {
-    it("is 5,000 requests a day, a fifth of them per store and a fiftieth for a new trial store, while GEMINI_DAILY_CALL_CAP is unset", () => {
-        expect(geminiDailyCaps()).toEqual({ platform: 5_000, store: 1_000, newTrialStore: 100 });
-        expect(geminiDailyCaps(12)).toEqual({ platform: 12, store: 3, newTrialStore: 1 });
+    it("is 5,000 requests a day, a fifth per store, a fiftieth for a new trial store and half for every store that never paid, while GEMINI_DAILY_CALL_CAP is unset", () => {
+        expect(geminiDailyCaps()).toEqual({ platform: 5_000, store: 1_000, newTrialStore: 100, neverPaid: 2_500 });
+        expect(geminiDailyCaps(13)).toEqual({ platform: 13, store: 3, newTrialStore: 1, neverPaid: 7 });
     });
 
     it("is read from GEMINI_DAILY_CALL_CAP through lib/env, which refuses a value that is not a whole number", async () => {
         vi.resetModules();
         vi.stubEnv("GEMINI_DAILY_CALL_CAP", "20000");
         const budget = await import("./gemini-budget");
-        expect(budget.geminiDailyCaps()).toEqual({ platform: 20_000, store: 4_000, newTrialStore: 400 });
+        expect(budget.geminiDailyCaps()).toEqual({ platform: 20_000, store: 4_000, newTrialStore: 400, neverPaid: 10_000 });
 
         vi.resetModules();
         vi.stubEnv("GEMINI_DAILY_CALL_CAP", "lots");
@@ -118,10 +150,7 @@ describe("GeminiTicket", () => {
         const ticket = await ticketFor("t9", true);
         const again = await GeminiTicket.spendAnother(ticket);
         expect(again.ok && again.ticket).toBeInstanceOf(GeminiTicket);
-        expect(db.answer.mock.calls.map(([, args]) => args)).toEqual([
-            { _tenant: "t9", _store_cap: 100, _platform_cap: 5_000, _window_seconds: 86_400 },
-            { _tenant: "t9", _store_cap: 100, _platform_cap: 5_000, _window_seconds: 86_400 },
-        ]);
+        expect(db.answer.mock.calls.map(([, args]) => args)).toEqual([budgetArgs("t9", 100), budgetArgs("t9", 100)]);
     });
 });
 

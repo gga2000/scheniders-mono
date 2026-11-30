@@ -6,9 +6,11 @@ import { createSupabaseServiceClient, type createSupabaseServerClient } from "@/
 
 /**
  * "Prove it is you again" before a signed-in session adds a passkey or sets a
- * new password (security audit 29 Nov 2026, A-03). A stolen session (a
- * phished computer sign-in, a shared computer) must not be able to make
- * itself permanent.
+ * new password (security audit 29 Nov 2026, A-03), links Google, makes
+ * someone a store admin (invites one, or promotes a member; round 3, R3-01)
+ * or opens the saved Prime password (S-02). A stolen session (a phished
+ * computer sign-in, a shared computer) must not be able to make itself
+ * permanent, nor plant an admin who outlives the owner's password reset.
  *
  * A session may do either only with one of:
  * - a step-up proof: a random token this server handed out moments ago, after
@@ -47,30 +49,43 @@ const claimsSchema = z.object({
 });
 export type SessionClaims = z.infer<typeof claimsSchema>;
 
+/** An access token's payload, undecoded as yet; null for a string that is no JWT. */
+function tokenPayload(accessToken: string): unknown {
+    const payload = accessToken.split(".")[1];
+    if (!payload) return null;
+    try {
+        return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    } catch {
+        // Not a JWT payload: there is no session to name.
+        return null;
+    }
+}
+
 /**
  * The claims of an access token. Decoding is not a check: call it only on a
  * token the auth server just issued, or one getUser() just accepted.
  */
 export function sessionClaims(accessToken: string): SessionClaims | null {
-    const payload = accessToken.split(".")[1];
-    if (!payload) return null;
-    let decoded: unknown;
-    try {
-        decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    } catch {
-        // Not a JWT payload: there is no session to name.
-        return null;
-    }
-    const claims = claimsSchema.safeParse(decoded);
+    const claims = claimsSchema.safeParse(tokenPayload(accessToken));
     return claims.success ? claims.data : null;
 }
 
-export interface SignedInSession {
-    user: User;
-    /** The auth server's session (the token's session_id). */
+/** When the session of these claims last signed in with the password (ms), if it ever did. */
+function passwordSignedInAtOf(claims: SessionClaims): number | null {
+    const passwordSteps = (claims.amr ?? []).filter((step) => step.method === "password").map((step) => step.timestamp * 1000);
+    return passwordSteps.length > 0 ? Math.max(...passwordSteps) : null;
+}
+
+/** Whose proof it is: the user, on the auth server's session (the token's session_id). */
+export interface StepUpSession {
+    user: Pick<User, "id">;
     sessionId: string;
     /** When this session last signed in with the password (ms), if it ever did. */
     passwordSignedInAt: number | null;
+}
+
+export interface SignedInSession extends StepUpSession {
+    user: User;
 }
 
 /**
@@ -85,16 +100,37 @@ export async function readSignedInSession(client: SessionClient): Promise<Signed
     if (error || !data.user) return null;
     const claims = sessionClaims(token);
     if (!claims) return null;
-    const passwordSteps = (claims.amr ?? []).filter((step) => step.method === "password").map((step) => step.timestamp * 1000);
-    return {
-        user: data.user,
-        sessionId: claims.session_id,
-        passwordSignedInAt: passwordSteps.length > 0 ? Math.max(...passwordSteps) : null,
-    };
+    return { user: data.user, sessionId: claims.session_id, passwordSignedInAt: passwordSignedInAtOf(claims) };
+}
+
+const subjectSchema = z.object({ sub: z.string() });
+
+/** The access token of a request's `Authorization: Bearer` header, as requireRequestCaller reads it. */
+export function bearerTokenOf(request: Request): string | null {
+    return request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null;
+}
+
+/**
+ * The session behind a request's `Authorization: Bearer` access token, for a
+ * route that has just had the auth server accept that token for `userId`
+ * (requireRequestCaller, verifyAccessToken): the team and Prime routes are
+ * called that way, not with the cookie. The browser's bearer token and its
+ * cookie are the same session, so a proof from /api/auth/step-up holds for
+ * both. Null when the header has no token, or one of another user or of no
+ * session.
+ */
+export function bearerStepUpSession(request: Request, userId: string): StepUpSession | null {
+    const token = bearerTokenOf(request);
+    if (!token) return null;
+    const subject = subjectSchema.safeParse(tokenPayload(token));
+    if (!subject.success || subject.data.sub !== userId) return null;
+    const claims = sessionClaims(token);
+    if (!claims) return null;
+    return { user: { id: userId }, sessionId: claims.session_id, passwordSignedInAt: passwordSignedInAtOf(claims) };
 }
 
 /** True when this session signed in with the password moments ago. */
-export function signedInWithPasswordJustNow(session: SignedInSession, nowMs: number = Date.now()): boolean {
+export function signedInWithPasswordJustNow(session: StepUpSession, nowMs: number = Date.now()): boolean {
     return session.passwordSignedInAt !== null && nowMs - session.passwordSignedInAt <= FRESH_PASSWORD_SIGN_IN_SECONDS * 1000;
 }
 
@@ -103,7 +139,7 @@ interface Who {
     sessionId: string;
 }
 
-function whoOf(session: SignedInSession): Who {
+function whoOf(session: StepUpSession): Who {
     return { userId: session.user.id, sessionId: session.sessionId };
 }
 
@@ -120,7 +156,7 @@ async function sweepExpired(service: ServiceClient): Promise<void> {
 }
 
 /** Hands out a proof that the owner of this session just proved themselves with `method`. */
-export async function issueStepUpProof(service: ServiceClient, session: SignedInSession, method: StepUpMethod): Promise<string> {
+export async function issueStepUpProof(service: ServiceClient, session: StepUpSession, method: StepUpMethod): Promise<string> {
     await sweepExpired(service);
     const token = randomBytes(32).toString("base64url");
     const { error } = await service.from("auth_step_up_proofs").insert({
@@ -135,7 +171,7 @@ export async function issueStepUpProof(service: ServiceClient, session: SignedIn
 }
 
 /** Whether `token` is a live, unspent proof of this user on this session. Spends nothing. */
-export async function stepUpProofHolds(service: ServiceClient, session: SignedInSession, token: string): Promise<boolean> {
+export async function stepUpProofHolds(service: ServiceClient, session: StepUpSession, token: string): Promise<boolean> {
     const who = whoOf(session);
     const { data, error } = await service
         .from("auth_step_up_proofs")
@@ -153,7 +189,7 @@ export async function stepUpProofHolds(service: ServiceClient, session: SignedIn
  * Spends a proof: its id once, for this user on this session, before it runs
  * out; null otherwise. One statement, so two requests cannot both spend it.
  */
-export async function spendStepUpProof(service: ServiceClient, session: SignedInSession, token: string): Promise<string | null> {
+export async function spendStepUpProof(service: ServiceClient, session: StepUpSession, token: string): Promise<string | null> {
     const who = whoOf(session);
     const { data, error } = await service
         .from("auth_step_up_proofs")
@@ -166,6 +202,40 @@ export async function spendStepUpProof(service: ServiceClient, session: SignedIn
         .select("id");
     if (error) throw new Error(`step-up proof not spent: ${error.message}`);
     return idRows.parse(data)[0]?.id ?? null;
+}
+
+/** What let a session through spendFreshProof: the proof it spent, or none for a fresh password sign-in. */
+export interface FreshProof {
+    proofId: string | null;
+}
+
+/**
+ * For a change a stolen session must not make (make someone a store admin,
+ * open the saved Prime password): this session signed in with the password
+ * moments ago, or `token` is a live step-up proof of it, spent here. Null
+ * when neither holds: answer STEP_UP_REQUIRED. A change that then fails
+ * gives the proof back (releaseStepUpProof), so the owner need not prove
+ * themselves again for the next try.
+ */
+export async function spendFreshProof(service: ServiceClient, session: StepUpSession, token: string | undefined): Promise<FreshProof | null> {
+    if (signedInWithPasswordJustNow(session)) return { proofId: null };
+    if (token === undefined) return null;
+    const spent = await spendStepUpProof(service, session, token);
+    return spent ? { proofId: spent } : null;
+}
+
+/**
+ * Runs `change` with `proof` spent. When it does not go through (an answer
+ * that is not ok, or a throw) the proof is given back for the next try.
+ */
+export async function withSpentProof<T extends { ok: boolean }>(service: ServiceClient, proof: FreshProof, change: () => Promise<T>): Promise<T> {
+    let answer: T | null = null;
+    try {
+        answer = await change();
+        return answer;
+    } finally {
+        if (proof.proofId && !answer?.ok) await releaseStepUpProof(service, proof.proofId);
+    }
 }
 
 /** Gives a spent proof back when the change it was spent on did not happen (a refused password). */

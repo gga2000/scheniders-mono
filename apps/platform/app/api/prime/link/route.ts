@@ -21,7 +21,7 @@ import {
 import { PRIME_LINK_OUTCOMES, type PrimeLinkOutcome } from "@/lib/prime/link-outcomes";
 import { primeLoginKeyFromEnv, sealPrimePassword } from "@/lib/prime/login-seal";
 import { SIGNUP_CODE_PATTERN } from "@/lib/signup-phone-code";
-import { IRAQ_GOVERNORATES, maskIraqiMobile } from "@scheniders/shared";
+import { IRAQ_GOVERNORATES, maskIraqiMobileLastTwo } from "@scheniders/shared";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -33,18 +33,27 @@ const CHECK_WINDOW_SECONDS = 60;
 
 /**
  * Each code is a paid WhatsApp message from Fermi's own number to a phone the
- * store does not show it owns: a few per store and per phone an hour, and a
- * few per phone a day across all stores. One store gets only half of a
- * phone's day, so a store typing someone else's account cannot use up the
- * owner's codes alone. These limits refuse when the limiter cannot count (a
- * code check is a guess at a secret; a send costs money and reaches someone
- * else's phone).
+ * store does not show it owns. Sends count per (phone, asking store), so
+ * other stores cannot use up a store's codes (TI-R3-03), under one ceiling
+ * for the phone so its owner is not spammed:
+ * - 5 an hour per store, whatever the phone (a store's own pace);
+ * - 3 a day per store to one phone: its own room, the same as before;
+ * - 9 a day to one phone from all stores: three stores' full room (it was 6).
+ *   Two other stores spending all of theirs leave the owner all 3 of its own;
+ *   using the owner's up takes three, each a store with its own signed-in
+ *   admin, and the cap alerts staff with the stores named. Nine is also the
+ *   most messages a phone gets from us in a day.
+ * There is no hourly cap shared by stores: one store's three codes would
+ * hold the owner off for that hour. The resend wait (one a minute per
+ * request) and the per-store limits pace each store. Wrong tries are counted
+ * per store the same way in the database (prime_link_code_locked_for).
+ * These limits refuse when the limiter cannot count (a code check is a guess
+ * at a secret; a send costs money and reaches someone else's phone).
  */
 const CODE_SEND_TENANT_LIMIT = 5;
-const CODE_SEND_PHONE_LIMIT = 3;
 const CODE_SEND_WINDOW_SECONDS = 60 * 60;
 const CODE_SEND_STORE_PHONE_DAY_LIMIT = 3;
-const CODE_SEND_PHONE_DAY_LIMIT = 6;
+const CODE_SEND_PHONE_DAY_LIMIT = 9;
 const CODE_SEND_DAY_SECONDS = 24 * 60 * 60;
 /** Five wrong tries lock each code; this bounds a store across resent codes. */
 const CODE_CHECK_LIMIT = 10;
@@ -115,7 +124,7 @@ type LinkState = {
         /** 'new': the store asked us to create its Prime account under `loginId`. */
         kind: "existing" | "new";
         loginId: string | null;
-        /** needs_code: the phone on the Prime account, masked, and where its code stands. */
+        /** needs_code: the phone on the Prime account, by its last two digits only (TI-R3-04), and where its code stands. */
         code?: { phone: string; sent: boolean; resendIn: number; sentAt: string | null };
     } | null;
 };
@@ -150,7 +159,7 @@ async function stateOf(db: ServiceDb, tenantId: string): Promise<LinkState> {
     // The shops of an account are shown only while the store is choosing one of its own.
     const shops = open.outcome === "choose_shop" ? shopsSchema.safeParse(open.prime_shops) : null;
     const forCode = codeRequest(open);
-    const code = forCode ? { phone: maskIraqiMobile(forCode.code_phone) ?? "", ...(await primeLinkCodeState(db, forCode)) } : null;
+    const code = forCode ? { phone: maskIraqiMobileLastTwo(forCode.code_phone) ?? "", ...(await primeLinkCodeState(db, forCode)) } : null;
     return {
         success: true,
         connected: false,
@@ -174,16 +183,16 @@ function notSent(status: number, code: string, headers?: Record<string, string>)
 
 /**
  * Sends the request's code within the limits: one a minute per request, a few
- * an hour per store and per phone, a few a day per store and phone and per
- * phone. The store's own limits come first: one it is over never counts
- * against the phone, so a store cannot spend the owner's share by asking
- * again and again. Refuses when the limiter cannot count. An account whose
- * codes are locked (ten wrong in a day) gets no more: the request waits as
- * code_locked for a super admin. Staff hear of a lock and of a phone that
- * had all its codes for the day.
+ * an hour per store, a few a day per store and phone, and the phone's
+ * ceiling a day. The store's own limits come first: one it is over never
+ * counts against the phone, so a store cannot spend the owner's share by
+ * asking again and again. Refuses when the limiter cannot count. A store
+ * locked out of the account's codes (its own ten wrong in a day, or thirty on
+ * the account) gets no more: the request waits as code_locked for a super
+ * admin. Staff hear of a lock and of a phone that had all its codes for the day.
  */
 async function sendCode(db: ServiceDb, request: PrimeCodeRequest): Promise<CodeSent> {
-    if (await primeLinkCodeLocked(db, request.prime_login_id)) {
+    if (await primeLinkCodeLocked(db, request)) {
         await markPrimeLinkCodeLocked(db, request);
         await alertPrimeLinkCodes(db, "account_locked", request);
         return notSent(429, "code_account_locked");
@@ -193,7 +202,6 @@ async function sendCode(db: ServiceDb, request: PrimeCodeRequest): Promise<CodeS
     const limits: { key: string; max: number; seconds: number; phoneDay?: true }[] = [
         { key: `prime-link-code:tenant:${request.tenant_id}`, max: CODE_SEND_TENANT_LIMIT, seconds: CODE_SEND_WINDOW_SECONDS },
         { key: `prime-link-code:store-phone-day:${request.tenant_id}:${request.code_phone}`, max: CODE_SEND_STORE_PHONE_DAY_LIMIT, seconds: CODE_SEND_DAY_SECONDS },
-        { key: `prime-link-code:phone:${request.code_phone}`, max: CODE_SEND_PHONE_LIMIT, seconds: CODE_SEND_WINDOW_SECONDS },
         { key: `prime-link-code:phone-day:${request.code_phone}`, max: CODE_SEND_PHONE_DAY_LIMIT, seconds: CODE_SEND_DAY_SECONDS, phoneDay: true },
     ];
     for (const { key, max, seconds, phoneDay } of limits) {
@@ -233,8 +241,8 @@ async function handleGET(request: NextRequest) {
  *   and any code proof with it), then checked with Prime at once. When Prime
  *   lists the account, the store proves it is theirs (D-01): the code goes on
  *   WhatsApp to the phone ON the account right away (needs_code), or the
- *   request waits for our team when no code can go (needs_review) or the
- *   account's codes are locked by wrong tries (code_locked).
+ *   request waits for a super admin when no code can go (needs_review) or
+ *   wrong tries locked the store out of the account's codes (code_locked).
  * - `{ sendCode: true }`: send the code again (after the resend wait).
  * - `{ code }`: the code the store got. A right one keeps the proof and the
  *   check runs again, now linking (or asking which shop).

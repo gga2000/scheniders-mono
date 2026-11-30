@@ -5,6 +5,7 @@ import {
   formatIraqiPhoneDisplay,
   internationalPhoneDigits,
   maskIraqiMobile,
+  maskIraqiMobileLastTwo,
 } from "./phone";
 
 describe("normalizeIraqiMobile (EC23)", () => {
@@ -81,6 +82,26 @@ describe("maskIraqiMobile", () => {
     expect(maskIraqiMobile(null)).toBeNull();
     expect(maskIraqiMobile(undefined)).toBeNull();
     expect(maskIraqiMobile("0612345678")).toBeNull();
+  });
+});
+
+describe("maskIraqiMobileLastTwo (TI-R3-04)", () => {
+  it("shows only the last two digits, under the 07 every Iraqi mobile has", () => {
+    expect(maskIraqiMobileLastTwo("07701234567")).toBe("07•• ••• ••67");
+    expect(maskIraqiMobileLastTwo("+964 770 123 4567")).toBe("07•• ••• ••67");
+    expect(maskIraqiMobileLastTwo("٠٧٧٠١٢٣٤٥٦٧")).toBe("07•• ••• ••67");
+  });
+
+  it("gives away no other digit of the number", () => {
+    const shown = maskIraqiMobileLastTwo("07801234599") ?? "";
+    expect(shown.replace(/\D/g, "")).toBe("0799");
+    expect(shown).not.toContain("78");
+  });
+
+  it("returns null for anything that is not an Iraqi mobile", () => {
+    expect(maskIraqiMobileLastTwo("")).toBeNull();
+    expect(maskIraqiMobileLastTwo(null)).toBeNull();
+    expect(maskIraqiMobileLastTwo("0612345678")).toBeNull();
   });
 });
 

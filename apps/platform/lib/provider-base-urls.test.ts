@@ -11,7 +11,7 @@ import { PLATFORM_PROVIDER_DEFAULTS, parsePlatformProviderBaseUrls } from "./env
 
 // Waseet and LightFunnels write audit rows through the service client; keep
 // those off the network. A Gemini read is first counted in the platform's
-// daily budget (consume_gemini_budget); it has room here.
+// daily budget (consume_ai_budget); it has room here.
 vi.mock("@/lib/supabase-server", () => ({
     createSupabaseServiceClient: () => ({
         from: () => ({
@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase-server", () => ({
             upsert: async () => ({ error: null }),
         }),
         rpc: () => ({
-            single: async () => ({ data: { allowed: true, refused: null, reset_at: "2026-11-30T00:00:00Z" }, error: null }),
+            single: async () => ({ data: { allowed: true, refused: null, reset_at: "2026-11-30T00:00:00Z", never_paid: false, half_crossed: false }, error: null }),
         }),
     }),
 }));

@@ -5,7 +5,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 
 /**
  * Server side of passkey sign-in. Tables: user_passkeys, passkey_challenges
- * (migration 20261122175500). Both are written with the service role only,
+ * (migration 20261122175354). Both are written with the service role only,
  * after the route has verified who is asking.
  */
 

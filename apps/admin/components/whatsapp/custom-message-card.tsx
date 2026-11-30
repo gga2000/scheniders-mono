@@ -52,16 +52,19 @@ const buttonClass =
  * back for Meta's answer. A refusal's reason is what the shop reads. A live
  * message can be taken down (Meta paused it, or it breaks a rule found
  * later); staff choose whether the shop gets its money back, and that choice
- * is final.
+ * is final. Only a login that may top up wallets (super admins) is offered
+ * the refund: money back here is staff's own choice, not a rule (N4).
  */
 export function CustomMessageCard({
   item,
   headerImageUrl,
   canReview,
+  canRefundTakeDown,
 }: {
   item: CustomWaItem;
   headerImageUrl: string | null;
   canReview: boolean;
+  canRefundTakeDown: boolean;
 }) {
   const queryClient = useQueryClient();
   const [refusing, setRefusing] = useState(false);
@@ -214,15 +217,17 @@ export function CustomMessageCard({
                 placeholder="Why it is taken down, in words the shop reads (Arabic is fine)"
                 className="min-w-[16rem] flex-1"
               />
-              <button
-                type="button"
-                onClick={() => step.mutate({ step: "withdrawn", reason: takeDownReason.trim(), refund: true })}
-                disabled={step.isPending || !isStaffReason(takeDownReason)}
-                className={`${buttonClass} bg-[var(--ink-red)] text-white`}
-              >
-                {step.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
-                Take down, refund {formatIQD(item.price_iqd)}
-              </button>
+              {canRefundTakeDown && (
+                <button
+                  type="button"
+                  onClick={() => step.mutate({ step: "withdrawn", reason: takeDownReason.trim(), refund: true })}
+                  disabled={step.isPending || !isStaffReason(takeDownReason)}
+                  className={`${buttonClass} bg-[var(--ink-red)] text-white`}
+                >
+                  {step.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
+                  Take down, refund {formatIQD(item.price_iqd)}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => step.mutate({ step: "withdrawn", reason: takeDownReason.trim(), refund: false })}
@@ -237,6 +242,7 @@ export function CustomMessageCard({
               <p className="w-full text-xs text-foreground/70">
                 The shop&apos;s sends go back to Fermi&apos;s message, and the shop reads this reason. The refund
                 choice is final: it cannot be changed after the take-down.
+                {!canRefundTakeDown && " Only a super admin can refund it: ask one if the shop should get its money back."}
               </p>
             </>
           ) : (

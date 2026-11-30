@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { authedFetch } from "@/lib/authed-fetch";
+import type { UserRole } from "@/lib/permissions";
+
+/**
+ * Browser side of making someone a shop admin (lib/auth/step-up-admin.ts):
+ * the team routes answer `step_up_required` until the admin proves it is
+ * them, and the page then shows "Confirm it's you"
+ * (components/auth/step-up-dialog.tsx, purpose "admin") and asks again with
+ * its token.
+ */
+
+const refusalReply = z.object({ code: z.string().optional() });
+
+/** Whether a team route's refusal asks for the step-up first. */
+export function asksForStepUp(body: unknown): boolean {
+    const refusal = refusalReply.safeParse(body);
+    return refusal.success && refusal.data.code === "step_up_required";
+}
+
+/** A request body with the step-up token added, when there is one. */
+export function withStepUpToken<T extends object>(body: T, stepUpToken: string | undefined): T & { step_up_token?: string } {
+    return stepUpToken === undefined ? body : { ...body, step_up_token: stepUpToken };
+}
+
+export type RoleChange = { ok: true } | { ok: false; reason: "step_up" | "failed" };
+
+/** Sets a member's role in the admin's active shop (POST /api/team/member-role). */
+export async function changeMemberRole(userId: string, role: UserRole, stepUpToken?: string): Promise<RoleChange> {
+    const res = await authedFetch("/api/team/member-role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withStepUpToken({ userId, role }, stepUpToken)),
+    });
+    if (res.ok) return { ok: true };
+    const body: unknown = await res.json().catch(() => null);
+    return { ok: false, reason: asksForStepUp(body) ? "step_up" : "failed" };
+}

@@ -89,16 +89,16 @@ describe("hashPrimeLinkCode", () => {
 });
 
 describe("primeLinkCodeLocked and markPrimeLinkCodeLocked", () => {
-    it("asks the database whether the account's codes are locked", async () => {
+    it("asks the database whether this store is locked out of the account's codes, not the account for everyone (TI-R3-03)", async () => {
         const d = db(undefined, () => ({ data: true }));
-        expect(await primeLinkCodeLocked(d.db, "07701234567")).toBe(true);
-        expect(d.rpcCalls).toEqual([{ name: "prime_link_code_locked", args: { _login: "07701234567" } }]);
-        expect(await primeLinkCodeLocked(db(undefined, () => ({ data: false })).db, "07701234567")).toBe(false);
+        expect(await primeLinkCodeLocked(d.db, REQUEST)).toBe(true);
+        expect(d.rpcCalls).toEqual([{ name: "prime_link_code_locked_for", args: { _login: "07701234567", _tenant_id: TENANT } }]);
+        expect(await primeLinkCodeLocked(db(undefined, () => ({ data: false })).db, REQUEST)).toBe(false);
     });
 
     it("an answer that is not a yes or no is an error, not 'open'", async () => {
-        await expect(primeLinkCodeLocked(db(undefined, () => ({ data: 3 })).db, "07701234567")).rejects.toThrow();
-        await expect(primeLinkCodeLocked(db(undefined, () => ({ error: { message: "down" } })).db, "07701234567")).rejects.toThrow("down");
+        await expect(primeLinkCodeLocked(db(undefined, () => ({ data: 3 })).db, REQUEST)).rejects.toThrow();
+        await expect(primeLinkCodeLocked(db(undefined, () => ({ error: { message: "down" } })).db, REQUEST)).rejects.toThrow("down");
     });
 
     it("keeps this store's open request as code_locked, never needs_review", async () => {
@@ -239,7 +239,7 @@ describe("alertPrimeLinkCodes (staff hear of a lock or a phone's day of codes)",
             level: "warning",
             tags: { area: "prime-link-code", event: "account_locked" },
             fingerprint: ["prime-link-code", "account_locked", primeAccountDigest("07701234567")],
-            extra: { account: primeAccountDigest("07701234567"), number_last2: "88", tenant_ids: [TENANT, OTHER, THIRD].sort() },
+            extra: { account: primeAccountDigest("07701234567"), number_last2: "88", tenant_ids: [TENANT, OTHER, THIRD].sort(), asking_tenant_id: TENANT },
         });
         const text = JSON.stringify(captureMessage.mock.calls);
         expect(text).not.toContain("07709998888");
@@ -260,7 +260,7 @@ describe("alertPrimeLinkCodes (staff hear of a lock or a phone's day of codes)",
         expect(Date.now() - Date.parse(String(since?.args[1]))).toBeLessThanOrEqual(24 * 60 * 60 * 1000 + 5_000);
         const [, context] = sent();
         expect(context.tags.event).toBe("phone_day_cap");
-        expect(context.extra).toEqual({ account: primeAccountDigest("07701234567"), number_last2: "88", tenant_ids: [TENANT, OTHER].sort() });
+        expect(context.extra).toEqual({ account: primeAccountDigest("07701234567"), number_last2: "88", tenant_ids: [TENANT, OTHER].sort(), asking_tenant_id: TENANT });
         expect(JSON.stringify(captureMessage.mock.calls)).not.toContain("07709998888");
     });
 
@@ -284,17 +284,17 @@ describe("alertPrimeLinkCodes (staff hear of a lock or a phone's day of codes)",
         });
         expect(event.message).toBe(message);
         expect(event.tags).toEqual(context.tags);
-        expect(event.extra).toEqual({ account: primeAccountDigest("merchant_q"), number_last2: "88", tenant_ids: [TENANT, OTHER].sort() });
+        expect(event.extra).toEqual({ account: primeAccountDigest("merchant_q"), number_last2: "88", tenant_ids: [TENANT, OTHER].sort(), asking_tenant_id: TENANT });
         const text = JSON.stringify(event);
         expect(text).not.toContain("merchant_q");
         expect(text).not.toContain("07709998888");
         expect(text).not.toContain("[redacted]");
     });
 
-    it("sends one alert an hour per account and event, and reads nothing for the ones it skips", async () => {
+    it("sends one alert an hour per account, event and store, and reads nothing for the ones it skips", async () => {
         const d = db(undefined, () => ({ data: [] }));
         await alertPrimeLinkCodes(d.db, "account_locked", REQUEST);
-        expect(limiter.calls).toEqual([[`prime-link-alert:${primeAccountDigest("07701234567")}:account_locked`, 1, 60 * 60]]);
+        expect(limiter.calls).toEqual([[`prime-link-alert:${primeAccountDigest("07701234567")}:account_locked:${TENANT}`, 1, 60 * 60]]);
         expect(captureMessage).toHaveBeenCalledTimes(1);
         limiter.answer = () => ({ allowed: false, remaining: 0, resetAt: null, retryAfterSeconds: 3000 });
         await alertPrimeLinkCodes(d.db, "account_locked", REQUEST);
@@ -302,8 +302,16 @@ describe("alertPrimeLinkCodes (staff hear of a lock or a phone's day of codes)",
         expect(captureMessage).toHaveBeenCalledTimes(1);
         expect(d.rpcCalls).toHaveLength(1);
         expect(d.calls).toEqual([]);
-        expect(limiter.calls[2]?.[0]).toBe(`prime-link-alert:${primeAccountDigest("07701234567")}:phone_day_cap`);
+        expect(limiter.calls[2]?.[0]).toBe(`prime-link-alert:${primeAccountDigest("07701234567")}:phone_day_cap:${TENANT}`);
         expect(JSON.stringify(limiter.calls)).not.toContain("07701234567");
+    });
+
+    it("another store locked out of the same account is heard of too, within the hour", async () => {
+        const d = db(undefined, () => ({ data: [] }));
+        await alertPrimeLinkCodes(d.db, "account_locked", { ...REQUEST, tenant_id: OTHER });
+        expect(limiter.calls[0]?.[0]).toBe(`prime-link-alert:${primeAccountDigest("07701234567")}:account_locked:${OTHER}`);
+        const [, context] = sent();
+        expect(context.extra).toMatchObject({ asking_tenant_id: OTHER });
     });
 
     it("an alert the limiter cannot count still goes, saying so", async () => {

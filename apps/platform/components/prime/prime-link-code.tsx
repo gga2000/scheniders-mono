@@ -2,8 +2,9 @@
 
 // The store proves the Prime account it links is its own (D-01, Ali's pick):
 // we send a 6-digit code on WhatsApp to the phone ON that Prime account,
-// shown masked («للرقم المربوط ببرايم 0770 ••• 4567»), and the store types it
-// in six boxes. Another code can go once the countdown ends. The parent
+// shown by its last two digits only («للرقم المربوط ببرايم 07•• ••• ••67»:
+// the store may have typed someone else's account, TI-R3-04), and the store
+// types it in six boxes. Another code can go once the countdown ends. The parent
 // gives each code sent its own key, so a new code starts empty boxes and a
 // fresh countdown.
 
@@ -35,7 +36,7 @@ export function PrimeLinkCode({
     onSubmit,
     onChangePhone,
 }: {
-    /** The phone on the Prime account, masked. */
+    /** The phone on the Prime account, by its last two digits only. */
     phone: string;
     /** A code the store can still type is out. */
     sent: boolean;

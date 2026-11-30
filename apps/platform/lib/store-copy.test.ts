@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
-import { applyStoreCopy, containsFabricatedClaim, parseStoreCopy, type StoreCopy } from "./store-copy";
+import {
+    applyStoreCopy,
+    containsFabricatedClaim,
+    parseStoreCopy,
+    STORE_COPY_MAX_CHARS,
+    STORE_COPY_SCHEMA,
+    type StoreCopy,
+} from "./store-copy";
 import { buildStarterStoreConfigV2 } from "./starter-store";
 import { resolveContentPack } from "./store-templates/content-packs";
 import { applyContentPack } from "./store-templates/content-packs";
@@ -69,6 +76,55 @@ describe("parseStoreCopy", () => {
         expect(parseStoreCopy(JSON.stringify({ ...copy, trust: copy.trust.slice(0, 3) }))).toBeNull();
         expect(parseStoreCopy(JSON.stringify({ ...copy, tagline: { ar: "", en: "x" } }))).toBeNull();
         expect(parseStoreCopy(JSON.stringify({ ...copy, tagline: i("توصيل بـ 24 ساعة", "24 hour delivery") }))).toBeNull();
+    });
+});
+
+/** Audit round 4, N-01: no field had a length, so one paid reply could run to pages. */
+describe("the length of each field", () => {
+    // Every field at its longest, in letters only (a digit could read as an invented claim).
+    const at = (n: keyof typeof STORE_COPY_MAX_CHARS, extra = 0) => {
+        const max = STORE_COPY_MAX_CHARS[n] + extra;
+        return i("ق".repeat(max), "a".repeat(max));
+    };
+    const longest: StoreCopy = {
+        hero: { headline: at("title"), sub: at("sentence"), cta: at("label") },
+        story: { title: at("title"), body: at("story") },
+        about: { title: at("title"), body: at("paragraph") },
+        founder: { quote: at("sentence") },
+        pillars: [0, 1, 2].map(() => ({ title: at("title"), body: at("sentence") })),
+        trust: [0, 1, 2, 3].map(() => at("label")),
+        faq: [0, 1, 2].map(() => ({ q: at("sentence"), a: at("paragraph") })),
+        bestsellers: { eyebrow: at("label"), heading: at("title"), sub: at("sentence") },
+        tagline: at("sentence"),
+    };
+    /** Characters of one language across the whole copy. */
+    const chars = (value: unknown, lang: "ar" | "en"): number => {
+        if (typeof value !== "object" || value === null) return 0;
+        const line = (value as Record<string, unknown>)[lang];
+        if (typeof line === "string") return line.length;
+        return Object.values(value).reduce<number>((sum, part) => sum + chars(part, lang), 0);
+    };
+
+    it("accepts every field at its longest: 7,660 characters in each language", () => {
+        expect(parseStoreCopy(JSON.stringify(longest))).toEqual(longest);
+        expect(chars(longest, "ar")).toBe(7_660);
+        expect(chars(longest, "en")).toBe(7_660);
+    });
+
+    it("refuses a field one character past its length, in either language", () => {
+        expect(parseStoreCopy(JSON.stringify({ ...longest, tagline: at("sentence", 1) }))).toBeNull();
+        expect(parseStoreCopy(JSON.stringify({ ...longest, hero: { ...longest.hero, cta: { ar: "ق", en: "a".repeat(61) } } }))).toBeNull();
+        expect(parseStoreCopy(JSON.stringify({ ...longest, story: { ...longest.story, body: at("story", 1) } }))).toBeNull();
+    });
+
+    it("tells the model each length and count in words the API accepts: no maxLength, no list size past one", () => {
+        const sent = JSON.stringify(STORE_COPY_SCHEMA);
+        expect(sent).not.toMatch(/maxLength|minLength|maxItems/);
+        for (const [, n] of sent.matchAll(/"minItems":(\d+)/g)) expect(Number(n)).toBeLessThanOrEqual(1);
+        expect(STORE_COPY_SCHEMA.properties.pillars.description).toBe("Exactly 3 items.");
+        expect(STORE_COPY_SCHEMA.properties.trust.description).toBe("Exactly 4 items.");
+        expect(STORE_COPY_SCHEMA.properties.hero.properties.cta.properties.ar.description).toBe("At most 60 characters.");
+        expect(STORE_COPY_SCHEMA.properties.story.properties.body.properties.en.description).toBe("At most 1200 characters.");
     });
 });
 

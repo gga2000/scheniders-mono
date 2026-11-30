@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { NextResponse } from "next/server";
 
 /**
  * Sentry cron monitors for every scheduled job.
@@ -161,12 +162,38 @@ export function withCronMonitor<A extends [Request, ...unknown[]]>(monitor: Cron
     };
 }
 
+/** The answers notConfigured made: withFailureReport passes them over. */
+const setupStateAnswers = new WeakSet<Response>();
+/** The setup states this server instance has already logged. */
+const setupStatesSaid = new Set<string>();
+
+/**
+ * The 503 of a public endpoint whose secret or key is not set on this server
+ * (a webhook before its signing key is configured). That is a setup state,
+ * not a failed run: anyone can call the address, so reporting it per call
+ * would let a stranger fill Sentry and hold the function for each flush. It
+ * is logged once per server instance (console.error, so Sentry still hears
+ * of it once), as the console's cron guard does (apps/admin/lib/cron-auth.ts),
+ * and withFailureReport sends nothing for it. The caller still gets the 503,
+ * so a real sender such as Qi keeps retrying until the key is set.
+ */
+export function notConfigured(logLine: string, body: { error: string }): Response {
+    if (!setupStatesSaid.has(logLine)) {
+        setupStatesSaid.add(logLine);
+        console.error(logLine);
+    }
+    const response = NextResponse.json(body, { status: 503 });
+    setupStateAnswers.add(response);
+    return response;
+}
+
 /**
  * For endpoints with no fixed schedule (webhooks from Prime and Interakt,
  * QStash messages sent per order, and every app route handler): raise an
  * issue on a 5xx or a throw, without a cron monitor. A handler that catches
  * its own error and answers 500 is invisible to Next's onRequestError, so
- * this is what makes those failures reach Sentry.
+ * this is what makes those failures reach Sentry. A setup state's 503
+ * (notConfigured) is not a failure and raises nothing.
  */
 export function withFailureReport<A extends [Request, ...unknown[]]>(job: string, handler: Handler<A>): Handler<A> {
     return async (...args) => {
@@ -178,6 +205,7 @@ export function withFailureReport<A extends [Request, ...unknown[]]>(job: string
             await Sentry.flush(2000);
             throw err;
         }
+        if (setupStateAnswers.has(response)) return response;
         if (await reportRun(job, response)) await Sentry.flush(2000);
         return response;
     };

@@ -6,10 +6,11 @@
  * - needs_code: Prime lists the account; the store proves it is theirs with the
  *   code we send on WhatsApp to the phone on the account (D-01);
  * - needs_review: no code can go to the account (no mobile on it at Prime, or
- *   WhatsApp codes are off), so our team checks it is the store's;
- * - code_locked: wrong codes were typed for the account ten times within a
- *   day, so no code goes to it: a super admin phones the number on the
- *   account before linking, or the store asks for a code again a day later;
+ *   WhatsApp codes are off), so a super admin checks it is the store's;
+ * - code_locked: this store typed wrong codes for the account ten times within
+ *   a day, or all stores thirty, so no code goes to it for this store: a super
+ *   admin phones the number on the account before linking, or the store asks
+ *   for a code again a day later;
  * - choose_shop: the account has several shops and the store picks one;
  * - no_shop: the account has no active shop at Prime;
  * - prime_down: Prime did not answer.

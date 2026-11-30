@@ -7,7 +7,7 @@ import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { usePrimeRowSets, usePrimeShipments } from "@/hooks/use-prime-shipments";
-import { doorCashAmounts } from "@/lib/order-money";
+import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
 import { primeLastChecked, type PrimeRowFilter } from "@/lib/prime/track";
 import { cn, formatIQD } from "@/lib/utils";
 import { useOrderStore } from "@/store/use-order-store";
@@ -126,8 +126,9 @@ function PrimeTransitRowFor() {
                 if (sets.get(chip.filter)?.has(order.id)) tally.set(chip.filter, (tally.get(chip.filter) ?? 0) + 1);
             }
             const open = sets.get("on_way")?.has(order.id) || sets.get("postponed")?.has(order.id) || sets.get("needs_you")?.has(order.id);
-            // What Prime was sent, else the cash at the door: nothing to collect on a refund (lib/order-money).
-            if (open && !returning?.has(order.id)) onRoad += view.receiptAmountIqd ?? doorCashAmounts(order).collect;
+            // What Prime was sent, else the cash at the door: nothing to collect on a refund
+            // or on a parcel where the driver pays the customer (lib/prime/pay-placeholder).
+            if (open && !returning?.has(order.id)) onRoad += primeCollectIqd(view.receiptAmountIqd, order);
         }
         return { counts: tally, cash: onRoad };
     }, [filteredOrders, views, sets]);

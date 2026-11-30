@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 // The billing lock (Fermi A1) is read from the database: the store is not
@@ -303,5 +304,162 @@ describe("PATCH /api/team/invite — resend", () => {
         const res = await resend();
         expect(res.status).toBe(402);
         expect(await res.json()).toMatchObject({ code: "team_limit" });
+    });
+});
+
+describe("making someone an admin needs a fresh proof (round 3, R3-01)", () => {
+    const PROOF_ID = "33333333-3333-4333-8333-333333333333";
+    const SESSION_ID = "5b7c1d3e-9a2f-4c6b-8e1d-2f3a4b5c6d7e";
+    const INVITE_ROW = { id: "invite-7", phone: "07701234567", role: "admin", status: "pending" };
+    let spendResult: FakeResult;
+    let pendingRow: { id: string; expires_at: string } | null;
+    let memberStatus: string | null;
+
+    /** The caller's bearer token: this session, signed in with the password at `passwordAt` (ms) or by a link. */
+    function bearer(passwordAt?: number) {
+        const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+        const amr = passwordAt === undefined ? [{ method: "otp", timestamp: 1 }] : [{ method: "password", timestamp: Math.floor(passwordAt / 1000) }];
+        return `${part({ alg: "HS256" })}.${part({ sub: "caller", session_id: SESSION_ID, amr })}.sig`;
+    }
+
+    function setUp() {
+        spendResult = { data: [{ id: PROOF_ID }] };
+        pendingRow = null;
+        memberStatus = null;
+        respond = (call) => {
+            if (call.table === "user_profiles" && call.op === "select") {
+                const invitedEmail = call.filters.some((f) => f.method === "eq" && f.args[0] === "email");
+                if (!invitedEmail) return { data: { id: "caller", current_tenant_id: TENANT, is_active: true } };
+                return { data: memberStatus === null ? null : { id: "existing-user" } };
+            }
+            if (call.table === "tenant_members" && call.op === "select") {
+                const callerCheck = (call.filters.find((f) => f.method === "eq" && f.args[0] === "user_id")?.args[1] ?? "") === "caller";
+                return { data: callerCheck ? { role: "admin" } : { status: memberStatus } };
+            }
+            if (call.table === "auth_step_up_proofs" && call.op === "update") {
+                const releasing = (call.payload as { used_at: string | null }).used_at === null;
+                return releasing ? {} : spendResult;
+            }
+            if (call.table === "tenants") return { data: { business_name: "متجر سارة" } };
+            if (call.table === "team_invites" && call.op === "select") return { data: pendingRow };
+            if (call.table === "team_invites" && call.op === "insert") return { data: INVITE_ROW };
+            return {};
+        };
+        fake = fakeServiceClient((call) => respond(call));
+    }
+
+    function invite(body: Record<string, unknown>, token = bearer()) {
+        return POST(
+            new Request("http://localhost/api/team/invite", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+                body: JSON.stringify({ tenantId: TENANT, phone: "07701234567", role: "admin", ...body }),
+            }),
+        );
+    }
+
+    const spends = () => fake.calls.filter((c) => c.table === "auth_step_up_proofs" && (c.payload as { used_at: string | null }).used_at !== null);
+    const releases = () => fake.calls.filter((c) => c.table === "auth_step_up_proofs" && (c.payload as { used_at: string | null }).used_at === null);
+    const wrote = () => fake.calls.some((c) => (c.table === "team_invites" || c.table === "tenant_members") && c.op !== "select");
+
+    it("refuses an admin invite without a proof, and writes nothing", async () => {
+        setUp();
+        const res = await invite({});
+        expect(res.status).toBe(403);
+        expect(await res.json()).toMatchObject({ code: "step_up_required" });
+        expect(wrote()).toBe(false);
+        expect(spends()).toEqual([]);
+    });
+
+    it("refuses one whose proof is not this session's, spent or run out", async () => {
+        setUp();
+        spendResult = { data: [] };
+        const res = await invite({ step_up_token: "tok" });
+        expect(res.status).toBe(403);
+        expect(wrote()).toBe(false);
+    });
+
+    it("refuses a bearer token that names no session", async () => {
+        setUp();
+        const res = await invite({ step_up_token: "tok" }, "t");
+        expect(res.status).toBe(403);
+        expect(spends()).toEqual([]);
+        expect(wrote()).toBe(false);
+    });
+
+    it("invites an admin with a proof, spent once for this session", async () => {
+        setUp();
+        const res = await invite({ step_up_token: "tok" });
+        expect(res.status).toBe(200);
+        const [spend] = spends();
+        expect(spend?.filters).toEqual(
+            expect.arrayContaining([
+                { method: "eq", args: ["token_hash", createHash("sha256").update("tok").digest("hex")] },
+                { method: "eq", args: ["user_id", "caller"] },
+                { method: "eq", args: ["session_id", SESSION_ID] },
+            ]),
+        );
+        expect(fake.calls.find((c) => c.table === "team_invites" && c.op === "insert")?.payload).toMatchObject({ role: "admin" });
+        expect(releases()).toEqual([]);
+    });
+
+    it("lets a password sign-in of moments ago invite an admin without a proof", async () => {
+        setUp();
+        const res = await invite({}, bearer(Date.now() - 60_000));
+        expect(res.status).toBe(200);
+        expect(spends()).toEqual([]);
+    });
+
+    it("gives the proof back when the invite did not go through", async () => {
+        setUp();
+        pendingRow = { id: "invite-7", expires_at: new Date(Date.now() + 86_400_000).toISOString() };
+        const res = await invite({ step_up_token: "tok" });
+        expect(res.status).toBe(409);
+        expect(releases().map((c) => c.filters)).toEqual([[{ method: "eq", args: ["id", PROOF_ID] }]]);
+    });
+
+    it("brings a removed member back as admin only with a proof", async () => {
+        setUp();
+        memberStatus = "suspended";
+        const refused = await invite({ phone: undefined, email: "back@example.com" });
+        expect(refused.status).toBe(403);
+        expect(wrote()).toBe(false);
+
+        setUp();
+        memberStatus = "suspended";
+        const res = await invite({ phone: undefined, email: "back@example.com", step_up_token: "tok" });
+        expect(res.status).toBe(200);
+        expect(fake.calls.find((c) => c.table === "tenant_members" && c.op === "update")?.payload).toEqual({ status: "active", role: "admin" });
+    });
+
+    it("invites an employee or a viewer with no proof, as before", async () => {
+        setUp();
+        const res = await invite({ role: "employee" });
+        expect(res.status).toBe(200);
+        expect(fake.calls.some((c) => c.table === "auth_step_up_proofs")).toBe(false);
+    });
+
+    it("sends an admin invite again only with a proof; an employee invite needs none", async () => {
+        setUp();
+        const pending = { id: "invite-7", tenant_id: TENANT, status: "pending", email: null, phone: "07701234567", role: "admin" };
+        respond = ((base) => (call: FakeCall) => (call.table === "team_invites" && call.op === "select" ? { data: pending } : base(call)))(respond);
+        const resend = (body?: object) =>
+            PATCH(
+                new Request("http://localhost/api/team/invite?id=invite-7", {
+                    method: "PATCH",
+                    headers: { Authorization: `Bearer ${bearer()}`, "content-type": "application/json" },
+                    body: body === undefined ? undefined : JSON.stringify(body),
+                }),
+            );
+        const refused = await resend();
+        expect(refused.status).toBe(403);
+        expect(fake.calls.some((c) => c.table === "team_invites" && c.op === "update")).toBe(false);
+
+        const res = await resend({ step_up_token: "tok" });
+        expect(res.status).toBe(200);
+        expect(spends()).toHaveLength(1);
+
+        pending.role = "employee";
+        expect((await resend()).status).toBe(200);
     });
 });
