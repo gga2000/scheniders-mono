@@ -12,16 +12,17 @@ export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
 /**
  * Subdomains the platform does (or plausibly will) own. A claimed handle
  * becomes `<slug>.<root-domain>` in production, so these can never be one.
- * `send` carries the sign-up and reset emails' Resend records (MX + SPF at
- * send.usefermi.com): a name with its own records drops out of the
- * *.usefermi.com wildcard, so a store there would never load.
+ * `send` and `rsend` carry the sign-up and reset emails' Resend records
+ * (CNAMEs at send.usefermi.com and rsend.usefermi.com): a name with its own
+ * records drops out of the *.usefermi.com wildcard, so a store there would
+ * never load.
  */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
     "www", "api", "app", "admin", "mail", "smtp", "shop", "store", "stores",
     "dev", "staging", "test", "cdn", "assets", "static", "img", "images",
     "help", "support", "blog", "docs", "status", "dashboard", "login",
     "signup", "auth", "billing", "pay", "checkout", "schenider", "scheniders",
-    "partners", "fermi", "usefermi", "send",
+    "partners", "fermi", "usefermi", "send", "rsend",
 ]);
 
 export type SlugRejection = "format" | "reserved";
