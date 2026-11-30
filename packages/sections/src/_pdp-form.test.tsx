@@ -69,6 +69,12 @@ function labelTargets(html: string): string[] {
 function ids(html: string): Set<string> {
   return new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
 }
+/** The order each WhatsApp link in the markup sends, as the shop reads it. */
+function whatsappOrders(html: string): string[] {
+  return [...html.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map(
+    (m) => new URL(m[1].replace(/&amp;/g, "&").replace(/&#x27;/g, "'")).searchParams.get("text") ?? "",
+  );
+}
 
 describe("pdp_direct_order form labels (P1-3)", () => {
   it("renders a visible label for each of the six fields, each linked to its control", () => {
@@ -128,6 +134,10 @@ describe("pdp_direct_order governorate (P1-2)", () => {
     expect(html).toMatch(/data-delivery-fee[^>]*>[\s\S]*?5,000[\s\S]*?لكل المحافظات/);
     expect(html).not.toMatch(/data-delivery-fee[^>]*>—</);
     expect(html).not.toContain("بدون التوصيل");
+    // The WhatsApp order counts that fee in its total too.
+    const orders = whatsappOrders(html);
+    expect(orders.length).toBeGreaterThan(0);
+    for (const order of orders) expect(order).toContain("\nالمجموع: 30,000 د.ع");
   });
 
   it("shows a range, not a number, when the fee genuinely varies by governorate", () => {
@@ -148,6 +158,13 @@ describe("pdp_direct_order governorate (P1-2)", () => {
     });
     expect(html).toMatch(/data-delivery-fee[^>]*>[\s\S]*?4,000[\s\S]*?6,000[\s\S]*?حسب المحافظة/);
     expect(html).toContain("بدون التوصيل");
+    // So is the total of the order the shop gets on WhatsApp.
+    const orders = whatsappOrders(html);
+    expect(orders.length).toBeGreaterThan(0);
+    for (const order of orders) {
+      expect(order).toContain("\nالمجموع بدون التوصيل: 25,000 د.ع");
+      expect(order).not.toContain("\nالمجموع: ");
+    }
     // (The "choose your governorate so we can price delivery" hint is a
     // validation message, rendered only after a failed submit — not in the
     // static markup — so it is not asserted here.)
@@ -293,6 +310,20 @@ describe("pdp_direct_order neutral copy + optional lines (P2-11)", () => {
       },
     );
     expect(html).toContain("إرجاع خلال 7 أيام");
+  });
+
+  it("names no return window the shop did not set in whole days, as its policy pages do", () => {
+    for (const window_days of [7.5, 2.5, 0, -3]) {
+      const html = render(
+        { delivery_sla_i18n: { ar: "التوصيل خلال 24–48 ساعة" } },
+        { tenant: { ...tenant, store_config_v2: { commerce: { returns_policy: { window_days } } } } as never },
+      );
+      expect(html, String(window_days)).toContain("التوصيل خلال 24–48 ساعة");
+      expect(html, String(window_days)).not.toContain("إرجاع خلال");
+      // The list holds its lines and nothing else: a 0 printed «0» in it.
+      const list = /<ul class="mt-1 space-y-0.5[^"]*">([\s\S]*?)<\/ul>/.exec(html)?.[1];
+      expect(list?.replace(/<li[\s\S]*?<\/li>/g, ""), String(window_days)).toBe("");
+    }
   });
 });
 

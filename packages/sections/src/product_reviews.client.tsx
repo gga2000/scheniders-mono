@@ -677,8 +677,11 @@ export function ProductReviewsRender({
               className="rounded-bk-card border-2 border-bk-ink/10 bg-bk-surface p-bk-md"
             >
               <div className="flex items-center justify-between gap-bk-sm">
+                {/* A review left without a name is a customer's, as on the
+                    quiet and highlights cards: no review is tied to an
+                    order, so none is called a verified buyer's. */}
                 <span className="font-label font-bold text-bk-ink">
-                  {r.author_name?.trim() || t("Verified buyer", "مشترٍ موثّق")}
+                  {r.author_name?.trim() || rs("anonymous", locale)}
                 </span>
                 <Stars value={r.rating} size={16} label={`${r.rating} / 5`} />
               </div>

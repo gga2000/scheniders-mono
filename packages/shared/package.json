@@ -33,7 +33,8 @@
     "./ssrf": "./src/ssrf.ts",
     "./public-fetch": "./src/public-fetch.ts",
     "./refund-words": "./src/refund-words.ts",
-    "./same-origin": "./src/same-origin.ts"
+    "./same-origin": "./src/same-origin.ts",
+    "./service-promises": "./src/service-promises.ts"
   },
   "scripts": {
     "test": "vitest run"

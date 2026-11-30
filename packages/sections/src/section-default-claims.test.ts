@@ -24,6 +24,7 @@ import checkout_form from "./checkout_form";
 import checkout_order_summary from "./checkout_order_summary";
 import order_confirmation from "./order_confirmation";
 import pdp_buy_box from "./pdp_buy_box";
+import pdp_direct_order from "./pdp_direct_order";
 import { CHECKOUT_CALLOUT_COPY, RETIRED_CHECKOUT_COPY } from "./checkout_form.copy";
 import { RETIRED_THANK_YOU_COPY, RETIRED_THANK_YOU_STEPS, THANK_YOU_COPY } from "./order_confirmation.copy";
 import type { SectionDefinition } from "./_types";
@@ -35,9 +36,21 @@ const SECTIONS = [
   "trust_badge_row",
   "pillars_grid",
   "marquee_strip",
+  "announcement_bar",
+  "faq_accordion",
+  "faq_contact_split",
+  "accordion_richtext",
+  "pdp_info_tabs",
+  "about_block",
+  "brand_story",
+  "cta_banner",
+  "hero_marquee",
+  "delivery_promise",
 ] as const;
 
-/** Claims about speed, warranty, or the price of a return. */
+/** Claims about speed, warranty, the price of a return, a delivery time or
+ *  how fast the shop answers. A delivery time and a return window are said
+ *  from the shop's settings at render (service-promises), never here. */
 const FORBIDDEN: { pattern: RegExp; why: string }[] = [
   { pattern: /same[- ]day/i, why: "a delivery speed this package cannot know" },
   { pattern: /بنفس اليوم/, why: "a delivery speed this package cannot know" },
@@ -47,6 +60,12 @@ const FORBIDDEN: { pattern: RegExp; why: string }[] = [
   { pattern: /إرجاع مجاني/, why: "a returns policy this package cannot know" },
   { pattern: /free (?:delivery|shipping)/i, why: "a shipping price the engine decides per governorate" },
   { pattern: /توصيل مجاني/, why: "a shipping price the engine decides per governorate" },
+  { pattern: /warranty/i, why: "a warranty nobody promised" },
+  { pattern: /ضمان مكتوب|بضمان/, why: "a warranty nobody promised" },
+  { pattern: /\d+\s*(?:hours?|days?)\b|\d+-day/i, why: "a delivery time or return window the settings decide" },
+  { pattern: /\d+\s*(?:ساعة|ساعات|يوم|أيام)/, why: "a delivery time or return window the settings decide" },
+  { pattern: /delivered fast|answer fast|fast (?:answers|replies)|get right back|as soon as we can/i, why: "a speed the merchant never promised" },
+  { pattern: /توصيل سريع|رد سريع|نرد عليك بسرعة|بأسرع وقت|نجاوبك/, why: "a speed the merchant never promised" },
 ];
 
 function defaultsBlock(section: string): string {
@@ -130,6 +149,57 @@ describe("checkout and thank-you defaults name no confirmation channel", () => {
   });
 });
 
+/** The checkout's pills and the product page order form's chips were
+ *  seeded with claims the platform cannot back: it verifies no seller and
+ *  guarantees no product. Exactly as live stores hold them: six checkouts
+ *  carry the pills, three product pages the chips. Only cash on delivery
+ *  is safe to say. */
+const SEEDED_CHECKOUT_PILLS = [
+  { label_i18n: { en: "Secure order", ar: "طلب آمن" }, icon: "verified_user" },
+  { label_i18n: { en: "Verified seller", ar: "بائع موثّق" }, icon: "storefront" },
+];
+const COD_CHIP = { icon: "payments", label_i18n: { en: "Cash on delivery", ar: "الدفع عند الاستلام" } };
+const SEEDED_ORDER_CHIPS = [
+  COD_CHIP,
+  { icon: "verified", label_i18n: { en: "Original products", ar: "منتجات أصلية" } },
+  { icon: "workspace_premium", label_i18n: { en: "Quality guarantee", ar: "ضمان الجودة" } },
+  { icon: "support_agent", label_i18n: { en: "Customer service", ar: "خدمة عملاء" } },
+];
+const VERIFIED_SELLER = /موثّق|verified seller/i;
+const QUALITY_GUARANTEE = /ضمان الجودة|quality guarantee|منتجات أصلية/i;
+
+describe("the checkout's pills and the order form's chips claim nothing the shop has not", () => {
+  it("checkout_form's default pills claim no verified seller and no secure order", () => {
+    const pills = JSON.stringify(checkout_form.defaultProps.trust_pills ?? []);
+    expect(pills).not.toMatch(VERIFIED_SELLER);
+    expect(pills).not.toMatch(/طلب آمن|secure order/i);
+  });
+
+  it("pdp_direct_order's default chips say cash on delivery, and no guarantee or original products", () => {
+    const chips = pdp_direct_order.defaultProps.trust_chips ?? [];
+    expect(JSON.stringify(chips)).not.toMatch(QUALITY_GUARANTEE);
+    expect(chips).toEqual([COD_CHIP]);
+  });
+
+  it("reads the pills and chips stores were seeded with as a store created today has them", () => {
+    const checkout = asShown(checkout_form, { ...checkout_form.defaultProps, trust_pills: SEEDED_CHECKOUT_PILLS });
+    expect(checkout.trust_pills).toEqual([]);
+    const order = asShown(pdp_direct_order, { ...pdp_direct_order.defaultProps, trust_chips: SEEDED_ORDER_CHIPS });
+    expect(order.trust_chips).toEqual([COD_CHIP]);
+  });
+
+  it("keeps a pill or chip the merchant wrote, and its place in the list", () => {
+    const own = { icon: "star", label_i18n: { ar: "نغلّف كل طلب بكيس مختوم" } };
+    const checkout = asShown(checkout_form, { ...checkout_form.defaultProps, trust_pills: [...SEEDED_CHECKOUT_PILLS, own] });
+    expect(JSON.stringify(checkout.trust_pills)).not.toMatch(VERIFIED_SELLER);
+    expect(checkout.trust_pills?.[2]).toBe(own);
+    const order = asShown(pdp_direct_order, { ...pdp_direct_order.defaultProps, trust_chips: [...SEEDED_ORDER_CHIPS, own] });
+    expect(JSON.stringify(order.trust_chips)).not.toMatch(QUALITY_GUARANTEE);
+    expect(order.trust_chips?.[0]).toEqual(COD_CHIP);
+    expect(order.trust_chips?.[4]).toBe(own);
+  });
+});
+
 /** The product page's buy box carries the door check in its COD card, not
  *  in its defaults, so it is checked as shoppers see it. */
 describe("the buy box promises the door check only while the shop allows it", () => {
@@ -152,6 +222,11 @@ describe("the buy box promises the door check only while the shop allows it", ()
       ...(inspect === undefined ? {} : { commerce: { returns_policy: { inspect_before_paying: inspect } } }),
     },
   });
+  /** The card's door-check line, as it reads while the switch is on. */
+  const BUY_BOX_DOOR_CHECK: Record<"ar" | "en", RegExp[]> = {
+    ar: [/قبل ما تدفع/],
+    en: [/before you pay/i],
+  };
   const render = (inspect: boolean | undefined, locale: "ar" | "en"): string =>
     renderToStaticMarkup(
       createElement(pdp_buy_box.render, {
@@ -172,7 +247,7 @@ describe("the buy box promises the door check only while the shop allows it", ()
         const html = render(inspect, locale);
         // The COD card itself still shows.
         expect(html).toContain(locale === "ar" ? "الدفع عند الاستلام" : "Pay cash on delivery");
-        for (const pattern of DOOR_CHECK) {
+        for (const pattern of [...DOOR_CHECK, ...BUY_BOX_DOOR_CHECK[locale]]) {
           expect(pattern.test(html), `pdp_buy_box (${locale}, inspect ${String(inspect)}) matches ${pattern}`).toBe(false);
         }
       }
@@ -180,7 +255,8 @@ describe("the buy box promises the door check only while the shop allows it", ()
   }
 
   it("keeps the door-check line for a shop that switched it on", () => {
-    expect(render(true, "ar")).toContain("افحص قبل الدفع");
-    expect(render(true, "en")).toContain("Inspect before paying");
+    // The platform's door-check line (service-promises DOOR_CHECK_LINE).
+    expect(render(true, "ar")).toContain("افتح الطلب وتأكد قبل ما تدفع");
+    expect(render(true, "en")).toContain("Open and check it before you pay");
   });
 });

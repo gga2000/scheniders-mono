@@ -316,9 +316,9 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
                 </span>
                 <span
                   className="font-bk-body text-[11px] font-bold leading-tight text-bk-ink-soft"
-                  data-i18n-field="trust_chips.label_i18n"
+                  data-i18n-field={c.field}
                 >
-                  {resolveI18n(c.label_i18n, locale)}
+                  {c.label}
                 </span>
               </div>
             ))}

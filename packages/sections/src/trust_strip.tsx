@@ -2,21 +2,27 @@
 // Section — trust_strip
 // =====================================================================
 // Horizontal, scrollable row of trust pills (e.g. "Cash on delivery",
-// "Same-day Baghdad", "1-year warranty"). Each pill carries an optional
+// "Delivery to every governorate"). Each pill carries an optional
 // Material Symbols icon name and a tint. Tints map onto brand-kit
 // semantic tokens (not the Candy palette) so any kit renders the strip
 // as its own; the legacy `bg` values are kept so stored configs parse.
+// A pill that promises a service is decided by the store's settings
+// (shownLabel): the door check only while it is on, the delivery-time
+// label as the store's delivery time. A pill not shown leaves no gap.
 // =====================================================================
 
 import type { CSSProperties } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { shownLabel } from "@scheniders/shared/service-promises";
 import { Section, MaterialIcon } from "./helpers/primitives";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { i18nStringSchema } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
-import type { SectionDefinition } from "./_types";
+import type { SectionDefinition, SectionRenderContext } from "./_types";
 
 const pillBg = z.enum(["mint", "butter", "sky", "lilac", "pink"]);
 
@@ -96,9 +102,18 @@ function TrustStripRender({
   ctx,
 }: {
   props: Props;
-  ctx: { runtime: { locale: "ar" | "en" | "ku" } };
+  ctx: SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
+  const settings = promiseSettingsOf(ctx.tenant);
+  // Pills keep their stored index: it names the field inline editing
+  // writes back. A line the store writes from its settings is not the
+  // merchant's text, so it carries no field to edit in place.
+  const pills = props.pills.flatMap((pill, i) => {
+    const shown = shownLabel(resolveI18n(pill.label_i18n, locale), settings, locale);
+    return shown ? [{ pill, i, label: shown.text, field: shown.own ? `pills[${i}].label_i18n` : undefined }] : [];
+  });
+  if (pills.length === 0) return null;
   if (props.style === "soft") {
     const rtl = readsRtl(locale);
     return (
@@ -107,7 +122,7 @@ function TrustStripRender({
             flips with a class; a grid cannot without `dir`). A tile that is
             alone on its row grows to the full width. */}
         <ul className={cn("flex flex-wrap gap-2", rtl && "flex-row-reverse")}>
-          {props.pills.map((pill, i) => (
+          {pills.map(({ pill, i, label, field }) => (
             <li
               key={`${i}-${resolveI18n(pill.label_i18n, "en")}`}
               className={cn(
@@ -117,13 +132,13 @@ function TrustStripRender({
             >
               {pill.icon ? <MaterialIcon name={pill.icon} className="shrink-0 text-lg text-bk-ink" /> : null}
               <span
-                data-i18n-field={`pills[${i}].label_i18n`}
+                data-i18n-field={field}
                 className={cn(
                   "min-w-0 font-bk-body text-[13px] font-bold leading-snug text-bk-ink",
                   rtl ? "text-right" : "text-left",
                 )}
               >
-                {resolveI18n(pill.label_i18n, locale)}
+                {label}
               </span>
             </li>
           ))}
@@ -135,18 +150,18 @@ function TrustStripRender({
     <Section density="dense" bleed className="text-bk-ink">
       <div className="relative">
         <ul className="flex gap-3 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {props.pills.map((pill, i) => (
+          {pills.map(({ pill, i, label, field }) => (
             // Pills are informational, not tappable — no press feedback.
             <li
               key={`${i}-${resolveI18n(pill.label_i18n, "en")}`}
-              data-i18n-field={`pills[${i}].label_i18n`}
+              data-i18n-field={field}
               className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 font-label text-xs font-bold bk-caps sm:text-sm"
               style={pillStyle(pill.bg ?? "mint")}
             >
               {pill.icon ? (
                 <MaterialIcon name={pill.icon} className="text-base" />
               ) : null}
-              {resolveI18n(pill.label_i18n, locale)}
+              {label}
             </li>
           ))}
         </ul>
@@ -177,6 +192,8 @@ const def: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: TrustStripRender,
+  withCurrentCopy: withPromiseCopy<Props>("trust_strip"),
+  promiseFields: { "pills[].label_i18n": { kind: "label" } },
 };
 
 registerSection(def);

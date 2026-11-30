@@ -8,6 +8,12 @@
 // `show_product_price` on a product page, the product's own price sits
 // beside the primary button and the bar steps aside while the in-page
 // order form's submit button is on screen (no duplicate CTA).
+//
+// A button that links to the checkout shows only while the cart holds
+// something, on every page: with nothing to finish there is no «كمّل طلبك»
+// into an empty checkout, as the cart summary's own button waits. The bar
+// keeps its WhatsApp or call button meanwhile, as its one button; with
+// neither there is no bar.
 // =====================================================================
 // Client half of `sticky_cta_bar` — the component (hooks / browser APIs). The
 // schema, defaults and registry entry live in `./sticky_cta_bar.tsx` so the
@@ -26,7 +32,7 @@ import * as React from "react";
 import { resolveI18n } from "@scheniders/shared";
 import { ChunkyButton, ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { useStoreBase } from "./helpers/store-context";
-import { formatPrice } from "./helpers/format";
+import { formatPieces, formatPrice } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
 import { useExpressFormProgress, useExpressOrderStore } from "./helpers/express-order-store";
 import { readsRtl } from "./helpers/reading";
@@ -41,6 +47,12 @@ import { SoftPrice, SoftPrimary, SoftSecondary, IconSecondary } from "./sticky_c
 import { ss } from "./sticky_cta_bar.strings";
 
 const DEFAULT_SCROLL_TARGET_ID = "direct-order";
+
+/** Whether a link opens the store's checkout: "/checkout", the path the
+ *  link picker stores for it, with any query or fragment. */
+function opensCheckout(href: string): boolean {
+  return /^\/checkout\/?(?:[?#]|$)/.test(href);
+}
 
 /** Listens for the in-page order form; `true` while it is on screen.
  *  "submit" watches the form's submit button (SSR + missing target →
@@ -147,7 +159,15 @@ export function StickyCtaBarRender({
   const waNumber = resolveTenantWhatsapp(ctx.tenant, props.whatsapp_override);
   const callNumber = resolveTenantPhone(ctx.tenant, props.whatsapp_override);
 
-  const iconSecondary = props.secondary_display === "icon";
+  const primaryKind = props.primary_kind ?? "link";
+  // A link to the checkout has nothing to finish while the cart is empty,
+  // so the button waits until the shopper adds something, on a product
+  // page as on the cart page. The cart loads after mount (skipHydration),
+  // so the server and the first paint draw the bar without it.
+  const primaryWaits = primaryKind === "link" && opensCheckout(props.primary_href) && itemCount === 0;
+  // While it waits, the WhatsApp or call button is the bar's one button:
+  // labelled and across the bar. The square is for beside the order button.
+  const iconSecondary = props.secondary_display === "icon" && !primaryWaits;
   const secondaryHref = (() => {
     if (props.secondary_kind === "whatsapp" && waNumber && iconSecondary && product) {
       // The icon opens the chat with the product named (spec §1.8).
@@ -164,9 +184,11 @@ export function StickyCtaBarRender({
     return null;
   })();
 
-  const primaryKind = props.primary_kind ?? "link";
   if (!primaryLabel) return null;
   if (primaryKind === "link" && !props.primary_href) return null;
+  // The bar is there for its buttons: with the order button waiting and no
+  // WhatsApp or call button to show, there is no bar.
+  if (primaryWaits && !secondaryHref) return null;
   const primary = formAware ? stickyPrimary(progress, primaryLabel, locale) : null;
 
   const primaryHref =
@@ -215,14 +237,16 @@ export function StickyCtaBarRender({
           aria-label={ss("region", locale)}
           data-sticky-style="soft"
         >
-          <SoftPrimary
-            label={primary?.label ?? primaryLabel}
-            sub={primary?.sub ?? null}
-            stage={primary?.stage ?? null}
-            rtl={rtl}
-            href={scrolls ? null : primaryHref}
-            onClick={scrolls ? onPrimary : undefined}
-          />
+          {!primaryWaits && (
+            <SoftPrimary
+              label={primary?.label ?? primaryLabel}
+              sub={primary?.sub ?? null}
+              stage={primary?.stage ?? null}
+              rtl={rtl}
+              href={scrolls ? null : primaryHref}
+              onClick={scrolls ? onPrimary : undefined}
+            />
+          )}
           {showProductPrice && product && (
             <SoftPrice
               price={product.price}
@@ -243,6 +267,7 @@ export function StickyCtaBarRender({
                 kind={props.secondary_kind === "call" ? "call" : "whatsapp"}
                 label={secondaryLabel || secondaryName}
                 rtl={rtl}
+                alone={primaryWaits}
               />
             ))}
         </div>
@@ -277,9 +302,7 @@ export function StickyCtaBarRender({
       {props.show_total && (
         <div className="flex flex-col leading-tight pl-1">
           <span className="font-label font-bold text-[10px] uppercase tracking-[0.2em] text-bk-ink-faint">
-            {locale !== "en"
-              ? `${itemCount} عنصر`
-              : `${itemCount} item${itemCount === 1 ? "" : "s"}`}
+            {formatPieces(itemCount, locale)}
           </span>
           <span className="font-display font-black text-base">
             <bdi>{formatPrice(subtotal, locale)}</bdi>
@@ -311,18 +334,10 @@ export function StickyCtaBarRender({
               ? "noopener noreferrer"
               : undefined
           }
-          aria-label={
-            secondaryLabel ||
-            (props.secondary_kind === "call"
-              ? locale !== "en"
-                ? "اتصال"
-                : "Call"
-              : locale !== "en"
-                ? "واتساب"
-                : "WhatsApp")
-          }
+          aria-label={secondaryLabel || secondaryName}
           bg="success"
           size="md"
+          className={primaryWaits ? "flex-1" : undefined}
         >
           {props.secondary_kind === "whatsapp" ? (
             <WhatsAppIcon className="w-5 h-5" />
@@ -332,7 +347,7 @@ export function StickyCtaBarRender({
           {secondaryLabel}
         </ChunkyLink>
       )}
-      {scrolls ? (
+      {primaryWaits ? null : scrolls ? (
         <ChunkyButton
           type="button"
           bg="pink"

@@ -121,10 +121,6 @@ const defaultProps: Props = {
     en: "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered.",
   },
   referral_share_label_i18n: { ar: "شارك على واتساب", en: "Share on WhatsApp" },
-  referral_share_message_i18n: {
-    ar: "اطلب من {store} واستخدم رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
-    en: "Order from {store} with my code {code} for {discount} off your first order: {link}",
-  },
   recap_heading_i18n: { ar: "ملخّص طلبك", en: "Your order" },
   total_label_i18n: { ar: "المجموع", en: "Total" },
   show_order_recap: true,

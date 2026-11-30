@@ -3,7 +3,9 @@
 // =====================================================================
 // Order lookup + status timeline. Lookups POST `{ tenant_id, phone,
 // order_number? }` to `/api/orders/lookup`; the response's customer stage
-// picks the merchant's narrative and lights the 5-step timeline.
+// picks the merchant's narrative and lights the 5-step timeline. Its
+// `confirmation_sent` (the platform's send log, as on the thank-you call
+// card) is the one fact that lets the narrative name WhatsApp.
 //
 // Contract (P1-24, revised 2026-11-01): the phone is required, the order
 // number is optional.
@@ -38,13 +40,15 @@ import {
   coerceStage,
   resolveNarrative,
   type CustomerOrderStage,
+  type OrderStatusNarrative,
   type ResolvedNarrative,
   type TimelineStage,
+  type TrackerChannels,
   type StoreConfigV2,
 } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, MaterialIcon } from "./helpers/primitives";
-import { formatCount } from "./helpers/format";
+import { formatPieces } from "./helpers/format";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
@@ -151,6 +155,9 @@ export interface OrderResult {
   customer_name?: string;
   governorate?: string;
   review_product_slug?: string;
+  /** The platform logged this order's WhatsApp confirmation as sent.
+   *  Absent from an older lookup, which reads as not sent. */
+  confirmation_sent?: boolean;
 }
 
 /** One row of a phone-only lookup: masked, nothing that names the buyer. */
@@ -162,6 +169,8 @@ export interface PhoneOrder {
   /** ISO timestamp the order was placed. */
   placed_at: string;
   item_count: number;
+  /** As on OrderResult. */
+  confirmation_sent?: boolean;
 }
 
 /** A successful lookup: one order (phone + number) or a phone's list. */
@@ -177,9 +186,15 @@ const FINAL_STAGES: ReadonlySet<CustomerOrderStage> = new Set(["delivered", "can
  *  minutes; one every two minutes leaves the shopper five of their own. */
 const LIVE_REFRESH_MS = 120_000;
 
-/** A list row as the panel's order: the stage is all it carries. */
+/** A list row as the panel's order: its stage, and whether its WhatsApp
+ *  confirmation went out, are all it carries. */
 export function phoneOrderAsResult(row: PhoneOrder): OrderResult {
-  return { order_number: row.order_number, status: row.stage, stage: row.stage };
+  return {
+    order_number: row.order_number,
+    status: row.stage,
+    stage: row.stage,
+    ...(row.confirmation_sent !== undefined ? { confirmation_sent: row.confirmation_sent } : {}),
+  };
 }
 
 /** A list row's identity. The number is masked, so two orders can share
@@ -241,6 +256,21 @@ export function parseLookup(body: unknown): LookupResult | null {
  *  otherwise derived from the coarse bucket (which is itself a stage name). */
 export function stageOf(order: OrderResult): CustomerOrderStage {
   return coerceStage(order.stage ?? order.status);
+}
+
+/** The store's words for where this order is: the merchant's copy over the
+ *  shipped lines, through the channels the store has, naming WhatsApp only
+ *  for an order whose confirmation the platform sent. */
+export function orderNarrative(
+  order: OrderResult,
+  locale: LocaleCode,
+  narratives: Partial<Record<CustomerOrderStage, OrderStatusNarrative>> | null,
+  channels: Pick<TrackerChannels, "call" | "whatsapp">,
+): ResolvedNarrative {
+  return resolveNarrative(stageOf(order), locale, narratives, {
+    ...channels,
+    confirmationSent: order.confirmation_sent === true,
+  });
 }
 
 /** Past this wait a 429 is not a ten-minute bucket (at most 600 seconds)
@@ -319,16 +349,6 @@ function placedDay(iso: string, locale: LocaleCode): string {
   }).format(new Date(ms));
 }
 
-function pieceCount(n: number, locale: LocaleCode): string {
-  return formatCount(n, locale, {
-    one: locale === "en" ? "1 item" : "قطعة وحدة",
-    two: locale === "en" ? "2 items" : "قطعتين",
-    few: locale === "en" ? "{count} items" : "{count} قطع",
-    many: locale === "en" ? "{count} items" : "{count} قطعة",
-    other: locale === "en" ? "{count} items" : "{count} قطعة",
-  });
-}
-
 export function OrderTrackerRender({
   props,
   ctx,
@@ -347,7 +367,7 @@ export function OrderTrackerRender({
   const phone_number = resolveTrackerContact(ctx.tenant);
   const narratives = tenant.store_config_v2?.commerce?.order_status_narratives ?? null;
   const narrative = (o: OrderResult): ResolvedNarrative =>
-    resolveNarrative(stageOf(o), locale, narratives, phone_number);
+    orderNarrative(o, locale, narratives, { call: phone_number, whatsapp });
   const errorId = useId();
   const [phone, setPhone] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
@@ -457,7 +477,7 @@ export function OrderTrackerRender({
       const before = resultRef.current;
       const changed = before ? firstStageChange(before, outcome.result) : null;
       if (changed) {
-        const title = resolveNarrative(stageOf(changed), locale, narratives, phone_number).title;
+        const title = orderNarrative(changed, locale, narratives, { call: phone_number, whatsapp }).title;
         setAnnouncement(
           resolveI18n(STRINGS.changed, locale)
             .replace("{number}", changed.order_number)
@@ -480,7 +500,7 @@ export function OrderTrackerRender({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [live, query, tenantId, locale, narratives, phone_number]);
+  }, [live, query, tenantId, locale, narratives, phone_number, whatsapp]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -727,7 +747,7 @@ export function PhoneOrderList({
                         <span aria-hidden="true">·</span>
                       </>
                     )}
-                    <bdi>{pieceCount(row.item_count, locale)}</bdi>
+                    <bdi>{formatPieces(row.item_count, locale)}</bdi>
                   </span>
                 </span>
                 <bdi className="max-w-[45%] truncate font-body text-sm font-bold text-bk-ink">

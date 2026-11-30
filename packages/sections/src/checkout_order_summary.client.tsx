@@ -15,11 +15,12 @@
 import Image from "next/image";
 import {
   resolveI18n,
-  computeDeliveryFee,
   computeDiscount,
   computeBundleDiscounts,
+  quoteDelivery,
+  resolveGovernorate,
 } from "@scheniders/shared";
-import type { CartItem, StoreConfigV2, GovernorateCode, LocaleCode } from "@scheniders/shared";
+import type { CartItem, DeliveryQuote, StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPrice } from "./helpers/format";
@@ -27,7 +28,7 @@ import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { readsRtl } from "./helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
-import { cs } from "./cart_checkout.strings";
+import { cs, deliveryRangeText } from "./cart_checkout.strings";
 import { withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./checkout_order_summary";
@@ -60,14 +61,17 @@ export function CheckoutOrderSummaryRender({
 
   // R2b: the governorate is broadcast by the checkout form via the cart store,
   // so this summary shows the SAME per-governorate fee as the form's CTA (and
-  // what the server records). Falls back to the default rate / legacy flat.
+  // what the server records). Before one is picked: the fee every governorate
+  // pays for this basket, else the range and a total before delivery
+  // (quoteDelivery, the cart's rule).
   const commerce = (
     ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
   )?.store_config_v2?.commerce;
-  const delivery = computeDeliveryFee(subtotal, items.length, {
-    shipping: commerce?.shipping,
-    governorate: governorate as GovernorateCode | null,
-  });
+  const delivery = quoteDelivery(
+    commerce,
+    { subtotalIqd: subtotal, itemCount: items.length },
+    governorate ? resolveGovernorate(governorate)?.code : null,
+  );
   const discount = computeDiscount(subtotal, couponCode, coupon ? [coupon] : null);
   const couponAmount = discount?.amount_iqd ?? 0;
   const bundleAmount = computeBundleDiscounts(
@@ -75,7 +79,9 @@ export function CheckoutOrderSummaryRender({
     commerce?.bundles,
   ).total_amount_iqd;
   const discountAmount = couponAmount + bundleAmount;
-  const total = subtotal - discountAmount + delivery;
+  const total = subtotal - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
+  /** The default style's chrome: Arabic in every locale but English. */
+  const chrome: LocaleCode = t ? "ar" : "en";
 
   // The checkout form shows the empty-cart state (with its way back to the
   // catalogue) once the saved cart has loaded empty; a second "empty" card
@@ -191,17 +197,24 @@ export function CheckoutOrderSummaryRender({
             <div className="flex justify-between">
               <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
               <dd className="font-display font-black text-bk-ink">
-                {delivery === 0 ? (
+                {!delivery.known ? (
+                  <bdi>{deliveryRangeText(delivery.range, chrome)}</bdi>
+                ) : delivery.fee_iqd === 0 ? (
                   t ? (
                     "مجاني"
                   ) : (
                     "Free"
                   )
                 ) : (
-                  <bdi>{formatPrice(delivery, locale)}</bdi>
+                  <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>
                 )}
               </dd>
             </div>
+            {!delivery.known && (
+              <div className="-mt-1 text-xs text-bk-ink-soft" data-delivery-note>
+                {cs("deliveryVaries", chrome)}
+              </div>
+            )}
             {discountAmount > 0 && (
               <div className="flex justify-between">
                 <dt className="text-bk-ink-soft">
@@ -219,6 +232,11 @@ export function CheckoutOrderSummaryRender({
             >
               <dt className="font-display font-black bk-caps text-bk-ink">
                 {t ? "المجموع" : "Total"}
+                {!delivery.known && (
+                  <span className="ms-1 font-body text-xs font-normal normal-case text-bk-ink-soft">
+                    {cs("totalBeforeDelivery", chrome)}
+                  </span>
+                )}
               </dt>
               <dd className="font-display font-black text-xl text-bk-primary">
                 <bdi>{formatPrice(total, locale)}</bdi>
@@ -265,7 +283,7 @@ function SoftOrderSummary({
   showThumbnails: boolean;
   items: CartItem[];
   subtotal: number;
-  delivery: number;
+  delivery: DeliveryQuote;
   discountAmount: number;
   discountCode: string | null;
   total: number;
@@ -316,8 +334,24 @@ function SoftOrderSummary({
             <ReceiptRow
               rtl={rtl}
               label={cs("delivery", locale)}
-              value={delivery === 0 ? cs("deliveryFree", locale) : <bdi>{formatPrice(delivery, locale)}</bdi>}
+              value={
+                !delivery.known ? (
+                  <bdi>{deliveryRangeText(delivery.range, locale)}</bdi>
+                ) : delivery.fee_iqd === 0 ? (
+                  cs("deliveryFree", locale)
+                ) : (
+                  <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>
+                )
+              }
             />
+            {!delivery.known && (
+              <p
+                className={cn("-mt-1 pb-2 font-bk-body text-xs text-bk-ink-soft", rtl ? "text-right" : "text-left")}
+                data-delivery-note
+              >
+                {cs("deliveryVaries", locale)}
+              </p>
+            )}
             {discountAmount > 0 && (
               <ReceiptRow
                 rtl={rtl}
@@ -327,7 +361,13 @@ function SoftOrderSummary({
               />
             )}
           </div>
-          <ReceiptRow rtl={rtl} strong label={cs("total", locale)} value={<bdi>{formatPrice(total, locale)}</bdi>} />
+          <ReceiptRow
+            rtl={rtl}
+            strong
+            label={cs("total", locale)}
+            note={delivery.known ? undefined : cs("totalBeforeDelivery", locale)}
+            value={<bdi>{formatPrice(total, locale)}</bdi>}
+          />
         </div>
         {codNote && (
           <p

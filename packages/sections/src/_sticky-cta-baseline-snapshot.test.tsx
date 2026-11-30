@@ -41,6 +41,10 @@ const draft: Partial<SectionRenderContext> = { tenant: IRAQ_DRAFT_TENANT };
 
 describe("sticky_cta_bar baseline (before the smart bar)", () => {
   it("default props on the product page", () => {
+    // The defaults link to the checkout, and on the server the cart is still
+    // empty: that button waits for something in the cart, so the bar holds
+    // the store's WhatsApp alone, across the bar (_cart-copy.test.tsx
+    // renders both buttons once the cart holds something).
     expect(render(sticky_cta_bar.defaultProps, saleProduct)).toMatchSnapshot();
   });
 

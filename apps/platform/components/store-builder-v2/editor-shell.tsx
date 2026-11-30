@@ -20,6 +20,7 @@ import type {
     RuntimeContext,
     SectionInstance,
     StoreConfigV2,
+    TrackerChannels,
 } from "@scheniders/shared";
 import type {
     Product as SectionProduct,
@@ -112,12 +113,17 @@ import {
 /* Tenant prop (what the page passes in)                                */
 /* ─────────────────────────────────────────────────────────────────── */
 
+/** A tenant passed without its tracker numbers: the preview shows the
+ *  lines a store with no number shows. */
+const NO_TRACKING_CHANNELS: Pick<TrackerChannels, "call" | "whatsapp"> = { call: null, whatsapp: null };
+
 export interface EditorShellTenant {
     id: string;
     slug: string;
     business_name: string;
-    /** The number the storefront's order tracker fills `{contact}` with. */
-    tracking_contact?: string | null;
+    /** The numbers the storefront's order tracker reaches the store on:
+     *  `call` fills `{contact}` and rings, `whatsapp` opens WhatsApp. */
+    tracking_channels?: Pick<TrackerChannels, "call" | "whatsapp">;
     /**
      * Tenant-row contact fields the storefront falls back to for its
      * WhatsApp and call numbers (Settings/signup). Health reads them so it
@@ -1068,6 +1074,10 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [handleAddSection],
     );
 
+    /** Open a section's form: a page section's in the section list, the
+     *  top bar's, header's or footer's in its site-wide form, as a click on
+     *  it in the preview does. A store-health fix and a Command Center link
+     *  open their section through this too. */
     const handleEditSection = useCallback(
         (id: string): void => {
             const slot = slotForSectionId(globals_ref.current, id);
@@ -1076,6 +1086,8 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 set_editing_global(slot);
                 return;
             }
+            // An open site-wide form takes the section list's place.
+            set_editing_global(null);
             set_editing_section_id(id);
             onEditSection?.(id);
         },
@@ -1632,7 +1644,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 set_system_screen(null);
                 builder.set_active_page(go.page_id);
                 set_selected_section_id(go.section_id);
-                set_editing_section_id(go.section_id);
+                handleEditSection(go.section_id);
                 set_focus_field(go.field ?? null);
                 bridge.scrollToSection(go.section_id);
                 return;
@@ -1643,7 +1655,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 }
             }
         },
-        [builder, bridge],
+        [builder, bridge, handleEditSection],
     );
 
     // Apply a Command Center deep-link (?page=/&section=) once on mount, so a
@@ -1655,7 +1667,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         if (initialPageId) builder.set_active_page(initialPageId);
         if (initialSectionId) {
             set_selected_section_id(initialSectionId);
-            set_editing_section_id(initialSectionId);
+            handleEditSection(initialSectionId);
             set_focus_field(initialFieldKey ?? null);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the deep link applies once on mount
@@ -1668,7 +1680,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 screen={system_screen}
                 builder={builder}
                 tenantId={tenant.id}
-                trackingContact={tenant.tracking_contact ?? null}
+                trackingChannels={tenant.tracking_channels ?? NO_TRACKING_CHANNELS}
                 onClose={handleCloseSystemScreen}
                 onBrandKitChange={handleBrandKitChange}
                 onSelectCustomPage={handleSelectCustomPage}
@@ -2262,7 +2274,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                     set_system_screen(null);
                                     builder.set_active_page(page);
                                     set_selected_section_id(section_id);
-                                    set_editing_section_id(section_id);
+                                    handleEditSection(section_id);
                                     set_focus_field(field ?? null);
                                     bridge.scrollToSection(section_id);
                                     // Leave the health tab so the section's

@@ -148,12 +148,12 @@ export function buildStoreCopyMessages(input: StoreCopyInput): Array<{ role: "us
         "",
         "Hard rules — breaking any of these makes the copy unusable:",
         "1. Invent NO facts. No delivery times, no prices, no discounts, no percentages, no years in business, no number of customers, no awards, no city names unless the merchant gave one, no brand names they did not mention.",
-        "2. Promise NOTHING specific. No warranty length, no return window, no free delivery, no guarantees. The merchant sets those elsewhere and must be able to keep them.",
+        "2. Promise NO service. No delivery time or speed (not even 'fast' or 'same day'), no reply speed (not even 'we answer fast'), no checking or trying the order at the door before paying, no return or exchange window, no free delivery, no warranty, no guarantees. The merchant sets those in their settings, and the store says them from there, only once they are set.",
         "3. Write NO customer testimonials or quotes from anyone but the owner.",
-        "4. Never write a digit next to money, a time period, or a percent sign. If you want to talk about speed or value, say it in words without a number.",
+        "4. Never write a digit next to money, a time period, or a percent sign. Talk about value in words without a number, and never about speed.",
         "5. Say only what follows from what the merchant told you. If they gave you little, write warmly and generally rather than filling the gap with invention.",
         "",
-        "Cash on delivery, and that the customer can check the order before paying, are true for every store on this platform — you may lean on those.",
+        "Cash on delivery, and delivery to every governorate, are true for every store on this platform — you may lean on those. Nothing else about delivery, payment or returns is.",
     ];
     return [{ role: "user", content: lines.join("\n") }];
 }

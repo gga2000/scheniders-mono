@@ -9,7 +9,7 @@
 
 import Image from "next/image";
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
+import { isPlausiblePhone, resolveI18n } from "@scheniders/shared";
 import { StoreLink } from "./helpers/store-context";
 import {
   BentoCard,
@@ -20,12 +20,9 @@ import {
   MaterialIcon,
 } from "./helpers/primitives";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
-import {
-  isPlausiblePhone,
-  resolveTenantWhatsapp,
-  whatsappDigits,
-} from "./helpers/whatsapp";
+import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { isOptimizableImageHost } from "./helpers/image";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 
@@ -238,6 +235,7 @@ const def: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: HeroImageRender,
+  withCurrentCopy: withPromiseCopy<Props>("hero_image"),
 };
 
 registerSection(def);

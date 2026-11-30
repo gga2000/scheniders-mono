@@ -61,7 +61,11 @@ function RenderSectionImpl({
   }
 
   const resolved = resolveSection<Record<string, unknown>>(instance, runtime);
-  const parsed = def.schema.safeParse(resolved);
+  // A store keeps the copy it was seeded with: text still exactly as the
+  // platform once shipped it reads as today's words, the merchant's own as
+  // stored (the section's withCurrentCopy). The editor's form and the
+  // template upgrade planner read a stored base the same way.
+  const parsed = def.schema.safeParse(def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
   if (!parsed.success) {
     reportSectionDrop("schema_invalid", instance.type, parsed.error.format());
     return null;

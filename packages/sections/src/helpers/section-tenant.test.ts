@@ -41,7 +41,7 @@ describe("toSectionTenant brand identity", () => {
   });
 });
 
-describe("toSectionTenant contact page", () => {
+describe("toSectionTenant config", () => {
   const contactPage: PageConfig = {
     page_id: "contact",
     sections: [{ id: "c1", type: "faq_contact_split", enabled: true, base: {} }],
@@ -49,14 +49,6 @@ describe("toSectionTenant contact page", () => {
   const withPages = (pages: PageConfig[]) => ({
     ...signupTenant,
     store_config_v2: { commerce: {}, enabled_locales: ["ar" as const], pages },
-  });
-
-  it("says whether /contact shows the store's own contact page, read off the rendered config", () => {
-    expect(toSectionTenant(withPages([contactPage])).has_contact_page).toBe(true);
-    // An emptied contact page sends /contact to the pre-builder page.
-    expect(toSectionTenant(withPages([{ ...contactPage, sections: [] }])).has_contact_page).toBe(false);
-    expect(toSectionTenant(withPages([])).has_contact_page).toBe(false);
-    expect(toSectionTenant(signupTenant).has_contact_page).toBe(false);
   });
 
   it("does not pass the pages on to sections", () => {

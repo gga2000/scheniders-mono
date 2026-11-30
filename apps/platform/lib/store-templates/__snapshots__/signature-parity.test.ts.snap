@@ -762,27 +762,6 @@ exports[`scheniders_signature parity > produces the same config as before the di
                   "en": "Cash on delivery",
                 },
               },
-              {
-                "icon": "verified",
-                "label_i18n": {
-                  "ar": "منتجات أصلية",
-                  "en": "Original products",
-                },
-              },
-              {
-                "icon": "workspace_premium",
-                "label_i18n": {
-                  "ar": "ضمان الجودة",
-                  "en": "Quality guarantee",
-                },
-              },
-              {
-                "icon": "support_agent",
-                "label_i18n": {
-                  "ar": "خدمة عملاء",
-                  "en": "Customer service",
-                },
-              },
             ],
             "urgency_max_stock": 10,
             "whatsapp_label_i18n": {
@@ -1139,8 +1118,9 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "empty_state_message_i18n": {
-              "ar": "سلتك فارغة — تابع التسوّق.",
-              "en": "Your cart is empty — keep shopping.",
+              "ar": "ماكو شي بسلتك.",
+              "en": "Your cart is empty.",
+              "ku": "سەبەتەکە بەتاڵە.",
             },
             "show_thumbnails": true,
           },
@@ -1151,8 +1131,9 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "checkout_label_i18n": {
-              "ar": "متابعة الدفع",
-              "en": "Continue to checkout",
+              "ar": "كمّل طلبك",
+              "en": "Finish your order",
+              "ku": "داواکارییەکەت تەواو بکە",
             },
             "heading_i18n": {
               "ar": "ملخّص الطلب",
@@ -1193,8 +1174,8 @@ You may keep and test the perfume for a full week from delivery; if the experien
           "base": {
             "primary_href": "/checkout",
             "primary_label_i18n": {
-              "ar": "متابعة",
-              "en": "Continue",
+              "ar": "كمّل طلبك",
+              "en": "Finish your order",
             },
             "secondary_kind": "whatsapp",
             "secondary_label_i18n": {
@@ -1228,22 +1209,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
             ],
             "require_email": false,
             "require_notes": false,
-            "trust_pills": [
-              {
-                "icon": "verified_user",
-                "label_i18n": {
-                  "ar": "طلب آمن",
-                  "en": "Secure order",
-                },
-              },
-              {
-                "icon": "storefront",
-                "label_i18n": {
-                  "ar": "بائع موثّق",
-                  "en": "Verified seller",
-                },
-              },
-            ],
+            "trust_pills": [],
           },
           "enabled": true,
           "id": "<id>",
@@ -1351,7 +1317,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
               "en": "Share on WhatsApp",
             },
             "referral_share_message_i18n": {
-              "ar": "اطلب من {store} واستخدم رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+              "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
               "en": "Order from {store} with my code {code} for {discount} off your first order: {link}",
             },
             "show_order_recap": true,

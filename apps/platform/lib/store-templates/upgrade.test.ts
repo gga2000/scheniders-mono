@@ -5,9 +5,13 @@ import { buildStarterStoreConfigV2 } from "../starter-store";
 import { applyTemplateUpgrade, hasTemplateUpdate, planTemplateUpgrade, type TemplateUpgradePlan } from "./upgrade";
 import { getStoreTemplate } from "./index";
 import {
+    SEEDED_CART_LINES_COPY,
+    SEEDED_CART_SUMMARY_COPY,
     SEEDED_CHECKOUT_COPY,
     SEEDED_CHECKOUT_SUMMARY_COPY,
+    SEEDED_ORDER_FORM_COPY,
     SEEDED_POLICY_COPY,
+    SEEDED_STICKY_BAR_COPY,
     SEEDED_THANK_YOU_COPY,
 } from "@/lib/__fixtures__/seeded-copy";
 
@@ -36,8 +40,9 @@ function without(cfg: StoreConfigV2, id: PageId, type: string): StoreConfigV2 {
     p.sections = p.sections.filter((s) => s.type !== type);
     return next;
 }
-/** A store seeded before the thank-you, checkout and policy copy was
- *  rewritten: those sections still hold the copy they were seeded with. */
+/** A store seeded before the thank-you, checkout, product order form, cart
+ *  and policy copy was rewritten: those sections still hold the copy they
+ *  were seeded with. */
 function seededBeforeCopyRewrite(cfg: StoreConfigV2): StoreConfigV2 {
     const old = structuredClone(cfg);
     const lay = (id: PageId, type: string, copy: Record<string, unknown>): void => {
@@ -48,6 +53,13 @@ function seededBeforeCopyRewrite(cfg: StoreConfigV2): StoreConfigV2 {
     lay("checkout_success", "order_confirmation", SEEDED_THANK_YOU_COPY);
     lay("checkout", "checkout_form", SEEDED_CHECKOUT_COPY);
     lay("checkout", "checkout_order_summary", SEEDED_CHECKOUT_SUMMARY_COPY);
+    // Only some directions put the direct order form on the product page.
+    if (page(old, "product").sections.some((s) => s.type === "pdp_direct_order")) {
+        lay("product", "pdp_direct_order", SEEDED_ORDER_FORM_COPY);
+    }
+    lay("cart", "cart_line_items", SEEDED_CART_LINES_COPY);
+    lay("cart", "cart_summary", SEEDED_CART_SUMMARY_COPY);
+    lay("cart", "sticky_cta_bar", SEEDED_STICKY_BAR_COPY);
     for (const id of ["policy_shipping", "policy_returns", "policy_privacy", "policy_terms"] as const) {
         lay(id, "policy_content", SEEDED_POLICY_COPY);
     }
@@ -107,14 +119,16 @@ describe("planTemplateUpgrade", () => {
         expect(p.additions.map((a) => a.type)).not.toContain("hero_card_float");
     });
 
-    it("does not list the thank-you, checkout and policy pages of a store seeded before their copy rewrite as edited", () => {
+    it("does not list the thank-you, checkout, product order form, cart and policy pages of a store seeded before their copy rewrite as edited", () => {
         for (const [templateId, industryId] of [["kinetic_ink", "Coffee"], ["scheniders_signature", "عطور"]] as const) {
             const fresh = seeded(templateId, industryId);
             const p = plan(seededBeforeCopyRewrite(fresh));
             // Exactly what the same store seeded today reports (the starter
             // store's own personalisation, if any), nothing more.
             expect(p.customised).toEqual(plan(fresh).customised);
-            expect(p.customised.map((c) => c.type)).not.toContain("order_confirmation");
+            for (const type of ["order_confirmation", "cart_line_items", "cart_summary", "sticky_cta_bar"]) {
+                expect(p.customised.map((c) => c.type)).not.toContain(type);
+            }
             expect(p.additions).toEqual([]);
         }
     });

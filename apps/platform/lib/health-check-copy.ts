@@ -151,6 +151,27 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             ku: "ژمارەی تەلەفۆن لە خوارەوەی سایتەکە نییە — کڕیاران و پلاتفۆرمەکانی ڕیکلام بەدوایدا دەگەڕێن.",
         },
         fix: { en: "Add contact phone", ar: "ضيف رقم التلفون", ku: "ژمارەی تەلەفۆن زیاد بکە" },
+        reasons: {
+            // The store has a phone; the footer's lockup has no phone line
+            // (the default «Classic dark» one).
+            not_in_footer: {
+                message: {
+                    en: "Your footer doesn't show your phone number — customers and ad platforms look for one. The «Light panel» and «Boutique» layouts show it.",
+                    ar: "أسفل المتجر ما يطلّع رقم تلفونك — الزباين ومنصات الإعلانات يدوّرون عليه. تخطيط «لوحة فاتحة» و«بوتيك» يطلّعوه.",
+                    ku: "خوارەوەی فرۆشگا ژمارەی تەلەفۆنەکەت پیشان نادات — کڕیاران و پلاتفۆرمەکانی ڕیکلام بەدوایدا دەگەڕێن. ڕووکاری «پانێڵی ڕووناک» و «بوتیک» پیشانی دەدەن.",
+                },
+                fix: { en: "Change footer layout", ar: "غيّر تخطيط أسفل المتجر", ku: "ڕووکاری خوارەوەی فرۆشگا بگۆڕە" },
+            },
+            // The store has a phone; its footer is hidden.
+            footer_hidden: {
+                message: {
+                    en: "Your footer is hidden, so your phone number doesn't show — customers and ad platforms look for one.",
+                    ar: "أسفل المتجر مخفي، فرقم تلفونك ما يطلع — الزباين ومنصات الإعلانات يدوّرون عليه.",
+                    ku: "خوارەوەی فرۆشگا شاراوەیە، بۆیە ژمارەی تەلەفۆنەکەت دەرناکەوێت — کڕیاران و پلاتفۆرمەکانی ڕیکلام بەدوایدا دەگەڕێن.",
+                },
+                fix: { en: "Show footer", ar: "طلّع أسفل المتجر", ku: "خوارەوەی فرۆشگا پیشان بدە" },
+            },
+        },
     },
     whatsapp_number_set: {
         message: {
@@ -320,11 +341,23 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     },
     pdp_has_delivery_promise: {
         message: {
-            en: "Product pages don't show delivery info — the #1 pre-purchase question in Iraq.",
-            ar: "صفحات المنتج ما تعرض معلومات التوصيل — أول سؤال قبل الشراء بالعراق.",
-            ku: "پەڕەکانی بەرهەم زانیاری گەیاندن پیشان نادەن — یەکەم پرسیاری پێش کڕین لە عێراق.",
+            en: "Product pages don't say when an order arrives — the #1 pre-purchase question in Iraq.",
+            ar: "صفحات المنتج ما تبيّن إيمتى يوصل الطلب — أول سؤال قبل الشراء بالعراق.",
+            ku: "پەڕەکانی بەرهەم نالێن داواکاری کەی دەگات — یەکەم پرسیاری پێش کڕین لە عێراق.",
         },
-        fix: { en: "Add delivery promise", ar: "ضيف وعد التوصيل", ku: "بەڵێنی گەیاندن زیاد بکە" },
+        // The fix opens Delivery fees, where the store's delivery time is set.
+        fix: { en: "Set a delivery time", ar: "حدد وقت التوصيل", ku: "کاتی گەیاندن دیاری بکە" },
+        reasons: {
+            // A time is set, and no section of the product page states it.
+            no_section: {
+                message: {
+                    en: "Your product page has no section that states the delivery time you set.",
+                    ar: "صفحة المنتج ما بيها قسم يبيّن وقت التوصيل اللي حددته.",
+                    ku: "پەڕەی بەرهەم هیچ بەشێکی نییە کە ئەو کاتی گەیاندنەی دیاریت کردووە پیشان بدات.",
+                },
+                fix: { en: "Add to Product page", ar: "ضيف لصفحة المنتج", ku: "بۆ پەڕەی بەرهەم زیادی بکە" },
+            },
+        },
     },
     cart_has_promo_or_upsell: {
         message: {
@@ -343,12 +376,34 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
         fix: { en: "Add reviews", ar: "ضيف الآراء", ku: "ڕاکان زیاد بکە" },
     },
     contact_page_populated: {
+        // A contact page with no sections shows the store's own questions,
+        // so only one whose sections are all hidden is empty for shoppers.
         message: {
-            en: "Contact page is missing details (phone, address or hours).",
-            ar: "صفحة الاتصال ناقصها معلومات (تلفون، عنوان أو أوقات دوام).",
-            ku: "پەڕەی پەیوەندی زانیاری کەمە (تەلەفۆن، ناونیشان یان کاتەکان).",
+            en: "Every section on your contact page is hidden, so shoppers see an empty page.",
+            ar: "كل أقسام صفحة الاتصال مخفية، فالزبون يشوف صفحة فاضية.",
+            ku: "هەموو بەشەکانی پەڕەی پەیوەندی شاردراونەتەوە، بۆیە کڕیار پەڕەیەکی بەتاڵ دەبینێت.",
         },
         fix: { en: "Edit contact page", ar: "عدّل صفحة الاتصال", ku: "پەڕەی پەیوەندی دەستکاری بکە" },
+        reasons: {
+            // The store has a number; nothing on the contact page, its
+            // header or its footer shows it.
+            no_section: {
+                message: {
+                    en: "Your store has a number, but nothing on your contact page shows it, so shoppers can't reach you from there.",
+                    ar: "عندك رقم، بس ماكو شي بصفحة الاتصال يطلّعه، فالزبون ما يكدر يتواصل وياك منها.",
+                    ku: "ژمارەت هەیە، بەڵام هیچ شتێک لە پەڕەی پەیوەندیدا پیشانی نادات، بۆیە کڕیار ناتوانێت لەوێوە پەیوەندیت پێوە بکات.",
+                },
+                fix: { en: "Add a contact card", ar: "ضيف بطاقة تواصل", ku: "کارتی پەیوەندی زیاد بکە" },
+            },
+            no_number: {
+                message: {
+                    en: "No WhatsApp or phone number shows on your store, so shoppers can't reach you from your contact page.",
+                    ar: "ماكو رقم واتساب ولا تلفون يطلع بمتجرك، فالزبون ما يكدر يتواصل وياك من صفحة الاتصال.",
+                    ku: "هیچ ژمارەیەکی واتساپ یان تەلەفۆن لە فرۆشگاکەتدا دەرناکەوێت، بۆیە کڕیار ناتوانێت لە پەڕەی پەیوەندییەوە پەیوەندیت پێوە بکات.",
+                },
+                fix: { en: "Add your number", ar: "ضيف رقمك", ku: "ژمارەکەت زیاد بکە" },
+            },
+        },
     },
     at_least_one_image_per_hero: {
         message: {
@@ -488,10 +543,10 @@ export const CHECK_PASSED_COPY: Record<string, EditorString> = {
     home_has_product_grid: { en: "Home shows your products.", ar: "الرئيسية تعرض منتجاتك.", ku: "پەڕەی سەرەکی بەرهەمەکانت پیشان دەدات." },
     home_has_testimonials: { en: "Home shows customer reviews.", ar: "الرئيسية تعرض آراء الزباين.", ku: "پەڕەی سەرەکی ڕای کڕیاران پیشان دەدات." },
     home_has_newsletter: { en: "Visitors can sign up for your news.", ar: "الزوار يكدرون يشتركون بأخبارك.", ku: "سەردانیکەران دەتوانن بەشداری هەواڵەکانت ببن." },
-    pdp_has_delivery_promise: { en: "Product pages show delivery info.", ar: "صفحات المنتجات تعرض معلومات التوصيل.", ku: "پەڕەکانی بەرهەم زانیاری گەیاندن پیشان دەدەن." },
+    pdp_has_delivery_promise: { en: "Product pages say when an order arrives.", ar: "صفحات المنتجات تبيّن إيمتى يوصل الطلب.", ku: "پەڕەکانی بەرهەم دەڵێن داواکاری کەی دەگات." },
     cart_has_promo_or_upsell: { en: "Cart page has a promo or upsell.", ar: "صفحة السلة بيها عرض أو منتج إضافي.", ku: "پەڕەی سەبەتە ئۆفەر یان بەرهەمی زیادەی هەیە." },
     at_least_one_testimonial: { en: "Customer reviews show on your store.", ar: "آراء الزباين ظاهرة بمتجرك.", ku: "ڕای کڕیاران لە فرۆشگاکەت دیارە." },
-    contact_page_populated: { en: "Contact page has your details.", ar: "صفحة الاتصال بيها بياناتك.", ku: "پەڕەی پەیوەندی زانیارییەکانتی تێدایە." },
+    contact_page_populated: { en: "Shoppers can reach you from your contact page.", ar: "الزبون يكدر يتواصل وياك من صفحة الاتصال.", ku: "کڕیار دەتوانێت لە پەڕەی پەیوەندییەوە پەیوەندیت پێوە بکات." },
     at_least_one_image_per_hero: { en: "Every cover section has an image.", ar: "كل أقسام الغلاف بيها صور.", ku: "هەموو بەشەکانی بەرگ وێنەیان هەیە." },
     every_section_enabled_has_content: { en: "Every visible section has content.", ar: "كل الأقسام الظاهرة بيها محتوى.", ku: "هەموو بەشە دیارەکان ناوەڕۆکیان هەیە." },
     no_lorem_ipsum: { en: "No placeholder text left.", ar: "ماكو نص تجريبي باقي.", ku: "هیچ دەقی نموونەیی نەماوە." },

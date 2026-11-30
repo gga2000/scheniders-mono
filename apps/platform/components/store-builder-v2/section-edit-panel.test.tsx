@@ -37,7 +37,14 @@ vi.mock("@/hooks/use-toast", () => ({
 import { SectionEditPanel } from "./section-edit-panel";
 import { EditorPolicyProvider } from "@/lib/editor-policy-context";
 import { getManifestEntry } from "@/lib/sections-manifest";
-import { SEEDED_CHECKOUT_COPY, SEEDED_THANK_YOU_COPY } from "@/lib/__fixtures__/seeded-copy";
+import {
+    SEEDED_CART_LINES_COPY,
+    SEEDED_CART_SUMMARY_COPY,
+    SEEDED_CHECKOUT_COPY,
+    SEEDED_ORDER_FORM_COPY,
+    SEEDED_STICKY_BAR_COPY,
+    SEEDED_THANK_YOU_COPY,
+} from "@/lib/__fixtures__/seeded-copy";
 
 function heroInstance(overrides: Partial<SectionInstance> = {}): SectionInstance {
     return {
@@ -272,7 +279,6 @@ describe("SectionEditPanel — policy page review card", () => {
         commerce: null,
         whatsapp: "07802301677",
         phone: "07802301677",
-        contactPage: false,
     };
     function policy(base: Record<string, unknown>): SectionInstance {
         return { id: "sec-policy-1", type: "policy_content", enabled: true, base };
@@ -419,10 +425,13 @@ describe("SectionEditPanel — copy a store was seeded with", () => {
         expect(saved).toContain("تدفع نقداً للمندوب، وما تدفع شي قبلها.");
     });
 
-    it("the checkout shows no free-inspection line, and an edit cannot bring it back", () => {
+    it("the checkout shows no free-inspection line and no seeded pill, and an edit cannot bring them back", () => {
         const onChange = renderSeeded(seededBefore("checkout_form", SEEDED_CHECKOUT_COPY));
         expect(screen.queryByDisplayValue(SEEDED_CHECKOUT_COPY.reassurance_text_i18n.ar)).toBeNull();
         expect(screen.queryByDisplayValue(SEEDED_CHECKOUT_COPY.call_promise_i18n.ar)).toBeNull();
+        for (const pill of SEEDED_CHECKOUT_COPY.trust_pills) {
+            expect(screen.queryByDisplayValue(pill.label_i18n.ar)).toBeNull();
+        }
         const note = screen.getByDisplayValue("ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.");
         fireEvent.change(note, { target: { value: "ما تدفع شي هسه." } });
         const next = onChange.mock.calls[0][0] as SectionInstance;
@@ -431,7 +440,37 @@ describe("SectionEditPanel — copy a store was seeded with", () => {
             en: "Nothing to pay now. You pay the courier when your order arrives.",
         });
         expect(next.base.call_promise_i18n).toEqual({ ar: "راح نتواصل وياك حتى نأكد طلبك", en: "We'll contact you to confirm your order" });
-        expect(JSON.stringify(next.base)).not.toMatch(/فحص مجاني|Free inspection/);
+        expect(next.base.trust_pills).toEqual([]);
+        expect(JSON.stringify(next.base)).not.toMatch(/فحص مجاني|Free inspection|طلب آمن|Secure order|موثّق|Verified seller/);
+    });
+
+    it("the product order form shows no seeded guarantee chip, and an edit saves cash on delivery alone", () => {
+        const onChange = renderSeeded(seededBefore("pdp_direct_order", SEEDED_ORDER_FORM_COPY));
+        for (const chip of SEEDED_ORDER_FORM_COPY.trust_chips.slice(1)) {
+            expect(screen.queryByDisplayValue(chip.label_i18n.ar)).toBeNull();
+        }
+        fireEvent.change(screen.getByDisplayValue("اختر الكمية"), { target: { value: "شكد قطعة تريد؟" } });
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        expect(next.base.trust_chips).toEqual([SEEDED_ORDER_FORM_COPY.trust_chips[0]]);
+    });
+
+    it("the cart shows the words shoppers see, and an edit saves those, not the old copy", () => {
+        const onChange = renderSeeded(seededBefore("cart_summary", SEEDED_CART_SUMMARY_COPY));
+        expect(screen.queryByDisplayValue(SEEDED_CART_SUMMARY_COPY.checkout_label_i18n.ar)).toBeNull();
+        fireEvent.change(screen.getByDisplayValue("كمّل طلبك"), { target: { value: "كمّل الطلب" } });
+        const next = onChange.mock.calls[0][0] as SectionInstance;
+        // The English the store was seeded with saves as today's words too.
+        expect(next.base.checkout_label_i18n).toEqual({ ar: "كمّل الطلب", en: "Finish your order" });
+        cleanup();
+
+        renderSeeded(seededBefore("cart_line_items", SEEDED_CART_LINES_COPY));
+        expect(screen.queryByDisplayValue(SEEDED_CART_LINES_COPY.empty_state_message_i18n.ar)).toBeNull();
+        expect(screen.getByDisplayValue("ماكو شي بسلتك.")).toBeTruthy();
+        cleanup();
+
+        renderSeeded(seededBefore("sticky_cta_bar", SEEDED_STICKY_BAR_COPY));
+        expect(screen.queryByDisplayValue(SEEDED_STICKY_BAR_COPY.primary_label_i18n.ar)).toBeNull();
+        expect(screen.getByDisplayValue("كمّل طلبك")).toBeTruthy();
     });
 
     it("text the merchant wrote shows and saves as they wrote it", () => {

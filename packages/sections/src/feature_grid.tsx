@@ -3,18 +3,23 @@
 // =====================================================================
 // 3- or 4-up grid of feature blocks: icon + title + body. Typical use
 // is "Why us" on home or about pages. Icons reference Material
-// Symbols names.
+// Symbols names. A block that promises a service is decided by the
+// store's settings (shownPromiseItem, as pillars_grid); a block not shown
+// leaves no gap, and the grid never has more columns than blocks.
 // =====================================================================
 
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { shownPromiseItem } from "@scheniders/shared/service-promises";
 import {
   BentoCard,
   MaterialIcon,
   Section,
   SectionHeader,
 } from "./helpers/primitives";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 
@@ -31,6 +36,15 @@ const schema = z.object({
 });
 
 type Props = z.infer<typeof schema>;
+
+/** Grid columns by how many there are to fill (literal classes: Tailwind
+ *  only builds what it can read). */
+const COLS_CLASS: Readonly<Record<1 | 2 | 3 | 4, string>> = {
+  1: "",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 lg:grid-cols-3",
+  4: "sm:grid-cols-2 lg:grid-cols-4",
+};
 
 /**
  * Defaults must never assert a merchant fact — see trust_strip for the full
@@ -50,8 +64,8 @@ const defaultProps: Props = {
       icon: "payments",
       title_i18n: { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
       body_i18n: {
-        en: "Pay only after you've inspected the product.",
-        ar: "ادفع بعد فحص المنتج فقط.",
+        en: "Pay the courier in cash when your order arrives.",
+        ar: "تدفع كاش للمندوب لما يوصلك الطلب.",
       },
     },
     {
@@ -70,15 +84,17 @@ function FeatureGridRender({
   ctx: SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
+  const settings = promiseSettingsOf(ctx.tenant);
   const heading = resolveI18n(props.heading_i18n, locale);
-  if (props.items.length === 0) return null;
+  const blocks = props.items.flatMap((item) => {
+    const title = resolveI18n(item.title_i18n, locale);
+    const shown = shownPromiseItem(title, resolveI18n(item.body_i18n, locale), settings, locale);
+    return shown ? [{ item, title, body: shown.body.text }] : [];
+  });
+  if (blocks.length === 0) return null;
 
-  const colsClass =
-    props.columns === 2
-      ? "sm:grid-cols-2"
-      : props.columns === 4
-        ? "sm:grid-cols-2 lg:grid-cols-4"
-        : "sm:grid-cols-2 lg:grid-cols-3";
+  const columns = Math.min(props.columns, blocks.length);
+  const colsClass = COLS_CLASS[columns === 1 || columns === 2 || columns === 3 ? columns : 4];
 
   const tints = ["mint", "butter", "lilac", "sky"] as const;
 
@@ -86,9 +102,7 @@ function FeatureGridRender({
     <Section>
       {heading && <SectionHeader title={heading} color="pink" />}
       <div className={`grid grid-cols-1 ${colsClass} gap-bk-md`}>
-        {props.items.map((item, i) => {
-          const title = resolveI18n(item.title_i18n, locale);
-          const body = resolveI18n(item.body_i18n, locale);
+        {blocks.map(({ item, title, body }, i) => {
           const tint = tints[i % tints.length];
           return (
             <BentoCard
@@ -128,6 +142,11 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: FeatureGridRender,
+  withCurrentCopy: withPromiseCopy<Props>("feature_grid"),
+  promiseFields: {
+    "items[].title_i18n": { kind: "card_title" },
+    "items[].body_i18n": { kind: "card_body", title: "title_i18n" },
+  },
 };
 
 registerSection(definition);

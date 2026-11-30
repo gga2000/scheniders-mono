@@ -35,7 +35,8 @@ type TextField =
   | "eta_label_i18n"
   | "whatsapp_label_i18n"
   | "whatsapp_message_i18n"
-  | "continue_label_i18n";
+  | "continue_label_i18n"
+  | "referral_share_message_i18n";
 
 /** Today's words, the section's defaults. */
 export const THANK_YOU_COPY = {
@@ -55,6 +56,11 @@ export const THANK_YOU_COPY = {
     en: "Hi! I have a question about my order {order}",
   },
   continue_label_i18n: { ar: "كمّل التسوّق", en: "Continue shopping" },
+  /** The referral share: `{store}`, `{code}`, `{discount}`, `{link}`. */
+  referral_share_message_i18n: {
+    ar: "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+    en: "Order from {store} with my code {code} for {discount} off your first order: {link}",
+  },
 } satisfies Record<TextField, I18nString>;
 
 export const THANK_YOU_STEPS: Step[] = [
@@ -100,6 +106,10 @@ export const RETIRED_THANK_YOU_COPY = {
     en: "Hi! I have a question about my order {order}",
   },
   continue_label_i18n: { ar: "متابعة التسوّق", en: "Continue shopping" },
+  referral_share_message_i18n: {
+    ar: "اطلب من {store} واستخدم رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+    en: "Order from {store} with my code {code} for {discount} off your first order: {link}",
+  },
 } satisfies Record<TextField, I18nString>;
 
 export const RETIRED_THANK_YOU_STEPS: Step[] = [
