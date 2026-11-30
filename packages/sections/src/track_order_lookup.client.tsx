@@ -23,7 +23,7 @@ import type { ClientSectionContext } from "./_types";
 import type { Props } from "./track_order_lookup";
 
 const STRINGS = {
-  phone: { en: "Phone number", ar: "رقم الهاتف" },
+  phone: { en: "Phone number", ar: "رقم الموبايل" },
   orderNumber: { en: "Order number", ar: "رقم الطلب" },
   optional: { en: "optional", ar: "اختياري" },
   errInvalid: {

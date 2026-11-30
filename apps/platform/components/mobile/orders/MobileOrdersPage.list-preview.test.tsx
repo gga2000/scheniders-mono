@@ -31,6 +31,7 @@ vi.mock("@/hooks/use-duplicate-dispatch-guard", () => ({
     useDuplicateDispatchGuard: () => ({ holdStatusChange: () => false, dialogProps: {} }),
 }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
+vi.mock("@/hooks/use-shop-delivery-habit", () => ({ useShopChargesDelivery: () => false }));
 vi.mock("@/hooks/use-stock-shortfall-guard", () => ({
     useStockShortfallGuard: () => ({ holdStatusChange: () => false, dialogProps: {} }),
 }));

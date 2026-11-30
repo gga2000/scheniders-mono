@@ -11,6 +11,13 @@
 --
 -- Employee stores (is_autonomous=false): orders arrive as 'new', stay there
 -- Autonomous stores (is_autonomous=true): orders auto-progress + chaos events
+--
+-- progress_seed_orders() charges wallets through charge_wallet_atomic, which
+-- since 20261129212151 refuses a caller without a service-role claim (42501).
+-- It sets that claim itself, for its own transaction. A database where this
+-- file ran before that migration still has the older progress_seed_orders,
+-- whose charge is refused: create the function again from section 2 before a
+-- volume test (section 3 schedules the cron jobs; production must not have them).
 -- =============================================
 
 -- Enable pg_cron if not already enabled
@@ -321,6 +328,10 @@ BEGIN
     -- Charge wallet on delivery (platform fee: 500-2000 IQD)
     charge_amount := (ARRAY[500, 750, 1000, 1500, 2000])[1 + floor(random() * 5)::INT];
 
+    -- charge_wallet_atomic serves only the service role (20261129212151), and a
+    -- pg_cron job or psql session has no JWT: claim the service role for this
+    -- transaction only, as our server's calls do.
+    PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
     SELECT charge_wallet_atomic(
       order_rec.tenant_id,
       charge_amount,

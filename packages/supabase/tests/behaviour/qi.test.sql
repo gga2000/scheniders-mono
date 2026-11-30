@@ -11,6 +11,8 @@
 --   An auto refill that fails counts on the saved card; 3 in a row switch auto
 --   refill off; a dead card is removed; the store is told each time.
 --   start_qi_auto_refill opens one refill per store, only while it is due.
+--   The credit runs through the real admin_topup_wallet: its reference must
+--   name this shop's payment, still open, with the same payer and amount.
 
 \set ON_ERROR_STOP 1
 
@@ -147,6 +149,20 @@ SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-000000000001') = 2
 SELECT pg_temp.check((SELECT masked_pan = '521372******8582' AND card_saved IS NULL FROM public.qi_payments
   WHERE id = 'a0000000-0000-4000-8000-000000000001'), 'card ending kept on the payment; no card asked, none saved');
 SELECT pg_temp.check((SELECT count(*) FROM public.notifications WHERE type = 'wallet.topup_approved') = 1, 'one paid notice');
+SELECT pg_temp.check((SELECT count(*) = 1 AND bool_and(type = 'topup' AND amount_iqd = 25000 AND balance_after_iqd = 25000
+      AND payment_method = 'qi_card' AND description = 'Top-up by Qi card' AND created_by = 'e0000000-0000-4000-8000-000000000001')
+    FROM public.wallet_transactions WHERE reference_id = 'qi_payment:a0000000-0000-4000-8000-000000000001')
+  AND (SELECT total_topped_up_iqd = 25000 FROM public.wallet WHERE tenant_id = '10000000-0000-4000-8000-000000000001'),
+  'one ledger row, by the payer, through the real admin_topup_wallet');
+-- The real reference check behind the credit: once settled, the payment is
+-- never credited again by a direct call, nor by another payer or amount.
+SELECT pg_temp.expect_error($$SELECT public.admin_topup_wallet('10000000-0000-4000-8000-000000000001', 25000, 'x',
+    'e0000000-0000-4000-8000-000000000001', 'qi_card', 'qi_payment:a0000000-0000-4000-8000-000000000001')$$,
+  '42501', 'a settled card payment is not credited again under a new call');
+SELECT pg_temp.expect_error($$SELECT public.admin_topup_wallet('10000000-0000-4000-8000-000000000001', 5000, 'x',
+    'e0000000-0000-4000-8000-000000000001', 'qi_card', 'qi_payment:a0000000-0000-4000-8000-000000000002')$$,
+  '42501', 'a failed card payment is never credited');
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-000000000001') = 25000, 'refused credits moved no money');
 INSERT INTO public.qi_payments (id, tenant_id, requested_by, amount_iqd, qi_payment_id) VALUES
   ('a0000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000001', 1000, 'pay-9');
 SELECT pg_temp.check((pg_temp.settle('a0000000-0000-4000-8000-000000000009', 'pay-9', 'SUCCESS', 1000, NULL))->>'status' = 'success'
@@ -322,8 +338,9 @@ INSERT INTO public.qi_payments (id, tenant_id, requested_by, amount_iqd, kind, q
 SELECT pg_temp.settle('b0000000-0000-4000-8000-000000000004', 'ref-4', 'SUCCESS', 25000, 25000);
 SELECT pg_temp.settle('b0000000-0000-4000-8000-000000000004', 'ref-4', 'SUCCESS', 25000, 25000);
 SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-000000000001') = 15000, 'paid refill credited once');
-SELECT pg_temp.check((SELECT description FROM public.topup_refs WHERE reference = 'qi_payment:b0000000-0000-4000-8000-000000000004') = 'Auto refill by Qi card',
-  'ledger says it was an auto refill');
+SELECT pg_temp.check((SELECT count(*) = 1 AND bool_and(description = 'Auto refill by Qi card' AND created_by = 'e0000000-0000-4000-8000-000000000001')
+    FROM public.wallet_transactions WHERE reference_id = 'qi_payment:b0000000-0000-4000-8000-000000000004'),
+  'ledger says it was an auto refill, for the person who saved the card');
 SELECT pg_temp.check((SELECT failures = 0 FROM public.qi_saved_cards WHERE tenant_id = '10000000-0000-4000-8000-000000000001'), 'paid refill clears the count');
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.qi_auto_refill_due()), 'just refilled: not due again');
 SELECT pg_temp.check((public.start_qi_auto_refill('10000000-0000-4000-8000-000000000001'))->>'error' = 'not_due', 'and cannot be started again');

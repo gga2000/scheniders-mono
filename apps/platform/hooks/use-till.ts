@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import type { PaymentLine, TillProduct } from "@/lib/till/cart";
@@ -91,7 +92,10 @@ export function useTillProducts() {
     });
 }
 
-/** The store's name for the receipt header. */
+/**
+ * The store's name for the receipt header: the name its live store shows,
+ * else its sign-up name (packages/shared shop-identity), else its address.
+ */
 export function useTillStoreName() {
     const { tenantId } = useAuth();
     return useQuery({
@@ -99,10 +103,10 @@ export function useTillStoreName() {
         enabled: !!tenantId,
         staleTime: 10 * 60_000,
         queryFn: async (): Promise<string> => {
-            const { data, error } = await supabase.from("tenants").select("business_name, slug").eq("id", tenantId).maybeSingle();
+            const { data, error } = await supabase.from("tenants").select(`${SHOP_IDENTITY_COLUMNS}, slug`).eq("id", tenantId).maybeSingle();
             if (error) throw error;
-            const row = data as { business_name: string | null; slug: string | null } | null;
-            return row?.business_name?.trim() || row?.slug || "";
+            const row = data as (ShopIdentityRow & { slug: string | null }) | null;
+            return shopIdentityFromRow(row).name || row?.slug || "";
         },
     });
 }

@@ -40,5 +40,8 @@ export function adsManagerUrl(adAccountId: string): string {
 /** Where a business makes a system-user token. */
 export const META_SYSTEM_USERS_URL = "https://business.facebook.com/settings/system-users";
 
+/** Where a business shares an ad account with a partner («Assign partners»). */
+export const META_AD_ACCOUNTS_URL = "https://business.facebook.com/settings/ad-accounts";
+
 /** A thin bar in the profit green. */
 export const PROFIT_BAR = "bg-[#13a06a]";

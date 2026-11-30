@@ -23,6 +23,7 @@ import { UserRole, isAdminRole, PERMISSION_CATEGORIES } from "@/lib/permissions"
 import { activityLogger, ActivityLogEntry } from "@/lib/activity-logger";
 import { toast } from "@/hooks/use-toast";
 import { teamRangeStart } from "@/lib/team-time-window";
+import { laterSignIn, loadLastSignIns } from "@/lib/team-last-sign-ins";
 import { GoogleInvitesCard } from "./google-invites-card";
 import { LinkMemberGoogleCard } from "./link-member-google-card";
 import { AccessRequestsCard } from "./access-requests-card";
@@ -131,19 +132,23 @@ export function TeamSettings() {
         if (!tenantId) return;
         try {
             setLoading(true);
-            const { data, error } = await supabase
-                .from("tenant_members")
-                // Two FKs to user_profiles (user_id + invited_by): name the constraint.
-                .select("role, user_profiles!tenant_members_user_id_fkey(*)")
-                .eq("tenant_id", tenantId)
-                .eq("status", "active");
+            const [{ data, error }, signIns] = await Promise.all([
+                supabase
+                    .from("tenant_members")
+                    // Two FKs to user_profiles (user_id + invited_by): name the constraint.
+                    .select("role, user_profiles!tenant_members_user_id_fkey(*)")
+                    .eq("tenant_id", tenantId)
+                    .eq("status", "active"),
+                // Last sign-in by any method, not only the ones the browser saw (C9).
+                loadLastSignIns(tenantId),
+            ]);
 
             if (error) throw error;
             // The browser client is untyped, so the embed comes back as `unknown`.
             type Row = { role: UserRole; user_profiles: UserProfile | UserProfile[] | null };
             const members = ((data ?? []) as unknown as Row[]).flatMap((r) => {
                 const p = Array.isArray(r.user_profiles) ? r.user_profiles[0] : r.user_profiles;
-                return p ? [{ ...p, role: r.role }] : [];
+                return p ? [{ ...p, role: r.role, last_login_at: laterSignIn(p.last_login_at, signIns.get(p.id)) }] : [];
             });
             members.sort((a, b) => b.created_at.localeCompare(a.created_at));
             setUsers(members);

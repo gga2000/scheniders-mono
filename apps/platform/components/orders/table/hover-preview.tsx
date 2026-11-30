@@ -6,6 +6,7 @@ import { formatPhoneGrouped } from "@/lib/order-utils";
 import type { Order } from "@/lib/supabase";
 import { formatShortDate, formatTime, getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { orderListTotal } from "@/lib/order-money";
 import { Phone, MapPin, FileText, Package, Clock } from "lucide-react";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useLanguage } from "@/hooks/use-language";
@@ -70,7 +71,7 @@ export const RowHoverPreview = memo(function RowHoverPreview({ order, position }
                     <span className="tabular-nums">{formatShortDate(order.created_at)} {formatTime(order.created_at, language)}</span>
                 </div>
                 <span className={cn("font-mono font-bold text-sm", order.is_return ? "text-red-600" : "text-emerald-600")}>
-                    {order.is_return && "-"}{formatIQD(Math.abs(Number(order.price)))}
+                    {formatIQD(orderListTotal(order))}
                 </span>
             </div>
 

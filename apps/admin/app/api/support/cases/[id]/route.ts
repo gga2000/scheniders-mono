@@ -14,13 +14,15 @@ import {
   SUPPORT_SHOT_BUCKET,
   SUPPORT_VOICE_BUCKET,
   filePaths,
+  supportCaseFromRead,
   supportRefusal,
   writesOnce,
   type SupportCaseNote,
-  type SupportCaseRow,
+  type SupportCaseRead,
   type SupportMessageRow,
   type SupportShopCard,
 } from "@/lib/support";
+import { SHOP_NAME_PATH, withShopName } from "@/lib/shop-columns";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** How long a link to a merchant's picture or voice note works; the page refetches every few seconds. */
@@ -61,7 +63,7 @@ async function loadShopCard(
   const [tenant, wallet, subscription, ordersWeek, ordersTotal, team, notes, earlier, owner, calls] = await Promise.all([
     supabase
       .from("tenants")
-      .select("id, business_name, display_id, plan, status, restrictions, city, contact_phone, trial_ends_at, created_at, is_demo")
+      .select(`id, business_name, ${SHOP_NAME_PATH}, display_id, plan, status, restrictions, city, contact_phone, trial_ends_at, created_at, is_demo`)
       .eq("id", tenantId)
       .single(),
     supabase.from("wallet").select("balance_iqd").eq("tenant_id", tenantId).maybeSingle(),
@@ -107,7 +109,8 @@ async function loadShopCard(
   const balance = (wallet.data as { balance_iqd: number | string } | null)?.balance_iqd;
   const ownerRow = owner.data as { admin_id: string; admin_users: { display_name: string | null } | null } | null;
   return {
-    tenant: tenant.data as SupportShopCard["tenant"],
+    // Named as the shop's storefront names it (lib/shop-columns).
+    tenant: withShopName(tenant.data as SupportShopCard["tenant"] & { identity_name?: string | null }),
     walletBalanceIqd: balance === undefined || balance === null ? null : Number(balance),
     subscription: subscriptionSchema.nullable().parse(subscription.data),
     ordersLast7Days: ordersWeek.count ?? 0,
@@ -154,7 +157,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!caseRead.data) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
     if (messages.error) throw messages.error;
     if (notes.error) throw notes.error;
-    const supportCase = caseRead.data as unknown as SupportCaseRow;
+    const supportCase = supportCaseFromRead(caseRead.data as unknown as SupportCaseRead);
 
     const rows = (messages.data ?? []) as Omit<SupportMessageRow, "screenshot_url" | "voice_url">[];
     const [shop, shotLinks, voiceLinks] = await Promise.all([

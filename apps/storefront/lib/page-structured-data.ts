@@ -12,7 +12,7 @@
 // =====================================================================
 
 import { selectProducts } from "@scheniders/sections";
-import type { SectionRenderContext } from "@scheniders/sections";
+import type { SectionRenderContext, SectionTenant } from "@scheniders/sections";
 import type { PageConfig, RuntimeContext } from "@scheniders/shared";
 import { resolveI18n } from "@scheniders/shared";
 import { itemListJsonLd, faqJsonLd, faqItemsFromPage } from "./seo";
@@ -76,11 +76,12 @@ export function buildGridItemList(
 /**
  * `FAQPage` from the questions the page actually shows — every enabled
  * `faq_accordion` / `faq_contact_split` on it, read the same way the FAQ
- * page reads them.
+ * page reads them, answers decided by the store's settings.
  */
 export function buildFaqSchema(
   page: PageConfig,
   runtime: RuntimeContext,
+  tenant: SectionTenant,
 ): JsonLdObject | null {
-  return faqJsonLd(faqItemsFromPage(page, runtime.locale));
+  return faqJsonLd(faqItemsFromPage(page, runtime.locale, tenant));
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Product, ProductVariant } from "@/types/product";
 import { getAvailableStock, getStockStatus } from "@/types/product";
-import { withSizeStock } from "./size-stock";
+import { bySizeOrder, sizesOnSale, withSizeStock } from "./size-stock";
 
 const product = (variants: Partial<ProductVariant>[] = []): Product =>
     ({
@@ -39,5 +39,45 @@ describe("withSizeStock (B10)", () => {
         expect(withSizeStock(plain)).toBe(plain);
         const allOff = product([{ stock_quantity: 5, is_enabled: false }]);
         expect(withSizeStock(allOff)).toBe(allOff);
+    });
+});
+
+describe("the merchant's size order (sizesOnSale, bySizeOrder)", () => {
+    // As PostgREST writes timestamps: trailing zeros of the fraction dropped.
+    const s = { id: "c3", name: "S", created_at: "2026-11-20T09:15:02.123456+00:00" };
+    const m = { id: "a1", name: "M", created_at: "2026-11-20T09:15:02.5+00:00" };
+    const l = { id: "b2", name: "L", created_at: "2026-11-20T09:15:03+00:00" };
+    const names = (sizes: ProductVariant[]) => sizes.map((v) => v.name);
+
+    it("sizes the product page added keep the order it added them in, whatever order the database returns", () => {
+        // Test shop #100167: S, M and L all have display_order 0; a stock count can move a row.
+        expect(names(sizesOnSale(product([m, l, s])))).toEqual(["S", "M", "L"]);
+        expect(names(sizesOnSale(product([l, s, m])))).toEqual(["S", "M", "L"]);
+    });
+
+    it("a display order set by the merchant or an import comes first", () => {
+        const sizes = product([
+            { ...s, display_order: 2 },
+            { ...m, display_order: 0 },
+            { ...l, display_order: 1 },
+        ]);
+        expect(names(sizesOnSale(sizes))).toEqual(["M", "L", "S"]);
+    });
+
+    it("sizes added in the same instant still come back in one fixed order", () => {
+        const at = "2026-11-20T09:15:02+00:00";
+        const tied = product([
+            { id: "b", name: "M", created_at: at },
+            { id: "a", name: "S", created_at: at },
+        ]);
+        expect(names(sizesOnSale(tied))).toEqual(["S", "M"]);
+        expect(names([...(tied.variants ?? [])].reverse().sort(bySizeOrder))).toEqual(["S", "M"]);
+    });
+
+    it("leaves out sizes switched off and keeps the list it was given unchanged", () => {
+        const shirt = product([m, { ...l, is_enabled: false }, s]);
+        const before = names(shirt.variants ?? []);
+        expect(names(sizesOnSale(shirt))).toEqual(["S", "M"]);
+        expect(names(shirt.variants ?? [])).toEqual(before);
     });
 });

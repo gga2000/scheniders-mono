@@ -4,7 +4,8 @@ const headerStore = new Map<string, string>();
 vi.mock("next/headers", () => ({
   headers: async () => ({ get: (k: string) => headerStore.get(k) ?? null }),
 }));
-import type { PageConfig } from "@scheniders/shared";
+import type { PageConfig, StoreCommerceConfig } from "@scheniders/shared";
+import type { SectionTenant } from "@scheniders/sections";
 import {
   articleJsonLd,
   faqItemsFromPage,
@@ -165,7 +166,7 @@ describe("productJsonLd — seller, sku and honest omissions", () => {
     const shippingDetails = defined(
       shippingDetailsJsonLd({ minFeeIqd: 5000, maxFeeIqd: 5000 }),
     );
-    const returnPolicy = defined(returnPolicyJsonLd(7));
+    const returnPolicy = defined(returnPolicyJsonLd({ returns_policy: { window_days: 7 } }));
     const offer = productJsonLd({ ...base, shippingDetails, returnPolicy })
       .offers as Record<string, unknown>;
     expect(offer.shippingDetails).toBe(shippingDetails);
@@ -270,21 +271,38 @@ describe("shippingDetailsJsonLd", () => {
 });
 
 describe("returnPolicyJsonLd", () => {
+  const returns = (window_days: number) => ({ returns_policy: { window_days } });
+
   it("states the merchant's own window, and nothing when they set none", () => {
-    expect(returnPolicyJsonLd(7)).toEqual({
+    expect(returnPolicyJsonLd(returns(7))).toEqual({
       "@type": "MerchantReturnPolicy",
       applicableCountry: "IQ",
       returnPolicyCategory:
         "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: 7,
     });
-    for (const v of [undefined, null, 0, -3, Number.NaN]) {
-      expect(returnPolicyJsonLd(v)).toBeUndefined();
+    for (const settings of [undefined, null, {}, returns(0), returns(-3), returns(Number.NaN)]) {
+      expect(returnPolicyJsonLd(settings)).toBeUndefined();
     }
   });
 
+  it("names a window only in whole days, as the policy pages, checkout and product page do", () => {
+    // A window the shop's own pages do not name (returnWindowDays) is not
+    // one to tell Google either: 2.5 days was sent as 3, and 0.4 as 0
+    // days with a finite window.
+    for (const days of [2.5, 0.4]) {
+      expect(returnPolicyJsonLd(returns(days))).toBeUndefined();
+    }
+  });
+
+  it("states no window the store's returns policy does not name: 7.5 days is none, never 8", () => {
+    // The returns policy, the FAQ and the checkout name a window only in
+    // whole days (returnWindowDays); the rich result says the same.
+    expect(returnPolicyJsonLd({ returns_policy: { window_days: 7.5 } })).toBeUndefined();
+  });
+
   it("claims nothing about who pays for the return", () => {
-    const p = defined(returnPolicyJsonLd(14));
+    const p = defined(returnPolicyJsonLd(returns(14)));
     expect(p.returnFees).toBeUndefined();
     expect(p.returnMethod).toBeUndefined();
   });
@@ -294,6 +312,17 @@ describe("faqItemsFromPage", () => {
   const page = (sections: unknown[]) =>
     ({ page_id: "faq", sections }) as unknown as PageConfig;
   const q = (ar: string, a: string) => ({ q_i18n: { ar }, a_i18n: { ar: a } });
+  /** The store a page renders for: its commerce settings and the WhatsApp
+   *  number its buttons open, if it has one. */
+  const shop = (commerce: StoreCommerceConfig, whatsapp?: string): SectionTenant => ({
+    id: "t1",
+    business_name: "متجر",
+    slug: "shop",
+    status: "active",
+    branding: {},
+    store_config: whatsapp ? { contact: { whatsapp_number: whatsapp } } : null,
+    store_config_v2: { commerce, enabled_locales: ["ar"] },
+  });
 
   it("reads the merchant's own questions out of either FAQ section", () => {
     const items = faqItemsFromPage(
@@ -313,6 +342,7 @@ describe("faqItemsFromPage", () => {
         { id: "3", type: "product_grid", enabled: true, base: {} },
       ]),
       "ar",
+      undefined,
     );
     expect(items).toEqual([
       { question: "سؤال؟", answer: "جواب." },
@@ -338,13 +368,14 @@ describe("faqItemsFromPage", () => {
           },
         ]),
         "ar",
+        undefined,
       ),
     ).toEqual([]);
   });
 
   it("feeds an FAQPage only when the page has questions", () => {
-    expect(faqItemsFromPage(null, "ar")).toEqual([]);
-    expect(faqJsonLd(faqItemsFromPage(null, "ar"))).toBeNull();
+    expect(faqItemsFromPage(null, "ar", undefined)).toEqual([]);
+    expect(faqJsonLd(faqItemsFromPage(null, "ar", undefined))).toBeNull();
     const ld = defined(
       faqJsonLd(
         faqItemsFromPage(
@@ -357,10 +388,90 @@ describe("faqItemsFromPage", () => {
             },
           ]),
           "ar",
+          undefined,
         ),
       ),
     );
     expect(ld.mainEntity as unknown[]).toHaveLength(1);
+  });
+
+  it("says only what the page says: a promise question answers from the store's settings", () => {
+    // A question the templates seed to ask how long delivery takes, left
+    // without an answer of the merchant's: the page answers it with the
+    // time the shop set, or does not show it — and the rich result follows.
+    const delivery = page([
+      {
+        id: "1",
+        type: "faq_accordion",
+        enabled: true,
+        base: { items: [{ q_i18n: { ar: "شكد يطول التوصيل؟" }, a_i18n: {} }, q("سؤال؟", "جواب.")] },
+      },
+    ]);
+    expect(faqItemsFromPage(delivery, "ar", undefined)).toEqual([{ question: "سؤال؟", answer: "جواب." }]);
+    expect(
+      faqItemsFromPage(delivery, "ar", shop({ shipping: { default_rate: { fee_iqd: 5000, eta_hours: 48 } } })),
+    ).toEqual([
+      { question: "شكد يطول التوصيل؟", answer: "يوصلك الطلب خلال يومين." },
+      { question: "سؤال؟", answer: "جواب." },
+    ]);
+  });
+
+  it("answers the returns question as the page does: an ask to message only a shop the shopper can reach", () => {
+    const returns = page([
+      {
+        id: "1",
+        type: "faq_contact_split",
+        enabled: true,
+        base: { items: [{ q_i18n: { ar: "هل أقدر أستبدل أو أرجع الطلب؟" }, a_i18n: {} }] },
+      },
+    ]);
+    expect(faqItemsFromPage(returns, "ar", shop({}))).toEqual([
+      {
+        question: "هل أقدر أستبدل أو أرجع الطلب؟",
+        answer: "تكدر تغيّر طلبك أو تلغيه لما نتواصل وياك حتى نأكد الطلب، قبل ما يطلع ويا المندوب.",
+      },
+    ]);
+    expect(faqItemsFromPage(returns, "ar", shop({}, "07701234567"))).toEqual([
+      {
+        question: "هل أقدر أستبدل أو أرجع الطلب؟",
+        answer: "إذا وصلك طلب بيه مشكلة أو مو مثل ما طلبت، راسلنا ونتفاهم وياك على الحل.",
+      },
+    ]);
+  });
+
+  it("keeps the merchant's own answer under a promise question", () => {
+    const own = page([
+      {
+        id: "1",
+        type: "faq_contact_split",
+        enabled: true,
+        base: { items: [q("شكد يطول التوصيل؟", "نوصل بغداد بيومها.")] },
+      },
+    ]);
+    expect(faqItemsFromPage(own, "ar", undefined)).toEqual([
+      { question: "شكد يطول التوصيل؟", answer: "نوصل بغداد بيومها." },
+    ]);
+  });
+
+  it("describes no seeded time or window a store holds in Arabic-Indic digits, as stores seeded before 16 Nov 2026 do", () => {
+    // The answers exactly as the templates seeded them until #1206 moved
+    // their numbers to Latin digits.
+    const seeded = page([
+      {
+        id: "1",
+        type: "faq_accordion",
+        enabled: true,
+        base: {
+          items: [
+            q("كيف ألغي طلبي؟", "تكدر تلغي خلال أول ١٢ ساعة من الطلب عبر واتساب. بعدها الطلب غالباً انشحن."),
+            q("متى يوصل طلبي؟", "بغداد عادة خلال يوم، وبقية المحافظات خلال ١–٣ أيام من تثبيت الطلب."),
+          ],
+        },
+      },
+    ]);
+    expect(faqItemsFromPage(seeded, "ar", undefined)).toEqual([
+      { question: "كيف ألغي طلبي؟", answer: "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت." },
+    ]);
   });
 });
 

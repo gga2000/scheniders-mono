@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowRight, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { META_URL_PARAMETERS } from "@/lib/ads-report";
+import { NOT_YOUR_SHARED_ACCOUNT } from "@/hooks/use-meta-ads";
 import { BUTTON, CARD, CARD_TITLE } from "@/components/ads/page/ads-ui";
 import { CopyParamsButton } from "@/components/ads/page/ads-link-card";
 
@@ -78,7 +79,7 @@ export function SetupTracking({ status, error, again, onRetry, onDone }: SetupTr
 
                 {failed ? (
                     <p className="mt-4 text-left text-[13px] leading-relaxed text-stone-300" dir={dir} role="alert">
-                        {t("adsPage.setup.import.failed", { error: error ?? "" })}
+                        {error === NOT_YOUR_SHARED_ACCOUNT ? t("adsPage.setup.share.notYours") : t("adsPage.setup.import.failed", { error: error ?? "" })}
                     </p>
                 ) : (
                     <ul className="mt-5 space-y-3">

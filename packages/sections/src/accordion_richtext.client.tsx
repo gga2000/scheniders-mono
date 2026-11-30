@@ -19,8 +19,14 @@ import { ActionPill, ActionRow } from "./helpers/action-row";
 import { ChapterHeading } from "./helpers/chapter-heading";
 
 export interface QuietItem {
+  /** The panel's stored index: it names the fields inline editing writes
+   *  back, so a panel not shown leaves the others' fields as they are. */
+  index: number;
   title: string;
   body: string;
+  /** False for a body the store writes from its settings: not the
+   *  merchant's text, so not editable in place. */
+  bodyOwn: boolean;
 }
 
 /** The call row, resolved by the server file (`resolveCallRow`). */
@@ -109,7 +115,7 @@ export function AccordionRichtextQuiet({
                 )}
               >
                 <span
-                  data-i18n-field={`items[${i}].title_i18n`}
+                  data-i18n-field={`items[${item.index}].title_i18n`}
                   className={cn(
                     "flex-1 font-bk-display text-base font-bold leading-snug text-balance",
                     textSide,
@@ -132,7 +138,7 @@ export function AccordionRichtextQuiet({
               >
                 <div className="min-h-0 overflow-hidden" inert={!isOpen}>
                   <div
-                    data-i18n-field={`items[${i}].body_i18n`}
+                    data-i18n-field={item.bodyOwn ? `items[${item.index}].body_i18n` : undefined}
                     className={cn(
                       "space-y-3 pb-5 transition-opacity duration-bk-base motion-reduce:transition-none",
                       rtl ? "pl-8" : "pr-8",

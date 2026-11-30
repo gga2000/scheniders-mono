@@ -31,7 +31,7 @@ vi.mock("@/lib/meta-ads-sync", () => ({
 
 const { GET } = await import("./route");
 
-const stores = ["a", "b", "c", "d"].map((id) => ({ tenant_id: id, ad_account_id: `act_${id}`, access_token: "t", usd_to_iqd: 1500 }));
+const stores = ["a", "b", "c", "d"].map((id) => ({ tenant_id: id, ad_account_id: `act_${id}`, link_kind: "token", access_token: "t", usd_to_iqd: 1500 }));
 const cronRequest = () =>
     new Request("http://platform.test/api/cron/meta-ads-sync", { headers: { authorization: "Bearer test-cron-secret" } });
 

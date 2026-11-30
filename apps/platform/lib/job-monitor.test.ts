@@ -9,8 +9,10 @@ const sentry = vi.hoisted(() => ({
     flush: vi.fn(async () => true),
 }));
 vi.mock("@sentry/nextjs", () => sentry);
+const log = vi.hoisted(() => ({ recordCronRun: vi.fn(async () => undefined) }));
+vi.mock("@/lib/cron-run-log", () => log);
 
-import { CRON_MONITORS, VERCEL_CRON_PATHS, failureKind, withCronMonitor, withFailureReport } from "./job-monitor";
+import { CRON_MONITORS, VERCEL_CRON_PATHS, failureKind, notConfigured, withCronMonitor, withFailureReport } from "./job-monitor";
 
 const appDir = join(__dirname, "..");
 const vercel = JSON.parse(readFileSync(join(appDir, "vercel.json"), "utf8")) as {
@@ -96,6 +98,26 @@ describe("withCronMonitor", () => {
         );
     });
 
+    it("records each run for the console's hourly check (WJ-R4-02)", async () => {
+        await withCronMonitor(CRON_MONITORS.billingLock, async () => json(200, { success: true }))(request);
+        expect(log.recordCronRun).toHaveBeenLastCalledWith(CRON_MONITORS.billingLock, true, null);
+
+        await withCronMonitor(CRON_MONITORS.billingLock, async () => json(500, { error: "db down" }))(request);
+        expect(log.recordCronRun).toHaveBeenLastCalledWith(CRON_MONITORS.billingLock, false, "db down");
+
+        await expect(
+            withCronMonitor(CRON_MONITORS.primeSync, async () => {
+                throw new Error("boom");
+            })(request),
+        ).rejects.toThrow("boom");
+        expect(log.recordCronRun).toHaveBeenLastCalledWith(CRON_MONITORS.primeSync, false, "boom");
+    });
+
+    it("records no run for an unauthenticated call", async () => {
+        await withCronMonitor(CRON_MONITORS.billingLock, async () => json(401, { error: "Unauthorized" }))(request);
+        expect(log.recordCronRun).not.toHaveBeenCalled();
+    });
+
     it("sends no check-in for an unauthenticated call", async () => {
         const handler = withCronMonitor(CRON_MONITORS.subscriptionRenew, async () => json(401, { error: "Unauthorized" }));
         await handler(request);
@@ -107,6 +129,15 @@ describe("withCronMonitor", () => {
         const handler = withCronMonitor(CRON_MONITORS.backup, async () => json(503, { error: "Endpoint is not configured." }));
         await handler(request);
         expect(sentry.captureCheckIn).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }), expect.anything());
+    });
+});
+
+describe("every monitor says how often it runs", () => {
+    it("matches its schedule", () => {
+        const every: Record<string, number> = { "*/5 * * * *": 5, "*/10 * * * *": 10, "*/15 * * * *": 15, "17 * * * *": 60, "0 3 * * 1": 7 * 24 * 60 };
+        for (const monitor of Object.values(CRON_MONITORS)) {
+            expect(monitor.everyMinutes, monitor.slug).toBe(every[monitor.schedule] ?? 24 * 60);
+        }
     });
 });
 
@@ -142,5 +173,29 @@ describe("withFailureReport", () => {
         await handler(request);
         expect(sentry.captureMessage).not.toHaveBeenCalled();
         expect(sentry.flush).not.toHaveBeenCalled();
+    });
+
+    // R3-WH-01: a webhook whose key is not set answers anyone 503. That is a
+    // setup state: one log line per instance, no report and no flush per call.
+    it("reports nothing for a setup state's 503 and logs it once per instance", async () => {
+        const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+        const line = "[test] WEBHOOK_KEY is not set";
+        const handler = withFailureReport("api/webhooks/test POST", async () => notConfigured(line, { error: "not_configured" }));
+        for (let i = 0; i < 3; i++) {
+            const res = await handler(request);
+            expect(res.status).toBe(503);
+            expect(await res.json()).toEqual({ error: "not_configured" });
+        }
+        expect(errors.mock.calls.filter(([said]) => said === line)).toHaveLength(1);
+        expect(sentry.captureMessage).not.toHaveBeenCalled();
+        expect(sentry.flush).not.toHaveBeenCalled();
+        errors.mockRestore();
+    });
+
+    it("still reports any other 503 from the same route", async () => {
+        const handler = withFailureReport("api/webhooks/test POST", async () => json(503, { error: "upstream down" }));
+        await handler(request);
+        expect(sentry.captureMessage).toHaveBeenCalledWith("Job api/webhooks/test POST failed (HTTP 503): upstream down", expect.anything());
+        expect(sentry.flush).toHaveBeenCalled();
     });
 });

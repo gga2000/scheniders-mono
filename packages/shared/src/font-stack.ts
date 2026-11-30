@@ -39,3 +39,26 @@ export function subsetFontStack(faces: readonly SelfHostedFontFace[]): string {
   const fallbacks = new Set(families.flatMap(([, ...rest]) => rest));
   return [...primaries, ...fallbacks].join(", ");
 }
+
+/**
+ * The same family with none of its faces: only the size-adjusted fallbacks
+ * `subsetFontStack` puts last. A page set in this stack shows its text in the
+ * metric-matched local fallback and downloads no font file, because no face is
+ * named; switching the variable to `subsetFontStack`'s result later starts the
+ * downloads. A family with no fallback gets the generic `sans-serif`, never an
+ * empty value (an empty `font-family` is invalid).
+ */
+export function fallbackFontStack(faces: readonly SelfHostedFontFace[]): string {
+  if (faces.length === 0) {
+    throw new Error("fallbackFontStack needs at least one face");
+  }
+  const fallbacks = new Set(
+    faces.flatMap((face) =>
+      face.style.fontFamily
+        .split(",")
+        .map((name) => name.trim())
+        .slice(1),
+    ),
+  );
+  return fallbacks.size > 0 ? [...fallbacks].join(", ") : "sans-serif";
+}

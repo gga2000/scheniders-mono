@@ -43,3 +43,21 @@ export function staffNames(profiles: readonly StaffProfile[]): Map<string, strin
   }
   return names;
 }
+
+/** The longest name a row that keeps it may hold (wallet_topup_checks, wallet_topup_notes). */
+const KEPT_NAME_MAX = 120;
+
+/**
+ * The name to keep on a row this staff member writes (who is checking a
+ * receipt, who wrote its note): `staffNames`' rule, their name, else their
+ * email, so the row names them as their steps do. A failed read throws.
+ */
+export async function staffNameOf(
+  supabase: AdminDb,
+  admin: { user: { id: string; email?: string | null } },
+): Promise<string> {
+  const names = staffNames(await readStaffProfiles(supabase, [admin.user.id]));
+  const name = names.get(admin.user.id) ?? admin.user.email?.trim();
+  if (!name) throw new Error(`Staff member ${admin.user.id} has no name and no email`);
+  return name.slice(0, KEPT_NAME_MAX);
+}

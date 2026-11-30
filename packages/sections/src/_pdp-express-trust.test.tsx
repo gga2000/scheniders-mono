@@ -51,7 +51,12 @@ function stripTag(html: string): string {
 }
 
 const TRUST = 'data-layer="trust"';
-const CHIP_LABEL = 'data-i18n-field="trust_chips.label_i18n"';
+/** A chip's label, each naming its own stored chip for inline editing. */
+const CHIP_LABEL = /data-i18n-field="trust_chips\[\d+\]\.label_i18n"/g;
+
+function chipLabels(html: string): number {
+  return [...html.matchAll(CHIP_LABEL)].length;
+}
 const p: Props = { ...EXPRESS_IRAQ_PDP_PROPS, trust_chips_placement: "under_cta" };
 const en: Partial<SectionRenderContext> = {
   runtime: { ...productRuntime, locale: "en" },
@@ -75,9 +80,9 @@ describe('pdp_direct_order express — trust_chips_placement "under_cta"', () =>
   it("drops the bottom-of-section chips block (each chip renders once)", () => {
     const chips = EXPRESS_IRAQ_PDP_PROPS.trust_chips ?? [];
     expect(chips).toHaveLength(4);
-    expect(count(render(p, saleProduct), CHIP_LABEL)).toBe(4);
+    expect(chipLabels(render(p, saleProduct))).toBe(4);
     // The default keeps the bottom block only — also 4, never 8.
-    expect(count(render(EXPRESS_IRAQ_PDP_PROPS, saleProduct), CHIP_LABEL)).toBe(4);
+    expect(chipLabels(render(EXPRESS_IRAQ_PDP_PROPS, saleProduct))).toBe(4);
     expect(count(render(EXPRESS_IRAQ_PDP_PROPS, saleProduct), TRUST)).toBe(0);
   });
 
@@ -126,7 +131,7 @@ describe('pdp_direct_order express — trust_chips_placement "under_cta"', () =>
   it("renders nothing when the merchant has no chips", () => {
     const html = render({ ...p, trust_chips: [] }, saleProduct);
     expect(html).not.toContain(TRUST);
-    expect(html).not.toContain(CHIP_LABEL);
+    expect(chipLabels(html)).toBe(0);
   });
 
   it("still renders the strip for a sold-out product", () => {

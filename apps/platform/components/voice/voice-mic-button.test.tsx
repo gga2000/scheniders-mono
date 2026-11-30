@@ -199,4 +199,12 @@ describe("VoiceMicButton where the browser has no free speech service", () => {
         act(() => gemini.onFailure?.("limit"));
         expect(toastError).toHaveBeenCalledWith("voice.limit");
     });
+
+    it("says when the platform's day of AI reading is used up", () => {
+        delete (window as SpeechWindow).webkitSpeechRecognition;
+        gemini.supported = true;
+        render(<Box onChange={vi.fn()} />);
+        act(() => gemini.onFailure?.("gemini_platform_day"));
+        expect(toastError).toHaveBeenCalledWith("aiReader.platformDay");
+    });
 });

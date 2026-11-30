@@ -225,3 +225,13 @@ describe("saved layouts", () => {
         expect(layoutNameTaken(layouts, "Najm")).toBe(false);
     });
 });
+
+describe("the COD column", () => {
+    it("is price + delivery on a sale and nothing on a refund, signed or an older positive-price row", () => {
+        expect(exportCellValue(order(), "cod_amount", ctx)).toBe(55000);
+        // A refund of 3,000 keeping a 5,000 fee read 2,000 to collect; the older row read 55,000.
+        expect(exportCellValue(order({ is_return: true, price: -3000 }), "cod_amount", ctx)).toBe(0);
+        expect(exportCellValue(order({ is_return: true, price: 50000 }), "cod_amount", ctx)).toBe(0);
+        expect(exportCellValue(order({ payment_status: "prepaid" }), "cod_amount", ctx)).toBe(0);
+    });
+});

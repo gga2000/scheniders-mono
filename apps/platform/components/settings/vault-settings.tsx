@@ -24,7 +24,7 @@ import { RestoreScopeRow } from "@/components/vault/restore-scope-row";
 import { CloudTimeline } from "@/components/vault/cloud-timeline";
 import { FormatCard } from "@/components/vault/format-card";
 import { BackupHealth } from "@/components/vault/backup-health";
-import { isVaultKeyLongEnough } from "@/lib/vault-paths";
+import { RESTORE_FILE_ACCEPT, VAULT_FILE_EXTENSION, isVaultKeyLongEnough, restoreFileKind } from "@/lib/vault-paths";
 import { describeVaultError, describeVaultProgress } from "@/lib/vault-messages";
 import { toast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -98,6 +98,8 @@ export function VaultSettings() {
 
     // Restore State
     const [restoreFile, setRestoreFile] = useState<File | null>(null);
+    // Only files of a kind the restore reads are ever kept (handleFileSelect).
+    const restoreIsExcel = restoreFile !== null && restoreFileKind(restoreFile.name) === "excel";
     const [isDragging, setIsDragging] = useState(false);
     const [restoreKey, setRestoreKey] = useState("");
     const [showRestoreKey, setShowRestoreKey] = useState(false);
@@ -258,8 +260,8 @@ export function VaultSettings() {
     };
 
     const handleFileSelect = (file: File) => {
-        if (!file.name.endsWith(".scheniders") && !file.name.endsWith(".json") && !file.name.endsWith(".xlsx")) {
-            toast.error(t("vault.toast.badFormat", "Invalid file format. Please upload a .scheniders or .xlsx vault file."));
+        if (restoreFileKind(file.name) === null) {
+            toast.error(t("vault.toast.badFormat", "This file can't be read. Upload a .fermi or .xlsx backup."));
             return;
         }
         setRestoreFile(file);
@@ -267,21 +269,20 @@ export function VaultSettings() {
 
     const handleAnalyzeRestore = async () => {
         if (!restoreFile) return;
-        const isExcel = restoreFile.name.endsWith(".xlsx");
-        if (!isExcel && !restoreKey) {
+        if (!restoreIsExcel && !restoreKey) {
             toast.error(t("vault.toast.enterKey", "Please enter the Vault Key to unlock this file."));
             return;
         }
 
         setIsAnalyzing(true);
         try {
-            const parsedData = await parseVaultFile(restoreFile, isExcel ? undefined : restoreKey);
+            const parsedData = await parseVaultFile(restoreFile, restoreIsExcel ? undefined : restoreKey);
             const diff = await calculateVaultDiff(parsedData);
             setParsedVaultData(parsedData);
             setDiffResult(diff);
-            toast.success(isExcel ? t("vault.toast.analyzedExcel", "Excel file analyzed successfully.") : t("vault.toast.unlocked", "File unlocked and analyzed successfully."));
+            toast.success(restoreIsExcel ? t("vault.toast.analyzedExcel", "Excel file analyzed successfully.") : t("vault.toast.unlocked", "File unlocked and analyzed successfully."));
         } catch (error: unknown) {
-            const message = describeVaultError(error, t, isExcel ? t("vault.error.parseExcel", "Failed to parse Excel file.") : t("vault.error.wrongKey", "Failed to unlock the vault. Wrong key or damaged file."));
+            const message = describeVaultError(error, t, restoreIsExcel ? t("vault.error.parseExcel", "Failed to parse Excel file.") : t("vault.error.wrongKey", "Failed to unlock the vault. Wrong key or damaged file."));
             toast.error(message);
         } finally {
             setIsAnalyzing(false);
@@ -360,7 +361,7 @@ export function VaultSettings() {
                                     onClick={() => setExportFormat("vault")}
                                     icon={<Lock className={cn("w-5 h-5", exportFormat === "vault" ? "text-[var(--vault-accent)]" : "text-[var(--foreground-subtle)]")} />}
                                     label={t("vault.format.vault", "Encrypted Vault")}
-                                    ext=".scheniders"
+                                    ext={VAULT_FILE_EXTENSION}
                                 />
                                 <FormatCard
                                     active={exportFormat === "excel"}
@@ -573,7 +574,7 @@ export function VaultSettings() {
                                 type="file"
                                 ref={fileInputRef}
                                 onChange={handleFileInput}
-                                accept=".scheniders,.json,.xlsx"
+                                accept={RESTORE_FILE_ACCEPT}
                                 className="hidden"
                             />
                             <div className="w-16 h-16 rounded-full bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center mb-4 group-hover:scale-110 group-hover:border-[var(--vault-border)] transition-all duration-300">
@@ -581,7 +582,7 @@ export function VaultSettings() {
                             </div>
                             <h3 className="font-medium mb-1">{t("vault.restore.upload", "Upload Vault File")}</h3>
                             <p className="text-sm text-[var(--foreground-muted)] text-center max-w-[220px]">
-                                {t("vault.restore.drop", "Drag & drop your .scheniders or .xlsx file here, or click to browse")}
+                                {t("vault.restore.drop", "Drag & drop your .fermi or .xlsx file here, or click to browse. Older .scheniders backups restore too.")}
                             </p>
                         </div>
                     ) : (
@@ -602,14 +603,14 @@ export function VaultSettings() {
                                             {restoreFile.name}
                                         </h3>
                                         <p className="text-xs text-[var(--foreground-muted)]">
-                                            {(restoreFile.size / 1024 / 1024).toFixed(2)} MB • {restoreFile.name.endsWith(".xlsx") ? t("vault.format.excelBackup", "Excel backup") : t("vault.format.vault", "Encrypted Vault")}
+                                            {(restoreFile.size / 1024 / 1024).toFixed(2)} MB • {restoreIsExcel ? t("vault.format.excelBackup", "Excel backup") : t("vault.format.vault", "Encrypted Vault")}
                                         </p>
                                     </div>
                                 </div>
 
                                 {!diffResult ? (
                                     <div className="space-y-4">
-                                        {!restoreFile.name.endsWith(".xlsx") && (
+                                        {!restoreIsExcel && (
                                             <div className="space-y-2">
                                                 <label className="text-sm font-medium text-[var(--vault-accent)] flex items-center gap-2">
                                                     <KeyRound className="w-4 h-4" />
@@ -633,14 +634,14 @@ export function VaultSettings() {
                                                 </div>
                                             </div>
                                         )}
-                                        {restoreFile.name.endsWith(".xlsx") && (
+                                        {restoreIsExcel && (
                                             <div className="bg-[var(--vault-soft)] border border-[var(--vault-border)] p-4 rounded-xl">
                                                 <p className="text-sm text-[var(--foreground-muted)]">
                                                     {t("vault.restore.excelReady", "Excel backup ready for analysis. No password required.")}
                                                 </p>
                                             </div>
                                         )}
-                                        {(!restoreFile || (!restoreFile.name.endsWith(".xlsx") && !restoreKey)) && (
+                                        {(!restoreFile || (!restoreIsExcel && !restoreKey)) && (
                                             <p className="text-xs text-[var(--foreground-subtle)]">
                                                 {!restoreFile
                                                     ? t("vault.hint.needFile", "Choose a backup file first.")
@@ -649,10 +650,10 @@ export function VaultSettings() {
                                         )}
                                         <button
                                             onClick={handleAnalyzeRestore}
-                                            disabled={!restoreFile || (!restoreFile.name.endsWith(".xlsx") && !restoreKey) || isAnalyzing}
+                                            disabled={!restoreFile || (!restoreIsExcel && !restoreKey) || isAnalyzing}
                                             className={cn(
                                                 "w-full py-4 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all duration-300",
-                                                restoreFile && (restoreFile.name.endsWith(".xlsx") || restoreKey)
+                                                restoreFile && (restoreIsExcel || restoreKey)
                                                     ? "bg-[var(--primary)] text-[var(--primary-fg)] hover:bg-[var(--button-primary-hover)] shadow-lg"
                                                     : "bg-[var(--card-border)] text-[var(--foreground-subtle)] cursor-not-allowed",
                                                 isAnalyzing && "opacity-70 cursor-not-allowed"
@@ -661,11 +662,11 @@ export function VaultSettings() {
                                             {isAnalyzing ? (
                                                 <>
                                                     <Loader2 className="w-5 h-5 animate-spin" />
-                                                    {restoreFile.name.endsWith(".xlsx") ? t("vault.restore.analyzingExcel", "Analyzing Excel...") : t("vault.restore.decrypting", "Decrypting & Analyzing...")}
+                                                    {restoreIsExcel ? t("vault.restore.analyzingExcel", "Analyzing Excel...") : t("vault.restore.decrypting", "Decrypting & Analyzing...")}
                                                 </>
                                             ) : (
                                                 <>
-                                                    {restoreFile.name.endsWith(".xlsx") ? t("vault.restore.analyzeExcel", "Analyze Excel Data") : t("vault.restore.unlock", "Unlock & Preview Restore")} <ChevronRight className="w-5 h-5" />
+                                                    {restoreIsExcel ? t("vault.restore.analyzeExcel", "Analyze Excel Data") : t("vault.restore.unlock", "Unlock & Preview Restore")} <ChevronRight className="w-5 h-5" />
                                                 </>
                                             )}
                                         </button>
@@ -680,7 +681,7 @@ export function VaultSettings() {
                                         <div className="bg-[var(--vault-soft)] border border-[var(--vault-border)] p-4 rounded-xl space-y-3">
                                             <div className="flex items-center gap-2 text-[var(--vault-accent)] text-sm font-medium mb-1">
                                                 <ShieldCheck className="w-4 h-4" />
-                                                {restoreFile?.name.endsWith(".xlsx") ? t("vault.restore.parsed", "Excel Successfully Parsed") : t("vault.restore.unlocked", "Vault Unlocked Successfully")}
+                                                {restoreIsExcel ? t("vault.restore.parsed", "Excel Successfully Parsed") : t("vault.restore.unlocked", "Vault Unlocked Successfully")}
                                             </div>
                                             <div className="space-y-2">
                                                 <RestoreScopeRow

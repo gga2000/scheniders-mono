@@ -2,9 +2,11 @@ import { verifyAccessToken, createSupabaseServiceClient } from "@/lib/supabase-s
 import { activeTenantRole } from "@/lib/auth/active-tenant-role";
 import { linkTargetAllowed } from "@/lib/auth/link-target";
 import { NextResponse } from "next/server";
-import { randomBytes } from "crypto";
+import { newAccountLinkToken } from "@/lib/auth/account-link-token";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
+import { bearerStepUpSession, spendFreshProof, STEP_UP_REQUIRED, withSpentProof } from "@/lib/auth/step-up";
+import { stepUpTokenOf } from "@/lib/auth/step-up-admin";
 
 const TTL_MINUTES = 20;
 
@@ -13,7 +15,9 @@ const TTL_MINUTES = 20;
  * EXISTING member attach their Google account. The admin sends the returned URL
  * to the employee; opening it signs them into their own account (via a
  * server-generated magic-link) and runs the Google link. Same auth user → all
- * data preserved.
+ * data preserved. The admin proves it is them first (step-up, R4-AUTH-02): the
+ * link signs its opener in as that member, so a stolen session must not be able
+ * to mint one. Answers step_up_required (403) until the proof comes.
  */
 async function handlePOST(request: Request) {
     try {
@@ -51,22 +55,33 @@ async function handlePOST(request: Request) {
             );
         }
 
-        // Generate + store a single-use token.
-        const linkToken = randomBytes(32).toString("base64url");
-        const expiresAt = new Date(Date.now() + TTL_MINUTES * 60_000).toISOString();
-        const { error: insertErr } = await admin.from("account_link_tokens").insert({
-            token: linkToken,
-            target_user_id: targetUserId,
-            tenant_id: tenantId,
-            provider: "google",
-            created_by: user.id,
-            expires_at: expiresAt,
-        });
-        if (insertErr) return NextResponse.json({ error: insertErr.message }, { status: 400 });
+        const session = bearerStepUpSession(request, user.id);
+        const proof = session ? await spendFreshProof(admin, session, stepUpTokenOf(body)) : null;
+        if (!proof) {
+            return NextResponse.json(
+                { error: "قبل ما نسوي رابط دخول لموظف، لازم نتأكد انه انت.", code: STEP_UP_REQUIRED },
+                { status: 403 },
+            );
+        }
 
-        const origin = new URL(request.url).origin;
-        const claimUrl = `${origin}/link-google/claim?token=${linkToken}`;
-        return NextResponse.json({ success: true, claimUrl, expiresAt, expiresInMinutes: TTL_MINUTES });
+        return await withSpentProof(admin, proof, async () => {
+            // A single-use token: the link carries it, the table only its hash.
+            const { token: linkToken, hash } = newAccountLinkToken();
+            const expiresAt = new Date(Date.now() + TTL_MINUTES * 60_000).toISOString();
+            const { error: insertErr } = await admin.from("account_link_tokens").insert({
+                token_hash: hash,
+                target_user_id: targetUserId,
+                tenant_id: tenantId,
+                provider: "google",
+                created_by: user.id,
+                expires_at: expiresAt,
+            });
+            if (insertErr) return NextResponse.json({ error: insertErr.message }, { status: 400 });
+
+            const origin = new URL(request.url).origin;
+            const claimUrl = `${origin}/link-google/claim?token=${linkToken}`;
+            return NextResponse.json({ success: true, claimUrl, expiresAt, expiresInMinutes: TTL_MINUTES });
+        });
     } catch {
         return NextResponse.json({ error: "Unexpected error" }, { status: 500 });
     }

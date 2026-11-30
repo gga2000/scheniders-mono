@@ -60,7 +60,7 @@ describe("an address the console has no page for", () => {
 
   it("names the tab in the top bar's first draw, not the menu page the address starts with", () => {
     render(createElement(AdminTopbar, { user: null, pageName: "Page not found" }));
-    expect(document.title).toBe("Page not found · Scheniders Admin");
+    expect(document.title).toBe("Page not found · Fermi Admin");
   });
 
   it("names the address and leads to the Dashboard", () => {

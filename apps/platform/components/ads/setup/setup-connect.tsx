@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowUpRight, KeyRound, Loader2 } from "lucide-react";
+import { useState, type ComponentProps } from "react";
+import { ArrowUpRight, Handshake, KeyRound, Loader2, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUTTON, BUTTON_DARK, CARD_TITLE, META_SYSTEM_USERS_URL } from "@/components/ads/page/ads-ui";
+import { SetupShare } from "./setup-share";
+
+type ConnectWay = "share" | "token";
 
 interface SetupConnectProps {
     checking: boolean;
@@ -13,13 +16,89 @@ interface SetupConnectProps {
     /** Null when the setup opened straight on this step (a new token for a saved link). */
     onBack: (() => void) | null;
     onSubmit: (token: string) => void;
+    /** «Share with Fermi» while it is switched on; null leaves the token way only. */
+    share: Omit<ComponentProps<typeof SetupShare>, "onBack"> | null;
 }
 
 /** Meta's tokens are long; the server refuses anything shorter (api/settings/meta-ads). */
 const MIN_TOKEN = 21;
 
-/** Step 1: make a read-only system-user token in Meta, paste it, and we list the accounts it can read. */
-export function SetupConnect({ checking, error, onBack, onSubmit }: SetupConnectProps) {
+const WAYS: { way: ConnectWay; icon: LucideIcon }[] = [
+    { way: "share", icon: Handshake },
+    { way: "token", icon: KeyRound },
+];
+
+/**
+ * Step 1. With «share with Fermi» on, two ways: share the ad account with
+ * Fermi's Meta business (first, the easy one), or paste a read-only token.
+ * Without it, the token way: make a system-user token in Meta, paste it, and
+ * we list the accounts it can read.
+ */
+export function SetupConnect({ checking, error, onBack, onSubmit, share }: SetupConnectProps) {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const [way, setWay] = useState<ConnectWay>(share ? "share" : "token");
+
+    return (
+        <div>
+            <h2 className={cn(CARD_TITLE, "text-[20px]")} dir={dir}>{t("adsPage.setup.connect.title")}</h2>
+            <p className="mt-1.5 max-w-2xl text-left text-[14px] leading-relaxed text-muted" dir={dir}>
+                {share ? t("adsPage.setup.connect.subWays") : t("adsPage.setup.connect.sub")}
+            </p>
+            {share && (
+                <div className="mt-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("adsPage.setup.connect.title")}>
+                    {WAYS.map(({ way: w, icon: Icon }) => (
+                        <button
+                            key={w}
+                            type="button"
+                            role="radio"
+                            aria-checked={way === w}
+                            onClick={() => setWay(w)}
+                            className={cn(
+                                "flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors",
+                                way === w ? "border-stone-900 bg-stone-900/[0.03] dark:border-stone-50 dark:bg-white/[0.04]" : "border-[var(--card-border)] hover:border-stone-400",
+                            )}
+                            data-testid={`ads-way-${w}`}
+                        >
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)]">
+                                <Icon className="size-[18px]" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0">
+                                <span className="flex flex-wrap items-center gap-2">
+                                    <span className="text-[14px] font-semibold" dir={dir}>{t(`adsPage.setup.way.${w}`)}</span>
+                                    {w === "share" && (
+                                        <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300" dir={dir}>
+                                            {t("adsPage.setup.way.easiest")}
+                                        </span>
+                                    )}
+                                </span>
+                                <span className="mt-0.5 block text-left text-[12.5px] text-muted" dir={dir}>{t(`adsPage.setup.way.${w}.body`)}</span>
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            )}
+            <div className="mt-6">
+                {share && way === "share" ? (
+                    <SetupShare {...share} onBack={onBack} />
+                ) : (
+                    <TokenForm checking={checking} error={error} onBack={onBack} onSubmit={onSubmit} explain={share !== null} />
+                )}
+            </div>
+        </div>
+    );
+}
+
+interface TokenFormProps {
+    checking: boolean;
+    error: string | null;
+    onBack: (() => void) | null;
+    onSubmit: (token: string) => void;
+    /** Under the two ways the header no longer says what the token is for, so the form does. */
+    explain: boolean;
+}
+
+function TokenForm({ checking, error, onBack, onSubmit, explain }: TokenFormProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const [token, setToken] = useState("");
@@ -35,10 +114,8 @@ export function SetupConnect({ checking, error, onBack, onSubmit }: SetupConnect
                 if (!short) onSubmit(clean);
             }}
         >
-            <h2 className={cn(CARD_TITLE, "text-[20px]")} dir={dir}>{t("adsPage.setup.connect.title")}</h2>
-            <p className="mt-1.5 max-w-2xl text-left text-[14px] leading-relaxed text-muted" dir={dir}>{t("adsPage.setup.connect.sub")}</p>
-
-            <ol className="mt-6 space-y-3">
+            {explain && <p className="mb-5 max-w-2xl text-left text-[13.5px] leading-relaxed text-muted" dir={dir}>{t("adsPage.setup.connect.sub")}</p>}
+            <ol className="space-y-3">
                 {(["how1", "how2", "how3"] as const).map((k, i) => (
                     <li key={k} className="flex items-start gap-3">
                         <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-[var(--card-border)] text-[12px] font-semibold">{i + 1}</span>

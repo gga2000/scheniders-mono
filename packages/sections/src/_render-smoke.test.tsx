@@ -14,7 +14,11 @@ import pdp_direct_order from "./pdp_direct_order";
 import product_grid from "./product_grid";
 import policy_content from "./policy_content";
 import search_results_grid from "./search_results_grid";
-import type { Product } from "./types";
+import { RenderPage } from "./RenderSection";
+import { toSectionTenant } from "./helpers/section-tenant";
+import { withBuiltPolicy } from "@scheniders/shared/policy-pages";
+import type { PageConfig } from "@scheniders/shared";
+import type { Product, SectionTenant } from "./types";
 
 const runtime = {
   page_id: "home" as const,
@@ -239,27 +243,85 @@ describe("pdp_direct_order stock urgency threshold (P1-4)", () => {
 // ── Phase 1C (signature audit): commerce sections tokenised ──
 
 describe("policy_content (P1-9, P3-11)", () => {
+  const shop = {
+    id: "t1",
+    business_name: "Bag House",
+    store_config: { contact: { whatsapp_number: "07802301677", phone_number: null } },
+    store_config_v2: { commerce: {} },
+  };
   function renderPolicy(
     extra: Partial<typeof policy_content.defaultProps>,
+    page_id = "policy_shipping",
+    base = "",
   ): string {
     const Render = policy_content.render;
     return renderToStaticMarkup(
       React.createElement(
         StoreBaseProvider,
-        { base: "", children: null },
+        { base, children: null },
         React.createElement(Render, {
           props: { ...policy_content.defaultProps, ...extra },
-          ctx: renderCtx,
+          ctx: { ...renderCtx, tenant: shop, runtime: { ...runtime, page_id } },
         } as never),
       ),
     );
   }
 
-  it("renders the policy title as the page h1 with an eyebrow", () => {
+  it("renders the page's own policy, written from the shop's settings, under the page h1", () => {
     const html = renderPolicy({});
-    expect(html).toMatch(/<h1[^>]*>Our policy<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Shipping &amp; delivery<\/h1>/);
     expect(html).toContain("Policies");
+    expect(html).toContain("Delivery costs 5,000 IQD to every governorate");
+    expect(html).toContain('href="https://wa.me/9647802301677"');
     expect(html).not.toContain("scribble-underline");
+    // Click-to-edit would flatten the built markdown into one line, and
+    // leaving the built heading would save it as the merchant's own.
+    expect(html).not.toContain('data-i18n-field="body_md_i18n"');
+    expect(html).not.toContain('data-i18n-field="heading_i18n"');
+    expect(renderPolicy({}, "policy_privacy")).toMatch(/<h1[^>]*>Privacy policy<\/h1>/);
+  });
+
+  it("shows the policy built from settings in place of the text every store was seeded with", () => {
+    const html = renderPolicy({
+      heading_i18n: { en: "Our policy", ar: "سياستنا" },
+      body_md_i18n: {
+        en: "## Overview\n\nWe deliver across Iraq with cash on delivery and a free inspection on arrival.\n\n## What's included\n\n- Free inspection on delivery\n- Same-day Baghdad shipping\n- **14-day returns** on unopened items\n- Cash on delivery across every governorate\n\n## How to contact us\n\nReach out on WhatsApp or via the contact page — we reply within one business day.",
+      },
+    });
+    expect(html).not.toContain("Our policy");
+    expect(html).not.toContain("Same-day");
+    expect(html).not.toContain("14-day");
+    expect(html).toContain("Shipping &amp; delivery");
+    // The seeded heading is the platform's: the built one shows, not editable in place.
+    expect(html).not.toContain('data-i18n-field="heading_i18n"');
+  });
+
+  it("keeps the merchant's own text word for word", () => {
+    const html = renderPolicy({
+      heading_i18n: { en: "How we ship" },
+      body_md_i18n: { en: "We ship on **Saturdays**." },
+    });
+    expect(html).toMatch(/<h1[^>]*>How we ship<\/h1>/);
+    expect(html).toContain("<strong>Saturdays</strong>");
+    expect(html).not.toContain("Delivery costs");
+    expect(html).toContain('data-i18n-field="body_md_i18n"');
+    expect(html).toContain('data-i18n-field="heading_i18n"');
+    // A heading of their own over the built body stays editable in place.
+    const ownHeading = renderPolicy({ heading_i18n: { en: "How we ship" } });
+    expect(ownHeading).toContain('data-i18n-field="heading_i18n"');
+    expect(ownHeading).not.toContain('data-i18n-field="body_md_i18n"');
+  });
+
+  it("writes nothing of its own on the about and contact pages", () => {
+    expect(renderPolicy({}, "about")).toBe("");
+    const contact = renderPolicy(
+      { heading_i18n: { en: "Our policy", ar: "سياستنا" }, body_md_i18n: { en: "Call us any day." } },
+      "contact",
+    );
+    expect(contact).toContain("Call us any day.");
+    // The seeded «Our policy» title above a contact block said nothing true.
+    expect(contact).not.toContain("Our policy");
+    expect(contact).not.toMatch(/<h[12]/);
   });
 
   it("hides the last-updated line without a date, and formats it when set", () => {
@@ -282,6 +344,107 @@ describe("policy_content (P1-9, P3-11)", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).not.toContain("javascript:");
     expect(html).toContain("this");
+  });
+
+  it("keeps links to the store's own pages inside the store on a /s/{slug} address", () => {
+    expect(renderPolicy({})).toContain('href="/track"');
+    const shipping = renderPolicy({}, "policy_shipping", "/s/bag-house");
+    expect(shipping).toContain('href="/s/bag-house/track"');
+    expect(shipping).toContain('href="https://wa.me/9647802301677"');
+    const terms = renderPolicy({}, "policy_terms", "/s/bag-house");
+    expect(terms).toContain('href="/s/bag-house/policies/shipping"');
+    expect(terms).toContain('href="/s/bag-house/policies/returns"');
+    // The merchant's own links: a page of the store gets the base, another
+    // site (even written //host) and a phone number stay as written.
+    const own = renderPolicy(
+      { body_md_i18n: { en: "See [our bags](/products), [this](//example.com) or [call](tel:+9647700000000)." } },
+      "policy_shipping",
+      "/s/bag-house",
+    );
+    expect(own).toContain('href="/s/bag-house/products"');
+    expect(own).toContain('href="//example.com"');
+    expect(own).toContain('href="tel:+9647700000000"');
+  });
+
+  it("sends no shopper to /contact while the store has no way to be reached", () => {
+    // No number and no email: the store's own contact page offers no
+    // channel either (its card shows with the WhatsApp it offers), and
+    // without a builder config /contact is the pre-builder page (English,
+    // with reply times nobody set). The policy says nothing of reaching
+    // the shop, and the heading over that line goes with it.
+    const noNumber = {
+      id: "t1",
+      business_name: "Bag House",
+      slug: "bag-house",
+      status: "active" as const,
+      branding: {},
+    };
+    // The rendered config, as the storefront hands it over: pages included.
+    type Config = (NonNullable<SectionTenant["store_config_v2"]> & { pages?: PageConfig[] }) | null;
+    const policy = (page_id: "policy_shipping" | "policy_returns" | "policy_privacy" | "policy_terms", config: Config) =>
+      renderToStaticMarkup(
+        <StoreBaseProvider base="/s/bag-house">
+          {React.createElement(policy_content.render, {
+            props: policy_content.defaultProps,
+            ctx: {
+              ...renderCtx,
+              tenant: toSectionTenant({ ...noNumber, store_config_v2: config }),
+              runtime: { ...runtime, page_id },
+            },
+          } as never)}
+        </StoreBaseProvider>,
+      );
+    const seededContact: PageConfig = {
+      page_id: "contact",
+      sections: [{ id: "c1", type: "faq_contact_split", enabled: true, base: {} }],
+    };
+    const configs: Config[] = [
+      { commerce: {}, enabled_locales: ["en"], pages: [seededContact] },
+      { commerce: {}, enabled_locales: ["en"], pages: [{ ...seededContact, sections: [] }] },
+      // A number the storefront cannot dial is no number.
+      { commerce: { whatsapp_number: "07700000000" }, enabled_locales: ["en"], pages: [seededContact] },
+      { commerce: {}, enabled_locales: ["en"], pages: [] },
+      { commerce: {}, enabled_locales: ["en"] },
+      null,
+    ];
+    for (const page_id of ["policy_shipping", "policy_returns", "policy_privacy", "policy_terms"] as const) {
+      for (const config of configs) {
+        expect(policy(page_id, config), `${page_id} ${JSON.stringify(config?.pages)}`).not.toContain("/contact");
+      }
+      // The email, when the shop gave one, is the way to reach it.
+      const withEmail = policy(page_id, { commerce: { socials: { email: "hi@bag.iq" } }, enabled_locales: ["en"], pages: [seededContact] });
+      expect(withEmail, page_id).toContain('href="mailto:hi@bag.iq"');
+      expect(withEmail, page_id).not.toContain("/contact");
+    }
+  });
+
+  it("shows the built policy on a policy page with no sections, through the same validation as any section", () => {
+    // RenderPage drops a section whose props fail the schema, so the
+    // section a page with no sections shows must pass it.
+    for (const [page_id, heading] of [
+      ["policy_shipping", "Shipping &amp; delivery"],
+      ["policy_returns", "Returns policy"],
+      ["policy_privacy", "Privacy policy"],
+      ["policy_terms", "Terms &amp; conditions"],
+    ] as const) {
+      const html = renderToStaticMarkup(
+        <StoreBaseProvider base="">
+          <RenderPage
+            page={withBuiltPolicy({ page_id, sections: [] })}
+            runtime={{ ...runtime, page_id }}
+            renderCtx={{ ...renderCtx, tenant: shop } as never}
+          />
+        </StoreBaseProvider>,
+      );
+      expect(html).toContain('data-section-type="policy_content"');
+      expect(html).toMatch(new RegExp(`<h1[^>]*>${heading}</h1>`));
+    }
+  });
+
+  it("reads a malformed accept stamp as unset instead of dropping the section", () => {
+    const parsed = policy_content.schema.safeParse({ ...policy_content.defaultProps, reviewed_at: 5 });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.reviewed_at).toBeUndefined();
   });
 });
 

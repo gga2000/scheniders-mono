@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
+import { spendGeminiCall } from "@/lib/gemini-budget";
+import { readNewTrialStore } from "@/lib/auth/new-trial-store";
+import type { GeminiRefusalCode } from "@/lib/gemini-refusal";
 import {
     sendMessage,
     editMessageText,
@@ -17,9 +21,12 @@ import {
     matchProductReply,
     type CatalogProduct,
 } from "@/lib/telegram-product-match";
-import { withFailureReport } from "@/lib/job-monitor";
-import { formatIqdNumber } from "@scheniders/shared";
+import { notConfigured, withFailureReport } from "@/lib/job-monitor";
+import { formatIqdNumber, SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { normalizeIraqiPhone, phoneIssue, validatePhoneDetailed } from "@/lib/order-utils";
+import { readPhoneMessage } from "@/lib/orders/read-phone-message";
+import { ar } from "@/lib/i18n-ar";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -67,13 +74,19 @@ interface TgUpdate {
     callback_query?: TgCallbackQuery;
 }
 
-interface ExtractedCustomer {
-    customer_name: string;
-    phone: string;
-    secondary_phone: string;
-    city: string;
-    address: string;
-}
+/**
+ * The customer read off the photo, as the pending row keeps it. Read back
+ * through this schema: a field an older row lacks is empty, never undefined.
+ */
+const EMPTY_CUSTOMER = { customer_name: "", phone: "", secondary_phone: "", city: "", address: "" };
+const ExtractedCustomerSchema = z.object({
+    customer_name: z.string().catch(""),
+    phone: z.string().catch(""),
+    secondary_phone: z.string().catch(""),
+    city: z.string().catch(""),
+    address: z.string().catch(""),
+}).catch(EMPTY_CUSTOMER);
+type ExtractedCustomer = z.infer<typeof ExtractedCustomerSchema>;
 
 interface EmployeeLink {
     user_profile_id: string;
@@ -85,10 +98,11 @@ interface EmployeeLink {
 async function handlePost(req: NextRequest) {
     // Fails closed: without the secret anyone could post a fake update as a
     // linked employee and create orders in that employee's store.
+    // A setup state, not a failed run: anyone can post here, so it is logged
+    // once per instance and raises no Sentry report per call.
     const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
     if (!expected) {
-        console.error("[telegram] TELEGRAM_WEBHOOK_SECRET is not set; refusing updates.");
-        return NextResponse.json({ error: "Endpoint is not configured." }, { status: 503 });
+        return notConfigured("[telegram] TELEGRAM_WEBHOOK_SECRET is not set; refusing updates.", { error: "Endpoint is not configured." });
     }
     const got = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
     if (!constantTimeEqual(got, expected)) {
@@ -181,6 +195,13 @@ async function handleMessage(msg: TgMessage) {
 
 // ─── Photo → Gemini → pending row ────────────────────────────────────────────
 
+/** What the employee is told when the Gemini budget refuses a photo (lib/gemini-budget). */
+const GEMINI_REFUSAL_TEXT: Record<GeminiRefusalCode, string> = {
+    gemini_store_day: "ما كدرنا نقرا الصورة: متجرك خلّص قراءات الذكاء الاصطناعي لليوم. ترجع باجر، وهسه تكدر تسوّي الطلب من التطبيق.",
+    gemini_platform_day: "ما كدرنا نقرا الصورة: قراءة الذكاء الاصطناعي واكفة لليوم. ترجع باجر، وهسه تكدر تسوّي الطلب من التطبيق.",
+    gemini_budget_unreadable: "ما كدرنا نقرا الصورة هسه. جرّب مرة ثانية بعد دقيقة.",
+};
+
 async function startNewOrderFromPhoto(
     msg: TgMessage,
     link: EmployeeLink,
@@ -195,22 +216,40 @@ async function startNewOrderFromPhoto(
         buffer = dl.buffer;
         mimeType = dl.mimeType;
     } catch (err) {
-        return editMessageText(
-            msg.chat.id,
-            working.message_id,
-            `❌ ما كدرنا ننزّل الصورة: ${(err as Error).message}`
-        );
+        // The detail stays in the server log (audit N-05): the chat gets a fixed line.
+        console.error("[telegram] could not download the photo:", err);
+        return editMessageText(msg.chat.id, working.message_id, `❌ ${arabic("telegram.bot.downloadFailed")}`);
+    }
+
+    // A paid read: counted in the store's share (the smaller trial share for
+    // a store on trial in its first day) and the platform's day. A store
+    // whose age cannot be read is refused, never given the full share.
+    const store = await readNewTrialStore(link.tenant_id);
+    if (!store.ok) {
+        console.error(`[telegram] store age check unavailable: ${store.error}`);
+        return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT.gemini_budget_unreadable);
+    }
+    const spend = await spendGeminiCall(link.tenant_id, { newTrial: store.newTrial });
+    if (!spend.ok) {
+        return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT[spend.code]);
     }
 
     let extracted: ExtractedCustomer;
     try {
-        extracted = await extractOrderFromImage(buffer, mimeType);
+        // The bot asks for the product itself (renderCustomerAndPicker), so
+        // only the customer is kept from the read.
+        const read = await extractOrderFromImage(spend.ticket, buffer, mimeType);
+        extracted = {
+            customer_name: read.customer_name,
+            phone: read.phone,
+            secondary_phone: read.secondary_phone,
+            city: read.city,
+            address: read.address,
+        };
     } catch (err) {
-        return editMessageText(
-            msg.chat.id,
-            working.message_id,
-            `❌ ما كدرنا نقرا الصورة بـ Gemini: ${(err as Error).message}`
-        );
+        // Google's error names the models and the key's state: logged, never sent (audit N-05, C-07).
+        console.error("[telegram] Gemini could not read the photo:", err);
+        return editMessageText(msg.chat.id, working.message_id, `❌ ${arabic("telegram.bot.readFailed")}`);
     }
 
     const products = await loadProducts(link.tenant_id);
@@ -247,11 +286,8 @@ async function startNewOrderFromPhoto(
             state: "awaiting_product",
         });
     if (insertErr) {
-        return editMessageText(
-            msg.chat.id,
-            working.message_id,
-            `❌ ما كدرنا نحفظ النتائج: ${insertErr.message}`
-        );
+        console.error(`[telegram] could not save the photo's read: ${insertErr.message}`);
+        return editMessageText(msg.chat.id, working.message_id, `❌ ${arabic("telegram.bot.saveFailed")}`);
     }
 
     await editMessageText(
@@ -270,6 +306,22 @@ async function handleProductReply(
     reply: string
 ) {
     const products = await loadProducts(link.tenant_id);
+    const extracted = ExtractedCustomerSchema.parse(pending.extracted);
+
+    // A reply that is an Iraqi mobile is the customer's number: it replaces
+    // the one read (a digit the reader dropped, or no number in the photo).
+    const typedPhone = normalizeIraqiPhone(reply);
+    if (validatePhoneDetailed(typedPhone).isValid) {
+        return saveCustomerPhone(msg, link, pending, { ...extracted, phone: typedPhone }, products);
+    }
+
+    // Like New Order, no delivery order without a mobile the courier can
+    // call: the employee sends the right number first, then the product.
+    const phoneProblem = customerPhoneProblem(extracted.phone);
+    if (phoneProblem) {
+        return sendMessage(msg.chat.id, `⚠️ ${escapeHtml(phoneProblem)}\n${arabic("telegram.bot.phoneSend", { example: PHONE_EXAMPLE })}`);
+    }
+
     const match = matchProductReply(reply, products);
 
     if (!match) {
@@ -281,7 +333,6 @@ async function handleProductReply(
         );
     }
 
-    const extracted = pending.extracted as ExtractedCustomer;
     const item: OrderItem = {
         name: match.product.product_name,
         quantity: match.quantity,
@@ -295,8 +346,9 @@ async function handleProductReply(
     const orderInput: Omit<Order, "id" | "created_at" | "updated_at"> = {
         order_id: "",
         customer_name: extracted.customer_name || "",
-        phone: extracted.phone || "",
-        secondary_phone: extracted.secondary_phone || undefined,
+        // A mobile by now (customerPhoneProblem above), stored as New Order stores it.
+        phone: normalizeIraqiPhone(extracted.phone),
+        secondary_phone: normalizeIraqiPhone(extracted.secondary_phone) || undefined,
         city: extracted.city || undefined,
         address_details: extracted.address || undefined,
         items: [item],
@@ -313,10 +365,14 @@ async function handleProductReply(
 
     const result = await createOrderForTenant(orderInput, link.tenant_id);
     if (!result.success || !result.data) {
-        return sendMessage(
-            msg.chat.id,
-            `❌ ما كدرنا نسوّي الطلب: ${result.error || "خطأ مو معروف"}`
-        );
+        // result.error can be a database message: logged, never sent (audit
+        // N-05). A store its plan stops hears so; anything else is a failure.
+        if (result.limitCode) {
+            console.warn(`[telegram] the store cannot take the order: ${result.limitCode}`);
+            return sendMessage(msg.chat.id, `❌ ${arabic("telegram.bot.orderLimit")}`);
+        }
+        console.error(`[telegram] could not create the order: ${result.error ?? "no detail"}`);
+        return sendMessage(msg.chat.id, `❌ ${arabic("telegram.bot.orderFailed")}`);
     }
 
     const supabase = createSupabaseServiceClient();
@@ -337,6 +393,30 @@ async function handleProductReply(
         `✅ <b>الطلب ${result.data.order_id} انأكد.</b>\n` +
             `${escapeHtml(match.product.name)} ×${match.quantity} — <b>${formatIqdNumber(orderInput.price)} IQD</b>${linkLine}\n\n` +
             `دز صورة جديدة حتى تبدي طلب ثاني.`
+    );
+}
+
+/** Keeps the number the employee sent on the order being made, and shows the summary again. */
+async function saveCustomerPhone(
+    msg: TgMessage,
+    link: EmployeeLink,
+    pending: PendingRow,
+    extracted: ExtractedCustomer,
+    products: CatalogProduct[]
+) {
+    const supabase = createSupabaseServiceClient();
+    const { error } = await supabase
+        .from("telegram_pending_orders")
+        .update({ extracted })
+        .eq("id", pending.id)
+        .eq("tenant_id", link.tenant_id);
+    if (error) {
+        console.error("[telegram] could not save the customer's phone", error);
+        return sendMessage(msg.chat.id, `❌ ${arabic("telegram.bot.phoneSaveFailed")}`);
+    }
+    return sendMessage(
+        msg.chat.id,
+        `✅ ${arabic("telegram.bot.phoneSaved")}\n\n${renderCustomerAndPicker(extracted, products)}`
     );
 }
 
@@ -413,7 +493,8 @@ async function handleStart(msg: TgMessage, text: string) {
             linked_at: new Date().toISOString(),
         });
     if (linkErr) {
-        return sendMessage(msg.chat.id, `❌ ما كدرنا نربط: ${linkErr.message}`);
+        console.error(`[telegram] could not link the employee: ${linkErr.message}`);
+        return sendMessage(msg.chat.id, `❌ ${arabic("telegram.bot.linkFailed")}`);
     }
 
     await supabase
@@ -444,14 +525,17 @@ async function handleWhoami(msg: TgMessage) {
             .maybeSingle(),
         supabase
             .from("tenants")
-            .select("business_name")
+            .select(SHOP_IDENTITY_COLUMNS)
             .eq("id", link.tenant_id)
             .maybeSingle(),
     ]);
+    // The store as its storefront names it (packages/shared shop-identity).
+    // Both names are the merchant's own text inside Telegram HTML.
+    const storeName = shopIdentityFromRow(tenant as ShopIdentityRow | null).name;
     return sendMessage(
         msg.chat.id,
-        `مربوط باسم <b>${profile?.display_name || link.user_profile_id}</b> ` +
-            `(${profile?.role || "?"}) في متجر <b>${tenant?.business_name || link.tenant_id}</b>.`
+        `مربوط باسم <b>${escapeHtml(profile?.display_name || link.user_profile_id)}</b> ` +
+            `(${profile?.role || "?"}) في متجر <b>${escapeHtml(storeName || link.tenant_id)}</b>.`
     );
 }
 
@@ -585,6 +669,47 @@ function pickImageFileId(msg: TgMessage): string | null {
     return null;
 }
 
+/**
+ * The bot speaks Arabic. Lines the app also shows (what is wrong with a
+ * phone) come from its Arabic dictionary, with the plural form for a numeric
+ * `count` (.one, .two, .few) picked the way the app's language provider
+ * picks it, and `{name}` blanks filled.
+ */
+const ARABIC_PLURAL = new Intl.PluralRules("ar");
+function arabic(key: string, vars?: Record<string, string | number>): string {
+    const count = vars?.count;
+    const form = typeof count !== "number" ? "other" : count === 0 ? "zero" : ARABIC_PLURAL.select(count);
+    const line = (form === "other" ? undefined : ar[`${key}.${form}`]) ?? ar[key] ?? key;
+    return line.replace(/\{(\w+)\}/g, (blank, name: string) => {
+        const value = vars?.[name];
+        return value === undefined ? blank : String(value);
+    });
+}
+
+/** A mobile the employee can copy the shape of. */
+const PHONE_EXAMPLE = "<code>07701234567</code>";
+
+/**
+ * What is wrong with the customer's phone for an order, in the words New
+ * Order shows under its phone; null when it is an Iraqi mobile. The bot makes
+ * delivery orders, so like New Order it needs one: no number counts too.
+ */
+function customerPhoneProblem(phone: string): string | null {
+    const normalized = normalizeIraqiPhone(phone);
+    if (!normalized) return arabic("telegram.bot.phoneMissing");
+    return readPhoneMessage(arabic, normalized, phoneIssue(normalized));
+}
+
+/**
+ * What is wrong with the second number, in the same words; null when there is
+ * none or it is a mobile. As on New Order and bulk upload, it is said but
+ * does not hold the order.
+ */
+function secondPhoneProblem(phone: string): string | null {
+    const normalized = normalizeIraqiPhone(phone);
+    return normalized ? readPhoneMessage(arabic, normalized, phoneIssue(normalized)) : null;
+}
+
 function escapeHtml(s: string): string {
     return s.replace(/[&<>"']/g, (c) =>
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!)
@@ -600,14 +725,22 @@ function renderCustomerAndPicker(
     const list = products
         .map((p, i) => `${i + 1}. ${escapeHtml(p.name)} — <b>${formatIqdNumber(p.price)} IQD</b>`)
         .join("\n");
+    // A number that is not an Iraqi mobile is shown with what is wrong with
+    // it, never as if it were right: the order waits for the right customer
+    // phone, and a wrong second number is said under it.
+    const phoneProblem = customerPhoneProblem(e.phone);
+    const secondProblem = secondPhoneProblem(e.secondary_phone);
     return [
         "📋 <b>بيانات الزبون</b>",
         row("الاسم", e.customer_name),
         row("الهاتف", e.phone),
+        ...(phoneProblem ? [`⚠️ ${escapeHtml(phoneProblem)}`] : []),
         row("هاتف ثاني", e.secondary_phone),
+        ...(secondProblem ? [`⚠️ ${escapeHtml(secondProblem)}`] : []),
         row("المحافظة", e.city),
         row("العنوان", e.address),
         "",
+        ...(phoneProblem ? [arabic("telegram.bot.phoneSend", { example: PHONE_EXAMPLE }), ""] : []),
         "🛒 <b>اختار المنتج</b> (جاوب برقم، مثل <code>3</code>، أو اسم المنتج. للكميات: <code>3 x 2</code>)",
         "",
         list,

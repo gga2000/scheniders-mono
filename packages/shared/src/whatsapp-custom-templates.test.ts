@@ -37,6 +37,66 @@ describe("customTemplateProblem (same rules as custom_whatsapp_template_problem)
         expect(customTemplateProblem(purpose, body)).toBe(problem);
     });
 
+    // Security week B-07: the same cases as custom-whatsapp.test.sql. A spoken
+    // or spaced dot counts only before a domain ending or a path, so plain
+    // words stay text.
+    it.each([
+        ["شوف {store_name} على ｓｈｏｐ．ｃｏｍ هنا", "link"],
+        ["شوف {store_name} على sh\u200Bop.com هنا", "link"],
+        ["شوف {store_name} على shop\u06D4com هنا", "link"],
+        ["شوف {store_name} على shop\u3002com هنا", "link"],
+        ["شوف {store_name} على shop (.) com هنا", "link"],
+        ["شوف {store_name} على shop [dot] com هنا", "link"],
+        ["شوف {store_name} على shop DOT com هنا", "link"],
+        ["شوف {store_name} على shop .com هنا", "link"],
+        ["شوف {store_name} على \u0435x\u0430mple.\u0441\u043Em هنا", "link"],
+        ["شوف {store_name} على ＷＷＷ.x هنا", "link"],
+        ["شوف {store_name} على shop (.) mystore هنا", "link"],
+        ["راسل {store_name} على wa dot me/9647701234567 هنا", "link"],
+        ["شوف {store_name} على bit . ly/abc هنا", "link"],
+        ["شوف {store_name} على shop dot co dot uk هنا", "link"],
+        ["شوف {store_name} على shop . \u0441\u043Em هنا", "link"],
+        ["شوف {store_name} على shop dot iq هنا", "link"],
+        ["عدنا polka dot dress من {store_name} هسه", null],
+        ["المجموع 25000 IQD . Thanks من {store_name} هسه", null],
+        ["شوف {store_name} shop dot company هنا", null],
+        ["هلا {customer_name} . هذا {store_name} يسلم عليك", null],
+        ["شوف {store_name} على youtu dot be/x هنا", "link"],
+        ["شوف {store_name} على linktr dot ee/x هنا", "link"],
+        ["شوف {store_name} على rb dot gy/x هنا", "link"],
+        ["شوف {store_name} على is dot gd/x هنا", "link"],
+        ["شوف {store_name} على shorturl dot at/x هنا", "link"],
+        ["شوف {store_name} على lnk dot to/x هنا", "link"],
+        ["زورونا من {store_name} على example dot shop", "link"],
+        ["زورونا من {store_name} على example . store", "link"],
+        ["زورونا من {store_name} على example dot online", "link"],
+        ["زورونا من {store_name} على example .app", "link"],
+        ["شوف {store_name} على example dot site/x هنا", "link"],
+        ["راسل {store_name} على wa. me/9647701234567 هنا", "link"],
+        ["زورونا من {store_name} على example. com", "link"],
+        ["شوف {store_name} على fermi دوت كوم هنا", "link"],
+        ["شوف {store_name} على example نقطة com هنا", "link"],
+        ["شوف {store_name} على shop\u2219com هنا", "link"],
+        ["شوف {store_name} على shop\u22C5com هنا", "link"],
+        ["شوف {store_name} على shop\u0660com هنا", "link"],
+        ["شوف {store_name} على shop\u06F0com هنا", "link"],
+        ["شوف {store_name} على shop.\u034Fcom هنا", "link"],
+        ["شوف {store_name} على shop\uFE0F.com هنا", "link"],
+        ["شوف {store_name} على shop.\u0085com هنا", "link"],
+        ["شوف {store_name} على example-dot-com هنا", "link"],
+        ["هلا {customer_name} زورونا على {store_name}.com هسه", "link"],
+        ["عدنا قياسات S . M . L من {store_name} هسه", null],
+        ["عدنا polka dot co-ord set من {store_name} هسه", null],
+        ["المجموع 25000 IQD . To order من {store_name} هسه", null],
+        ["نقطة استلام {store_name} قريبة منك هسه", null],
+        ["خصم ١٠٪ من {store_name} هسه", null],
+        ["شكراً لطلبك من {store_name}. نوصلك باجر", null],
+        ["طلبك من {store_name} رقم {order_number}. شكراً", null],
+        ["هلا {customer_name}. هذا {store_name} يسلم عليك", null],
+    ] as const)("a dressed-up link %j -> %s", (body, problem) => {
+        expect(customTemplateProblem("confirmation", body)).toBe(problem);
+    });
+
     it("counts characters, not UTF-16 units, against the 1024 limit", () => {
         const fill = "🌷".repeat(1000);
         expect(customTemplateProblem("confirmation", `من {store_name} ${fill}`)).toBeNull();

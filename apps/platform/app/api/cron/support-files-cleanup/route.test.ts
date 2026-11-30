@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
     removeError: null as { message: string } | null,
 }));
 
+vi.mock("@/lib/cron-run-log", () => ({ recordCronRun: vi.fn(async () => undefined) }));
 vi.mock("@sentry/nextjs", () => ({
     captureCheckIn: vi.fn(),
     captureException: vi.fn(),

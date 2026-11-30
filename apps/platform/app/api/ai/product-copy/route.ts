@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
+import { anthropicRefusalResponse, spendAnthropicCall } from "@/lib/anthropic-budget";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ANTHROPIC_MESSAGES_URL } from "@/lib/anthropic-api";
 import {
@@ -43,6 +44,11 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
             { status: 500 },
         );
     }
+
+    // One call from the platform's Claude day (lib/anthropic-budget), the
+    // same day store copy spends from; fails closed.
+    const spend = await spendAnthropicCall(caller.tenantId);
+    if (!spend.ok) return anthropicRefusalResponse(spend);
 
     let res: Response;
     try {

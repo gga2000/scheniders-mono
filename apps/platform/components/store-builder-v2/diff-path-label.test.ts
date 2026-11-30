@@ -86,6 +86,21 @@ describe("describeDiffPath settings", () => {
         expect(parts[0]).toBe("أجور التوصيل");
     });
 
+    it("names the store's delivery time after Delivery fees, where it is set, in the merchant's language", () => {
+        expect(describeDiffPath(["commerce", "delivery_promise", "baghdad_hours"], [withSettings], "ar")).toEqual([
+            "أجور التوصيل",
+            "وقت التوصيل لبغداد (بالساعات)",
+        ]);
+        expect(describeDiffPath(["commerce", "delivery_promise", "provinces_hours"], [withSettings], "en")).toEqual([
+            "Delivery fees",
+            "Delivery time to the other governorates (hours)",
+        ]);
+        expect(describeDiffPath(["commerce", "delivery_promise", "provinces_hours"], [withSettings], "ku")).toEqual([
+            "کرێی گەیاندن",
+            "کاتی گەیاندن بۆ پارێزگاکانی تر (کاتژمێر)",
+        ]);
+    });
+
     it("spells out language keys", () => {
         const parts = describeDiffPath(["pages", "0", "sections", "s-1", "base", "title_i18n", "en"], [config], "ar");
         expect(parts.at(-1)).toBe("الإنجليزية");

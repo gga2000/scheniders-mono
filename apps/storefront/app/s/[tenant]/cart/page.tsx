@@ -45,6 +45,9 @@ export default async function CartPage({
     return <V2Page v2={v2} page={v2Page} runtime={runtime} renderCtx={{ tenant, products: [], categories }} />;
   }
 
+  // A store without a builder config: pickV2Page fills a builder store's
+  // empty cart with the cart lines and totals, so only these stores get
+  // the pre-builder cart below.
   const template = tenant.store_config?.template ?? "schneiders";
 
   if (template === "schneiders") {

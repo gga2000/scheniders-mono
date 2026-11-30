@@ -45,13 +45,16 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-function renderHtmlTag(): string {
-  const markup = renderToStaticMarkup(
+function renderDocument(): string {
+  return renderToStaticMarkup(
     <RootLayout>
       <main>store</main>
     </RootLayout>,
   );
-  const tag = markup.match(/<html\b[^>]*>/)?.[0];
+}
+
+function renderHtmlTag(): string {
+  const tag = renderDocument().match(/<html\b[^>]*>/)?.[0];
   expect(tag).toBeDefined();
   return tag ?? "";
 }
@@ -63,30 +66,41 @@ describe("storefront root document", () => {
     expect(tag).not.toMatch(/\sdir=/);
   });
 
-  it("defines each brand font variable as its subset faces, then one fallback", () => {
+  it("hands the release script each brand font variable as its subset faces, then one fallback", () => {
     // Faces in the order Google's own CSS resolves overlapping ranges (its
     // last-declared face wins; in a stack the first does), with the Arabic
     // face after the Latin ones and the Arial-based fallback last, so it can
     // never stand in for an Arabic face that has not loaded.
+    const markup = renderDocument();
+    expect(markup).toContain(
+      `"--font-bricolage":"bricolage-grotesque/latin, bricolage-grotesque/latin-ext, bricolage-grotesque/vietnamese, 'Bricolage Grotesque Fallback'"`,
+    );
+    expect(markup).toContain(`"--font-dm-sans":"dm-sans/latin, dm-sans/latin-ext, dm-sans/latin Fallback"`);
+    expect(markup).toContain(`"--font-cairo":"cairo/latin, cairo/latin-ext, cairo/arabic, cairo/latin Fallback"`);
+    expect(markup).toContain(
+      `"--font-noto-arabic":"noto-sans-arabic/latin, noto-sans-arabic/latin-ext, noto-sans-arabic/symbols, noto-sans-arabic/math, noto-sans-arabic/arabic, noto-sans-arabic/latin Fallback"`,
+    );
+    expect(markup).toContain(
+      `"--font-plex-arabic":"ibm-plex-sans-arabic/latin-400, ibm-plex-sans-arabic/latin-ext-400, ibm-plex-sans-arabic/cyrillic-ext-400, ibm-plex-sans-arabic/arabic-400, ibm-plex-sans-arabic/latin-400 Fallback"`,
+    );
+    expect(markup).toContain(
+      `"--font-readex-pro":"readex-pro/latin, readex-pro/latin-ext, readex-pro/vietnamese, readex-pro/arabic, readex-pro/latin Fallback"`,
+    );
+  });
+
+  it("paints first in each family's fallback alone, so no font file is requested before the scripts are in", () => {
     const tag = renderHtmlTag();
-    expect(tag).toContain(
-      "--font-bricolage:bricolage-grotesque/latin, bricolage-grotesque/latin-ext, bricolage-grotesque/vietnamese, &#x27;Bricolage Grotesque Fallback&#x27;;",
-    );
-    expect(tag).toContain(
-      "--font-dm-sans:dm-sans/latin, dm-sans/latin-ext, dm-sans/latin Fallback;",
-    );
-    expect(tag).toContain(
-      "--font-cairo:cairo/latin, cairo/latin-ext, cairo/arabic, cairo/latin Fallback;",
-    );
-    expect(tag).toContain(
-      "--font-noto-arabic:noto-sans-arabic/latin, noto-sans-arabic/latin-ext, noto-sans-arabic/symbols, noto-sans-arabic/math, noto-sans-arabic/arabic, noto-sans-arabic/latin Fallback",
-    );
-    expect(tag).toContain(
-      "--font-plex-arabic:ibm-plex-sans-arabic/latin-400, ibm-plex-sans-arabic/latin-ext-400, ibm-plex-sans-arabic/cyrillic-ext-400, ibm-plex-sans-arabic/arabic-400, ibm-plex-sans-arabic/latin-400 Fallback",
-    );
-    expect(tag).toContain(
-      "--font-readex-pro:readex-pro/latin, readex-pro/latin-ext, readex-pro/vietnamese, readex-pro/arabic, readex-pro/latin Fallback",
-    );
+    expect(tag).toContain("--font-cairo:cairo/latin Fallback;");
+    expect(tag).toContain("--font-plex-arabic:ibm-plex-sans-arabic/latin-400 Fallback;");
+    expect(tag).toContain("--font-bricolage:&#x27;Bricolage Grotesque Fallback&#x27;;");
+    // No face name anywhere on the element: naming a face is what starts its download.
+    expect(tag).not.toMatch(/arabic-400,|cairo\/arabic|\/latin-ext|\/latin,/);
+  });
+
+  it("gives a browser without JavaScript the full stacks, ahead of the inline style", () => {
+    const noscript = renderDocument().match(/<noscript>.*?<\/noscript>/)?.[0];
+    expect(noscript).toBeDefined();
+    expect(noscript).toContain("--font-cairo:cairo/latin, cairo/latin-ext, cairo/arabic, cairo/latin Fallback !important");
   });
 
   it("declares Bricolage's fallback with the regular-weight metrics", () => {

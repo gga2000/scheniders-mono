@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Check, ShieldCheck, X } from "lucide-react";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { hasMcpAccess, isClaudeClient } from "@/lib/mcp/caller";
 import { describeConsentRequest } from "@/lib/mcp/consent-details";
@@ -94,11 +95,12 @@ export default async function OAuthConsentPage({
     // Already approved before: Supabase hands back the redirect straight away.
     if (!("authorization_id" in details)) redirect(details.redirect_url);
 
+    // The store as its storefront names it (packages/shared shop-identity).
     const active = await resolveActiveTenant(user.id);
     let storeName = "your store";
     if (active.ok) {
-        const { data: tenant } = await supabase.from("tenants").select("business_name").eq("id", active.tenantId).maybeSingle();
-        storeName = (tenant?.business_name as string | undefined) ?? storeName;
+        const { data: tenant } = await supabase.from("tenants").select(SHOP_IDENTITY_COLUMNS).eq("id", active.tenantId).maybeSingle();
+        storeName = shopIdentityFromRow(tenant as ShopIdentityRow | null).name || storeName;
     }
 
     const request = describeConsentRequest(details);

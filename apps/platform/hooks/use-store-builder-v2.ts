@@ -18,7 +18,8 @@ import {
     findCustomPageById,
 } from "@scheniders/shared";
 import { STRINGS, t } from "@/lib/editor-i18n";
-import { canonicalConfigJson } from "@/lib/store-draft";
+import { canonicalConfigJson, changedFields, mergeDraftConfigs, onDraftFieldsSaved, type SavedDraftField } from "@/lib/store-draft";
+import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import {
     diffJson,
@@ -82,6 +83,13 @@ export interface UseStoreBuilderV2Options {
     initiallyDirty?: boolean;
     /** BUG25: published rev counter at hydration; publish rejects a stale base. */
     initialRev?: number;
+    /**
+     * The draft/live revision (tenants.store_config_sync_rev) the page read
+     * together with `initialConfig`. With it, a whole-draft save or a publish
+     * from a copy that is behind the draft is merged first instead of writing
+     * over it. Left out, saves are not checked (tests, stories).
+     */
+    initialSyncRev?: number;
 }
 
 export interface UseStoreBuilderV2Return {
@@ -241,6 +249,25 @@ const SAVE_BACKOFF_MS = [2_000, 5_000, 15_000] as const;
  * editor offers to restore.
  */
 const activeEditorInstance = new Map<string, number>();
+
+/** The sync revision is not known (after a publish or a discard): the next check reads it. */
+const REV_UNKNOWN = -1;
+/** How many times a refused save merges the newer draft and tries again. */
+const MAX_REBASES = 3;
+/** What save_store_config_v2_draft answers. */
+const saveAnswerSchema = z.object({ saved: z.boolean(), rev: z.number() });
+/** The patch route's answer: the revision after the patch, when the server says it. */
+const patchAnswerSchema = z.object({ rev: z.number().nullish() });
+/** The draft and live store as a refused save or publish re-reads them. */
+const serverCopySchema = z.object({
+    store_config_v2: z.unknown(),
+    store_config_v2_draft: z.unknown(),
+    store_config_sync_rev: z.number(),
+});
+
+function isWholeConfig(value: unknown): value is StoreConfigV2 {
+    return typeof value === "object" && value !== null && !Array.isArray(value) && (value as { schema_version?: unknown }).schema_version === 2;
+}
 let editorInstanceSeq = 0;
 
 function localBackupKey(tenantId: string): string {
@@ -278,6 +305,7 @@ export function useStoreBuilderV2(
         hasPublished,
         initiallyDirty = false,
         initialRev = 0,
+        initialSyncRev,
     } = options;
 
     /* ── Draft config ─────────────────────────────────────────────── */
@@ -513,6 +541,14 @@ export function useStoreBuilderV2(
     // the DB is about to hold THIS, not lastPersisted: an undo back to the
     // old baseline must still be saved, or the in-flight write wins on reload.
     const inFlightSerializedRef = useRef<string | null>(null);
+    // The draft/live revision this copy is based on (tenants.store_config_sync_rev).
+    // A whole-draft save and a publish carry it and are refused when another
+    // writer moved it. null: not tracked (no initialSyncRev), saves unchecked.
+    const syncRevRef = useRef<number | null>(initialSyncRev ?? null);
+    // What the server is believed to hold: the starting copy, then what each
+    // save, patch or merge brought. The merge keeps what this editor did not
+    // touch from the server and what only it touched from here.
+    const serverBaseRef = useRef<StoreConfigV2>(initialConfig);
 
     // Clears the armed autosave AND the ref, so "is a full save pending?"
     // (patchField success) never reads a cancelled timer as armed.
@@ -520,6 +556,56 @@ export function useStoreBuilderV2(
         if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = null;
     }, []);
+
+    // Takes values the server holds into this copy: the live config, every
+    // undo step (so undoing an edit cannot bring the old value back) and the
+    // history baseline. No undo step of their own: the merchant did not make
+    // them here.
+    const takeInFields = useCallback((fields: readonly SavedDraftField[]): void => {
+        const apply = (cfg: StoreConfigV2): StoreConfigV2 => withSavedFields(cfg, fields);
+        pastRef.current = pastRef.current.map((entry) => ({ ...entry, snapshot: apply(entry.snapshot) }));
+        futureRef.current = futureRef.current.map((entry) => ({ ...entry, snapshot: apply(entry.snapshot) }));
+        // With no edit waiting in the history debounce, the history baseline is
+        // the shown config: rebuilt from that same object, it stays equal to
+        // what the screen gets (a re-parse can order keys differently, which
+        // would add an empty undo step and clear redo).
+        const shown = configRef.current;
+        lastSnapshotRef.current =
+            lastSnapshotRef.current === JSON.stringify(shown)
+                ? JSON.stringify(apply(shown))
+                : JSON.stringify(apply(JSON.parse(lastSnapshotRef.current) as StoreConfigV2));
+        // The values are not an unsaved edit of this editor: the save baselines
+        // move with the copy, so taking them in arms no save of its own.
+        const rebase = (serialized: string | null): string | null =>
+            serialized === null ? null : JSON.stringify(apply(JSON.parse(serialized) as StoreConfigV2));
+        lastPersistedSerializedRef.current = rebase(lastPersistedSerializedRef.current) ?? lastPersistedSerializedRef.current;
+        inFlightSerializedRef.current = rebase(inFlightSerializedRef.current);
+        // A save or publish that starts before the next render sends this copy.
+        configRef.current = apply(shown);
+        setConfigState((prev) => apply(prev));
+    }, []);
+
+    // Reads the draft (else live) config and its revision and merges what this
+    // editor has not seen into its copy: the server's changes come in, its own
+    // unsaved edits stay. False when the server could not be read.
+    const reconcileWithServer = useCallback(async (): Promise<boolean> => {
+        const { data, error } = await supabase
+            .from("tenants")
+            .select("store_config_v2, store_config_v2_draft, store_config_sync_rev")
+            .eq("id", tenantId)
+            .single();
+        const row = serverCopySchema.safeParse(data);
+        if (error || !row.success) return false;
+        syncRevRef.current = row.data.store_config_sync_rev;
+        const theirs = row.data.store_config_v2_draft ?? row.data.store_config_v2;
+        if (!isWholeConfig(theirs)) return true;
+        const mine = configRef.current;
+        const merged = mergeDraftConfigs(serverBaseRef.current, mine, theirs);
+        serverBaseRef.current = theirs;
+        const fields = changedFields(mine, merged);
+        if (fields.length > 0) takeInFields(fields);
+        return true;
+    }, [tenantId, takeInFields]);
 
     const performSaveDraft = useCallback(
         async (cfg: StoreConfigV2): Promise<void> => {
@@ -536,14 +622,27 @@ export function useStoreBuilderV2(
             const gen = editGenRef.current;
             set_save_state("saving");
             try {
-                const { error } = await supabase
-                    .from("tenants")
-                    .update({
-                        store_config_v2_draft: cfg,
-                        updated_at: new Date().toISOString(),
-                    })
-                    .eq("id", tenantId);
-                if (error) throw error;
+                // A save the server refuses because the draft moved on (the
+                // setup guide, another tab or device) merges the newer draft
+                // into this copy and goes again with what it now holds.
+                for (let attempt = 0; ; attempt++) {
+                    const { data, error } = await supabase.rpc("save_store_config_v2_draft", {
+                        p_tenant_id: tenantId,
+                        p_config: cfg,
+                        ...(syncRevRef.current === null ? {} : { p_expected_sync_rev: syncRevRef.current }),
+                    });
+                    if (error) throw error;
+                    const answer = saveAnswerSchema.parse(data);
+                    if (answer.saved) {
+                        if (syncRevRef.current !== null) syncRevRef.current = answer.rev;
+                        serverBaseRef.current = cfg;
+                        break;
+                    }
+                    if (attempt >= MAX_REBASES) throw new Error("store draft keeps changing under this save");
+                    if (!(await reconcileWithServer())) throw new Error("store draft could not be read to merge");
+                    cfg = configRef.current;
+                    inFlightSerializedRef.current = JSON.stringify(cfg);
+                }
                 lastPersistedSerializedRef.current = JSON.stringify(cfg);
                 // Only a save that carried the newest edit clears the flag; a
                 // newer edit (armed timer or later generation) keeps it set.
@@ -607,7 +706,7 @@ export function useStoreBuilderV2(
                 }
             }
         },
-        [tenantId, isSuperseded],
+        [tenantId, isSuperseded, reconcileWithServer],
     );
     saveDraftRef.current = performSaveDraft;
 
@@ -763,22 +862,34 @@ export function useStoreBuilderV2(
             // Summarise what this publish changes vs the last save point so the
             // inserted version row's diff badges aren't empty. Baseline is the
             // config as of the last publish/load (initialSerializedRef).
-            const publishDiff = computeDiffSummary(
-                initialSerializedRef.current,
-                config,
-            );
-
-            // Single atomic RPC: checks membership, asserts schema_version=2,
-            // takes an advisory lock, UPDATEs tenants (store_config_v2,
-            // store_config_v2_draft=NULL, config_version=2), and INSERTs the
-            // version snapshot (with the diff summary) — all in one transaction.
-            // Author is computed server-side from auth.users.
-            const { error } = await supabase.rpc("publish_store_config_v2", {
-                p_tenant_id: tenantId,
-                p_config: config,
-                p_diff_summary: publishDiff,
-                p_expected_rev: expectedRevRef.current,
-            });
+            let shipped = configRef.current;
+            let error: { code?: string; message?: string } | null = null;
+            // A publish the server refuses because the draft or live store
+            // moved on (the setup guide, another tab or device) merges what
+            // is there into this copy and goes again with the merged one.
+            for (let attempt = 0; ; attempt++) {
+                shipped = configRef.current;
+                // Computed on the copy that ships, against the config as of
+                // the last publish/load, so the version row's diff badges
+                // aren't empty.
+                const publishDiff = computeDiffSummary(initialSerializedRef.current, shipped);
+                // Single atomic RPC: checks membership, asserts schema_version=2,
+                // takes an advisory lock, UPDATEs tenants (store_config_v2,
+                // store_config_v2_draft=NULL, config_version=2), and INSERTs the
+                // version snapshot (with the diff summary) — all in one
+                // transaction. Author is computed server-side from auth.users.
+                const result = await supabase.rpc("publish_store_config_v2", {
+                    p_tenant_id: tenantId,
+                    p_config: shipped,
+                    p_diff_summary: publishDiff,
+                    p_expected_rev: expectedRevRef.current,
+                    ...(syncRevRef.current === null ? {} : { p_expected_sync_rev: syncRevRef.current }),
+                });
+                error = result.error;
+                if (!error || !/draft_changed/i.test(error.message ?? "")) break;
+                if (attempt >= MAX_REBASES) throw new Error("store draft keeps changing under this publish");
+                if (!(await reconcileWithServer())) throw new Error("store draft could not be read to merge");
+            }
             if (error) {
                 // BUG25: another editor published since we loaded — reject rather
                 // than clobber their work, and tell the UI to prompt a reload.
@@ -800,13 +911,17 @@ export function useStoreBuilderV2(
             // Our publish landed; the server bumped rev by 1 — track it so a
             // second publish this session compares against the right base.
             expectedRevRef.current += 1;
+            // The publish moved the sync revision (live changed, draft cleared)
+            // by an amount this copy was not told: the next save or publish
+            // finds out where the store is.
+            if (syncRevRef.current !== null) syncRevRef.current = REV_UNKNOWN;
+            serverBaseRef.current = shipped;
             set_publish_conflict(false);
-            pendingDraftWriteRef.current = false;
             draftSeededRef.current = true; // EC9: published config is a full skeleton.
             set_save_state("saved");
             set_last_saved_at(new Date());
-            initialSerializedRef.current = JSON.stringify(config);
-            initialCanonicalRef.current = canonicalConfigJson(config);
+            initialSerializedRef.current = JSON.stringify(shipped);
+            initialCanonicalRef.current = canonicalConfigJson(shipped);
             // The draft is nulled; the editor reloads from published = config.
             lastPersistedSerializedRef.current = initialSerializedRef.current;
             everPublishedRef.current = true;
@@ -814,6 +929,10 @@ export function useStoreBuilderV2(
             // longer a standing reason to keep Publish enabled.
             unpublishedDraftRef.current = false;
             set_has_unpublished_changes(false);
+            // The merge of a refused attempt may have armed a save of what
+            // this publish just shipped.
+            cancelAutoSave();
+            pendingDraftWriteRef.current = false;
             if (typeof window !== "undefined") {
                 try {
                     window.localStorage.removeItem(localBackupKey(tenantId));
@@ -833,7 +952,7 @@ export function useStoreBuilderV2(
             set_save_state("idle");
             return false;
         }
-    }, [config, tenantId]);
+    }, [tenantId, reconcileWithServer]);
 
     const publish = useCallback(async (): Promise<boolean> => {
         set_is_publishing(true);
@@ -874,6 +993,8 @@ export function useStoreBuilderV2(
             if (updateError) throw updateError;
 
             skipHistoryRef.current = true;
+            if (syncRevRef.current !== null) syncRevRef.current = REV_UNKNOWN;
+            serverBaseRef.current = published;
             setConfigState(published);
             initialSerializedRef.current = JSON.stringify(published);
             initialCanonicalRef.current = canonicalConfigJson(published);
@@ -1034,8 +1155,18 @@ export function useStoreBuilderV2(
                         path,
                         value,
                     }),
-                }).then((r) => {
+                }).then(async (r) => {
                     if (r.ok) {
+                        // The patch moved the store by one step when nobody
+                        // else did: this copy is still current. Any other
+                        // number means a writer got in between, and the stale
+                        // number makes the next whole-draft save merge.
+                        const answer = patchAnswerSchema.safeParse(await r.json().catch(() => null));
+                        const known = syncRevRef.current;
+                        if (answer.success && typeof answer.data.rev === "number" && known !== null && known >= 0 && answer.data.rev === known + 1) {
+                            syncRevRef.current = answer.data.rev;
+                        }
+                        serverBaseRef.current = setByPathRoot(serverBaseRef.current as unknown, path, value) as StoreConfigV2;
                         // This patch wrote one field. Clear the flag only when
                         // nothing else is still owed: no armed or retrying or
                         // in-flight full save, and no newer edit since.
@@ -1103,6 +1234,26 @@ export function useStoreBuilderV2(
         setConfigState(next);
         setHistoryTick((t) => t + 1);
     }, [flushPendingHistory]);
+
+    /* ── Draft fields saved outside this editor ────────────────────── */
+    // The setup guide saves the shop's name and logo straight into the draft,
+    // while this editor may be open in this tab or another one. They are taken
+    // into this editor's copy, every undo step and its save baseline, so its
+    // next save or publish carries them instead of the copy it loaded
+    // (new-merchant test, 29 Nov). No undo step of their own: the merchant
+    // didn't make them here, and undoing an edit must not bring the old back.
+    const adoptSavedFields = useCallback(
+        (fields: readonly SavedDraftField[]): void => {
+            // The server holds them already: they are part of what it is
+            // believed to hold, so a later merge never mistakes them for this
+            // editor's own edits. The revision stays as it was, which makes
+            // this editor's next whole-draft save find out where the store is.
+            serverBaseRef.current = withSavedFields(serverBaseRef.current, fields);
+            takeInFields(fields);
+        },
+        [takeInFields],
+    );
+    useEffect(() => onDraftFieldsSaved(tenantId, adoptSavedFields), [tenantId, adoptSavedFields]);
 
     /* ── Crash-recovery: detect a newer local backup on mount ─────── */
     const [recoverableBackup, setRecoverableBackup] = useState<{
@@ -1715,6 +1866,11 @@ export function useStoreBuilderV2(
 /* Mirrors the route handler's setByPath — see                          */
 /* apps/platform/app/api/store-config-v2/patch/route.ts                 */
 /* ─────────────────────────────────────────────────────────────────── */
+
+/** The config with fields saved outside the editor (lib/store-draft.ts) set in. */
+function withSavedFields(cfg: StoreConfigV2, fields: readonly SavedDraftField[]): StoreConfigV2 {
+    return fields.reduce((acc, f) => setByPathRoot(acc, f.path, f.value) as StoreConfigV2, cfg);
+}
 
 function setByPathRoot(
     root: unknown,

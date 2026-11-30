@@ -48,7 +48,17 @@ export const payingShopSchema = z.object({
   source: z.enum(["outreach", "signup"]),
 });
 
-export const monthEndSchema = z.object({ month: z.string(), payers: z.number().int() });
+export const monthEndSchema = z.object({
+  month: z.string(),
+  payers: z.number().int(),
+  /**
+   * Whether the count can no longer change: the month's renewals run the day
+   * after it ends, so the database says final only once that run has passed
+   * (20261129214846, security week E-06). A database without the field
+   * treats every ended month as final, as before.
+   */
+  final: z.boolean().optional(),
+});
 
 export const payingMerchantsSchema = z.object({
   at: z.string(),
@@ -68,35 +78,69 @@ export interface BonusMonth {
   /** Shops paying at the month's last moment, or now for the month still running. */
   payers: number;
   perPersonIqd: number;
-  /** Team members paid for the month: today's team who had joined by its end. */
+  /** Team members paid for the month: the people on the team at its end (onTeamAt). */
   people: number;
   totalIqd: number;
-  /** False for the month still running: its count can still change. */
+  /** False for the month still running, and for an ended one whose renewals have not run yet: its count can still change. */
   final: boolean;
 }
 
-/** A team member, by the moment their staff login was made. */
+/**
+ * A team member's time on the team: when their staff login was made, whether
+ * it is on now, and when it was switched off (admin_users.deactivated_at,
+ * 20261129211638). `leftAt` is null while the login is on, and also for a
+ * login switched off before that migration, when the moment is not known.
+ */
 export interface TeamMember {
   joinedAt: string;
+  active: boolean;
+  leftAt: string | null;
+}
+
+/**
+ * Whether a member was on the team at the end of `month` (Baghdad months):
+ * they had joined by then, and their login is on now or was switched off
+ * only after that month ended. A login switched off at an unknown moment is
+ * in no month: it cannot be told which months it worked.
+ */
+export function onTeamAt(member: TeamMember, month: string): boolean {
+  if (monthOf(member.joinedAt) > month) return false;
+  if (member.active) return true;
+  return member.leftAt !== null && monthOf(member.leftAt) > month;
 }
 
 /**
  * The bonus for the month still running as it stands now, then every past
  * month from BONUS_FROM_MONTH, newest first. Read-only: Ali pays it by hand.
- * A month pays the people on today's team who had joined by its end, so a
- * month that ended does not grow when someone joins later. The console keeps
- * no record of who left, so someone who has left is in no month.
+ * A month pays the people on the team at its end, so a month that ended
+ * neither grows when someone joins later nor drops when someone leaves
+ * later (audit E-02: switching a login off took that person out of every
+ * past month, an unpaid one too).
  */
 export function bonusMonths(report: PayingMerchants, team: readonly TeamMember[]): BonusMonth[] {
   const month = (m: string, payers: number, final: boolean): BonusMonth => {
     const perPersonIqd = bonusPerPersonIqd(payers);
-    const people = team.filter((p) => monthOf(p.joinedAt) <= m).length;
+    const people = team.filter((p) => onTeamAt(p, m)).length;
     return { month: m, payers, perPersonIqd, people, totalIqd: perPersonIqd * people, final };
   };
   return [
     month(monthOf(report.at), report.shops.length, false),
-    ...[...report.month_ends].reverse().map((m) => month(m.month, m.payers, true)),
+    ...[...report.month_ends].reverse().map((m) => month(m.month, m.payers, m.final ?? true)),
   ].filter((m) => m.month >= BONUS_FROM_MONTH);
+}
+
+/**
+ * The members whose login is off now but who still count in one of `months`
+ * (newest first, as bonusMonths gives them), each with the newest such
+ * month, in team order: the page names them, so
+ * a month's total that is more than today's team explains itself.
+ */
+export function leftButCounted<T extends TeamMember>(months: readonly BonusMonth[], team: readonly T[]): { member: T; lastMonth: string }[] {
+  return team.flatMap((member) => {
+    if (member.active) return [];
+    const last = months.find((m) => onTeamAt(member, m.month));
+    return last ? [{ member, lastMonth: last.month }] : [];
+  });
 }
 
 export interface GoalStanding {
@@ -104,7 +148,7 @@ export interface GoalStanding {
   goal: number;
   /** Payers at that month's end; now, while the month has not ended; null for a past month the report does not reach. */
   payers: number | null;
-  /** False until the month has ended: the count can still change. */
+  /** False until the month has ended and its renewals have run: the count can still change. */
   final: boolean;
 }
 
@@ -113,7 +157,7 @@ export function goalStandings(report: PayingMerchants): GoalStanding[] {
   const now = monthOf(report.at);
   return PAYER_GOALS.map(({ month, payers: goal }) => {
     const ended = report.month_ends.find((m) => m.month === month);
-    if (ended) return { month, goal, payers: ended.payers, final: true };
+    if (ended) return { month, goal, payers: ended.payers, final: ended.final ?? true };
     return { month, goal, payers: month >= now ? report.shops.length : null, final: false };
   });
 }

@@ -37,7 +37,6 @@ import {
   resolveI18n,
   IRAQ_GOVERNORATES,
   governorateLabel,
-  computeDeliveryFee,
   pixelContentsFromItems,
   isValidIraqiMobile,
   normalizeIraqiMobile,
@@ -46,8 +45,8 @@ import {
   resolveTierPrice,
   offersForProduct,
   applyBumpDiscount,
+  quoteDelivery,
   summarizeDelivery,
-  etaForGovernorate,
   formatHours,
   computePointsEarned,
   resolveLoyalty,
@@ -57,7 +56,15 @@ import {
   normalizeReferralCode,
   stackDiscounts,
 } from "@scheniders/shared";
-import type { StoreConfigV2, GovernorateCode, LocaleCode } from "@scheniders/shared";
+import type { StoreConfigV2, GovernorateCode } from "@scheniders/shared";
+import {
+  DOOR_CHECK_LINE,
+  deliveryTimeLine,
+  doorCheckOn,
+  doorCheckSlot,
+  governorateDeliveryHours,
+  shownLabel,
+} from "@scheniders/shared/service-promises";
 import { useCart } from "./helpers/cart-store";
 import { trackPixel, trackProductView, newPixelEventId, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
@@ -74,7 +81,7 @@ import {
   readOrderDraft,
   writeOrderDraft,
 } from "./helpers/order-draft";
-import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
+import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import {
   BentoCard,
   ChunkyButton,
@@ -88,11 +95,11 @@ import { useStoreBase } from "./helpers/store-context";
 import { resolveTenantWhatsapp, whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
 import {
-  formatCount,
   formatPrice,
   discountPercent,
   formatPercent,
 } from "./helpers/format";
+import { returnWindowLabel } from "./helpers/promise-settings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { ContactLine } from "./helpers/contact-line";
 import type { ClientSectionContext } from "./_types";
@@ -110,7 +117,7 @@ import { EXPRESS_FIELD_ORDER } from "./pdp_express/model";
 export const STRINGS = {
   fullName: { en: "Full name", ar: "الاسم الكامل", ku: "ناوی تەواو" },
   namePlaceholder: { en: "Your name", ar: "اكتب اسمك", ku: "ناوت بنووسە" },
-  phone: { en: "Phone number", ar: "رقم الهاتف", ku: "ژمارەی مۆبایل" },
+  phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
   phoneHint: { en: "(WhatsApp preferred)", ar: "(يفضل عليه واتساب)", ku: "(واتسئاپ پەسەندترە)" },
   phonePlaceholder: { en: "0770 123 4567", ar: "0770 123 4567", ku: "0770 123 4567" },
   altPhone: { en: "Alternative phone", ar: "رقم بديل", ku: "ژمارەی جێگرەوە" },
@@ -120,13 +127,13 @@ export const STRINGS = {
     ku: "(ئارەزوومەندانە — ئەگەر پێت نەگەیشتین)",
   },
   governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
-  governoratePlaceholder: { en: "Choose governorate", ar: "اختر المحافظة", ku: "پارێزگا هەڵبژێرە" },
+  governoratePlaceholder: { en: "Choose governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   address: { en: "Address", ar: "العنوان", ku: "ناونیشان" },
   optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
   notes: { en: "Order notes", ar: "ملاحظات على الطلب", ku: "تێبینی لەسەر داواکاری" },
   notesPlaceholder: {
     en: "e.g. call before delivery, gift wrap",
-    ar: "مثال: اتصلوا قبل التوصيل، تغليف هدية",
+    ar: "مثل: اتصلوا قبل التوصيل، تغليف هدية",
     ku: "نموونە: پێش گەیاندن پەیوەندی بکەن",
   },
   addressPlaceholder: {
@@ -134,23 +141,23 @@ export const STRINGS = {
     ar: "أقرب نقطة دالة، الشارع، رقم الدار…",
     ku: "نزیکترین شوێنی ناسراو، شەقام، ژمارەی خانوو…",
   },
-  required: { en: "This field is required.", ar: "هذا الحقل مطلوب.", ku: "ئەم خانەیە پێویستە." },
+  required: { en: "This field is required.", ar: "لازم تعبّي هذا الحقل.", ku: "ئەم خانەیە پێویستە." },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
-    ar: "أدخل رقم هاتف عراقي صحيح، مثال: \u20660770 123 4567\u2069.",
+    ar: "اكتب رقم موبايل عراقي صحيح، مثل: \u20660770 123 4567\u2069.",
     ku: "ژمارەیەکی مۆبایلی عێراقی دروست بنووسە، نموونە: \u20660770 123 4567\u2069.",
   },
   governorateRequired: {
     en: "Choose your governorate so we can price delivery.",
-    ar: "اختر محافظتك حتى نحسب أجرة التوصيل.",
+    ar: "اختار محافظتك حتى نحسب أجرة التوصيل.",
     ku: "پارێزگاکەت هەڵبژێرە تاکو کرێی گەیاندن بژمێرین.",
   },
   /** When the fee is flat the price is already known — the governorate is
    *  needed for the address, and the copy must not pretend otherwise. */
   governorateRequiredFlat: {
     en: "Choose your governorate for delivery.",
-    ar: "اختر محافظتك للتوصيل.",
+    ar: "اختار محافظتك حتى نعرف وين نوصّل.",
     ku: "پارێزگاکەت بۆ گەیاندن هەڵبژێرە.",
   },
   deliveryAllGovernorates: { en: "all governorates", ar: "لكل المحافظات", ku: "بۆ هەموو پارێزگاکان" },
@@ -162,17 +169,15 @@ export const STRINGS = {
   youHavePoints: { en: "You have {points}", ar: "عندك {points}", ku: "{points}ت هەیە" },
   pointsOrderLabel: { en: "Have points? Enter a previous order number", ar: "عندك نقاط؟ اكتب رقم طلب سابق", ku: "خاڵت هەیە؟ ژمارەی داواکارییەکی پێشووت بنووسە" },
   pointsOrderPlaceholder: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
-  useAll: { en: "Use all", ar: "استخدم الكل", ku: "هەمووی بەکاربهێنە" },
-  enterPoints: { en: "Enter points to redeem", ar: "أدخل عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
+  useAll: { en: "Use all", ar: "استعمل الكل", ku: "هەمووی بەکاربهێنە" },
+  enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   pointsOff: { en: "{amount} off", ar: "خصم {amount}", ku: "{amount} داشکاندن" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
   referralLabel: { en: "Friend's code (optional)", ar: "رمز صديق (اختياري)", ku: "کۆدی هاوڕێ (ئارەزوومەندانە)" },
-  referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثال: AB3K7M", ku: "نموونە: AB3K7M" },
+  referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثل: AB3K7M", ku: "نموونە: AB3K7M" },
   referralOff: { en: "{amount} off with your friend's code", ar: "خصم {amount} برمز صديقك", ku: "{amount} داشکاندن بە کۆدی هاوڕێکەت" },
   referralUnknown: { en: "We don't recognise that code.", ar: "ما نعرف هذا الرمز.", ku: "ئەم کۆدە ناناسین." },
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },
-  /** Only rendered when commerce.returns_policy.inspect_before_paying is true. */
-  inspectBeforePaying: { en: "Open and check it before you pay", ar: "افتح الطلب وتأكد قبل ما تدفع", ku: "پێش پارەدان بیکەرەوە و بیپشکنە" },
   /** Default consent line under the phone field (`show_capture_consent`). */
   captureConsent: {
     en: "We may message you on WhatsApp about your order",
@@ -198,19 +203,19 @@ export const STRINGS = {
   deliveryFree: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
   total: { en: "Total amount", ar: "إجمالي المبلغ", ku: "کۆی گشتی" },
   outOfStock: { en: "Out of stock", ar: "نفد المخزون", ku: "لە کۆگا نەماوە" },
-  placingOrder: { en: "Placing your order…", ar: "جارٍ تأكيد الطلب…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
-  orderReceived: { en: "Order received!", ar: "تم استلام طلبك!", ku: "داواکارییەکەت گەیشت!" },
+  placingOrder: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
+  orderReceived: { en: "Order received!", ar: "طلبك وصلنا!", ku: "داواکارییەکەت گەیشت!" },
   /** The single same-key resend after an unanswered attempt. */
-  checkingOrder: { en: "Checking your order…", ar: "نتأكد من طلبك…", ku: "داواکارییەکەت دەپشکنین…" },
+  checkingOrder: { en: "Checking your order…", ar: "دا نتأكد من طلبك…", ku: "داواکارییەکەت دەپشکنین…" },
   /** Neither attempt was answered — the order may or may not exist. */
   orderUnconfirmed: {
     en: "We couldn't confirm your order went through. Send the same order on WhatsApp and we'll place it for you.",
-    ar: "ما قدرنا نتأكد إذا طلبك وصل. ابعث نفس الطلب بالواتساب ونثبّته إلك.",
+    ar: "ما كدرنا نتأكد إذا طلبك وصلنا. دز نفس الطلب على واتساب ونثبّته إلك.",
     ku: "نەمانتوانی دڵنیا بین داواکارییەکەت گەیشتووە. هەمان داواکاری بە واتسئاپ بنێرە و بۆت تۆماری دەکەین.",
   },
   sendOnWhatsapp: {
     en: "Send the same order on WhatsApp",
-    ar: "ابعث نفس الطلب بالواتساب",
+    ar: "دز نفس الطلب على واتساب",
     ku: "هەمان داواکاری بە واتسئاپ بنێرە",
   },
   /** The server's soft duplicate guard answered with an existing order. */
@@ -220,32 +225,17 @@ export const STRINGS = {
     ku: "داواکارییەکەت گەیشتووە، دووبارە داوای مەکەرەوە.",
   },
   errGeneric: {
-    en: "Something went wrong. Please try again.",
-    ar: "حدث خطأ. حاول مرة أخرى.",
+    en: "We couldn't place your order. Try again.",
+    ar: "ما كدرنا نكمّل طلبك. جرّب مرة ثانية.",
     ku: "هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.",
   },
   priceChanged: {
     en: "The price changed to {price} — tap confirm again.",
-    ar: "تغيّر السعر إلى {price} — اضغط التأكيد مرة أخرى",
+    ar: "تغيّر السعر إلى {price}، اضغط التأكيد مرة ثانية",
     ku: "نرخەکە گۆڕا بۆ {price} — دووبارە پشتڕاستکردنەوە دابگرە",
   },
   viewImage: { en: "View image {count}", ar: "عرض الصورة {count}", ku: "وێنەی {count} ببینە" },
 } as const;
-
-function returnsLine(days: number, locale: LocaleCode): string {
-  return locale === "en"
-    ? formatCount(days, locale, {
-        one: "{count}-day returns",
-        other: "{count}-day returns",
-      })
-    : formatCount(days, locale, {
-        one: "إرجاع خلال يوم واحد",
-        two: "إرجاع خلال يومين",
-        few: "إرجاع خلال {count} أيام",
-        many: "إرجاع خلال {count} يوماً",
-        other: "إرجاع خلال {count} يوم",
-      });
-}
 
 /** Anchor for the in-page order form; sticky_cta_bar's "scroll_to_form"
  *  kind targets it. */
@@ -790,24 +780,17 @@ export function PdpDirectOrderRender({
     : null;
   // The server counts the paid lines — the parent and an accepted bump.
   const itemCount = qty + (acceptedBump ? 1 : 0);
-  const delivery = chosenGovernorate
-    ? computeDeliveryFee(subtotal, itemCount, {
-        shipping: commerce?.shipping,
-        governorate: chosenGovernorate,
-      })
-    : null;
-  // What can honestly be said BEFORE a governorate is picked. The summary
-  // asks the same engine for every governorate at this basket: one answer →
-  // state it and count it in the total; several → show the range and keep
-  // the total "before delivery". Nothing here is a guess.
-  const deliverySummary = summarizeDelivery(commerce?.shipping, {
-    subtotalIqd: subtotal,
-    itemCount,
-  });
-  const flatFeeKnown = delivery === null && deliverySummary.kind !== "varies";
-  const displayedDelivery: number | null = flatFeeKnown
-    ? deliverySummary.fee.min
-    : delivery;
+  const basket = { subtotalIqd: subtotal, itemCount };
+  // What can honestly be said about delivery (quoteDelivery, the cart's and
+  // the checkout's rule too): the chosen governorate's fee; BEFORE one is
+  // picked, the fee every governorate would pay at this basket, stated and
+  // counted in the total; else the range, and the total "before delivery".
+  // Nothing here is a guess.
+  const quote = quoteDelivery(commerce, basket, chosenGovernorate);
+  // The free-delivery threshold and the delivery times, for the note.
+  const deliverySummary = summarizeDelivery(commerce, basket);
+  const flatFeeKnown = chosenGovernorate === null && quote.known;
+  const displayedDelivery: number | null = quote.known ? quote.fee_iqd : null;
   const loyaltyCfg = commerce?.loyalty;
   const referralWanted =
     referralState.kind === "valid"
@@ -842,11 +825,15 @@ export function PdpDirectOrderRender({
   const total = subtotal - referralAmount - pointsDiscount + (displayedDelivery ?? 0);
   const totalExcludesDelivery = displayedDelivery === null;
 
+  // The picked governorate's delivery time, by the rule every delivery
+  // line follows (the store-wide time, else its rate's); null = none set.
   const etaHours = chosenGovernorate
-    ? etaForGovernorate(commerce?.shipping, chosenGovernorate)
+    ? governorateDeliveryHours(commerce, chosenGovernorate)
     : null;
-  const returnsDays = commerce?.returns_policy?.window_days;
-  const inspectBeforePaying = commerce?.returns_policy?.inspect_before_paying === true;
+  // The window the policy pages name, by the same rule (returnWindowDays).
+  const returnsLabel = returnWindowLabel(commerce, locale);
+  // The door check is the shop's to offer: said only while it is on.
+  const inspectBeforePaying = doorCheckOn(commerce);
 
   // Honest social proof: the chip renders ONLY when the product actually has
   // approved reviews. `{count}` in the template becomes the real count, and
@@ -864,8 +851,18 @@ export function PdpDirectOrderRender({
   const paymentTitle = resolveI18n(props.payment_title_i18n, locale);
   const submitLabel = resolveI18n(props.submit_label_i18n, locale);
   const whatsappLabel = resolveI18n(props.whatsapp_label_i18n, locale);
-  const reassurance = resolveI18n(props.reassurance_i18n, locale);
-  const deliverySla = resolveI18n(props.delivery_sla_i18n, locale);
+  // The reassurance line is a door-check slot (doorCheckSlot): a line the
+  // templates seed says the door check and shows only while the shop has
+  // it on; the merchant's own words show as written. Classic already says
+  // the platform's line in the cash-on-delivery card, so its line under the
+  // button is the merchant's words alone; express has no such card and
+  // falls back to the platform's line.
+  const reassuranceSlot = doorCheckSlot(resolveI18n(props.reassurance_i18n, locale), commerce, locale);
+  const reassurance = reassuranceSlot?.own ? reassuranceSlot.text : "";
+  // A delivery time is the merchant's words when they wrote one, else the
+  // time they entered in the settings (deliveryTimeLine), else none.
+  const ownDeliverySla = resolveI18n(props.delivery_sla_i18n, locale);
+  const settingsDeliveryTime = ownDeliverySla ? null : deliveryTimeLine(commerce, locale);
   const urgencyRaw = resolveI18n(props.stock_urgency_i18n, locale);
   const urgencyMaxStock = props.urgency_max_stock ?? DEFAULT_URGENCY_MAX_STOCK;
   const urgency = urgencyRaw
@@ -897,7 +894,9 @@ export function PdpDirectOrderRender({
       governorate: governorateName,
       address: form.address_details || undefined,
     },
-    total: formatPrice(total, locale),
+    // Marked «بدون التوصيل» while the total leaves delivery out, as the
+    // form's total row is.
+    total: { amount: formatPrice(total, locale), withDelivery: !totalExcludesDelivery },
   };
   const waHref =
     props.show_whatsapp && waNumber ? whatsappCartLink(waNumber, waOrder, locale) : null;
@@ -954,6 +953,9 @@ export function PdpDirectOrderRender({
       return;
     initiateFired.current = true;
     setInteracted(true);
+    // The shopper has started the order: load the order route now, while
+    // they type, not when they press the button.
+    warmOrderRoute(ORDER_ENDPOINT);
     trackPixel(
       "InitiateCheckout",
       pixelContentsFromItems([
@@ -1100,7 +1102,7 @@ export function PdpDirectOrderRender({
     // key — when an attempt is not answered (helpers/submit-order). The
     // server answers a key it has seen with that order, so the resend is a
     // status check, never a second order.
-    const outcome = await postOrderWithResubmit("/api/checkout/orders", body, {
+    const outcome = await postOrderWithResubmit(ORDER_ENDPOINT, body, {
       onResubmit: () => setStatus("checking"),
     });
     if (outcome.kind === "unconfirmed") {
@@ -1295,8 +1297,15 @@ export function PdpDirectOrderRender({
 
   // Merchant-editable via props ("original products" / "quality guarantee"
   // are business claims a section must not force on every tenant); the
-  // defaults carry the classic funnel quartet.
-  const trustChips = props.trust_chips ?? [];
+  // defaults carry the classic funnel quartet. A chip that promises a
+  // service is decided by the store's settings (shownLabel); chips keep
+  // their stored index, which names the field inline editing writes back.
+  const trustChips = (props.trust_chips ?? []).flatMap((chip, i) => {
+    const shown = shownLabel(resolveI18n(chip.label_i18n, locale), commerce, locale);
+    return shown
+      ? [{ icon: chip.icon, label: shown.text, field: shown.own ? `trust_chips[${i}].label_i18n` : undefined }]
+      : [];
+  });
 
   // Per-product feature cards (typed upstream; guard shape defensively for
   // builder previews feeding looser data).
@@ -1377,7 +1386,7 @@ export function PdpDirectOrderRender({
           delivery: displayedDelivery,
           total,
           shipping: commerce?.shipping,
-          returnsDays,
+          arrivalHours: chosenGovernorate ? etaHours : (deliverySummary.eta_hours?.max ?? null),
           reviewCount,
           avgRating,
           form,
@@ -1409,11 +1418,13 @@ export function PdpDirectOrderRender({
           setVariantError,
           variantPillsRef,
           focusVariantChoice,
-          reassurance,
+          reassurance: reassuranceSlot?.text ?? "",
+          reassuranceOwn: reassuranceSlot?.own ?? false,
           returnPromise: resolveI18n(props.return_promise_i18n, locale),
           guaranteeAnchorId: props.guarantee_anchor_id,
           contactConfig,
-          deliverySla,
+          deliverySla: settingsDeliveryTime ?? ownDeliverySla,
+          deliverySlaOwn: settingsDeliveryTime === null,
           featureCards,
           featureCardsTitle,
           trustChips,
@@ -1422,6 +1433,11 @@ export function PdpDirectOrderRender({
       />
     );
   }
+
+  // Classic's cash-on-delivery card: the merchant's delivery time, else
+  // the time from the settings unless the total row already says it.
+  const noteSaysEta = Boolean(etaHours || (chosenGovernorate === null && deliverySummary.eta_hours));
+  const classicSla = ownDeliverySla || (noteSaysEta ? "" : (settingsDeliveryTime ?? ""));
 
   return (
     <section className="px-4 py-4">
@@ -2001,27 +2017,28 @@ export function PdpDirectOrderRender({
                   <p className="font-body text-xs text-bk-ink-soft">
                     {s("codNote")}
                   </p>
-                  {/* Merchant commitments only — the delivery promise is a
-                      prop and the returns window comes from the tenant's
-                      commerce config; neither is invented here. */}
-                  {(deliverySla || (returnsDays && returnsDays > 0) || pointsToEarn > 0 || inspectBeforePaying) && (
+                  {/* Merchant commitments only — the delivery time is the
+                      merchant's words or the time they set, and the returns
+                      window and the door check come from the tenant's
+                      commerce config; none is invented here. */}
+                  {(classicSla || returnsLabel || pointsToEarn > 0 || inspectBeforePaying) && (
                     <ul className="mt-1 space-y-0.5 font-body text-xs text-bk-ink-soft">
-                      {deliverySla && (
+                      {classicSla && (
                         <li
                           className="flex items-center gap-1"
-                          data-i18n-field="delivery_sla_i18n"
+                          data-i18n-field={ownDeliverySla ? "delivery_sla_i18n" : undefined}
                         >
                           <MaterialIcon
                             name="local_shipping"
                             className="text-sm"
                           />
-                          {deliverySla}
+                          {classicSla}
                         </li>
                       )}
-                      {returnsDays && returnsDays > 0 && (
+                      {returnsLabel && (
                         <li className="flex items-center gap-1">
                           <MaterialIcon name="cached" className="text-sm" />
-                          {returnsLine(returnsDays, locale)}
+                          {returnsLabel}
                         </li>
                       )}
                       {pointsToEarn > 0 && (
@@ -2033,7 +2050,7 @@ export function PdpDirectOrderRender({
                       {inspectBeforePaying && (
                         <li className="flex items-center gap-1" data-inspect-before-paying>
                           <MaterialIcon name="visibility" className="text-sm" />
-                          {s("inspectBeforePaying")}
+                          {DOOR_CHECK_LINE[locale]}
                         </li>
                       )}
                     </ul>
@@ -2062,17 +2079,17 @@ export function PdpDirectOrderRender({
               <div className="flex items-center justify-between font-body text-sm text-bk-ink-soft">
                 <span>{s("delivery")}</span>
                 <span className="tabular-nums" data-delivery-fee>
-                  {displayedDelivery === null ? (
+                  {!quote.known ? (
                     <bdi>
                       {s("deliveryRange")
-                        .replace("{min}", formatPrice(deliverySummary.fee.min, locale))
-                        .replace("{max}", formatPrice(deliverySummary.fee.max, locale))}
+                        .replace("{min}", formatPrice(quote.range.min, locale))
+                        .replace("{max}", formatPrice(quote.range.max, locale))}
                     </bdi>
-                  ) : displayedDelivery === 0 ? (
+                  ) : quote.fee_iqd === 0 ? (
                     s("deliveryFree")
                   ) : (
                     <bdi>
-                      {formatPrice(displayedDelivery, locale)}
+                      {formatPrice(quote.fee_iqd, locale)}
                       {flatFeeKnown && <span className="ms-1 text-xs">{s("deliveryAllGovernorates")}</span>}
                     </bdi>
                   )}
@@ -2082,7 +2099,7 @@ export function PdpDirectOrderRender({
                   every rate agrees on a threshold, an ETA when one is set. */}
               {(flatFeeKnown && deliverySummary.free_threshold_iqd && displayedDelivery !== 0) ||
               etaHours ||
-              (delivery === null && deliverySummary.eta_hours) ? (
+              (chosenGovernorate === null && deliverySummary.eta_hours) ? (
                 <p className="font-body text-xs text-bk-ink-soft" data-delivery-note>
                   {[
                     flatFeeKnown && deliverySummary.free_threshold_iqd && displayedDelivery !== 0
@@ -2093,7 +2110,7 @@ export function PdpDirectOrderRender({
                       : null,
                     etaHours
                       ? s("deliveryEta").replace("{eta}", formatHours(etaHours, locale))
-                      : delivery === null && deliverySummary.eta_hours
+                      : chosenGovernorate === null && deliverySummary.eta_hours
                         ? deliverySummary.eta_hours.min === deliverySummary.eta_hours.max
                           ? s("deliveryEta").replace("{eta}", formatHours(deliverySummary.eta_hours.min, locale))
                           : s("deliveryEtaRange")
@@ -2519,9 +2536,9 @@ export function PdpDirectOrderRender({
                   </span>
                   <span
                     className="font-label font-bold text-[11px] leading-tight text-bk-ink-soft"
-                    data-i18n-field="trust_chips.label_i18n"
+                    data-i18n-field={c.field}
                   >
-                    {resolveI18n(c.label_i18n, locale)}
+                    {c.label}
                   </span>
                 </div>
               ))}

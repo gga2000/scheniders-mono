@@ -1,7 +1,7 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { PrimeClient } from "@/lib/prime/client";
 import type { PrimeConnection } from "@/lib/prime/connection";
-import { isPrepaid } from "@/lib/order-money";
+import { doorCashAmounts, isPrepaid } from "@/lib/order-money";
 import type { PrimeStatement, PrimeStatementSummary } from "@/lib/prime/statement";
 import { matchPrimeCases, primeStatementEntry, PRIME_STATEMENTS_PAGE } from "@/lib/prime/statement-load";
 import { withoutAttention } from "@/lib/prime/status-map";
@@ -169,6 +169,7 @@ export type PrimeAcceptPriceOutcome =
     | { kind: "not_on_payment" }
     | { kind: "same" }
     | { kind: "prepaid" }
+    | { kind: "pays_customer" }
     | { kind: "conflict" };
 
 /**
@@ -189,11 +190,11 @@ export async function acceptPrimePrice(
     const before = await matchPrimeCases(db, tenantId, cases);
     const row = before.rows.find((r) => r.ours?.orderId === orderId);
     if (!row?.ours || row.ours.collect === null) return { kind: "not_on_payment" };
-    if (row.primeCollect === row.ours.collect) return { kind: "same" };
+    if (row.primeCollect === row.ours.collect || row.kind === "match") return { kind: "same" };
 
     const { data: order, error } = await db
         .from("orders")
-        .select("id, price, delivery_fee, payment_status, version, attention_reasons, delivery_note")
+        .select("id, price, delivery_fee, payment_status, is_return, is_replacement, version, attention_reasons, delivery_note")
         .eq("tenant_id", tenantId)
         .eq("id", orderId)
         .is("deleted_at", null)
@@ -201,6 +202,10 @@ export async function acceptPrimePrice(
     if (error) throw new Error(error.message);
     if (!order) return { kind: "not_on_payment" };
     if (isPrepaid(order.payment_status)) return { kind: "prepaid" };
+    // Where the driver pays the customer, Prime's collection is the 1 IQD
+    // placeholder, not the order's price: taking it would turn a refund into
+    // a +1 IQD order (Money M4-01).
+    if (doorCashAmounts(order).pay > 0) return { kind: "pays_customer" };
 
     const price = row.primeCollect - Math.round(Number(order.delivery_fee) || 0);
     if (price < 0) return { kind: "not_on_payment" };

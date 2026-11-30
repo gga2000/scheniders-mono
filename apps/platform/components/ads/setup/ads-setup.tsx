@@ -4,7 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { useMetaAdAccounts, useMetaAdsConnect, type MetaAdsConnection } from "@/hooks/use-meta-ads";
+import {
+    useMetaAdAccounts,
+    useMetaAdsConnect,
+    useMetaAdsSharing,
+    useMetaSharedAccounts,
+    type MetaAdsConnection,
+    type MetaAdsLinkKind,
+} from "@/hooks/use-meta-ads";
 import { CARD } from "@/components/ads/page/ads-ui";
 import { AdsTrust } from "@/components/ads/page/ads-account-card";
 import { SetupWelcome } from "./setup-welcome";
@@ -31,10 +38,11 @@ const DEFAULT_RATE = 1500;
 
 /**
  * The first-time Meta setup (Ali's concept 2A, 2026-11-29): a welcome, then
- * three calm steps. Connect (paste a read-only token, until Meta approves
- * one-click login), pick the ad account the token can read and the dollar
- * rate, then the tracking link while the first 90 days come in from Meta.
- * The same steps reopen from the page to change the account or the token.
+ * three calm steps. Connect (share the ad account with Fermi's Meta business
+ * while that is switched on, 1B, or paste a read-only token), pick the ad
+ * account and the dollar rate, then the tracking link while the first 90 days
+ * come in from Meta. The same steps reopen from the page to change the
+ * account or the way it is linked.
  */
 export function AdsSetup({ entry, existing, canManage, onStarted, onDone, onClose }: AdsSetupProps) {
     const { t } = useLanguage();
@@ -44,16 +52,37 @@ export function AdsSetup({ entry, existing, canManage, onStarted, onDone, onClos
     const [token, setToken] = useState<string | null>(null);
     const [rate, setRate] = useState(existing?.usd_to_iqd ?? DEFAULT_RATE);
     const [accountId, setAccountId] = useState<string | null>(existing?.ad_account_id ?? null);
+    const [link, setLink] = useState<MetaAdsLinkKind>(existing?.link_kind ?? "token");
+    // The last «I shared it» found nothing that goes to this store.
+    const [sharedNone, setSharedNone] = useState(false);
+    const sharing = useMetaAdsSharing().data ?? null;
     const accounts = useMetaAdAccounts();
+    const shared = useMetaSharedAccounts();
     const connect = useMetaAdsConnect();
     const listed = useRef(false);
+    const list = link === "partner" ? shared : accounts;
 
-    // Changing the account of a saved link: list what the saved token can read straight away.
+    // Changing the account of a saved link: list what the saved link can read straight away.
     useEffect(() => {
         if (entry !== "account" || listed.current) return;
         listed.current = true;
-        accounts.mutate(null);
-    }, [entry, accounts]);
+        if (existing?.link_kind === "partner") shared.mutate();
+        else accounts.mutate(null);
+    }, [entry, existing?.link_kind, accounts, shared]);
+
+    const lookForShared = () => {
+        setSharedNone(false);
+        shared.mutate(undefined, {
+            onSuccess: (found) => {
+                if (found.length === 0) {
+                    setSharedNone(true);
+                    return;
+                }
+                setLink("partner");
+                setStep("account");
+            },
+        });
+    };
 
     const go = (next: SetupStep) => {
         if (step === "welcome") onStarted();
@@ -121,15 +150,32 @@ export function AdsSetup({ entry, existing, canManage, onStarted, onDone, onClos
                                 onBack={onClose ? null : () => setStep("welcome")}
                                 onSubmit={(pasted) => {
                                     setToken(pasted);
-                                    accounts.mutate(pasted, { onSuccess: () => setStep("account") });
+                                    accounts.mutate(pasted, {
+                                        onSuccess: () => {
+                                            setLink("token");
+                                            setStep("account");
+                                        },
+                                    });
                                 }}
+                                share={
+                                    sharing
+                                        ? {
+                                              businessId: sharing.businessId,
+                                              looking: shared.isPending,
+                                              error: shared.isError ? shared.error.message : null,
+                                              none: sharedNone,
+                                              onShared: lookForShared,
+                                          }
+                                        : null
+                                }
                             />
                         )}
                         {step === "account" && (
                             <SetupAccount
-                                accounts={accounts.data ?? null}
-                                loading={accounts.isPending}
-                                error={accounts.isError ? accounts.error.message : null}
+                                source={link}
+                                accounts={list.data ?? null}
+                                loading={list.isPending}
+                                error={list.isError ? list.error.message : null}
                                 currentId={existing?.ad_account_id ?? null}
                                 selected={accountId}
                                 onSelect={setAccountId}
@@ -138,7 +184,7 @@ export function AdsSetup({ entry, existing, canManage, onStarted, onDone, onClos
                                 onBack={() => setStep("connect")}
                                 onSubmit={(id) => {
                                     connect.reset();
-                                    connect.mutate({ adAccountId: id, accessToken: token, usdToIqd: rate });
+                                    connect.mutate({ adAccountId: id, link, accessToken: link === "token" ? token : null, usdToIqd: rate });
                                     setStep("tracking");
                                 }}
                             />

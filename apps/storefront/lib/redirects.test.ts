@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ storePath: null as string | null }));
+const state = vi.hoisted(() => ({
+  storePath: null as string | null,
+  storeBase: "" as string | null,
+}));
 
 vi.mock("next/headers", () => ({
   headers: async () => ({
-    get: (k: string) => (k === "x-store-path" ? state.storePath : null),
+    get: (k: string) =>
+      k === "x-store-path" ? state.storePath : k === "x-store-base" ? state.storeBase : null,
   }),
 }));
 
@@ -54,6 +58,23 @@ describe("enforceRedirect", () => {
     ).rejects.toThrow(
       `308 ${encodeURI("/products/بيرسيفيرون")}?fbclid=AbC&utm_campaign=c1`,
     );
+  });
+
+  it("sends a subdomain store's visitor to the bare path on the same host", async () => {
+    state.storeBase = "";
+    state.storePath = "/products/perseviron?fbclid=AbC";
+    await expect(
+      enforceRedirect(config, "scheniders", "/products/perseviron"),
+    ).rejects.toThrow(`308 ${encodeURI("/products/بيرسيفيرون")}?fbclid=AbC`);
+  });
+
+  it("keeps the /s/<slug> prefix in path mode", async () => {
+    state.storeBase = "/s/scheniders";
+    state.storePath = "/s/scheniders/products/perseviron";
+    await expect(
+      enforceRedirect(config, "scheniders", "/products/perseviron"),
+    ).rejects.toThrow(`308 /s/scheniders${encodeURI("/products/بيرسيفيرون")}`);
+    state.storeBase = "";
   });
 
   it("does nothing when no rule matches", async () => {

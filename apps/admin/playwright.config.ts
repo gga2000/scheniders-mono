@@ -5,12 +5,14 @@ import { defineConfig, devices } from "@playwright/test";
  * the presses that only show things work, signed in as a staff login, with
  * every write stopped in the browser before it leaves (e2e/console.ts).
  *
- *   E2E_ADMIN_EMAIL=… E2E_ADMIN_PASSWORD=… \
+ *   E2E_ADMIN_EMAIL=… SUPABASE_SERVICE_ROLE_KEY=… \
  *   NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… \
  *   pnpm --filter @scheniders/admin test:e2e
  *
- * E2E_BASE_URL picks the console (default: the live one). It is not in CI,
- * which has no staff login. PLAYWRIGHT_CHROMIUM_PATH points at a Chromium
+ * The session is minted in Node with the service-role key (e2e/console.ts),
+ * so the run keeps working with Supabase's captcha switched on; the key
+ * never reaches the browser. E2E_BASE_URL picks the console (default: the
+ * live one). It is not in CI, which has no staff login. PLAYWRIGHT_CHROMIUM_PATH points at a Chromium
  * when the one matching this Playwright is not installed.
  */
 export default defineConfig({

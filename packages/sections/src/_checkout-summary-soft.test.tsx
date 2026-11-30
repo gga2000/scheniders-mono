@@ -49,17 +49,17 @@ describe("checkout_order_summary soft", () => {
     expect(view.querySelector("h2")?.className).toContain("text-bk-chapter");
   });
 
-  it("the COD note, when a store keeps it, is ink with an ink icon", () => {
+  it("the COD note, when a store keeps it, is ink with an ink icon (the seeded note reads today's words)", () => {
     withCart(IRAQ_CART);
     const note = mount(SOFT).querySelector('[data-i18n-field="cod_note_i18n"]');
-    expect(note?.textContent).toBe("الدفع عند الاستلام — لا تدفع إلا بعد فحص الطلب.");
+    expect(note?.textContent).toBe("تدفع نقداً لما يوصلك الطلب.");
     expect(note?.parentElement?.innerHTML).toContain("text-bk-ink");
   });
 
   it("without a COD note and with an empty cart: one quiet line, no note", () => {
     const { cod_note_i18n: _omit, ...withoutNote } = SOFT;
     const view = mount(withoutNote);
-    expect(view.textContent).toContain("السلة فارغة.");
+    expect(view.textContent).toContain("ماكو شي بسلتك.");
     expect(view.querySelector('[data-i18n-field="cod_note_i18n"]')).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsStoreOnboarding } from "./store-onboarding-state";
+import { isSignupDefault, needsStoreOnboarding } from "./store-onboarding-state";
 
 describe("needsStoreOnboarding", () => {
     const signupDefault = { template: { direction_id: "kinetic-ink", version: 1, source: "signup" as const } };
@@ -15,5 +15,21 @@ describe("needsStoreOnboarding", () => {
         expect(needsStoreOnboarding(signupDefault, { schema_version: 2 })).toBe(false);
         expect(needsStoreOnboarding(built, null)).toBe(false);
         expect(needsStoreOnboarding({}, null)).toBe(false);
+    });
+    it("leaves a sign-up store alone once it shows the merchant's own logo (setup guide, Settings)", () => {
+        const named = (logo_url?: string) => ({ ...signupDefault, brand_kit: { identity: { name: "بيت الحقائب", logo_url } } });
+        expect(needsStoreOnboarding(named("https://cdn.example/bags.png"), null)).toBe(false);
+        // A name alone is what sign-up writes too.
+        expect(needsStoreOnboarding(named(), null)).toBe(true);
+        expect(needsStoreOnboarding(named("  "), null)).toBe(true);
+    });
+});
+
+describe("isSignupDefault", () => {
+    it("is the store published at sign-up and never by its merchant", () => {
+        expect(isSignupDefault({ template: { direction_id: "kinetic-ink", version: 1, source: "signup" } })).toBe(true);
+        expect(isSignupDefault({ template: { direction_id: "kinetic-ink", version: 1 } })).toBe(false);
+        expect(isSignupDefault({})).toBe(false);
+        expect(isSignupDefault(null)).toBe(false);
     });
 });
