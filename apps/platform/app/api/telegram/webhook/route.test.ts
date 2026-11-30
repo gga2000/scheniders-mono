@@ -16,15 +16,21 @@ const state = vi.hoisted(() => ({
     edited: [] as string[],
     createOrder: vi.fn(),
     extract: vi.fn(),
-    // consume_gemini_budget, behind the real lib/gemini-budget.
+    // consume_ai_budget, behind the real lib/gemini-budget.
     budget: vi.fn(),
+    download: vi.fn(),
     failingTable: null as string | null,
+    /** A table whose insert or upsert fails, with a database message the employee must never see. */
+    failingWrite: null as string | null,
 }));
 
-class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
+type Answer = { data: Row[] | null; error: { message: string } | null };
+
+class FakeQuery implements PromiseLike<Answer> {
     private filters: [string, unknown][] = [];
     private within: [string, unknown[]][] = [];
     private patch: Row | null = null;
+    private writes = false;
     constructor(private readonly table: string) {}
     select() {
         return this;
@@ -53,10 +59,12 @@ class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
     }
     insert(row: Row) {
         state.upserts.push({ table: this.table, row });
+        this.writes = true;
         return this;
     }
     upsert(row: Row) {
         state.upserts.push({ table: this.table, row });
+        this.writes = true;
         return this;
     }
     private rows(): Row[] {
@@ -78,11 +86,14 @@ class FakeQuery implements PromiseLike<{ data: Row[] | null; error: null }> {
         if (state.failingTable === this.table) return { data: null, error: { message: `${this.table} is down` } };
         return { data: this.settle()[0] ?? null, error: null };
     }
-    then<T1 = { data: Row[] | null; error: null }, T2 = never>(
-        onfulfilled?: ((value: { data: Row[] | null; error: null }) => T1 | PromiseLike<T1>) | null,
+    then<T1 = Answer, T2 = never>(
+        onfulfilled?: ((value: Answer) => T1 | PromiseLike<T1>) | null,
         onrejected?: ((reason: unknown) => T2 | PromiseLike<T2>) | null,
     ): PromiseLike<T1 | T2> {
-        return Promise.resolve({ data: this.settle(), error: null as null }).then(onfulfilled, onrejected);
+        const answer: Answer = this.writes && state.failingWrite === this.table
+            ? { data: null, error: { message: `duplicate key value violates unique constraint "${this.table}_pkey"` } }
+            : { data: this.settle(), error: null };
+        return Promise.resolve(answer).then(onfulfilled, onrejected);
     }
 }
 
@@ -103,7 +114,7 @@ vi.mock("@/lib/telegram", () => ({
         return { message_id: 1 };
     },
     answerCallbackQuery: async () => undefined,
-    downloadFile: async () => ({ buffer: Buffer.from(""), mimeType: "image/png" }),
+    downloadFile: (fileId: string) => state.download(fileId),
 }));
 
 vi.mock("@/lib/gemini-order-extractor", () => ({
@@ -215,8 +226,11 @@ beforeEach(() => {
     state.edited = [];
     state.extract.mockReset();
     state.failingTable = null;
+    state.failingWrite = null;
+    state.download.mockReset();
+    state.download.mockResolvedValue({ buffer: Buffer.from(""), mimeType: "image/png" });
     state.budget.mockReset();
-    state.budget.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: "2026-11-30T12:00:00Z" }, error: null });
+    state.budget.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: "2026-11-30T12:00:00Z", never_paid: false, half_crossed: false }, error: null });
     state.createOrder.mockReset();
     state.createOrder.mockResolvedValue({ success: true, data: { id: "o1", order_id: "A-1" } });
 });
@@ -342,7 +356,7 @@ describe("telegram webhook: Gemini budget", () => {
         state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "07700000003" }));
         await POST(photo());
         expect(state.budget.mock.calls).toEqual([
-            ["consume_gemini_budget", { _tenant: TENANT, _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }],
+            ["consume_ai_budget", { _budget: "gemini", _tenant: TENANT, _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }],
         ]);
         const [ticket, buffer, mimeType] = state.extract.mock.calls[0] as unknown[];
         expect(ticket).toBeInstanceOf(GeminiTicket);
@@ -355,7 +369,7 @@ describe("telegram webhook: Gemini budget", () => {
         linkTelegramUser();
         state.tables.tenants = [{ id: TENANT, status: "trial", created_at: new Date(Date.now() - 3_600_000).toISOString() }];
         await POST(photo());
-        expect(state.budget).toHaveBeenCalledWith("consume_gemini_budget", expect.objectContaining({ _tenant: TENANT, _store_cap: 100 }));
+        expect(state.budget).toHaveBeenCalledWith("consume_ai_budget", expect.objectContaining({ _budget: "gemini", _tenant: TENANT, _store_cap: 100, _never_paid_store_cap: 100 }));
     });
 
     it("refuses the read, spending nothing, when the store's age cannot be read", async () => {
@@ -376,7 +390,7 @@ describe("telegram webhook: Gemini budget", () => {
         linkTelegramUser();
         const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
         const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-        state.budget.mockResolvedValueOnce({ data: { allowed: false, refused: "store", reset_at: "2026-11-30T12:00:00Z" }, error: null });
+        state.budget.mockResolvedValueOnce({ data: { allowed: false, refused: "store", reset_at: "2026-11-30T12:00:00Z", never_paid: false }, error: null });
         await POST(photo());
         expect(state.extract).not.toHaveBeenCalled();
         expect(state.edited.at(-1)).toContain("متجرك خلّص قراءات الذكاء الاصطناعي لليوم");
@@ -474,5 +488,92 @@ describe("telegram webhook: the customer's phone", () => {
         await POST(update("1"));
         expect(state.createOrder).toHaveBeenCalledTimes(1);
         expect(state.createOrder.mock.calls[0][0]).toMatchObject({ phone: "07700000003", customer_name: "C" });
+    });
+});
+
+/**
+ * Audit N-05 (C-07's sibling): the bot used to send the raw error into the
+ * employee's chat: Google's text with the model names, database messages.
+ * Each failure now sends a fixed line; the detail goes to the server log.
+ */
+describe("telegram webhook: failures say a fixed line", () => {
+    const LEAKS = /gemini|models failed|API key|duplicate key|constraint|telegram file|relation/i;
+
+    function quietly() {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+        return {
+            logs: () => [...logged.mock.calls, ...warned.mock.calls].map((call) => call.map(String).join(" ")).join("\n"),
+            restore: () => {
+                logged.mockRestore();
+                warned.mockRestore();
+            },
+        };
+    }
+
+    it("when the photo cannot be downloaded", async () => {
+        seed(true);
+        linkTelegramUser();
+        const log = quietly();
+        state.download.mockRejectedValueOnce(new Error("telegram file f1: 404 Not Found"));
+        await POST(photo());
+        expect(state.edited.at(-1)).toBe("❌ ما كدرنا ننزّل الصورة. دزها مرة ثانية.");
+        expect(log.logs()).toContain("404 Not Found");
+        expect(state.budget).not.toHaveBeenCalled();
+        log.restore();
+    });
+
+    it("when Gemini cannot read the photo", async () => {
+        seed(true);
+        linkTelegramUser();
+        const log = quietly();
+        state.extract.mockRejectedValueOnce(new Error("All Gemini models failed.\nmodel-a: API key not valid"));
+        await POST(photo());
+        expect(state.edited.at(-1)).toBe("❌ ما كدرنا نقرا الصورة. جرّب مرة ثانية، أو سوّي الطلب من التطبيق.");
+        expect(state.edited.join("\n")).not.toMatch(LEAKS);
+        expect(log.logs()).toContain("API key not valid");
+        log.restore();
+    });
+
+    it("when what was read cannot be saved", async () => {
+        seed(true);
+        linkTelegramUser();
+        const log = quietly();
+        state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "07700000003" }));
+        state.failingWrite = "telegram_pending_orders";
+        await POST(photo());
+        expect(state.edited.at(-1)).toBe("❌ ما كدرنا نحفظ اللي قريناه من الصورة. دزها مرة ثانية.");
+        expect(state.edited.join("\n")).not.toMatch(LEAKS);
+        expect(log.logs()).toContain("duplicate key");
+        log.restore();
+    });
+
+    it("when the order cannot be made, saying so when the store's plan stops it", async () => {
+        seed(true);
+        linkTelegramUser();
+        const log = quietly();
+        state.createOrder.mockResolvedValueOnce({ success: false, error: 'insert into "orders" failed: relation "orders" violates constraint' });
+        await POST(update("1"));
+        expect(state.sent.at(-1)).toBe("❌ ما كدرنا نسوّي الطلب. جرّب مرة ثانية، أو سوّيه من التطبيق.");
+        expect(log.logs()).toContain("violates constraint");
+
+        linkTelegramUser();
+        state.createOrder.mockResolvedValueOnce({ success: false, error: "Monthly order limit exceeded (100/100)", limitCode: "monthly_limit_exceeded" });
+        await POST(update("1"));
+        expect(state.sent.at(-1)).toBe("❌ المتجر ما يكدر ياخذ طلبات جديدة هسه. راجع صاحب المتجر.");
+        expect(state.sent.join("\n")).not.toMatch(LEAKS);
+        expect(state.sent.join("\n")).not.toContain("Monthly order limit");
+        log.restore();
+    });
+
+    it("when the account cannot be linked", async () => {
+        seed(true);
+        const log = quietly();
+        state.failingWrite = "telegram_employee_link";
+        await POST(update("/start abc123"));
+        expect(state.sent.at(-1)).toBe("❌ ما كدرنا نربط حسابك. جرّب مرة ثانية بعد دقيقة.");
+        expect(state.sent.join("\n")).not.toMatch(LEAKS);
+        expect(log.logs()).toContain("duplicate key");
+        log.restore();
     });
 });

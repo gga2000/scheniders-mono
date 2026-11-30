@@ -107,8 +107,8 @@ describe("update_product", () => {
         expect(env.tables.products[1].price).toBe(25000);
         const patch = env.calls.find((c) => c.table === "products" && c.op === "update");
         expect(patch?.filters).toEqual(expect.arrayContaining([`tenant_id=${STORE}`, `id=${SERUM}`]));
-        expect(env.calls.some((c) => c.table === "product_price_history")).toBe(false);
-        expect(env.calls.some((c) => c.table === "product_activity_log")).toBe(false);
+        expect(env.calls.some((c) => c.table === "product_price_history" && c.op !== "select")).toBe(false);
+        expect(env.calls.some((c) => c.table === "product_activity_log" && c.op !== "select")).toBe(false);
     });
 
     /**
@@ -240,6 +240,138 @@ describe("update_product", () => {
         asCaller("viewer");
         const res = await call("update_product", { product: "SR-1", visible: false });
         expect(res).toEqual({ isError: true, text: "Your role in this store cannot do this." });
+    });
+});
+
+/**
+ * Audit N-03: the confirm compared the new price with the current one only,
+ * so 100,000 → 50,000 → 25,000 … took a run of calls with no token. A price
+ * is now also checked against every price the line had in the last 24 hours,
+ * from the history the database records with each change.
+ */
+describe("update_product: the day's prices", () => {
+    const AN_HOUR_AGO = () => new Date(Date.now() - 3_600_000).toISOString();
+    const priced = (row: Record<string, unknown>) => ({ tenant_id: STORE, variant_id: null, created_at: AN_HOUR_AGO(), changed_by: "Ali", ...row });
+
+    it("previews a run of drops each just under half, against the day's highest price, and applies it with the token", async () => {
+        env.tables.product_price_history.push(priced({ product_id: SERUM, old_price: 25000, new_price: 13000 }));
+        env.tables.products[0].price = 13000;
+
+        const preview = await call("update_product", { product: "SR-1", price: 7000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(preview.text).toContain("in the last 24 hours the price was 25,000 IQD");
+        expect(preview.text).toContain("large price change over the day");
+        expect(env.tables.products[0].price).toBe(13000);
+
+        const history = env.calls.find((c) => c.table === "product_price_history" && c.op === "select");
+        expect(history?.filters).toEqual(expect.arrayContaining([`tenant_id=${STORE}`, `product_id=${SERUM}`]));
+        const since = Date.parse(String(history?.filters.find((f) => f.startsWith("created_at>="))?.slice("created_at>=".length)));
+        expect(Math.abs(Date.now() - 86_400_000 - since)).toBeLessThan(60_000);
+
+        const token = /confirm_token: "([^"]+)"/.exec(preview.text)?.[1] ?? "";
+        const applied = await call("update_product", { product: "SR-1", price: 7000, confirm_token: token });
+        expect(applied.text).toMatch(/^Updated Vitamin C Serum/);
+        expect(env.tables.products[0].price).toBe(7000);
+    });
+
+    it("previews a run of rises against the day's lowest price", async () => {
+        env.tables.product_price_history.push(priced({ product_id: SERUM, old_price: 25000, new_price: 45000 }));
+        env.tables.products[0].price = 45000;
+        const preview = await call("update_product", { product: "SR-1", price: 60000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(env.tables.products[0].price).toBe(45000);
+    });
+
+    it("lets a change through that stays within half of every price of the day", async () => {
+        env.tables.product_price_history.push(priced({ product_id: SERUM, old_price: 25000, new_price: 20000 }));
+        env.tables.products[0].price = 20000;
+        const res = await call("update_product", { product: "SR-1", price: 15000 });
+        expect(res.text).toMatch(/^Updated Vitamin C Serum/);
+        expect(env.tables.products[0].price).toBe(15000);
+    });
+
+    it("counts the product's price for a variant that follows it, and never another variant's", async () => {
+        env.tables.product_price_history.push(priced({ product_id: TEE, variant_id: "v-blue", old_price: 100000, new_price: 30000 }));
+        const unrelated = await call("update_product", { product: "T-shirt", variant: "Red", price: 26000 });
+        expect(unrelated.text).toMatch(/^Updated T-shirt — Red/);
+
+        env.tables.product_variants[0].price = null;
+        env.tables.product_price_history.push(priced({ product_id: TEE, old_price: 50000, new_price: 25000 }));
+        const preview = await call("update_product", { product: "T-shirt", variant: "Red", price: 20000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(preview.text).toContain("in the last 24 hours the price was 50,000 IQD");
+        expect(env.tables.product_variants[0].price).toBeNull();
+    });
+
+    it("never counts the product's prices for a variant with a price of its own, and counts the variant's own", async () => {
+        // The product's price and its website price fell today; Red charges its own 30,000 throughout.
+        env.tables.products[2].price = 25000;
+        env.tables.product_variants[0].price = 30000;
+        env.tables.product_price_history.push(priced({ product_id: TEE, old_price: 100000, new_price: 25000 }));
+        env.tables.product_activity_log.push({
+            product_id: TEE, tenant_id: STORE, action: "price_changed", created_at: AN_HOUR_AGO(),
+            changes_json: { website_price: { before: 90000, after: null } },
+        });
+        const own = await call("update_product", { product: "T-shirt", variant: "Red", price: 20000 });
+        expect(own.text).toMatch(/^Updated T-shirt — Red/);
+        expect(env.tables.product_variants[0].price).toBe(20000);
+
+        env.tables.product_price_history.push(priced({ product_id: TEE, variant_id: "v-red", old_price: 70000, new_price: 20000 }));
+        const preview = await call("update_product", { product: "T-shirt", variant: "Red", price: 15000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(preview.text).toContain("in the last 24 hours the price was 70,000 IQD");
+        expect(preview.text).not.toContain("100,000");
+        expect(env.tables.product_variants[0].price).toBe(20000);
+    });
+
+    it("counts the day's app prices for the website only when the product has no website price", async () => {
+        // The price fell from 60,000 today; the website charges its own 30,000.
+        env.tables.product_price_history.push(priced({ product_id: SERUM, old_price: 60000, new_price: 25000 }));
+        env.tables.products[0].website_price = 30000;
+        const own = await call("update_product", { product: "SR-1", website_price: 20000 });
+        expect(own.text).toMatch(/^Updated Vitamin C Serum/);
+        expect(env.tables.products[0].website_price).toBe(20000);
+
+        // With no website price, the website charged the app's price, 60,000 earlier today.
+        env.tables.products[0].website_price = null;
+        const preview = await call("update_product", { product: "SR-1", website_price: 20000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(preview.text).toContain("in the last 24 hours the website charged 60,000 IQD");
+        expect(env.tables.products[0].website_price).toBeNull();
+    });
+
+    it("previews a run of website price drops against the day's website prices", async () => {
+        env.tables.products[0].website_price = 25000;
+        env.tables.product_activity_log.push({
+            product_id: SERUM, tenant_id: STORE, action: "price_changed", created_at: AN_HOUR_AGO(),
+            changes_json: { website_price: { before: 40000, after: 25000 } },
+        });
+        const preview = await call("update_product", { product: "SR-1", website_price: 15000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(preview.text).toContain("in the last 24 hours the website charged 40,000 IQD");
+        expect(env.tables.products[0].website_price).toBe(25000);
+    });
+
+    it("reads no history for a change that moves no price", async () => {
+        const res = await call("update_product", { product: "SR-1", visible: false });
+        expect(res.isError).toBe(false);
+        expect(env.calls.some((c) => c.table === "product_price_history" || c.table === "product_activity_log")).toBe(false);
+    });
+
+    it("changes nothing when the day's prices cannot be read", async () => {
+        const real = env.db.from.bind(env.db);
+        const down = {
+            select: () => down,
+            eq: () => down,
+            gte: () => Promise.resolve({ data: null, error: { message: "permission denied for table product_price_history" } }),
+        };
+        vi.spyOn(env.db, "from").mockImplementation(((table: string) => (table === "product_price_history" ? down : real(table))) as never);
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        const res = await call("update_product", { product: "SR-1", price: 24000 });
+        expect(res).toMatchObject({ isError: true, text: expect.stringContaining("could not be checked right now. Nothing changed") });
+        expect(res.text).not.toContain("permission denied");
+        expect(env.tables.products[0].price).toBe(25000);
+        logged.mockRestore();
     });
 });
 

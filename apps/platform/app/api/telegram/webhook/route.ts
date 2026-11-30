@@ -215,11 +215,9 @@ async function startNewOrderFromPhoto(
         buffer = dl.buffer;
         mimeType = dl.mimeType;
     } catch (err) {
-        return editMessageText(
-            msg.chat.id,
-            working.message_id,
-            `❌ ما كدرنا ننزّل الصورة: ${(err as Error).message}`
-        );
+        // The detail stays in the server log (audit N-05): the chat gets a fixed line.
+        console.error("[telegram] could not download the photo:", err);
+        return editMessageText(msg.chat.id, working.message_id, `❌ ${arabic("telegram.bot.downloadFailed")}`);
     }
 
     // A paid read: counted in the store's share (the smaller trial share for
@@ -248,11 +246,9 @@ async function startNewOrderFromPhoto(
             address: read.address,
         };
     } catch (err) {
-        return editMessageText(
-            msg.chat.id,
-            working.message_id,
-            `❌ ما كدرنا نقرا الصورة بـ Gemini: ${(err as Error).message}`
-        );
+        // Google's error names the models and the key's state: logged, never sent (audit N-05, C-07).
+        console.error("[telegram] Gemini could not read the photo:", err);
+        return editMessageText(msg.chat.id, working.message_id, `❌ ${arabic("telegram.bot.readFailed")}`);
     }
 
     const products = await loadProducts(link.tenant_id);
@@ -289,11 +285,8 @@ async function startNewOrderFromPhoto(
             state: "awaiting_product",
         });
     if (insertErr) {
-        return editMessageText(
-            msg.chat.id,
-            working.message_id,
-            `❌ ما كدرنا نحفظ النتائج: ${insertErr.message}`
-        );
+        console.error(`[telegram] could not save the photo's read: ${insertErr.message}`);
+        return editMessageText(msg.chat.id, working.message_id, `❌ ${arabic("telegram.bot.saveFailed")}`);
     }
 
     await editMessageText(
@@ -371,10 +364,14 @@ async function handleProductReply(
 
     const result = await createOrderForTenant(orderInput, link.tenant_id);
     if (!result.success || !result.data) {
-        return sendMessage(
-            msg.chat.id,
-            `❌ ما كدرنا نسوّي الطلب: ${result.error || "خطأ مو معروف"}`
-        );
+        // result.error can be a database message: logged, never sent (audit
+        // N-05). A store its plan stops hears so; anything else is a failure.
+        if (result.limitCode) {
+            console.warn(`[telegram] the store cannot take the order: ${result.limitCode}`);
+            return sendMessage(msg.chat.id, `❌ ${arabic("telegram.bot.orderLimit")}`);
+        }
+        console.error(`[telegram] could not create the order: ${result.error ?? "no detail"}`);
+        return sendMessage(msg.chat.id, `❌ ${arabic("telegram.bot.orderFailed")}`);
     }
 
     const supabase = createSupabaseServiceClient();
@@ -495,7 +492,8 @@ async function handleStart(msg: TgMessage, text: string) {
             linked_at: new Date().toISOString(),
         });
     if (linkErr) {
-        return sendMessage(msg.chat.id, `❌ ما كدرنا نربط: ${linkErr.message}`);
+        console.error(`[telegram] could not link the employee: ${linkErr.message}`);
+        return sendMessage(msg.chat.id, `❌ ${arabic("telegram.bot.linkFailed")}`);
     }
 
     await supabase

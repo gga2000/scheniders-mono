@@ -20,11 +20,12 @@ export const VOICE_ORDER_MAX_BYTES = 2_097_152;
 export const VOICE_ORDER_DAILY_LIMIT = 100;
 
 /**
- * The most the product list may add to a request. The shop's products that go
- * with each recording are capped by ORDER_CATALOGUE_MAX_LINES and
- * ORDER_CATALOGUE_MAX_CHARS (lib/orders/order-catalogue.ts), the same bound
- * the chat screenshot has: every line at the cap, at 3 bytes a character
- * (Arabic takes 2), plus its quotes and comma. The route refuses a body
- * declared bigger than the recording cap plus this before reading it.
+ * The most the product list may add to a request. The browser sends its list
+ * of the shop's products with each recording, so the answer is numbered on
+ * it (the prompt carries the store's own list, read on the server). It is
+ * capped by ORDER_CATALOGUE_MAX_LINES and ORDER_CATALOGUE_MAX_CHARS
+ * (lib/orders/order-catalogue.ts): every line at the cap, at 3 bytes a
+ * character (Arabic takes 2), plus its quotes and comma. The route refuses a
+ * body declared bigger than the recording cap plus this before reading it.
  */
 export const VOICE_CATALOGUE_MAX_BYTES = ORDER_CATALOGUE_MAX_LINES * (ORDER_CATALOGUE_MAX_CHARS * 3 + 3);

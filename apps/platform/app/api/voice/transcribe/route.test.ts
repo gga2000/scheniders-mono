@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// consume_gemini_budget, behind the real lib/gemini-budget.
+// consume_ai_budget, behind the real lib/gemini-budget.
 const budget = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock("@/lib/voice/transcribe-voice", () => ({
 
 vi.mock("@/lib/voice/recording-length", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/voice/recording-length")>()),
-    recordingLength: vi.fn(async () => 3),
+    recordingLength: vi.fn(async () => ({ seconds: 3, statedSeconds: 3 })),
 }));
 
 import { POST } from "./route";
@@ -60,7 +60,7 @@ const ALLOWED = { allowed: true, remaining: 1, resetAt: null, retryAfterSeconds:
 beforeEach(() => {
     vi.clearAllMocks();
     store.newTrial = false;
-    budget.answer.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: "2026-11-30T00:00:00Z" }, error: null });
+    budget.answer.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: "2026-11-30T00:00:00Z", never_paid: false, half_crossed: false }, error: null });
     vi.mocked(verifyAccessToken).mockResolvedValue({ user: { id: "u1" }, error: null } as never);
 });
 
@@ -111,7 +111,7 @@ describe("POST /api/voice/transcribe", () => {
 
     it("refuses with the budget's code, without calling Gemini, when the platform's Gemini day is used up", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        budget.answer.mockResolvedValueOnce({ data: { allowed: false, refused: "platform", reset_at: "2026-11-30T00:00:00Z" }, error: null });
+        budget.answer.mockResolvedValueOnce({ data: { allowed: false, refused: "platform", reset_at: "2026-11-30T00:00:00Z", never_paid: false }, error: null });
         const res = await POST(req(new Blob([WEBM])) as never);
         expect(res.status).toBe(503);
         expect(await res.json()).toMatchObject({ code: "gemini_platform_day" });
@@ -123,10 +123,10 @@ describe("POST /api/voice/transcribe", () => {
     it("charges the store's Gemini share, the trial share for a trial store in its first day", async () => {
         vi.mocked(transcribeVoice).mockResolvedValue("مرحبا");
         await POST(req(new Blob([WEBM])) as never);
-        expect(budget.answer).toHaveBeenLastCalledWith("consume_gemini_budget", { _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 });
+        expect(budget.answer).toHaveBeenLastCalledWith("consume_ai_budget", { _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 });
         store.newTrial = true;
         await POST(req(new Blob([WEBM])) as never);
-        expect(budget.answer).toHaveBeenLastCalledWith("consume_gemini_budget", expect.objectContaining({ _store_cap: 100 }));
+        expect(budget.answer).toHaveBeenLastCalledWith("consume_ai_budget", expect.objectContaining({ _budget: "gemini", _store_cap: 100, _never_paid_store_cap: 100 }));
     });
 
     it("400s with no recording", async () => {
@@ -143,10 +143,21 @@ describe("POST /api/voice/transcribe", () => {
     });
 
     it("413s a recording longer than 30 s however small its file, without calling Gemini", async () => {
-        vi.mocked(recordingLength).mockResolvedValueOnce(40);
+        vi.mocked(recordingLength).mockResolvedValueOnce({ seconds: 40, statedSeconds: 40 });
         const res = await POST(req(new Blob([WEBM])) as never);
         expect(res.status).toBe(413);
         expect(transcribeVoice).not.toHaveBeenCalled();
+    });
+
+    /** Audit N-06: a decoder that fills gaps in the file's timeline would play, and bill, its stated length. */
+    it("413s a recording whose own timeline runs far past its sound, without calling Gemini", async () => {
+        const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+        vi.mocked(recordingLength).mockResolvedValueOnce({ seconds: 10, statedSeconds: 600 });
+        const res = await POST(req(new Blob([WEBM])) as never);
+        expect(res.status).toBe(413);
+        expect(await res.json()).toEqual({ error: "Recording too long" });
+        expect(transcribeVoice).not.toHaveBeenCalled();
+        warned.mockRestore();
     });
 
     it("502s when the recording cannot be measured, without calling Gemini", async () => {

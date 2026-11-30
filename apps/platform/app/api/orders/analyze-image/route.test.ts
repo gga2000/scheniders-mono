@@ -14,7 +14,7 @@ const db = vi.hoisted(() => ({
     products: [] as unknown[],
     error: null as { message: string } | null,
 }));
-// consume_gemini_budget, behind the real lib/gemini-budget.
+// consume_ai_budget, behind the real lib/gemini-budget.
 const budget = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: vi.fn(),
@@ -109,7 +109,7 @@ async function analyzed(response: Response) {
 beforeEach(() => {
     vi.clearAllMocks();
     store.newTrial = false;
-    budget.answer.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: IN_15_MINUTES() }, error: null });
+    budget.answer.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: IN_15_MINUTES(), never_paid: false, half_crossed: false }, error: null });
     vi.mocked(verifyAccessToken).mockResolvedValue({ user: { id: "u1" }, error: null } as never);
     vi.mocked(extractOrderFromImage).mockResolvedValue(read);
     Object.assign(db, { allowed: true, tokens: [], steps: [], products: shopProducts, error: null });
@@ -163,7 +163,7 @@ describe("POST /api/orders/analyze-image", () => {
         expect(res.status).toBe(200);
         expect(vi.mocked(consumeRateLimit).mock.calls.map(([key]) => key)).toEqual(["analyze-image:t1"]);
         expect(budget.answer.mock.calls).toEqual([
-            ["consume_gemini_budget", { _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }],
+            ["consume_ai_budget", { _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }],
         ]);
         expect(vi.mocked(extractOrderFromImage).mock.calls[0][0]).toBeInstanceOf(GeminiTicket);
     });
@@ -172,12 +172,12 @@ describe("POST /api/orders/analyze-image", () => {
     it("charges a trial store in its first day against the trial share of the Gemini day", async () => {
         store.newTrial = true;
         await POST(req() as never);
-        expect(budget.answer).toHaveBeenCalledWith("consume_gemini_budget", expect.objectContaining({ _tenant: "t1", _store_cap: 100 }));
+        expect(budget.answer).toHaveBeenCalledWith("consume_ai_budget", expect.objectContaining({ _budget: "gemini", _tenant: "t1", _store_cap: 100, _never_paid_store_cap: 100 }));
     });
 
     it("429s with the budget's code, without calling Gemini, once the store's share of the Gemini day is used", async () => {
         vi.spyOn(console, "warn").mockImplementation(() => {});
-        budget.answer.mockResolvedValueOnce({ data: { allowed: false, refused: "store", reset_at: IN_15_MINUTES() }, error: null });
+        budget.answer.mockResolvedValueOnce({ data: { allowed: false, refused: "store", reset_at: IN_15_MINUTES(), never_paid: false }, error: null });
         const res = await POST(req() as never);
         expect(res.status).toBe(429);
         expect(res.headers.get("Retry-After")).toBe("900");

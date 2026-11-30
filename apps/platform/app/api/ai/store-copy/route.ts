@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
+import { anthropicRefusalResponse, spendAnthropicCall } from "@/lib/anthropic-budget";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ANTHROPIC_MESSAGES_URL } from "@/lib/anthropic-api";
 import { buildStoreCopyMessages, parseStoreCopy, STORE_COPY_SCHEMA } from "@/lib/store-copy";
@@ -54,6 +55,11 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 
     const pack = resolveContentPack(parsed.data.pack_id);
 
+    // One call from the platform's Claude day (lib/anthropic-budget), spent
+    // only for a request that will be sent; fails closed.
+    const spend = await spendAnthropicCall(caller.tenantId);
+    if (!spend.ok) return anthropicRefusalResponse(spend);
+
     let res: Response;
     try {
         res = await fetch(ANTHROPIC_MESSAGES_URL, {
@@ -67,6 +73,12 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
             },
             body: JSON.stringify({
                 model: "claude-opus-5-5",
+                // Not lowered with the length limits: this model always thinks,
+                // and its thinking counts against max_tokens. The longest valid
+                // copy (STORE_COPY_MAX_CHARS) is about 15,000 characters in two
+                // languages, some 6,000 tokens, so a few thousand would cut
+                // long replies off mid-JSON (a paid call for a 502). The
+                // platform's day bounds the spend instead.
                 max_tokens: 16000,
                 output_config: {
                     format: { type: "json_schema", schema: STORE_COPY_SCHEMA },
