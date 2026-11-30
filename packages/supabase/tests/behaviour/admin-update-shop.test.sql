@@ -45,7 +45,10 @@
 --   All or nothing:
 --     * status and plan asked together, status refused: the plan is not
 --       written either, and no log row.
---   The actor: the admin's id and email are on the row; no actor reads 'system'.
+--   The actor (20261130100420): the admin's id and the email in admin_users
+--     are on the row, never the email the console sends; no staff id, an
+--     unknown one, support staff and a super admin who left are refused
+--     and nothing is written.
 --
 -- Runs in CI through run.sh: admin-update-shop.fixture.sql, the migrations in
 -- admin-update-shop.migrations, then the newest definition of each function in
@@ -153,9 +156,9 @@ BEGIN
         EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = _id AND t.status = 'suspended'));
     SELECT count(*) INTO _n FROM public.admin_activity_logs l
      WHERE l.tenant_id = _id AND l.action = 'status_change'
-       AND l.admin_user_id = _admin AND l.actor_email = 'ops@example.com' AND l.admin_label IS NULL
+       AND l.admin_user_id = _admin AND l.actor_email = 'boss@example.com' AND l.admin_label IS NULL
        AND l.details = '{"status": "suspended", "previous_status": "trial", "source": "bulk"}'::jsonb;
-    PERFORM pg_temp.check('suspend: wanted one log row with the actor and the status before, got ' || _n, _n = 1);
+    PERFORM pg_temp.check('suspend: wanted one log row with the actor, the email in admin_users and the status before, got ' || _n, _n = 1);
 
     -- The same press again: nothing.
     _res := public.admin_update_shop(_id, 'suspended', NULL, NULL, _admin, 'ops@example.com');
@@ -344,17 +347,40 @@ BEGIN
 
     -- Plan and auto-renew together are written to the shop's one row.
     SELECT id INTO _id FROM tt_shops WHERE name = 'paying';
-    _res := public.admin_update_shop(_id, NULL, 'professional', false, NULL, NULL);
+    -- Nobody who may change plans: refused, nothing written.
+    SELECT count(*) INTO _n FROM public.admin_activity_logs l WHERE l.tenant_id = _id;
+    PERFORM set_config('tt.paying_before', (
+        SELECT jsonb_build_object('logs', _n, 'status', t.status, 'plan', t.plan, 'sub_plan', s.plan, 'auto_renew', s.auto_renew)::text
+          FROM public.tenants t JOIN public.subscriptions s ON s.tenant_id = t.id WHERE t.id = _id), true);
+    FOR _row IN SELECT * FROM (VALUES
+        ('no staff id', NULL::uuid),
+        ('nobody on the staff', gen_random_uuid()),
+        ('support staff', 'aaaaaaaa-2222-4222-8333-444444444444'::uuid),
+        ('a super admin who left', 'aaaaaaaa-3333-4222-8333-444444444444'::uuid)) AS x(name, id)
+    LOOP
+        BEGIN
+            PERFORM public.admin_update_shop(_id, 'suspended', 'professional', false, _row.id, 'boss@example.com');
+            _n := 1;
+        EXCEPTION WHEN insufficient_privilege THEN
+            _n := CASE WHEN SQLERRM = 'not an active staff member allowed to do this' THEN 0 ELSE 2 END;
+        END;
+        PERFORM pg_temp.check('actor: ' || _row.name || ' was not refused (' || _n || ')', _n = 0);
+    END LOOP;
+    PERFORM pg_temp.check('actor: a refused call changed the shop or wrote a log row',
+        (SELECT jsonb_build_object('logs', (SELECT count(*) FROM public.admin_activity_logs l WHERE l.tenant_id = _id),
+                                   'status', t.status, 'plan', t.plan, 'sub_plan', s.plan, 'auto_renew', s.auto_renew)::text
+           FROM public.tenants t JOIN public.subscriptions s ON s.tenant_id = t.id WHERE t.id = _id)
+        = current_setting('tt.paying_before'));
+    _res := public.admin_update_shop(_id, NULL, 'professional', false, _admin, 'ops@example.com');
     PERFORM pg_temp.check('plan and auto-renew: ' || _res::text,
         _res -> 'changed' = '["plan_change", "auto_renew_toggle"]'::jsonb AND (_res ->> 'auto_renew')::boolean IS FALSE);
     PERFORM pg_temp.check('plan and auto-renew: the row was not written',
         (SELECT count(*) FROM public.subscriptions s WHERE s.tenant_id = _id) = 1
         AND (SELECT count(*) FROM public.subscriptions s WHERE s.tenant_id = _id AND s.plan = 'professional' AND NOT s.auto_renew) = 1);
-    -- No actor: the rows read 'system'.
     SELECT count(*) INTO _n FROM public.admin_activity_logs l
      WHERE l.tenant_id = _id AND l.action IN ('plan_change', 'auto_renew_toggle')
-       AND l.admin_user_id IS NULL AND l.actor_email IS NULL AND l.admin_label = 'system';
-    PERFORM pg_temp.check('no actor: wanted two rows labelled system, got ' || _n, _n = 2);
+       AND l.admin_user_id = _admin AND l.actor_email = 'boss@example.com' AND l.admin_label IS NULL;
+    PERFORM pg_temp.check('plan and auto-renew: wanted two rows with the actor, got ' || _n, _n = 2);
     _res := public.admin_update_shop(_id, NULL, NULL, false, _admin, 'ops@example.com');
     PERFORM pg_temp.check('auto-renew twice: ' || _res::text, _res -> 'changed' = '[]'::jsonb);
 

@@ -30,9 +30,11 @@ function readQuery() {
 vi.mock("@/lib/admin-supabase", () => ({ createAdminClient: () => ({ rpc, from: () => readQuery() }) }));
 vi.mock("@/lib/activity-logger", () => ({ logAdminAction }));
 vi.mock("@/lib/admin-env", () => ({ env }));
+/** The signed-in staff member's role; support staff unless a test says otherwise. */
+const signedIn: { role: "support_staff" | "super_admin" } = { role: "support_staff" };
 vi.mock("@/lib/api-auth", () => ({
-  requireAdminFromRequest: vi.fn(async () => ({ user: { id: ADMIN, email: "agent@example.com" }, role: "support_staff" })),
-  requireAdminPermission: vi.fn(async () => ({ user: { id: ADMIN, email: "agent@example.com" }, role: "support_staff" })),
+  requireAdminFromRequest: vi.fn(async () => ({ user: { id: ADMIN, email: "agent@example.com" }, role: signedIn.role })),
+  requireAdminPermission: vi.fn(async () => ({ user: { id: ADMIN, email: "agent@example.com" }, role: signedIn.role })),
 }));
 
 const { GET } = await import("./route");
@@ -74,6 +76,7 @@ beforeEach(() => {
   rpc.mockReset();
   logAdminAction.mockClear();
   reads.length = 0;
+  signedIn.role = "support_staff";
   delete env.PLATFORM_URL;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -157,6 +160,7 @@ describe("POST /api/whatsapp/custom-templates/[id]", () => {
 
   // Security week E-05: a live message can be taken down, and staff say whether the shop is refunded.
   it("takes a live message down with the refund choice staff made, and logs it", async () => {
+    signedIn.role = "super_admin";
     rpc.mockResolvedValue({
       data: row("withdrawn", { category: "utility", reason: "ميتا وقفتها", refunded_at: "2026-11-27T09:00:00Z" }),
       error: null,
@@ -184,6 +188,26 @@ describe("POST /api/whatsapp/custom-templates/[id]", () => {
       "custom_wa_step",
       expect.objectContaining({ details: expect.objectContaining({ step: "withdrawn", refunded_iqd: null }) }),
     );
+  });
+
+  // Round 4, N4: money back on a take-down is staff's own choice, so super admins only.
+  it("refuses support staff a refund on a take-down before the database, and lets them take it down without one", async () => {
+    const refused = await post({ step: "withdrawn", reason: "ميتا وقفتها", refund: true });
+    expect(refused.status).toBe(403);
+    expect((await refused.json()).error).toMatch(/super admin/);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(logAdminAction).not.toHaveBeenCalled();
+
+    rpc.mockResolvedValue({ data: row("withdrawn", { category: "utility", reason: "ميتا وقفتها" }), error: null });
+    expect((await post({ step: "withdrawn", reason: "ميتا وقفتها", refund: false })).status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("admin_custom_whatsapp_template_step", expect.objectContaining({ p_refund: false }));
+  });
+
+  it("a take-down refund the database refuses for this staff member is 403, not logged", async () => {
+    signedIn.role = "super_admin";
+    rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "only a super admin may refund a message taken down" } });
+    expect((await post({ step: "withdrawn", reason: "ميتا وقفتها", refund: true })).status).toBe(403);
+    expect(logAdminAction).not.toHaveBeenCalled();
   });
 
   it("a take-down needs a reason and a refund choice, before the database", async () => {

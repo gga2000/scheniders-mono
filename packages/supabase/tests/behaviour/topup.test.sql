@@ -13,7 +13,12 @@
 --   the staff queue shows each shop's plan, price, wallet and lock, and warns
 --   when the same receipt file or the same amount came in before;
 --   a shop sends only its own request and the file's fingerprint; it can never
---   write what staff decide, decide, or read the queue.
+--   write what staff decide, decide, or read the queue;
+--   who decides, and who adds money, comes from admin_users (20261130100420):
+--   an unknown or inactive staff id is refused and nothing moves; the
+--   add-more flag counts only for a super admin; a top-up with no receipt is
+--   a super admin's; a receipt credit must name that shop's open receipt; a
+--   Qi card credit must name that shop's payment, its payer and its amount.
 
 \set ON_ERROR_STOP 1
 
@@ -39,7 +44,13 @@ INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES
 INSERT INTO auth.users (id) VALUES
   ('31000000-0000-4000-8000-00000000000a'),
   ('31000000-0000-4000-8000-00000000000b'),
-  ('32000000-0000-4000-8000-000000000001');  -- staff
+  ('32000000-0000-4000-8000-000000000001'),  -- support staff
+  ('32000000-0000-4000-8000-000000000002'),  -- super admin
+  ('32000000-0000-4000-8000-000000000003');  -- super admin who left
+INSERT INTO public.admin_users (user_id, admin_role, is_active, email) VALUES
+  ('32000000-0000-4000-8000-000000000001', 'support_staff', true, 'karrar@example.test'),
+  ('32000000-0000-4000-8000-000000000002', 'super_admin', true, 'ali@example.test'),
+  ('32000000-0000-4000-8000-000000000003', 'super_admin', false, 'gone@example.test');
 
 -- ---------------------------------------------------------------------------
 -- 0. The migration numbered the old approval and kept the old refusal as it was.
@@ -189,6 +200,22 @@ BEGIN
     IF res->>'error' IS DISTINCT FROM 'over_asked' THEN RAISE EXCEPTION 'FAIL over the shop''s figure accepted: %', res; END IF;
     res := public.decide_wallet_topup_request(req, true, staff, 10000000, NULL, false);
     IF res->>'error' IS DISTINCT FROM 'over_asked' THEN RAISE EXCEPTION 'FAIL 10,000,000 accepted from support: %', res; END IF;
+    -- The flag sent for a support login counts for nothing (B-02).
+    res := public.decide_wallet_topup_request(req, true, staff, 10001, NULL, true);
+    IF res->>'error' IS DISTINCT FROM 'over_asked' THEN RAISE EXCEPTION 'FAIL support''s flag added more: %', res; END IF;
+    -- An unknown or inactive staff id is refused before anything is read.
+    BEGIN
+        PERFORM public.decide_wallet_topup_request(req, true, '32000000-0000-4000-8000-0000000000ee', 9000, NULL);
+        RAISE EXCEPTION 'FAIL an unknown staff id decided';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM <> 'not an active staff member allowed to do this' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.decide_wallet_topup_request(req, true, '32000000-0000-4000-8000-000000000003', 10001, NULL, true);
+        RAISE EXCEPTION 'FAIL a super admin who left decided';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM <> 'not an active staff member allowed to do this' THEN RAISE; END IF;
+    END;
     IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = '30000000-0000-4000-8000-00000000000a') <> 0
        OR (SELECT decided_at FROM public.wallet_topup_requests WHERE id = req) IS NOT NULL THEN
         RAISE EXCEPTION 'FAIL a refused approval changed something';
@@ -297,6 +324,108 @@ BEGIN
     IF public.decide_wallet_topup_request(gen_random_uuid(), true, '32000000-0000-4000-8000-000000000001')->>'error'
        IS DISTINCT FROM 'not_found' THEN
         RAISE EXCEPTION 'FAIL unknown request';
+    END IF;
+END;
+$t$;
+
+-- ---------------------------------------------------------------------------
+-- 5b. More than the shop typed: a super admin with the console's flag only.
+SELECT set_config('test.role', 'authenticated', false),
+       set_config('test.uid', '31000000-0000-4000-8000-00000000000b', false),
+       set_config('test.admin_of', '30000000-0000-4000-8000-00000000000b', false);
+SET ROLE authenticated;
+INSERT INTO public.wallet_topup_requests (tenant_id, amount_iqd, method, receipt_path, receipt_sha256) VALUES
+  ('30000000-0000-4000-8000-00000000000b', 5000, 'zain_cash',
+   '30000000-0000-4000-8000-00000000000b/50000000-0000-4000-8000-000000000008.jpg', repeat('c', 64));
+RESET ROLE;
+SELECT set_config('test.role', '', false), set_config('test.uid', '', false), set_config('test.admin_of', '', false);
+DO $t$
+DECLARE
+    req uuid := (SELECT id FROM public.wallet_topup_requests WHERE receipt_sha256 = repeat('c', 64));
+    super uuid := '32000000-0000-4000-8000-000000000002';
+    before numeric := (SELECT balance_iqd FROM public.wallet WHERE tenant_id = '30000000-0000-4000-8000-00000000000b');
+    res jsonb;
+BEGIN
+    res := public.decide_wallet_topup_request(req, true, super, 8000, NULL);
+    IF res->>'error' IS DISTINCT FROM 'over_asked' THEN RAISE EXCEPTION 'FAIL a super admin with no flag added more: %', res; END IF;
+    res := public.decide_wallet_topup_request(req, true, super, 8000, NULL, true);
+    IF (res->>'success')::boolean IS NOT TRUE OR (res->>'credited')::int <> 8000 THEN
+        RAISE EXCEPTION 'FAIL a super admin with the flag: %', res;
+    END IF;
+    IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = '30000000-0000-4000-8000-00000000000b') <> before + 8000
+       OR (SELECT decided_by FROM public.wallet_topup_requests WHERE id = req) <> super THEN
+        RAISE EXCEPTION 'FAIL the super admin''s 8,000';
+    END IF;
+END;
+$t$;
+
+-- ---------------------------------------------------------------------------
+-- 5c. admin_topup_wallet: who may add money, by the reference it carries.
+INSERT INTO public.qi_payments (id, tenant_id, requested_by, amount_iqd, kind) VALUES
+  ('60000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-00000000000b', '31000000-0000-4000-8000-00000000000b', 7000, 'topup'),
+  ('60000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-00000000000b', NULL, 6000, 'auto_refill');
+CREATE FUNCTION pg_temp.topup_refusal(_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+    EXECUTE _sql;
+    RETURN 'none';
+EXCEPTION WHEN insufficient_privilege THEN
+    RETURN SQLERRM;
+END $$;
+DO $t$
+DECLARE
+    shop constant uuid := '30000000-0000-4000-8000-00000000000b';
+    payer constant uuid := '31000000-0000-4000-8000-00000000000b';
+    before numeric := (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop);
+    res jsonb;
+    why text;
+BEGIN
+    -- No receipt: a super admin's, not support's, not a removed or unknown id.
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 1000, 'x', '32000000-0000-4000-8000-000000000001', 'manual', 'admin_topup:r1:%s')$q$, shop, shop));
+    IF why <> 'not an active staff member allowed to do this' THEN RAISE EXCEPTION 'FAIL support topped up with no receipt: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 1000, 'x', '32000000-0000-4000-8000-000000000003', 'manual', 'admin_topup:r2:%s')$q$, shop, shop));
+    IF why <> 'not an active staff member allowed to do this' THEN RAISE EXCEPTION 'FAIL a removed super admin topped up: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 1000, 'x', NULL, 'manual', 'admin_topup:r3:%s')$q$, shop, shop));
+    IF why <> 'not an active staff member allowed to do this' THEN RAISE EXCEPTION 'FAIL a top-up with no staff: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 1000, 'x', '32000000-0000-4000-8000-000000000001', 'manual', NULL)$q$, shop));
+    IF why <> 'not an active staff member allowed to do this' THEN RAISE EXCEPTION 'FAIL support topped up with no reference: %', why; END IF;
+    -- A receipt reference does not make support's top-up a checked receipt
+    -- unless it starts with the request prefix; a look-alike is no receipt.
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 1000, 'x', '32000000-0000-4000-8000-000000000001', 'manual', 'topup_requestX:1')$q$, shop));
+    IF why <> 'not an active staff member allowed to do this' THEN RAISE EXCEPTION 'FAIL a look-alike receipt reference: %', why; END IF;
+    -- A receipt reference names that shop's receipt, still being decided.
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 1000, 'x', '32000000-0000-4000-8000-000000000001', 'zain_cash', 'topup_request:%s')$q$,
+        shop, (SELECT id FROM public.wallet_topup_requests WHERE receipt_sha256 = repeat('c', 64))));
+    IF why <> 'no such open receipt for this shop' THEN RAISE EXCEPTION 'FAIL a decided receipt credited again under a new call: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 1000, 'x', '32000000-0000-4000-8000-000000000001', 'zain_cash', 'topup_request:%s')$q$,
+        shop, gen_random_uuid()));
+    IF why <> 'no such open receipt for this shop' THEN RAISE EXCEPTION 'FAIL an unknown receipt: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 1000, 'x', '32000000-0000-4000-8000-000000000001', 'zain_cash', 'topup_request:%s')$q$,
+        '30000000-0000-4000-8000-00000000000a', (SELECT id FROM public.wallet_topup_requests WHERE receipt_sha256 = repeat('c', 64))));
+    IF why <> 'no such open receipt for this shop' THEN RAISE EXCEPTION 'FAIL another shop''s receipt: %', why; END IF;
+    IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop) <> before THEN
+        RAISE EXCEPTION 'FAIL a refused top-up moved money';
+    END IF;
+    res := public.admin_topup_wallet(shop, 1000, 'x', '32000000-0000-4000-8000-000000000002', 'manual', 'admin_topup:r4:' || shop::text);
+    IF (res->>'success')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL a super admin''s top-up: %', res; END IF;
+
+    -- A shop's own card payment: that payment, its payer, its amount.
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 7000, 'x', %L, 'qi_card', 'qi_payment:60000000-0000-4000-8000-000000000009')$q$, shop, payer));
+    IF why <> 'no such card payment for this shop' THEN RAISE EXCEPTION 'FAIL an unknown card payment: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 7001, 'x', %L, 'qi_card', 'qi_payment:60000000-0000-4000-8000-000000000001')$q$, shop, payer));
+    IF why <> 'no such card payment for this shop' THEN RAISE EXCEPTION 'FAIL another amount on a card payment: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 7000, 'x', '32000000-0000-4000-8000-000000000002', 'qi_card', 'qi_payment:60000000-0000-4000-8000-000000000001')$q$, shop));
+    IF why <> 'no such card payment for this shop' THEN RAISE EXCEPTION 'FAIL another payer on a card payment: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 7000, 'x', %L, 'qi_card', 'qi_payment:60000000-0000-4000-8000-000000000001')$q$,
+        '30000000-0000-4000-8000-00000000000a', payer));
+    IF why <> 'no such card payment for this shop' THEN RAISE EXCEPTION 'FAIL another shop''s card payment: %', why; END IF;
+    why := pg_temp.topup_refusal(format($q$SELECT public.admin_topup_wallet(%L, 7000, 'x', %L, 'qi_card', 'qi_payment:not-a-payment')$q$, shop, payer));
+    IF why <> 'no such card payment for this shop' THEN RAISE EXCEPTION 'FAIL a malformed card reference: %', why; END IF;
+    res := public.admin_topup_wallet(shop, 7000, 'Top-up by Qi card', payer, 'qi_card', 'qi_payment:60000000-0000-4000-8000-000000000001');
+    IF (res->>'success')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL the shop''s card payment: %', res; END IF;
+    res := public.admin_topup_wallet(shop, 6000, 'Auto refill by Qi card', NULL, 'qi_card', 'qi_payment:60000000-0000-4000-8000-000000000002');
+    IF (res->>'success')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL an auto refill with no payer: %', res; END IF;
+    IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = shop) <> before + 1000 + 7000 + 6000 THEN
+        RAISE EXCEPTION 'FAIL the credits that went through';
     END IF;
 END;
 $t$;

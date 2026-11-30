@@ -67,6 +67,9 @@ INSERT INTO public.user_permissions (tenant_id, user_id, permission, is_granted)
     ('10000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-00000000000f', 'products.edit', false);
 INSERT INTO public.support_view_sessions (viewer_user_id, tenant_id, expires_at) VALUES
     ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-00000000000a', now() + interval '20 minutes');
+-- The look's own sign-in, so the viewer's token really has the look.
+INSERT INTO auth.sessions (id, user_id) VALUES
+    ('5e550000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001');
 
 -- One file already in each shop's folder, and one image elsewhere.
 INSERT INTO storage.objects (bucket_id, name) VALUES
@@ -135,8 +138,11 @@ BEGIN
     PERFORM pg_temp.check('disabled: reads nothing', NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'digital-files'));
 
     PERFORM pg_temp.as_user('30000000-0000-4000-8000-000000000001');
+    PERFORM set_config('test.jwt', '{"session_id":"5e550000-0000-4000-8000-000000000001"}', true);
+    PERFORM pg_temp.check('support viewer: the look is real', public.support_view_tenant() = '10000000-0000-4000-8000-00000000000a');
     PERFORM pg_temp.check('support viewer: no upload', pg_temp.refused(format($q$INSERT INTO storage.objects (bucket_id, name) VALUES ('digital-files', %L)$q$, a_file || 's')));
     PERFORM pg_temp.check('support viewer: reads nothing', NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'digital-files'));
+    PERFORM set_config('test.jwt', '', true);
 
     PERFORM pg_temp.as_user('20000000-0000-4000-8000-00000000000b');
     SELECT count(*) INTO v_seen FROM storage.objects WHERE bucket_id = 'digital-files' AND name LIKE '10000000-0000-4000-8000-00000000000a/%';

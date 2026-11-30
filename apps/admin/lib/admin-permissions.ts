@@ -80,10 +80,16 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         along (copy it into Interakt, mark it sent to Meta,
  *                         approved with Meta's category, or rejected / declined
  *                         with the reason the shop reads, which refunds the
- *                         shop once). Open to support_staff on purpose: it is
+ *                         shop once), and take a live one down without a
+ *                         refund. Open to support_staff on purpose: it is
  *                         day-to-day Interakt work, a refund only returns the
  *                         shop's own payment for that message, and every step
- *                         is in the staff log.
+ *                         is in the staff log. Taking a live message down
+ *                         WITH a refund also needs top_up_wallet (super
+ *                         admins): there the money goes back by staff's own
+ *                         choice, not by a rule. The route and the database
+ *                         (admin_custom_whatsapp_template_step, from
+ *                         admin_users) both check it (round 4, N4).
  */
 const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
   super_admin: new Set([

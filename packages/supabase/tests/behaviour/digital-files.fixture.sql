@@ -26,6 +26,15 @@ GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.uid', true), '')::uuid
 $$;
+CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
+    SELECT coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb
+$$;
+-- Sign-ins, as live: member_has_permission reads a look through
+-- support_view_tenant(), which needs the token's own (20261130100400).
+CREATE TABLE auth.sessions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL
+);
 
 CREATE SCHEMA storage;
 GRANT USAGE ON SCHEMA storage TO anon, authenticated, service_role;
@@ -73,6 +82,7 @@ CREATE TABLE public.support_view_sessions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     viewer_user_id uuid NOT NULL,
     tenant_id uuid NOT NULL,
+    started_at timestamptz NOT NULL DEFAULT now(),
     expires_at timestamptz NOT NULL,
     ended_at timestamptz
 );
