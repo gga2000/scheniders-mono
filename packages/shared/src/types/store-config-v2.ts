@@ -274,6 +274,16 @@ export interface GlobalSections {
   analytics_pixels?: SectionInstance;
 }
 
+/**
+ * The id of the built-in section a site-wide slot shows while the store has
+ * none of its own there (the default header and footer). The storefront
+ * renders it under this id, the editor selects and edits it by it, and a
+ * health fix that opens that part names it.
+ */
+export function defaultGlobalSectionId(slot: keyof GlobalSections): string {
+  return `__default_${slot}__`;
+}
+
 /* ─────────────────────────────────────────────────────────────────── */
 /* Experiments (A/B testing)                                            */
 /* ─────────────────────────────────────────────────────────────────── */
@@ -360,8 +370,10 @@ export interface GovernorateShippingRate {
 
 /**
  * Per-governorate shipping engine. `rates` overrides specific governorates;
- * `default_rate` is the fallback for the rest. When the whole config is absent,
- * the storefront + server fall back to the legacy flat fee (back-compat).
+ * `default_rate` is the fallback for the rest. A governorate with neither, or
+ * every governorate when the whole config is absent, pays the platform's
+ * flat fee, free over its threshold (deliveryCharge; back-compat). The
+ * delivery screen never saves rates without a default fee.
  * (Named with the `Governorate` prefix to avoid clashing with the legacy V1
  * `ShippingConfig` in store-config.ts.)
  */

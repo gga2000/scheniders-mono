@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { normalizeIraqiMobile, resolveI18n } from "@scheniders/shared";
+import { isBuilderConfig, normalizeIraqiMobile, resolveI18n } from "@scheniders/shared";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories, listProducts } from "@/lib/queries";
@@ -152,9 +152,10 @@ export default async function NotFound() {
   const base = storeBase ?? (tenantKey ? `/s/${tenantKey}` : "");
   const whatsapp = whatsappHref(tenant?.store_config?.contact?.whatsapp_number);
 
-  // No tenant (root host / unknown key) or a pre-V2 tenant: bare fallback in
-  // the store's default language.
-  if (!tenant || !v2) {
+  // No tenant (root host / unknown key) or a store without a builder config
+  // (isBuilderConfig: none, or pages that are not a list, EC7): bare fallback
+  // in the store's default language.
+  if (!tenant || !isBuilderConfig(v2)) {
     return <NotFoundFallback locale="ar" base={base} whatsapp={whatsapp} />;
   }
 

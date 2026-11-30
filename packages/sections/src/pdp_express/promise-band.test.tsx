@@ -2,7 +2,9 @@
 // up to three rows, each only with its data, after the order status
 // block. It replaces the reassurance line, the contact line and both
 // trust-chip placements; `contactConfig` is set for it even with
-// `show_contact_line` off. Absent keeps today's markup (baselines).
+// `show_contact_line` off. Absent keeps today's markup (baselines). Row 1
+// says a door-check line the templates seed only while the shop has the
+// door check on; the merchant's own words as written.
 
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -25,15 +27,23 @@ const CONTACT: StoreContactConfig = {
 const FREE = { default_rate: { fee_iqd: 0 } };
 const PAID = { default_rate: { fee_iqd: 5000 } };
 
-function tenant(contact: StoreContactConfig | undefined, shipping: object = FREE): Tenant {
+function tenant(contact: StoreContactConfig | undefined, shipping: object = FREE, doorCheck = true): Tenant {
   return {
     ...fixtureTenant,
     store_config_v2: {
-      commerce: { ...(contact ? { contact } : {}), shipping },
+      commerce: {
+        ...(contact ? { contact } : {}),
+        shipping,
+        returns_policy: { inspect_before_paying: doorCheck },
+      },
       enabled_locales: ["ar", "en"],
     },
   };
 }
+
+/** A reassurance the templates seed (DOOR_CHECK_SLOT_LINES): it says the
+ *  door check, so it is said only while the shop has the door check on. */
+const SEEDED_REASSURANCE = { ar: "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام", en: "Open and check before you pay — cash on delivery" };
 
 const BAND: Props = {
   ...EXPRESS_IRAQ_DRAFT_PDP_PROPS,
@@ -103,19 +113,57 @@ describe("promise band rows", () => {
     expect(rows(noSla)).toEqual(["trust", "call"]);
   });
 
-  it("empty reassurance hides row 1", () => {
-    expect(rows(render({ ...BAND, reassurance_i18n: undefined }, tenant(CONTACT)))).toEqual([
-      "delivery",
-      "call",
-    ]);
+  it("door check on, no reassurance of the merchant's: row 1 says the platform's door-check line", () => {
+    const html = render({ ...BAND, reassurance_i18n: undefined }, tenant(CONTACT));
+    expect(rows(html)).toEqual(["trust", "delivery", "call"]);
+    expect(html).toContain("افتح الطلب وتأكد قبل ما تدفع");
+    // Not the merchant's text: nothing to edit in place.
+    expect(html).not.toContain('data-i18n-field="reassurance_i18n"');
+  });
+
+  it("door check on: the seeded door-check line is said, editable in place", () => {
+    const html = render({ ...BAND, reassurance_i18n: SEEDED_REASSURANCE }, tenant(CONTACT));
+    expect(rows(html)).toEqual(["trust", "delivery", "call"]);
+    expect(html).toContain('data-i18n-field="reassurance_i18n">تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام<');
+  });
+
+  it("door check off: the seeded door-check line is not said, the return line heads row 1", () => {
+    const html = render({ ...BAND, reassurance_i18n: SEEDED_REASSURANCE }, tenant(CONTACT, FREE, false));
+    expect(rows(html)).toEqual(["trust", "delivery", "call"]);
+    expect(html).not.toContain("تفتح وتتأكد قبل ما تدفع");
+    expect(html).not.toContain("افتح الطلب وتأكد قبل ما تدفع");
+    expect(html).toContain('data-i18n-field="return_promise_i18n">ما عجبك؟ ترفضه قدام المندوب أو ترجّعه خلال أسبوع<');
+  });
+
+  it("door check off and no return line: row 1 is gone", () => {
+    const html = render(
+      { ...BAND, reassurance_i18n: SEEDED_REASSURANCE, return_promise_i18n: undefined },
+      tenant(CONTACT, FREE, false),
+    );
+    expect(rows(html)).toEqual(["delivery", "call"]);
+  });
+
+  it("door check off: the merchant's own reassurance is said as they wrote it", () => {
+    const html = render(BAND, tenant(CONTACT, FREE, false));
+    expect(rows(html)).toEqual(["trust", "delivery", "call"]);
+    expect(html).toContain('data-i18n-field="reassurance_i18n">تفتح وتجرّب قبل لا تدفع — والتيستر هدية وياه<');
   });
 
   it("nothing to say: no band and no empty card", () => {
     const html = render(
-      { ...BAND, reassurance_i18n: undefined, delivery_sla_i18n: undefined },
-      tenant(undefined, PAID),
+      { ...BAND, reassurance_i18n: undefined, return_promise_i18n: undefined, delivery_sla_i18n: undefined },
+      tenant(undefined, PAID, false),
     );
     expect(html).not.toContain("data-promise-band");
+  });
+
+  it("no delivery time of the merchant's: the time the shop set, not editable in place", () => {
+    const html = render(
+      { ...BAND, delivery_sla_i18n: undefined },
+      tenant(CONTACT, { default_rate: { fee_iqd: 5000, eta_hours: 30 } }),
+    );
+    expect(html).toContain("يوصلك الطلب خلال يومين");
+    expect(html).not.toContain('data-i18n-field="delivery_sla_i18n"');
   });
 
   it("the terms link renders only with guarantee_anchor_id", () => {
@@ -164,10 +212,12 @@ describe("promise band replaces the old under-CTA lines", () => {
 describe("promiseRows", () => {
   const base = {
     reassurance: "تفتح وتجرّب",
+    reassuranceOwn: true,
     returnPromise: "",
     guaranteeAnchorId: undefined,
     freeEverywhere: false,
     deliverySla: "",
+    deliverySlaOwn: true,
     locale: "ar" as const,
   };
 
@@ -180,6 +230,25 @@ describe("promiseRows", () => {
     expect(promiseRows({ ...base, freeEverywhere: true }).delivery).toEqual({
       title: "التوصيل مجاني",
       fact: "",
+      factField: undefined,
+    });
+  });
+
+  it("a line that is not the merchant's names no field to edit", () => {
+    const rows = promiseRows({ ...base, reassuranceOwn: false, deliverySla: "يوصلك الطلب خلال يومين", deliverySlaOwn: false });
+    expect(rows.trust?.titleField).toBeUndefined();
+    expect(rows.delivery?.factField).toBeUndefined();
+    const own = promiseRows({ ...base, deliverySla: "أغلب الطلبات توصل باليوم الثاني" });
+    expect(own.trust?.titleField).toBe("reassurance_i18n");
+    expect(own.delivery?.factField).toBe("delivery_sla_i18n");
+  });
+
+  it("the return line heads row 1 when there is no reassurance", () => {
+    expect(promiseRows({ ...base, reassurance: "", returnPromise: "ترجّعه خلال أسبوع" }).trust).toEqual({
+      title: "ترجّعه خلال أسبوع",
+      titleField: "return_promise_i18n",
+      fact: "",
+      anchorId: undefined,
     });
   });
 });

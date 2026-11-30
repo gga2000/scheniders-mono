@@ -27,19 +27,22 @@ import {
   resolveI18n,
   IRAQ_GOVERNORATES,
   governorateLabel,
-  computeDeliveryFee,
   computeDiscount,
   computeBundleDiscounts,
   computePointsRedemption,
   pixelContentsFromItems,
   isValidIraqiMobile,
+  isPlausiblePhone,
   normalizeIraqiMobile,
   computePointsEarned,
   formatPoints,
   computeReferralDiscount,
   normalizeReferralCode,
   stackDiscounts,
+  quoteDelivery,
+  resolveGovernorate,
 } from "@scheniders/shared";
+import { doorCheckSlot, shownLabel } from "@scheniders/shared/service-promises";
 import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
@@ -49,7 +52,7 @@ import {
   readCustomerMemory,
   writeCustomerMemory,
 } from "./helpers/customer-memory";
-import type { StoreConfigV2, GovernorateCode, LocaleCode } from "@scheniders/shared";
+import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { readsRtl } from "./helpers/reading";
@@ -66,9 +69,10 @@ import { cs } from "./cart_checkout.strings";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { EmptyCartState } from "./helpers/empty-cart";
 import { useStoreBase } from "./helpers/store-context";
-import { isPlausiblePhone, whatsappCartLink } from "./helpers/whatsapp";
+import { whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
-import { formatCount, formatPrice } from "./helpers/format";
+import { formatPrice } from "./helpers/format";
+import { returnWindowLabel } from "./helpers/promise-settings";
 import type { ClientSectionContext } from "./_types";
 import { withCurrentCheckoutCopy } from "./checkout_form.copy";
 import type { Props } from "./checkout_form";
@@ -170,26 +174,7 @@ const STRINGS = {
     ar: "تحدّثت سلتك. راجعها واضغط «{action}» مرة ثانية.",
     ku: "سەبەتەکەت نوێکرایەوە. پێیدا بچۆرەوە و دووبارە «{action}» دابگرە.",
   },
-  /** Under the payment block, only when the shop allows the door check
-   *  (commerce.returns_policy.inspect_before_paying) and wrote no
-   *  reassurance of its own. The express form's words for it. */
-  inspectBeforePaying: { en: "Open and check it before you pay", ar: "افتح الطلب وتأكد قبل ما تدفع", ku: "پێش پارەدان بیکەرەوە و بیپشکنە" },
 } as const;
-
-function returnsPill(days: number, locale: LocaleCode): string {
-  return locale === "en"
-    ? formatCount(days, locale, {
-        one: "{count}-day returns",
-        other: "{count}-day returns",
-      })
-    : formatCount(days, locale, {
-        one: "إرجاع خلال يوم واحد",
-        two: "إرجاع خلال يومين",
-        few: "إرجاع خلال {count} أيام",
-        many: "إرجاع خلال {count} يوماً",
-        other: "إرجاع خلال {count} يوم",
-      });
-}
 
 /** A collision-free idempotency key for one checkout submission. Prefers
  *  crypto.randomUUID (available in the storefront's secure contexts, incl.
@@ -454,16 +439,17 @@ export function CheckoutFormRender({
 
   // Per-governorate shipping engine — reads the published shipping config off
   // the tenant + the chosen governorate, so the CTA total matches what the
-  // server records (falls back to the legacy flat fee when unconfigured).
+  // server records. Before one is picked: the fee every governorate pays for
+  // this basket, else no total on the button yet (quoteDelivery, the order
+  // summary's rule).
   const commerce = (
     ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
   )?.store_config_v2?.commerce;
-  const delivery = computeDeliveryFee(subtotal, items.length, {
-    shipping: commerce?.shipping,
-    governorate: (form.governorate_code || undefined) as
-      | GovernorateCode
-      | undefined,
-  });
+  const delivery = quoteDelivery(
+    commerce,
+    { subtotalIqd: subtotal, itemCount: items.length },
+    form.governorate_code ? resolveGovernorate(form.governorate_code)?.code : null,
+  );
   // Discount: preview the applied coupon (server re-validates + records it).
   const discount = computeDiscount(subtotal, couponCode, coupon ? [coupon] : null);
   const couponAmount = discount?.amount_iqd ?? 0;
@@ -510,14 +496,17 @@ export function CheckoutFormRender({
   // Credited by the database on delivery, never at placement, on the order's
   // price — which is stored net of every discount (loyalty_order_changed).
   const pointsToEarn = computePointsEarned(subtotal - discountAmount, loyaltyCfg);
-  const total = subtotal - discountAmount + delivery;
-  const returnsDays = commerce?.returns_policy?.window_days;
-  // The merchant's own reassurance, else the door check, said only when the
-  // shop switched it on (every store was once seeded with a free-inspection
-  // promise to all, which now reads as unset).
-  const reassuranceLine =
-    reassurance ||
-    (commerce?.returns_policy?.inspect_before_paying === true ? s("inspectBeforePaying") : "");
+  // Before delivery while the governorates' fees differ and none is picked:
+  // the button names no total then (below), and the WhatsApp order marks
+  // it «بدون التوصيل».
+  const total = subtotal - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
+  // The window the policy pages name, by the same rule (returnWindowDays).
+  const returnsLabel = returnWindowLabel(commerce, locale);
+  // The line under the payment block is a door-check slot (doorCheckSlot):
+  // the merchant's own words as written; left empty, the platform's
+  // door-check line while the shop has it on. Every store was once seeded
+  // with a free-inspection promise to all, which now reads as unset.
+  const reassuranceLine = doorCheckSlot(reassurance, commerce, locale);
 
   // Reset the chosen redemption when the phone or the proving order number
   // changes, so a number cannot spend another's points.
@@ -553,7 +542,7 @@ export function CheckoutFormRender({
           area: form.city || undefined,
           address: form.address_details || undefined,
         },
-        total: formatPrice(total, locale),
+        total: { amount: formatPrice(total, locale), withDelivery: delivery.known },
       },
       locale,
     ) ?? "#";
@@ -777,14 +766,17 @@ export function CheckoutFormRender({
 
   const steps = [s("stepCart"), s("stepDetails"), s("stepConfirm")];
   const submitting = status === "submitting";
+  // A pill is a label like any trust row's (shownLabel): a door-check pill
+  // only while the door check is on, the delivery-time label as the shop's
+  // delivery time, any other as written. A pill with no words shows
+  // nothing: the ones every store was seeded with read as gone
+  // (checkout_form.copy).
   const pills = [
-    ...(props.trust_pills ?? []).map((p) => ({
-      label: resolveI18n(p.label_i18n, locale),
-      icon: p.icon,
-    })),
-    ...(returnsDays && returnsDays > 0
-      ? [{ label: returnsPill(returnsDays, locale), icon: "cached" }]
-      : []),
+    ...(copy.trust_pills ?? []).flatMap((p) => {
+      const shown = shownLabel(resolveI18n(p.label_i18n, locale), commerce, locale);
+      return shown ? [{ label: shown.text, icon: p.icon }] : [];
+    }),
+    ...(returnsLabel ? [{ label: returnsLabel, icon: "cached" }] : []),
   ];
 
   // Reached with nothing to order (a bookmark, a back button after an
@@ -1193,20 +1185,20 @@ export function CheckoutFormRender({
                 // D4: yellow is the order action only — the eye is ink.
                 <p className={cn("flex items-center gap-2 font-bk-body text-[13px] text-bk-ink-soft", rtl && "flex-row-reverse")}>
                   <MaterialIcon name="visibility" className="shrink-0 text-xl text-bk-ink" />
-                  <span data-i18n-field={reassurance ? "reassurance_text_i18n" : undefined} className={rtl ? "text-right" : "text-left"}>
-                    {reassuranceLine}
+                  <span data-i18n-field={reassuranceLine.own ? "reassurance_text_i18n" : undefined} className={rtl ? "text-right" : "text-left"}>
+                    {reassuranceLine.text}
                   </span>
                 </p>
               ) : (
               <p
                 className="font-body text-sm text-bk-ink-soft inline-flex items-center gap-2"
-                data-i18n-field={reassurance ? "reassurance_text_i18n" : undefined}
+                data-i18n-field={reassuranceLine.own ? "reassurance_text_i18n" : undefined}
               >
                 <MaterialIcon
                   name="visibility"
                   className="text-xl text-bk-primary"
                 />
-                {reassuranceLine}
+                {reassuranceLine.text}
               </p>
               )
             )}
@@ -1358,7 +1350,9 @@ export function CheckoutFormRender({
                   label={submitting ? s("placingOrder") : submitLabel}
                   labelField={namedSubmit ? "submit_label_i18n" : undefined}
                   sub={
-                    !submitting && items.length > 0 ? <bdi>{formatPrice(total, locale)}</bdi> : undefined
+                    !submitting && items.length > 0 && delivery.known ? (
+                      <bdi>{formatPrice(total, locale)}</bdi>
+                    ) : undefined
                   }
                   rtl={rtl}
                   busy={submitting}
@@ -1390,7 +1384,7 @@ export function CheckoutFormRender({
               ) : (
                 <>
                   {submitLabel}
-                  {items.length > 0 && (
+                  {items.length > 0 && delivery.known && (
                     <>
                       {" — "}
                       <bdi className="tabular-nums">

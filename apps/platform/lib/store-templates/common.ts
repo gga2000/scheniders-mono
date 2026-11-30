@@ -24,11 +24,13 @@ export function makeSectionFactory(
 
 export type SectionFactory = ReturnType<typeof makeSectionFactory>;
 
-/** Trust marquee copy shared by the directions that use a marquee. */
+/** Trust marquee copy shared by the directions that use a marquee: only
+ *  what the platform itself keeps (cash on delivery, every governorate),
+ *  never a return window or a reply speed the shop has not set. */
 export const TRUST_MESSAGES = [
     { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
     { en: "Delivery to every governorate", ar: "توصيل لكل المحافظات" },
-    { en: "Free returns within 14 days", ar: "إرجاع مجاني خلال 14 يوم" },
+    { en: "Message us on WhatsApp", ar: "راسلنا على واتساب" },
 ];
 
 /** WhatsApp-wired secondary CTA for hero sections. */

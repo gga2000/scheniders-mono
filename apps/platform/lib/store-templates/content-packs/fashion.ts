@@ -10,8 +10,8 @@ export const fashionPack: ContentPack = {
         en: "Fashion",
     },
     description_i18n: {
-        ar: "ملابس ومقاسات واضحة، تجرّب قبل ما تدفع.",
-        en: "Clothing with clear sizes, try before you pay.",
+        ar: "ملابس بمقاسات واضحة بالسنتيمتر.",
+        en: "Clothing with clear sizes in centimetres.",
     },
     match: [/fashion|apparel|cloth|wear|أزياء|ملابس/i],
     hero: {
@@ -20,8 +20,8 @@ export const fashionPack: ContentPack = {
             en: "Clothes that look like you",
         },
         sub_i18n: {
-            ar: "قطع مختارة بمقاسات واضحة، تجرّبها عند المندوب وتدفع إذا عجبتك.",
-            en: "Chosen pieces with clear sizing — try them with the courier and pay only if they fit.",
+            ar: "قطع مختارة بمقاسات واضحة، توصل لبابك وتدفع لما تستلم.",
+            en: "Chosen pieces with clear sizing, delivered to your door and paid on arrival.",
         },
         cta_label_i18n: {
             ar: "شوف الجديد",
@@ -44,14 +44,14 @@ export const fashionPack: ContentPack = {
             en: "Honest sizing",
         },
         body_i18n: {
-            ar: "نكتب الطول والعرض بالسنتيمتر لكل قطعة، وتجرّبها قبل ما تدفع.",
-            en: "We list length and width in centimetres for every piece, and you try it before you pay.",
+            ar: "نكتب الطول والعرض بالسنتيمتر لكل قطعة، حتى توصلك على مقاسك.",
+            en: "We list length and width in centimetres for every piece, so it arrives in your size.",
         },
     },
     founder: {
         quote_i18n: {
-            ar: "إذا المقاس مو مضبوط، ما تدفع. بهذي البساطة.",
-            en: "If the size is not right, you do not pay. That simple.",
+            ar: "نكتب قياس كل قطعة بالسنتيمتر، حتى ما تخمّن مقاسك.",
+            en: "We write every piece's measurements in centimetres, so you never have to guess your size.",
         },
         role_i18n: {
             ar: "المؤسِّس",
@@ -124,10 +124,9 @@ export const fashionPack: ContentPack = {
                 ar: "أكدر أبدّل المقاس؟",
                 en: "Can I exchange the size?",
             },
-            a_i18n: {
-                ar: "نعم خلال 3 أيام إذا القطعة بحالتها، والمندوب يجيب البديل.",
-                en: "Yes, within 3 days if the piece is unworn — the courier brings the replacement.",
-            },
+            // The store answers from its settings (returnsLine): the return
+            // window the shop set, else what the shopper can do without one.
+            a_i18n: {},
         },
         {
             q_i18n: {
@@ -135,8 +134,8 @@ export const fashionPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد منه.",
-                en: "Yes — you pay the courier in cash after opening and checking the order.",
+                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
     ],
@@ -147,8 +146,8 @@ export const fashionPack: ContentPack = {
                 en: "How do I cancel an order?",
             },
             a_i18n: {
-                ar: "تكدر تلغي خلال أول 12 ساعة من الطلب عبر واتساب. بعدها الطلب غالباً انشحن.",
-                en: "You can cancel within the first 12 hours over WhatsApp. After that the order has usually shipped.",
+                ar: "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+                en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
             },
         },
         {
@@ -156,10 +155,8 @@ export const fashionPack: ContentPack = {
                 ar: "متى يوصل طلبي؟",
                 en: "When will my order arrive?",
             },
-            a_i18n: {
-                ar: "بغداد عادة خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب.",
-                en: "Baghdad usually within a day; other governorates within 1–3 days of confirmation.",
-            },
+            // The store answers from the delivery times the shop set.
+            a_i18n: {},
         },
         {
             q_i18n: {
@@ -173,10 +170,6 @@ export const fashionPack: ContentPack = {
         },
     ],
     delivery: {
-        sla_i18n: {
-            ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام",
-            en: "Baghdad within a day, other governorates in 1–3 days",
-        },
         inspection_i18n: {
             ar: "افتح الطلب وتأكد قبل ما تدفع",
             en: "Open and check your order before you pay",
@@ -193,8 +186,8 @@ export const fashionPack: ContentPack = {
                 en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "تدفع كاش للمندوب بعد ما تفتح القطعة وتتأكد منها. ما تدفع ولا دينار مقدماً.",
-                en: "Pay the courier in cash after you open and check the item. Nothing is paid up front.",
+                ar: "تدفع كاش للمندوب لما يوصلك الطلب. ما تدفع ولا دينار مقدماً.",
+                en: "Pay the courier in cash when your order arrives. Nothing is paid up front.",
             },
         },
         {
@@ -202,20 +195,18 @@ export const fashionPack: ContentPack = {
                 ar: "التوصيل",
                 en: "Delivery",
             },
-            body_i18n: {
-                ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب. أجرة التوصيل تنعرض قبل ما تأكد.",
-                en: "Baghdad within a day, other governorates in 1–3 days of confirmation. The delivery fee shows before you confirm.",
-            },
+            // The store writes it from its settings: the delivery time the
+            // shop set, and where the fee shows.
+            body_i18n: {},
         },
         {
             title_i18n: {
                 ar: "الاستبدال والإرجاع",
                 en: "Exchange and returns",
             },
-            body_i18n: {
-                ar: "إذا وصلت القطعة غير مطابقة أو بيها عيب، راسلنا خلال 3 أيام ونستبدلها أو نرجع المبلغ.",
-                en: "If the item arrives not as described or faulty, message us within 3 days and we exchange it or refund you.",
-            },
+            // The store writes it from its settings (returnsLine): the return
+            // window the shop set, else what the shopper can do without one.
+            body_i18n: {},
         },
         {
             title_i18n: {
@@ -223,8 +214,8 @@ export const fashionPack: ContentPack = {
                 en: "Customer care",
             },
             body_i18n: {
-                ar: "راسلنا على واتساب بأي وقت — نرد بسرعة ونتابع طلبك لحد ما يوصل.",
-                en: "Message us on WhatsApp any time — we answer fast and follow your order until it arrives.",
+                ar: "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
+                en: "Message us on WhatsApp and we follow your order with you until it arrives.",
             },
         },
     ],
@@ -316,8 +307,8 @@ export const fashionPack: ContentPack = {
         },
     ],
     tagline_i18n: {
-        ar: "لبس يشبهك، تجرّبه قبل ما تدفع",
-        en: "Clothes that look like you, tried before you pay",
+        ar: "لبس يشبهك، بمقاسات واضحة",
+        en: "Clothes that look like you, in clear sizes",
     },
     testimonials: [],
     categories: [

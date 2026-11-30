@@ -9,7 +9,9 @@
 // =====================================================================
 
 import {
+    createContext,
     useCallback,
+    useContext,
     useMemo,
     useState,
     type ReactElement,
@@ -30,6 +32,7 @@ import {
 import { z } from "zod";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
 import { parseVideoUrl } from "@scheniders/shared";
+import { promiseFieldKey, type PromiseField } from "@scheniders/sections/helpers/promise-fields";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/hooks/use-toast";
@@ -41,6 +44,7 @@ import {
     resolveEnumValueLabel,
     resolveFieldHelp,
     resolveFieldLabel,
+    resolvePromiseNote,
 } from "@/lib/section-field-meta";
 import { I18nStringInput } from "./i18n-string-input";
 import { isFieldRelevant } from "@/lib/section-field-visibility";
@@ -58,6 +62,20 @@ import {
     orderTextStack,
     type FieldShape,
 } from "./auto-form-schema";
+
+/**
+ * The section a form edits, which AutoForm provides when it has one: its
+ * type, for the labels and help the section gives its own fields
+ * (SECTION_FIELD_META), and its promise fields (SectionDefinition.
+ * promiseFields), for the notes under the fields the store reads by the
+ * shop's settings. Unset, fields get the generic labels and no note.
+ */
+export interface FormSection {
+    readonly type: string;
+    readonly promiseFields?: Readonly<Record<string, PromiseField>>;
+}
+
+export const FormSectionContext = createContext<FormSection | undefined>(undefined);
 
 /** Adornment hook the walker passes down — renders the per-field
  * breakpoint pencil for top-level fields (advanced mode only). */
@@ -98,6 +116,15 @@ export interface FieldRendererProps {
      * never as an "add" button; without a default, unset means off.
      */
     unsetDefault?: unknown;
+    /**
+     * The field's path in the section's props, a list item as `[]`
+     * (promiseFieldKey), for its promise note. Unset: no note, nor for
+     * anything inside it.
+     */
+    propPath?: readonly string[];
+    /** The other fields of the object this field belongs to (the question
+     *  above an answer), for its promise note. */
+    siblings?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -133,14 +160,21 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
         isTopLevel,
         inline = false,
         unsetDefault,
+        propPath,
+        siblings,
     } = props;
     const { field, optional } = useMemo(() => inferField(schema), [schema]);
-    // Localized label + optional help via the field-meta channel.
-    // TODO(SECTION_FIELD_META): thread sectionType down for per-section
-    // label overrides once the override map gains entries.
+    // Localized label + optional help via the field-meta channel, in the
+    // section's own words where it has them.
+    const section = useContext(FormSectionContext);
     const fieldLocale = useResolvedEditorLocale(activeLocale);
-    const label = resolveFieldLabel(undefined, fieldKey, fieldLocale);
-    const help = resolveFieldHelp(undefined, fieldKey, fieldLocale);
+    const label = resolveFieldLabel(section?.type, fieldKey, fieldLocale);
+    const help = resolveFieldHelp(section?.type, fieldKey, fieldLocale);
+    // What the store does with this field's value when the section reads
+    // it by the shop's settings (a door-check line, the delivery time).
+    const promiseNote = propPath
+        ? resolvePromiseNote(section?.promiseFields?.[promiseFieldKey(propPath)], value, siblings, fieldLocale)
+        : null;
     const path = labelPath.concat(fieldKey);
     const testIdBase = `auto-form-${path.join(".")}`;
 
@@ -160,15 +194,25 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
     }, [renderAdornment, isTopLevel, field.kind, fieldKey]);
 
     const wrap = (control: ReactElement): ReactElement => {
-        const withHelp = help ? (
+        const withHelp = help || promiseNote ? (
             <div className="space-y-1">
                 {control}
-                <p
-                    data-testid={`${testIdBase}-help`}
-                    className="text-left! text-[11px] leading-relaxed text-muted-foreground"
-                >
-                    {help}
-                </p>
+                {help && (
+                    <p
+                        data-testid={`${testIdBase}-help`}
+                        className="text-left! text-[11px] leading-relaxed text-muted-foreground"
+                    >
+                        {help}
+                    </p>
+                )}
+                {promiseNote && (
+                    <p
+                        data-testid={`${testIdBase}-promise-note`}
+                        className="text-left! text-[11px] leading-relaxed text-muted-foreground"
+                    >
+                        {promiseNote}
+                    </p>
+                )}
             </div>
         ) : (
             control
@@ -368,6 +412,7 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                     tenantId={tenantId}
                     activeLocale={activeLocale}
                     testIdBase={testIdBase}
+                    propPath={propPath}
                 />
             );
             break;
@@ -383,6 +428,7 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                     activeLocale={activeLocale}
                     testIdBase={testIdBase}
                     flat={inline}
+                    propPath={propPath}
                     unsetDefaults={
                         unsetDefault !== null && typeof unsetDefault === "object" && !Array.isArray(unsetDefault)
                             ? (unsetDefault as Record<string, unknown>)
@@ -983,6 +1029,8 @@ interface ArrayControlProps {
     tenantId?: string;
     activeLocale?: LocaleCode;
     testIdBase: string;
+    /** The list's path in the section's props (FieldRendererProps.propPath). */
+    propPath?: readonly string[];
 }
 
 export function ArrayControl(p: ArrayControlProps): ReactElement {
@@ -1175,6 +1223,7 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                                         tenantId={p.tenantId}
                                         activeLocale={p.activeLocale}
                                         inline
+                                        propPath={p.propPath ? [...p.propPath, "[]"] : undefined}
                                     />
                                 </div>
                             )}
@@ -1284,6 +1333,8 @@ interface ObjectControlProps {
     flat?: boolean;
     /** What each unset field means, keyed like `shape`. */
     unsetDefaults?: Record<string, unknown>;
+    /** The object's path in the section's props (FieldRendererProps.propPath). */
+    propPath?: readonly string[];
 }
 
 export function ObjectControl(p: ObjectControlProps): ReactElement {
@@ -1324,6 +1375,8 @@ export function ObjectControl(p: ObjectControlProps): ReactElement {
                     tenantId={p.tenantId}
                     activeLocale={p.activeLocale}
                     unsetDefault={p.unsetDefaults?.[key]}
+                    propPath={p.propPath ? [...p.propPath, key] : undefined}
+                    siblings={p.value}
                 />
             ))}
         </div>

@@ -11,6 +11,8 @@ import { RETIRED_POLICY_BODIES, RETIRED_POLICY_HEADINGS } from "@scheniders/shar
 import { currentCopy, withShippedCopy } from "./helpers/shipped-copy";
 import policy_content from "./policy_content";
 import { getSection } from "./_registry";
+import cart_line_items from "./cart_line_items";
+import cart_summary from "./cart_summary";
 import checkout_form, { type Props as CheckoutFormProps } from "./checkout_form";
 import checkout_order_summary from "./checkout_order_summary";
 import order_confirmation, { type Props as ThankYouProps } from "./order_confirmation";
@@ -30,17 +32,25 @@ import {
 import {
   IRAQ_CART,
   IRAQ_CHECKOUT_TENANT,
+  IRAQ_DRAFT_CART_LINES_BASE,
+  IRAQ_DRAFT_CART_SUMMARY_BASE,
   IRAQ_DRAFT_CHECKOUT_FORM_BASE,
   IRAQ_DRAFT_CONFIRMATION_BASE,
   IRAQ_DRAFT_ORDER_SUMMARY_BASE,
   pageCtx,
 } from "./_cart-checkout-fixtures";
 import { mountInStore, withCart } from "./_cart-checkout-test-utils";
+import { RenderSection } from "./RenderSection";
 import type { Tenant } from "./types";
+import type { LocaleCode } from "@scheniders/shared";
 
 type Step = ThankYouProps["steps"][number];
 
 const CHANGE = { was: { ar: "قديم", en: "Old" }, now: { ar: "جديد", en: "New" } };
+
+/** An item the platform seeded and no longer ships at all. */
+const SEEDED_PILL = { label_i18n: { ar: "بائع موثّق", en: "Verified seller" } };
+const RETIRING = { retired: { pills: [SEEDED_PILL] } };
 
 describe("currentCopy", () => {
   it("reads the copy a store was seeded with as today's words", () => {
@@ -58,6 +68,15 @@ describe("currentCopy", () => {
 
   it("ignores stray spaces around the stored text", () => {
     expect(currentCopy({ ar: " قديم\n" }, [CHANGE])).toEqual({ ar: "جديد" });
+  });
+
+  it("reads copy seeded in Arabic-Indic digits, as stores seeded before 16 Nov 2026 hold it, as the same seeded words", () => {
+    const change = { was: { ar: "خلال 3 أيام", en: "Within 3 days" }, now: { ar: "راسلنا", en: "Message us" } };
+    expect(currentCopy({ ar: "خلال ٣ أيام", en: "Within 3 days" }, [change])).toEqual({ ar: "راسلنا", en: "Message us" });
+    expect(currentCopy({ ar: "خلال ۳ أيام" }, [change])).toEqual({ ar: "راسلنا" });
+    // Other words around the same digits are the merchant's.
+    const own = { ar: "خلال ٣ أيام عمل" };
+    expect(currentCopy(own, [change])).toBe(own);
   });
 
   it("keeps Sorani the merchant added beside the old Arabic", () => {
@@ -90,7 +109,43 @@ describe("withShippedCopy", () => {
   it("is safe on stored data of any shape: the editor hands over a base not yet validated", () => {
     for (const odd of [null, undefined, "text", 7, [], {}, { title_i18n: "قديم", steps: "none" }, { title_i18n: { ar: 5 }, steps: [null, 3] }]) {
       expect(withShippedCopy(odd, COPY)).toBe(odd);
+      expect(withShippedCopy(odd, RETIRING)).toBe(odd);
     }
+  });
+});
+
+describe("withShippedCopy — an item no longer shipped", () => {
+  const seeded = { icon: "storefront", ...SEEDED_PILL };
+  const own = { icon: "star", label_i18n: { ar: "كلامي", en: "Mine" } };
+
+  it("is gone from the end of the list", () => {
+    expect(withShippedCopy({ pills: [own, seeded], size: 3 }, RETIRING)).toEqual({ pills: [own], size: 3 });
+    expect(withShippedCopy({ pills: [seeded, { ...seeded, icon: "verified" }] }, RETIRING)).toEqual({ pills: [] });
+  });
+
+  it("keeps its place, with no text, before an item of the merchant's, so no item they can edit moves", () => {
+    // The preview's inline editing names an item by its index in the stored list.
+    const shown = withShippedCopy({ pills: [seeded, own] }, RETIRING);
+    expect(shown).toEqual({ pills: [{ icon: "storefront", label_i18n: {} }, own] });
+    expect(shown.pills[1]).toBe(own);
+  });
+
+  it("goes one language at a time: an item whose Arabic the merchant rewrote stays, with their Arabic", () => {
+    const rewritten = { icon: "storefront", label_i18n: { ar: "بائع معتمد", en: "Verified seller" } };
+    expect(withShippedCopy({ pills: [rewritten] }, RETIRING)).toEqual({
+      pills: [{ icon: "storefront", label_i18n: { ar: "بائع معتمد" } }],
+    });
+  });
+
+  it("matches text the way the merchant sees it, spaces aside", () => {
+    expect(withShippedCopy({ pills: [{ label_i18n: { ar: " بائع موثّق\n" } }] }, RETIRING)).toEqual({ pills: [] });
+  });
+
+  it("hands back a list with nothing retired as the very object, and reads the same twice", () => {
+    const stored = { pills: [own, { icon: "x", label_i18n: {} }] };
+    expect(withShippedCopy(stored, RETIRING)).toBe(stored);
+    const once = withShippedCopy({ pills: [seeded, own, seeded] }, RETIRING);
+    expect(withShippedCopy(once, RETIRING)).toBe(once);
   });
 });
 
@@ -268,6 +323,25 @@ describe("the checkout a shopper sees", () => {
     expect(text).not.toContain("سنتصل بك");
   });
 
+  it("shows none of the pills every store was seeded with, and a pill the merchant wrote as written", () => {
+    const seededPills = [
+      { label_i18n: { en: "Secure order", ar: "طلب آمن" }, icon: "verified_user" },
+      { label_i18n: { en: "Verified seller", ar: "بائع موثّق" }, icon: "storefront" },
+    ];
+    const seeded = checkoutText({ ...IRAQ_DRAFT_CHECKOUT_FORM_BASE, trust_pills: seededPills }, withDoorCheck(undefined));
+    expect(seeded.text).not.toMatch(/طلب آمن|بائع موثّق/);
+    cleanup();
+    const own = { label_i18n: { ar: "نغلّف كل طلب بكيس مختوم" }, icon: "inventory_2" };
+    const { text } = checkoutText(
+      { ...IRAQ_DRAFT_CHECKOUT_FORM_BASE, trust_pills: [...seededPills, own] },
+      withDoorCheck(undefined),
+    );
+    expect(text).toContain("نغلّف كل طلب بكيس مختوم");
+    expect(text).not.toMatch(/طلب آمن|بائع موثّق/);
+    // Where the seeded pills stood, no pill without words.
+    expect(text).not.toMatch(/verified_user|storefront/);
+  });
+
   it("the order summary seeded with pay-after-inspection says cash on delivery", () => {
     withCart(IRAQ_CART);
     const Summary = checkout_order_summary.render;
@@ -299,5 +373,47 @@ describe("the thank-you page a shopper sees", () => {
     }
     // The merchant's own delivery time stays as written.
     expect(text).toContain("خلال ٢٤ ساعة من تثبيت الطلب");
+  });
+});
+
+describe("the cart a shopper sees", () => {
+  /** A cart section as the store renders it from its stored base. */
+  function cartPage(section: { type: string }, base: Record<string, unknown>, locale: LocaleCode = "ar"): string {
+    const { runtime, ...renderCtx } = pageCtx("cart", locale);
+    const instance = { id: section.type, type: section.type, enabled: true, base };
+    return mountInStore(<RenderSection instance={instance} runtime={runtime} renderCtx={renderCtx} />).container.textContent ?? "";
+  }
+
+  it("an empty cart seeded with the old message says «ماكو شي بسلتك.», one language at a time", () => {
+    withCart([]);
+    const ar = cartPage(cart_line_items, IRAQ_DRAFT_CART_LINES_BASE);
+    expect(ar).toContain("ماكو شي بسلتك.");
+    expect(ar).not.toContain("سلتك فارغة");
+    cleanup();
+    expect(cartPage(cart_line_items, IRAQ_DRAFT_CART_LINES_BASE, "en")).toContain("Your cart is empty.");
+    cleanup();
+    const own = { ...IRAQ_DRAFT_CART_LINES_BASE, empty_state_message_i18n: { ...IRAQ_DRAFT_CART_LINES_BASE.empty_state_message_i18n, ar: "سلتك تنتظرك!" } };
+    expect(cartPage(cart_line_items, own)).toContain("سلتك تنتظرك!");
+  });
+
+  it("takes a piece out with «شيل»", () => {
+    withCart(IRAQ_CART);
+    const text = cartPage(cart_line_items, IRAQ_DRAFT_CART_LINES_BASE);
+    expect(text).toContain("شيل");
+    expect(text).not.toContain("إزالة");
+  });
+
+  it("a checkout button seeded as «متابعة الدفع» says «كمّل طلبك», over the cash line, and a merchant's own label stays", () => {
+    withCart(IRAQ_CART);
+    const seeded = cartPage(cart_summary, IRAQ_DRAFT_CART_SUMMARY_BASE);
+    expect(seeded).toContain("كمّل طلبك");
+    expect(seeded).not.toContain("متابعة الدفع");
+    expect(seeded).toContain("تدفع نقداً للمندوب، وما تدفع شي قبلها.");
+    expect(seeded).not.toMatch(/متاح|مسبق/);
+    cleanup();
+    const own = { ...IRAQ_DRAFT_CART_SUMMARY_BASE, checkout_label_i18n: { ar: "روح للطلب", en: "Continue to checkout" } };
+    expect(cartPage(cart_summary, own)).toContain("روح للطلب");
+    cleanup();
+    expect(cartPage(cart_summary, IRAQ_DRAFT_CART_SUMMARY_BASE, "en")).toContain("Finish your order");
   });
 });

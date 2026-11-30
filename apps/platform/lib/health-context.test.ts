@@ -28,9 +28,14 @@ describe("healthContextFor", () => {
         expect(statusOf(runHealthChecks(cfg, none), "og_image_set")).toBe("fail");
     });
 
-    it("the store call number counts for the footer phone check", () => {
+    it("the store call number counts for the footer phone check in a footer that shows one", () => {
         const cfg = emptyStoreConfigV2();
         const ctx = healthContextFor({ store_config: null, contact_phone: "07801234567" }, cfg);
+        // The default footer (Classic dark) has no phone line: the check
+        // sends the merchant to its layout, not to add a number.
+        const shown = runHealthChecks(cfg, ctx).checks.find((c) => c.id === "contact_phone_set");
+        expect(shown?.reason).toBe("not_in_footer");
+        cfg.globals.footer = { id: "ftr", type: "site_footer", enabled: true, base: { layout: "info_panel" } };
         expect(statusOf(runHealthChecks(cfg, ctx), "contact_phone_set")).toBe("pass");
     });
 
@@ -40,6 +45,39 @@ describe("healthContextFor", () => {
         const report = runHealthChecks(cfg, ctx);
         expect(statusOf(report, "whatsapp_number_set")).toBe("warn");
         expect(statusOf(report, "contact_phone_set")).toBe("warn");
+    });
+
+    it("an empty contact page passes once the store shows a number kept in Settings", () => {
+        const cfg = emptyStoreConfigV2();
+        const ctx = healthContextFor(
+            { store_config: { contact: { whatsapp_number: "07779703832" } }, contact_phone: null },
+            cfg,
+        );
+        expect(statusOf(runHealthChecks(cfg, ctx), "contact_page_populated")).toBe("pass");
+    });
+
+    it("a placeholder number the storefront never shows leaves the contact page with no way to reach the shop", () => {
+        const cfg = emptyStoreConfigV2();
+        cfg.commerce = { whatsapp_number: "07700000000" };
+        const ctx = healthContextFor(
+            { store_config: { contact: { whatsapp_number: "07700000000" } }, contact_phone: "07700000000" },
+            cfg,
+        );
+        const check = runHealthChecks(cfg, ctx).checks.find((c) => c.id === "contact_page_populated");
+        expect(check?.status).toBe("warn");
+        expect(check?.reason).toBe("no_number");
+    });
+
+    it("a placeholder WhatsApp is not a WhatsApp that is set, as the contact page check says", () => {
+        // mtjr-tjryby-claude as read on 30 Nov 2026.
+        const cfg = emptyStoreConfigV2();
+        cfg.commerce = { whatsapp_number: "07700000000" };
+        const ctx = healthContextFor(
+            { store_config: { contact: { whatsapp_number: "07700000000" } }, contact_phone: "07700000000" },
+            cfg,
+        );
+        expect(ctx.whatsapp).toBeNull();
+        expect(statusOf(runHealthChecks(cfg, ctx), "whatsapp_number_set")).toBe("warn");
     });
 });
 
@@ -67,15 +105,5 @@ describe("policyFactsFor", () => {
         expect(facts.shopName).toBe("Bag House");
         expect(facts.whatsapp).toBeNull();
         expect(facts.phone).toBeNull();
-    });
-
-    it("links the contact page only when the config being edited shows one at /contact", () => {
-        const cfg = emptyStoreConfigV2();
-        // An empty contact page sends /contact to the pre-builder page.
-        expect(policyFactsFor({ business_name: "Bag House" }, cfg).contactPage).toBe(false);
-        const contact = cfg.pages.find((p) => p.page_id === "contact");
-        if (!contact) throw new Error("no contact page in the empty config");
-        contact.sections = [{ id: "c1", type: "faq_contact_split", enabled: true, base: {} }];
-        expect(policyFactsFor({ business_name: "Bag House" }, cfg).contactPage).toBe(true);
     });
 });

@@ -5,6 +5,8 @@ import {
   formatIraqiPhoneDisplay,
   internationalPhoneDigits,
   maskIraqiMobile,
+  isPlausiblePhone,
+  firstPlausiblePhone,
   maskIraqiMobileLastTwo,
 } from "./phone";
 
@@ -109,5 +111,36 @@ describe("normalizeIraqiMobile: digits in any script", () => {
   it("folds Arabic-Indic and Persian digits", () => {
     expect(normalizeIraqiMobile("٠٧٧٠١٢٣٤٥٦٧")).toBe("07701234567");
     expect(normalizeIraqiMobile("+۹۶۴ ۷۷۰ ۱۲۳ ۴۵۶۷")).toBe("07701234567");
+  });
+});
+
+describe("isPlausiblePhone", () => {
+  it("accepts a number a shopper can reach, mobile, landline or foreign", () => {
+    expect(isPlausiblePhone("07712345678")).toBe(true);
+    expect(isPlausiblePhone("+964 (780) 123-4567")).toBe(true);
+    expect(isPlausiblePhone("01 555 1234")).toBe(true);
+    expect(isPlausiblePhone("+44 20 7946 0958")).toBe(true);
+  });
+
+  it("rejects blank, too-short and placeholder numbers", () => {
+    expect(isPlausiblePhone(undefined)).toBe(false);
+    expect(isPlausiblePhone(null)).toBe(false);
+    expect(isPlausiblePhone("  ")).toBe(false);
+    expect(isPlausiblePhone("+9647")).toBe(false);
+    // A run of six or more identical digits is a seed, not a shop's number.
+    expect(isPlausiblePhone("07700000000")).toBe(false);
+    expect(isPlausiblePhone("0770000000")).toBe(false);
+  });
+});
+
+describe("firstPlausiblePhone", () => {
+  it("is the first number a shopper can reach, so a placeholder ahead of a real one does not hide it", () => {
+    expect(firstPlausiblePhone("07700000000", "", null, "07712345678", "07901112233")).toBe("07712345678");
+    expect(firstPlausiblePhone(undefined, "07901112233")).toBe("07901112233");
+  });
+
+  it("is null when none is", () => {
+    expect(firstPlausiblePhone()).toBeNull();
+    expect(firstPlausiblePhone("07700000000", " ", undefined)).toBeNull();
   });
 });

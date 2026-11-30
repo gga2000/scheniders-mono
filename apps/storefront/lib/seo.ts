@@ -6,8 +6,9 @@
 // =====================================================================
 
 import { headers } from "next/headers";
-import { resolveI18n } from "@scheniders/shared";
-import type { LocaleCode, PageConfig } from "@scheniders/shared";
+import { getSection, promiseSettingsOf, shownFaqItems, type FaqItemText, type SectionTenant } from "@scheniders/sections";
+import { isBuilderConfig, type LocaleCode, type PageConfig } from "@scheniders/shared";
+import { returnWindowDays, type PromiseSettings } from "@scheniders/shared/service-promises";
 
 /**
  * BCP-47 value for `<html lang>` (EC15). The root layout can't see the tenant,
@@ -107,7 +108,7 @@ export function storeOgImage(tenant: {
   } | null;
 }): string | undefined {
   const v2 = tenant.store_config_v2;
-  const pages = Array.isArray(v2?.pages) ? (v2.pages as PageConfig[]) : [];
+  const pages = isBuilderConfig(v2) ? v2.pages : [];
   const homeImage = pages.find((p) => p.page_id === "home")?.meta?.og_image_url;
   const url =
     v2?.brand_kit?.identity?.og_image_url?.trim() ||
@@ -134,7 +135,6 @@ export function metaDescription(text: string | null | undefined, max = 160): str
 export const NOINDEX_FOLLOW = { robots: { index: false, follow: true } } as const;
 
 type JsonLdObject = Record<string, unknown>;
-type I18nInput = Parameters<typeof resolveI18n>[0];
 
 export function organizationJsonLd(opts: {
   name: string;
@@ -232,22 +232,22 @@ export function shippingDetailsJsonLd(opts: {
 }
 
 /**
- * `offers.hasMerchantReturnPolicy` from the store's real returns window.
- * Undefined when the merchant has not set one — an invented return window is
- * a promise they would have to honour.
+ * `offers.hasMerchantReturnPolicy` from the store's real returns window: the
+ * one its policy pages, checkout and product page name (returnWindowDays,
+ * whole days). Undefined while the shop names none — an invented return
+ * window is a promise they would have to honour.
  *
  * Return fees and method are deliberately absent: we know the window, not who
  * pays the courier.
  */
-export function returnPolicyJsonLd(windowDays: number | null | undefined): JsonLdObject | undefined {
-  if (typeof windowDays !== "number" || !Number.isFinite(windowDays) || windowDays <= 0) {
-    return undefined;
-  }
+export function returnPolicyJsonLd(settings: PromiseSettings): JsonLdObject | undefined {
+  const days = returnWindowDays(settings);
+  if (days === null) return undefined;
   return {
     "@type": "MerchantReturnPolicy",
     applicableCountry: "IQ",
     returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-    merchantReturnDays: Math.round(windowDays),
+    merchantReturnDays: days,
   };
 }
 
@@ -387,23 +387,32 @@ export function breadcrumbJsonLd(
 /**
  * The merchant's own questions, pulled out of whichever FAQ section they
  * placed on the page. Section props are the source — never a hardcoded list —
- * so the rich result always matches what the page actually says.
+ * read the way the section reads them: copy the platform once shipped as
+ * today's words (the section's `withCurrentCopy`), and a promise question
+ * answered from the store's settings (`shownFaqItems`, the section's own
+ * reader, with the settings the section reads: `promiseSettingsOf`). So
+ * the rich result always matches what the page actually says.
+ *
+ * @param tenant the store the page renders for, with the commerce settings
+ *   of the config being rendered.
  */
 export function faqItemsFromPage(
   page: PageConfig | null | undefined,
   locale: LocaleCode,
+  tenant: SectionTenant | null | undefined,
 ): { question: string; answer: string }[] {
+  const settings = promiseSettingsOf(tenant);
   const out: { question: string; answer: string }[] = [];
   for (const section of page?.sections ?? []) {
     if (section.enabled === false) continue;
     if (section.type !== "faq_accordion" && section.type !== "faq_contact_split") continue;
-    const items = (section.base as { items?: unknown }).items;
+    const base = getSection(section.type)?.withCurrentCopy?.(section.base) ?? section.base;
+    const items = (base as { items?: unknown } | null)?.items;
     if (!Array.isArray(items)) continue;
-    for (const raw of items) {
-      const item = raw as { q_i18n?: I18nInput; a_i18n?: I18nInput };
-      const question = resolveI18n(item.q_i18n, locale);
-      const answer = resolveI18n(item.a_i18n, locale);
-      if (question.trim() && answer.trim()) out.push({ question, answer });
+    // Stored data, not yet validated: a non-object entry has no question.
+    const texts = items.map((raw): FaqItemText => (typeof raw === "object" && raw !== null ? raw : {}));
+    for (const { question, answer } of shownFaqItems(texts, settings, locale)) {
+      if (question.trim() && answer.text.trim()) out.push({ question, answer: answer.text });
     }
   }
   return out;

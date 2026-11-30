@@ -44,8 +44,8 @@ export const beautyPack: ContentPack = {
             en: "Original only",
         },
         body_i18n: {
-            ar: "كل منتج مختوم ومن موزّع معتمد، وتفتحينه وتتأكدين قبل ما تدفعين.",
-            en: "Every product is sealed and from an authorised distributor — open and check before you pay.",
+            ar: "كل منتج مختوم ومن موزّع معتمد.",
+            en: "Every product is sealed and from an authorised distributor.",
         },
     },
     founder: {
@@ -115,8 +115,8 @@ export const beautyPack: ContentPack = {
                 en: "How do I know it is original?",
             },
             a_i18n: {
-                ar: "كل منتج مختوم ومن موزّع معتمد، وتكدرين تفحصين الباركود والختم بحضور المندوب.",
-                en: "Every product is sealed and from an authorised distributor; check the barcode and seal with the courier present.",
+                ar: "كل منتج مختوم ومن موزّع معتمد، وتكدرين تتأكدين من الباركود والختم.",
+                en: "Every product is sealed and from an authorised distributor; you can check its barcode and seal.",
             },
         },
         {
@@ -135,8 +135,8 @@ export const beautyPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد منه.",
-                en: "Yes — you pay the courier in cash after opening and checking the order.",
+                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
     ],
@@ -147,8 +147,8 @@ export const beautyPack: ContentPack = {
                 en: "How do I cancel an order?",
             },
             a_i18n: {
-                ar: "تكدر تلغي خلال أول 12 ساعة من الطلب عبر واتساب. بعدها الطلب غالباً انشحن.",
-                en: "You can cancel within the first 12 hours over WhatsApp. After that the order has usually shipped.",
+                ar: "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+                en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
             },
         },
         {
@@ -156,10 +156,8 @@ export const beautyPack: ContentPack = {
                 ar: "متى يوصل طلبي؟",
                 en: "When will my order arrive?",
             },
-            a_i18n: {
-                ar: "بغداد عادة خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب.",
-                en: "Baghdad usually within a day; other governorates within 1–3 days of confirmation.",
-            },
+            // The store answers from the delivery times the shop set.
+            a_i18n: {},
         },
         {
             q_i18n: {
@@ -173,10 +171,6 @@ export const beautyPack: ContentPack = {
         },
     ],
     delivery: {
-        sla_i18n: {
-            ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام",
-            en: "Baghdad within a day, other governorates in 1–3 days",
-        },
         inspection_i18n: {
             ar: "افتح الطلب وتأكد قبل ما تدفع",
             en: "Open and check your order before you pay",
@@ -193,8 +187,8 @@ export const beautyPack: ContentPack = {
                 en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "تدفع كاش للمندوب بعد ما تفتح المنتج وتتأكد منه. ما تدفع ولا دينار مقدماً.",
-                en: "Pay the courier in cash after you open and check the product. Nothing is paid up front.",
+                ar: "تدفع كاش للمندوب لما يوصلك الطلب. ما تدفع ولا دينار مقدماً.",
+                en: "Pay the courier in cash when your order arrives. Nothing is paid up front.",
             },
         },
         {
@@ -202,20 +196,18 @@ export const beautyPack: ContentPack = {
                 ar: "التوصيل",
                 en: "Delivery",
             },
-            body_i18n: {
-                ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب. أجرة التوصيل تنعرض قبل ما تأكد.",
-                en: "Baghdad within a day, other governorates in 1–3 days of confirmation. The delivery fee shows before you confirm.",
-            },
+            // The store writes it from its settings: the delivery time the
+            // shop set, and where the fee shows.
+            body_i18n: {},
         },
         {
             title_i18n: {
                 ar: "الاستبدال والإرجاع",
                 en: "Exchange and returns",
             },
-            body_i18n: {
-                ar: "لأسباب صحية، المنتجات المفتوحة ما ترجع. إذا وصل مختوم وغير مطابق أو فيه عيب، راسلنا خلال 3 أيام.",
-                en: "For hygiene reasons, opened products cannot be returned. If it arrives sealed but wrong or faulty, message us within 3 days.",
-            },
+            // The store writes it from its settings (returnsLine): the return
+            // window the shop set, else what the shopper can do without one.
+            body_i18n: {},
         },
         {
             title_i18n: {
@@ -223,8 +215,8 @@ export const beautyPack: ContentPack = {
                 en: "Customer care",
             },
             body_i18n: {
-                ar: "راسلنا على واتساب بأي وقت — نرد بسرعة ونتابع طلبك لحد ما يوصل.",
-                en: "Message us on WhatsApp any time — we answer fast and follow your order until it arrives.",
+                ar: "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
+                en: "Message us on WhatsApp and we follow your order with you until it arrives.",
             },
         },
     ],

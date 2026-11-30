@@ -8,8 +8,11 @@
 // order_tracker resolves the same map through `resolveNarrative`, so the
 // preview here is the exact line the shopper gets — including the rule that
 // a sentence needing `{contact}` is dropped when no number is set, and that
-// a WhatsApp/phone button with no number never renders. Untouched stages
-// keep the shipped Iraqi-dialect defaults; "Reset" deletes the override.
+// a button goes through a channel the store has (the built-in WhatsApp
+// button rings a store without WhatsApp). A contacted order whose WhatsApp
+// confirmation went out reads another built-in line, so that stage previews
+// both. Untouched stages keep the shipped Iraqi-dialect defaults; "Reset"
+// deletes the override.
 // =====================================================================
 
 import { useCallback, useState } from "react";
@@ -24,6 +27,8 @@ import type {
     CustomerOrderStage,
     I18nString,
     OrderStatusNarrative,
+    ResolvedNarrative,
+    TrackerChannels,
 } from "@scheniders/shared";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { STRINGS, t as tx } from "@/lib/editor-i18n";
@@ -33,9 +38,10 @@ import { ScreenHeader } from "./screen-header";
 
 export interface OrderStatusScreenProps {
     builder: UseStoreBuilderV2Return;
-    /** The number the storefront's tracker fills `{contact}` with and dials —
-     *  resolved server-side from the tenant's contact settings. */
-    contact: string | null;
+    /** The numbers the storefront's tracker reaches the store on: `call`
+     *  fills `{contact}` and rings, `whatsapp` opens WhatsApp. Resolved
+     *  server-side from the tenant's contact settings. */
+    channels: Pick<TrackerChannels, "call" | "whatsapp">;
     onClose: () => void;
 }
 
@@ -60,6 +66,11 @@ function hasText(s: I18nString | undefined): boolean {
     return Object.values(s ?? {}).some((v) => typeof v === "string" && v.trim() !== "");
 }
 
+/** True when two tracker lines read the same: title, body, next, button. */
+function sameLine(a: ResolvedNarrative, b: ResolvedNarrative): boolean {
+    return a.title === b.title && a.body === b.body && a.next === b.next && a.cta?.label === b.cta?.label;
+}
+
 /** Drop empty i18n objects and an empty override entirely, so an untouched
  *  stage stays absent from the config instead of leaving `{}` behind. */
 function compact(n: OrderStatusNarrative): OrderStatusNarrative | undefined {
@@ -71,12 +82,13 @@ function compact(n: OrderStatusNarrative): OrderStatusNarrative | undefined {
     return Object.keys(out).length ? out : undefined;
 }
 
-export function OrderStatusScreen({ builder, contact: rawContact, onClose }: OrderStatusScreenProps): React.ReactElement {
+export function OrderStatusScreen({ builder, channels, onClose }: OrderStatusScreenProps): React.ReactElement {
     const locale = useEditorLocale();
     const overrides = builder.config.commerce?.order_status_narratives ?? {};
-    // The same number the storefront dials — an empty value here means the
-    // preview drops contact lines exactly as the tracker would.
-    const contact = rawContact?.trim() || null;
+    // The same numbers the storefront uses — an empty value here means the
+    // preview drops contact lines and buttons exactly as the tracker would.
+    const contact = channels.call?.trim() || null;
+    const whatsapp = channels.whatsapp?.trim() || null;
     const [open, setOpen] = useState<CustomerOrderStage>("placed");
 
     const setStage = useCallback(
@@ -122,7 +134,17 @@ export function OrderStatusScreen({ builder, contact: rawContact, onClose }: Ord
                 {CUSTOMER_ORDER_STAGES.map((stage) => {
                     const own = withEmpty(overrides[stage]);
                     const edited = overrides[stage] !== undefined;
-                    const preview = resolveNarrative(stage, locale, overrides, contact);
+                    const preview = resolveNarrative(stage, locale, overrides, {
+                        call: contact,
+                        whatsapp,
+                        confirmationSent: false,
+                    });
+                    const sent = resolveNarrative(stage, locale, overrides, {
+                        call: contact,
+                        whatsapp,
+                        confirmationSent: true,
+                    });
+                    const previews = sameLine(preview, sent) ? [preview] : [preview, sent];
                     const isOpen = open === stage;
                     const onPath = (TIMELINE_STAGES as readonly CustomerOrderStage[]).includes(stage);
                     const stageLabel = tx(STRINGS.order_status[`stage_${stage}`], locale);
@@ -153,25 +175,30 @@ export function OrderStatusScreen({ builder, contact: rawContact, onClose }: Ord
                                             </span>
                                         )}
                                     </span>
-                                    {/* Exactly what the tracker renders for this stage. */}
-                                    <span
-                                        data-testid={`order-status-preview-${stage}`}
-                                        className="mt-1 block text-xs text-muted-foreground"
-                                    >
-                                        <span className="font-medium text-foreground">{preview.title}</span>
-                                        {" — "}
-                                        {preview.body}
-                                        {preview.next ? ` ${preview.next}` : ""}
-                                        {preview.cta ? (
-                                            // The tracker's button, drawn as a button chip.
-                                            <span
-                                                data-testid={`order-status-preview-${stage}-cta`}
-                                                className="ms-1.5 inline-flex rounded-md border border-(--card-border) bg-(--background-soft) px-1.5 py-px text-[11px] font-semibold text-foreground"
-                                            >
-                                                {preview.cta.label}
+                                    {/* Exactly what the tracker renders for this stage: for
+                                        a contacted order, without and then with its WhatsApp
+                                        confirmation sent, when those differ. */}
+                                    {previews.map((line, i) => {
+                                        const testId = `order-status-preview-${stage}${i === 0 ? "" : "-sent"}`;
+                                        return (
+                                            <span key={testId} data-testid={testId} className="mt-1 block text-xs text-muted-foreground">
+                                                {i > 0 && <span className="me-1">{tx(STRINGS.order_status.when_whatsapp_sent, locale)}</span>}
+                                                <span className="font-medium text-foreground">{line.title}</span>
+                                                {" — "}
+                                                {line.body}
+                                                {line.next ? ` ${line.next}` : ""}
+                                                {line.cta ? (
+                                                    // The tracker's button, drawn as a button chip.
+                                                    <span
+                                                        data-testid={`${testId}-cta`}
+                                                        className="ms-1.5 inline-flex rounded-md border border-(--card-border) bg-(--background-soft) px-1.5 py-px text-[11px] font-semibold text-foreground"
+                                                    >
+                                                        {line.cta.label}
+                                                    </span>
+                                                ) : null}
                                             </span>
-                                        ) : null}
-                                    </span>
+                                        );
+                                    })}
                                 </span>
                             </button>
 

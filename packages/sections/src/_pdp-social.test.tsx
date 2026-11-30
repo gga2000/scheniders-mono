@@ -130,7 +130,7 @@ describe("product_reviews — SSR list from product.reviews", () => {
     });
     expect(html).toContain("سارة");
     expect(html).toContain("علي");
-    expect(html).toContain("مشترٍ موثّق");
+    expect(html).toContain(">زبون</span>");
     expect(html).toContain('aria-label="5 / 5"');
     expect(html).toContain('aria-label="4 / 5"');
     // Average + count from the list itself (4.67 → 4.7, 3 reviews).
@@ -146,6 +146,19 @@ describe("product_reviews — SSR list from product.reviews", () => {
     expect(html).toContain("تكبير الصورة");
     expect(html).toContain("<dialog");
     expect(html.match(/<img/g)).toHaveLength(1);
+  });
+
+  it("calls a review left without a name a customer's, never a verified buyer's: no purchase is checked", () => {
+    // Anyone may post a review, named or not, and the store ties none to an
+    // order: «مشترٍ موثّق» claimed a purchase nobody checked.
+    for (const [locale, label] of [["ar", "زبون"], ["en", "Customer"], ["ku", "کڕیار"]] as const) {
+      const html = render(product_reviews, product_reviews.defaultProps, {
+        runtime: { ...runtime, locale },
+        product: { ...baseProduct, review_count: 3, avg_rating: 4.67, reviews },
+      });
+      expect(html, locale).toContain(`<span class="font-label font-bold text-bk-ink">${label}</span>`);
+      expect(html, locale).not.toMatch(/موثّق|موثق|verified/i);
+    }
   });
 
   it("hides the distribution bars when only the aggregate is known", () => {

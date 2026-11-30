@@ -13,7 +13,9 @@
 // delivery, the door check when it is switched on, a return window or a
 // delivery time only when the merchant entered one, its name and its
 // WhatsApp / call number. Nothing absent is guessed and no line carries a
-// placeholder: a missing fact drops its sentence.
+// placeholder: a missing fact drops its sentence. A shop with no number and
+// no email asks no shopper to message it (canReachShop): its pages say only
+// what the shopper can do without one.
 //
 // The text is built at render time, so it follows the settings: change a
 // delivery fee and the shipping policy says the new fee. A merchant who
@@ -28,12 +30,21 @@
 // accepted (`policyReviewState`).
 // =====================================================================
 
-import { FLAT_DELIVERY_FEE_IQD, FREE_DELIVERY_THRESHOLD_IQD, resolveShippingRate } from "./delivery";
+import { deliveryCharge, resolveShippingRate, type DeliveryCharge } from "./delivery";
 import { formatHours } from "./format-hours";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "./governorates";
 import { formatIraqiPhoneDisplay, internationalPhoneDigits, normalizeIraqiMobile } from "./phone";
+import {
+  changeAtConfirmLine,
+  deliveryTimes,
+  doorCheckOn,
+  groupGovernorates,
+  returnWindowDays,
+  shopChannels,
+  withRestLast,
+} from "./service-promises";
 import { formatIqdNumber } from "./utils";
-import type { GovernorateShippingConfig, I18nString, LocaleCode, PageConfig, StoreCommerceConfig, StoreConfigV2 } from "./types/store-config-v2";
+import type { I18nString, LocaleCode, PageConfig, StoreCommerceConfig } from "./types/store-config-v2";
 
 export type PolicyKind = "shipping" | "returns" | "privacy" | "terms";
 
@@ -169,19 +180,6 @@ export interface PolicyFacts {
   whatsapp: string | null;
   /** The number shoppers can call, or null. */
   phone: string | null;
-  /** True when the store's /contact shows its own builder contact page
-   *  (contactPageShown). Without one, /contact is the pre-builder page
-   *  (English, with reply times nobody set), so no policy links to it. */
-  contactPage: boolean;
-}
-
-/** True when the config has a builder contact page with sections: the page
- *  the store's /contact route shows (the storefront's pickV2Page rule).
- *  Any other config sends /contact to the pre-builder fallback page. */
-export function contactPageShown(config: Partial<Pick<StoreConfigV2, "pages">> | null | undefined): boolean {
-  if (!config || !Array.isArray(config.pages)) return false;
-  const page = config.pages.find((p) => p.page_id === "contact");
-  return !!page && Array.isArray(page.sections) && page.sections.length > 0;
 }
 
 export interface PolicyPage {
@@ -193,60 +191,6 @@ export interface PolicyPage {
 /* Fees and delivery times, as the checkout applies them               */
 /* ─────────────────────────────────────────────────────────────────── */
 
-interface Charge {
-  fee: number;
-  /** Items total at which delivery turns free, or null. */
-  freeFrom: number | null;
-}
-
-type Shipping = GovernorateShippingConfig | null | undefined;
-
-/** The fee the checkout charges in one governorate: its own rate, else the
- *  default rate, else the platform's flat fallback (computeDeliveryFee). */
-function chargeFor(shipping: Shipping, code: GovernorateCode): Charge {
-  const rate = resolveShippingRate(shipping, code);
-  if (!rate) return { fee: FLAT_DELIVERY_FEE_IQD, freeFrom: FREE_DELIVERY_THRESHOLD_IQD };
-  const rounded = Math.round(rate.fee_iqd);
-  const fee = Number.isFinite(rounded) && rounded > 0 ? rounded : 0;
-  const threshold = rate.free_threshold_iqd;
-  // Rounded up: «free from 75,000» must hold for every cart the page names,
-  // so a 74,999.5 threshold is never written as 74,999.
-  const freeFrom =
-    fee > 0 && typeof threshold === "number" && Number.isFinite(threshold) && threshold > 0 ? Math.ceil(threshold) : null;
-  return { fee, freeFrom };
-}
-
-function etaFor(shipping: Shipping, code: GovernorateCode): number | null {
-  const eta = resolveShippingRate(shipping, code)?.eta_hours;
-  return typeof eta === "number" && Number.isFinite(eta) && eta > 0 ? eta : null;
-}
-
-interface Group<T> {
-  value: T;
-  codes: GovernorateCode[];
-}
-
-/** Governorates sharing one value, in the governorate list's order. */
-function groupBy<T>(entries: readonly { code: GovernorateCode; value: T }[], key: (v: T) => string): Group<T>[] {
-  const groups = new Map<string, Group<T>>();
-  for (const { code, value } of entries) {
-    const k = key(value);
-    const g = groups.get(k);
-    if (g) g.codes.push(code);
-    else groups.set(k, { value, codes: [code] });
-  }
-  return [...groups.values()];
-}
-
-/** The groups to list, the biggest last as "the other governorates" when
- *  every governorate is covered and it holds more than one. */
-function orderGroups<T>(groups: Group<T>[], coversAll: boolean): { listed: Group<T>[]; rest: Group<T> | null } {
-  if (!coversAll || groups.length < 2) return { listed: groups, rest: null };
-  let biggest = groups[0];
-  for (const g of groups) if (biggest && g.codes.length > biggest.codes.length) biggest = g;
-  if (!biggest || biggest.codes.length < 2) return { listed: groups, rest: null };
-  return { listed: groups.filter((g) => g !== biggest), rest: biggest };
-}
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Voices                                                              */
@@ -319,6 +263,15 @@ interface Voice {
     rightsTitle: string;
     rights: string;
   };
+  /** Changing or cancelling an order before it leaves (changeSection). */
+  change: {
+    title: string;
+    /** The shop has a number or an email: message it. */
+    ask: string;
+    /** It has neither: when the shop contacts the shopper to confirm the
+     *  order, as every policy promises (changeAtConfirmLine). */
+    atConfirm: string;
+  };
   terms: {
     whoTitle: string;
     who: (shop: string | null) => string;
@@ -328,8 +281,6 @@ interface Voice {
     confirm: string;
     payTitle: string;
     pay: string;
-    changeTitle: string;
-    change: string;
     moreTitle: string;
     more: string;
     contactTitle: string;
@@ -339,10 +290,8 @@ interface Voice {
     waThenCall: (c: Contact) => string;
     waOnly: (c: Contact) => string;
     callOnly: (c: Contact) => string;
-    /** No number: the store's own contact page. */
-    none: string;
     email: (address: string) => string;
-    /** No number and no contact page: the email is the one way. */
+    /** No number: the email is the one way. */
     emailOnly: (address: string) => string;
   };
 }
@@ -417,6 +366,11 @@ const AR: Voice = {
     rightsTitle: "تريد تعرف أو تمسح معلوماتك؟",
     rights: "بس احجي ويانا.",
   },
+  change: {
+    title: "تغيير أو إلغاء الطلب",
+    ask: "تريد تغيّر شي بطلبك أو تلغيه؟ راسلنا بأسرع وقت، قبل ما يطلع ويا المندوب.",
+    atConfirm: changeAtConfirmLine("ar"),
+  },
   terms: {
     whoTitle: "منو احنا",
     who: (shop) =>
@@ -429,8 +383,6 @@ const AR: Voice = {
     confirm: "بعد ما تطلب، نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
     payTitle: "الدفع",
     pay: "تدفع نقداً للمندوب لما يوصلك الطلب: سعر المنتجات ويا أجرة التوصيل.",
-    changeTitle: "تغيير أو إلغاء الطلب",
-    change: "تريد تغيّر شي بطلبك أو تلغيه؟ راسلنا بأسرع وقت، قبل ما يطلع ويا المندوب.",
     moreTitle: "التوصيل والإرجاع",
     more: "كل التفاصيل بصفحة [الشحن والتوصيل](/policies/shipping) وصفحة [سياسة الإرجاع](/policies/returns).",
     contactTitle: "تواصل ويانا",
@@ -440,7 +392,6 @@ const AR: Voice = {
     waThenCall: (c) => `راسلنا [واتساب](${c.waHref}) على ${c.waText}، أو اتصل بينا على [${c.phoneText}](${c.phoneHref}).`,
     waOnly: (c) => `راسلنا [واتساب](${c.waHref}) على ${c.waText}.`,
     callOnly: (c) => `اتصل بينا على [${c.phoneText}](${c.phoneHref}).`,
-    none: "تكدر تتواصل ويانا من صفحة [تواصل ويانا](/contact).",
     email: (address) => `وإذا تحب الإيميل: [${address}](mailto:${address}).`,
     emailOnly: (address) => `راسلنا على الإيميل: [${address}](mailto:${address}).`,
   },
@@ -512,6 +463,11 @@ const EN: Voice = {
     rightsTitle: "Want to see or delete your details?",
     rights: "Just tell us.",
   },
+  change: {
+    title: "Changing or cancelling an order",
+    ask: "Want to change or cancel your order? Message us as soon as you can, before it leaves with the courier.",
+    atConfirm: changeAtConfirmLine("en"),
+  },
   terms: {
     whoTitle: "Who we are",
     who: (shop) =>
@@ -524,8 +480,6 @@ const EN: Voice = {
     confirm: "After you order, we contact you on your number to confirm your order and address before it leaves.",
     payTitle: "Payment",
     pay: "You pay the courier in cash when your order arrives: the price of your items plus the delivery fee.",
-    changeTitle: "Changing or cancelling an order",
-    change: "Want to change or cancel your order? Message us as soon as you can, before it leaves with the courier.",
     moreTitle: "Delivery and returns",
     more: "The details are on the [shipping & delivery](/policies/shipping) and [returns policy](/policies/returns) pages.",
     contactTitle: "Contact us",
@@ -535,7 +489,6 @@ const EN: Voice = {
     waThenCall: (c) => `Message us on [WhatsApp](${c.waHref}) at ${c.waText}, or call us on [${c.phoneText}](${c.phoneHref}).`,
     waOnly: (c) => `Message us on [WhatsApp](${c.waHref}) at ${c.waText}.`,
     callOnly: (c) => `Call us on [${c.phoneText}](${c.phoneHref}).`,
-    none: "You can reach us from the [contact page](/contact).",
     email: (address) => `Prefer email? Write to [${address}](mailto:${address}).`,
     emailOnly: (address) => `Email us at [${address}](mailto:${address}).`,
   },
@@ -568,25 +521,20 @@ function phoneParts(raw: string): { text: string; tel: string; wa: string } {
   return { text: raw.trim(), tel: `+${digits}`, wa: digits };
 }
 
-function usable(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  return raw.replace(/\D/g, "").length >= 8 ? raw : null;
-}
-
 function samePhone(a: string, b: string): boolean {
   return phoneParts(a).wa === phoneParts(b).wa;
 }
 
-const EMAIL = /^[^\s@()[\]]+@[^\s@()[\]]+\.[^\s@()[\]]+$/;
-
-/** How to reach the shop: the numbers it shows, else its contact page, and
- *  its email. Null when the shop shows none of them: the line then drops
- *  rather than send the shopper to the pre-builder /contact page. */
+/** How to reach the shop: the numbers it shows and its email
+ *  (shopChannels). Null when it has neither (canReachShop): the line
+ *  drops, and so does every ask that
+ *  needs it (the returns problem, the privacy request, changeSection's
+ *  message). A page is never the way: the store's contact page shows its
+ *  WhatsApp only with a number (faq_contact_split), and the pre-builder
+ *  one is English, with reply times nobody set, so no policy sends a
+ *  shopper to /contact. */
 function contactLine(facts: PolicyFacts, v: Voice): string | null {
-  const address = facts.commerce?.socials?.email?.trim();
-  const email = address && EMAIL.test(address) ? address : null;
-  const wa = usable(facts.whatsapp);
-  const phone = usable(facts.phone) ?? wa;
+  const { wa, phone, email } = shopChannels(facts);
   let line: string;
   if (wa && phone) {
     const w = phoneParts(wa);
@@ -601,8 +549,6 @@ function contactLine(facts: PolicyFacts, v: Voice): string | null {
   } else if (phone) {
     const p = phoneParts(phone);
     line = v.contact.callOnly({ waText: "", waHref: "", phoneText: v.isolate(p.text), phoneHref: `tel:${p.tel}` });
-  } else if (facts.contactPage) {
-    line = v.contact.none;
   } else {
     return email ? v.contact.emailOnly(email) : null;
   }
@@ -613,13 +559,23 @@ function section(title: string, ...paragraphs: string[]): string {
   return [`## ${title}`, ...paragraphs].join("\n\n");
 }
 
+/** Changing or cancelling an order before it leaves: by messaging the shop
+ *  when it can be reached (`contact`), else when the shop contacts the
+ *  shopper to confirm the order, which every policy promises
+ *  (shipping.after, terms.confirm). */
+function changeSection(contact: string | null, v: Voice): string {
+  return section(v.change.title, contact ? v.change.ask : v.change.atConfirm);
+}
+
+/** The fees as the checkout charges them, governorate by governorate
+ *  (deliveryCharge: the cart and the checkout price by the same rule). */
 function feesSection(facts: PolicyFacts, v: Voice): string {
   const shipping = facts.commerce?.shipping;
-  const charges = IRAQ_GOVERNORATES.map((g) => ({ code: g.code, value: chargeFor(shipping, g.code) }));
-  const groups = groupBy(charges, (c) => `${c.fee}:${c.freeFrom ?? ""}`);
+  const charges = IRAQ_GOVERNORATES.map((g) => ({ code: g.code, value: deliveryCharge(shipping, g.code) }));
+  const groups = groupGovernorates(charges, (c) => `${c.fee_iqd}:${c.free_from_iqd ?? ""}`);
   const only = groups.length === 1 ? groups[0] : undefined;
   if (only) {
-    const { fee, freeFrom } = only.value;
+    const { fee_iqd: fee, free_from_iqd: freeFrom } = only.value;
     const line =
       fee === 0
         ? v.fees.allFree
@@ -628,73 +584,48 @@ function feesSection(facts: PolicyFacts, v: Voice): string {
           : v.fees.allFlat(v.money(fee));
     return section(v.fees.title, line, v.fees.note);
   }
-  const { listed, rest } = orderGroups(groups, true);
-  const line = (names: string, c: Charge) =>
-    c.fee === 0
+  const { listed, rest } = withRestLast(groups, true);
+  const line = (names: string, c: DeliveryCharge) =>
+    c.fee_iqd === 0
       ? v.fees.lineFree(names)
-      : c.freeFrom
-        ? v.fees.lineFreeFrom(names, v.money(c.fee), v.money(c.freeFrom))
-        : v.fees.line(names, v.money(c.fee));
+      : c.free_from_iqd
+        ? v.fees.lineFreeFrom(names, v.money(c.fee_iqd), v.money(c.free_from_iqd))
+        : v.fees.line(names, v.money(c.fee_iqd));
   const lines = listed.map((g) => line(v.list(g.codes.map(v.governorate)), g.value));
   if (rest) lines.push(line(v.rest, rest.value));
   return section(v.fees.title, lines.join("\n"), v.fees.note);
 }
 
-/** A delivery time as the policy may promise it, never sooner than the
- *  shop set: whole hours under a day, whole days from a day on, each
- *  rounded up (30 hours is «يومين», not «يوم واحد»). */
-function promisedHours(hours: number): number {
-  return hours < 24 ? Math.ceil(hours) : Math.ceil(hours / 24) * 24;
-}
-
-/** Delivery times the merchant entered: per-governorate rates first, then
- *  the store-wide promise. Null when they entered none — no time is said.
- *  Governorates are grouped by the time as printed, so two settings that
- *  read the same share one line. */
+/** Delivery times the merchant entered (deliveryTimes: per-governorate
+ *  rates first, then the store-wide promise, rounded up the way every
+ *  promise line of the store is). Null when they entered none — no time
+ *  is said. */
 function etaSection(facts: PolicyFacts, v: Voice, locale: LocaleCode): string | null {
-  const shipping = facts.commerce?.shipping;
-  const known = IRAQ_GOVERNORATES.flatMap((g) => {
-    const eta = etaFor(shipping, g.code);
-    return eta === null ? [] : [{ code: g.code, value: eta }];
-  });
-  const time = (hours: number) => formatHours(promisedHours(hours), locale === "en" ? "en" : "ar");
-  if (known.length > 0) {
-    const groups = groupBy(known, time);
-    const coversAll = known.length === IRAQ_GOVERNORATES.length;
-    const only = groups.length === 1 && coversAll ? groups[0] : undefined;
-    if (only) return section(v.eta.title, v.eta.all(time(only.value)));
-    const { listed, rest } = orderGroups(groups, coversAll);
-    const lines = listed.map((g) => v.eta.line(v.list(g.codes.map(v.governorate)), time(g.value)));
-    if (rest) lines.push(v.eta.line(v.rest, time(rest.value)));
+  const times = deliveryTimes(facts.commerce, locale);
+  if (!times) return null;
+  const time = (hours: number) => formatHours(hours, locale === "en" ? "en" : "ar");
+  if (times.from === "rates") {
+    if (times.all !== null) return section(v.eta.title, v.eta.all(time(times.all)));
+    const lines = times.listed.map((g) => v.eta.line(v.list(g.codes.map(v.governorate)), time(g.value)));
+    if (times.rest) lines.push(v.eta.line(v.rest, time(times.rest.value)));
     return section(v.eta.title, lines.join("\n"));
   }
-  const promise = facts.commerce?.delivery_promise;
-  const hours = (n: number | undefined): number | null => (typeof n === "number" && Number.isFinite(n) && n > 0 ? n : null);
-  const baghdad = hours(promise?.baghdad_hours);
-  const provinces = hours(promise?.provinces_hours);
   const lines: string[] = [];
-  if (baghdad !== null) lines.push(v.eta.line(v.eta.baghdad, time(baghdad)));
-  if (provinces !== null) lines.push(v.eta.line(baghdad !== null ? v.rest : v.eta.outsideBaghdad, time(provinces)));
-  return lines.length > 0 ? section(v.eta.title, lines.join("\n")) : null;
-}
-
-function inspectOn(facts: PolicyFacts): boolean {
-  return facts.commerce?.returns_policy?.inspect_before_paying === true;
-}
-
-function returnWindowDays(facts: PolicyFacts): number | null {
-  const days = facts.commerce?.returns_policy?.window_days;
-  return typeof days === "number" && Number.isInteger(days) && days > 0 ? days : null;
+  if (times.baghdad !== null) lines.push(v.eta.line(v.eta.baghdad, time(times.baghdad)));
+  if (times.provinces !== null) {
+    lines.push(v.eta.line(times.baghdad !== null ? v.rest : v.eta.outsideBaghdad, time(times.provinces)));
+  }
+  return section(v.eta.title, lines.join("\n"));
 }
 
 /** True when the returns page can name a return window: the shop set one. */
 export function hasReturnWindow(facts: PolicyFacts): boolean {
-  return returnWindowDays(facts) !== null;
+  return returnWindowDays(facts.commerce) !== null;
 }
 
 /** True when the shipping page states the platform's flat fee for some
  *  governorate: the shop set no fee there (neither its own rate nor a
- *  default rate), so that is the fee the checkout charges (chargeFor). */
+ *  default rate), so that is the fee the checkout charges (deliveryCharge). */
 export function usesPlatformDeliveryFee(facts: PolicyFacts): boolean {
   const shipping = facts.commerce?.shipping;
   return IRAQ_GOVERNORATES.some((g) => resolveShippingRate(shipping, g.code) === null);
@@ -705,7 +636,7 @@ export function usesPlatformDeliveryFee(facts: PolicyFacts): boolean {
 /* ─────────────────────────────────────────────────────────────────── */
 
 function shippingBody(facts: PolicyFacts, v: Voice, locale: LocaleCode): string {
-  const pay = inspectOn(facts) ? [v.shipping.pay, v.shipping.inspect] : [v.shipping.pay];
+  const pay = doorCheckOn(facts.commerce) ? [v.shipping.pay, v.shipping.inspect] : [v.shipping.pay];
   const eta = etaSection(facts, v, locale);
   const contact = contactLine(facts, v);
   return [
@@ -719,12 +650,14 @@ function shippingBody(facts: PolicyFacts, v: Voice, locale: LocaleCode): string 
 }
 
 function returnsBody(facts: PolicyFacts, v: Voice, locale: LocaleCode): string {
-  const days = returnWindowDays(facts);
+  const days = returnWindowDays(facts.commerce);
   const contact = contactLine(facts, v);
   return [
     ...(days !== null ? [section(v.returns.windowTitle, v.returns.window(formatHours(days * 24, locale === "en" ? "en" : "ar")))] : []),
-    ...(inspectOn(facts) ? [section(v.returns.inspectTitle, v.returns.inspect)] : []),
-    section(v.returns.problemTitle, v.returns.problem, ...(contact ? [contact] : [])),
+    ...(doorCheckOn(facts.commerce) ? [section(v.returns.inspectTitle, v.returns.inspect)] : []),
+    // A problem with a delivered order is raised on the shop's number or
+    // email. With neither, the page says what the shopper can still do.
+    contact ? section(v.returns.problemTitle, v.returns.problem, contact) : changeSection(null, v),
   ].join("\n\n");
 }
 
@@ -738,6 +671,8 @@ function returnsBody(facts: PolicyFacts, v: Voice, locale: LocaleCode): string {
  * - a shop that runs ad pixels sends the order, hashed contact details and
  *   browser details to the ad platforms (pixels and the Conversions API).
  * The last two depend on the shop, so they are said as what may happen.
+ * A request to see or delete the details is made on the shop's number or
+ * email; with neither, the page offers none.
  */
 function privacyBody(facts: PolicyFacts, v: Voice): string {
   const shop = shopNameOf(facts);
@@ -749,7 +684,7 @@ function privacyBody(facts: PolicyFacts, v: Voice): string {
     section(v.privacy.whoTitle, v.privacy.who(shop)),
     section(v.privacy.deviceTitle, v.privacy.device),
     section(v.privacy.adsTitle, v.privacy.ads),
-    section(v.privacy.rightsTitle, contact ? `${v.privacy.rights} ${contact}` : v.privacy.rights),
+    ...(contact ? [section(v.privacy.rightsTitle, `${v.privacy.rights} ${contact}`)] : []),
   ].join("\n\n");
 }
 
@@ -761,7 +696,7 @@ function termsBody(facts: PolicyFacts, v: Voice): string {
     section(v.terms.pricesTitle, v.terms.prices),
     section(v.terms.confirmTitle, v.terms.confirm),
     section(v.terms.payTitle, v.terms.pay),
-    section(v.terms.changeTitle, v.terms.change),
+    changeSection(contact, v),
     section(v.terms.moreTitle, v.terms.more),
     ...(contact ? [section(v.terms.contactTitle, contact)] : []),
   ].join("\n\n");

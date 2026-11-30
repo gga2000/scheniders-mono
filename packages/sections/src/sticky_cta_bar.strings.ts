@@ -10,7 +10,9 @@ import type { LocaleCode } from "@scheniders/shared";
 export const STICKY_STRINGS = {
   /** The bar's landmark name (moved here unchanged from the component). */
   region: { en: "Quick actions", ar: "إجراءات سريعة", ku: "کردارە خێراکان" },
-  /** form_aware, some required fields filled: the big line. */
+  /** form_aware, some required fields filled: the big line. Also the words
+   *  a new store's bar and cart summary seed their way on to the checkout
+   *  with (COPY_ACTIONS.continueOrder). */
   continueOrder: { en: "Finish your order", ar: "كمّل طلبك", ku: "داواکارییەکەت تەواو بکە" },
   /** …and the small line under it, naming the first missing field. */
   stillMissing: { en: "{field} still to fill", ar: "باقي {field}", ku: "{field} ماوە" },

@@ -37,7 +37,6 @@ import {
   resolveI18n,
   IRAQ_GOVERNORATES,
   governorateLabel,
-  computeDeliveryFee,
   pixelContentsFromItems,
   isValidIraqiMobile,
   normalizeIraqiMobile,
@@ -46,8 +45,8 @@ import {
   resolveTierPrice,
   offersForProduct,
   applyBumpDiscount,
+  quoteDelivery,
   summarizeDelivery,
-  etaForGovernorate,
   formatHours,
   computePointsEarned,
   resolveLoyalty,
@@ -57,7 +56,15 @@ import {
   normalizeReferralCode,
   stackDiscounts,
 } from "@scheniders/shared";
-import type { StoreConfigV2, GovernorateCode, LocaleCode } from "@scheniders/shared";
+import type { StoreConfigV2, GovernorateCode } from "@scheniders/shared";
+import {
+  DOOR_CHECK_LINE,
+  deliveryTimeLine,
+  doorCheckOn,
+  doorCheckSlot,
+  governorateDeliveryHours,
+  shownLabel,
+} from "@scheniders/shared/service-promises";
 import { useCart } from "./helpers/cart-store";
 import { trackPixel, trackProductView, newPixelEventId, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
@@ -88,11 +95,11 @@ import { useStoreBase } from "./helpers/store-context";
 import { resolveTenantWhatsapp, whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
 import {
-  formatCount,
   formatPrice,
   discountPercent,
   formatPercent,
 } from "./helpers/format";
+import { returnWindowLabel } from "./helpers/promise-settings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { ContactLine } from "./helpers/contact-line";
 import type { ClientSectionContext } from "./_types";
@@ -171,8 +178,6 @@ export const STRINGS = {
   referralOff: { en: "{amount} off with your friend's code", ar: "خصم {amount} برمز صديقك", ku: "{amount} داشکاندن بە کۆدی هاوڕێکەت" },
   referralUnknown: { en: "We don't recognise that code.", ar: "ما نعرف هذا الرمز.", ku: "ئەم کۆدە ناناسین." },
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },
-  /** Only rendered when commerce.returns_policy.inspect_before_paying is true. */
-  inspectBeforePaying: { en: "Open and check it before you pay", ar: "افتح الطلب وتأكد قبل ما تدفع", ku: "پێش پارەدان بیکەرەوە و بیپشکنە" },
   /** Default consent line under the phone field (`show_capture_consent`). */
   captureConsent: {
     en: "We may message you on WhatsApp about your order",
@@ -231,21 +236,6 @@ export const STRINGS = {
   },
   viewImage: { en: "View image {count}", ar: "عرض الصورة {count}", ku: "وێنەی {count} ببینە" },
 } as const;
-
-function returnsLine(days: number, locale: LocaleCode): string {
-  return locale === "en"
-    ? formatCount(days, locale, {
-        one: "{count}-day returns",
-        other: "{count}-day returns",
-      })
-    : formatCount(days, locale, {
-        one: "إرجاع خلال يوم واحد",
-        two: "إرجاع خلال يومين",
-        few: "إرجاع خلال {count} أيام",
-        many: "إرجاع خلال {count} يوماً",
-        other: "إرجاع خلال {count} يوم",
-      });
-}
 
 /** Anchor for the in-page order form; sticky_cta_bar's "scroll_to_form"
  *  kind targets it. */
@@ -790,24 +780,17 @@ export function PdpDirectOrderRender({
     : null;
   // The server counts the paid lines — the parent and an accepted bump.
   const itemCount = qty + (acceptedBump ? 1 : 0);
-  const delivery = chosenGovernorate
-    ? computeDeliveryFee(subtotal, itemCount, {
-        shipping: commerce?.shipping,
-        governorate: chosenGovernorate,
-      })
-    : null;
-  // What can honestly be said BEFORE a governorate is picked. The summary
-  // asks the same engine for every governorate at this basket: one answer →
-  // state it and count it in the total; several → show the range and keep
-  // the total "before delivery". Nothing here is a guess.
-  const deliverySummary = summarizeDelivery(commerce?.shipping, {
-    subtotalIqd: subtotal,
-    itemCount,
-  });
-  const flatFeeKnown = delivery === null && deliverySummary.kind !== "varies";
-  const displayedDelivery: number | null = flatFeeKnown
-    ? deliverySummary.fee.min
-    : delivery;
+  const basket = { subtotalIqd: subtotal, itemCount };
+  // What can honestly be said about delivery (quoteDelivery, the cart's and
+  // the checkout's rule too): the chosen governorate's fee; BEFORE one is
+  // picked, the fee every governorate would pay at this basket, stated and
+  // counted in the total; else the range, and the total "before delivery".
+  // Nothing here is a guess.
+  const quote = quoteDelivery(commerce, basket, chosenGovernorate);
+  // The free-delivery threshold and the delivery times, for the note.
+  const deliverySummary = summarizeDelivery(commerce, basket);
+  const flatFeeKnown = chosenGovernorate === null && quote.known;
+  const displayedDelivery: number | null = quote.known ? quote.fee_iqd : null;
   const loyaltyCfg = commerce?.loyalty;
   const referralWanted =
     referralState.kind === "valid"
@@ -842,11 +825,15 @@ export function PdpDirectOrderRender({
   const total = subtotal - referralAmount - pointsDiscount + (displayedDelivery ?? 0);
   const totalExcludesDelivery = displayedDelivery === null;
 
+  // The picked governorate's delivery time, by the rule every delivery
+  // line follows (the store-wide time, else its rate's); null = none set.
   const etaHours = chosenGovernorate
-    ? etaForGovernorate(commerce?.shipping, chosenGovernorate)
+    ? governorateDeliveryHours(commerce, chosenGovernorate)
     : null;
-  const returnsDays = commerce?.returns_policy?.window_days;
-  const inspectBeforePaying = commerce?.returns_policy?.inspect_before_paying === true;
+  // The window the policy pages name, by the same rule (returnWindowDays).
+  const returnsLabel = returnWindowLabel(commerce, locale);
+  // The door check is the shop's to offer: said only while it is on.
+  const inspectBeforePaying = doorCheckOn(commerce);
 
   // Honest social proof: the chip renders ONLY when the product actually has
   // approved reviews. `{count}` in the template becomes the real count, and
@@ -864,8 +851,18 @@ export function PdpDirectOrderRender({
   const paymentTitle = resolveI18n(props.payment_title_i18n, locale);
   const submitLabel = resolveI18n(props.submit_label_i18n, locale);
   const whatsappLabel = resolveI18n(props.whatsapp_label_i18n, locale);
-  const reassurance = resolveI18n(props.reassurance_i18n, locale);
-  const deliverySla = resolveI18n(props.delivery_sla_i18n, locale);
+  // The reassurance line is a door-check slot (doorCheckSlot): a line the
+  // templates seed says the door check and shows only while the shop has
+  // it on; the merchant's own words show as written. Classic already says
+  // the platform's line in the cash-on-delivery card, so its line under the
+  // button is the merchant's words alone; express has no such card and
+  // falls back to the platform's line.
+  const reassuranceSlot = doorCheckSlot(resolveI18n(props.reassurance_i18n, locale), commerce, locale);
+  const reassurance = reassuranceSlot?.own ? reassuranceSlot.text : "";
+  // A delivery time is the merchant's words when they wrote one, else the
+  // time they entered in the settings (deliveryTimeLine), else none.
+  const ownDeliverySla = resolveI18n(props.delivery_sla_i18n, locale);
+  const settingsDeliveryTime = ownDeliverySla ? null : deliveryTimeLine(commerce, locale);
   const urgencyRaw = resolveI18n(props.stock_urgency_i18n, locale);
   const urgencyMaxStock = props.urgency_max_stock ?? DEFAULT_URGENCY_MAX_STOCK;
   const urgency = urgencyRaw
@@ -897,7 +894,9 @@ export function PdpDirectOrderRender({
       governorate: governorateName,
       address: form.address_details || undefined,
     },
-    total: formatPrice(total, locale),
+    // Marked «بدون التوصيل» while the total leaves delivery out, as the
+    // form's total row is.
+    total: { amount: formatPrice(total, locale), withDelivery: !totalExcludesDelivery },
   };
   const waHref =
     props.show_whatsapp && waNumber ? whatsappCartLink(waNumber, waOrder, locale) : null;
@@ -1298,8 +1297,15 @@ export function PdpDirectOrderRender({
 
   // Merchant-editable via props ("original products" / "quality guarantee"
   // are business claims a section must not force on every tenant); the
-  // defaults carry the classic funnel quartet.
-  const trustChips = props.trust_chips ?? [];
+  // defaults carry the classic funnel quartet. A chip that promises a
+  // service is decided by the store's settings (shownLabel); chips keep
+  // their stored index, which names the field inline editing writes back.
+  const trustChips = (props.trust_chips ?? []).flatMap((chip, i) => {
+    const shown = shownLabel(resolveI18n(chip.label_i18n, locale), commerce, locale);
+    return shown
+      ? [{ icon: chip.icon, label: shown.text, field: shown.own ? `trust_chips[${i}].label_i18n` : undefined }]
+      : [];
+  });
 
   // Per-product feature cards (typed upstream; guard shape defensively for
   // builder previews feeding looser data).
@@ -1380,7 +1386,7 @@ export function PdpDirectOrderRender({
           delivery: displayedDelivery,
           total,
           shipping: commerce?.shipping,
-          returnsDays,
+          arrivalHours: chosenGovernorate ? etaHours : (deliverySummary.eta_hours?.max ?? null),
           reviewCount,
           avgRating,
           form,
@@ -1412,11 +1418,13 @@ export function PdpDirectOrderRender({
           setVariantError,
           variantPillsRef,
           focusVariantChoice,
-          reassurance,
+          reassurance: reassuranceSlot?.text ?? "",
+          reassuranceOwn: reassuranceSlot?.own ?? false,
           returnPromise: resolveI18n(props.return_promise_i18n, locale),
           guaranteeAnchorId: props.guarantee_anchor_id,
           contactConfig,
-          deliverySla,
+          deliverySla: settingsDeliveryTime ?? ownDeliverySla,
+          deliverySlaOwn: settingsDeliveryTime === null,
           featureCards,
           featureCardsTitle,
           trustChips,
@@ -1425,6 +1433,11 @@ export function PdpDirectOrderRender({
       />
     );
   }
+
+  // Classic's cash-on-delivery card: the merchant's delivery time, else
+  // the time from the settings unless the total row already says it.
+  const noteSaysEta = Boolean(etaHours || (chosenGovernorate === null && deliverySummary.eta_hours));
+  const classicSla = ownDeliverySla || (noteSaysEta ? "" : (settingsDeliveryTime ?? ""));
 
   return (
     <section className="px-4 py-4">
@@ -2004,27 +2017,28 @@ export function PdpDirectOrderRender({
                   <p className="font-body text-xs text-bk-ink-soft">
                     {s("codNote")}
                   </p>
-                  {/* Merchant commitments only — the delivery promise is a
-                      prop and the returns window comes from the tenant's
-                      commerce config; neither is invented here. */}
-                  {(deliverySla || (returnsDays && returnsDays > 0) || pointsToEarn > 0 || inspectBeforePaying) && (
+                  {/* Merchant commitments only — the delivery time is the
+                      merchant's words or the time they set, and the returns
+                      window and the door check come from the tenant's
+                      commerce config; none is invented here. */}
+                  {(classicSla || returnsLabel || pointsToEarn > 0 || inspectBeforePaying) && (
                     <ul className="mt-1 space-y-0.5 font-body text-xs text-bk-ink-soft">
-                      {deliverySla && (
+                      {classicSla && (
                         <li
                           className="flex items-center gap-1"
-                          data-i18n-field="delivery_sla_i18n"
+                          data-i18n-field={ownDeliverySla ? "delivery_sla_i18n" : undefined}
                         >
                           <MaterialIcon
                             name="local_shipping"
                             className="text-sm"
                           />
-                          {deliverySla}
+                          {classicSla}
                         </li>
                       )}
-                      {returnsDays && returnsDays > 0 && (
+                      {returnsLabel && (
                         <li className="flex items-center gap-1">
                           <MaterialIcon name="cached" className="text-sm" />
-                          {returnsLine(returnsDays, locale)}
+                          {returnsLabel}
                         </li>
                       )}
                       {pointsToEarn > 0 && (
@@ -2036,7 +2050,7 @@ export function PdpDirectOrderRender({
                       {inspectBeforePaying && (
                         <li className="flex items-center gap-1" data-inspect-before-paying>
                           <MaterialIcon name="visibility" className="text-sm" />
-                          {s("inspectBeforePaying")}
+                          {DOOR_CHECK_LINE[locale]}
                         </li>
                       )}
                     </ul>
@@ -2065,17 +2079,17 @@ export function PdpDirectOrderRender({
               <div className="flex items-center justify-between font-body text-sm text-bk-ink-soft">
                 <span>{s("delivery")}</span>
                 <span className="tabular-nums" data-delivery-fee>
-                  {displayedDelivery === null ? (
+                  {!quote.known ? (
                     <bdi>
                       {s("deliveryRange")
-                        .replace("{min}", formatPrice(deliverySummary.fee.min, locale))
-                        .replace("{max}", formatPrice(deliverySummary.fee.max, locale))}
+                        .replace("{min}", formatPrice(quote.range.min, locale))
+                        .replace("{max}", formatPrice(quote.range.max, locale))}
                     </bdi>
-                  ) : displayedDelivery === 0 ? (
+                  ) : quote.fee_iqd === 0 ? (
                     s("deliveryFree")
                   ) : (
                     <bdi>
-                      {formatPrice(displayedDelivery, locale)}
+                      {formatPrice(quote.fee_iqd, locale)}
                       {flatFeeKnown && <span className="ms-1 text-xs">{s("deliveryAllGovernorates")}</span>}
                     </bdi>
                   )}
@@ -2085,7 +2099,7 @@ export function PdpDirectOrderRender({
                   every rate agrees on a threshold, an ETA when one is set. */}
               {(flatFeeKnown && deliverySummary.free_threshold_iqd && displayedDelivery !== 0) ||
               etaHours ||
-              (delivery === null && deliverySummary.eta_hours) ? (
+              (chosenGovernorate === null && deliverySummary.eta_hours) ? (
                 <p className="font-body text-xs text-bk-ink-soft" data-delivery-note>
                   {[
                     flatFeeKnown && deliverySummary.free_threshold_iqd && displayedDelivery !== 0
@@ -2096,7 +2110,7 @@ export function PdpDirectOrderRender({
                       : null,
                     etaHours
                       ? s("deliveryEta").replace("{eta}", formatHours(etaHours, locale))
-                      : delivery === null && deliverySummary.eta_hours
+                      : chosenGovernorate === null && deliverySummary.eta_hours
                         ? deliverySummary.eta_hours.min === deliverySummary.eta_hours.max
                           ? s("deliveryEta").replace("{eta}", formatHours(deliverySummary.eta_hours.min, locale))
                           : s("deliveryEtaRange")
@@ -2522,9 +2536,9 @@ export function PdpDirectOrderRender({
                   </span>
                   <span
                     className="font-label font-bold text-[11px] leading-tight text-bk-ink-soft"
-                    data-i18n-field="trust_chips.label_i18n"
+                    data-i18n-field={c.field}
                   >
-                    {resolveI18n(c.label_i18n, locale)}
+                    {c.label}
                   </span>
                 </div>
               ))}

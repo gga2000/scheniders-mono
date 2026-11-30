@@ -23,7 +23,9 @@
 //                           (apps/storefront/lib/seo.ts).
 //   contact_phone           cart_summary, checkout_form, helpers/whatsapp
 //   store_config.contact.{whatsapp_number,phone_number}
-//                           helpers/whatsapp (every WhatsApp / call CTA)
+//                           helpers/whatsapp (every WhatsApp / call CTA, and
+//                           through helpers/promise-settings whether a
+//                           shopper can reach the shop)
 //   store_config_v2.commerce
 //                           cart_summary, checkout_form, checkout_order_summary,
 //                           pdp_direct_order, product_bundles (delivery fees,
@@ -36,13 +38,20 @@
 //                           WhatsApp CTA, last fallback for call CTAs),
 //                           policy_content (shipping, returns_policy,
 //                           delivery_promise, socials.email: the policy pages
-//                           written from the shop's settings)
+//                           written from the shop's settings), and every
+//                           section with a service-promise line, through
+//                           helpers/promise-settings (shipping,
+//                           returns_policy, delivery_promise: the door
+//                           check, delivery times and return window;
+//                           socials.email with the numbers: whether a
+//                           returns answer may ask to be messaged):
+//                           trust_strip, trust_badge_row, marquee_strip,
+//                           announcement_bar, pillars_grid, feature_grid,
+//                           faq_accordion, faq_contact_split,
+//                           accordion_richtext, pdp_info_tabs,
+//                           delivery_promise, pdp_buy_box (CodCard)
 //   store_config_v2.enabled_locales
 //                           helpers/locale-switch (site_header locale switch)
-//   has_contact_page        policy_content (links /contact only when it shows
-//                           the store's builder contact page, not the
-//                           pre-builder one). Read off the rendered config's
-//                           `pages`, which are never passed on.
 //   slug, status, contact_email, city
 //                           not read by any section today; kept because they
 //                           are public scalars on `BaseTenant` (a few bytes) and
@@ -53,23 +62,17 @@
 // =====================================================================
 
 import type { StoreConfigV2 } from "@scheniders/shared";
-import { contactPageShown } from "@scheniders/shared/policy-pages";
 import type { SectionTenant } from "../types";
 
 /** The brand kit identity fields that override the signup name and logo. */
 export type SectionBrandIdentity = Pick<StoreConfigV2["brand_kit"]["identity"], "name" | "logo_url">;
-
-/** The tenant row with the config being rendered, which may carry its pages. */
-export type SectionTenantSource = Omit<SectionTenant, "store_config_v2"> & {
-  store_config_v2?: (Pick<StoreConfigV2, "commerce" | "enabled_locales"> & Partial<Pick<StoreConfigV2, "pages">>) | null;
-};
 
 /**
  * @param identity the brand kit identity of the config being rendered: the
  *   published config on the live store, the draft in the editor preview.
  */
 export function toSectionTenant(
-  tenant: SectionTenantSource,
+  tenant: SectionTenant,
   identity?: SectionBrandIdentity | null,
 ): SectionTenant {
   const contact = tenant.store_config?.contact;
@@ -97,6 +100,5 @@ export function toSectionTenant(
           enabled_locales: v2.enabled_locales,
         }
       : null,
-    has_contact_page: contactPageShown(v2),
   };
 }

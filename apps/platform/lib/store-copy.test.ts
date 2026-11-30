@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
 import {
     applyStoreCopy,
+    buildStoreCopyMessages,
     containsFabricatedClaim,
     parseStoreCopy,
     STORE_COPY_MAX_CHARS,
@@ -168,5 +169,29 @@ describe("buildStarterStoreConfigV2 with AI copy", () => {
         expect(heroOf(withoutAi).ar).toBe(resolveContentPack("coffee").hero.headline_i18n.ar);
         // Either way the store is stamped with the pack it came from.
         expect(withAi.template?.pack_id).toBe("coffee");
+    });
+});
+
+describe("buildStoreCopyMessages", () => {
+    const [message] = buildStoreCopyMessages({ businessName: "بن", sells: "قهوة محمصة", packId: "coffee" });
+
+    it("leans only on what every store keeps: cash on delivery, every governorate", () => {
+        expect(message.content).toContain("Cash on delivery, and delivery to every governorate, are true for every store");
+        // The door check is the shop's own setting, never a given.
+        expect(message.content).not.toContain("check the order before paying, are true");
+    });
+
+    it("rules out every service the shop decides in its settings", () => {
+        for (const service of [
+            "No delivery time or speed",
+            "no reply speed",
+            "no checking or trying the order at the door before paying",
+            "no return or exchange window",
+            "no free delivery",
+            "no warranty",
+        ]) {
+            expect(message.content).toContain(service);
+        }
+        expect(message.content).toContain("never about speed");
     });
 });

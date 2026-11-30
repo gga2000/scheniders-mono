@@ -273,6 +273,28 @@ describe("HealthChecklistScreen", () => {
         expect(inline.querySelector('[role="alert"]')).toBeTruthy();
     });
 
+    it("WhatsApp inline capture rejects a placeholder, which no WhatsApp button opens", () => {
+        const cfg = freshEmpty();
+        const onSetWhatsappNumber = vi.fn();
+        render(
+            <HealthChecklistScreen
+                config={cfg}
+                tenantName="Test"
+                onSelectSetting={() => {}}
+                onSelectPage={() => {}}
+                hasPublished={false}
+                onSetWhatsappNumber={onSetWhatsappNumber}
+            />,
+        );
+        fireEvent.click(screen.getByTestId("health-launch-fix-whatsapp"));
+        const inline = screen.getByTestId("health-launch-whatsapp-inline");
+        const input = inline.querySelector("input") as HTMLInputElement;
+        fireEvent.change(input, { target: { value: "0770 000 0000" } });
+        fireEvent.click(screen.getByTestId("health-launch-whatsapp-save"));
+        expect(onSetWhatsappNumber).not.toHaveBeenCalled();
+        expect(inline.querySelector('[role="alert"]')).toBeTruthy();
+    });
+
     it("WhatsApp step is born completed when the config carries a number", () => {
         const cfg = freshEmpty();
         cfg.commerce = { whatsapp_number: "07701234567" };

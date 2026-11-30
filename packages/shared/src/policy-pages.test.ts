@@ -7,7 +7,6 @@ import {
   RETIRED_POLICY_HEADINGS,
   buildPolicyI18n,
   buildPolicyPage,
-  contactPageShown,
   hasMerchantPolicyText,
   isShippedPolicyText,
   merchantPolicyText,
@@ -18,14 +17,14 @@ import {
   type PolicyFacts,
   type PolicyKind,
 } from "./policy-pages";
-import type { GovernorateShippingConfig, LocaleCode, PageConfig, PageId, StoreConfigV2 } from "./types/store-config-v2";
+import type { GovernorateShippingConfig, LocaleCode, PageConfig, PageId } from "./types/store-config-v2";
 import { formatIqdNumber } from "./utils";
 
 const KINDS: PolicyKind[] = ["shipping", "returns", "privacy", "terms"];
 const LOCALES: LocaleCode[] = ["ar", "en", "ku"];
 
 function facts(over: Partial<PolicyFacts> = {}): PolicyFacts {
-  return { shopName: "بيت الحقائب", commerce: null, whatsapp: null, phone: null, contactPage: false, ...over };
+  return { shopName: "بيت الحقائب", commerce: null, whatsapp: null, phone: null, ...over };
 }
 
 /** Every line a shopper could read, across every page and language. */
@@ -380,16 +379,16 @@ describe("buildPolicyPage — how to reach the shop", () => {
     expect(body).not.toContain("tel:+0");
   });
 
-  it("points at the contact page when the shop shows no number and has a contact page", () => {
-    expect(buildPolicyPage("terms", facts({ contactPage: true }), "ar").body_md).toContain("تكدر تتواصل ويانا من صفحة [تواصل ويانا](/contact).");
-  });
-
-  it("never sends a shopper to /contact when the store has no contact page", () => {
-    // /contact is then the pre-builder page: English, with reply times
-    // nobody set. The email is the way to reach the shop, when it has one.
+  it("never sends a shopper to /contact, which offers no way to reach a shop without a number", () => {
+    // The store's own contact page shows its WhatsApp only with a number,
+    // and the pre-builder one is English, with reply times nobody set. The
+    // email is the way to reach the shop, when it has one; with nothing,
+    // the policy says nothing of reaching it.
     const withEmail = facts({ commerce: { socials: { email: "hi@shop.iq" } } });
     expect(buildPolicyPage("terms", withEmail, "ar").body_md).toContain("راسلنا على الإيميل: [hi@shop.iq](mailto:hi@shop.iq).");
     expect(buildPolicyPage("terms", withEmail, "en").body_md).toContain("Email us at [hi@shop.iq](mailto:hi@shop.iq).");
+    expect(buildPolicyPage("terms", facts(), "ar").body_md).not.toContain("## تواصل ويانا");
+    expect(buildPolicyPage("shipping", facts(), "ar").body_md).not.toContain("## عندك سؤال؟");
     for (const kind of KINDS) {
       for (const locale of LOCALES) {
         for (const f of [facts(), withEmail]) {
@@ -401,15 +400,62 @@ describe("buildPolicyPage — how to reach the shop", () => {
       }
     }
   });
-});
 
-describe("contactPageShown", () => {
-  it("is true only for a builder contact page with sections, the page /contact then shows", () => {
-    const page = (sections: PageConfig["sections"]): Pick<StoreConfigV2, "pages"> => ({ pages: [{ page_id: "contact", sections }] });
-    expect(contactPageShown(page([{ id: "a", type: "faq_contact_split", enabled: true, base: {} }]))).toBe(true);
-    expect(contactPageShown(page([]))).toBe(false);
-    expect(contactPageShown({ pages: [] })).toBe(false);
-    expect(contactPageShown(null)).toBe(false);
+  // An ask to message, call or email the shop, in whole words: «راسلناك»
+  // is the shop messaging the shopper, not an ask.
+  const ASK = /(?<![ء-ي])(?:راسلنا|احجي ويانا|تواصل ويانا|اتصل بينا)(?![ء-ي])|message us|tell us|contact us|call us|email us|write to/i;
+
+  it("asks no shopper to message, call or email a store that has no number and no email, in any language", () => {
+    // What the shopper can still do is said: change or cancel the order
+    // when the shop contacts them to confirm it, as every policy promises.
+    // A problem after delivery or a privacy request, which they would have
+    // no way to raise, is left out. A number too short to dial, a
+    // placeholder no button shows and an email that is none reach nobody
+    // either.
+    const unreachable = [
+      facts(),
+      facts({ whatsapp: "123", phone: "", commerce: { socials: { email: "not an email" } } }),
+      facts({ whatsapp: "07700000000", phone: "9647700000000" }),
+    ];
+    for (const f of unreachable) {
+      for (const kind of KINDS) {
+        for (const locale of LOCALES) {
+          expect(buildPolicyPage(kind, f, locale).body_md, `${kind} ${locale}`).not.toMatch(ASK);
+        }
+      }
+    }
+    for (const kind of ["returns", "terms"] as const) {
+      expect(buildPolicyPage(kind, facts(), "ar").body_md, kind).toContain(
+        "## تغيير أو إلغاء الطلب\n\nتكدر تغيّر طلبك أو تلغيه لما نتواصل وياك حتى نأكد الطلب، قبل ما يطلع ويا المندوب.",
+      );
+      expect(buildPolicyPage(kind, facts(), "en").body_md, kind).toContain(
+        "## Changing or cancelling an order\n\nYou can change or cancel your order when we contact you to confirm it, before it leaves with the courier.",
+      );
+    }
+    expect(buildPolicyPage("returns", facts(), "ar").body_md).not.toContain("إذا عندك مشكلة بطلبك");
+    expect(buildPolicyPage("returns", facts(), "en").body_md).not.toContain("Something wrong with your order?");
+    expect(buildPolicyPage("privacy", facts(), "ar").body_md).not.toContain("تريد تعرف أو تمسح معلوماتك؟");
+    expect(buildPolicyPage("privacy", facts(), "en").body_md).not.toContain("Want to see or delete your details?");
+    // The window and the door check the shop set still show.
+    const set = buildPolicyPage("returns", facts({ commerce: { returns_policy: { window_days: 7, inspect_before_paying: true } } }), "ar").body_md;
+    expect(set).toContain("تكدر ترجّع طلبك خلال 7 أيام من يوم ما يوصلك.");
+    expect(set).toContain("تكدر تفتح الطلب وتشيّك عليه قبل ما تدفع للمندوب.");
+    expect(set).not.toMatch(ASK);
+  });
+
+  it("keeps every ask where the shop can be reached, by a number or by email", () => {
+    for (const f of [facts({ whatsapp: "07802301677" }), facts({ phone: "01 555 1234" }), facts({ commerce: { socials: { email: "hi@shop.iq" } } })]) {
+      const returns = buildPolicyPage("returns", f, "ar").body_md;
+      expect(returns).toContain("## إذا عندك مشكلة بطلبك\n\nإذا وصلك طلب بيه مشكلة أو مو مثل ما طلبت، راسلنا ويا رقم الطلب");
+      expect(returns).not.toContain("تغيير أو إلغاء الطلب");
+      expect(buildPolicyPage("privacy", f, "ar").body_md).toContain("## تريد تعرف أو تمسح معلوماتك؟\n\nبس احجي ويانا. ");
+      expect(buildPolicyPage("terms", f, "ar").body_md).toContain(
+        "## تغيير أو إلغاء الطلب\n\nتريد تغيّر شي بطلبك أو تلغيه؟ راسلنا بأسرع وقت، قبل ما يطلع ويا المندوب.",
+      );
+      expect(buildPolicyPage("terms", f, "en").body_md).toContain(
+        "## Changing or cancelling an order\n\nWant to change or cancel your order? Message us as soon as you can, before it leaves with the courier.",
+      );
+    }
   });
 });
 

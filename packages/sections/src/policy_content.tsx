@@ -29,7 +29,7 @@ import {
 } from "@scheniders/shared/policy-pages";
 import { CenteredSectionHeader, Section } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
-import { resolveTenantPhone, resolveTenantWhatsapp } from "./helpers/whatsapp";
+import { shopContactOf } from "./helpers/promise-settings";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -89,16 +89,10 @@ function withCurrentPolicyCopy(props: Props): Props {
 
 /** What the policy written from the shop's settings may say, read from the
  *  tenant the way the rest of the storefront reads it: the shop name the
- *  header shows, the delivery fees checkout charges, the WhatsApp and call
- *  numbers the footer shows, and whether /contact is the store's own page. */
+ *  header shows, the delivery fees checkout charges, and the WhatsApp and
+ *  call numbers the footer shows (shopContactOf). */
 function policyFacts(ctx: SectionRenderContext): PolicyFacts {
-  return {
-    shopName: ctx.tenant.business_name ?? "",
-    commerce: ctx.tenant.store_config_v2?.commerce,
-    whatsapp: resolveTenantWhatsapp(ctx.tenant),
-    phone: resolveTenantPhone(ctx.tenant),
-    contactPage: ctx.tenant.has_contact_page === true,
-  };
+  return { shopName: ctx.tenant.business_name ?? "", ...shopContactOf(ctx.tenant) };
 }
 
 /** Only these link targets render as anchors — a merchant-authored

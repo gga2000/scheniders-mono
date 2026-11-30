@@ -53,7 +53,7 @@ function fullyPopulatedConfig(): StoreConfigV2 {
         s("newsletter_inline", { headline: "Join us" }),
     ]);
     // Product page
-    setPage(cfg, "product", [s("delivery_promise", { headline: "Fast delivery" })]);
+    setPage(cfg, "product", [s("delivery_promise", { headline: "Fast delivery", own_baghdad_hours: 24, own_provinces_hours: 72 })]);
     // Cart
     setPage(cfg, "cart", [s("promo_banner", { headline: "Free gift over 50K" })]);
     // Contact
@@ -68,10 +68,12 @@ function fullyPopulatedConfig(): StoreConfigV2 {
     cfg.globals.analytics_pixels = s("analytics_pixels", {
         meta_pixel_id: "1234567890",
     });
-    cfg.globals.footer = s("footer", {
-        contact_phone: "+9647701234567",
-        whatsapp_number: "+9647701234567",
-        instagram_url: "https://instagram.com/x",
+    // The store's WhatsApp, and a footer whose lockup shows a call number.
+    cfg.commerce = { whatsapp_number: "+9647701234567" };
+    cfg.globals.footer = s("site_footer", {
+        layout: "info_panel",
+        contact: { phone: "+9647701234567" },
+        social_links: { instagram: "https://instagram.com/x" },
     });
     return cfg;
 }
@@ -149,6 +151,39 @@ describe("whatsapp_number_set — config-level number is the source of truth", (
         const check = report.checks.find((c) => c.id === "whatsapp_number_set");
         expect(check?.status).toBe("warn");
     });
+
+    it("a placeholder number is no number: no WhatsApp button opens it", () => {
+        const cfg = freshEmpty();
+        cfg.commerce = { whatsapp_number: "07700000000" };
+        const status = (ctx?: Parameters<typeof runHealthChecks>[1]) =>
+            runHealthChecks(cfg, ctx).checks.find((c) => c.id === "whatsapp_number_set")?.status;
+        expect(status()).toBe("warn");
+        // The number the storefront resolves (none here) is the one that counts.
+        expect(status({ whatsapp: null, phone: null })).toBe("warn");
+    });
+
+    it("says the same as the contact page check about a store whose only numbers are placeholders", () => {
+        // mtjr-tjryby-claude as read on 30 Nov 2026: every number field holds
+        // 07700000000, so the storefront resolves none.
+        const cfg = freshEmpty();
+        cfg.commerce = { whatsapp_number: "07700000000" };
+        const report = runHealthChecks(cfg, { whatsapp: null, phone: null });
+        expect(report.checks.find((c) => c.id === "contact_page_populated")).toMatchObject({
+            status: "warn",
+            reason: "no_number",
+        });
+        expect(report.checks.find((c) => c.id === "whatsapp_number_set")?.status).toBe("warn");
+    });
+
+    it("a section's own number counts only when a shopper can reach it", () => {
+        const status = (number: string) => {
+            const cfg = freshEmpty();
+            setPage(cfg, "contact", [s("faq_contact_split", { contact: { whatsapp_number: number } })]);
+            return runHealthChecks(cfg).checks.find((c) => c.id === "whatsapp_number_set")?.status;
+        };
+        expect(status("0770000000")).toBe("warn");
+        expect(status("07712345678")).toBe("pass");
+    });
 });
 
 describe("runHealthChecks — adding policies pushes ad_compliance to 100", () => {
@@ -158,7 +193,8 @@ describe("runHealthChecks — adding policies pushes ad_compliance to 100", () =
         // are policy pages.
         cfg.brand_kit.identity.og_image_url = "https://cdn/og.jpg";
         cfg.globals.analytics_pixels = s("analytics_pixels", { meta_pixel_id: "1" });
-        cfg.globals.footer = s("footer", { contact_phone: "+9647", whatsapp_number: "+9647" });
+        cfg.commerce = { whatsapp_number: "+9647701234567" };
+        cfg.globals.footer = s("site_footer", { layout: "info_panel" });
 
         const before = runHealthChecks(cfg);
         expect(before.category_scores.ad_compliance).toBeLessThan(100);
@@ -523,6 +559,174 @@ describe("runHealthChecks — checks match what the storefront shows", () => {
     });
 });
 
+describe("contact_page_populated — what shoppers see at /contact", () => {
+    const contactCheck = (cfg: StoreConfigV2, ctx: Parameters<typeof runHealthChecks>[1]) =>
+        runHealthChecks(cfg, ctx).checks.find((c) => c.id === "contact_page_populated");
+    const NO_NUMBER = { whatsapp: null, phone: null };
+    const STORE_NUMBER = { whatsapp: "07801234567", phone: "07801234567" };
+    /** A contact card (faq_contact_split) with a question and a button. */
+    const card = (contact: Record<string, unknown> = {}) =>
+        s("faq_contact_split", {
+            items: [{ q_i18n: { ar: "شلون أطلب؟" }, a_i18n: { ar: "من صفحة المنتج." } }],
+            contact: { cta_label_i18n: { ar: "التواصل على واتساب" }, whatsapp_number: "", ...contact },
+        });
+    const trustRowOnly = (cfg: StoreConfigV2) =>
+        setPage(cfg, "contact", [s("trust_badge_row", { items: [{ label_i18n: { ar: "الدفع عند الاستلام" } }] })]);
+
+    it("passes an empty contact page, which shows the store's own card with the store's WhatsApp", () => {
+        expect(contactCheck(freshEmpty(), STORE_NUMBER)?.status).toBe("pass");
+    });
+
+    it("warns that shoppers cannot reach the shop while it shows no number, and opens Settings → Business", () => {
+        const empty = contactCheck(freshEmpty(), NO_NUMBER);
+        const own = freshEmpty();
+        setPage(own, "contact", [s("faq_contact_split", { title_i18n: { ar: "عندك سؤال؟" } })]);
+        for (const check of [empty, contactCheck(own, NO_NUMBER)]) {
+            expect(check?.status).toBe("warn");
+            expect(check?.reason).toBe("no_number");
+            expect(check?.fix_action?.go_to).toEqual({ kind: "external", href: "/settings?section=business" });
+        }
+    });
+
+    it("counts the call number a footer lockup shows, as the footer phone check does", () => {
+        const cfg = freshEmpty();
+        trustRowOnly(cfg);
+        cfg.globals.footer = s("site_footer", { layout: "info_panel", contact: { phone: "07801234567" } });
+        const report = runHealthChecks(cfg, NO_NUMBER);
+        expect(report.checks.find((c) => c.id === "contact_phone_set")?.status).toBe("pass");
+        expect(report.checks.find((c) => c.id === "contact_page_populated")?.status).toBe("pass");
+    });
+
+    it("the default footer shows no number: a page without a contact card leaves the store's number unseen", () => {
+        // The store has a WhatsApp and a call number; the contact page holds
+        // only a trust row, and the footer is the default (bento) one.
+        const cfg = freshEmpty();
+        trustRowOnly(cfg);
+        const check = contactCheck(cfg, STORE_NUMBER);
+        expect(check?.status).toBe("warn");
+        expect(check?.reason).toBe("no_section");
+        expect(check?.fix_action?.go_to).toEqual({ kind: "page", page_id: "contact", open: "add_section" });
+        // A footer stored with the bento layout, its own phone set, shows none either.
+        cfg.globals.footer = s("site_footer", { layout: "bento", contact: { phone: "07801234567" } });
+        expect(contactCheck(cfg, STORE_NUMBER)?.reason).toBe("no_section");
+    });
+
+    it("a placeholder the footer holds is no number", () => {
+        const cfg = freshEmpty();
+        cfg.globals.footer = s("site_footer", { layout: "info_panel", contact: { phone: "0770000000" } });
+        expect(contactCheck(cfg, NO_NUMBER)).toMatchObject({ status: "warn", reason: "no_number" });
+    });
+
+    it("the contact card's own WhatsApp reaches shoppers when the store has none", () => {
+        const cfg = freshEmpty();
+        setPage(cfg, "contact", [card({ whatsapp_number: "07712345678" })]);
+        cfg.globals.footer = s("site_footer", { layout: "info_panel" });
+        const report = runHealthChecks(cfg, NO_NUMBER);
+        expect(report.checks.find((c) => c.id === "whatsapp_number_set")?.status).toBe("pass");
+        expect(report.checks.find((c) => c.id === "contact_page_populated")?.status).toBe("pass");
+        // A placeholder on the card opens no chat: the card shows no button.
+        setPage(cfg, "contact", [card({ whatsapp_number: "07700000000" })]);
+        expect(contactCheck(cfg, NO_NUMBER)).toMatchObject({ status: "warn", reason: "no_number" });
+    });
+
+    it("a card shows its WhatsApp only with a question and a button label", () => {
+        const cfg = freshEmpty();
+        const noQuestions = card();
+        noQuestions.base = { ...noQuestions.base, items: [] };
+        const noLabel = card({ cta_label_i18n: { ar: "" } });
+        for (const section of [noQuestions, noLabel, { ...card(), enabled: true, type: "trust_badge_row" }]) {
+            setPage(cfg, "contact", [section]);
+            expect(contactCheck(cfg, STORE_NUMBER)?.reason, section.type).toBe("no_section");
+        }
+        setPage(cfg, "contact", [card()]);
+        expect(contactCheck(cfg, STORE_NUMBER)?.status).toBe("pass");
+    });
+
+    it("the WhatsApp the boutique footer and the overlay header's menu show counts on the contact page", () => {
+        const boutique = freshEmpty();
+        trustRowOnly(boutique);
+        boutique.globals.footer = s("site_footer", { layout: "boutique" });
+        expect(contactCheck(boutique, { whatsapp: "07801234567", phone: null })?.status).toBe("pass");
+
+        const overlay = freshEmpty();
+        trustRowOnly(overlay);
+        overlay.globals.header = s("site_header", { layout: "floating_pill", surface: "overlay" });
+        expect(contactCheck(overlay, STORE_NUMBER)?.status).toBe("pass");
+        overlay.globals.header = s("site_header", { layout: "floating_pill", surface: "solid" });
+        expect(contactCheck(overlay, STORE_NUMBER)?.reason).toBe("no_section");
+    });
+
+    it("warns about an empty page only when every section on it is hidden", () => {
+        const cfg = freshEmpty();
+        setPage(cfg, "contact", [{ ...s("faq_contact_split"), enabled: false }]);
+        const check = contactCheck(cfg, { whatsapp: "07801234567", phone: "07801234567" });
+        expect(check?.status).toBe("warn");
+        expect(check?.reason).toBeUndefined();
+        expect(check?.fix_action?.go_to).toEqual({ kind: "page", page_id: "contact" });
+    });
+});
+
+describe("contact_phone_set — the call number the footer shows", () => {
+    const phoneCheck = (cfg: StoreConfigV2, ctx: Parameters<typeof runHealthChecks>[1]) =>
+        runHealthChecks(cfg, ctx).checks.find((c) => c.id === "contact_phone_set");
+    const STORE_NUMBER = { whatsapp: "07801234567", phone: "07801234567" };
+    const NO_NUMBER = { whatsapp: null, phone: null };
+
+    it("passes when a lockup that shows a call number has one: the footer's own, else the store's", () => {
+        for (const layout of ["info_panel", "boutique"]) {
+            const cfg = freshEmpty();
+            cfg.globals.footer = s("site_footer", { layout });
+            expect(phoneCheck(cfg, STORE_NUMBER)?.status, layout).toBe("pass");
+            cfg.globals.footer = s("site_footer", { layout, contact: { phone: "07712345678" } });
+            expect(phoneCheck(cfg, NO_NUMBER)?.status, layout).toBe("pass");
+        }
+    });
+
+    it("the default footer shows no phone, so a store with one is sent to the footer's layout", () => {
+        const check = phoneCheck(freshEmpty(), STORE_NUMBER);
+        expect(check?.status).toBe("warn");
+        expect(check?.reason).toBe("not_in_footer");
+        // The store has no footer of its own: the fix opens the default one.
+        expect(check?.fix_action?.go_to).toEqual({
+            kind: "section",
+            page_id: "home",
+            section_id: "__default_footer__",
+            field: "layout",
+        });
+    });
+
+    it("a stored bento footer shows its own phone nowhere either", () => {
+        const cfg = freshEmpty();
+        const footer = s("site_footer", { layout: "bento", contact: { phone: "07712345678" } });
+        cfg.globals.footer = footer;
+        expect(phoneCheck(cfg, NO_NUMBER)?.fix_action?.go_to).toEqual({
+            kind: "section",
+            page_id: "home",
+            section_id: footer.id,
+            field: "layout",
+        });
+    });
+
+    it("a hidden footer shows no phone, in any layout: the fix opens it to be shown", () => {
+        const cfg = freshEmpty();
+        const footer = { ...s("site_footer", { layout: "info_panel" }), enabled: false };
+        cfg.globals.footer = footer;
+        const check = phoneCheck(cfg, STORE_NUMBER);
+        expect(check?.status).toBe("warn");
+        expect(check?.reason).toBe("footer_hidden");
+        expect(check?.fix_action?.go_to).toEqual({ kind: "section", page_id: "home", section_id: footer.id });
+    });
+
+    it("with no number to show, asks for the store's number in Settings → Business", () => {
+        const cfg = freshEmpty();
+        cfg.globals.footer = s("site_footer", { layout: "info_panel", contact: { phone: "0770000000" } });
+        const check = phoneCheck(cfg, NO_NUMBER);
+        expect(check?.status).toBe("warn");
+        expect(check?.reason).toBeUndefined();
+        expect(check?.fix_action?.go_to).toEqual({ kind: "external", href: "/settings?section=business" });
+    });
+});
+
 describe("runHealthChecks — og_image_set", () => {
     const status = (cfg: StoreConfigV2) =>
         runHealthChecks(cfg).checks.find((c) => c.id === "og_image_set")?.status;
@@ -606,6 +810,102 @@ describe("runHealthChecks — conversion checks see every section that does the 
         const cfg = storeLikeScheniders();
         setPage(cfg, "product", [s("pdp_direct_order", { delivery_sla_i18n: { ar: " " } })]);
         expect(status(cfg, "pdp_has_delivery_promise")).toBe("warn");
+    });
+});
+
+describe("runHealthChecks — the product page says when an order arrives, as the storefront shows it", () => {
+    const status = (cfg: StoreConfigV2) =>
+        runHealthChecks(cfg).checks.find((c) => c.id === "pdp_has_delivery_promise")?.status;
+    const TIMED = { delivery_promise: { baghdad_hours: 24, provinces_hours: 72 } };
+    const withProduct = (sections: SectionInstance[], commerce?: StoreConfigV2["commerce"]) => {
+        const cfg = fullyPopulatedConfig();
+        setPage(cfg, "product", sections);
+        cfg.commerce = commerce;
+        return cfg;
+    };
+
+    it("a delivery card says a time only when the shop set one in its settings or the merchant typed their own", () => {
+        const card = s("delivery_promise", { heading_i18n: { ar: "وعد التوصيل" }, governorates_covered: ["Baghdad"] });
+        expect(status(withProduct([card]))).toBe("warn");
+        expect(status(withProduct([card], TIMED))).toBe("pass");
+        expect(status(withProduct([card], { shipping: { rates: { BG: { fee_iqd: 4000, eta_hours: 12 } } } }))).toBe("pass");
+        for (const own of [{ own_baghdad_hours: 12 }, { own_provinces_hours: 48 }, { own_baghdad_hours: 6, own_provinces_hours: 48 }]) {
+            expect(status(withProduct([s("delivery_promise", own)])), JSON.stringify(own)).toBe("pass");
+        }
+    });
+
+    it("a card stored with the seeded 6 and 48 hours says no time; a pair the merchant changed is theirs", () => {
+        expect(status(withProduct([s("delivery_promise", { baghdad_hours: 6, provinces_hours: 48 })]))).toBe("warn");
+        expect(status(withProduct([s("delivery_promise", { baghdad_hours: 6, provinces_hours: 72 })]))).toBe("pass");
+        expect(status(withProduct([s("delivery_promise", { baghdad_hours: 6, provinces_hours: 48 })], TIMED))).toBe("pass");
+    });
+
+    it("an order card's own line counts; a seeded line says no time; left empty it says the time the shop set", () => {
+        const seeded = { ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام", en: "Baghdad within a day, other governorates in 1–3 days" };
+        expect(status(withProduct([s("pdp_direct_order", { delivery_sla_i18n: { ar: "نوصل بغداد بيومها" } })]))).toBe("pass");
+        expect(status(withProduct([s("pdp_direct_order", { delivery_sla_i18n: seeded })]))).toBe("warn");
+        expect(status(withProduct([s("pdp_direct_order", { delivery_sla_i18n: { ...seeded, ar: "نوصل بغداد بيومها" } })]))).toBe("pass");
+        expect(status(withProduct([s("pdp_direct_order", { delivery_sla_i18n: seeded })], TIMED))).toBe("pass");
+        expect(status(withProduct([s("pdp_direct_order", {})], TIMED))).toBe("pass");
+        expect(status(withProduct([s("pdp_direct_order", {})]))).toBe("warn");
+    });
+
+    it("a line seeded in Arabic-Indic digits, as stores seeded before 16 Nov 2026 hold it, says no time either", () => {
+        const seeded = { ar: "بغداد خلال يوم، وبقية المحافظات خلال ١–٣ أيام", en: "Baghdad within a day, other governorates in 1–3 days" };
+        expect(status(withProduct([s("pdp_direct_order", { delivery_sla_i18n: seeded })]))).toBe("warn");
+        expect(status(withProduct([s("pdp_direct_order", { delivery_sla_i18n: seeded })], TIMED))).toBe("pass");
+    });
+
+    it("a hidden card says nothing", () => {
+        const card = s("delivery_promise", { own_baghdad_hours: 24 });
+        card.enabled = false;
+        expect(status(withProduct([card], TIMED))).toBe("warn");
+    });
+
+    const check = (cfg: StoreConfigV2) => runHealthChecks(cfg).checks.find((c) => c.id === "pdp_has_delivery_promise");
+
+    it("with no time set, the fix opens Delivery fees, where the store's delivery time is set", () => {
+        for (const sections of [[s("pdp_direct_order", {})], [s("pdp_buy_box", {})], [s("delivery_promise", {})]]) {
+            const result = check(withProduct(sections, { shipping: { default_rate: { fee_iqd: 5000 } } }));
+            expect(result?.status).toBe("warn");
+            expect(result?.fix_action?.go_to).toEqual({ kind: "settings", key: "shipping" });
+            expect(result?.reason).toBeUndefined();
+        }
+    });
+
+    it("passes once a store-wide time is set on Delivery fees, Baghdad's alone or the other governorates' alone", () => {
+        const fees = { default_rate: { fee_iqd: 5000 } };
+        for (const delivery_promise of [{ baghdad_hours: 12 }, { provinces_hours: 72 }, { baghdad_hours: 12, provinces_hours: 72 }]) {
+            for (const section of [s("pdp_direct_order", {}), s("pdp_buy_box", {}), s("delivery_promise", {})]) {
+                expect(status(withProduct([section], { shipping: fees, delivery_promise })), `${section.type} ${JSON.stringify(delivery_promise)}`).toBe("pass");
+            }
+        }
+    });
+
+    it("the buy box's cash-on-delivery card says the time it shows; switched off, it says none", () => {
+        expect(status(withProduct([s("pdp_buy_box", {})], TIMED))).toBe("pass");
+        const result = check(withProduct([s("pdp_buy_box", { show_cod_card: false })], TIMED));
+        expect(result?.status).toBe("warn");
+        // A time is set and no section states it: the product page is where it is fixed.
+        expect(result?.fix_action?.go_to).toEqual({ kind: "page", page_id: "product", open: "add_section" });
+        expect(result?.reason).toBe("no_section");
+    });
+
+    it("a product page with no sections shows the store's own buy box, whose card says the time the shop set", () => {
+        // withDefaultSections: the product's photos and its buy box, with
+        // the buy box's cash-on-delivery card.
+        expect(status(withProduct([], TIMED))).toBe("pass");
+        const missing = withProduct([], TIMED);
+        missing.pages = missing.pages.filter((p) => p.page_id !== "product");
+        expect(status(missing)).toBe("pass");
+        // No time set: the card says none, and the time is set on Delivery fees.
+        const untimed = check(withProduct([]));
+        expect(untimed?.status).toBe("warn");
+        expect(untimed?.fix_action?.go_to).toEqual({ kind: "settings", key: "shipping" });
+        // Every section hidden: the page shows nothing, and nothing stands in for it.
+        const hidden = check(withProduct([{ ...s("pdp_buy_box", {}), enabled: false }], TIMED));
+        expect(hidden?.status).toBe("warn");
+        expect(hidden?.reason).toBe("no_section");
     });
 });
 

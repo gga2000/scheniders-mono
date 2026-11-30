@@ -14,10 +14,13 @@
 // door check only when the shop switched it on (commerce.returns_policy).
 // The old callout promised a call; a shop that sends automatic WhatsApp
 // confirmations confirms by WhatsApp, so today's words name no channel.
+// The old pills claimed a «طلب آمن» and a «بائع موثّق», and nothing
+// verifies a seller: today's checkout has no pill of the platform's, and
+// the seeded ones read as gone.
 // =====================================================================
 
 import type { I18nString } from "@scheniders/shared";
-import { withShippedCopy, type ShippedCopy } from "./helpers/shipped-copy";
+import { withShippedCopy, type SeededItem, type ShippedCopy } from "./helpers/shipped-copy";
 import type { Props } from "./checkout_form";
 
 /** Today's words for the callout above the form, the section's defaults. */
@@ -40,6 +43,13 @@ export const RETIRED_CHECKOUT_COPY = {
   call_promise_note_i18n: { en: "No upfront payment needed.", ar: "لا حاجة لأي دفع مسبق." },
 } satisfies Record<"reassurance_text_i18n" | "call_promise_i18n" | "call_promise_note_i18n", I18nString>;
 
+/** The pills every store was seeded with until this rewrite, as stored
+ *  (each with an icon beside its label). */
+const RETIRED_CHECKOUT_PILLS = [
+  { label_i18n: { en: "Secure order", ar: "طلب آمن" } },
+  { label_i18n: { en: "Verified seller", ar: "بائع موثّق" } },
+] as const satisfies readonly SeededItem[];
+
 const SHIPPED: ShippedCopy = {
   fields: {
     reassurance_text_i18n: [{ was: RETIRED_CHECKOUT_COPY.reassurance_text_i18n, now: undefined }],
@@ -48,12 +58,14 @@ const SHIPPED: ShippedCopy = {
       { was: RETIRED_CHECKOUT_COPY.call_promise_note_i18n, now: CHECKOUT_CALLOUT_COPY.call_promise_note_i18n },
     ],
   },
+  retired: { trust_pills: RETIRED_CHECKOUT_PILLS },
 };
 
 /** The props as the checkout shows them: lines still holding the copy the
  *  store was seeded with read as today's words (the old reassurance as
- *  unset), matched per language. The section's `withCurrentCopy`, so the
- *  editor and the template planner read a stored base the same way. */
+ *  unset, the old pills as gone), matched per language. The section's
+ *  `withCurrentCopy`, so the editor and the template planner read a
+ *  stored base the same way. */
 export function withCurrentCheckoutCopy(props: Props): Props {
   return withShippedCopy(props, SHIPPED);
 }

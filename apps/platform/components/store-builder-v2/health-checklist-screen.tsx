@@ -30,7 +30,7 @@ import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
 import { CHECK_COPY, CHECK_PASSED_COPY, checkCopyFixLabel, checkCopyMessage } from "@/lib/health-check-copy";
 import { getPageLabel } from "./page-tree";
-import type { LocaleCode } from "@scheniders/shared";
+import { isPlausiblePhone, type LocaleCode } from "@scheniders/shared";
 import type { SettingsSectionId } from "./page-tree";
 import { ScreenHeader } from "./screen-header";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
@@ -235,7 +235,9 @@ export function HealthChecklistScreen(
     const [waError, setWaError] = useState(false);
     const saveWhatsapp = (): void => {
         const cleaned = waValue.replace(/[\s-]/g, "");
-        if (!/^\+?\d{10,14}$/.test(cleaned)) {
+        // A placeholder (07700000000) passes the shape but no WhatsApp
+        // button opens it, so the step would stay undone.
+        if (!/^\+?\d{10,14}$/.test(cleaned) || !isPlausiblePhone(cleaned)) {
             setWaError(true);
             return;
         }

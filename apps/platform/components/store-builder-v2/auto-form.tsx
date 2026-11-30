@@ -45,6 +45,8 @@ import { getManifestEntry } from "@/lib/sections-manifest";
 import { isFieldRelevant } from "@/lib/section-field-visibility";
 import {
     FieldRenderer,
+    FormSectionContext,
+    type FormSection,
     type RenderFieldAdornment,
 } from "./auto-form-fields";
 import { BreakpointAdornment } from "./auto-form-breakpoints";
@@ -183,6 +185,16 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
             | undefined;
         return { ...sectionDefaults, ...derived };
     }, [sectionType, sectionDefaults, value]);
+    // The section every field reads its own labels and help from, and its
+    // fields the store reads by the shop's settings, for the notes under
+    // them (FieldRenderer).
+    const formSection = useMemo<FormSection | undefined>(
+        () =>
+            sectionType
+                ? { type: sectionType, promiseFields: getManifestEntry(sectionType)?.promiseFields }
+                : undefined,
+        [sectionType],
+    );
     const dirtyVsDefault = useMemo<boolean>(() => {
         if (!sectionDefaults) return false;
         try {
@@ -214,7 +226,7 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
 
     if (grouped) {
         return (
-            <>
+            <FormSectionContext.Provider value={formSection}>
                 {resetHeader}
                 <GroupedFormRenderer
                     shape={grouped.shape}
@@ -226,12 +238,12 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
                     renderAdornment={renderAdornment}
                     unsetValues={unsetValues}
                 />
-            </>
+            </FormSectionContext.Provider>
         );
     }
 
     return (
-        <>
+        <FormSectionContext.Provider value={formSection}>
             {resetHeader}
             <FieldRenderer
             schema={schema as unknown as z.ZodType<unknown>}
@@ -244,8 +256,9 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
             renderAdornment={renderAdornment}
             unsetDefault={unsetValues}
             isTopLevel
+            propPath={[]}
             />
-        </>
+        </FormSectionContext.Provider>
     );
 }
 
@@ -326,6 +339,8 @@ function GroupedFormRenderer(p: GroupedFormRendererProps): ReactElement {
                                     renderAdornment={p.renderAdornment}
                                     unsetDefault={p.unsetValues?.[key]}
                                     isTopLevel
+                                    propPath={[key]}
+                                    siblings={p.value}
                                 />
                             ))}
                         </div>
