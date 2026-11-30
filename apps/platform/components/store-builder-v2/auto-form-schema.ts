@@ -60,6 +60,12 @@ export function unwrap(schema: z.ZodType<unknown>): UnwrappedSchema {
     return { schema: current, optional, description };
 }
 
+/** A field the platform writes, never the merchant (`.describe("system")`,
+ *  e.g. the date policy_content's review card stamps): it gets no control. */
+export function isSystemField(schema: z.ZodType<unknown>): boolean {
+    return unwrap(schema).description === "system";
+}
+
 export function isI18nStringShape(shape: Record<string, z.ZodType<unknown>>): boolean {
     const keys = Object.keys(shape).sort().join(",");
     // Match the shape from apps/storefront/sections/_schema.ts — an object

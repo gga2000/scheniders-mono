@@ -13,6 +13,7 @@ import type { ComponentType } from "react";
 import type { z } from "zod";
 import type { PageId, RuntimeContext } from "@scheniders/shared";
 import type { Tenant, Product, Category } from "./types";
+import type { PromiseField } from "./helpers/promise-fields";
 
 /**
  * Context handed to a section's render component at request time.
@@ -72,6 +73,23 @@ export interface SectionRenderContext {
    */
   articles?: ArticleSummary[];
 }
+
+/**
+ * The part of the context a section's browser half receives.
+ *
+ * Whatever a server component hands a client component is written into the
+ * page's HTML as data, so passing the full context put the whole catalogue
+ * (every product record with its description and note cards, every
+ * category) into every page that showed a header, footer or order form:
+ * about 60 KB on a perfume product page, read and parsed by the phone
+ * before the form answers. The catalogue lists stay on the server; a
+ * client section that needs something from them gets it worked out there
+ * and passed as its own prop (see site_header).
+ */
+export type ClientSectionContext = Pick<
+  SectionRenderContext,
+  "tenant" | "runtime" | "product" | "category" | "max_discount_percent" | "public_stats"
+>;
 
 /**
  * One registered section type.
@@ -142,6 +160,27 @@ export interface SectionDefinition<Props> {
    * whose unset meaning never changes belong in `defaultProps` instead.
    */
   unsetReads?: (props: Props) => Partial<Props>;
+  /**
+   * The props as the section shows them, read from what a store stored.
+   * Templates bake defaultProps into every store's config, so a store keeps
+   * the copy it was created with: a field still holding copy the platform
+   * once shipped reads as today's words (helpers/shipped-copy), and text
+   * the merchant wrote comes back as stored. The editor's form reads a
+   * stored base through it, so the merchant sees and edits the words
+   * shoppers see, and so does the template upgrade planner, so a section
+   * nobody touched is not listed as edited. It is handed stored data as it
+   * is, not yet validated: it rewrites only text it recognises and returns
+   * anything else untouched.
+   */
+  withCurrentCopy?: (props: Props) => Props;
+  /**
+   * The fields whose text the render decides from the store's settings
+   * (helpers/promise-fields), keyed by their path in the props, a list
+   * written `[]` after its name: `pills[].label_i18n`, `messages_i18n[]`.
+   * Each names the rule the render applies to that field, so the editor
+   * says under it what the store does with what it holds (promiseNote).
+   */
+  promiseFields?: Readonly<Record<string, PromiseField>>;
 }
 
 /** Convenience alias for the registry — props are erased to `unknown`. */

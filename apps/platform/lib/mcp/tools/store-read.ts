@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { registerTool, canSeeMoney, McpToolError } from "@/lib/mcp/tool";
 import { ORDER_STATUSES } from "@/lib/order-status-labels";
 import { normalizeIraqiPhone, normalizePhoneForSearch } from "@/lib/order-utils";
@@ -13,6 +14,7 @@ import {
     baghdadToday,
     iqd,
     orderLine,
+    shopperText,
     type OrderSummaryRow,
 } from "@/lib/mcp/format";
 import type { Order } from "@/types/order";
@@ -58,12 +60,14 @@ export function registerStoreReadTools(server: McpServer): void {
         async run(caller) {
             const { data, error } = await caller.db
                 .from("tenants")
-                .select("business_name, slug, status")
+                .select(`${SHOP_IDENTITY_COLUMNS}, slug, status`)
                 .eq("id", caller.tenantId)
                 .single();
             if (error) throw error;
+            const store = data as ShopIdentityRow & { slug: string; status: string };
+            // The name the store's own storefront shows (packages/shared shop-identity).
             return [
-                `Store: ${data.business_name} (${data.slug}), status ${data.status}`,
+                `Store: ${shopIdentityFromRow(store).name} (${store.slug}), status ${store.status}`,
                 `Signed in as: ${caller.displayName} — role ${caller.role}`,
                 `Today in Baghdad: ${baghdadToday()}`,
                 "Currency is IQD (whole numbers). There is no tax.",
@@ -170,7 +174,7 @@ export function registerStoreReadTools(server: McpServer): void {
             if (!exact) {
                 return [
                     `${byPhone.size} customer(s) match "${term}". Ask again with one full phone:`,
-                    ...[...byPhone.values()].slice(0, 15).map((list) => `  ${list[0].customer_name} ${list[0].phone} — ${list.length} order(s)`),
+                    ...[...byPhone.values()].slice(0, 15).map((list) => `  ${shopperText(list[0].customer_name, 80)} ${list[0].phone} — ${list.length} order(s)`),
                 ].join("\n");
             }
 
@@ -220,7 +224,7 @@ export function registerStoreReadTools(server: McpServer): void {
             const c = totals.data;
             const t = trust.data;
             return [
-                `Customer: ${list[0].customer_name} | ${list[0].phone}`,
+                `Customer: ${shopperText(list[0].customer_name, 80)} | ${list[0].phone}`,
                 c
                     ? `Orders: ${c.total_orders} (delivered ${c.completed_count}, rejected ${c.rejected_count}, no answer ${c.no_response_count}, ` +
                       `cancelled ${c.cancelled_count}, returns ${c.returned_count})${canSeeMoney(caller) ? `, total spent ${iqd(Number(c.total_spent))}` : ""}`

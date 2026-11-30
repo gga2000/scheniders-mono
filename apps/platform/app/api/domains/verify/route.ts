@@ -77,7 +77,7 @@ async function handlePOST(request: Request): Promise<NextResponse> {
     if (routed === "elsewhere") {
         return NextResponse.json({
             verified: false,
-            error: "The domain's DNS record does not point to Scheniders yet.",
+            error: "The domain's DNS record does not point to Fermi yet.",
         });
     }
 

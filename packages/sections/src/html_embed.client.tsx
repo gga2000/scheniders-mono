@@ -2,10 +2,10 @@
 // Section — html_embed
 // =====================================================================
 // Custom HTML escape hatch. Renders user-authored HTML inside a sandboxed
-// iframe via `srcdoc`. The iframe sandbox carries `allow-scripts` AND
-// `allow-same-origin` — the latter is required for many third-party
-// embeds (YouTube, Twitter, TikTok) but means the iframe is not a strict
-// cross-origin boundary; the merchant trades isolation for compatibility.
+// iframe via `srcdoc`. The sandbox is `allow-scripts allow-popups
+// allow-forms` and deliberately WITHOUT `allow-same-origin`, so the embed
+// runs in an opaque origin and cannot read the storefront's cookies or
+// storage (see the SECURITY note at the iframe below).
 // =====================================================================
 // Client half of `html_embed` — the component (hooks / browser APIs). The
 // schema, defaults and registry entry live in `./html_embed.tsx` so the
@@ -14,7 +14,7 @@
 
 "use client";
 
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./html_embed";
 
 /**
@@ -34,7 +34,7 @@ export function HtmlEmbedRender({
   props,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }): React.ReactElement {
   // Interpolating the class name (`bg-candy-${props.bg}`) meant Tailwind
   // never saw it: the utilities only existed because other sections happened

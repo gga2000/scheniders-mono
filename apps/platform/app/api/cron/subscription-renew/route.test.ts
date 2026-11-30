@@ -71,6 +71,19 @@ describe("subscription-renew cron", () => {
         });
     });
 
+    it("reports each shop by the name its storefront shows, not its sign-up name", async () => {
+        respond((q) => {
+            if (q.target === "subscriptions") {
+                return { data: [{ id: SUB, tenant_id: TENANT, plan: "starter", current_period_end: PERIOD_END }], error: null };
+            }
+            if (q.target === "tenants") return { data: [{ id: TENANT, business_name: "lm", identity_name: "بيت الحقائب", plan: "starter" }], error: null };
+            if (q.target === "renew_subscription_atomic") return { data: renewResult, error: null };
+            return { data: null, error: null };
+        });
+        const body = await (await GET(cronRequest())).json();
+        expect(body.results).toEqual([expect.objectContaining({ tenant_id: TENANT, business_name: "بيت الحقائب", outcome: "renewed" })]);
+    });
+
     it("never charges the wallet or moves the period outside the atomic RPC", async () => {
         await GET(cronRequest());
         expect(queriesOn("charge_wallet_atomic")).toEqual([]);

@@ -14,6 +14,11 @@
 //   • in both, base differs                   → the merchant's own; untouched
 //   • in the store, not in the template        → theirs; reported, never removed
 //
+// Bases are compared as shoppers read them (baseAsShown): copy the platform
+// once shipped, which a store seeded before a copy rewrite still holds,
+// reads as today's words, so a section nobody touched is not reported as
+// the merchant's own.
+//
 // So an upgrade can only ever ADD a section the merchant does not have, at
 // the position the template puts it. Nothing is overwritten, nothing is
 // deleted, and a store whose origin we cannot identify simply has no plan.
@@ -25,6 +30,7 @@
 
 import type { I18nString, PageId, SectionInstance, StoreConfigV2 } from "@scheniders/shared";
 import { rehashSections } from "@/lib/section-ids";
+import { baseAsShown } from "@/lib/sections-manifest";
 import { getStoreTemplate, applyStoreTemplate } from "./index";
 import { applyContentPack, resolveContentPack } from "./content-packs";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
@@ -55,14 +61,25 @@ export interface TemplateUpgradePlan {
     extra: Array<{ page_id: PageId; type: string }>;
 }
 
-/** Stable JSON for comparing two section bases irrespective of key order. */
+function isEmptyObject(value: unknown): boolean {
+    return typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === 0;
+}
+
+/** Stable JSON for comparing two section bases irrespective of key order.
+ *  An empty object says as little as an absent key (a text field with no
+ *  language left reads as unset either way), so both are left out. */
 function stableStringify(value: unknown): string {
     if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
     if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
     const entries = Object.entries(value as Record<string, unknown>)
-        .filter(([, v]) => v !== undefined)
+        .filter(([, v]) => v !== undefined && !isEmptyObject(v))
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`).join(",")}}`;
+}
+
+/** A section's base as shoppers read it, in comparable form. */
+function shownKey(section: SectionInstance): string {
+    return stableStringify(baseAsShown(section.type, section.base));
 }
 
 /** Build the config this direction × pack produces today. */
@@ -121,7 +138,7 @@ export function planTemplateUpgrade(cfg: StoreConfigV2): TemplateUpgradePlan | n
                 });
                 return;
             }
-            if (stableStringify(mine.base) !== stableStringify(refSection.base)) {
+            if (shownKey(mine) !== shownKey(refSection)) {
                 customised.push({ page_id: refPage.page_id, type: refSection.type });
             }
         });

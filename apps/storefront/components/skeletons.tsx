@@ -63,33 +63,3 @@ export function PageHeadingSkeleton() {
   );
 }
 
-/**
- * The product page: gallery beside the order form on desktop, stacked on
- * mobile — the same one-column/two-column split pdp_direct_order uses.
- */
-export function ProductPageSkeleton() {
-  return (
-    <div aria-hidden="true" className="px-4 py-6">
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-bk-md lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-bk-xs">
-          <SkeletonBlock className="aspect-square w-full" />
-          <div className="flex gap-bk-2xs">
-            {Array.from({ length: 4 }, (_, i) => (
-              <SkeletonBlock key={i} className="h-16 w-16 shrink-0" />
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-col gap-bk-sm">
-          <SkeletonBlock className="h-7 w-4/5" />
-          <SkeletonBlock className="h-5 w-1/3" />
-          <SkeletonBlock className="h-px w-full" />
-          {/* The order form's fields — name, phone, governorate, address. */}
-          {Array.from({ length: 4 }, (_, i) => (
-            <SkeletonBlock key={i} className="h-11 w-full" />
-          ))}
-          <SkeletonBlock className="h-14 w-full rounded-bk-pill" />
-        </div>
-      </div>
-    </div>
-  );
-}

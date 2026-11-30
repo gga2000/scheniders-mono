@@ -1,28 +1,24 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
+import { sectionsLazyAlias } from "../../packages/sections/vitest.lazy-alias";
 
 // Vitest config for the platform app. Mirrors the Next.js `@/*` aliases
 // so test files can import platform modules the same way the app does.
 export default defineConfig({
     plugins: [react()],
     resolve: {
-        alias: {
-            "@/hooks": path.resolve(__dirname, "./hooks"),
-            "@/lib": path.resolve(__dirname, "./lib"),
-            "@/components": path.resolve(__dirname, "./components"),
-            "@/app": path.resolve(__dirname, "./app"),
-            "@/types": path.resolve(__dirname, "./types"),
-            "@/store": path.resolve(__dirname, "./store"),
-            "@scheniders/shared": path.resolve(
-                __dirname,
-                "../../packages/shared/src",
-            ),
-            "@scheniders/sections": path.resolve(
-                __dirname,
-                "../../packages/sections/src",
-            ),
-        },
+        alias: [
+            sectionsLazyAlias,
+            { find: "@/hooks", replacement: path.resolve(__dirname, "./hooks") },
+            { find: "@/lib", replacement: path.resolve(__dirname, "./lib") },
+            { find: "@/components", replacement: path.resolve(__dirname, "./components") },
+            { find: "@/app", replacement: path.resolve(__dirname, "./app") },
+            { find: "@/types", replacement: path.resolve(__dirname, "./types") },
+            { find: "@/store", replacement: path.resolve(__dirname, "./store") },
+            { find: "@scheniders/shared", replacement: path.resolve(__dirname, "../../packages/shared/src") },
+            { find: "@scheniders/sections", replacement: path.resolve(__dirname, "../../packages/sections/src") },
+        ],
     },
     test: {
         environment: "jsdom",
@@ -47,6 +43,9 @@ export default defineConfig({
             // Server actions are public POST endpoints; their guard tests
             // must be collected like the API routes'.
             "app/actions/**/*.test.ts",
+            // Route handlers outside /api (the Google link claim) are public
+            // GET endpoints too.
+            "app/link-google/**/*.test.ts",
             // Root-document tests (layout / global-error) sit beside the files
             // they render, at the top of app/.
             "app/*.test.tsx",
@@ -62,6 +61,7 @@ export default defineConfig({
             "apps/platform/lib/**/*.test.tsx",
             "apps/platform/app/api/**/*.test.ts",
             "apps/platform/app/actions/**/*.test.ts",
+            "apps/platform/app/link-google/**/*.test.ts",
             "apps/platform/app/*.test.tsx",
         ],
     },

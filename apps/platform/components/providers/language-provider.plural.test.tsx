@@ -27,11 +27,11 @@ describe("t() singular forms", () => {
         localStorage.setItem("schneiders_language", "ar");
         const { result } = renderHook(() => useLanguage(), { wrapper });
         const t = result.current.t;
-        expect(t("customers.broadcast.recipients", { count: 1 })).toBe("إلى عميل واحد");
-        expect(t("customers.broadcast.recipients", { count: 2 })).toBe("إلى عميلَين");
-        expect(t("customers.broadcast.recipients", { count: 5 })).toBe("إلى 5 عملاء");
-        expect(t("customers.broadcast.recipients", { count: 12 })).toBe("إلى 12 عميل");
-        expect(t("customers.broadcast.recipients", { count: 100 })).toBe("إلى 100 عميل");
+        expect(t("customers.broadcast.recipients", { count: 1 })).toBe("لزبون واحد");
+        expect(t("customers.broadcast.recipients", { count: 2 })).toBe("لزبونين");
+        expect(t("customers.broadcast.recipients", { count: 5 })).toBe("لـ 5 زباين");
+        expect(t("customers.broadcast.recipients", { count: 12 })).toBe("لـ 12 زبون");
+        expect(t("customers.broadcast.recipients", { count: 100 })).toBe("لـ 100 زبون");
         expect(t("customers.banner.rateBase", { count: 5 })).toBe("نسبة التوصيل · 5 طلبات خالصة");
     });
 
@@ -48,7 +48,7 @@ describe("t() singular forms", () => {
         expect(t("till.cart.items", { count: 11 })).toBe("11 قطعة");
         expect(t("orders.card.inTransitDays", { count: 2 })).toBe("يومين بالتوصيل");
         expect(t("orders.card.inTransitDays", { count: 14 })).toBe("14 يوم بالتوصيل");
-        expect(t("ads.coverage", { with: 3, count: 7, pct: 43 })).toBe("3 من 7 طلبات إعلانية بهاي الفترة بيه معرّف الإعلان (43%).");
+        expect(t("adsPage.link.health", { with: 3, count: 7 })).toBe("3 من 7 طلبات إعلانية نعرف يا إعلان جابها.");
     });
 
     it("says the order cadence with the Arabic form its number takes", () => {
@@ -82,7 +82,9 @@ describe("t() singular forms", () => {
         localStorage.setItem("schneiders_language", "ar");
         const { result } = renderHook(() => useLanguage(), { wrapper });
         const t = result.current.t;
-        expect(t("reports.attention.count", { count: 7 })).toBe("7 طلبات تحتاج مراجعتك");
+        expect(t("reports.alert.invalid_address", { n: 7, count: 7 })).toBe("7 طلبات عنوانها مو كامل");
+        expect(t("reports.alert.invalid_address", { n: 12, count: 12 })).toBe("12 طلب عنوانهم مو كامل");
+        expect(t("reports.alert.noResponse", { n: 2, count: 2 })).toBe("طلبين ما ردّوا، يستاهلون اتصال ثاني");
         expect(t("finances.overview.cash.stuck", { count: 9 })).toBe("9 طلبات متعثرة تحتاج متابعة");
         expect(t("reports.batch.ordersCount", { count: 1 })).toBe("طلب واحد");
         expect(t("reports.team.activeMembers", { count: 6 })).toBe("6 أعضاء نشطون");
@@ -94,8 +96,11 @@ describe("t() singular forms", () => {
         const { result } = renderHook(() => useLanguage(), { wrapper });
         const t = result.current.t;
         expect(t("reports.returns.summary", { n: 9, count: 9, amount: "IQD 342,000" })).toBe("9 مرتجعات | IQD 342,000");
-        expect(t("reports.period.subtitle", { n: 30, count: 30 })).toBe("مقارنة 30 يوم");
-        expect(t("dashboard.forecast.basis", { count: 16 })).toBe("توقع خطي بناءً على 16 يوم من البيانات");
+        expect(t("reports.funnel.returns", { n: 9, count: 9 })).toBe("9 استرجاعات بهاي الفترة");
+        expect(t("reports.funnel.returns", { n: 120, count: 120 })).toBe("120 استرجاع بهاي الفترة");
+        expect(t("dashboard.forecast.basis", { count: 16 })).toBe("محسوب على 16 يوم لحد هسه");
+        expect(t("dashboard.forecast.basis", { count: 1 })).toBe("محسوب على يوم واحد لحد هسه");
+        expect(t("dashboard.bento.perDay", { count: 0 })).toBe("ماكو طلبات بهاي الفترة");
         expect(t("dashboard.wow.points", { n: "+4", count: 4 })).toBe("+4 نقاط");
         expect(t("map.orders", { count: 6 })).toBe("طلبات");
         expect(t("shield.home.impactTitle", { days: 30, count: 30 })).toBe("الدرع · آخر 30 يوم");
@@ -108,8 +113,7 @@ describe("t() singular forms", () => {
         expect(t("reports.batch.shipped", { count: 2 })).toBe("دفعتين مشحونتين");
         expect(t("reports.batch.shipped", { count: 5 })).toBe("5 دفعات مشحونة");
         expect(t("reports.batch.shipped", { count: 25 })).toBe("25 دفعة مشحونة");
-        expect(t("reports.kpi.plusReturns", { count: 1, total: 9 })).toBe("+ استرجاع واحد = 9 في صفحة الطلبات");
-        expect(t("reports.kpi.plusReturns", { count: 9, total: 328 })).toBe("+ 9 استرجاعات = 328 في صفحة الطلبات");
+        expect(t("reports.funnel.returnsValue", { n: 1, count: 1, amount: "40,000 د.ع" })).toBe("استرجاع واحد بهاي الفترة (40,000 د.ع)");
         expect(t("orders.card.waN", { count: 0 })).toBe("واتساب · ما انرسلت رسالة بعد");
         expect(t("orders.card.waN", { count: 2 })).toBe("واتساب · اندزت رسالتين");
     });
@@ -128,6 +132,6 @@ describe("t() singular forms", () => {
     it("picks no plural form when the count is not a number", () => {
         localStorage.setItem("schneiders_language", "ar");
         const { result } = renderHook(() => useLanguage(), { wrapper });
-        expect(result.current.t("customers.broadcast.recipients", { count: "2" })).toBe("إلى 2 عميل");
+        expect(result.current.t("customers.broadcast.recipients", { count: "2" })).toBe("لـ 2 زبون");
     });
 });

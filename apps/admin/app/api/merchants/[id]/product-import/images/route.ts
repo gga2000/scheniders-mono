@@ -6,6 +6,7 @@ import { requireAdminPermission } from "@/lib/api-auth";
 import { IMPORT_MAX_IMAGES } from "@/lib/product-import";
 import { fetchImage } from "@/lib/product-import-images";
 import { notAnId } from "@/lib/route-id";
+import { staffRateLimit } from "@/lib/staff-rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
+  // Each call fetches up to 8 links from the internet: limited per staff login
+  // (audit F-04), counted once the request is allowed and well formed.
+  const limited = await staffRateLimit(auth.user.id, "product-import-images");
+  if (limited) return limited;
   const { productId } = parsed.data;
   const links = [...new Set(parsed.data.links)];
 

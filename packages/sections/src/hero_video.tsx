@@ -16,9 +16,10 @@ import {
   Section,
 } from "./helpers/primitives";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { HeroVideoMedia } from "./hero_video.client";
+import { HeroVideoMedia } from "./hero_video.lazy";
 
 const schema = z.object({
   video_url: z.string().describe("video"),
@@ -124,6 +125,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: HeroVideo,
+  withCurrentCopy: withPromiseCopy<Props>("hero_video"),
 };
 
 registerSection(definition);

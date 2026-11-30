@@ -10,9 +10,11 @@
 
 import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteFooterRender } from "./site_footer.client";
+import { toClientContext } from "./helpers/client-context";
 
 const navLinkSchema = z.object({
   label_i18n: i18nStringSchema,
@@ -152,7 +154,7 @@ function SiteFooterWithoutReward({
   props: Props;
   ctx: SectionRenderContext;
 }) {
-  return <SiteFooterRender props={withoutNewsletterReward(props)} ctx={ctx} />;
+  return <SiteFooterRender props={withoutNewsletterReward(props)} ctx={toClientContext(ctx)} />;
 }
 
 const definition: SectionDefinition<Props> = {
@@ -169,6 +171,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: SiteFooterWithoutReward,
+  withCurrentCopy: withPromiseCopy<Props>("site_footer"),
 };
 
 registerSection(definition);

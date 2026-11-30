@@ -19,7 +19,6 @@ const STRINGS = {
   pause: { ar: "إيقاف", en: "Pause", ku: "وەستان" },
   play: { ar: "تشغيل", en: "Play", ku: "لێدان" },
   see_piece: { ar: "شوف القطعة", en: "See the piece", ku: "پارچەکە ببینە" },
-  pieces: { ar: "{count} قطع بالإطلالة", en: "{count} pieces in the look", ku: "{count} پارچە لەم ستایلە" },
   spot: { ar: "شوف {name}", en: "See {name}", ku: "{name} ببینە" },
 } as const;
 
@@ -34,4 +33,16 @@ export function boutiqueString(
   let out: string = entry[locale] ?? entry.ar;
   for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(String(v));
   return out;
+}
+
+/** How many pieces the look holds, with Arabic's own number forms: one
+ *  piece, two pieces (the dual), three to ten pieces, eleven pieces and up.
+ *  «2 قطع» reads as a slip. */
+export function lookPieces(count: number, locale: LocaleCode): string {
+  if (locale === "en") return count === 1 ? "1 piece in the look" : `${count} pieces in the look`;
+  if (locale === "ku") return `${count} پارچە لەم ستایلە`;
+  if (count === 1) return "قطعة وحدة بالإطلالة";
+  if (count === 2) return "قطعتين بالإطلالة";
+  if (count >= 3 && count <= 10) return `${count} قطع بالإطلالة`;
+  return `${count} قطعة بالإطلالة`;
 }

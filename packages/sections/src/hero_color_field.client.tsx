@@ -6,6 +6,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { beautyString } from "./helpers/beauty-strings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { MaterialIcon } from "./helpers/primitives";
+import { readsRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -43,6 +44,9 @@ export function HeroColorFieldClient({
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  // The document is LTR in every locale: the track takes a right-to-left
+  // direction of its own in Arabic, and the arrow points the reading way.
+  const rtl = readsRtl(locale);
 
   // Which slide is on screen, from the scroll position (works the same
   // in RTL, where scrollLeft runs negative).
@@ -68,16 +72,24 @@ export function HeroColorFieldClient({
       <style href="bk-hero-color-field" precedence="bk-sections">
         {CSS}
       </style>
+      {/* In Arabic the slides run from the right, so the next product comes
+          in from the left; the name block and the arrow then sit by the
+          track's own direction. */}
       <div
         ref={track}
-        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn(
+          "flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          rtl && "[direction:rtl]",
+        )}
       >
         {slides.map((s, i) => (
           <article
             key={s.id}
             data-color-slide={s.id}
             aria-label={beautyString("slide", locale, { n: i + 1, total: slides.length })}
-            className="relative flex min-h-[34rem] w-full shrink-0 snap-start flex-col overflow-hidden px-bk-md pb-bk-lg pt-bk-xl"
+            // The top padding clears the dots, so the product never sits
+            // under them.
+            className="relative flex min-h-[34rem] w-full shrink-0 snap-start flex-col overflow-hidden px-bk-md pb-bk-lg pt-16"
             style={{ backgroundColor: s.tint, color: "var(--bk-ink, #2b1f23)" }}
           >
             {/* The faded word: decoration, so it is hidden from readers. */}
@@ -102,7 +114,7 @@ export function HeroColorFieldClient({
               </div>
             </div>
             <div className="relative mx-auto mt-bk-md flex w-full max-w-3xl items-end justify-between gap-bk-sm">
-              <div className="min-w-0">
+              <div className={cn("min-w-0", rtl && "text-right")}>
                 <h2 className="font-bk-display text-3xl font-black leading-tight text-balance">{s.name}</h2>
                 {s.line && <p className="mt-1 font-bk-body text-sm leading-snug">{s.line}</p>}
                 {s.price && (
@@ -117,14 +129,20 @@ export function HeroColorFieldClient({
                 className={cn("flex h-14 w-14 shrink-0 items-center justify-center rounded-full", PRESSABLE)}
                 style={{ backgroundColor: "var(--bk-ink, #2b1f23)", color: s.tint }}
               >
-                <MaterialIcon name="arrow_forward" className="text-2xl rtl:rotate-180" />
+                <MaterialIcon name="arrow_forward" className={cn("text-2xl", rtl && "rotate-180")} />
               </StoreLink>
             </div>
           </article>
         ))}
       </div>
       {slides.length > 1 && (
-        <div className="pointer-events-none absolute inset-x-0 top-bk-sm flex justify-center gap-1.5">
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-bk-sm flex justify-center gap-1.5",
+            // The first dot is the first slide, on the reading side.
+            rtl && "[direction:rtl]",
+          )}
+        >
           {slides.map((s, i) => (
             <button
               key={s.id}

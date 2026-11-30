@@ -5,16 +5,18 @@
 // every few seconds while a step is open, so a tick lands soon after the
 // merchant saves, wherever they saved it from.
 
-import { useCallback } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { hashKey, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { z } from "zod";
 import type { StoreConfigV2 } from "@scheniders/shared";
 import { authedFetch } from "@/lib/authed-fetch";
+import { saveShopIdentity } from "@/lib/shop-identity";
 import { supabase } from "@/lib/supabase";
 import { foundationStatus, type FoundationStatus } from "@/lib/merchant-guide/foundation";
-import type { PracticeOrder } from "@/lib/merchant-guide/first-order";
+import { withNewerRows, type PracticeOrder } from "@/lib/merchant-guide/first-order";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { DISPATCH_QUEUE_KEY } from "@/hooks/use-dispatch-queue";
+import { ORDERS_LIST_MUTATION_KEY } from "@/hooks/orders-list-coverage";
 
 const answersSchema = z.object({
     channel: z.enum(["online", "online_and_shop"]).optional(),
@@ -83,6 +85,8 @@ export interface GuideFirstProduct {
 export interface GuideShopState {
     status: FoundationStatus;
     slug: string;
+    /** The name the shop signed up with, which signup also gave the owner. */
+    businessName: string;
     working: StoreConfigV2 | null;
     firstProduct: GuideFirstProduct | null;
 }
@@ -133,7 +137,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
     const [tenantRes, plainRes, sizedRes] = await Promise.all([
         supabase
             .from("tenants")
-            .select("slug, store_config_v2, store_config_v2_draft")
+            .select("slug, business_name, store_config_v2, store_config_v2_draft")
             .eq("id", tenantId)
             .single(),
         // The count says whether a ready product exists; the oldest one is
@@ -157,6 +161,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
     if (sizedRes.error) throw sizedRes.error;
     const tenant = tenantRes.data as {
         slug: string;
+        business_name: string | null;
         store_config_v2: StoreConfigV2 | null;
         store_config_v2_draft: StoreConfigV2 | null;
     };
@@ -165,6 +170,7 @@ async function fetchShop(tenantId: string): Promise<GuideShopState> {
         .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
     return {
         slug: tenant.slug,
+        businessName: tenant.business_name ?? "",
         working,
         firstProduct: first ? { name: first.name, imageUrl: first.image_url ?? "", price: first.price } : null,
         status: foundationStatus({
@@ -197,6 +203,37 @@ export function useGuideShop(tenantId: string | null, enabled: boolean, watching
         refetchInterval: watching ? SHOP_REFRESH_MS : false,
         refetchOnWindowFocus: true,
     });
+}
+
+/** What the guide card changes on the shop: its name, its logo, or both. */
+export interface ShopDetailsChange {
+    /** The name the storefront shows (the store config's brand name). */
+    name?: string;
+    logoUrl?: string;
+    /** The shop's own name, which Settings, the store editor's header and the Store page show. */
+    businessName?: string;
+}
+
+/** Everything on screen that shows the shop's own name, to read again once it changes. */
+export function shopNameKeys(tenantId: string): readonly (readonly unknown[])[] {
+    return [["tenant", tenantId], ["tenant-store", tenantId], ["auth-store-name", tenantId]];
+}
+
+/**
+ * Saves the shop's name and logo from the guide card through the one save
+ * for both (lib/shop-identity, PATCH /api/tenant/identity): the live store,
+ * the draft when the shop has one, and the shop's own name and logo that
+ * Settings, the store editor's header and the Store page show, together. It
+ * never creates a draft, so nothing else the merchant has in one goes live;
+ * the shop still opens from the editor (the open step waits for the
+ * merchant's own publish, lib/merchant-guide/foundation.ts). A store editor
+ * open in another tab is told what was saved (shopIdentitySaved), so its
+ * next save keeps the new name and logo.
+ */
+export async function saveShopDetails(queryClient: QueryClient, tenantId: string, change: ShopDetailsChange): Promise<void> {
+    const name = change.name ?? change.businessName;
+    if (name === undefined && change.logoUrl === undefined) return;
+    await saveShopIdentity(queryClient, tenantId, { name, logoUrl: change.logoUrl });
 }
 
 export type GuidePatch = Partial<{
@@ -246,22 +283,68 @@ const practiceOrderSchema = z.object({
     status: z.string(),
     print_count: z.number().nullable(),
     source: z.string().nullable(),
+    version: z.number(),
 });
 
-const PRACTICE_COLUMNS = "id, status, print_count, source";
+const PRACTICE_COLUMNS = "id, status, print_count, source, version";
 
 export function practiceOrdersKey(tenantId: string) {
     return ["merchant-guide-practice-orders", tenantId] as const;
 }
 
 /**
+ * A query's cached data, read without becoming one of its observers (an
+ * observer would put its own options on the shared query, and a later
+ * invalidate could run them), re-read whenever that query changes.
+ */
+function useCachedData(queryKey: QueryKey): unknown {
+    const queryClient = useQueryClient();
+    const hash = hashKey(queryKey);
+    const subscribe = useCallback(
+        (onChange: () => void) =>
+            queryClient.getQueryCache().subscribe((event) => {
+                if (event.query.queryHash === hash) onChange();
+            }),
+        [queryClient, hash],
+    );
+    return useSyncExternalStore(
+        subscribe,
+        () => queryClient.getQueryCache().get(hash)?.state.data,
+        () => undefined,
+    );
+}
+
+/**
+ * Orders with an Orders-page write (a status or an edit) in flight. Their
+ * cached row may hold an optimistic value at the old version. A mutation is
+ * pending before its optimistic write and until its success or rollback, so
+ * a refused save never shows here as saved.
+ */
+function useOrdersBeingSaved(): ReadonlySet<string> {
+    const ids = useMutationState({
+        filters: { mutationKey: ORDERS_LIST_MUTATION_KEY, status: "pending" },
+        select: (mutation) => {
+            const vars = mutation.state.variables;
+            return typeof vars === "object" && vars !== null && "orderId" in vars && typeof vars.orderId === "string" ? vars.orderId : null;
+        },
+    });
+    const key = ids.filter((id): id is string => id !== null).sort().join(",");
+    return useMemo(() => new Set(key === "" ? [] : key.split(",")), [key]);
+}
+
+/**
  * This shop's live practice orders (binned ones are gone), and the test
  * orders the merchant placed on their own store (draft view) since the phase
- * started. Off until the phase starts.
+ * started. Off until the phase starts. A newer copy of the same rows on the
+ * Orders page or the desk wins (see withNewerRows), so a stop ticks as soon as
+ * the merchant's own save comes back; the re-read covers the rest.
  */
 export function usePracticeOrders(tenantId: string | null, startedAt: string | null) {
     const enabled = startedAt !== null && !!tenantId;
-    return useQuery({
+    const listed = useCachedData(orderKeys.lists());
+    const queued = useCachedData([...DISPATCH_QUEUE_KEY, tenantId]);
+    const saving = useOrdersBeingSaved();
+    const query = useQuery({
         queryKey: [...practiceOrdersKey(tenantId ?? ""), startedAt],
         queryFn: async (): Promise<PracticeOrder[]> => {
             const store = required(tenantId, "store");
@@ -285,6 +368,9 @@ export function usePracticeOrders(tenantId: string | null, startedAt: string | n
         refetchInterval: enabled ? PRACTICE_REFRESH_MS : false,
         refetchOnWindowFocus: true,
     });
+    const polled = query.data;
+    const data = useMemo(() => (polled ? withNewerRows(polled, [listed, queued], saving) : undefined), [polled, listed, queued, saving]);
+    return { data, isSuccess: query.isSuccess };
 }
 
 const storeOrderLinkSchema = z.object({ success: z.literal(true), data: z.object({ url: z.string().url() }) });
@@ -343,4 +429,17 @@ export function usePracticeOrderActions(tenantId: string | null) {
         end: end.mutateAsync,
         ending: end.isPending,
     };
+}
+
+/**
+ * Saves the owner's own name on their profile, which the whole app greets
+ * them by. Signup filled in the shop's name there; the welcome asks for the
+ * real one (Ali, 29 Nov). A person may write only their own row.
+ */
+export async function saveOwnerName(userId: string, name: string): Promise<void> {
+    const { error } = await supabase
+        .from("user_profiles")
+        .update({ display_name: name, updated_at: new Date().toISOString() })
+        .eq("id", userId);
+    if (error) throw error;
 }

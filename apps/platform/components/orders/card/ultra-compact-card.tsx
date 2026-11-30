@@ -1,7 +1,6 @@
 "use client";
 
 
-import { computeRefundPayout } from "@/lib/order-money";
 import { HighlightedText } from "@scheniders/ui/highlighted-text";
 
 import { formatIQD, cn } from "@/lib/utils";
@@ -15,11 +14,12 @@ import { CardStatusMenu } from "./status-menu";
 import { OrderIdChip } from "./order-id-chip";
 
 import { useOrderCardModel, type OrderCardProps } from "./use-order-card-model";
+import { deliveryNoteText } from "./delivery-note-line";
 import { orderItemLabel } from "@/lib/orders/item-label";
 
 /** Compact level 2 as a list: one dense row with only the essentials. */
 export function UltraCompactCard(props: OrderCardProps) {
-    const { duplicateAlert, editable, governorateCode, isBlacklisted, isHighPriority, isNew, isPinned, isReturn, isSelected, isUrgent, items, localSearchQuery, messageTemplates, onCancelWithReason, onOpenTemplatePanel, onRejectWithReason, onStatusUpdate, onToggleSelection, onViewDetails, openWhatsApp, order, orderStatusLabel, t } = useOrderCardModel(props);
+    const { delivery, duplicateAlert, editable, governorateCode, isBlacklisted, isHighPriority, isNew, isPinned, isReturn, isSelected, isUrgent, items, listTotal, localSearchQuery, messageTemplates, onCancelWithReason, onOpenTemplatePanel, onRejectWithReason, onStatusUpdate, onToggleSelection, onViewDetails, openWhatsApp, order, orderStatusLabel, t } = useOrderCardModel(props);
     const isValidPhone = validatePhoneDetailed(order.phone).isValid;
     const itemsText = items.length > 0
         ? items.map(i => `${orderItemLabel(i)}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')
@@ -158,11 +158,14 @@ export function UltraCompactCard(props: OrderCardProps) {
                         {(order.payment_status === "paid" || order.payment_status === "prepaid") ? (
                             <span className="text-sm font-bold text-emerald-600">{t("orders.card.paid")}</span>
                         ) : (
-                            <span className={cn(
-                                "text-sm font-bold tabular-nums",
-                                isReturn ? "text-red-600" : "text-foreground"
-                            )}>
-                                {formatIQD(isReturn ? -computeRefundPayout(order) : Math.abs(Number(order.price)))}
+                            <span
+                                className={cn(
+                                    "text-sm font-bold tabular-nums",
+                                    isReturn ? "text-red-600" : "text-foreground"
+                                )}
+                                title={deliveryNoteText(delivery, t)}
+                            >
+                                {formatIQD(listTotal)}
                             </span>
                         )}
                     </div>
@@ -187,7 +190,7 @@ export function UltraCompactCard(props: OrderCardProps) {
                         className={cn(
                             "w-8 h-8 rounded-lg transition-all flex items-center justify-center",
                             isValidPhone
-                                ? "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(239,255,0,0.4)] shadow-sm"
+                                ? "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(229,36,59,0.4)] shadow-sm"
                                 : "bg-gray-200 text-gray-400 cursor-not-allowed"
                         )}
                         title={t("orders.tip.whatsapp")}

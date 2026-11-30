@@ -420,11 +420,11 @@ describe('monthlyScoreSeries', () => {
 });
 
 describe('valueTierKey', () => {
-    it('names every tier in both languages, with the one word for customer in Arabic', () => {
+    it('names every tier in both languages, with the one Iraqi word for customer (زبون) in Arabic', () => {
         for (const tier of ['vip', 'good', 'newcomer'] as const) {
             expect(translations.en[valueTierKey(tier)]).toBeTruthy();
             expect(translations.ar[valueTierKey(tier)]).toBeTruthy();
-            expect(translations.ar[valueTierKey(tier)]).not.toMatch(/زبون|زبائن/);
+            expect(translations.ar[valueTierKey(tier)]).not.toMatch(/عميل|عملاء/);
         }
     });
 });
@@ -441,8 +441,7 @@ describe('tagNameMatchesRating (a tag named like a value tier or COD risk)', () 
         expect(tagNameMatchesRating('محظور')).toBe(true);
         expect(tagNameMatchesRating('blocked')).toBe(true);
         expect(tagNameMatchesRating('Needs confirming')).toBe(true);
-        // The customers screens' tier name as well as the Orders panel's.
-        expect(tagNameMatchesRating('عميل جديد')).toBe(true);
+        // The customers screens and the Orders panel both name the tier «زبون جديد».
         expect(tagNameMatchesRating('زبون جديد')).toBe(true);
     });
     it('leaves other names alone', () => {

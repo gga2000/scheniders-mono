@@ -136,7 +136,9 @@ export function buildMonthlyInvoice(input: {
     }
 
     const lines = LINE_ORDER.flatMap((k) => byKind.get(k) ?? []);
-    const last = rows.at(-1);
+    // Free days (a gift row, amount 0) move no money, and their balance can be a
+    // moment stale: the month closes on the last row that moved money.
+    const last = rows.filter((tx) => tx.type !== "gift").at(-1);
     return {
         month: input.month,
         number: `${input.displayId ?? "0"}-${input.month}`,
@@ -208,7 +210,7 @@ function row(label: string, value: string, cls = ""): string {
 }
 
 /** Who issues our invoices and receipts when the legal name is not set yet. */
-export const ISSUER_FALLBACK = "شنايدر";
+export const ISSUER_FALLBACK = "فيرمي";
 
 /**
  * A full A4 HTML document for one monthly invoice. `legalName` is the name our

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Check, ShieldCheck, X } from "lucide-react";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { hasMcpAccess, isClaudeClient } from "@/lib/mcp/caller";
 import { describeConsentRequest } from "@/lib/mcp/consent-details";
@@ -8,7 +9,7 @@ import { resolveActiveTenant } from "@/lib/auth/resolve-active-tenant";
 import { decideAuthorization } from "./actions";
 
 export const metadata: Metadata = {
-    title: "Connect Claude | Scheniders",
+    title: "Connect Claude | Fermi",
 };
 
 export const dynamic = "force-dynamic";
@@ -67,7 +68,7 @@ export default async function OAuthConsentPage({
             <Message
                 title="Claude isn't available for your account yet"
                 titleAr="ربط Claude غير متاح لحسابك بعد"
-                body="Connecting Claude to Scheniders is in early access. You can close this page."
+                body="Connecting Claude to Fermi is in early access. You can close this page."
             />
         );
     }
@@ -86,7 +87,7 @@ export default async function OAuthConsentPage({
         return (
             <Message
                 title="Only Claude can connect"
-                titleAr="يمكن ربط Claude فقط"
+                titleAr="بس Claude يكدر ينربط"
                 body="This app is not Claude, so it cannot reach your store. You can close this page."
             />
         );
@@ -94,11 +95,12 @@ export default async function OAuthConsentPage({
     // Already approved before: Supabase hands back the redirect straight away.
     if (!("authorization_id" in details)) redirect(details.redirect_url);
 
+    // The store as its storefront names it (packages/shared shop-identity).
     const active = await resolveActiveTenant(user.id);
     let storeName = "your store";
     if (active.ok) {
-        const { data: tenant } = await supabase.from("tenants").select("business_name").eq("id", active.tenantId).maybeSingle();
-        storeName = (tenant?.business_name as string | undefined) ?? storeName;
+        const { data: tenant } = await supabase.from("tenants").select(SHOP_IDENTITY_COLUMNS).eq("id", active.tenantId).maybeSingle();
+        storeName = shopIdentityFromRow(tenant as ShopIdentityRow | null).name || storeName;
     }
 
     const request = describeConsentRequest(details);
@@ -120,7 +122,7 @@ export default async function OAuthConsentPage({
 
             {errorParam === "decision" && (
                 <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
-                    That didn&apos;t go through. Try again. · لم تكتمل العملية، حاول مرة أخرى.
+                    That didn&apos;t go through. Try again. · ما كملت العملية، جرّب مرة ثانية.
                 </p>
             )}
 
@@ -128,11 +130,11 @@ export default async function OAuthConsentPage({
                 <p>
                     <span className="text-[#1E1E1E]/60">After you decide, you go to: </span>
                     <span className="font-medium break-all">{request.redirectHost}</span>
-                    <span className="block text-[#1E1E1E]/60" lang="ar">بعد قرارك ستنتقل إلى هذا العنوان</span>
+                    <span className="block text-[#1E1E1E]/60" lang="ar">بعد ما تقرر تروح لهذا العنوان</span>
                 </p>
                 {request.insecureRedirect && (
                     <p className="mt-2 rounded-lg bg-red-50 px-2 py-1.5 text-red-700">
-                        This address is not secure. Only continue if you started this yourself. · هذا العنوان غير آمن، تابع فقط إن كنت أنت من بدأ الطلب.
+                        This address is not secure. Only continue if you started this yourself. · هذا العنوان مو آمن، كمّل بس إذا انت اللي بديت الطلب.
                     </p>
                 )}
                 {request.scopes.length > 0 && (

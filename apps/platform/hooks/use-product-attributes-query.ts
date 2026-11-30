@@ -69,7 +69,10 @@ async function fetchAttributeUsage(tenantId: string): Promise<Record<string, num
             .from("product_attribute_values")
             .select("attribute_def_id")
             .eq("tenant_id", tenantId)
-            .order("id")
+            // Stable paging order on the primary key (product_id, attribute_def_id);
+            // the table has no `id` column.
+            .order("product_id")
+            .order("attribute_def_id")
             .range(from, from + PAGE - 1);
         if (error) throw error;
         for (const row of data ?? []) {

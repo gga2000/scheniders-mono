@@ -3,6 +3,7 @@ import { z } from "zod";
 import { countLine } from "@/lib/load-failure";
 import { lockReasonWords } from "@/lib/billing-lock-label";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
+import { SHOP_NAME_PATH, withShopName } from "@/lib/shop-columns";
 
 /**
  * Merchant support cases as the staff console sees them. The tables
@@ -129,9 +130,13 @@ export function wasRepeat(data: unknown): boolean {
   return typeof data === "object" && data !== null && "repeat" in data && data.repeat === true;
 }
 
-/** The `support_cases` columns (plus the shop) every list and detail read selects. */
+/**
+ * The `support_cases` columns (plus the shop) every list and detail read
+ * selects. Read the rows with supportCaseFromRead.
+ */
 export const SUPPORT_CASE_COLUMNS =
-  "id, tenant_id, opened_by_name, status, owner_admin_id, owner_name, reason, first_reply_at, waiting_since, solved_at, rating, reopened_count, last_message_at, last_message_preview, last_sender_kind, started_by, no_reason, created_at, tenants(business_name, display_id, plan, status)";
+  "id, tenant_id, opened_by_name, status, owner_admin_id, owner_name, reason, first_reply_at, waiting_since, solved_at, rating, reopened_count, last_message_at, last_message_preview, last_sender_kind, started_by, no_reason, created_at, " +
+  `tenants(business_name, ${SHOP_NAME_PATH}, display_id, plan, status)`;
 
 export interface SupportCaseShop {
   business_name: string;
@@ -162,6 +167,16 @@ export interface SupportCaseRow {
   started_by: "merchant" | "staff";
   created_at: string;
   tenants: SupportCaseShop | null;
+}
+
+/** A conversation as a read with SUPPORT_CASE_COLUMNS answers it: the shop carries its storefront name too. */
+export type SupportCaseRead = Omit<SupportCaseRow, "tenants"> & {
+  tenants: (SupportCaseShop & { identity_name?: string | null }) | null;
+};
+
+/** A conversation with its shop named as the shop's storefront names it (lib/shop-columns). */
+export function supportCaseFromRead(row: SupportCaseRead): SupportCaseRow {
+  return { ...row, tenants: row.tenants ? withShopName(row.tenants) : null };
 }
 
 /** A row of the inbox list. */

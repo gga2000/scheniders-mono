@@ -24,7 +24,11 @@ const tenant: Tenant = {
   slug: "t1",
   status: "active",
   branding: {},
-  store_config: {},
+  // A shop shoppers can reach on WhatsApp: a returns panel left empty says
+  // how a problem is sorted out (returnsLine), as the baseline was frozen
+  // with. A shop with no number says something else there
+  // (_service-promises-render.test.tsx).
+  store_config: { contact: { whatsapp_number: "07701234567" } },
 };
 
 function ctx(locale: LocaleCode): SectionRenderContext {
@@ -268,6 +272,16 @@ describe("quiet layout", () => {
   it("tags the merchant fields for the editor", () => {
     expect(ar).toContain('data-i18n-field="items[0].title_i18n"');
     expect(ar).toContain('data-i18n-field="items[0].body_i18n"');
+  });
+});
+
+describe("quiet layout column", () => {
+  const QUIET: AccordionProps = { ...LIVE_POLICIES, layout: "quiet" };
+  const outer = (html: string) => /^<section class="([^"]+)"/.exec(html)?.[1] ?? "";
+
+  it("keeps the list to the buy box's centred column only when asked", () => {
+    expect(outer(render({ ...QUIET, column: true }))).toContain("mx-auto max-w-2xl");
+    expect(outer(render(QUIET))).not.toContain("max-w-2xl");
   });
 });
 

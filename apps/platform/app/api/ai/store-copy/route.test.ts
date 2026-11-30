@@ -11,7 +11,14 @@ vi.mock("@/lib/billing/lock-refusal", async () => {
     };
 });
 
-vi.mock("@/lib/supabase-server", () => ({ verifyAccessToken: vi.fn() }));
+// consume_ai_budget, behind the real lib/anthropic-budget.
+const budget = vi.hoisted(() => ({ answer: vi.fn() }));
+vi.mock("@/lib/supabase-server", () => ({
+    verifyAccessToken: vi.fn(),
+    createSupabaseServiceClient: () => ({
+        rpc: (name: string, args: Record<string, unknown>) => ({ single: async () => budget.answer(name, args) }),
+    }),
+}));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({
     resolveActiveTenant: vi.fn(async () => ({ ok: true, tenantId: "t1", role: "employee", platformAdmin: false })),
 }));
@@ -25,7 +32,7 @@ vi.mock("@/lib/rate-limit", () => ({
 
 import { POST } from "./route";
 import { verifyAccessToken } from "@/lib/supabase-server";
-import type { StoreCopy } from "@/lib/store-copy";
+import { STORE_COPY_MAX_CHARS, type StoreCopy } from "@/lib/store-copy";
 
 const i = (ar: string, en: string) => ({ ar, en });
 const goodCopy: StoreCopy = {
@@ -79,8 +86,17 @@ class NextRequestLike {
 
 const valid = { business_name: "بن الكرادة", sells: "أحمص قهوة بالكرادة وأطحن على الطلب", pack_id: "coffee" };
 
+const RESET_AT = "2026-12-01T00:00:00Z";
+const budgetSays = (refused: "store" | "never_paid" | "platform" | null) => ({
+    data: refused === null
+        ? { allowed: true, refused: null, reset_at: RESET_AT, never_paid: false, half_crossed: false }
+        : { allowed: false, refused, reset_at: RESET_AT, never_paid: refused === "never_paid" },
+    error: null,
+});
+
 beforeEach(() => {
     vi.clearAllMocks();
+    budget.answer.mockResolvedValue(budgetSays(null));
     process.env.ANTHROPIC_API_KEY = "test-key";
     vi.mocked(verifyAccessToken).mockResolvedValue({ user: { id: "u1" }, error: null } as never);
 });
@@ -115,6 +131,65 @@ describe("POST /api/ai/store-copy", () => {
     it("refuses a malformed shape rather than seeding half a store", async () => {
         anthropicReturns({ ...goodCopy, pillars: goodCopy.pillars.slice(0, 2) });
         expect((await POST(req(valid))).status).toBe(502);
+    });
+
+    /** Audit round 4, N-01: no field had a length, so one reply could run to pages. */
+    it("refuses copy longer than a field may be, and sends a schema the API accepts", async () => {
+        anthropicReturns({ ...goodCopy, tagline: i("ق".repeat(STORE_COPY_MAX_CHARS.sentence + 1), "Fresh-roasted coffee") });
+        expect((await POST(req(valid))).status).toBe(502);
+        const sent = JSON.parse(String((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body));
+        const schema = JSON.stringify(sent.output_config.format.schema);
+        expect(schema).not.toMatch(/maxLength|minLength|maxItems/);
+        expect(schema).toContain(`At most ${STORE_COPY_MAX_CHARS.sentence} characters.`);
+    });
+
+    /** Audit round 4, N-01: the Claude routes had per-store hourly meters and no platform day. */
+    it("spends one call from the platform's Claude day, its store's share and the never-paid part, before asking Anthropic", async () => {
+        anthropicReturns(goodCopy);
+        expect((await POST(req(valid))).status).toBe(200);
+        expect(budget.answer.mock.calls).toEqual([
+            [
+                "consume_ai_budget",
+                {
+                    _budget: "anthropic",
+                    _tenant: "t1",
+                    _store_cap: 50,
+                    _never_paid_store_cap: 10,
+                    _never_paid_cap: 100,
+                    _platform_cap: 200,
+                    _window_seconds: 86_400,
+                },
+            ],
+        ]);
+    });
+
+    it("refuses without asking Anthropic when the day is used up or its counters cannot be read", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        anthropicReturns(goodCopy);
+        budget.answer.mockResolvedValueOnce(budgetSays("store"));
+        let res = await POST(req(valid));
+        expect(res.status).toBe(429);
+        expect(res.headers.get("Retry-After")).not.toBeNull();
+        budget.answer.mockResolvedValueOnce(budgetSays("never_paid"));
+        expect((await POST(req(valid))).status).toBe(503);
+        budget.answer.mockResolvedValueOnce(budgetSays("platform"));
+        expect((await POST(req(valid))).status).toBe(503);
+        budget.answer.mockResolvedValueOnce({ data: null, error: { message: "connection refused" } });
+        res = await POST(req(valid));
+        expect(res.status).toBe(503);
+        expect(await res.json()).toEqual({ error: "Busy right now. Try again in a minute." });
+        expect(fetch).not.toHaveBeenCalled();
+        warn.mockRestore();
+        error.mockRestore();
+    });
+
+    it("spends nothing on a request it would not send", async () => {
+        anthropicReturns(goodCopy);
+        expect((await POST(req({ business_name: "x", sells: "" }))).status).toBe(400);
+        delete process.env.ANTHROPIC_API_KEY;
+        expect((await POST(req(valid))).status).toBe(500);
+        expect(budget.answer).not.toHaveBeenCalled();
     });
 
     it("needs a signed-in caller and a sentence to work from", async () => {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { verifyAccessToken, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { withFailureReport } from "@/lib/job-monitor";
 import {
@@ -34,7 +35,8 @@ async function inviteFor(admin: ServiceClient, token: string | null) {
 }
 
 /**
- * The join page's preview: which store the link is for and with what role.
+ * The join page's preview: which store the link is for and with what role,
+ * the store named as its storefront names it (packages/shared shop-identity).
  * Anyone holding the link may see this; it names no person.
  */
 async function handleGET(request: Request) {
@@ -43,10 +45,11 @@ async function handleGET(request: Request) {
     if (found.refused || !found.invite) return refusal(found.refused ?? "not_found");
     const { data: tenant } = await admin
         .from("tenants")
-        .select("business_name")
+        .select(SHOP_IDENTITY_COLUMNS)
         .eq("id", found.invite.tenant_id)
         .maybeSingle();
-    return NextResponse.json({ success: true, storeName: tenant?.business_name ?? "", role: found.invite.role });
+    const storeName = shopIdentityFromRow(tenant as ShopIdentityRow | null).name;
+    return NextResponse.json({ success: true, storeName, role: found.invite.role });
 }
 
 /**
@@ -82,7 +85,7 @@ async function handlePOST(request: Request) {
     if (isTeamLimitError(acceptError)) return teamLimitResponse();
     if (acceptError) {
         console.error("[team-join] accept failed:", acceptError.message);
-        return NextResponse.json({ error: "تعذر الانضمام للمتجر. حاول مرة أخرى." }, { status: 500 });
+        return NextResponse.json({ error: "ما كدرنا ندخلك للمتجر. جرّب مرة ثانية." }, { status: 500 });
     }
     const result = data as { success?: boolean; error?: unknown; tenant_id?: string } | null;
     if (!result?.success) {

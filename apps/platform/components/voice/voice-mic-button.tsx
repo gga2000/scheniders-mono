@@ -1,25 +1,33 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { Mic, Square } from "lucide-react";
+import { Loader2, Mic, Square } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { toast } from "@/hooks/use-toast";
+import { useGeminiTyping, type GeminiTypingFailure } from "@/hooks/use-gemini-typing";
+import { GEMINI_REFUSAL_MESSAGE_KEY } from "@/lib/gemini-refusal";
 import { useSpeechToText } from "@/hooks/use-speech-to-text";
-import { appendSpoken, heardText, SPEECH_LANG, type HeardPiece, type SpeechFailure } from "@/lib/voice/speech-text";
+import { appendSpoken, heardText, SPEECH_LANG, type HeardPiece } from "@/lib/voice/speech-text";
 import { cn } from "@/lib/utils";
 
-const FAILURE_KEY: Record<SpeechFailure, string> = {
+const FAILURE_KEY: Record<GeminiTypingFailure, string> = {
     blocked: "voice.blocked",
     "no-mic": "voice.noMic",
     "no-speech": "voice.noSpeech",
     offline: "voice.offline",
     failed: "voice.failed",
+    limit: "voice.limit",
+    ...GEMINI_REFUSAL_MESSAGE_KEY,
 };
 
 /**
  * The small mic at the edge of a text box. Press, talk, and the words are
- * written into the box while you talk, after whatever is already typed.
- * Hidden where the browser has no speech service (Firefox).
+ * written into the box after whatever is already typed.
+ *
+ * Where the browser has a free speech service (Chrome, Edge, Safari) the
+ * words appear while you talk. Where it has none (Brave, Firefox, Opera) the
+ * mic records, and Gemini writes the words in when you press stop. Hidden
+ * only where the browser can do neither.
  *
  * Place it inside a `relative` wrapper next to the box, and give the box
  * end padding (`pr-10`) so text never runs under it.
@@ -35,17 +43,25 @@ export function VoiceMicButton({ value, onValueChange, maxLength, disabled = fal
     // What was in the box when the merchant pressed the mic.
     const typedRef = useRef(value);
 
-    const onHeard = useCallback(
-        (pieces: HeardPiece[]) => onValueChange(appendSpoken(typedRef.current, heardText(pieces), maxLength)),
+    const onText = useCallback(
+        (text: string) => onValueChange(appendSpoken(typedRef.current, text, maxLength)),
         [onValueChange, maxLength],
     );
-    const onFailure = useCallback((failure: SpeechFailure) => toast.error(t(FAILURE_KEY[failure])), [t]);
+    const onHeard = useCallback((pieces: HeardPiece[]) => onText(heardText(pieces)), [onText]);
+    const onFailure = useCallback((failure: GeminiTypingFailure) => toast.error(t(FAILURE_KEY[failure])), [t]);
 
-    const { supported, listening, start, stop } = useSpeechToText({ lang: SPEECH_LANG[language], onHeard, onFailure });
+    const browser = useSpeechToText({ lang: SPEECH_LANG[language], onHeard, onFailure });
+    const gemini = useGeminiTyping({ language, onText, onFailure });
 
-    if (!supported) return null;
+    const mic = browser.supported
+        ? { listening: browser.listening, reading: false, start: browser.start, stop: browser.stop }
+        : gemini.supported
+            ? { listening: gemini.recording, reading: gemini.reading, start: () => void gemini.start(), stop: gemini.stop }
+            : null;
+    if (!mic) return null;
+    const { listening, reading, start, stop } = mic;
 
-    const label = listening ? t("voice.stop") : t("voice.start");
+    const label = reading ? t("voice.reading") : listening ? t("voice.stop") : t("voice.start");
     return (
         <button
             type="button"
@@ -57,9 +73,10 @@ export function VoiceMicButton({ value, onValueChange, maxLength, disabled = fal
                 typedRef.current = value;
                 start();
             }}
-            disabled={disabled}
+            disabled={disabled || reading}
             aria-label={label}
             aria-pressed={listening}
+            aria-busy={reading}
             title={label}
             className={cn(
                 "absolute z-[1] flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
@@ -70,7 +87,13 @@ export function VoiceMicButton({ value, onValueChange, maxLength, disabled = fal
                 className,
             )}
         >
-            {listening ? <Square className="h-3 w-3 fill-current" /> : <Mic className="h-4 w-4" />}
+            {reading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+            ) : listening ? (
+                <Square className="h-3 w-3 fill-current" />
+            ) : (
+                <Mic className="h-4 w-4" />
+            )}
         </button>
     );
 }

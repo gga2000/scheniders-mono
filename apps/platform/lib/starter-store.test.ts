@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { runHealthChecks } from "@scheniders/shared/health-rules";
+import { policyReviewState } from "@scheniders/shared/policy-pages";
 import { buildStarterStoreConfigV2, recommendedTemplateForVertical, STARTER_TEMPLATES, STARTER_VERTICALS, starterTaxonomy } from "./starter-store";
 import { getStoreTemplate } from "./store-templates";
 
@@ -96,20 +98,30 @@ describe("buildStarterStoreConfigV2", () => {
         expect(cfg.commerce?.enable_whatsapp_order).toBe(true);
     });
 
-    it("seeds the policy pages so ad-compliance health checks pass", () => {
+    it("seeds each policy page with the policy written from the shop's settings, waiting for the merchant's review", () => {
         const cfg = buildStarterStoreConfigV2({
             templateId: FIRST.id,
             businessName: "X",
         });
-        for (const id of [
-            "policy_shipping",
-            "policy_returns",
-            "policy_privacy",
-            "policy_terms",
+        const report = runHealthChecks(cfg);
+        for (const [id, check] of [
+            ["policy_shipping", "shipping_policy_has_content"],
+            ["policy_returns", "returns_policy_has_content"],
+            ["policy_privacy", "privacy_policy_has_content"],
+            ["policy_terms", "terms_has_content"],
         ] as const) {
             const page = cfg.pages.find((p) => p.page_id === id);
             expect(page?.sections.length).toBeGreaterThan(0);
-            expect(page?.sections[0].type).toBe("policy_content");
+            const section = page?.sections[0];
+            expect(section?.type).toBe("policy_content");
+            // No text of the platform's: the page is written from settings.
+            expect(section?.base.heading_i18n).toEqual({});
+            expect(section?.base.body_md_i18n).toEqual({});
+            expect(policyReviewState(section?.base)).toBe("pending");
+            // Not done until the merchant accepts it or writes their own.
+            const result = report.checks.find((c) => c.id === check);
+            expect(result?.status).toBe("warn");
+            expect(result?.fix_action?.go_to).toEqual({ kind: "section", page_id: id, section_id: section?.id });
         }
     });
 

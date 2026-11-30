@@ -1,8 +1,11 @@
 // Beauty content pack — copy, starter categories and the
 // attributes shoppers filter by. No invented reviews: testimonials stay
 // empty until the merchant has real ones (the section then renders nothing).
+// The Arabic speaks to a woman throughout («اطلبي», «راسلينا», «تدفعين»),
+// as the Beauty template does, so one screen never mixes the two.
 import type { ContentPack } from "./types";
 import { BEAUTY_SHOWCASE_ATTRIBUTES } from "./beauty-showcase";
+import { NEUTRAL_HEADINGS } from "./headings";
 
 export const beautyPack: ContentPack = {
     id: "beauty",
@@ -45,8 +48,8 @@ export const beautyPack: ContentPack = {
             en: "Original only",
         },
         body_i18n: {
-            ar: "كل منتج مختوم ومن موزّع معتمد، وتفتحينه وتتأكدين قبل ما تدفعين.",
-            en: "Every product is sealed and from an authorised distributor — open and check before you pay.",
+            ar: "كل منتج مختوم ومن موزّع معتمد.",
+            en: "Every product is sealed and from an authorised distributor.",
         },
     },
     founder: {
@@ -101,8 +104,8 @@ export const beautyPack: ContentPack = {
             en: "Cash on delivery",
         },
         {
-            ar: "افتح وتأكد قبل ما تدفع",
-            en: "Check before you pay",
+            ar: "تفتحين وتتأكدين",
+            en: "Open and check",
         },
         {
             ar: "توصيل لكل المحافظات",
@@ -116,8 +119,8 @@ export const beautyPack: ContentPack = {
                 en: "How do I know it is original?",
             },
             a_i18n: {
-                ar: "كل منتج مختوم ومن موزّع معتمد، وتكدرين تفحصين الباركود والختم بحضور المندوب.",
-                en: "Every product is sealed and from an authorised distributor; check the barcode and seal with the courier present.",
+                ar: "كل منتج مختوم ومن موزّع معتمد، وتكدرين تتأكدين من الباركود والختم.",
+                en: "Every product is sealed and from an authorised distributor; you can check its barcode and seal.",
             },
         },
         {
@@ -136,20 +139,20 @@ export const beautyPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد منه.",
-                en: "Yes — you pay the courier in cash after opening and checking the order.",
+                ar: "نعم — الدفع كاش عند الاستلام، وما تدفعين شي مقدماً.",
+                en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
     ],
     faq_orders: [
         {
             q_i18n: {
-                ar: "كيف ألغي طلبي؟",
+                ar: "شلون ألغي طلبي؟",
                 en: "How do I cancel an order?",
             },
             a_i18n: {
-                ar: "تكدر تلغي خلال أول 12 ساعة من الطلب عبر واتساب. بعدها الطلب غالباً انشحن.",
-                en: "You can cancel within the first 12 hours over WhatsApp. After that the order has usually shipped.",
+                ar: "تريدين تلغين طلبك؟ راسلينا على واتساب بأسرع وقت.",
+                en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
             },
         },
         {
@@ -157,10 +160,8 @@ export const beautyPack: ContentPack = {
                 ar: "متى يوصل طلبي؟",
                 en: "When will my order arrive?",
             },
-            a_i18n: {
-                ar: "بغداد عادة خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب.",
-                en: "Baghdad usually within a day; other governorates within 1–3 days of confirmation.",
-            },
+            // The store answers from the delivery times the shop set.
+            a_i18n: {},
         },
         {
             q_i18n: {
@@ -168,22 +169,18 @@ export const beautyPack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلينا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
     ],
     delivery: {
-        sla_i18n: {
-            ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام",
-            en: "Baghdad within a day, other governorates in 1–3 days",
-        },
         inspection_i18n: {
-            ar: "افتح الطلب وتأكد قبل ما تدفع",
+            ar: "افتحي الطلب وتأكدي قبل ما تدفعين",
             en: "Open and check your order before you pay",
         },
         reassurance_i18n: {
-            ar: "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام",
+            ar: "تفتحين وتتأكدين قبل ما تدفعين — الدفع عند الاستلام",
             en: "Open and check before you pay — cash on delivery",
         },
     },
@@ -194,8 +191,8 @@ export const beautyPack: ContentPack = {
                 en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "تدفع كاش للمندوب بعد ما تفتح المنتج وتتأكد منه. ما تدفع ولا دينار مقدماً.",
-                en: "Pay the courier in cash after you open and check the product. Nothing is paid up front.",
+                ar: "تدفعين كاش للمندوب لما يوصلك الطلب. ما تدفعين ولا دينار مقدماً.",
+                en: "Pay the courier in cash when your order arrives. Nothing is paid up front.",
             },
         },
         {
@@ -203,20 +200,18 @@ export const beautyPack: ContentPack = {
                 ar: "التوصيل",
                 en: "Delivery",
             },
-            body_i18n: {
-                ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب. أجرة التوصيل تنعرض قبل ما تأكد.",
-                en: "Baghdad within a day, other governorates in 1–3 days of confirmation. The delivery fee shows before you confirm.",
-            },
+            // The store writes it from its settings: the delivery time the
+            // shop set, and where the fee shows.
+            body_i18n: {},
         },
         {
             title_i18n: {
                 ar: "الاستبدال والإرجاع",
                 en: "Exchange and returns",
             },
-            body_i18n: {
-                ar: "لأسباب صحية، المنتجات المفتوحة ما ترجع. إذا وصل مختوم وغير مطابق أو فيه عيب، راسلنا خلال 3 أيام.",
-                en: "For hygiene reasons, opened products cannot be returned. If it arrives sealed but wrong or faulty, message us within 3 days.",
-            },
+            // The store writes it from its settings (returnsLine): the return
+            // window the shop set, else what the shopper can do without one.
+            body_i18n: {},
         },
         {
             title_i18n: {
@@ -224,8 +219,8 @@ export const beautyPack: ContentPack = {
                 en: "Customer care",
             },
             body_i18n: {
-                ar: "راسلنا على واتساب بأي وقت — نرد بسرعة ونتابع طلبك لحد ما يوصل.",
-                en: "Message us on WhatsApp any time — we answer fast and follow your order until it arrives.",
+                ar: "راسلينا على واتساب ونتابع طلبك لحد ما يوصل.",
+                en: "Message us on WhatsApp and we follow your order with you until it arrives.",
             },
         },
     ],
@@ -281,7 +276,7 @@ export const beautyPack: ContentPack = {
                 en: "Shampoo, oils and masks",
             },
             cta_label_i18n: {
-                ar: "شوفهم",
+                ar: "شوفيهم",
                 en: "See them",
             },
         },
@@ -296,7 +291,7 @@ export const beautyPack: ContentPack = {
                 en: "Original fragrances",
             },
             cta_label_i18n: {
-                ar: "شوفهم",
+                ar: "شوفيهم",
                 en: "See them",
             },
         },
@@ -311,11 +306,52 @@ export const beautyPack: ContentPack = {
                 en: "Ready-to-gift sets",
             },
             cta_label_i18n: {
-                ar: "شوفهم",
+                ar: "شوفيهم",
                 en: "See them",
             },
         },
     ],
+    // The neutral titles, with every line that speaks to the shopper in the
+    // feminine.
+    headings: {
+        ...NEUTRAL_HEADINGS,
+        spotlights: {
+            eyebrow_i18n: NEUTRAL_HEADINGS.spotlights.eyebrow_i18n,
+            title_i18n: { ar: "تسوّقي حسب القسم", en: "Shop by category" },
+        },
+        pillars: {
+            eyebrow_i18n: NEUTRAL_HEADINGS.pillars.eyebrow_i18n,
+            title_i18n: { ar: "ليش تشترين منّا؟", en: "Why shop with us?" },
+        },
+        faq: {
+            ...NEUTRAL_HEADINGS.faq,
+            sub_more_i18n: {
+                ar: "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاجين شي ثاني راسلينا.",
+                en: "Answers to the questions we hear most, and you can always message us for more.",
+            },
+        },
+        contact_page: {
+            eyebrow_i18n: { ar: "تواصلي ويانا", en: "Contact us" },
+            title_i18n: { ar: "عندج سؤال؟ خلّي نساعدج", en: "Questions? Let us help" },
+            sub_i18n: {
+                ar: "راسلينا بأي سؤال، وتكدرين تشوفين الأسئلة الشائعة هم.",
+                en: "Send us any question. The FAQ may help too.",
+            },
+        },
+        see_all_i18n: { ar: "شوفيهم كلهم", en: "See them all" },
+    },
+    contact: {
+        home: {
+            title_i18n: { ar: "عندج سؤال؟", en: "Have a question?" },
+            sub_i18n: { ar: "اكتبي سؤالج على واتساب", en: "Write your question on WhatsApp" },
+            cta_label_i18n: { ar: "راسلينا على واتساب", en: "Chat on WhatsApp" },
+        },
+        more: {
+            title_i18n: { ar: "عندج أسئلة ثانية؟", en: "More questions?" },
+            sub_i18n: { ar: "إذا تحتاجين معلومات أكثر، راسلينا.", en: "If you need anything else, message us." },
+            cta_label_i18n: { ar: "تواصلي ويانا", en: "Contact us" },
+        },
+    },
     tagline_i18n: {
         ar: "عناية ومكياج أصلي، توصل لبابك",
         en: "Original skincare and makeup, delivered to your door",

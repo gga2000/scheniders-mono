@@ -4,6 +4,11 @@
 // A step lives on a real page and points at real elements, found by their
 // `data-guide` (or existing `data-testid`) attribute. When a step has several
 // targets the guide walks them in order (name, then photo, then price...).
+//
+// The shop step is the exception: its name and logo are typed right on the
+// guide card (guide-shop-step.tsx), so it has no page. The store tab sends a
+// brand-new shop to the store picker, where the guide is hidden; walking
+// there to upload one picture lost the guide (Ali, 29 Nov).
 // =====================================================================
 
 import type { FoundationStep } from "./foundation";
@@ -17,37 +22,37 @@ export interface GuideTarget {
     line: GuideLineId;
 }
 
-export interface GuideStepPlace {
+export interface GuideStepLabels {
+    labelKey: string;
+    checkKey: string;
+}
+
+export interface GuideStepPlace extends GuideStepLabels {
     /** The page the step happens on (pathname prefix). */
     path: string;
     /** Where "Take me there" goes from any other page. */
     href: string;
     /** On the store editor, the screen that must be open. `null` = the canvas. */
     editorScreen?: GuideEditorScreen | null;
-    labelKey: string;
-    checkKey: string;
     targets: readonly GuideTarget[];
 }
 
 export const STORE_EDITOR_PATH = "/store/edit";
 
-export const FOUNDATION_PLACES: Record<FoundationStep, GuideStepPlace> = {
-    shop: {
-        path: STORE_EDITOR_PATH,
-        href: `${STORE_EDITOR_PATH}?screen=brand_kit`,
-        editorScreen: "brand_kit",
-        labelKey: "guide.step.shop",
-        checkKey: "guide.check.shop",
-        targets: [
-            { selector: '[data-guide="identity-name"]', line: "shop.name" },
-            { selector: '[data-guide="identity-logo"]', line: "shop.logo" },
-        ],
-    },
+/** The basics steps that happen on a page; the shop step happens on the card. */
+export type PagedFoundationStep = Exclude<FoundationStep, "shop">;
+
+export const FOUNDATION_LABELS: Record<FoundationStep, GuideStepLabels> = {
+    shop: { labelKey: "guide.step.shop", checkKey: "guide.check.shop" },
+    product: { labelKey: "guide.step.product", checkKey: "guide.check.product" },
+    open: { labelKey: "guide.step.open", checkKey: "guide.check.open" },
+};
+
+export const FOUNDATION_PLACES: Record<PagedFoundationStep, GuideStepPlace> = {
     product: {
         path: "/products/new",
         href: "/products/new",
-        labelKey: "guide.step.product",
-        checkKey: "guide.check.product",
+        ...FOUNDATION_LABELS.product,
         targets: [
             { selector: '[data-guide="product-name"]', line: "product.name" },
             { selector: '[data-guide="product-media"]', line: "product.photo" },
@@ -60,16 +65,15 @@ export const FOUNDATION_PLACES: Record<FoundationStep, GuideStepPlace> = {
         path: STORE_EDITOR_PATH,
         href: STORE_EDITOR_PATH,
         editorScreen: null,
-        labelKey: "guide.step.open",
-        checkKey: "guide.check.open",
+        ...FOUNDATION_LABELS.open,
         targets: [{ selector: '[data-testid="publish-button"]', line: "open.publish" }],
     },
 };
 
 /**
- * The store editor listens for this to open a screen without a reload, so
- * the guide can open the shop-details screen while the editor keeps its
- * unsaved state.
+ * The store editor listens for this to open a screen (or close one, back to
+ * the canvas) without a reload, so the guide can bring the publish button
+ * into view while the editor keeps its unsaved state.
  */
 export const OPEN_EDITOR_SCREEN_EVENT = "merchant-guide:open-editor-screen";
 
@@ -86,6 +90,7 @@ export function guideHiddenOn(pathname: string): boolean {
         pathname.startsWith("/forgot-password") ||
         pathname.startsWith("/reset-password") ||
         pathname.startsWith("/landing") ||
+        pathname.startsWith("/legal/") ||
         pathname.startsWith("/oauth") ||
         pathname.startsWith("/store/onboarding") ||
         pathname.startsWith("/till")

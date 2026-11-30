@@ -16,8 +16,12 @@ export interface GuideLine {
 
 export const GUIDE_LINES = {
     "welcome.hello": {
-        ar: "راح نجهز محلك سوه. جاوبني على سؤالين، وأرسملك طريقك.",
-        en: "Let's set up your shop together. Answer two questions and I'll draw your path.",
+        ar: "راح نجهز محلك سوه. گلي اسمك وجاوبني على سؤالين، وأرسملك الخطوات.",
+        en: "Let's set up your shop together. Tell me your name, answer two questions, and I'll lay out the steps.",
+    },
+    "welcome.name": {
+        ar: "شنو اسمك؟",
+        en: "What's your name?",
     },
     "welcome.channel": {
         ar: "تشتغل بس أونلاين، لو عندك محل هم؟",
@@ -31,13 +35,9 @@ export const GUIDE_LINES = {
         ar: "تمام، يلا نبدي بالأساس. ثلاث خطوات وتخلص.",
         en: "Great, let's start with the basics. Three steps and you're done.",
     },
-    "shop.name": {
-        ar: "أول شي نسمي محلك. اكتب اسمه مثل ما تريد الزباين يشوفوه.",
-        en: "First, name your shop. Type it the way you want customers to see it.",
-    },
-    "shop.logo": {
-        ar: "هسه حط اللوگو مالتك. أي صورة واضحة تمشي.",
-        en: "Now add your logo. Any clear picture works.",
+    "shop.card": {
+        ar: "حط اسم محلك واللوگو هنا، ويطلعن فوگ بمحلك.",
+        en: "Put your shop's name and logo here. They show at the top of your shop.",
     },
     "shop.logoLast": {
         ar: "باقي اللوگو بس. حطه هسه ونفتح محلك.",
@@ -79,14 +79,6 @@ export const GUIDE_LINES = {
         ar: "اضغط «تخصيص» حتى ينفتح محرر المتجر.",
         en: "Click Customize to open the store editor.",
     },
-    "route.brandKit": {
-        ar: "اسم محلك واللوگو هنا. اضغط «هوية العلامة».",
-        en: "Your shop's name and logo live here. Click Style & branding.",
-    },
-    "route.editorMenu": {
-        ar: "اضغط زر القائمة فوق. بيه إعدادات محلك.",
-        en: "Tap the menu button at the top. Your shop's settings are in it.",
-    },
     "route.screenBack": {
         ar: "ارجع للمحرر من سهم الرجوع.",
         en: "Go back to the editor with the back arrow.",
@@ -98,6 +90,14 @@ export const GUIDE_LINES = {
     "route.products": {
         ar: "منتجاتك كلها بصفحة «المنتجات». اضغط عليها.",
         en: "All your products live under Products. Click it.",
+    },
+    "route.orders": {
+        ar: "طلباتك كلها بصفحة «الطلبات». اضغط عليها.",
+        en: "All your orders live under Orders. Click it.",
+    },
+    "route.printing": {
+        ar: "تطبع وصولاتك من «مكتب الشحن». اضغط عليه.",
+        en: "You print your labels from the Dispatch desk. Click it.",
     },
     "route.productsEmpty": {
         ar: "هاي صفحة منتجاتك. فارغة هسه، بس راح نعبيها سوه بسهولة.",
@@ -127,6 +127,10 @@ export const GUIDE_LINES = {
         ar: "لا تشيل هم شكل المحل هسه. انشره، وبعدين نرجعله سوه ونخليه حلو وعلى ذوقك.",
         en: "Don't worry about how the shop looks yet. Publish it, and later we'll come back and make it beautiful, your way.",
     },
+    "open.confirm": {
+        ar: "هذا محلك. من تفتحه، الزباين يكدرون يشوفونه ويطلبون منه.",
+        en: "This is your shop. Once it's open, customers can see it and order from it.",
+    },
     "done.title": {
         ar: "عاشت إيدك! محلك صار مفتوح للناس.",
         en: "Well done! Your shop is open to everyone.",
@@ -136,8 +140,8 @@ export const GUIDE_LINES = {
         en: "Here's your shop link. Copy it into your bio and share it on Instagram and TikTok.",
     },
     "fo.offer": {
-        ar: "أول مرة بصفحة الطلبات؟ سوينالك 3 طلبات تجربة، تعال نمشي بيها سوه.",
-        en: "First time on Orders? We made you 3 practice orders. Let's walk through them together.",
+        ar: "تريد نتمرن سوه قبل الطلبات الحقيقية؟ نسويلك 3 طلبات تجربة ونمشي بيها خطوة خطوة.",
+        en: "Want to practise before real orders come in? We'll make you 3 practice orders and walk through them step by step.",
     },
     "fo.statuses": {
         ar: "كل طلب يمشي بهالمراحل من اليسار لليمين. «مكتمل» يعني الفلوس وصلتك بإيدك.",
@@ -166,6 +170,10 @@ export const GUIDE_LINES = {
     "fo.dispatch": {
         ar: "مكتب الشحن تجيه آخر اليوم: تطبع كل الوصولات مرة وحدة، وتسلمها للمندوب.",
         en: "Come to the dispatch desk at the end of the day: print all the labels at once and hand them to the courier.",
+    },
+    "fo.dispatchOther": {
+        ar: "مكتب الشحن تجيه آخر اليوم: تطبع كل الوصولات مرة وحدة، وتسلمها لمندوب شركتك.",
+        en: "Come to the dispatch desk at the end of the day: print all the labels at once and hand them to your delivery company.",
     },
     "fo.done": {
         ar: "عاشت إيدك! هيچ يمشي يومك. اضغط «خلصنا» وتنشال طلبات التجربة، وإنت جاهز للطلبات الحقيقية.",

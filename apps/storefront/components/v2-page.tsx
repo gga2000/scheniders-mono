@@ -13,6 +13,7 @@ import { ExperimentBeacon } from "./experiment-beacon";
 import { CartSignal } from "./cart-signal";
 import { FunnelBeacon } from "./funnel-beacon";
 import { SectionReveal } from "./section-reveal";
+import { PoweredByFermi } from "./powered-by-fermi";
 import { isDraftViewRequest, isQuietViewRequest } from "@/lib/draft-view";
 import type {
   StoreConfigV2,
@@ -131,7 +132,7 @@ export async function V2Page({
   // request. `toSectionTenant` keeps exactly the fields sections read.
   const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
     ...renderCtx,
-    tenant: toSectionTenant(renderCtx.tenant),
+    tenant: toSectionTenant(renderCtx.tenant, v2.brand_kit?.identity),
     // Published guides, resolved once here rather than at each of the ~19
     // routes. Summaries only, for the same reason the tenant is pruned: a
     // guides list must not serialise the section tree of every guide it
@@ -191,6 +192,7 @@ export async function V2Page({
         renderCtx={sectionCtx}
         slots={["footer"]}
       />
+      <PoweredByFermi locale={resolvedLocale} storeSlug={renderCtx.tenant.slug} />
       {/* Sticky bottom bar — fixed-position, so DOM order after the footer is
           fine. Renders only when a tenant configures the slot; page-specific
           sticky CTAs (PDP add-to-cart, category ORDER NOW) live in their own

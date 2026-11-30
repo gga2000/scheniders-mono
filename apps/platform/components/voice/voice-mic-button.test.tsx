@@ -7,6 +7,24 @@ import { VoiceMicButton } from "./voice-mic-button";
 const toastError = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({ toast: { error: (...a: unknown[]) => toastError(...a) } }));
 
+/** The Gemini mic, off unless a test turns it on; its callbacks are kept for the test to call. */
+const gemini = vi.hoisted(() => ({
+    supported: false,
+    recording: false,
+    reading: false,
+    start: vi.fn(async () => {}),
+    stop: vi.fn(),
+    onText: null as ((text: string) => void) | null,
+    onFailure: null as ((failure: string) => void) | null,
+}));
+vi.mock("@/hooks/use-gemini-typing", () => ({
+    useGeminiTyping: (args: { onText: (text: string) => void; onFailure: (failure: string) => void }) => {
+        gemini.onText = args.onText;
+        gemini.onFailure = args.onFailure;
+        return { supported: gemini.supported, recording: gemini.recording, reading: gemini.reading, start: gemini.start, stop: gemini.stop };
+    },
+}));
+
 /** Stands in for the browser's speech service; the test plays its events. */
 class FakeSpeech {
     static last: FakeSpeech | null = null;
@@ -35,19 +53,25 @@ function Box({ initial = "", maxLength, onChange }: { initial?: string; maxLengt
     return <VoiceMicButton value={initial} onValueChange={onChange} maxLength={maxLength} />;
 }
 
+type BraveNavigator = Navigator & { brave?: object };
+
 beforeEach(() => {
     FakeSpeech.last = null;
     (window as SpeechWindow).webkitSpeechRecognition = FakeSpeech;
+    Object.assign(gemini, { supported: false, recording: false, reading: false, onText: null, onFailure: null });
+    gemini.start.mockClear();
+    gemini.stop.mockClear();
 });
 
 afterEach(() => {
     cleanup();
     delete (window as SpeechWindow).webkitSpeechRecognition;
+    delete (navigator as BraveNavigator).brave;
     toastError.mockReset();
 });
 
 describe("VoiceMicButton", () => {
-    it("hides where the browser cannot listen", () => {
+    it("hides where the browser can neither listen nor record", () => {
         delete (window as SpeechWindow).webkitSpeechRecognition;
         render(<Box onChange={vi.fn()} />);
         expect(screen.queryByRole("button")).toBeNull();
@@ -118,5 +142,69 @@ describe("VoiceMicButton", () => {
         const speech = FakeSpeech.last;
         unmount();
         expect(speech?.abort).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("VoiceMicButton where the browser has no free speech service", () => {
+    it("uses the Gemini mic in Brave, whose speech service always fails", () => {
+        (navigator as BraveNavigator).brave = {};
+        gemini.supported = true;
+        render(<Box onChange={vi.fn()} />);
+        fireEvent.click(screen.getByRole("button", { name: "voice.start" }));
+        expect(gemini.start).toHaveBeenCalledTimes(1);
+        expect(FakeSpeech.last).toBeNull();
+    });
+
+    it("uses the Gemini mic where there is no speech service (Firefox)", () => {
+        delete (window as SpeechWindow).webkitSpeechRecognition;
+        gemini.supported = true;
+        render(<Box onChange={vi.fn()} />);
+        fireEvent.click(screen.getByRole("button", { name: "voice.start" }));
+        expect(gemini.start).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops recording on the second press", () => {
+        delete (window as SpeechWindow).webkitSpeechRecognition;
+        gemini.supported = true;
+        gemini.recording = true;
+        render(<Box onChange={vi.fn()} />);
+        fireEvent.click(screen.getByRole("button", { name: "voice.stop" }));
+        expect(gemini.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows it is typing and can't be pressed while Gemini reads", () => {
+        delete (window as SpeechWindow).webkitSpeechRecognition;
+        gemini.supported = true;
+        gemini.reading = true;
+        render(<Box onChange={vi.fn()} />);
+        const button = screen.getByRole("button", { name: "voice.reading" });
+        expect(button.hasAttribute("disabled")).toBe(true);
+        expect(button.getAttribute("aria-busy")).toBe("true");
+    });
+
+    it("writes Gemini's words after what was typed, within the box's limit", () => {
+        delete (window as SpeechWindow).webkitSpeechRecognition;
+        gemini.supported = true;
+        const onChange = vi.fn();
+        render(<Box initial="قطعتين" maxLength={15} onChange={onChange} />);
+        fireEvent.click(screen.getByRole("button"));
+        act(() => gemini.onText?.("لون أسود حجم كبير"));
+        expect(onChange).toHaveBeenLastCalledWith("قطعتين لون أسود");
+    });
+
+    it("says when the store's day of voice typing is used up", () => {
+        delete (window as SpeechWindow).webkitSpeechRecognition;
+        gemini.supported = true;
+        render(<Box onChange={vi.fn()} />);
+        act(() => gemini.onFailure?.("limit"));
+        expect(toastError).toHaveBeenCalledWith("voice.limit");
+    });
+
+    it("says when the platform's day of AI reading is used up", () => {
+        delete (window as SpeechWindow).webkitSpeechRecognition;
+        gemini.supported = true;
+        render(<Box onChange={vi.fn()} />);
+        act(() => gemini.onFailure?.("gemini_platform_day"));
+        expect(toastError).toHaveBeenCalledWith("aiReader.platformDay");
     });
 });

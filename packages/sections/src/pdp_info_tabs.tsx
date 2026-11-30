@@ -9,9 +9,12 @@
 
 import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
+import { INFO_TAB_TOPICS } from "./helpers/promise-fields";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpInfoTabsRender } from "./pdp_info_tabs.client";
+import { PdpInfoTabsRender } from "./pdp_info_tabs.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   tabs: z.array(
@@ -43,18 +46,16 @@ const defaultProps: Props = {
     {
       key: "shipping",
       label_i18n: { en: "Shipping", ar: "الشحن" },
-      body_i18n: {
-        en: "Same-day Baghdad. 1–3 days for other governorates.",
-        ar: "نفس اليوم في بغداد، 1-3 أيام للمحافظات الأخرى.",
-      },
+      // The store writes it from its settings: the delivery time the shop
+      // set, and where the fee shows.
+      body_i18n: undefined,
     },
     {
       key: "returns",
       label_i18n: { en: "Returns", ar: "الإرجاع" },
-      body_i18n: {
-        en: "14-day free returns on unopened items.",
-        ar: "إرجاع مجاني خلال 14 يوماً للمنتجات غير المفتوحة.",
-      },
+      // The store writes it from its settings (returnsLine): the return
+      // window the shop set, else what the shopper can do without one.
+      body_i18n: undefined,
     },
   ],
 };
@@ -71,7 +72,9 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
-  render: PdpInfoTabsRender,
+  render: withClientContext(PdpInfoTabsRender),
+  withCurrentCopy: withPromiseCopy<Props>("pdp_info_tabs"),
+  promiseFields: { "tabs[].body_i18n": { kind: "topic_body", key: "key", topics: INFO_TAB_TOPICS } },
 };
 
 registerSection(definition);

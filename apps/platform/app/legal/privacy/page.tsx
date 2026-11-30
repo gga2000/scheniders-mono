@@ -1,0 +1,147 @@
+import type { Metadata } from "next";
+import { LegalPage, type LegalCopy } from "@/components/legal/legal-page";
+import { LEGAL_CONTACT_EMAIL, LEGAL_UPDATED_AR, LEGAL_UPDATED_EN } from "@/lib/legal-contact";
+
+export const metadata: Metadata = { title: "Privacy policy · Fermi" };
+
+const en: LegalCopy = {
+    title: "Privacy policy",
+    updated: LEGAL_UPDATED_EN,
+    sections: [
+        {
+            heading: "Who we are",
+            body: [
+                "Fermi is an online shop and order app for sellers in Iraq. In this policy “we” means Fermi, “sellers” means the shops that use Fermi, and “shoppers” means the people who buy from them.",
+            ],
+        },
+        {
+            heading: "What we keep",
+            body: [
+                [
+                    "Seller accounts: name, phone number, email, shop name and settings. Passwords are kept only as a secure hash by our sign-in provider.",
+                    "What a shop runs on Fermi: products, orders, payments, expenses, and the shoppers’ names, phone numbers and delivery addresses that the seller enters or that shoppers type at checkout.",
+                    "Meta ads, only when a seller links their own ad account: spend, impressions, clicks, purchases, and campaign, ad set and ad names. We only read. We never create, change, pause or start ads, never spend money, and never see payment cards.",
+                    "Error reports and basic logs that keep the app working.",
+                ],
+            ],
+        },
+        {
+            heading: "Why we use it",
+            body: [
+                "To run each seller’s shop and orders, show the seller their own reports (for example profit after ad spend), send the order messages the seller switched on, bill the seller’s plan, and keep the service safe. We do not sell personal data and do not use it to advertise to anyone.",
+            ],
+        },
+        {
+            heading: "Data from Meta",
+            body: [
+                "Ad data we read from Meta is shown only to the seller who linked that ad account, inside their own Fermi account. We do not share it with other sellers or anyone else, do not sell it, and do not use it to build profiles of people. A seller can end our access at any time in Meta’s business settings, by removing the token they made for Fermi or by removing Fermi as a partner on the ad account.",
+            ],
+        },
+        {
+            heading: "Who else handles it",
+            body: [
+                "Only services that do a job for us, and only the data that job needs:",
+                [
+                    "Hosting and database: Vercel and Supabase.",
+                    "Email: Resend. Error reports: Sentry.",
+                    "WhatsApp order messages the seller switched on: Interakt.",
+                    "Couriers the seller connects (such as Prime and Al-Waseet) receive the delivery details of the orders sent to them.",
+                    "Reading a spoken or pasted order into a form, when the seller uses it: Google Gemini.",
+                    "Meta, only to read the seller’s own ad results.",
+                ],
+            ],
+        },
+        {
+            heading: "How long we keep it",
+            body: [
+                "While the seller’s account is open. When a seller closes their account or asks us to delete their data, we delete it within 30 days, except records the law requires us to keep, such as billing records.",
+            ],
+        },
+        {
+            heading: "How we protect it",
+            body: [
+                "Everything travels encrypted (HTTPS). Each shop sees only its own data. Access tokens for Meta and couriers stay on our servers and are never shown again after they are saved.",
+            ],
+        },
+        {
+            heading: "Your choices",
+            body: [
+                `Sellers can see and correct their data in the app. Anyone can ask what we keep about them, or ask us to delete it: see “Delete your data” below, or email ${LEGAL_CONTACT_EMAIL}.`,
+                "If this policy changes in a way that matters, we update the date above and tell sellers in the app.",
+            ],
+        },
+    ],
+};
+
+const ar: LegalCopy = {
+    title: "سياسة الخصوصية",
+    updated: LEGAL_UPDATED_AR,
+    sections: [
+        {
+            heading: "منو احنا",
+            body: [
+                "Fermi تطبيق متجر وطلبات للبياعين بالعراق. بهاي السياسة «احنا» يعني Fermi، و«البياع» يعني المتجر اللي يستخدم Fermi، و«الزبون» يعني اللي يشتري منه.",
+            ],
+        },
+        {
+            heading: "شنو نحتفظ بيه",
+            body: [
+                [
+                    "حساب البياع: الاسم، رقم الموبايل، الإيميل، اسم المتجر وإعداداته. الرمز السري ينحفظ مشفّر بس عند مزوّد تسجيل الدخول.",
+                    "شغل المتجر على Fermi: المنتجات، الطلبات، الدفعات، المصاريف، وأسماء الزباين وأرقامهم وعناوين التوصيل اللي يدخلها البياع أو يكتبها الزبون وقت الطلب.",
+                    "إعلانات ميتا، بس إذا البياع ربط حسابه الإعلاني: الصرف، الظهور، النقرات، المشتريات، وأسماء الحملات والمجموعات والإعلانات. نقرا بس. ما نسوي ولا نغيّر ولا نوقف ولا نشغّل أي إعلان، وما نصرف فلوس، وما نشوف البطاقات.",
+                    "تقارير الأخطاء والسجلات البسيطة اللي تخلي التطبيق يشتغل.",
+                ],
+            ],
+        },
+        {
+            heading: "ليش نستخدمه",
+            body: [
+                "حتى نشغّل متجر البياع وطلباته، ونراويه تقاريره (مثل الربح بعد صرف الإعلانات)، ونرسل رسايل الطلبات اللي هو شغّلها، ونحاسبه على باقته، ونحمي الخدمة. ما نبيع البيانات الشخصية، وما نستخدمها حتى نعلن لأي واحد.",
+            ],
+        },
+        {
+            heading: "البيانات من ميتا",
+            body: [
+                "بيانات الإعلانات اللي نقراها من ميتا تطلع بس للبياع اللي ربط ذاك الحساب، جوّه حسابه بـ Fermi. ما ننطيها لبياع ثاني ولا لأي أحد، وما نبيعها، وما نسوي بيها ملفات عن الناس. البياع يكدر يقطع وصولنا بأي وقت من إعدادات النشاط التجاري بميتا: يشيل الرمز اللي سواه لـ Fermi، أو يشيل Fermi من شركاء الحساب الإعلاني.",
+            ],
+        },
+        {
+            heading: "منو غيرنا يتعامل وياها",
+            body: [
+                "بس خدمات تسوي شغلة النا، وبس البيانات اللي تحتاجها هاي الشغلة:",
+                [
+                    "الاستضافة وقاعدة البيانات: Vercel و Supabase.",
+                    "الإيميل: Resend. تقارير الأخطاء: Sentry.",
+                    "رسايل الواتساب للطلبات اللي البياع شغّلها: Interakt.",
+                    "شركات التوصيل اللي يربطها البياع (مثل Prime والوسيط) توصلها معلومات توصيل الطلبات اللي تنرسل الها.",
+                    "قراءة طلب محچي أو ملصوق وتحويله لاستمارة، لما البياع يستخدمها: Google Gemini.",
+                    "ميتا، بس حتى نقرا نتايج إعلانات البياع نفسه.",
+                ],
+            ],
+        },
+        {
+            heading: "شكد نحتفظ بيه",
+            body: [
+                "طول ما حساب البياع مفتوح. لما البياع يسد حسابه أو يطلب نمسح بياناته، نمسحها خلال 30 يوم، إلا السجلات اللي القانون يطلب نخليها، مثل سجلات الفواتير.",
+            ],
+        },
+        {
+            heading: "شلون نحميه",
+            body: [
+                "كلشي ينتقل مشفّر (HTTPS). كل متجر يشوف بياناته بس. رموز الوصول مال ميتا وشركات التوصيل تبقى بسيرفراتنا وما تطلع مرة ثانية بعد ما تنحفظ.",
+            ],
+        },
+        {
+            heading: "شنو تكدر تسوي",
+            body: [
+                `البياع يكدر يشوف بياناته ويصلّحها من التطبيق. أي واحد يكدر يسأل شنو نحتفظ عنه، أو يطلب نمسحه: شوف «امسح بياناتك» جوّه، أو راسلنا على ${LEGAL_CONTACT_EMAIL}.`,
+                "إذا تغيّرت هاي السياسة بشي مهم، نحدّث التاريخ فوق ونكول للبياعين بالتطبيق.",
+            ],
+        },
+    ],
+};
+
+export default function PrivacyPage() {
+    return <LegalPage en={en} ar={ar} />;
+}

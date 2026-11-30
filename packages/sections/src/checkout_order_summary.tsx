@@ -10,7 +10,9 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { CheckoutOrderSummaryRender } from "./checkout_order_summary.client";
+import { CheckoutOrderSummaryRender } from "./checkout_order_summary.lazy";
+import { withClientContext } from "./helpers/client-context";
+import { CHECKOUT_SUMMARY_COPY, withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -27,10 +29,9 @@ export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   heading_i18n: { en: "Order summary", ar: "ملخّص الطلب" },
-  cod_note_i18n: {
-    en: "Cash on delivery — pay only after inspection.",
-    ar: "الدفع عند الاستلام — لا تدفع إلا بعد فحص الطلب.",
-  },
+  // Today's words; the note stores were seeded with before reads as these
+  // (./checkout_order_summary.copy).
+  cod_note_i18n: CHECKOUT_SUMMARY_COPY.cod_note_i18n,
   sticky: true,
   show_thumbnails: true,
 };
@@ -47,7 +48,8 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout"],
   schema,
   defaultProps,
-  render: CheckoutOrderSummaryRender,
+  render: withClientContext(CheckoutOrderSummaryRender),
+  withCurrentCopy: withCurrentCheckoutSummaryCopy,
 };
 
 registerSection(definition);

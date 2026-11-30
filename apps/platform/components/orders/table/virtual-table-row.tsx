@@ -22,6 +22,9 @@ import { StatusDropdown } from './status-dropdown';
 import { copyToClipboard } from './copy-to-clipboard';
 import { EnteredByMark } from '../card/entered-by-mark';
 import { ClaudeChip } from '../card/claude-chip';
+import { deliveryNoteText } from '../card/delivery-note-line';
+import { orderListTotal } from '@/lib/order-money';
+import { deliveryNote } from '@/lib/orders/delivery-note';
 
 
 export interface VirtualTableRowProps {
@@ -87,6 +90,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
 }: VirtualTableRowProps) {
     const { t, language } = useLanguage();
     const isReturn = order.is_return;
+    const amount = orderListTotal(order);
     const itemLines = mergeOrderItems<Order["items"][number]>(order.items);
     const isPriority = order.priority === "urgent" || order.priority === "high";
     const isCancelled = order.status === "cancelled";
@@ -313,15 +317,18 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 </div>
             </div>
 
-            {/* Amount */}
+            {/* Amount: what the customer pays, delivery included, as on the card (lib/order-money) */}
             <div role="cell" className={`px-3 ${cellPy} h-full flex items-center border-r border-gray-100/60`}>
                 <div className="flex flex-col items-start gap-0.5">
                     <div className="flex items-center gap-1">
-                        <span className={cn("font-mono font-bold whitespace-nowrap", isReturn ? "text-xs text-red-600" : "text-sm text-emerald-600", !isReturn && Math.abs(Number(order.price)) > modePrice && modePrice > 0 && "text-amber-600", !isReturn && Math.abs(Number(order.price)) < modePrice && modePrice > 0 && "text-blue-600")}>
-                            {formatIQD(isReturn ? -Math.abs(Number(order.price)) : Math.abs(Number(order.price)))}
+                        <span
+                            className={cn("font-mono font-bold whitespace-nowrap", isReturn ? "text-xs text-red-600" : "text-sm text-emerald-600", !isReturn && Math.abs(amount) > modePrice && modePrice > 0 && "text-amber-600", !isReturn && Math.abs(amount) < modePrice && modePrice > 0 && "text-blue-600")}
+                            title={deliveryNoteText(deliveryNote(order, false), t)}
+                        >
+                            {formatIQD(amount)}
                         </span>
-                        {!isReturn && Math.abs(Number(order.price)) > modePrice && modePrice > 0 && <TrendingUp className="w-3 h-3 text-amber-500" />}
-                        {!isReturn && Math.abs(Number(order.price)) < modePrice && modePrice > 0 && <TrendingDown className="w-3 h-3 text-blue-500" />}
+                        {!isReturn && Math.abs(amount) > modePrice && modePrice > 0 && <TrendingUp className="w-3 h-3 text-amber-500" />}
+                        {!isReturn && Math.abs(amount) < modePrice && modePrice > 0 && <TrendingDown className="w-3 h-3 text-blue-500" />}
                     </div>
                     {(order.payment_status === "paid" || order.payment_status === "prepaid") && (
                         <span className="px-1.5 py-0.5 text-[11px] bg-emerald-100 text-emerald-700 rounded-md font-bold">{t("orders.card.paid")}</span>

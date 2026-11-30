@@ -1,10 +1,13 @@
 "use client";
 
 import { variantChanges } from "@/lib/variant-changes";
+import { bySizeOrder } from "@/lib/products/size-stock";
+import { COUNT_NOTE } from "@/lib/products/stock-count";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { refreshProductRows } from "@/hooks/use-products-query";
+import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
 import { isCanonicalSlug, slugify } from "@scheniders/shared";
@@ -441,7 +444,8 @@ function calculateVariantDiff(
     };
 }
 
-function productToFormData(product: Product): ProductEditorFormData {
+/** A saved product as the editor's form holds it. Sizes come in the merchant's order (bySizeOrder), as in the stock count and the order picker. */
+export function productToFormData(product: Product): ProductEditorFormData {
     return {
         name: product.name,
         short_name: product.short_name || "",
@@ -471,7 +475,7 @@ function productToFormData(product: Product): ProductEditorFormData {
         box_slots: product.box_slots ?? null,
         box_category_id: product.box_category_id ?? null,
         variant_options: [], // loaded separately from product_options table
-        variants: (product.variants || []).map((v) => ({
+        variants: [...(product.variants ?? [])].sort(bySizeOrder).map((v) => ({
             id: v.id,
             name: v.name,
             // A variant without its own price sells at the product price.
@@ -1172,6 +1176,11 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 if (newProduct) {
                     // The edit page finds the product in the list: put the row there first.
                     await refreshProductRows(queryClient, tenantId, [newProduct.id]);
+                    // A new shop's setup guide ticks its first product from the shop
+                    // itself: read it now, so the guide moves on with the page instead
+                    // of walking to «المنتجات» again until its next look (new-merchant
+                    // test, 29 Nov).
+                    if (tenantId) await queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) });
                     refreshRowOf = null;
                     router.push(`/products/${newProduct.id}/edit`);
                 }
@@ -1251,7 +1260,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     await productRepository.setCountedStock({
                         productId: product.id,
                         counted: formData.stock_quantity,
-                        notes: "Product editor",
+                        notes: COUNT_NOTE.productPage,
                     });
                 }
                 const loadedVariantStock = new Map(
@@ -1294,7 +1303,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                                 productId: product.id,
                                 variantId: variant.id,
                                 counted: variant.stock_quantity,
-                                notes: "Product editor",
+                                notes: COUNT_NOTE.productPage,
                             });
                         }
                         savedVariants.push(variant);

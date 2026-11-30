@@ -10,6 +10,7 @@ import {
     type PrimeStatementRowView,
 } from "@/hooks/use-prime-statements";
 import { downloadCsv } from "@/lib/export-utils";
+import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
 import { primePaidButNotDelivered } from "@/lib/prime/statement";
 import { primeWhen } from "@/lib/prime/when";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,8 @@ const button =
 const dark = "inline-flex h-11 items-center justify-center rounded-full bg-[var(--ink)] px-[18px] text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-60 dark:bg-white dark:text-[var(--ink)]";
 
 /** Prime collected another amount than our books expect for this parcel. */
-const collectDiffers = (row: PrimeStatementRowView) => row.ours?.collect != null && row.primeCollect !== row.ours.collect;
+const collectDiffers = (row: PrimeStatementRowView) =>
+    row.ours?.collect != null && row.primeCollect !== row.ours.collect && !(row.ours.paysCustomer === true && row.primeCollect === PRIME_PAY_PLACEHOLDER_IQD);
 /** Prime charged another fee than it quoted for this parcel. */
 const feeDiffers = (row: PrimeStatementRowView) => row.ours?.fee != null && row.primeFee !== row.ours.fee;
 

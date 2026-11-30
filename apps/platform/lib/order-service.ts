@@ -5,7 +5,8 @@ import { Order } from "@/lib/supabase";
 import { canCreateOrder, type OrderLimitCode } from "@/lib/tenant";
 import { assertNotBlocked, TenantBlockedError } from "@/lib/restrictions";
 import { reportOrderError } from "@/lib/order-telemetry";
-import { findForeignCatalogRefs, hasNegativeQuantity } from "@/lib/order-items-tenant";
+import { findForeignCatalogRefs, hasQuantityBelowOne } from "@/lib/order-items-tenant";
+import { toOmsGovernorateCode } from "@scheniders/shared";
 
 /**
  * Trusted, server-side order creation.
@@ -69,8 +70,8 @@ export async function createOrderForTenant(
 
         // ── 1b. Every line's product / variant must be this tenant's (F-001) ──
         const items = Array.isArray(orderData.items) ? orderData.items : [];
-        if (hasNegativeQuantity(items)) {
-            return { success: false, error: "Item quantity cannot be negative." };
+        if (hasQuantityBelowOne(items)) {
+            return { success: false, error: "Item quantity must be at least 1." };
         }
         const foreign = await findForeignCatalogRefs(
             async (table, ids) => {
@@ -88,6 +89,11 @@ export async function createOrderForTenant(
         // ── 2. Create the order ──
         const payload = {
             ...orderData,
+            // The order form, voice / screenshot fill and Telegram send only the
+            // governorate's Arabic name in `city`. Without the code the order was
+            // stored with governorate_code null, so the customers list showed no
+            // governorate for every hand-made order (storefront orders carry it).
+            governorate_code: orderData.governorate_code || (orderData.city ? toOmsGovernorateCode(orderData.city) : undefined) || null,
             status: orderData.status || "confirmed",
             priority: orderData.priority || "normal",
             payment_status: orderData.payment_status || "cod",

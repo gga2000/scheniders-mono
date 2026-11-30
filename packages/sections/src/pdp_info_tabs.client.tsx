@@ -4,7 +4,10 @@
 // Tabbed content panel for the PDP. Default tabs are
 // Description / Specs / Shipping / Returns, each with its own i18n rich
 // body. Reads runtime.product so the Description tab can fall back to
-// product.description when no override is set.
+// product.description when no override is set. The Shipping and Returns
+// tabs left without a body of the merchant's are written from the store's
+// settings (topicAnswer): the delivery time when the shop set one and
+// where the fee is shown, the return window when set.
 // =====================================================================
 // Client half of `pdp_info_tabs` — the component (hooks / browser APIs). The
 // schema, defaults and registry entry live in `./pdp_info_tabs.tsx` so the
@@ -15,8 +18,11 @@
 
 import { useState } from "react";
 import { resolveI18n } from "@scheniders/shared";
+import { topicAnswer } from "@scheniders/shared/service-promises";
 import { BentoCard, Section } from "./helpers/primitives";
-import type { SectionRenderContext } from "./_types";
+import { INFO_TAB_TOPICS } from "./helpers/promise-fields";
+import { promiseSettingsOf } from "./helpers/promise-settings";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_info_tabs";
 
 function renderRich(text: string): React.ReactNode {
@@ -38,7 +44,7 @@ export function PdpInfoTabsRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const product = ctx.product;
@@ -63,10 +69,16 @@ export function PdpInfoTabsRender({
     return null;
   }
 
-  if (props.tabs.length === 0) return null;
+  const settings = promiseSettingsOf(ctx.tenant);
+  const tabs = props.tabs.flatMap((tab) => {
+    const shown = topicAnswer(INFO_TAB_TOPICS[tab.key] ?? null, resolveI18n(tab.body_i18n, locale), settings, locale);
+    return shown ? [{ tab, explicitBody: shown.text }] : [];
+  });
+  const current = tabs[active] ?? tabs[0];
+  if (!current) return null;
 
-  const activeTab = props.tabs[active] ?? props.tabs[0]!;
-  const explicitBody = resolveI18n(activeTab.body_i18n, locale);
+  const activeTab = current.tab;
+  const explicitBody = current.explicitBody;
   const fallback =
     activeTab.key === "description" && !explicitBody && product.description
       ? product.description
@@ -85,9 +97,9 @@ export function PdpInfoTabsRender({
               "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",
           }}
         >
-          {props.tabs.map((tab, i) => {
+          {tabs.map(({ tab }, i) => {
             const label = resolveI18n(tab.label_i18n, locale);
-            const isActive = i === active;
+            const isActive = tab === activeTab;
             return (
               <button
                 key={tab.key}

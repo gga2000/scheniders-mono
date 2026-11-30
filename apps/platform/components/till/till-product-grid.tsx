@@ -140,7 +140,7 @@ export function TillProductGrid({ products, loading, overview, sound, compact, o
     return (
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-5">
             <form onSubmit={submit}>
-                <label className="flex h-14 items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 transition-colors focus-within:border-[var(--ink)] dark:focus-within:border-[#EFFF00]">
+                <label className="flex h-14 items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 transition-colors focus-within:border-[var(--ink)] dark:focus-within:border-[#E5243B]">
                     <ScanLine className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
                     <input
                         ref={searchRef}
@@ -333,7 +333,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
             className={cn(
                 "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors",
                 on
-                    ? "border-transparent bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]"
+                    ? "border-transparent bg-[var(--ink)] text-white dark:bg-[#E5243B] dark:text-white"
                     : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:border-[var(--ink)]/30 dark:hover:border-white/25",
             )}
         >
@@ -455,7 +455,7 @@ function InCartBadge({ n, className }: { n: number; className: string }) {
     const { t } = useLanguage();
     if (n <= 0) return null;
     return (
-        <span className={cn("absolute rounded-full bg-[#EFFF00] font-bold tabular-nums text-[#121212] shadow-sm", className)} aria-label={t("till.sell.inCart", { n })}>
+        <span className={cn("absolute rounded-full bg-[#E5243B] font-bold tabular-nums text-white shadow-sm", className)} aria-label={t("till.sell.inCart", { n })}>
             ×{n}
         </span>
     );

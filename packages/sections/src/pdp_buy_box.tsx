@@ -4,7 +4,8 @@
 // The PDP conversion hub, in the Candy Bento lockup:
 //   • white info card — On-Sale/New badge, title, optional rating, price +
 //     compare-at + "-X% WOW!" sticker
-//   • butter CodCard — glorified cash-on-delivery (24h + pay-cash + inspect)
+//   • butter CodCard — glorified cash-on-delivery (delivery + pay-cash, and
+//     the door check while the shop has it on: the store's settings decide)
 //   • dashed options card — SIZE pills (size-like variants), OPTION pills
 //     (the rest), QTY stepper, "Size Guide" link
 //   • inline add-to-cart + WhatsApp
@@ -18,7 +19,8 @@ import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpBuyBoxRender } from "./pdp_buy_box.client";
+import { PdpBuyBoxRender } from "./pdp_buy_box.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   add_to_cart_label_i18n: i18nStringSchema,
@@ -66,7 +68,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
-  render: PdpBuyBoxRender,
+  render: withClientContext(PdpBuyBoxRender),
 };
 
 registerSection(definition);

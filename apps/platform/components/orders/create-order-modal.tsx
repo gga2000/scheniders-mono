@@ -2,7 +2,6 @@
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { formatIQD } from "@/lib/utils";
-import { toast } from "@/hooks/use-toast";
 import { Package, Save, X, FileText, AlertTriangle, RefreshCw, Ban } from "lucide-react";
 import { ProductPicker } from "./product-picker";
 import { BulkUploadModal } from "./bulk-upload-modal";
@@ -13,6 +12,8 @@ import { CreateOrderProductsSection } from "./create-order/create-order-products
 import { CreateOrderTakeSection } from "./create-order/create-order-take-section";
 import { useTenant } from "@/hooks/use-tenant";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
+import { FillMark } from "./create-order/fill-effect";
+import { CreateOrderScrollArea } from "./create-order/create-order-scroll-area";
 export type { CreateOrderModalInitialData } from "./create-order/use-create-order-model";
 
 export function CreateOrderModal(props: CreateOrderModalProps) {
@@ -25,7 +26,11 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
 
     return (
         <>
-            <Dialog open={open} onOpenChange={() => { if (!showProductPicker) handleClose(); }} modal={!showProductPicker}>
+            {/* Stays modal while the product picker is open: Radix renders a different
+                content component for modal and non-modal, so flipping `modal` remounted the
+                form and threw its scroll back to the top after every added product. The
+                picker is a Radix dialog of its own and stacks on top of this one. */}
+            <Dialog open={open} onOpenChange={() => { if (!showProductPicker) handleClose(); }}>
                 <DialogContent className="max-w-2xl bg-white border border-[var(--card-border)] !rounded-2xl overflow-hidden p-0 create-order-modal">
                     {/* Header */}
                     <DialogHeader className="px-6 py-4 border-b border-[var(--card-border)] bg-[var(--background)]">
@@ -77,7 +82,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                         </DialogTitle>
                     </DialogHeader>
 
-                    <div className="p-6 space-y-5 max-h-[65vh] overflow-y-auto">
+                    <CreateOrderScrollArea m={m}>
                         {/* Plan Limit Block */}
                         {limitBlocked && (
                             <div className="flex items-center gap-3 p-3 rounded-xl bg-red-50 border border-red-200">
@@ -109,7 +114,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                     <span className="text-[11px] font-semibold text-amber-700">{t("orders.create.orderNotes")}</span>
                                     <span className="text-[11px] text-amber-400">{t("orders.create.onInvoice")}</span>
                                 </div>
-                                <div className="relative">
+                                <div className="relative isolate">
                                     <textarea
                                         value={formData.notes}
                                         onChange={(e) => updateField("notes", e.target.value)}
@@ -117,6 +122,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                         rows={2}
                                         className="w-full pl-3 pr-10 py-2 bg-amber-50/40 border border-amber-200/80 rounded-lg text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-amber-200 resize-none"
                                     />
+                                    <FillMark field="notes" />
                                     <VoiceMicButton
                                         value={formData.notes ?? ""}
                                         onValueChange={(next) => updateField("notes", next)}
@@ -130,7 +136,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                     <span className="text-[11px] font-semibold text-blue-700">{t("orders.create.internalNotes")}</span>
                                     <span className="text-[11px] text-blue-400">{t("orders.create.staffOnly")}</span>
                                 </div>
-                                <div className="relative">
+                                <div className="relative isolate">
                                     <textarea
                                         value={formData.internal_notes || ""}
                                         onChange={(e) => updateField("internal_notes", e.target.value)}
@@ -138,6 +144,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                         rows={2}
                                         className="w-full pl-3 pr-10 py-2 bg-blue-50/40 border border-blue-200/80 rounded-lg text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-blue-200 resize-none"
                                     />
+                                    <FillMark field="internal_notes" />
                                     <VoiceMicButton
                                         value={formData.internal_notes || ""}
                                         onValueChange={(next) => updateField("internal_notes", next)}
@@ -146,7 +153,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </CreateOrderScrollArea>
 
                     {stockWarning && (
                         <div role="alert" className="mx-6 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-right text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
@@ -222,66 +229,11 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                 onSelect={handleProductSelect}
             />
 
-            {/* Bulk Upload Modal */}
+            {/* Bulk Upload Modal: each ready row is created like a New Order. */}
             <BulkUploadModal
                 open={showBulkUpload}
                 onClose={() => setShowBulkUpload(false)}
-                onCreate={async (orders) => {
-                    let successCount = 0;
-                    let failCount = 0;
-
-                    // Create all orders with per-order error handling
-                    for (const orderData of orders) {
-                        try {
-                            const result = await onCreate({
-                                customer_name: orderData.customer_name,
-                                phone: orderData.phone,
-                                secondary_phone: orderData.secondary_phone || undefined,
-                                city: orderData.city,
-                                address_details: orderData.address,
-                                items: [],
-                                notes: '',
-                                internal_notes: `[AI رفع مجمع] تم استخراج البيانات تلقائياً`,
-                                price: 0,
-                                discount_amount: 0,
-                                delivery_fee: 0,
-                                is_shop_order: false,
-                                // ARCH-3: this was 'pending', which is not an
-                                // OrderStatus. OrderSchema validates status against
-                                // the enum, so every order this path created was
-                                // rejected with a validation error — the bulk image
-                                // upload could not create anything. Surfaced only
-                                // once `onCreate` stopped being typed `any`.
-                                status: 'new',
-                                source: 'whatsapp',
-                                priority: 'normal',
-                                payment_status: 'cod',
-                                is_return: false,
-                                is_replacement: false,
-                                is_archived: false,
-                                order_id: '',
-                            });
-                            
-                            if (result?.success) {
-                                successCount++;
-                            } else {
-                                failCount++;
-                                console.error(`Failed to create order for ${orderData.customer_name}:`, result?.error);
-                            }
-                        } catch (err) {
-                            failCount++;
-                            console.error(`Error creating order for ${orderData.customer_name}:`, err);
-                        }
-                    }
-                    
-                    if (failCount === 0) {
-                        toast.success(t("orders.create.bulkDone", { count: successCount }));
-                    } else if (successCount > 0) {
-                        toast.warning(t("orders.create.bulkPartial", { ok: successCount, failed: failCount }));
-                    } else {
-                        toast.error(t("orders.create.bulkFailed", { count: failCount }));
-                    }
-                }}
+                onCreate={onCreate}
             />
         </>
     );

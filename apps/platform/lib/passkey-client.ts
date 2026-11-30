@@ -9,8 +9,11 @@ import { z } from "zod";
 
 export type PasskeyOutcome =
     | { ok: true }
-    /** `cancelled`: the person closed the prompt, so nothing is shown. `exists`: this device already has one. */
-    | { ok: false, reason: "cancelled" | "exists" | "too_many" | "failed" };
+    /**
+     * `cancelled`: the person closed the prompt, so nothing is shown. `exists`: this device already has one.
+     * `step_up`: the account must prove it is them first (components/auth/step-up-dialog.tsx).
+     */
+    | { ok: false, reason: "cancelled" | "exists" | "too_many" | "failed" | "step_up" };
 
 /** True when this device can keep a passkey behind its own fingerprint, face or PIN. */
 export async function devicePasskeyAvailable(): Promise<boolean> {
@@ -30,6 +33,13 @@ async function post(path: string, body?: unknown): Promise<Response> {
         headers: { "Content-Type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
     });
+}
+
+/** The server wants the account to prove it is them before this change (lib/auth/step-up.ts). */
+async function wantsStepUp(res: Response): Promise<boolean> {
+    if (res.status !== 403) return false;
+    const body: unknown = await res.clone().json().catch(() => null);
+    return typeof body === "object" && body !== null && "error" in body && body.error === "step_up_required";
 }
 
 function failure(error: unknown): PasskeyOutcome {
@@ -56,18 +66,46 @@ export async function signInWithPasskey(): Promise<PasskeyOutcome> {
     }
 }
 
-/** Makes a passkey on this device for the signed-in user. */
-export async function registerPasskey(): Promise<PasskeyOutcome> {
-    const start = await post("/api/auth/passkey/register/options");
+/**
+ * Makes a passkey on this device for the signed-in user. `stepUpToken` is the
+ * proof the step-up dialog got; right after a password sign-in none is needed.
+ */
+export async function registerPasskey(stepUpToken?: string): Promise<PasskeyOutcome> {
+    const proof = stepUpToken === undefined ? {} : { step_up_token: stepUpToken };
+    const start = await post("/api/auth/passkey/register/options", proof);
+    if (await wantsStepUp(start)) return { ok: false, reason: "step_up" };
     const parsed = optionsReply.safeParse(await start.json().catch(() => null));
     if (!parsed.success) return { ok: false, reason: "failed" };
     try {
         const optionsJSON = parsed.data.data.options as unknown as PublicKeyCredentialCreationOptionsJSON;
         const response = await startRegistration({ optionsJSON });
-        const done = await post("/api/auth/passkey/register/verify", { challenge_id: parsed.data.data.challenge_id, response });
+        const done = await post("/api/auth/passkey/register/verify", { challenge_id: parsed.data.data.challenge_id, response, ...proof });
+        if (await wantsStepUp(done)) return { ok: false, reason: "step_up" };
         return done.ok ? { ok: true } : { ok: false, reason: "failed" };
     } catch (error) {
         return failure(error);
+    }
+}
+
+const proofReply = z.object({ success: z.literal(true), data: z.object({ step_up_token: z.string().min(1) }) });
+
+export type PasskeyProof = { ok: true; token: string } | { ok: false; reason: "cancelled" | "too_many" | "failed" };
+
+/** Proves it is the signed-in user with one of their own passkeys; the token is a step-up proof. */
+export async function proveWithPasskey(): Promise<PasskeyProof> {
+    const start = await post("/api/auth/step-up/passkey/options");
+    if (start.status === 429) return { ok: false, reason: "too_many" };
+    const parsed = optionsReply.safeParse(await start.json().catch(() => null));
+    if (!parsed.success) return { ok: false, reason: "failed" };
+    try {
+        const optionsJSON = parsed.data.data.options as unknown as PublicKeyCredentialRequestOptionsJSON;
+        const response = await startAuthentication({ optionsJSON });
+        const done = await post("/api/auth/step-up/passkey/verify", { challenge_id: parsed.data.data.challenge_id, response });
+        const proof = proofReply.safeParse(await done.json().catch(() => null));
+        return proof.success ? { ok: true, token: proof.data.data.step_up_token } : { ok: false, reason: "failed" };
+    } catch (error) {
+        const outcome = failure(error);
+        return { ok: false, reason: !outcome.ok && outcome.reason === "cancelled" ? "cancelled" : "failed" };
     }
 }
 
@@ -83,6 +121,11 @@ export async function listPasskeys(): Promise<PasskeySummary[]> {
     return reply.data.data;
 }
 
-export async function deletePasskey(id: string): Promise<boolean> {
-    return (await fetch(`/api/auth/passkey?id=${encodeURIComponent(id)}`, { method: "DELETE" })).ok;
+export async function deletePasskey(id: string, stepUpToken?: string): Promise<"removed" | "step_up" | "failed"> {
+    const res = await fetch(`/api/auth/passkey?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: stepUpToken === undefined ? {} : { "x-step-up-token": stepUpToken },
+    });
+    if (await wantsStepUp(res)) return "step_up";
+    return res.ok ? "removed" : "failed";
 }

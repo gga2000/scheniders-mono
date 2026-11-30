@@ -2,7 +2,9 @@
 // Section — faq_accordion
 // =====================================================================
 // Localised Q&A accordion. Wraps the existing `FaqAccordion` primitive
-// after resolving the per-locale strings.
+// after resolving the per-locale strings. A question that asks for a
+// service promise is answered from the store's settings when the merchant
+// left it unanswered (helpers/faq-items); the first question shown opens.
 // =====================================================================
 // Client half of `faq_accordion` — the component (hooks / browser APIs). The
 // schema, defaults and registry entry live in `./faq_accordion.tsx` so the
@@ -15,19 +17,28 @@ import { useState } from "react";
 import { resolveI18n } from "@scheniders/shared";
 import { cn } from "./helpers/utils";
 import { BentoCard, MaterialIcon, ScribbleHeading, Section } from "./helpers/primitives";
+import { shownFaqItems } from "./helpers/faq-items";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import type { Props } from "./faq_accordion";
+import type { ClientSectionContext } from "./_types";
 
 export function FaqAccordionRender({
   props,
   ctx,
 }: {
   props: Props;
-  ctx: { runtime: { locale: "ar" | "en" | "ku" } };
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const t = locale !== "en";
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
+  // Resolve once, keep the original index (drives tint, open state and the
+  // field inline editing writes back).
+  const resolved = shownFaqItems(props.items, promiseSettingsOf(ctx.tenant), locale).map(
+    ({ i, question, answer }) => ({ i, q: question, a: answer.text, aField: answer.own ? `items[${i}].a_i18n` : undefined }),
+  );
+  const [openIdx, setOpenIdx] = useState<number | null>(resolved[0]?.i ?? null);
   const [query, setQuery] = useState("");
+  if (resolved.length === 0) return null;
 
   const tintVars = [
     "var(--bk-decor-a, #7cf0bd)",
@@ -38,12 +49,6 @@ export function FaqAccordionRender({
 
   const heading = resolveI18n(props.heading_i18n, locale);
 
-  // Resolve once, keep the original index (drives tint + open state).
-  const resolved = props.items.map((item, i) => ({
-    i,
-    q: resolveI18n(item.q_i18n, locale),
-    a: resolveI18n(item.a_i18n, locale),
-  }));
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? resolved.filter(
@@ -85,7 +90,7 @@ export function FaqAccordionRender({
             {t ? "لا توجد نتائج مطابقة." : "No matching questions."}
           </p>
         )}
-        {visible.map(({ i, q, a }) => {
+        {visible.map(({ i, q, a, aField }) => {
           const open = openIdx === i;
           const tintVar = tintVars[i % tintVars.length];
           return (
@@ -129,7 +134,7 @@ export function FaqAccordionRender({
               </button>
               {open && (
                 <div
-                  data-i18n-field={`items[${i}].a_i18n`}
+                  data-i18n-field={aField}
                   className="px-4 pb-4 pt-3 font-body text-sm leading-relaxed text-bk-ink-soft"
                   style={{ backgroundColor: "var(--bk-surface, #fff7ed)" }}
                 >

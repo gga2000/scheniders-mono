@@ -19,6 +19,8 @@ interface MobileOrdersListProps {
     /** 48h money-at-risk duplicate for an order, if it has one. */
     getDuplicateWindowAlert?: (orderId: string) => DuplicateWindowAlert | undefined;
     onOpenTemplatePanel?: (order: Order) => void;
+    /** The shop normally charges delivery: an order without a fee says «توصيل مجاني». */
+    shopChargesDelivery?: boolean;
 }
 
 export const MobileOrdersList = memo(function MobileOrdersList({
@@ -31,6 +33,7 @@ export const MobileOrdersList = memo(function MobileOrdersList({
     hasDuplicates,
     getDuplicateWindowAlert,
     onOpenTemplatePanel,
+    shopChargesDelivery = false,
 }: MobileOrdersListProps) {
     const listRef = useRef<HTMLDivElement>(null);
 
@@ -108,8 +111,8 @@ export const MobileOrdersList = memo(function MobileOrdersList({
                 <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
                     <Loader2 className="w-8 h-8 text-muted-foreground opacity-20" />
                 </div>
-                <h3 className="text-lg font-semibold mb-1">لا توجد طلبات</h3>
-                <p className="text-sm text-muted-foreground">لم يتم العثور على طلبات تطابق معايير البحث.</p>
+                <h3 className="text-lg font-semibold mb-1">ماكو طلبات</h3>
+                <p className="text-sm text-muted-foreground">ما لكينا طلبات تطابق البحث.</p>
             </div>
         );
     }
@@ -169,6 +172,7 @@ export const MobileOrdersList = memo(function MobileOrdersList({
                                     hasDuplicates={hasDuplicates(order.id)}
                                     duplicateAlert={getDuplicateWindowAlert?.(order.id)}
                                     onOpenTemplatePanel={onOpenTemplatePanel}
+                                    shopChargesDelivery={shopChargesDelivery}
                                 />
                             </div>
                         );

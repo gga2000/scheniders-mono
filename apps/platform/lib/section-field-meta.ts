@@ -18,7 +18,8 @@
 // =====================================================================
 
 import type { LocaleCode } from "@scheniders/shared";
-import { t, type EditorString } from "@/lib/editor-i18n";
+import { promiseNote, type PromiseField, type PromiseNote } from "@scheniders/sections/helpers/promise-fields";
+import { STRINGS, t, type EditorString } from "@/lib/editor-i18n";
 import { CATALOGUE_ENUM_LABELS, CATALOGUE_FIELD_LABELS } from "@/lib/section-field-labels";
 
 function normalizeKey(key: string): string {
@@ -53,7 +54,7 @@ const GENERIC_FIELD_LABELS: Record<string, EditorString> = {
     pills: { en: "Pills", ar: "الشارات", ku: "پیلەکان" },
     stats: { en: "Numbers", ar: "الأرقام", ku: "ژمارەکان" },
     features: { en: "Features", ar: "المزايا", ku: "تایبەتمەندییەکان" },
-    testimonials: { en: "Customer reviews", ar: "آراء الزبائن", ku: "ڕای کڕیاران" },
+    testimonials: { en: "Customer reviews", ar: "آراء الزباين", ku: "ڕای کڕیاران" },
     faqs: { en: "Questions & answers", ar: "الأسئلة والأجوبة", ku: "پرسیار و وەڵامەکان" },
     slides: { en: "Slides", ar: "الشرائح", ku: "سلایدەکان" },
 
@@ -117,9 +118,9 @@ const GENERIC_FIELD_LABELS: Record<string, EditorString> = {
 
 const GENERIC_FIELD_HELP: Record<string, EditorString> = {
     // Keys are normalized (lower-case, `_i18n` dropped) before lookup.
-    badge: { en: "Write {pct} where the discount should appear, e.g. “Up to {pct} off”. It shows your biggest real discount when “Offer badge” below is set to “Biggest discount”.", ar: "اكتب {pct} حيث تريد أن يظهر الخصم، مثل «خصم لحد {pct}». تظهر فيه أكبر نسبة خصم حقيقية عندما تختار «أكبر خصم» في «شارة العرض» بالأسفل.", ku: "{pct} بنووسە لەو شوێنەی داشکاندنەکە دەردەکەوێت، وەک «تا {pct} داشکاندن». گەورەترین داشکاندنی ڕاستەقینە پیشان دەدات کاتێک «گەورەترین داشکاندن» لە «نیشانەی ئۆفەر» لە خوارەوە هەڵدەبژێریت." },
+    badge: { en: "Write {pct} where the discount should appear, e.g. “Up to {pct} off”. It shows your biggest real discount when “Offer badge” below is set to “Biggest discount”.", ar: "اكتب {pct} وين تريد يطلع الخصم، مثل «خصم لحد {pct}». يطلع بيه أكبر خصم حقيقي لما تختار «أكبر خصم» بـ«شارة العرض» جوّه.", ku: "{pct} بنووسە لەو شوێنەی داشکاندنەکە دەردەکەوێت، وەک «تا {pct} داشکاندن». گەورەترین داشکاندنی ڕاستەقینە پیشان دەدات کاتێک «گەورەترین داشکاندن» لە «نیشانەی ئۆفەر» لە خوارەوە هەڵدەبژێریت." },
     eyebrow: { en: "Optional — e.g. your store name or “New”.", ar: "اختياري — مثلاً اسم متجرك أو «جديد».", ku: "ئارەزوومەندانە — بۆ نموونە ناوی فرۆشگاکەت یان «نوێ»." },
-    cta_href: { en: "The page the button opens.", ar: "الصفحة التي يفتحها الزر.", ku: "ئەو پەڕەیەی دوگمەکە دەیکاتەوە." },
+    cta_href: { en: "The page the button opens.", ar: "الصفحة اللي يفتحها الزر.", ku: "ئەو پەڕەیەی دوگمەکە دەیکاتەوە." },
     image_alt: { en: "Describe the image in a few words — helps Google find you.", ar: "صف الصورة بكلمات قليلة — يساعد غوغل على إيجادك.", ku: "بە چەند وشەیەک وێنەکە وەسف بکە — یارمەتی گووگڵ دەدات بتدۆزێتەوە." },
     manual_skus: { en: "Comma-separated product codes from your Products page.", ar: "أكواد منتجات مفصولة بفواصل من صفحة المنتجات.", ku: "کۆدی بەرهەمەکان بە کۆما جیاکراوە لە پەڕەی بەرهەمەکان." },
     analytics_tag: { en: "Optional — a name for tracking clicks on this section.", ar: "اختياري — اسم لتتبّع النقرات على هذا القسم.", ku: "ئارەزوومەندانە — ناوێک بۆ شوێنکەوتنی کلیکەکان لەم بەشە." },
@@ -127,10 +128,84 @@ const GENERIC_FIELD_HELP: Record<string, EditorString> = {
     overlay_opacity: { en: "Higher = darker image, easier-to-read text.", ar: "أعلى = صورة أغمق ونص أوضح.", ku: "بەرزتر = وێنەی تاریکتر و دەقی ڕوونتر." },
     countdown_to_iso: { en: "Date and time the countdown reaches zero.", ar: "تاريخ ووقت وصول العدّاد إلى الصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
     target_iso: { en: "Date and time the countdown reaches zero.", ar: "تاريخ ووقت وصول العدّاد إلى الصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
-    discount_code: { en: "The code your customer types at checkout.", ar: "الكود الذي يكتبه زبونك عند الدفع.", ku: "ئەو کۆدەی کڕیارەکەت لە کاتی پارەداندا دەینووسێت." },
+    discount_code: { en: "The code your customer types at checkout.", ar: "الكود اللي يكتبه زبونك وقت الدفع.", ku: "ئەو کۆدەی کڕیارەکەت لە کاتی پارەداندا دەینووسێت." },
     threshold_iqd: { en: "Offer applies from this order total.", ar: "يسري العرض ابتداءً من هذا المجموع.", ku: "ئۆفەرەکە لەم کۆیەوە دەستپێدەکات." },
     secondary_cta_value: { en: "Phone number, or category link — depends on the type above.", ar: "رقم هاتف أو رابط فئة — حسب النوع أعلاه.", ku: "ژمارەی تەلەفۆن یان بەستەری پۆل — بەپێی جۆرەکەی سەرەوە." },
 };
+
+/* ── Promise notes — fields the store reads by the shop's settings ── */
+
+/**
+ * What the editor says under a field whose text the store decides from
+ * the shop's settings (a section's `promiseFields`), by what it holds:
+ * a door-check line shows only while «وعد عند الباب» is on (Delivery
+ * fees), the delivery-time label and an answer left empty say the store's
+ * delivery time or return window. A note about the delivery time names
+ * where the merchant sets it: «وقت التوصيل» on Delivery fees. Short, in
+ * the merchant's words.
+ */
+const PROMISE_NOTES = {
+    door_check_slot: {
+        en: "The ready-made line shows only while “Promise at the door” is on in Delivery fees. Words you write yourself show as written.",
+        ar: "الجملة الجاهزة تطلع بس لما يكون «وعد عند الباب» مشغّل بأجور التوصيل. الكلام اللي تكتبه انت يطلع مثل ما كتبته.",
+        ku: "دێڕە ئامادەکراوەکە تەنها کاتێک دەردەکەوێت کە «بەڵێن لەبەردەم دەرگا» لە کرێی گەیاندن هەڵکرابێت. ئەو وشانەی خۆت دەینووسیت وەک خۆیان دەردەکەون.",
+    },
+    door_check: {
+        en: "Shows only while “Promise at the door” is on in Delivery fees.",
+        ar: "تطلع بس لما يكون «وعد عند الباب» مشغّل بأجور التوصيل.",
+        ku: "تەنها کاتێک دەردەکەوێت کە «بەڵێن لەبەردەم دەرگا» لە کرێی گەیاندن هەڵکرابێت.",
+    },
+    delivery_time: {
+        en: "Your store's delivery time shows in its place, the one set under “Delivery time” in Delivery fees and stated in your shipping policy. With no time set, it stays hidden.",
+        ar: "بمكانها يطلع الوقت اللي حددته بـ«وقت التوصيل» بأجور التوصيل، نفس اللي مكتوب بسياسة التوصيل. إذا ما حددت وقت ما تطلع.",
+        ku: "لە شوێنیدا ئەو کاتە دەردەکەوێت کە لە «کاتی گەیاندن» لە کرێی گەیاندن دیاریت کردووە، هەمان ئەوەی لە سیاسەتی گەیاندندا نووسراوە. ئەگەر کات دیاری نەکرابێت، دەرناکەوێت.",
+    },
+    delivery_time_card: {
+        en: "Left empty, it shows the time set under “Delivery time” in Delivery fees. With no time set, the card stays hidden.",
+        ar: "إذا خلّيته فاضي يطلع بيه الوقت اللي حددته بـ«وقت التوصيل» بأجور التوصيل، وإذا ما حددت وقت ما تطلع البطاقة.",
+        ku: "ئەگەر بەتاڵ بێت، ئەو کاتەی لە «کاتی گەیاندن» لە کرێی گەیاندن دیاریت کردووە دەردەکەوێت. ئەگەر کات دیاری نەکرابێت، کارتەکە دەرناکەوێت.",
+    },
+    answer_delivery_time: {
+        en: "Left empty, the answer is the time set under “Delivery time” in Delivery fees. With no time set, the question stays hidden.",
+        ar: "إذا خلّيته فاضي يطلع الجواب من الوقت اللي حددته بـ«وقت التوصيل» بأجور التوصيل، وإذا ما حددت وقت ما يطلع السؤال.",
+        ku: "ئەگەر بەتاڵ بێت، وەڵامەکە ئەو کاتەیە کە لە «کاتی گەیاندن» لە کرێی گەیاندن دیاریت کردووە. ئەگەر کات دیاری نەکرابێت، پرسیارەکە دەرناکەوێت.",
+    },
+    answer_delivery: {
+        en: "Left empty, it says the time set under “Delivery time” in Delivery fees, when one is set, and where the delivery fee shows.",
+        ar: "إذا خلّيته فاضي يطلع بيه الوقت اللي حددته بـ«وقت التوصيل» بأجور التوصيل، إذا حددت وقت، ووين تطلع أجرة التوصيل.",
+        ku: "ئەگەر بەتاڵ بێت، ئەو کاتەی لە «کاتی گەیاندن» لە کرێی گەیاندن دیاریت کردووە، ئەگەر دیاریت کردبێت، و شوێنی دەرکەوتنی کرێی گەیاندن دەڵێت.",
+    },
+    answer_returns: {
+        en: "Left empty, it says your store's return window. With none set, it says how a problem with an order is sorted out, or, while shoppers have no number or email to reach you on, that they can change or cancel an order when you contact them to confirm it.",
+        ar: "إذا خلّيته فاضي تطلع بيه مدة الإرجاع المحددة لمتجرك. وإذا ماكو مدة، يطلع شلون تنحل أي مشكلة بالطلب، أو إذا ماكو رقم ولا إيميل يوصلك بيه الزبون، يطلع إنه يكدر يغيّر طلبه أو يلغيه لما تتواصل وياه حتى تأكد الطلب.",
+        ku: "ئەگەر بەتاڵ بێت، ماوەی گەڕاندنەوەی فرۆشگاکەت دەڵێت. ئەگەر دیاری نەکرابێت، دەڵێت چۆن کێشەیەکی داواکاری چارەسەر دەکرێت، یان ئەگەر ژمارە یان ئیمەیڵێک نەبێت کە کڕیار پێی پەیوەندیت پێوە بکات، دەڵێت دەتوانێت داواکارییەکەی بگۆڕێت یان هەڵیبوەشێنێتەوە کاتێک پەیوەندی پێوە دەکەیت بۆ دڵنیاکردنەوەی داواکارییەکە.",
+    },
+    own_delivery_time: {
+        en: "Left empty, the time set under “Delivery time” in Delivery fees shows. With no time set, nothing shows.",
+        ar: "إذا خلّيته فاضي يطلع الوقت اللي حددته بـ«وقت التوصيل» بأجور التوصيل، وإذا ما حددت وقت ما يطلع شي.",
+        ku: "ئەگەر بەتاڵ بێت، ئەو کاتەی لە «کاتی گەیاندن» لە کرێی گەیاندن دیاریت کردووە دەردەکەوێت. ئەگەر کات دیاری نەکرابێت، هیچ دەرناکەوێت.",
+    },
+    fallback_hours: {
+        en: "When a time is set under “Delivery time” in Delivery fees, that time shows instead of this number.",
+        ar: "إذا حددت وقت بـ«وقت التوصيل» بأجور التوصيل، يطلع هو بمكان هذا الرقم.",
+        ku: "ئەگەر کاتێک لە «کاتی گەیاندن» لە کرێی گەیاندن دیاری کرابێت، ئەو کاتە لە جیاتی ئەم ژمارەیە دەردەکەوێت.",
+    },
+} as const satisfies Record<PromiseNote, EditorString>;
+
+/**
+ * The note under a promise field (`field`, from the section's
+ * `promiseFields`) for the value it holds; null when the store shows the
+ * value as written. `siblings` are the other fields of the same item.
+ */
+export function resolvePromiseNote(
+    field: PromiseField | undefined,
+    value: unknown,
+    siblings: Readonly<Record<string, unknown>> | undefined,
+    locale: LocaleCode,
+): string | null {
+    const note = field ? promiseNote(field, value, siblings) : null;
+    return note ? t(PROMISE_NOTES[note], locale) : null;
+}
 
 /* ── Per-section overrides (labels that need section context) ─────── */
 
@@ -138,7 +213,13 @@ const SECTION_FIELD_META: Record<
     string,
     Record<string, { label?: EditorString; help?: EditorString }>
 > = {
-    // (seed as needed — generic labels cover the common catalog today)
+    // Generic labels cover the common catalog; a section gets its own
+    // entry where its field needs saying in its own words.
+    delivery_promise: {
+        // The card's own times, in the words Delivery fees' times are named.
+        own_baghdad_hours: { label: STRINGS.advanced_chrome.ship_time_baghdad_hours },
+        own_provinces_hours: { label: STRINGS.advanced_chrome.ship_time_provinces_hours },
+    },
 };
 
 /* ── Enum value labels (segmented controls / selects) ─────────────── */

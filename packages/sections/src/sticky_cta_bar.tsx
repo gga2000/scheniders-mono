@@ -7,14 +7,19 @@
 // the live cart subtotal is read from `useCart()`. With
 // `show_product_price` on a product page, the product's own price sits
 // beside the primary button and the bar steps aside while the in-page
-// order form's submit button is on screen (no duplicate CTA).
+// order form's submit button is on screen (no duplicate CTA). A button
+// that links to the checkout shows only while the cart holds something;
+// meanwhile the bar holds its WhatsApp or call button alone, or is not
+// there when it has neither.
 // =====================================================================
 
 import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { StickyCtaBarRender } from "./sticky_cta_bar.client";
+import { StickyCtaBarRender } from "./sticky_cta_bar.lazy";
+import { withClientContext } from "./helpers/client-context";
+import { STICKY_BAR_COPY, withCurrentStickyBarCopy } from "./sticky_cta_bar.copy";
 
 const schema = z.object({
   primary_label_i18n: i18nStringSchema,
@@ -25,10 +30,11 @@ const schema = z.object({
   /** Point this bar's WhatsApp/call button at a different number than the
    *  store-wide one (store_config.contact.whatsapp_number). Empty = inherit. */
   whatsapp_override: z.string().optional(),
-  /** "link" (default) navigates to `primary_href`. "scroll_to_form" scrolls
+  /** "link" (default) navigates to `primary_href`; a link to /checkout
+   *  shows only while the cart holds something. "scroll_to_form" scrolls
    *  to the in-page order form instead — the right choice on a funnel PDP
-   *  whose only purchase path is the inline COD form (a link to /checkout
-   *  there is a dead end into an empty cart). "form_aware" (spec §1.8)
+   *  whose only purchase path is the inline COD form (nothing there fills
+   *  the cart, so a link to /checkout would never show). "form_aware" (spec §1.8)
    *  reads the express form's progress: «اطلب الآن» → the first empty field;
    *  «كمّل طلبك · باقي …» → the first missing field; once complete the
    *  form's own «ثبّت طلبي» → the receipt, focusing the submit. It never
@@ -47,6 +53,11 @@ const schema = z.object({
    *  layouts whose form sits on the first screen, where the bar would
    *  otherwise cover the fields it points to. */
   hide_while: z.enum(["submit", "form"]).optional().catch(undefined),
+  /** With show_product_price: "hero_button" also hides the bar while the
+   *  page's opening order button (the colour-block hero's, marked with
+   *  STICKY_TWIN_ATTR) is on screen, hidden from first paint, so the
+   *  shopper never sees two copies of one button. Absent = unchanged. */
+  hide_with: z.enum(["hero_button"]).optional().catch(undefined),
   /** "chunky" (default): today's outlined, hard-shadow buttons. "soft": the
    *  express form's own button look — token radius and shadow, no ink
    *  outline — on a plain surface bar (issue I14). */
@@ -63,7 +74,9 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  primary_label_i18n: { en: "Continue", ar: "متابعة" },
+  // Today's words; the label stores were seeded with before reads as these
+  // (./sticky_cta_bar.copy).
+  primary_label_i18n: STICKY_BAR_COPY.primary_label_i18n,
   primary_href: "/checkout",
   secondary_label_i18n: { en: "Chat", ar: "تواصل" },
   secondary_kind: "whatsapp",
@@ -84,7 +97,8 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product", "cart", "checkout"],
   schema,
   defaultProps,
-  render: StickyCtaBarRender,
+  render: withClientContext(StickyCtaBarRender),
+  withCurrentCopy: withCurrentStickyBarCopy,
 };
 
 registerSection(definition);

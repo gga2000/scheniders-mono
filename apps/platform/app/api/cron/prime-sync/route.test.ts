@@ -10,9 +10,10 @@ import { queriesOn, recordingSupabase, resetRecording, respond } from "@/lib/__f
  */
 
 const captureMessage = vi.fn();
+const captureException = vi.fn();
 vi.mock("@sentry/nextjs", () => ({
     captureMessage,
-    captureException: vi.fn(),
+    captureException,
     captureCheckIn: vi.fn(),
     flush: vi.fn(async () => true),
 }));
@@ -23,6 +24,8 @@ let clock = 0;
 /** Each store's push takes this long on the fake clock. */
 let storeSeconds = 1;
 const pushed: string[] = [];
+/** When set, every store's push fails with it (Prime refusing the login). */
+let pushError: Error | null = null;
 
 vi.mock("@/lib/prime/client", () => ({
     getPrimeClient: () => ({ stepNames: async () => new Map<string, string>() }),
@@ -32,6 +35,7 @@ vi.mock("@/lib/prime/push", () => ({
     pushPrimeChanges: vi.fn(async (_db: unknown, _client: unknown, tenantId: string) => {
         pushed.push(tenantId);
         clock += storeSeconds * 1000;
+        if (pushError) throw pushError;
         return { sent: 0 };
     }),
 }));
@@ -61,12 +65,18 @@ function stores(): Record<string, unknown>[] {
         last_synced_at: new Date(clock - 60_000).toISOString(),
         last_payment_id: null,
         daily_sent_on: null,
+        last_error: lastError,
     }));
 }
+/** What the stores' rows carry from the previous run. */
+let lastError: string | null = null;
 
 beforeEach(() => {
     resetRecording();
     captureMessage.mockReset();
+    captureException.mockReset();
+    pushError = null;
+    lastError = null;
     pushed.length = 0;
     clock = Date.parse("2026-11-16T10:00:00Z");
     vi.spyOn(Date, "now").mockImplementation(() => clock);
@@ -104,5 +114,27 @@ describe("prime-sync cron", () => {
         } finally {
             storeSeconds = 1;
         }
+    });
+
+    it("reports a store's failure once, not again while its row already carries the same line (WJ-R4-01)", async () => {
+        pushError = new Error("Prime refused the login");
+        respond((q) => (q.target === "prime_connections" ? { data: stores(), error: null } : { data: null, error: null }));
+        await GET(cronRequest());
+        // First run: the failure is news for all four stores, grouped under one fingerprint.
+        expect(captureException).toHaveBeenCalledTimes(4);
+        expect(captureException.mock.calls[0]?.[1]).toMatchObject({ fingerprint: ["prime-sync", "push"] });
+
+        captureException.mockReset();
+        lastError = "push: Prime refused the login";
+        respond((q) => (q.target === "prime_connections" ? { data: stores(), error: null } : { data: null, error: null }));
+        await GET(cronRequest());
+        // Same failure again: still kept on each row, but nothing goes to Sentry.
+        expect(captureException).not.toHaveBeenCalled();
+
+        captureException.mockReset();
+        pushError = new Error("Prime is down");
+        await GET(cronRequest());
+        // A different failure is news again.
+        expect(captureException).toHaveBeenCalledTimes(4);
     });
 });

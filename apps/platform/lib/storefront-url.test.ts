@@ -3,6 +3,7 @@ import {
   buildStorefrontUrl,
   DEFAULT_DEV_STOREFRONT_PORT,
   pickPrimaryDomain,
+  storefrontAssetUrl,
 } from "./storefront-url";
 
 describe("buildStorefrontUrl", () => {
@@ -76,10 +77,18 @@ describe("pickPrimaryDomain", () => {
     ).toBe("www.scheniders.com");
   });
 
-  it("falls back to the vercel.app host when it is the only one", () => {
+  it("never picks a vercel.app host, so the store falls back to its subdomain", () => {
     expect(
-      pickPrimaryDomain([{ domain: "shop.vercel.app", created_at: null }]),
-    ).toBe("shop.vercel.app");
+      pickPrimaryDomain([{ domain: "scheniders-storefront.vercel.app", created_at: "2026-08-17" }]),
+    ).toBeNull();
+    expect(
+      buildStorefrontUrl({
+        slug: "scheniders",
+        customDomain: pickPrimaryDomain([{ domain: "scheniders-storefront.vercel.app", created_at: null }]),
+        rootDomain: "usefermi.com",
+        hostname: "app.usefermi.com",
+      }),
+    ).toBe("https://scheniders.usefermi.com");
   });
 
   it("returns null with no verified domain", () => {
@@ -93,5 +102,28 @@ describe("pickPrimaryDomain", () => {
         { domain: "a.example.com", created_at: "2026-01-01" },
       ]),
     ).toBe("a.example.com");
+  });
+});
+
+describe("storefrontAssetUrl", () => {
+  it("reads a storefront public file from the storefront root domain", () => {
+    expect(storefrontAssetUrl("/scent-notes/mint.webp", "usefermi.com")).toBe(
+      "https://usefermi.com/scent-notes/mint.webp",
+    );
+  });
+
+  it("uses http for a local storefront", () => {
+    expect(storefrontAssetUrl("/scent-notes/mint.webp", "localhost:3001")).toBe(
+      "http://localhost:3001/scent-notes/mint.webp",
+    );
+  });
+
+  it("leaves uploaded images and protocol-relative URLs alone", () => {
+    const uploaded =
+      "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/product-images/a.webp";
+    expect(storefrontAssetUrl(uploaded, "usefermi.com")).toBe(uploaded);
+    expect(storefrontAssetUrl("//cdn.example.com/a.webp", "usefermi.com")).toBe(
+      "//cdn.example.com/a.webp",
+    );
   });
 });

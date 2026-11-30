@@ -15,7 +15,7 @@ vi.mock("@/lib/restrictions", () => ({
 }));
 vi.mock("@/lib/order-items-tenant", () => ({
     findForeignCatalogRefs: async () => [],
-    hasNegativeQuantity: () => false,
+    hasQuantityBelowOne: () => false,
 }));
 vi.mock("@/lib/staff-alerts", () => ({ sendNewOrderAlertToStaff: H.alert }));
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));

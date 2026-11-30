@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarX } from "lucide-react";
+import { CalendarX, Scale } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { adminFetch } from "@/lib/admin-fetch";
+import { MONEY_PROBLEM_WORDS, moneyFaults, moneyFaultsByKind, moneyIssueSchema } from "@/lib/money-check";
 import { SHELL_READ, useAfterPageReads } from "@/hooks/use-after-page-reads";
 
 const missedSchema = z.object({ tenant_id: z.string(), business_name: z.string().nullable(), due: z.string() });
-const checkSchema = z.object({ trialsNotBilled: z.array(missedSchema), renewalsMissed: z.array(missedSchema) });
+const checkSchema = z.object({
+  trialsNotBilled: z.array(missedSchema),
+  renewalsMissed: z.array(missedSchema),
+  moneyIssues: z.array(moneyIssueSchema),
+});
 export type BillingCheck = z.infer<typeof checkSchema>;
 
-/** Shops the daily renewal job missed; checked every 10 minutes. */
+/** Shops the daily renewal job missed, and what the money check found; checked every 10 minutes. */
 export function useBillingCheck() {
   return useQuery({
     queryKey: ["admin", "billing-check"],
@@ -27,13 +32,15 @@ export function useBillingCheck() {
 }
 
 export function billingCheckCount(check: BillingCheck | undefined): number {
-  return check ? check.trialsNotBilled.length + check.renewalsMissed.length : 0;
+  return check ? check.trialsNotBilled.length + check.renewalsMissed.length + moneyFaults(check.moneyIssues).length : 0;
 }
 
 const SHOWN = 3;
 
+type ShopRow = { tenant_id: string; business_name: string | null };
+
 /** Up to three shops, each opening its page, then how many more. */
-function Shops({ rows, onOpen }: { rows: BillingCheck["renewalsMissed"]; onOpen?: () => void }) {
+function Shops({ rows, onOpen }: { rows: readonly ShopRow[]; onOpen?: () => void }) {
   const more = rows.length - SHOWN;
   return (
     <>
@@ -50,17 +57,28 @@ function Shops({ rows, onOpen }: { rows: BillingCheck["renewalsMissed"]; onOpen?
   );
 }
 
+/** Each shop once, in the order the check found them. */
+function uniqueShops(rows: readonly ShopRow[]): ShopRow[] {
+  return rows.filter((row, i) => rows.findIndex((other) => other.tenant_id === row.tenant_id) === i);
+}
+
 /**
- * The bell's red row when the daily renewal job missed a shop. Its words name
- * the job, not the shop: the shop page's "Not renewed" means renewal is off,
- * a month left unrenewed on purpose (round 21, UX new 6).
+ * The bell's red row when the daily renewal job missed a shop, or the money
+ * check found a fee, month, wallet, message or payment that does not match
+ * the rules. The renewal words name the job, not the shop: the shop page's
+ * "Not renewed" means renewal is off, a month left unrenewed on purpose
+ * (round 21, UX new 6).
  */
 export function BillingCheckAlert({ check, onOpen }: { check: BillingCheck; onOpen?: () => void }) {
+  const renewalMissed = check.trialsNotBilled.length + check.renewalsMissed.length > 0;
+  const money = moneyFaultsByKind(check.moneyIssues);
   return (
     <div className="flex items-start gap-3 border-b border-[var(--card-border)] bg-red-500/5 px-4 py-3 dark:bg-red-950/30" data-testid="billing-check-alert">
-      <span className="mt-0.5 text-[var(--ink-red)]"><CalendarX className="w-3.5 h-3.5" /></span>
+      <span className="mt-0.5 text-[var(--ink-red)]">
+        {renewalMissed ? <CalendarX className="w-3.5 h-3.5" /> : <Scale className="w-3.5 h-3.5" />}
+      </span>
       <div className="min-w-0 space-y-1">
-        <p className="text-xs font-semibold text-[var(--ink-red)]">The daily renewal job missed shops</p>
+        {renewalMissed && <p className="text-xs font-semibold text-[var(--ink-red)]">The daily renewal job missed shops</p>}
         {check.trialsNotBilled.length > 0 && (
           <p className="text-xs text-[var(--ink-red)]">
             Trials it did not reach: <Shops rows={check.trialsNotBilled} onOpen={onOpen} />
@@ -71,6 +89,12 @@ export function BillingCheckAlert({ check, onOpen }: { check: BillingCheck; onOp
             Months it did not reach: <Shops rows={check.renewalsMissed} onOpen={onOpen} />
           </p>
         )}
+        {money.length > 0 && <p className="text-xs font-semibold text-[var(--ink-red)]">The money check found a mismatch</p>}
+        {money.map((group) => (
+          <p key={group.kind} className="text-xs text-[var(--ink-red)]">
+            {MONEY_PROBLEM_WORDS[group.kind]} ({group.issues.length}): <Shops rows={uniqueShops(group.issues)} onOpen={onOpen} />
+          </p>
+        ))}
       </div>
     </div>
   );

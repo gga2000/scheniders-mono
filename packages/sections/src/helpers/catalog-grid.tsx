@@ -28,6 +28,7 @@ import { cn, PRESSABLE } from "./utils";
 import { MaterialIcon } from "./primitives";
 import { useCatalogQuery } from "./catalog-query";
 import { StoreLink } from "./store-context";
+import { readsRtl } from "./reading";
 
 const SORT_LABELS: Record<CatalogSort, Record<"ar" | "en", string>> = {
   bestsellers: { ar: "الأكثر مبيعاً", en: "Best selling" },
@@ -131,7 +132,9 @@ function Chip({
       )}
       style={chipStyle(active)}
     >
-      <span>{label}</span>
+      {/* The document is LTR: a label that starts with a price
+          («45,000 د.ع وأكثر») takes its direction from its own words. */}
+      <span data-i18n-field>{label}</span>
       {count != null && (
         <span className="text-xs font-medium tabular-nums opacity-60">
           <bdi>{count}</bdi>
@@ -442,7 +445,10 @@ export function CatalogGrid({
   const page = visible.slice(0, shown);
 
   return (
-    <div data-catalog-grid>
+    // The document is LTR in every locale: in Arabic the whole catalogue
+    // reads right to left by its own direction (count and chips start on
+    // the right, the rail scrolls from there, the first card is top right).
+    <div data-catalog-grid className={readsRtl(locale) ? "[direction:rtl]" : undefined}>
       {/* Controls. Quiet by design — the grid below is the content. */}
       {toolbar && (
       <div className="mb-bk-md flex flex-col gap-3">
@@ -507,6 +513,7 @@ export function CatalogGrid({
           ) : (
             <span
               data-result-count
+              data-i18n-field
               className="font-body text-sm tabular-nums"
               style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
             >

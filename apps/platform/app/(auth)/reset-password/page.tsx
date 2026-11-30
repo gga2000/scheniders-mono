@@ -11,7 +11,12 @@ import { AuthCardShell, AuthCardHeading } from "@/components/auth/auth-card-shel
 import { PasswordRule } from "@/components/auth/password-rule";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
 import { WeakPasswordNote } from "@/components/auth/weak-password-note";
+import { LeakedPasswordNote } from "@/components/auth/leaked-password-note";
+import { ResetPasskeysNote } from "@/components/auth/reset-passkeys-note";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
+import { useLeakedPassword } from "@/hooks/use-leaked-password";
 import { PASSWORD_MIN_LENGTH, passwordIsWeak, passwordLongEnough, WEAK_PASSWORD_MESSAGE_KEYS, weakPasswordReason } from "@/lib/password-policy";
+import { saveNewPassword } from "@/lib/password-change-client";
 import Link from "next/link";
 
 /** Same role names the Team page shows, so Arabic readers see Arabic. */
@@ -57,7 +62,7 @@ function PasswordField({
                     required
                     className="w-full h-[52px] pl-11 pr-12 rounded-2xl bg-[#FAF8F3] border border-[#E7E2D6]
                                text-[15px] text-[#1E1E1E] tracking-wide placeholder:text-[#B5AFA4]
-                               focus:bg-white focus:border-[#1E1E1E] focus:ring-4 focus:ring-[#EFFF00]/40 focus:outline-none
+                               focus:bg-white focus:border-[#1E1E1E] focus:ring-4 focus:ring-[#E5243B]/40 focus:outline-none
                                transition-all duration-200"
                 />
                 <button
@@ -87,10 +92,21 @@ export default function ResetPasswordPage() {
     /** Supabase wants a fresh sign-in before this session may change the password: offer the reset link instead. */
     const [needsLink, setNeedsLink] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
+    /** This session did not come from the reset link: the owner confirms it is them first. */
+    const [askingProof, setAskingProof] = useState(false);
+    /** The forgot-password link set it: the owner reads what was locked out and what else opens the account. */
+    const [recovered, setRecovered] = useState(false);
+    /** After a forgot-password reset: the passkeys that went (null: they could not be removed). */
+    const [passkeysRemoved, setPasskeysRemoved] = useState<number | null>(0);
 
     const longEnough = passwordLongEnough(password);
+    // One in the leaked lists is refused by Supabase whatever its strength:
+    // known while typing, or from the server's answer to this very password.
+    const leakedWhileTyping = useLeakedPassword(password);
+    const [refusedAsLeaked, setRefusedAsLeaked] = useState<string | null>(null);
+    const leaked = longEnough && (leakedWhileTyping || refusedAsLeaked === password);
     // A weak password is accepted (Ali): said so, and asked about again in a week.
-    const weak = longEnough && passwordIsWeak(password);
+    const weak = longEnough && !leaked && passwordIsWeak(password);
     const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
     const isFormValid = longEnough && passwordsMatch;
 
@@ -105,6 +121,47 @@ export default function ResetPasswordPage() {
         if (!authLoading && !user && !isSuccess) router.replace("/forgot-password?link=expired");
     }, [authLoading, user, isSuccess, router]);
 
+    const save = async (stepUpToken?: string) => {
+        setIsLoading(true);
+        try {
+            // Through our server, which also keeps (or clears) the weak password reminder.
+            const result = await saveNewPassword(password, stepUpToken);
+            if (!result.ok) {
+                if (result.code === "step_up_required") {
+                    setIsLoading(false);
+                    setAskingProof(true);
+                    return;
+                }
+                if (result.code === "reauthentication_needed") setNeedsLink(true);
+                if (result.code === "weak_password" && weakPasswordReason(result.reasons) === "leaked") setRefusedAsLeaked(password);
+                setError(
+                    result.code === "weak_password"
+                        ? t(WEAK_PASSWORD_MESSAGE_KEYS[weakPasswordReason(result.reasons)], { n: PASSWORD_MIN_LENGTH })
+                        : result.code === "same_password"
+                          ? t("pwreset.new.samePassword")
+                          : result.code === "reauthentication_needed"
+                            ? t("pwreset.new.reauth")
+                            : result.code === "too_many"
+                              ? t("signup.err.tooMany")
+                              : t("pwreset.forgot.unexpected"),
+                );
+                setIsLoading(false);
+                return;
+            }
+            setRecovered(result.recovered);
+            setPasskeysRemoved(result.passkeysRemoved);
+            setIsSuccess(true);
+            // The link already signed them in, so go straight to work instead
+            // of a sign-in page that would bounce them anyway. Not after a
+            // forgot-password reset: the owner first reads what was locked
+            // out and removes any way in they did not add.
+            if (!result.recovered) setTimeout(() => router.replace("/orders"), 1800);
+        } catch {
+            setError(t("pwreset.forgot.unexpected"));
+            setIsLoading(false);
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
@@ -117,40 +174,11 @@ export default function ResetPasswordPage() {
             setError(t("pwreset.new.tooShort", { n: PASSWORD_MIN_LENGTH }));
             return;
         }
-
-        setIsLoading(true);
-        try {
-            // Through our server, which also keeps (or clears) the weak password reminder.
-            const res = await fetch("/api/auth/password", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ password }),
-            });
-            if (!res.ok) {
-                const body: { code?: unknown; reasons?: unknown } = await res.json().catch(() => ({}));
-                if (body.code === "reauthentication_needed") setNeedsLink(true);
-                setError(
-                    body.code === "weak_password"
-                        ? t(WEAK_PASSWORD_MESSAGE_KEYS[weakPasswordReason(body.reasons)], { n: PASSWORD_MIN_LENGTH })
-                        : body.code === "same_password"
-                          ? t("pwreset.new.samePassword")
-                          : body.code === "reauthentication_needed"
-                            ? t("pwreset.new.reauth")
-                            : body.code === "too_many"
-                              ? t("signup.err.tooMany")
-                              : t("pwreset.forgot.unexpected"),
-                );
-                setIsLoading(false);
-                return;
-            }
-            setIsSuccess(true);
-            // The reset link already signed them in, so go straight to work
-            // instead of a sign-in page that would bounce them anyway.
-            setTimeout(() => router.replace("/orders"), 1800);
-        } catch {
-            setError(t("pwreset.forgot.unexpected"));
-            setIsLoading(false);
+        if (leaked) {
+            setError(t("signup.err.passwordLeaked"));
+            return;
         }
+        await save();
     };
 
     return (
@@ -227,6 +255,7 @@ export default function ResetPasswordPage() {
                                 <PasswordField label={t("pwreset.new.password")} value={password} onChange={setPassword} autoFocus />
                                 <div className="mt-3 space-y-2">
                                     <PasswordStrengthMeter password={password} />
+                                    {leaked && <LeakedPasswordNote fix={null} />}
                                     {weak && <WeakPasswordNote />}
                                 </div>
                             </div>
@@ -270,19 +299,33 @@ export default function ResetPasswordPage() {
                             initial={{ scale: 0 }}
                             animate={{ scale: 1 }}
                             transition={{ delay: 0.15, type: "spring", stiffness: 260, damping: 18 }}
-                            className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#1E1E1E] text-[#EFFF00] mb-5"
+                            className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#1E1E1E] text-[#E5243B] mb-5"
                         >
                             <CheckCircle2 className="w-8 h-8" />
                         </motion.div>
                         <h2 dir={dir} className="text-[22px] font-bold tracking-tight text-[#1E1E1E] mb-2">{t("pwreset.done.title")}</h2>
                         <p dir={dir} className="text-[14px] text-[#6B6760]">{t("pwreset.done.body", { email: email ?? "" })}</p>
-                        <div className="mt-6 inline-flex items-center gap-2 text-[13px] text-[#8A847A]">
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span dir={dir}>{t("pwreset.done.opening")}</span>
-                        </div>
+                        {recovered ? (
+                            <ResetPasskeysNote removed={passkeysRemoved} />
+                        ) : (
+                            <div className="mt-6 inline-flex items-center gap-2 text-[13px] text-[#8A847A]">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span dir={dir}>{t("pwreset.done.opening")}</span>
+                            </div>
+                        )}
                     </motion.div>
                 )}
             </AnimatePresence>
+            {askingProof && (
+                <StepUpDialog
+                    purpose="password"
+                    onClose={() => setAskingProof(false)}
+                    onProven={(token) => {
+                        setAskingProof(false);
+                        void save(token);
+                    }}
+                />
+            )}
         </AuthCardShell>
     );
 }

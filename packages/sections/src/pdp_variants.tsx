@@ -3,16 +3,18 @@
 // =====================================================================
 // Variant selector for the PDP (size / colour / generic options). The
 // section reads variants from `ctx.product.variants` when present and
-// degrades to null when the product has no variant set. Three layouts
-// are supported: chunky buttons (default), colour swatches, or a
-// dropdown — picked via the `layout` prop in the editor.
+// degrades to null when the product has no variant set. Four layouts
+// are supported: chunky buttons (default), colour swatches, a dropdown,
+// or "axes" (one row per option) — picked via the `layout` prop in the
+// editor.
 // =====================================================================
 
 import { z } from "zod";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { PdpVariantsRender } from "./pdp_variants.client";
-import { VariantAxes } from "./pdp_variants.axes";
+import { PdpVariantsRender } from "./pdp_variants.lazy";
+import { VariantAxes } from "./pdp_variants.axes.lazy";
+import { withClientContext } from "./helpers/client-context";
 
 const schema = z.object({
   /** "axes": one row per option (colour swatches, then size chips), for
@@ -31,6 +33,10 @@ const defaultProps: Props = {
   show_oos: true,
 };
 
+/** The flat buttons, handed the client context only (no catalogue lists
+ *  written into the page). */
+const Buttons = withClientContext(PdpVariantsRender);
+
 /** "axes" needs variants that carry their option values; anything else
  *  (and a product sold without them) keeps the flat buttons. */
 function PdpVariantsSection({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
@@ -45,7 +51,7 @@ function PdpVariantsSection({ props, ctx }: { props: Props; ctx: SectionRenderCo
       />
     );
   }
-  return <PdpVariantsRender props={props.layout === "axes" ? { ...props, layout: "buttons" } : props} ctx={ctx} />;
+  return <Buttons props={props.layout === "axes" ? { ...props, layout: "buttons" } : props} ctx={ctx} />;
 }
 
 const definition: SectionDefinition<Props> = {
@@ -53,8 +59,8 @@ const definition: SectionDefinition<Props> = {
   category: "page",
   name: { en: "Variant picker", ar: "اختيار الخيار" },
   description: {
-    en: "Variant selector (size, colour, etc.) with three layouts.",
-    ar: "اختيار خيار المنتج (مقاس، لون، إلخ) بثلاث طرق عرض.",
+    en: "Variant selector (size, colour, etc.) with four layouts.",
+    ar: "اختيار خيار المنتج (مقاس، لون، إلخ) بأربع طرق عرض.",
   },
   thumbnail: "/sections/pdp_variants.svg",
   valid_on: ["product"],

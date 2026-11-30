@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import type { McpCaller } from "@/lib/mcp/caller";
 import { McpToolError, actorName, canSeeMoney, registerTool, requireWriter } from "@/lib/mcp/tool";
 import { PERMISSIONS } from "@/lib/permissions";
-import { ORDER_SUMMARY_COLUMNS, baghdadTime, iqd, orderLine, type OrderSummaryRow } from "@/lib/mcp/format";
+import { ORDER_SUMMARY_COLUMNS, baghdadTime, iqd, orderLine, shopperText, type OrderSummaryRow } from "@/lib/mcp/format";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { storedPhoneVariants } from "@/lib/order-server-search";
 import { parseRecovery } from "@/lib/orders/abandoned-cart-recovery";
@@ -34,7 +34,8 @@ async function knownCustomer(caller: McpCaller, raw: string): Promise<{ phone: s
         .limit(1);
     if (error) throw error;
     if (!data || data.length === 0) throw new McpToolError(`No customer with phone 0${phone} has ordered from this store.`);
-    return { phone, name: (data[0] as { customer_name: string | null }).customer_name ?? "customer" };
+    const name = (data[0] as { customer_name: string | null }).customer_name;
+    return { phone, name: name ? shopperText(name, 80) : "customer" };
 }
 
 export function registerCustomerTools(server: McpServer): void {
@@ -120,7 +121,7 @@ export function registerCustomerTools(server: McpServer): void {
                 rows.length === 0
                     ? "No risky open orders from the last 14 days."
                     : `${rows.length} open order(s) to call before confirming:`,
-                ...rows.map((r) => `  #${r.order_id} ${r.customer_name ?? "customer"} | ${r.status} | ${riskyOrderBand(r) === "red" ? "HIGH RISK" : "call first"} | ${reason(r)} | ${baghdadTime(r.created_at)}`),
+                ...rows.map((r) => `  #${r.order_id} ${shopperText(r.customer_name, 80)} | ${r.status} | ${riskyOrderBand(r) === "red" ? "HIGH RISK" : "call first"} | ${reason(r)} | ${baghdadTime(r.created_at)}`),
                 "",
                 `Last ${input.days} days: ${im.flagged_decided} flagged order(s) decided; ${im.stopped} stopped before shipping` +
                     (canSeeMoney(caller) && im.stopped_value > 0 ? ` (${iqd(im.stopped_value)} of goods kept back)` : "") +

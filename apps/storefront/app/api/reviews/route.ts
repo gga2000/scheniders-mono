@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import { computeRatingSummary } from "@scheniders/shared";
-import type { ProductReview } from "@scheniders/shared";
+import { computeRatingSummary, imageKind } from "@scheniders/shared";
+import type { ImageKind, ProductReview } from "@scheniders/shared";
 import {
   createSupabaseServerClient,
   createSupabaseServiceClient,
@@ -19,11 +19,10 @@ const MAX_PHOTOS = 4;
 const REVIEWS_PER_CALLER_PER_HOUR = 5;
 const REVIEWS_PER_STORE_PER_HOUR = 60;
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB — mirrors the bucket's file_size_limit.
-const MIME_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+// The review-photos bucket's allowed_mime_types. A photo counts as one of
+// these only by its first bytes: the bucket checks just the declared type,
+// and a shopper can declare anything.
+const PHOTO_TYPES: ReadonlySet<ImageKind["type"]> = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 // ── GET /api/reviews?product_id&tenant_id — approved reviews + rating summary ──
 const getQuerySchema = z.object({
@@ -124,13 +123,17 @@ export async function POST(req: Request): Promise<NextResponse> {
       { status: 400 },
     );
   }
+  const checked: { bytes: Buffer; kind: ImageKind }[] = [];
   for (const photo of photos) {
-    if (!MIME_EXT[photo.type]) {
-      return NextResponse.json({ error: "Unsupported image type" }, { status: 400 });
-    }
     if (photo.size > MAX_BYTES) {
       return NextResponse.json({ error: "Image too large (max 5 MB)" }, { status: 400 });
     }
+    const bytes = Buffer.from(await photo.arrayBuffer());
+    const kind = imageKind(bytes);
+    if (!kind || !PHOTO_TYPES.has(kind.type)) {
+      return NextResponse.json({ error: "Unsupported image type" }, { status: 400 });
+    }
+    checked.push({ bytes, kind });
   }
 
   const service = createSupabaseServiceClient();
@@ -156,13 +159,13 @@ export async function POST(req: Request): Promise<NextResponse> {
   const reviewId = randomUUID();
   const photo_paths: string[] = [];
   const photo_urls: string[] = [];
-  for (const [i, photo] of photos.entries()) {
-    const ext = MIME_EXT[photo.type];
-    const path = `${tenant_id}/${product_id}/${randomUUID()}.${ext}`;
-    const bytes = Buffer.from(await photo.arrayBuffer());
+  // Stored under the type its bytes show, never the declared one, so the
+  // photo route serves it as what it is.
+  for (const [i, { bytes, kind }] of checked.entries()) {
+    const path = `${tenant_id}/${product_id}/${randomUUID()}.${kind.ext}`;
     const { error: uploadErr } = await service.storage
       .from("review-photos")
-      .upload(path, bytes, { contentType: photo.type, upsert: false });
+      .upload(path, bytes, { contentType: kind.type, upsert: false });
     if (uploadErr) {
       return NextResponse.json({ error: "Upload failed" }, { status: 500 });
     }

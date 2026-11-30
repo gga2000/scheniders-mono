@@ -21,7 +21,8 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Product } from "./types";
 import { cardName } from "./helpers/product-name";
-import { BoxBuilderClient, type BoxSize } from "./box_builder.client";
+import { BoxBuilderClient } from "./box_builder.lazy";
+import type { BoxSize } from "./box_builder.client";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,

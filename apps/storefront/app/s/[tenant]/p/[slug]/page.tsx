@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listProducts, listCategories } from "@/lib/queries";
 import { enforceRedirect } from "@/lib/redirects";
-import { buildRuntimeContext } from "@/lib/storefront-runtime";
-import { findCustomPage, resolveI18n } from "@scheniders/shared";
+import { buildRuntimeContext, pickCustomPage } from "@/lib/storefront-runtime";
+import { resolveI18n } from "@scheniders/shared";
 import { JsonLd } from "@/components/json-ld";
 import { articleJsonLd, getStorefrontBase, storeDisplayName } from "@/lib/seo";
 import type { PageConfig, PageId } from "@scheniders/shared";
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { tenant: tenantParam, slug } = await params;
   const tenant = await resolveTenant(tenantParam);
   const v2 = tenant?.store_config_v2 ?? null;
-  const page = findCustomPage(v2?.custom_pages, slug);
+  const page = pickCustomPage(v2, slug);
   if (!page) return {};
   const locale = v2?.default_locale ?? "ar";
   const meta = page.meta;
@@ -58,7 +58,7 @@ export default async function CustomPage({ params }: Props) {
   if (!tenant) notFound();
 
   const v2 = tenant.store_config_v2 ?? null;
-  const customPage = findCustomPage(v2?.custom_pages, slug);
+  const customPage = pickCustomPage(v2, slug);
   if (!v2 || !customPage) {
     // N3: a configured redirect for this path takes precedence over the 404.
     await enforceRedirect(v2, tenantParam, `/p/${slug}`);

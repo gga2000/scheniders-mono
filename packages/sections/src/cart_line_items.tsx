@@ -10,7 +10,9 @@ import { z } from "zod";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { CartLineItemsRender } from "./cart_line_items.client";
+import { CartLineItemsRender } from "./cart_line_items.lazy";
+import { withClientContext } from "./helpers/client-context";
+import { CART_LINES_COPY, withCurrentCartLinesCopy } from "./cart_line_items.copy";
 
 const schema = z.object({
   show_thumbnails: z.boolean(),
@@ -26,10 +28,9 @@ export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   show_thumbnails: true,
-  empty_state_message_i18n: {
-    en: "Your cart is empty — keep shopping.",
-    ar: "سلتك فارغة — تابع التسوّق.",
-  },
+  // Today's words; the message stores were seeded with before reads as
+  // these (./cart_line_items.copy).
+  empty_state_message_i18n: CART_LINES_COPY.empty_state_message_i18n,
 };
 
 const definition: SectionDefinition<Props> = {
@@ -44,7 +45,8 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["cart"],
   schema,
   defaultProps,
-  render: CartLineItemsRender,
+  render: withClientContext(CartLineItemsRender),
+  withCurrentCopy: withCurrentCartLinesCopy,
 };
 
 registerSection(definition);

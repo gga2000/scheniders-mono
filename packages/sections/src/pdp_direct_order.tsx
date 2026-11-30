@@ -26,9 +26,11 @@
 
 import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
-import { PdpDirectOrderRender } from "./pdp_direct_order.client";
+import { PdpDirectOrderRender } from "./pdp_direct_order.lazy";
+import { withClientContext } from "./helpers/client-context";
 import { COUNTDOWN_MODES } from "./helpers/countdown";
 
 import { DEFAULT_DECK_ROTATE_MS, DEFAULT_URGENCY_MAX_STOCK } from "./pdp_constants";
@@ -112,6 +114,11 @@ const schema = z.object({
    *  label, price plate, offer clock, progressive form). Absent/"classic" =
    *  the classic layout, byte-identical for every existing config. */
   layout: z.enum(["classic", "express"]).optional().catch(undefined),
+  /** Express: the product's real price breaks as big tappable cards above
+   *  the form (pieces, price each, total, saving), instead of only the
+   *  stepper. Reads `price_tiers` through the same ladder the checkout
+   *  re-derives prices with; renders nothing when the product has none. */
+  offer_cards: z.boolean().optional().catch(undefined),
   /** Express: the offer clock strip under the price plate. Renders only
    *  while the product is genuinely discounted. */
   offer_clock: z
@@ -395,22 +402,14 @@ const defaultProps: Props = {
     en: "Product highlights",
     ar: "مميزات المنتج",
   },
+  // Cash on delivery only: every order on this form is paid on arrival.
+  // Original products, a quality guarantee or a customer service team are
+  // the merchant's to claim (helpers/promise-copy reads the chips stores
+  // were seeded with as gone).
   trust_chips: [
     {
       icon: "payments",
       label_i18n: { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
-    },
-    {
-      icon: "verified",
-      label_i18n: { en: "Original products", ar: "منتجات أصلية" },
-    },
-    {
-      icon: "workspace_premium",
-      label_i18n: { en: "Quality guarantee", ar: "ضمان الجودة" },
-    },
-    {
-      icon: "support_agent",
-      label_i18n: { en: "Customer service", ar: "خدمة عملاء" },
     },
   ],
 };
@@ -427,7 +426,13 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
-  render: PdpDirectOrderRender,
+  render: withClientContext(PdpDirectOrderRender),
+  withCurrentCopy: withPromiseCopy<Props>("pdp_direct_order"),
+  promiseFields: {
+    "trust_chips[].label_i18n": { kind: "label" },
+    reassurance_i18n: { kind: "door_check_slot" },
+    delivery_sla_i18n: { kind: "own_delivery_time" },
+  },
   // Classic shows the gallery only when asked; express shows it unless
   // turned off (express-view reads `!== false`).
   unsetReads: (props) => ({ show_gallery: props.layout === "express" }),

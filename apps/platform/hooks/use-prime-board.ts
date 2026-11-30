@@ -6,23 +6,24 @@ import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { PRIME_VIEW_COLUMNS, primeShipmentRowSchema, primeShipmentsKey, primeViewFromRow } from "@/hooks/use-prime-shipments";
 import { supabase } from "@/lib/supabase";
-import { computeCodAmount } from "@/lib/order-money";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
 import { primeBoard, type PrimeBoard, type PrimeBoardParcel } from "@/lib/prime/board";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
+import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
 import type { Order } from "@/types/order";
 
 /** Same window as the status sync and the order cards. */
 const LOOKBACK_DAYS = 60;
 const REFRESH_MS = 60_000;
 
-const ORDER_COLUMNS = "id, order_id, customer_name, city, phone, status, price, delivery_fee, discount_amount, payment_status, address_details";
+const ORDER_COLUMNS = "id, order_id, customer_name, city, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement";
 
 /** The order fields the Prime page shows and the parcel panel (resend form) edits. */
 export type PrimeBoardOrder = Pick<
     Order,
-    "id" | "order_id" | "customer_name" | "city" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status" | "address_details"
+    | "id" | "order_id" | "customer_name" | "city" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status"
+    | "address_details" | "is_return" | "is_replacement"
 > & { status: string };
 
 const absent = <T>(v: T | null) => v ?? undefined;
@@ -39,6 +40,9 @@ const orderSchema = z.object({
     discount_amount: z.coerce.number().nullable().transform(absent),
     payment_status: z.enum(["pending", "cod", "prepaid", "partial", "paid"]),
     address_details: z.string().nullable().transform(absent),
+    // A refund collects nothing at the door (lib/order-money doorCashAmounts).
+    is_return: z.boolean().nullable().transform((v) => v ?? false),
+    is_replacement: z.boolean().nullable().transform((v) => v ?? false),
 }) satisfies z.ZodType<PrimeBoardOrder>;
 
 const boardRowSchema = primeShipmentRowSchema.extend({ orders: orderSchema });
@@ -47,7 +51,7 @@ export interface PrimeBoardData {
     board: PrimeBoard;
     views: ReadonlyMap<string, PrimeShipmentView>;
     orders: ReadonlyMap<string, PrimeBoardOrder>;
-    /** What Prime collects for each parcel (what we sent, else the order's COD amount). */
+    /** What Prime collects for each parcel (what we sent, else the order's COD amount; 0 where the driver pays the customer). */
     cash: ReadonlyMap<string, number>;
     /** When the shipments were read (ms). */
     readAt: number;
@@ -99,7 +103,7 @@ export function usePrimeBoard(enabled: boolean) {
     return { data, isPending: query.isPending, isError: query.isError, refetch: query.refetch };
 }
 
-type BoardRows = Awaited<ReturnType<typeof fetchBoardRows>>;
+export type BoardRows = Awaited<ReturnType<typeof fetchBoardRows>>;
 
 /**
  * Every card and chip that reads the board shares one query result, so the
@@ -115,7 +119,14 @@ function boardData(rows: BoardRows, readAt: number): PrimeBoardData {
     return built;
 }
 
-function buildBoardData(rows: BoardRows, readAt: number): PrimeBoardData {
+/**
+ * The board from the parcels read. Each parcel's cash is primeCollectIqd: a
+ * parcel where the driver pays the customer carries Prime's 1 IQD
+ * placeholder on its receipt and counts 0 (Money N-04), so the page's cash
+ * handed over today, on the road and delivered today holds no 1 IQD per
+ * refund. Exported for its test.
+ */
+export function buildBoardData(rows: BoardRows, readAt: number): PrimeBoardData {
     const views = new Map<string, PrimeShipmentView>();
     const orders = new Map<string, PrimeBoardOrder>();
     const cash = new Map<string, number>();
@@ -123,7 +134,7 @@ function buildBoardData(rows: BoardRows, readAt: number): PrimeBoardData {
     for (const row of rows) {
         const view = primeViewFromRow(row);
         const order = row.orders;
-        const collect = view.receiptAmountIqd ?? computeCodAmount(order);
+        const collect = primeCollectIqd(view.receiptAmountIqd, order);
         views.set(row.order_id, view);
         orders.set(row.order_id, order);
         cash.set(row.order_id, collect);

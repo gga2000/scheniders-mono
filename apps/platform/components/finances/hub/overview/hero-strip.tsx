@@ -13,7 +13,7 @@ import type { FinanceOverviewResult } from "@/hooks/use-finance-overview";
 
 interface HeroStripProps {
     data: FinanceOverviewResult;
-    /** Confirmed and in-transit cash of every open order now, from the same rows as the cash card. */
+    /** The cash still to collect on the shop's parcels on the road now (get_cash_on_the_road), as on the cash card and the Finances strip. */
     onTheRoad: number;
     onTileClick?: (tile: HeroTileId) => void;
     activeTile?: HeroTileId | null;
@@ -31,7 +31,8 @@ type TileSpec = {
     id: HeroTileId;
     label: string;
     sublabel: string;
-    value: number;
+    /** null when there is nothing to measure yet: the tile shows a dash. */
+    value: number | null;
     prevValue: number;
     series: number[];
     Icon: typeof TrendingUp;
@@ -133,7 +134,7 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
             className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"
         >
             {tiles.map((tile) => {
-                const delta = tile.prevValue > 0 ? ((tile.value - tile.prevValue) / tile.prevValue) * 100 : null;
+                const delta = tile.value !== null && tile.prevValue > 0 ? ((tile.value - tile.prevValue) / tile.prevValue) * 100 : null;
                 const isActive = activeTile === tile.id;
                 return (
                     <motion.button
@@ -162,14 +163,18 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
                             {tile.label}
                         </div>
                         <div className="mt-1 flex items-baseline gap-1">
-                            <FinanceValue
-                                value={tile.value}
-                                currency={tile.currency ?? "IQD"}
-                                abbreviate
-                                decimals={tile.decimals}
-                                className="text-[22px] leading-none text-foreground"
-                            />
-                            {tile.suffix && (
+                            {tile.value === null ? (
+                                <span className="text-[22px] leading-none text-muted">—</span>
+                            ) : (
+                                <FinanceValue
+                                    value={tile.value}
+                                    currency={tile.currency ?? "IQD"}
+                                    abbreviate
+                                    decimals={tile.decimals}
+                                    className="text-[22px] leading-none text-foreground"
+                                />
+                            )}
+                            {tile.value !== null && tile.suffix && (
                                 <span className="text-sm font-semibold text-muted tabular-nums">{tile.suffix}</span>
                             )}
                         </div>

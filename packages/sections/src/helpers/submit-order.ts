@@ -12,6 +12,9 @@
 // may or may not exist, and the caller must say so and offer a way out.
 // =====================================================================
 
+/** The order route both order forms post to (and warm, see warmOrderRoute). */
+export const ORDER_ENDPOINT = "/api/checkout/orders";
+
 /** Per-attempt deadline: room for a slow 3G round trip through the
  *  checkout's database reads, short enough not to strand the buyer. */
 export const ORDER_SUBMIT_TIMEOUT_MS = 20_000;
@@ -21,8 +24,9 @@ export type OrderPostOutcome =
   | { kind: "unconfirmed" };
 
 export interface PostOrderOptions {
-  /** Called once, right before the resend — the "checking your order" state. */
-  onResubmit: () => void;
+  /** Called once, right before the resend — the "checking your order" state.
+   *  Leave it out where the spinner already covers the resend. */
+  onResubmit?: () => void;
   /** Per-attempt deadline; defaults to ORDER_SUBMIT_TIMEOUT_MS. */
   timeoutMs?: number;
 }
@@ -40,6 +44,8 @@ export interface PlacedOrder {
   /** Proof this browser placed it (server-minted, short-lived). */
   upsellToken?: string;
   total?: number;
+  /** The delivery fee recorded on the order, part of `total`. */
+  deliveryFee?: number;
   /** The soft duplicate guard answered: this phone ordered these products
    *  minutes ago, and no new order was created. */
   duplicate?: boolean;
@@ -59,11 +65,13 @@ export function readPlacedOrder(data: unknown): PlacedOrder {
   const orderId = str(d.orderId);
   const upsellToken = str(d.upsellToken);
   const total = num(d.total);
+  const deliveryFee = num(d.deliveryFee);
   const duplicate = bool(d.duplicate);
   if (orderNumber !== undefined) order.orderNumber = orderNumber;
   if (orderId !== undefined) order.orderId = orderId;
   if (upsellToken !== undefined) order.upsellToken = upsellToken;
   if (total !== undefined) order.total = total;
+  if (deliveryFee !== undefined) order.deliveryFee = deliveryFee;
   if (duplicate !== undefined) order.duplicate = duplicate;
   return order;
 }
@@ -103,17 +111,51 @@ async function attempt(url: string, body: string, timeoutMs: number): Promise<An
   }
 }
 
+/** Resolves once the browser reports a connection again, or after `maxMs`.
+ *  On a phone that just lost signal the resend would fail at once (measured:
+ *  both tries spent in 50 ms), turning a two-second drop into "unconfirmed";
+ *  waiting for the `online` event lets that resend land instead. Resolves at
+ *  once when the browser says it is online, or cannot say. */
+function connectionBack(maxMs: number): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.onLine !== false) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = setTimeout(done, maxMs);
+    window.addEventListener("online", done);
+  });
+}
+
+/** Wakes the order route while the shopper fills the form; the forms call it
+ *  once, when the shopper starts on them.
+ *  A fresh server instance loads the route's code on its first request
+ *  (~400 ms measured); a GET sent when the shopper starts the form moves that
+ *  cost off the order button. The order never depends on it: a warm-up that
+ *  gets no answer only means the order pays the load itself, as it did
+ *  before, so the failure is logged at debug level and nothing else. */
+export function warmOrderRoute(url: string): void {
+  if (typeof fetch === "undefined") return;
+  fetch(url, { method: "GET", cache: "no-store", priority: "low" }).catch((error: unknown) => {
+    console.debug("[submit-order] order route warm-up got no answer", error);
+  });
+}
+
 /** POST `body` to `url`: one attempt, and one same-body resend if the first
- *  is not answered. Never throws. */
+ *  is not answered (sent when the connection is back, see connectionBack).
+ *  Never throws. */
 export async function postOrderWithResubmit(
   url: string,
   body: string,
-  opts: PostOrderOptions,
+  opts: PostOrderOptions = {},
 ): Promise<OrderPostOutcome> {
   const timeoutMs = opts.timeoutMs ?? ORDER_SUBMIT_TIMEOUT_MS;
   const first = await attempt(url, body, timeoutMs);
   if (first) return { kind: "answered", ...first };
-  opts.onResubmit();
+  opts.onResubmit?.();
+  await connectionBack(timeoutMs);
   const second = await attempt(url, body, timeoutMs);
   if (second) return { kind: "answered", ...second };
   return { kind: "unconfirmed" };

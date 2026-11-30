@@ -19,12 +19,13 @@ import { cn } from "@/lib/utils";
 import { Order } from "@/lib/supabase";
 import { generatePDFReport } from "@/lib/pdf-report-generator";
 import { generateExcelReport } from "@/lib/excel-report-generator";
+import { reportPeriodLabel } from "@/lib/order-report-text";
 import { toast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
-import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
+import { addDaysToDayKey, baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
 
 // ============================================
 // TYPES
@@ -65,6 +66,18 @@ export function getThisWeekRange(now: number = Date.now()): { from: string; to: 
 export function getThisMonthRange(now: number = Date.now()): { from: string; to: string } {
     const today = baghdadDayKey(now);
     return { from: `${today.slice(0, 8)}01`, to: today };
+}
+
+/**
+ * The first and last Baghdad day the orders were placed on, or null for none.
+ * The UTC date put an order from late in the Baghdad evening on the day before.
+ */
+export function dayRangeOf(orders: readonly Pick<Order, "created_at">[]): { from: string; to: string } | null {
+    const days = orders
+        .map((order) => toBaghdadDayKey(order.created_at))
+        .filter((day): day is string => day !== null)
+        .sort();
+    return days.length > 0 ? { from: days[0], to: days[days.length - 1] } : null;
 }
 
 
@@ -182,35 +195,27 @@ export function ExportReportModal({
                 if (currentDateFrom) {
                     return { from: currentDateFrom, to: currentDateTo || currentDateFrom };
                 }
-                // Fallback: use min/max dates from orders
-                if (filteredOrders.length > 0) {
-                    const dates = filteredOrders.map((o) => o.created_at.split("T")[0]).sort();
-                    return { from: dates[0], to: dates[dates.length - 1] };
-                }
-                return getTodayRange();
+                // Fallback: the first and last Baghdad day among the orders
+                return dayRangeOf(filteredOrders) ?? getTodayRange();
             case "selected":
             case "all":
             default:
-                if (scopedOrders.length > 0) {
-                    const dates = scopedOrders.map((o) => o.created_at.split("T")[0]).sort();
-                    return { from: dates[0], to: dates[dates.length - 1] };
-                }
-                return getTodayRange();
+                return dayRangeOf(scopedOrders) ?? getTodayRange();
         }
     }, [scope, currentDateFrom, currentDateTo, filteredOrders, scopedOrders]);
 
-    // Report title
+    // Report title, in the language the file is written in
     const reportTitle = useMemo(() => {
-        const scopeLabels: Record<ExportScope, string> = {
-            selected: "Selected Orders Report",
-            current_view: "Filtered Orders Report",
-            today: "Daily Report",
-            this_week: "Weekly Report",
-            this_month: "Monthly Report",
-            all: "Full Orders Report",
+        const scopeTitles: Record<ExportScope, string> = {
+            selected: "orders.export.file.title.selected",
+            current_view: "orders.export.file.title.view",
+            today: "orders.export.file.title.today",
+            this_week: "orders.export.file.title.week",
+            this_month: "orders.export.file.title.month",
+            all: "orders.export.file.title.all",
         };
-        return scope ? scopeLabels[scope] : "Orders Report";
-    }, [scope]);
+        return t(scope ? scopeTitles[scope] : "orders.export.file.title.default");
+    }, [scope, t]);
 
     const handleClose = useCallback(() => {
         setFormat(null);
@@ -230,20 +235,13 @@ export function ExportReportModal({
         setIsGenerating(true);
 
         try {
+            // The file is written in the app's language: an Arabic shop gets an
+            // Arabic, right-to-left report, an English one an English report.
+            const report = { title: reportTitle, dateRange, reportType, orders: scopedOrders, t, locale: language };
             if (format === "pdf") {
-                await generatePDFReport({
-                    title: reportTitle,
-                    dateRange,
-                    reportType,
-                    orders: scopedOrders,
-                });
+                await generatePDFReport(report);
             } else {
-                await generateExcelReport({
-                    title: reportTitle,
-                    dateRange,
-                    reportType,
-                    orders: scopedOrders,
-                });
+                await generateExcelReport(report);
             }
 
             setGenerationComplete(true);
@@ -259,7 +257,7 @@ export function ExportReportModal({
         } finally {
             setIsGenerating(false);
         }
-    }, [format, scope, scopedOrders, reportTitle, dateRange, reportType, isFetchingScope, scopeFetchFailed, handleClose, t]);
+    }, [format, scope, scopedOrders, reportTitle, dateRange, reportType, isFetchingScope, scopeFetchFailed, handleClose, t, language]);
 
     const handleBack = useCallback(() => {
         if (currentStep === 3) setScope(null);
@@ -290,7 +288,7 @@ export function ExportReportModal({
         {
             id: "today",
             label: t("orders.export.scopeToday"),
-            sublabel: new Date().toLocaleDateString(dateLocale, { month: "long", day: "numeric", year: "numeric" }),
+            sublabel: new Date().toLocaleDateString(dateLocale, { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Baghdad" }),
             count: scopeCounts?.today ?? null,
             icon: <Calendar className="w-5 h-5" />,
         },
@@ -304,7 +302,7 @@ export function ExportReportModal({
         {
             id: "this_month",
             label: t("orders.export.scopeMonth"),
-            sublabel: new Date().toLocaleDateString(dateLocale, { month: "long", year: "numeric" }),
+            sublabel: new Date().toLocaleDateString(dateLocale, { month: "long", year: "numeric", timeZone: "Asia/Baghdad" }),
             count: scopeCounts?.this_month ?? null,
             icon: <Calendar className="w-5 h-5" />,
         },
@@ -344,7 +342,7 @@ export function ExportReportModal({
                                         className={cn(
                                             "h-1 rounded-full flex-1 transition-all duration-500",
                                             step <= currentStep
-                                                ? "bg-gradient-to-r from-amber-400 to-orange-500 dark:from-[#EFFF00] dark:to-[#B4C000]"
+                                                ? "bg-gradient-to-r from-amber-400 to-orange-500 dark:from-[#E5243B] dark:to-[#B4C000]"
                                                 : "bg-gray-200 dark:bg-[#333]"
                                         )}
                                     />
@@ -354,7 +352,7 @@ export function ExportReportModal({
 
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 dark:from-[#EFFF00] dark:to-[#B4C000] text-white dark:text-black shadow-lg">
+                                <div className="p-2.5 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 dark:from-[#E5243B] dark:to-[#B4C000] text-white dark:text-black shadow-lg">
                                     <Download className="w-5 h-5" />
                                 </div>
                                 <div>
@@ -483,7 +481,7 @@ export function ExportReportModal({
                                                 className={cn(
                                                     "w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-left group",
                                                     scope === option.id
-                                                        ? "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 ring-2 ring-amber-400 dark:ring-[#EFFF00]/50"
+                                                        ? "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 ring-2 ring-amber-400 dark:ring-[#E5243B]/50"
                                                         : option.disabled
                                                             ? "bg-gray-50 dark:bg-[#222] opacity-50 cursor-not-allowed"
                                                             : "bg-gray-50 dark:bg-[#222] hover:bg-gray-100 dark:hover:bg-[#2a2a2a]"
@@ -492,7 +490,7 @@ export function ExportReportModal({
                                                 <div className={cn(
                                                     "p-2 rounded-lg transition-colors",
                                                     scope === option.id
-                                                        ? "bg-amber-200/50 dark:bg-[#EFFF00]/20 text-amber-700 dark:text-[#EFFF00]"
+                                                        ? "bg-amber-200/50 dark:bg-[#E5243B]/20 text-amber-700 dark:text-[#E5243B]"
                                                         : "bg-white dark:bg-[#333] text-muted-foreground"
                                                 )}>
                                                     {option.icon}
@@ -508,7 +506,7 @@ export function ExportReportModal({
                                                 <div className={cn(
                                                     "px-2.5 py-1 rounded-lg text-xs font-bold transition-colors",
                                                     scope === option.id
-                                                        ? "bg-amber-200 dark:bg-[#EFFF00]/30 text-amber-800 dark:text-[#EFFF00]"
+                                                        ? "bg-amber-200 dark:bg-[#E5243B]/30 text-amber-800 dark:text-[#E5243B]"
                                                         : "bg-gray-200 dark:bg-[#444] text-gray-600 dark:text-[#aaa]"
                                                 )}>
                                                     {option.count ?? "…"}
@@ -572,17 +570,15 @@ export function ExportReportModal({
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs text-muted-foreground dark:text-[#888] uppercase tracking-wider font-bold">{t("orders.export.orders")}</span>
-                                            <span className="text-sm font-bold text-amber-600 dark:text-[#EFFF00]">
+                                            <span className="text-sm font-bold text-amber-600 dark:text-[#E5243B]">
                                                 {isFetchingScope ? t("orders.export.counting") : t("orders.export.nOrders", { count: scopedOrders.length })}
                                             </span>
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs text-muted-foreground dark:text-[#888] uppercase tracking-wider font-bold">{t("orders.export.period")}</span>
+                                            {/* The period exactly as the file will print it. */}
                                             <span className="text-xs text-muted-foreground dark:text-[#aaa]">
-                                                {dateRange.from && new Date(dateRange.from + "T00:00:00").toLocaleDateString(dateLocale, { month: "short", day: "numeric" })}
-                                                {dateRange.from !== dateRange.to && dateRange.to &&
-                                                    ` — ${new Date(dateRange.to + "T00:00:00").toLocaleDateString(dateLocale, { month: "short", day: "numeric", year: "numeric" })}`
-                                                }
+                                                {reportPeriodLabel(dateRange, language)}
                                             </span>
                                         </div>
                                     </div>
@@ -625,7 +621,7 @@ export function ExportReportModal({
                                                     ? "bg-gray-200 dark:bg-[#333] text-muted-foreground cursor-wait"
                                                     : scopedOrders.length === 0
                                                         ? "bg-gray-200 dark:bg-[#333] text-gray-400 cursor-not-allowed"
-                                                        : "bg-foreground dark:bg-[#EFFF00] text-background dark:text-black hover:opacity-90 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"
+                                                        : "bg-foreground dark:bg-[#E5243B] text-background dark:text-white hover:opacity-90 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"
                                         )}
                                     >
                                         {generationComplete ? (

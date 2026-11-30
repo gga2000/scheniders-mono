@@ -16,6 +16,7 @@ import type { Product } from "../types";
 import { formatPrice } from "./format";
 import { isOptimizableImageHost } from "./image";
 import { cardName } from "./product-name";
+import { readsRtl } from "./reading";
 import { souqString } from "./souq-strings";
 import { unitsLeft } from "./stock";
 import { StoreLink } from "./store-context";
@@ -83,7 +84,11 @@ export function EditorialCard({
           {(soldOut || low) && (
             <span
               data-stock-tag={soldOut ? "sold_out" : "low"}
-              className="absolute start-2.5 top-2.5 rounded-full px-2.5 py-1 font-bk-body text-[11px] font-bold"
+              data-i18n-field
+              className={cn(
+                "absolute top-2.5 rounded-full px-2.5 py-1 font-bk-body text-[11px] font-bold",
+                readsRtl(locale) ? "right-2.5" : "left-2.5",
+              )}
               style={
                 soldOut
                   ? { backgroundColor: "var(--bk-ink, #15171a)", color: "var(--bk-surface, #ffffff)" }
@@ -116,7 +121,11 @@ export function EditorialCard({
           )}
         </span>
         <span className="mt-2 block px-1">
-          <span className="line-clamp-2 font-bk-body text-sm font-medium leading-snug text-bk-ink">{name}</span>
+          <span data-i18n-field className="line-clamp-2 font-bk-body text-sm font-medium leading-snug text-bk-ink">
+            {name}
+          </span>
+          {/* The grid around the card reads right to left in Arabic, so the
+              price leads on the reading side without a flip of its own. */}
           <span className="mt-1 flex items-center justify-between gap-2">
             <bdi className="font-bk-display text-base font-bold tabular-nums text-bk-ink">
               {formatPrice(product.price, locale)}

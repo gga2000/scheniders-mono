@@ -19,6 +19,9 @@ describe("exportReportStats: export revenue is money earned", () => {
         const s = exportReportStats(orders);
         expect(s.total).toBe(12);
         expect(s.realizedOrders).toBe(7);
+        // The refund and the test order are no delivery either.
+        expect(s.delivered).toBe(7);
+        expect(s.rejected).toBe(1);
         expect(s.totalRevenue).toBe(175_000);
         expect(s.avgOrderValue).toBe(25_000);
         expect(s.byCity[0].revenue).toBe(175_000);
@@ -38,5 +41,45 @@ describe("exportReportStats: export revenue is money earned", () => {
         expect(s.totalRevenue).toBe(50_000);
         expect(s.totalDeliveryFees).toBe(10_000);
         expect(s.customersPaid).toBe(60_000);
+    });
+});
+
+describe("exportReportStats: the delivery rate counts sales at the door", () => {
+    it("does not count a failed refund as a customer refusing a parcel", () => {
+        // Prod has refund orders marked `rejected`: their row reads «فشل الاسترجاع».
+        const s = exportReportStats([row("delivered"), row("rejected", { is_return: true, price: -25_000 })]);
+        expect(s.delivered).toBe(1);
+        expect(s.rejected).toBe(0);
+        expect(s.deliveryRate).toBe(100);
+        expect(s.rejectionRate).toBe(0);
+        expect(s.byCity).toEqual([
+            { city: "بغداد", total: 2, delivered: 1, rejected: 0, revenue: 25_000, deliveryRate: 100 },
+        ]);
+    });
+
+    it("leaves refunds the courier handed over and test orders out of delivered", () => {
+        const s = exportReportStats([
+            row("refund_delivered", { is_return: true, price: -25_000 }),
+            row("delivered", { is_return: true, price: -25_000 }),
+            row("delivered", { is_test: true }),
+            row("rejected", { is_test: true }),
+        ]);
+        expect(s.delivered).toBe(0);
+        expect(s.rejected).toBe(0);
+        // No answer at the door yet: no rate, not 0%.
+        expect(s.deliveryRate).toBe(0);
+        expect(s.byCity[0]).toMatchObject({ total: 4, delivered: 0, rejected: 0 });
+    });
+
+    it("counts a refused sale per governorate, whether the order stored the name or the code", () => {
+        const s = exportReportStats([
+            row("rejected", { city: "", governorate_code: "NAS" }),
+            row("delivered", { city: "ذي قار" }),
+            row("completed", { city: "ذي قار" }),
+        ]);
+        expect(s.rejected).toBe(1);
+        expect(s.byCity).toEqual([
+            { city: "ذي قار", total: 3, delivered: 2, rejected: 1, revenue: 50_000, deliveryRate: (2 / 3) * 100 },
+        ]);
     });
 });

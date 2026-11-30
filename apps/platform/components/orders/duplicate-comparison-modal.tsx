@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatIQD, formatDate, getBaseOrderId } from "@/lib/utils";
+import { orderListTotal } from "@/lib/order-money";
 import { formatPhoneGrouped, normalizePhoneForSearch } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import type { Order } from "@/lib/supabase";
@@ -59,7 +60,7 @@ interface DuplicateComparisonModalProps {
 function getStatusBadgeStyle(status: string): string {
     switch (status) {
         case "new": return "bg-orange-200 text-orange-900 dark:bg-[rgba(255,106,0,0.15)] dark:text-[#FF8C42] dark:border-[rgba(255,106,0,0.3)]";
-        case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900 dark:bg-[rgba(239,255,0,0.12)] dark:text-[#EFFF00] dark:border-[rgba(239,255,0,0.3)]";
+        case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900 dark:bg-[rgba(229,36,59,0.12)] dark:text-[#E5243B] dark:border-[rgba(229,36,59,0.3)]";
         case "confirmed": return "bg-[var(--pastel-green)] text-green-900 dark:bg-[rgba(57,255,20,0.12)] dark:text-[#66FFAA] dark:border-[rgba(57,255,20,0.3)]";
         case "cancelled": return "bg-red-200 text-red-900 dark:bg-[rgba(255,51,51,0.12)] dark:text-[#FF6666] dark:border-[rgba(255,51,51,0.3)]";
         case "in_transit": return "bg-blue-200 text-blue-900 dark:bg-[rgba(0,229,255,0.12)] dark:text-[#66DDFF] dark:border-[rgba(0,229,255,0.3)]";
@@ -389,16 +390,16 @@ export function DuplicateComparisonModal({
                         "dark:bg-gradient-to-r dark:from-[#1E1E1E] dark:via-[#1E1E1E] dark:to-[#1E1E1E]",
                     )}>
                         {/* Neon top accent line — dark mode only */}
-                        <div className="hidden dark:block absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#EFFF00] to-transparent opacity-60" />
+                        <div className="hidden dark:block absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#E5243B] to-transparent opacity-60" />
 
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className={cn(
                                     "w-10 h-10 rounded-xl flex items-center justify-center",
                                     "bg-[var(--pastel-yellow)]/40",
-                                    "dark:bg-[rgba(239,255,0,0.1)] dark:border dark:border-[rgba(239,255,0,0.2)]"
+                                    "dark:bg-[rgba(229,36,59,0.1)] dark:border dark:border-[rgba(229,36,59,0.2)]"
                                 )}>
-                                    <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-[#EFFF00]" />
+                                    <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-[#E5243B]" />
                                 </div>
                                 <h2 className="text-lg font-bold text-[var(--foreground)]">
                                     {t("orders.duplicate.title")}
@@ -427,7 +428,7 @@ export function DuplicateComparisonModal({
                                         "bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--foreground-muted)]",
                                         "hover:text-[var(--foreground)]",
                                         "dark:bg-[#2A2A2A] dark:border-[#3F3F3F] dark:text-[#A1A1A1]",
-                                        "dark:hover:border-[rgba(239,255,0,0.3)] dark:hover:text-[#EFFF00]"
+                                        "dark:hover:border-[rgba(229,36,59,0.3)] dark:hover:text-[#E5243B]"
                                     )}
                                 >
                                     <X className="w-4 h-4" />
@@ -504,7 +505,7 @@ export function DuplicateComparisonModal({
                                                 idx === 0
                                                     ? cn(
                                                         "bg-[var(--pastel-yellow)]/30 text-amber-800 border-[var(--pastel-yellow)]/40",
-                                                        "dark:bg-[rgba(239,255,0,0.1)] dark:text-[#EFFF00] dark:border-[rgba(239,255,0,0.25)]"
+                                                        "dark:bg-[rgba(229,36,59,0.1)] dark:text-[#E5243B] dark:border-[rgba(229,36,59,0.25)]"
                                                     )
                                                     : cn(
                                                         "bg-[var(--pastel-blue)]/20 text-blue-800 border-[var(--pastel-blue)]/30",
@@ -513,7 +514,7 @@ export function DuplicateComparisonModal({
                                             )}>
                                                 {idx === 0 && <span className={cn(
                                                     "w-1.5 h-1.5 rounded-full animate-pulse",
-                                                    "bg-amber-500 dark:bg-[#EFFF00]"
+                                                    "bg-amber-500 dark:bg-[#E5243B]"
                                                 )} />}
                                                 {idx === 0 ? t("orders.duplicate.newOrder") : t("orders.duplicate.previousOrder")}
                                             </span>
@@ -712,9 +713,9 @@ export function DuplicateComparisonModal({
                                     </div>
                                     )}
 
-                                    {(!diffOnly || !rowAllMatch(currentOrder, displayedOrders, (o) => Number(o.price))) &&
+                                    {(!diffOnly || !rowAllMatch(currentOrder, displayedOrders, orderListTotal)) &&
                                         compareField(t("orders.duplicate.amount"), <Coins className="w-3.5 h-3.5" />,
-                                            (o) => formatIQD(Number(o.price)))}
+                                            (o) => formatIQD(orderListTotal(o)))}
                                 </div>
 
                                 {/* ─── Merge Preview (compact) ─── */}
@@ -731,7 +732,7 @@ export function DuplicateComparisonModal({
                                         >
                                             <GitMerge className="w-4 h-4 text-purple-600 dark:text-[#00FFFF]" />
                                             <span className="font-bold text-sm text-purple-800 dark:text-[#00FFFF]">{t("orders.duplicate.mergePreview")}</span>
-                                            <span className="ml-auto font-bold text-xs font-mono text-purple-900 dark:text-[#EFFF00]">{formatIQD(mergedItemsPreview.total)}</span>
+                                            <span className="ml-auto font-bold text-xs font-mono text-purple-900 dark:text-[#E5243B]">{formatIQD(mergedItemsPreview.total)}</span>
                                             <ChevronDown className={cn("w-4 h-4 text-purple-600 dark:text-[#00FFFF] transition-transform", showMergePreview && "rotate-180")} />
                                         </button>
                                         {showMergePreview && (
@@ -744,7 +745,7 @@ export function DuplicateComparisonModal({
                                                 ))}
                                                 <div className="pt-1.5 mt-1.5 border-t border-purple-200/50 dark:border-[rgba(0,255,255,0.12)] flex items-center justify-between">
                                                     <span className="font-bold text-xs text-purple-900 dark:text-[#00FFFF]">{t("orders.duplicate.totalAfterMerge")}</span>
-                                                    <span className="font-bold text-xs font-mono text-purple-900 dark:text-[#EFFF00]">{formatIQD(mergedItemsPreview.total)}</span>
+                                                    <span className="font-bold text-xs font-mono text-purple-900 dark:text-[#E5243B]">{formatIQD(mergedItemsPreview.total)}</span>
                                                 </div>
                                             </div>
                                         )}
@@ -940,9 +941,9 @@ export function DuplicateComparisonModal({
                                         "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all border",
                                         "bg-[var(--card-bg)] border-[var(--pastel-yellow)] text-amber-700",
                                         "hover:bg-[var(--pastel-yellow-light)]",
-                                        "dark:bg-[#1E1E1E] dark:border-[rgba(239,255,0,0.3)] dark:text-[#EFFF00]",
-                                        "dark:hover:bg-[rgba(239,255,0,0.06)] dark:hover:border-[rgba(239,255,0,0.5)]",
-                                        "dark:hover:shadow-[0_0_14px_rgba(239,255,0,0.08)]",
+                                        "dark:bg-[#1E1E1E] dark:border-[rgba(229,36,59,0.3)] dark:text-[#E5243B]",
+                                        "dark:hover:bg-[rgba(229,36,59,0.06)] dark:hover:border-[rgba(229,36,59,0.5)]",
+                                        "dark:hover:shadow-[0_0_14px_rgba(229,36,59,0.08)]",
                                     )}
                                 >
                                     <Ban className="w-4 h-4" />

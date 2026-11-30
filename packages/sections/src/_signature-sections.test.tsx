@@ -13,6 +13,8 @@ import pillars_grid from "./pillars_grid";
 import about_spotlight from "./about_spotlight";
 import cta_banner from "./cta_banner";
 import faq_contact_split from "./faq_contact_split";
+import { shownFaqItems } from "./helpers/faq-items";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import product_reviews from "./product_reviews";
 import countdown_announcement from "./countdown_announcement";
 import hero_card_float from "./hero_card_float";
@@ -102,7 +104,11 @@ describe("faq_contact_split — native <details>", () => {
   it("keeps closed answers in the markup and gives every row the same name", () => {
     const html = render(faq_contact_split, faq_contact_split.defaultProps);
     const details = html.match(/<details\b[^>]*>/g) ?? [];
-    expect(details).toHaveLength(faq_contact_split.defaultProps.items.length);
+    // The rows this store shows, by its settings: with no delivery time the
+    // delivery question is not asked, and with a WhatsApp number the
+    // returns one says how a problem is sorted out.
+    const rows = shownFaqItems(faq_contact_split.defaultProps.items, promiseSettingsOf(baseCtx.tenant), "ar");
+    expect(details).toHaveLength(rows.length);
     // Exactly one row is open by default…
     expect(details.filter((d) => /\bopen(=""|\s|>)/.test(d))).toHaveLength(1);
     // …and every row shares one exclusive-open group.
@@ -112,9 +118,7 @@ describe("faq_contact_split — native <details>", () => {
     expect(names.size).toBe(1);
     expect([...names][0]).toMatch(/^faq-/);
     // Closed answers are still server-rendered (FAQ rich results).
-    for (const item of faq_contact_split.defaultProps.items) {
-      expect(html).toContain(item.a_i18n.ar);
-    }
+    for (const row of rows) expect(html).toContain(row.answer.text);
     expect(html).not.toContain("<button");
   });
 
@@ -133,7 +137,7 @@ describe("product_reviews — zero-review state", () => {
     const html = render(product_reviews, product_reviews.defaultProps, {
       product: baseProduct,
     });
-    expect(html).toContain("كن أول من يقيّم هذا المنتج");
+    expect(html).toContain("كون أول واحد يقيّم هذا المنتج");
     expect(html).not.toContain("0.0");
     expect(html).not.toContain('aria-label="5 / 5"');
     expect(html).toContain("<form");
@@ -1121,13 +1125,16 @@ describe("pillars_grid — the ledger", () => {
     ],
   };
 
-  it("keeps the card grid when nothing asks for a ledger", () => {
+  it("keeps the card grid when nothing asks for a ledger, as many columns as pillars", () => {
     const html = render(pillars_grid, {
       ...pillars_grid.defaultProps,
       items: withProof.items,
     });
     expect(html).not.toContain("data-pillar-ledger");
-    expect(html).toContain("md:grid-cols-3");
+    // Two pillars fill two columns: no empty third column beside them.
+    expect(html).toContain("md:grid-cols-2");
+    expect(html).not.toContain("md:grid-cols-3");
+    expect(render(pillars_grid, pillars_grid.defaultProps)).toContain("md:grid-cols-3");
   });
 
   it("numbers each position when it is a ledger", () => {

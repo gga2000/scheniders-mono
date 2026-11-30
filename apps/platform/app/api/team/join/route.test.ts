@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SHOP_IDENTITY_COLUMNS } from "@scheniders/shared";
 import { fakeServiceClient, type FakeCall, type FakeResult } from "@/lib/testing/fake-service-client";
 import { hashInviteToken, newInviteToken } from "@/lib/team-invites";
 
@@ -9,6 +10,7 @@ type Invite = { id: string; tenant_id: string; role: string; display_name: strin
 let invite: Invite | null;
 let accept: () => FakeResult;
 let caller: { id: string; email: string; user_metadata: Record<string, string> } | null;
+let shop: Record<string, string | null>;
 let fake = fakeServiceClient((call) => respond(call));
 
 function respond(call: FakeCall): FakeResult {
@@ -16,7 +18,7 @@ function respond(call: FakeCall): FakeResult {
         const byHash = call.filters.find((f) => f.method === "eq" && f.args[0] === "token_hash")?.args[1];
         return { data: byHash === hashInviteToken(token) ? invite : null };
     }
-    if (call.table === "tenants") return { data: { business_name: "متجر سارة" } };
+    if (call.table === "tenants") return { data: shop };
     return {};
 }
 
@@ -38,6 +40,7 @@ beforeEach(() => {
     };
     accept = () => ({ data: { success: true, tenant_id: TENANT, already_member: false } });
     caller = { id: "user-1", email: "sara@example.com", user_metadata: { full_name: "Sara" } };
+    shop = { business_name: "متجر سارة", identity_name: null };
     fake = fakeServiceClient((call) => respond(call), { rpc: () => accept() });
 });
 
@@ -58,6 +61,14 @@ describe("GET /api/team/join — preview", () => {
         expect(await res.json()).toEqual({ success: true, storeName: "متجر سارة", role: "employee" });
     });
 
+    it("names the store as its storefront does, not by its sign-up name", async () => {
+        shop = { business_name: "lm", identity_name: "بيت الحقائب" };
+        const res = await preview(token);
+        expect(await res.json()).toMatchObject({ storeName: "بيت الحقائب" });
+        const read = fake.calls.find((c) => c.table === "tenants")?.filters.find((f) => f.method === "select");
+        expect(read?.args[0]).toBe(SHOP_IDENTITY_COLUMNS);
+    });
+
     it.each([
         ["an unknown link", () => token.replace(/.$/, (c) => (c === "A" ? "B" : "A")), "not_found", 404],
         ["a malformed link", () => "short", "not_found", 404],
@@ -69,7 +80,7 @@ describe("GET /api/team/join — preview", () => {
 
     it.each([
         ["expired", { expires_at: new Date(Date.now() - 1000).toISOString() }, "انتهت صلاحية الرابط"],
-        ["revoked", { status: "revoked" }, "ألغى هذه الدعوة"],
+        ["revoked", { status: "revoked" }, "ألغى هاي الدعوة"],
         ["used", { status: "accepted" }, "مستخدم من قبل"],
     ])("a %s link says so in Arabic", async (reason, change, words) => {
         invite = { ...(invite as Invite), ...change };

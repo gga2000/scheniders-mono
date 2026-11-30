@@ -164,6 +164,21 @@ export function isSectionEnabled(
 }
 
 /**
+ * True when a store renders from its store builder config: one whose pages
+ * read as a list, an empty list too. No config, or `pages` that is not a
+ * list (EC7: a malformed or hand-patched row), counts as none, so a caller
+ * falls back instead of crashing on `.find`; on the live store that throw
+ * is a hard 500 from generateMetadata, which has no error boundary. The
+ * store's pages, its sitemap, its share image and this resolver all read a
+ * config through this one test.
+ */
+export function isBuilderConfig<T extends { pages?: unknown }>(
+  config: T | null | undefined,
+): config is T & { pages: PageConfig[] } {
+  return !!config && Array.isArray(config.pages);
+}
+
+/**
  * Resolve a whole page's sections — filtering disabled, applying variants.
  */
 export function resolvePage(
@@ -171,7 +186,7 @@ export function resolvePage(
   ctx: RuntimeContext,
 ): Array<{ instance: SectionInstance; props: Record<string, unknown> }> {
   // EC7: tolerate a malformed config (non-array pages / sections).
-  const page = Array.isArray(config.pages)
+  const page = isBuilderConfig(config)
     ? config.pages.find((p) => p.page_id === ctx.page_id)
     : undefined;
   if (!page || !Array.isArray(page.sections)) return [];

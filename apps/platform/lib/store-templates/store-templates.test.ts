@@ -20,12 +20,13 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly eleven directions with unique ids", () => {
-        // Eighth: Souq (T4), search-first for shops with many products.
-        // Ninth: Beauty (T3), each product on its own colour.
-        // Tenth: Boutique (T2), clothing picked by colour and size.
-        // Eleventh: Menu (T6), one scrolling menu for food sellers.
-        expect(STORE_TEMPLATES).toHaveLength(11);
+    it("ships exactly twelve directions with unique ids", () => {
+        // Eighth: One Product (T1), the first of the "how the store sells"
+        // templates. Ninth: Souq (T4), search-first for shops with many products.
+        // Tenth: Beauty (T3), each product on its own colour.
+        // Eleventh: Boutique (T2), clothing picked by colour and size.
+        // Twelfth: Menu (T6), one scrolling menu for food sellers.
+        expect(STORE_TEMPLATES).toHaveLength(12);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });

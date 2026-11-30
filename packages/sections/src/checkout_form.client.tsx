@@ -3,8 +3,8 @@
 // =====================================================================
 // Cash-on-delivery checkout:
 //   • Cart › Details › Confirm step indicator
-//   • "we'll call to confirm" reassurance callout (copy is a prop — no
-//     hardcoded minutes the merchant can't keep)
+//   • "we'll contact you to confirm" reassurance callout (copy is a prop
+//     — no hardcoded minutes the merchant can't keep)
 //   • delivery-details form (name, +964 phone, governorate, area, address,
 //     notes) with autocomplete + Iraqi-mobile validation
 //   • COD payment block — the only method a COD store has; no "coming
@@ -27,20 +27,24 @@ import {
   resolveI18n,
   IRAQ_GOVERNORATES,
   governorateLabel,
-  computeDeliveryFee,
   computeDiscount,
   computeBundleDiscounts,
   computePointsRedemption,
   pixelContentsFromItems,
   isValidIraqiMobile,
+  isPlausiblePhone,
   normalizeIraqiMobile,
   computePointsEarned,
   formatPoints,
   computeReferralDiscount,
   normalizeReferralCode,
   stackDiscounts,
+  quoteDelivery,
+  resolveGovernorate,
 } from "@scheniders/shared";
+import { doorCheckSlot, shownLabel } from "@scheniders/shared/service-promises";
 import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
+import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
   clearCustomerMemory,
@@ -48,7 +52,7 @@ import {
   readCustomerMemory,
   writeCustomerMemory,
 } from "./helpers/customer-memory";
-import type { StoreConfigV2, GovernorateCode, LocaleCode } from "@scheniders/shared";
+import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -66,10 +70,12 @@ import { cs } from "./cart_checkout.strings";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { EmptyCartState } from "./helpers/empty-cart";
 import { useStoreBase } from "./helpers/store-context";
-import { isPlausiblePhone, whatsappCartLink } from "./helpers/whatsapp";
+import { whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
-import { formatCount, formatPrice } from "./helpers/format";
-import type { SectionRenderContext } from "./_types";
+import { formatPrice } from "./helpers/format";
+import { returnWindowLabel } from "./helpers/promise-settings";
+import type { ClientSectionContext } from "./_types";
+import { withCurrentCheckoutCopy } from "./checkout_form.copy";
 import type { Props } from "./checkout_form";
 
 /** Chrome strings. Every entry carries Sorani — _kurdish-coverage.test.ts fails the build otherwise. */
@@ -79,18 +85,18 @@ const STRINGS = {
   stepConfirm: { en: "Confirm", ar: "التأكيد", ku: "پشتڕاستکردنەوە" },
   deliveryDetails: { en: "Delivery details", ar: "تفاصيل التوصيل", ku: "زانیاری گەیاندن" },
   fullName: { en: "Full name", ar: "الاسم الكامل", ku: "ناوی تەواو" },
-  phone: { en: "Phone number", ar: "رقم الهاتف", ku: "ژمارەی مۆبایل" },
+  phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
-    ar: "أدخل رقم هاتف عراقي صحيح، مثال: \u20660770 123 4567\u2069.",
+    ar: "اكتب رقم موبايل عراقي صحيح، مثل: \u20660770 123 4567\u2069.",
     ku: "ژمارەیەکی مۆبایلی عێراقی دروست بنووسە، نموونە: \u20660770 123 4567\u2069.",
   },
   welcomeBack: { en: "Welcome back — we filled in your details from your last order.", ar: "رجعتلنا؟ عبّينا معلوماتك من آخر طلب.", ku: "بەخێربێیتەوە — زانیارییەکانت لە داواکاری پێشووت پڕکردەوە." },
   notYou: { en: "Not you? Clear", ar: "مو انت؟ امسح", ku: "تۆ نیت؟ بیسڕەوە" },
   email: { en: "Email", ar: "البريد الإلكتروني", ku: "ئیمەیڵ" },
   governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
-  governoratePlaceholder: { en: "Choose a governorate", ar: "اختر المحافظة", ku: "پارێزگا هەڵبژێرە" },
+  governoratePlaceholder: { en: "Choose a governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   area: { en: "Area / District", ar: "المنطقة", ku: "ناوچە / گەڕەک" },
   address: { en: "Full address", ar: "العنوان بالتفصيل", ku: "ناونیشانی تەواو" },
   addressPlaceholder: {
@@ -108,30 +114,32 @@ const STRINGS = {
   optional: { en: "(optional)", ar: "(اختياري)", ku: "(ئارەزوومەندانە)" },
   paymentMethod: { en: "Payment method", ar: "طريقة الدفع", ku: "شێوازی پارەدان" },
   cod: { en: "Cash on delivery", ar: "الدفع عند الاستلام", ku: "پارەدان لە کاتی وەرگرتن" },
-  useAll: { en: "Use all", ar: "استخدم الكل", ku: "هەمووی بەکاربهێنە" },
+  /** Same words as the express form's balance line. */
+  youHavePoints: { en: "You have {points}", ar: "عندك {points}", ku: "{points}ت هەیە" },
+  useAll: { en: "Use all", ar: "استعمل الكل", ku: "هەمووی بەکاربهێنە" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
   pointsOrderLabel: { en: "Have points? Enter a previous order number", ar: "عندك نقاط؟ اكتب رقم طلب سابق", ku: "خاڵت هەیە؟ ژمارەی داواکارییەکی پێشووت بنووسە" },
   pointsOrderPlaceholder: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
   referralLabel: { en: "Friend's code (optional)", ar: "رمز صديق (اختياري)", ku: "کۆدی هاوڕێ (ئارەزوومەندانە)" },
-  referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثال: AB3K7M", ku: "نموونە: AB3K7M" },
+  referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثل: AB3K7M", ku: "نموونە: AB3K7M" },
   referralOff: { en: "{amount} off with your friend's code", ar: "خصم {amount} برمز صديقك", ku: "{amount} داشکاندن بە کۆدی هاوڕێکەت" },
   referralUnknown: { en: "We don't recognise that code.", ar: "ما نعرف هذا الرمز.", ku: "ئەم کۆدە ناناسین." },
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },
-  enterPoints: { en: "Enter points to redeem", ar: "أدخل عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
+  enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   placeOrder: { en: "Place order", ar: "أكّد الطلب", ku: "داواکاری پشتڕاست بکەرەوە" },
-  placingOrder: { en: "Placing your order…", ar: "جارٍ تأكيد الطلب…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
+  placingOrder: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
   finePrint: {
     en: "By placing this order, you agree to pay cash on delivery. No hidden fees.",
-    ar: "بتأكيدك الطلب، توافق على الدفع نقداً عند الاستلام. لا رسوم خفية.",
+    ar: "لما تأكد الطلب، توافق تدفع نقداً للمندوب. ماكو رسوم مخفية.",
     ku: "بە پشتڕاستکردنەوەی ئەم داواکارییە، ڕازی دەبیت لە کاتی وەرگرتن بە نەقد پارە بدەیت. هیچ کرێیەکی شاراوە نییە.",
   },
   or: { en: "Or", ar: "أو", ku: "یان" },
   whatsappInstead: {
     en: "Place order via WhatsApp instead",
-    ar: "أكمل الطلب عبر واتساب",
+    ar: "كمّل الطلب على واتساب",
     ku: "لە جیاتی ئەوە داواکاری لە ڕێگەی واتسئاپ بکە",
   },
-  orderReceived: { en: "Order received!", ar: "تم استلام طلبك!", ku: "داواکارییەکەت گەیشت!" },
+  orderReceived: { en: "Order received!", ar: "طلبك وصلنا!", ku: "داواکارییەکەت گەیشت!" },
   /** The server's soft duplicate guard answered with an existing order. */
   alreadyOrdered: {
     en: "We already have your order — no need to order it again.",
@@ -139,19 +147,32 @@ const STRINGS = {
     ku: "داواکارییەکەت گەیشتووە، دووبارە داوای مەکەرەوە.",
   },
   errGeneric: {
-    en: "Something went wrong. Please try again.",
-    ar: "حدث خطأ. حاول مرة أخرى.",
+    en: "We couldn't place your order. Try again.",
+    ar: "ما كدرنا نكمّل طلبك. جرّب مرة ثانية.",
     ku: "هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.",
   },
   errNetwork: {
-    en: "We couldn't reach the server — check your connection and try again.",
-    ar: "تعذّر الاتصال بالخادم — تحقّق من الإنترنت وحاول مرة أخرى.",
+    en: "We couldn't connect. Check your internet and try again.",
+    ar: "ما كدرنا نتصل. تأكد من الإنترنت وجرّب مرة ثانية.",
     ku: "نەتوانرا پەیوەندی بە ڕاژەکار بکرێت — ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەرەوە.",
   },
   errReview: {
-    en: "Your cart was updated. Please review it and confirm again.",
-    ar: "تم تحديث سلتك. راجعها ثم أكّد الطلب مرة أخرى.",
+    en: "Your cart was updated. Review it and confirm again.",
+    ar: "تحدّثت سلتك. راجعها وأكّد الطلب مرة ثانية.",
     ku: "سەبەتەکەت نوێکرایەوە. تکایە پێداچوونەوەی بۆ بکە و دووبارە پشتڕاستی بکەرەوە.",
+  },
+  /** The store's database refused the applied discount code (once per phone,
+   *  or its total cap is reached): the form takes the code off the cart, so
+   *  the next tap places the order at full price. */
+  errCouponUsedByPhone: {
+    en: "This discount code was already used with this phone number, so we removed it from your cart. Confirm again to place the order without the discount.",
+    ar: "هذا الكود انستعمل قبل بهذا الرقم، وشلناه من سلتك. أكّد الطلب مرة ثانية حتى يكمل بدون خصم.",
+    ku: "ئەم کۆدی داشکاندنە پێشتر بەم ژمارەیە بەکارهاتووە، بۆیە لە سەبەتەکەت لامانبرد. دووبارە پشتڕاستی بکەرەوە بۆ تەواوکردنی داواکارییەکە بەبێ داشکاندن.",
+  },
+  errCouponUsedUp: {
+    en: "This discount code has no uses left, so we removed it from your cart. Confirm again to place the order without the discount.",
+    ar: "خلصت مرات استعمال هذا الكود، وشلناه من سلتك. أكّد الطلب مرة ثانية حتى يكمل بدون خصم.",
+    ku: "ئەم کۆدی داشکاندنە هیچ جارێکی بەکارهێنانی نەماوە، بۆیە لە سەبەتەکەت لامانبرد. دووبارە پشتڕاستی بکەرەوە بۆ تەواوکردنی داواکارییەکە بەبێ داشکاندن.",
   },
   /** errReview for a store that names its submit (`submit_label_i18n`):
    *  the message quotes the button the shopper will tap again. */
@@ -161,21 +182,6 @@ const STRINGS = {
     ku: "سەبەتەکەت نوێکرایەوە. پێیدا بچۆرەوە و دووبارە «{action}» دابگرە.",
   },
 } as const;
-
-function returnsPill(days: number, locale: LocaleCode): string {
-  return locale === "en"
-    ? formatCount(days, locale, {
-        one: "{count}-day returns",
-        other: "{count}-day returns",
-      })
-    : formatCount(days, locale, {
-        one: "إرجاع خلال يوم واحد",
-        two: "إرجاع خلال يومين",
-        few: "إرجاع خلال {count} أيام",
-        many: "إرجاع خلال {count} يوماً",
-        other: "إرجاع خلال {count} يوم",
-      });
-}
 
 /** A collision-free idempotency key for one checkout submission. Prefers
  *  crypto.randomUUID (available in the storefront's secure contexts, incl.
@@ -223,11 +229,11 @@ function describeIssue(
   if (issue.reason === "invalid_quantity") {
     return en
       ? `${name}: that quantity isn't available — it was removed from your cart.`
-      : `${name}: الكمية غير متاحة — تمت إزالته من السلة.`;
+      : `${name}: هاي الكمية مو متوفرة، شلناه من السلة.`;
   }
   return en
     ? `${name} is no longer available — it was removed from your cart.`
-    : `${name} لم يعد متوفراً — تمت إزالته من السلة.`;
+    : `${name} ما بقى متوفر، شلناه من السلة.`;
 }
 
 const INK_BORDER =
@@ -240,7 +246,7 @@ export function CheckoutFormRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale: LocaleCode = ctx.runtime.locale;
   const t = locale !== "en";
@@ -268,6 +274,7 @@ export function CheckoutFormRender({
   const deliveryHeadingId = useId();
   const couponCode = useCart((st) => st.couponCode);
   const coupon = useCart((st) => st.coupon);
+  const setCoupon = useCart((st) => st.setCoupon);
   const base = useStoreBase();
   const phoneErrorId = useId();
   const submitErrorId = useId();
@@ -386,9 +393,12 @@ export function CheckoutFormRender({
       address_details: "",
     }));
   }
-  const reassurance = resolveI18n(props.reassurance_text_i18n, locale);
-  const callPromise = resolveI18n(props.call_promise_i18n, locale);
-  const callPromiseNote = resolveI18n(props.call_promise_note_i18n, locale);
+  // A store keeps the copy it was seeded with; the old callout lines read as
+  // today's words, the merchant's own as written (checkout_form.copy).
+  const copy = withCurrentCheckoutCopy(props);
+  const reassurance = resolveI18n(copy.reassurance_text_i18n, locale);
+  const callPromise = resolveI18n(copy.call_promise_i18n, locale);
+  const callPromiseNote = resolveI18n(copy.call_promise_note_i18n, locale);
 
   // R2b: broadcast the chosen governorate to the cart store so the order-summary
   // section (rendered separately) shows the SAME per-governorate fee as this CTA.
@@ -436,21 +446,26 @@ export function CheckoutFormRender({
   useEffect(() => {
     if (initiateCheckoutFired.current || items.length === 0) return;
     initiateCheckoutFired.current = true;
+    // A cart on the checkout form is an order on the way: load the order
+    // route now, while the shopper fills the form, not when they press the
+    // button.
+    warmOrderRoute(ORDER_ENDPOINT);
     trackPixel("InitiateCheckout", pixelContentsFromItems(items));
   }, [items]);
 
   // Per-governorate shipping engine — reads the published shipping config off
   // the tenant + the chosen governorate, so the CTA total matches what the
-  // server records (falls back to the legacy flat fee when unconfigured).
+  // server records. Before one is picked: the fee every governorate pays for
+  // this basket, else no total on the button yet (quoteDelivery, the order
+  // summary's rule).
   const commerce = (
     ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
   )?.store_config_v2?.commerce;
-  const delivery = computeDeliveryFee(subtotal, items.length, {
-    shipping: commerce?.shipping,
-    governorate: (form.governorate_code || undefined) as
-      | GovernorateCode
-      | undefined,
-  });
+  const delivery = quoteDelivery(
+    commerce,
+    { subtotalIqd: subtotal, itemCount: items.length },
+    form.governorate_code ? resolveGovernorate(form.governorate_code)?.code : null,
+  );
   // Discount: preview the applied coupon (server re-validates + records it).
   const discount = computeDiscount(subtotal, couponCode, coupon ? [coupon] : null);
   const couponAmount = discount?.amount_iqd ?? 0;
@@ -497,8 +512,17 @@ export function CheckoutFormRender({
   // Credited by the database on delivery, never at placement, on the order's
   // price — which is stored net of every discount (loyalty_order_changed).
   const pointsToEarn = computePointsEarned(subtotal - discountAmount, loyaltyCfg);
-  const total = subtotal - discountAmount + delivery;
-  const returnsDays = commerce?.returns_policy?.window_days;
+  // Before delivery while the governorates' fees differ and none is picked:
+  // the button names no total then (below), and the WhatsApp order marks
+  // it «بدون التوصيل».
+  const total = subtotal - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
+  // The window the policy pages name, by the same rule (returnWindowDays).
+  const returnsLabel = returnWindowLabel(commerce, locale);
+  // The line under the payment block is a door-check slot (doorCheckSlot):
+  // the merchant's own words as written; left empty, the platform's
+  // door-check line while the shop has it on. Every store was once seeded
+  // with a free-inspection promise to all, which now reads as unset.
+  const reassuranceLine = doorCheckSlot(reassurance, commerce, locale);
 
   // Reset the chosen redemption when the phone or the proving order number
   // changes, so a number cannot spend another's points.
@@ -534,7 +558,7 @@ export function CheckoutFormRender({
           area: form.city || undefined,
           address: form.address_details || undefined,
         },
-        total: formatPrice(total, locale),
+        total: { amount: formatPrice(total, locale), withDelivery: delivery.known },
       },
       locale,
     ) ?? "#";
@@ -569,177 +593,184 @@ export function CheckoutFormRender({
     if (!purchaseEventIdRef.current) {
       purchaseEventIdRef.current = newPixelEventId();
     }
-    try {
-      const res = await fetch("/api/checkout/orders", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          tenant_id: ctx.tenant.id,
-          ...form,
-          // The server's `email` is `z.string().email().optional()` — an
-          // empty string fails the format check (zod 4), so the field must
-          // be ABSENT when the shopper leaves it blank.
-          ...(form.email.trim() === "" ? { email: undefined } : {}),
-          items,
-          subtotal,
-          locale,
-          idempotency_key: idempotencyKeyRef.current,
-          ...(couponCode ? { coupon_code: couponCode } : {}),
-          ...(purchaseEventIdRef.current
-            ? { event_id: purchaseEventIdRef.current }
-            : {}),
-          // The server re-checks the proving order number before it spends.
-          ...(redeemPoints > 0
-            ? { redeem_points: redeemPoints, loyalty_order_number: pointsOrderNumber.trim() }
-            : {}),
-          ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
-            ? { referral_code: normalizeReferralCode(referralCode) }
-            : {}),
-          ...(deliveryPick ? { delivery: { date: deliveryPick.date, window_id: deliveryPick.window_id } } : {}),
-          ab_test_arms: ctx.runtime.ab_test_arms,
-        }),
-      });
-      if (res.ok) {
-        const data = (await res.json().catch(() => null)) as {
-          orderNumber?: string;
-          /** The order's id — which order the post-purchase offer grows. */
-          orderId?: string;
-          /** Proof this browser placed it (server-minted, short-lived). */
-          upsellToken?: string;
-          total?: number;
-          /** The soft duplicate guard answered: this phone ordered these
-           *  products minutes ago, and no new order was created. */
-          duplicate?: boolean;
-        } | null;
-        if (data?.duplicate === true) {
-          // That order was counted when it was placed, so no Purchase fires
-          // and there is no new order for the thank-you page; the cart stays
-          // as it is because nothing new was placed.
-          idempotencyKeyRef.current = null;
-          purchaseEventIdRef.current = null;
-          setStatus("duplicate");
-          return;
-        }
-        const orderNumber = data?.orderNumber ?? "";
-        if (referralState.kind === "valid") clearCapturedReferral(tenantId);
-        // Remember the shopper for next time — in their browser only.
-        writeCustomerMemory(tenantId, {
-          customer_name: form.customer_name.trim(),
-          phone: form.phone.trim(),
-          governorate_code: form.governorate_code,
-          city: form.city.trim() || undefined,
-          address_details: form.address_details.trim(),
-        });
-        // Stash the just-placed order for the thank-you recap. This is the
-        // privacy-safe path (only the buyer's browser holds it) — never fetch
-        // an order by number on the public success page (enumeration risk).
-        try {
-          sessionStorage.setItem(
-            "schn:last-order",
-            JSON.stringify({
-              number: orderNumber,
-              // The order id and the server's proof let the thank-you page's
-              // post-purchase offer act on THIS order and no other. Session
-              // storage only, like the rest of the stash; additive, so older
-              // readers ignore them.
-              order_id: data?.orderId ?? null,
-              upsell_token: data?.upsellToken ?? null,
-              // Lets the thank-you page greet the buyer by name; optional so
-              // older readers of the stash keep working unchanged.
-              customer_name: form.customer_name.trim(),
-              items: items.map((i) => ({
-                name: i.name,
-                variant: i.variant_name ?? null,
-                qty: i.quantity,
-                price: i.price,
-              })),
-              subtotal,
-              total: data?.total ?? subtotal,
-              ts: Date.now(),
-            }),
-          );
-        } catch {
-          /* sessionStorage unavailable — the recap just won't render */
-        }
-        // The order is placed: settle the cart and keys now, before anything
-        // async, so nothing later (a slow hash below) can leave them half-done.
-        const purchaseEventId = purchaseEventIdRef.current;
-        clearCart();
-        // EC17: order placed — retire the key so a future order isn't deduped
-        // against this one.
-        idempotencyKeyRef.current = null;
-        purchaseEventIdRef.current = null;
-        // Pixel Purchase — same event_id the server sent to CAPI (dedup),
-        // handed to the thank-you page so the navigation below cannot cancel
-        // it (helpers/pixels handOffPurchase).
-        if (purchaseEventId) {
-          await handOffPurchase({
-            tenantId,
-            phone: form.phone,
-            data: pixelContentsFromItems(items),
-            eventId: purchaseEventId,
-          });
-        }
-        setStatus("ok");
-        // Navigate to the celebratory thank-you page (full nav keeps the stash).
-        window.location.href = `${base}/checkout/success${
-          orderNumber ? `?order=${encodeURIComponent(orderNumber)}` : ""
-        }`;
-      } else {
-        // EC24: the server reports WHICH lines failed and why — self-heal the
-        // cart (remove unavailable lines, re-price changed ones) so the shopper
-        // can review + re-confirm instead of looping on a generic error. A new
-        // idempotency key marks the corrected cart as a fresh order.
-        const data = (await res.json().catch(() => null)) as {
-          error?: string;
-          issues?: CheckoutIssue[];
-        } | null;
-        const reported = data?.issues;
-        const issues = Array.isArray(reported) ? reported : [];
-        // Describe before mutating: once a line is removed its name is gone.
-        const lines = issues.map((it) =>
-          describeIssue(
-            it,
-            items.find(
-              (i) =>
-                i.product_id === it.product_id &&
-                (i.variant_id ?? null) === (it.variant_id ?? null) &&
-                (it.line_key === undefined || i.line_key === it.line_key),
-            ),
-            locale,
-          ),
-        );
-        for (const it of issues) {
-          if (
-            it.reason === "price_changed" &&
-            typeof it.new_price === "number"
-          ) {
-            updatePrice(it.product_id, it.variant_id, it.new_price, it.line_key);
-          } else {
-            removeItem(it.product_id, it.variant_id, it.line_key);
-          }
-        }
-        if (issues.length > 0) {
-          idempotencyKeyRef.current = null;
-          setErrorLines([
-            namedSubmit ? s("errReviewAction").replace("{action}", () => namedSubmit) : s("errReview"),
-            ...lines,
-          ]);
-        } else {
-          // The server's own messages are Arabic; show them to Arabic-script
-          // locales and the localised generic line to English readers.
-          setErrorLines([(t && data?.error) || s("errGeneric")]);
-        }
-        setStatus("error");
-      }
-    } catch {
-      // fetch() throws when no answer arrived (the network dropped). The
-      // request may still have reached the server and placed the order, so
-      // the idempotency key is kept: the shopper's next tap replays that
-      // order instead of placing a second one.
+    // A deadline per attempt and one resend of this same body, so the same
+    // key, when an attempt is not answered (helpers/submit-order). A bare
+    // fetch here had no deadline: on a stalled connection the spinner ran
+    // until the shopper gave up. The spinner stays up through the resend.
+    const outcome = await postOrderWithResubmit(
+      ORDER_ENDPOINT,
+      JSON.stringify({
+        tenant_id: ctx.tenant.id,
+        ...form,
+        // The server's `email` is `z.string().email().optional()` — an
+        // empty string fails the format check (zod 4), so the field must
+        // be ABSENT when the shopper leaves it blank.
+        ...(form.email.trim() === "" ? { email: undefined } : {}),
+        items,
+        subtotal,
+        locale,
+        idempotency_key: idempotencyKeyRef.current,
+        ...(couponCode ? { coupon_code: couponCode } : {}),
+        ...(purchaseEventIdRef.current
+          ? { event_id: purchaseEventIdRef.current }
+          : {}),
+        // The server re-checks the proving order number before it spends.
+        ...(redeemPoints > 0
+          ? { redeem_points: redeemPoints, loyalty_order_number: pointsOrderNumber.trim() }
+          : {}),
+        ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
+          ? { referral_code: normalizeReferralCode(referralCode) }
+          : {}),
+        ...(deliveryPick ? { delivery: { date: deliveryPick.date, window_id: deliveryPick.window_id } } : {}),
+        ab_test_arms: ctx.runtime.ab_test_arms,
+      }),
+    );
+    if (outcome.kind === "unconfirmed") {
+      // Neither attempt was answered. The request may still have reached the
+      // server and placed the order, so the idempotency key is kept: the
+      // shopper's next tap replays that order instead of placing a second one.
       setErrorLines([s("errNetwork")]);
       setStatus("error");
+      return;
     }
+    if (!outcome.ok) {
+      // EC24: the server reports WHICH lines failed and why — self-heal the
+      // cart (remove unavailable lines, re-price changed ones) so the shopper
+      // can review + re-confirm instead of looping on a generic error. A new
+      // idempotency key marks the corrected cart as a fresh order.
+      const data = outcome.data as {
+        error?: string;
+        issues?: CheckoutIssue[];
+        couponRefused?: unknown;
+      } | null;
+      // The discount code was refused (submitCheckout's couponRefused): take
+      // it off the cart, keep everything else, and let the next tap place the
+      // order without it. Nothing was placed, so the corrected cart is a fresh
+      // order with a new idempotency key.
+      const couponRefused = data?.couponRefused;
+      if (couponRefused === "used_by_phone" || couponRefused === "used_up") {
+        setCoupon(null);
+        idempotencyKeyRef.current = null;
+        setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
+        setStatus("error");
+        return;
+      }
+      const reported = data?.issues;
+      const issues = Array.isArray(reported) ? reported : [];
+      // Describe before mutating: once a line is removed its name is gone.
+      const lines = issues.map((it) =>
+        describeIssue(
+          it,
+          items.find(
+            (i) =>
+              i.product_id === it.product_id &&
+              (i.variant_id ?? null) === (it.variant_id ?? null) &&
+              (it.line_key === undefined || i.line_key === it.line_key),
+          ),
+          locale,
+        ),
+      );
+      for (const it of issues) {
+        if (
+          it.reason === "price_changed" &&
+          typeof it.new_price === "number"
+        ) {
+          updatePrice(it.product_id, it.variant_id, it.new_price, it.line_key);
+        } else {
+          removeItem(it.product_id, it.variant_id, it.line_key);
+        }
+      }
+      if (issues.length > 0) {
+        idempotencyKeyRef.current = null;
+        setErrorLines([
+          namedSubmit ? s("errReviewAction").replace("{action}", () => namedSubmit) : s("errReview"),
+          ...lines,
+        ]);
+      } else {
+        // The server's own messages are Arabic; show them to Arabic-script
+        // locales and the localised generic line to English readers.
+        setErrorLines([(t && data?.error) || s("errGeneric")]);
+      }
+      setStatus("error");
+      return;
+    }
+    const data = readPlacedOrder(outcome.data);
+    if (data.duplicate === true) {
+      // That order was counted when it was placed, so no Purchase fires
+      // and there is no new order for the thank-you page; the cart stays
+      // as it is because nothing new was placed.
+      idempotencyKeyRef.current = null;
+      purchaseEventIdRef.current = null;
+      setStatus("duplicate");
+      return;
+    }
+    const orderNumber = data.orderNumber ?? "";
+    if (referralState.kind === "valid") clearCapturedReferral(tenantId);
+    // Remember the shopper for next time — in their browser only.
+    writeCustomerMemory(tenantId, {
+      customer_name: form.customer_name.trim(),
+      phone: form.phone.trim(),
+      governorate_code: form.governorate_code,
+      city: form.city.trim() || undefined,
+      address_details: form.address_details.trim(),
+    });
+    // Stash the just-placed order for the thank-you recap. This is the
+    // privacy-safe path (only the buyer's browser holds it) — never fetch
+    // an order by number on the public success page (enumeration risk).
+    try {
+      sessionStorage.setItem(
+        "schn:last-order",
+        JSON.stringify({
+          number: orderNumber,
+          // The order id and the server's proof let the thank-you page's
+          // post-purchase offer act on THIS order and no other. Session
+          // storage only, like the rest of the stash; additive, so older
+          // readers ignore them.
+          order_id: data.orderId ?? null,
+          upsell_token: data.upsellToken ?? null,
+          // Lets the thank-you page greet the buyer by name; optional so
+          // older readers of the stash keep working unchanged.
+          customer_name: form.customer_name.trim(),
+          items: items.map((i) => ({
+            name: i.name,
+            variant: i.variant_name ?? null,
+            qty: i.quantity,
+            price: i.price,
+          })),
+          subtotal,
+          // The receipt's delivery line, as the server recorded it.
+          delivery_fee: data.deliveryFee ?? null,
+          total: data.total ?? subtotal,
+          ts: Date.now(),
+        }),
+      );
+    } catch {
+      /* sessionStorage unavailable — the recap just won't render */
+    }
+    // The order is placed: settle the cart and keys now, before anything
+    // async, so nothing later (a slow hash below) can leave them half-done.
+    const purchaseEventId = purchaseEventIdRef.current;
+    clearCart();
+    // EC17: order placed — retire the key so a future order isn't deduped
+    // against this one.
+    idempotencyKeyRef.current = null;
+    purchaseEventIdRef.current = null;
+    // Pixel Purchase — same event_id the server sent to CAPI (dedup),
+    // handed to the thank-you page so the navigation below cannot cancel
+    // it (helpers/pixels handOffPurchase).
+    if (purchaseEventId) {
+      await handOffPurchase({
+        tenantId,
+        phone: form.phone,
+        data: pixelContentsFromItems(items),
+        eventId: purchaseEventId,
+      });
+    }
+    setStatus("ok");
+    // Navigate to the celebratory thank-you page (full nav keeps the stash).
+    window.location.href = `${base}/checkout/success${
+      orderNumber ? `?order=${encodeURIComponent(orderNumber)}` : ""
+    }`;
   }
 
   // Soft fields read from the reading edge, as the express form's do.
@@ -760,14 +791,17 @@ export function CheckoutFormRender({
 
   const steps = [s("stepCart"), s("stepDetails"), s("stepConfirm")];
   const submitting = status === "submitting";
+  // A pill is a label like any trust row's (shownLabel): a door-check pill
+  // only while the door check is on, the delivery-time label as the shop's
+  // delivery time, any other as written. A pill with no words shows
+  // nothing: the ones every store was seeded with read as gone
+  // (checkout_form.copy).
   const pills = [
-    ...(props.trust_pills ?? []).map((p) => ({
-      label: resolveI18n(p.label_i18n, locale),
-      icon: p.icon,
-    })),
-    ...(returnsDays && returnsDays > 0
-      ? [{ label: returnsPill(returnsDays, locale), icon: "cached" }]
-      : []),
+    ...(copy.trust_pills ?? []).flatMap((p) => {
+      const shown = shownLabel(resolveI18n(p.label_i18n, locale), commerce, locale);
+      return shown ? [{ label: shown.text, icon: p.icon }] : [];
+    }),
+    ...(returnsLabel ? [{ label: returnsLabel, icon: "cached" }] : []),
   ];
 
   // Reached with nothing to order (a bookmark, a back button after an
@@ -816,7 +850,7 @@ export function CheckoutFormRender({
         </ol>
         )}
 
-        {/* "We'll call to confirm" reassurance callout */}
+        {/* "We'll contact you to confirm" reassurance callout */}
         {callPromise && (
           <div
             className={soft ? cn(SOFT_CARD, "flex items-start gap-3 p-bk-md", rtl && "flex-row-reverse text-right") : "flex items-start gap-3 p-bk-md"}
@@ -1187,25 +1221,25 @@ export function CheckoutFormRender({
               </ul>
             )}
 
-            {reassurance && (
+            {reassuranceLine && (
               soft ? (
                 // D4: yellow is the order action only — the eye is ink.
                 <p className={cn("flex items-center gap-2 font-bk-body text-[13px] text-bk-ink-soft", rtl && "flex-row-reverse")}>
                   <MaterialIcon name="visibility" className="shrink-0 text-xl text-bk-ink" />
-                  <span data-i18n-field="reassurance_text_i18n" className={rtl ? "text-right" : "text-left"}>
-                    {reassurance}
+                  <span data-i18n-field={reassuranceLine.own ? "reassurance_text_i18n" : undefined} className={rtl ? "text-right" : "text-left"}>
+                    {reassuranceLine.text}
                   </span>
                 </p>
               ) : (
               <p
                 className="font-body text-sm text-bk-ink-soft inline-flex items-center gap-2"
-                data-i18n-field="reassurance_text_i18n"
+                data-i18n-field={reassuranceLine.own ? "reassurance_text_i18n" : undefined}
               >
                 <MaterialIcon
                   name="visibility"
                   className="text-xl text-bk-primary"
                 />
-                {reassurance}
+                {reassuranceLine.text}
               </p>
               )
             )}
@@ -1299,9 +1333,7 @@ export function CheckoutFormRender({
                 <div className="flex items-center justify-between gap-bk-sm">
                   <span className="font-display font-black text-sm bk-caps inline-flex items-center gap-2 tabular-nums">
                     <MaterialIcon name="loyalty" className="text-xl" />
-                    {t
-                      ? `لديك ${pointsBalance} نقطة`
-                      : `You have ${pointsBalance} points`}
+                    {s("youHavePoints").replace("{points}", formatPoints(pointsBalance ?? 0, locale))}
                   </span>
                   <button
                     type="button"
@@ -1359,7 +1391,9 @@ export function CheckoutFormRender({
                   label={submitting ? s("placingOrder") : submitLabel}
                   labelField={namedSubmit ? "submit_label_i18n" : undefined}
                   sub={
-                    !submitting && items.length > 0 ? <bdi>{formatPrice(total, locale)}</bdi> : undefined
+                    !submitting && items.length > 0 && delivery.known ? (
+                      <bdi>{formatPrice(total, locale)}</bdi>
+                    ) : undefined
                   }
                   rtl={rtl}
                   busy={submitting}
@@ -1391,7 +1425,7 @@ export function CheckoutFormRender({
               ) : (
                 <>
                   {submitLabel}
-                  {items.length > 0 && (
+                  {items.length > 0 && delivery.known && (
                     <>
                       {" — "}
                       <bdi className="tabular-nums">

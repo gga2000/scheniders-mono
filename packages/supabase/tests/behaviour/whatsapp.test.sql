@@ -3,7 +3,7 @@
 --
 -- Shops: T on its free trial; P paying, 1,000 IQD in the wallet; E paying,
 -- 50 IQD (a utility message, not a marketing one); Z paying, empty wallet;
--- N paying, at the wallet's floor; I Ali's own store. Section 7 (protecting
+-- N paying, at the wallet's old floor (its fees still post); I Ali's own store. Section 7 (protecting
 -- the shared number) adds G, whose messages mostly fail, H, whose mostly
 -- arrive, and S, too few to judge.
 
@@ -52,6 +52,12 @@ $$;
 CREATE FUNCTION pg_temp.balance(p_tenant text) RETURNS numeric LANGUAGE sql AS $$
   SELECT balance_iqd FROM public.wallet WHERE tenant_id = p_tenant::uuid;
 $$;
+
+-- Staff: a super admin, a support login and a super admin who left.
+INSERT INTO public.admin_users (user_id, admin_role, is_active, email) VALUES
+  ('90000000-0000-4000-8000-0000000000aa', 'super_admin', true, 'ali@example.test'),
+  ('90000000-0000-4000-8000-0000000000ab', 'support_staff', true, 'karrar@example.test'),
+  ('90000000-0000-4000-8000-0000000000ac', 'super_admin', false, 'gone@example.test');
 
 INSERT INTO public.tenants (id, plan, status) VALUES
   ('10000000-0000-4000-8000-00000000000a', 'growth', 'trial'),      -- T
@@ -137,9 +143,11 @@ SELECT pg_temp.check((SELECT paid_by = 'internal' AND charged_iqd = 0 FROM publi
                      'Ali''s store: recorded, not charged');
 SELECT pg_temp.sent('50000000-0000-4000-8000-00000000000e', 'n1', 'cod_order_confirm_v3');
 SELECT pg_temp.receipt('50000000-0000-4000-8000-00000000000e', 'n1', 'delivered', 'UTILITY');
-SELECT pg_temp.check(pg_temp.balance('50000000-0000-4000-8000-00000000000e') = -9990, 'past the floor: the wallet refuses');
-SELECT pg_temp.check((SELECT paid_by = 'unpaid' AND charged_iqd = 0 FROM public.whatsapp_message_charges WHERE interakt_message_id = 'n1'),
-                     'and the message is recorded as unpaid');
+-- Fee audit F-01: a delivered message is always charged, past the floor too;
+-- the shop owes it and the next credit pays it first.
+SELECT pg_temp.check(pg_temp.balance('50000000-0000-4000-8000-00000000000e') = -10020, 'past the floor: the fee is still charged');
+SELECT pg_temp.check((SELECT paid_by = 'shop' AND charged_iqd = 30 FROM public.whatsapp_message_charges WHERE interakt_message_id = 'n1'),
+                     'and the message is recorded as paid by the shop');
 
 -- 6. The shop's own numbers.
 SELECT pg_temp.check(pg_temp.raised($$SELECT public.whatsapp_send_check('20000000-0000-4000-8000-00000000000b', false)$$) IS NULL, 'service role may check');
@@ -237,6 +245,25 @@ SELECT pg_temp.as_service();
 SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', false, '90000000-0000-4000-8000-0000000000aa');
 SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true, NULL)$$) = '22023',
                      'a pause names the staff member');
+-- Pausing and resuming are a super admin's (pause_whatsapp), by admin_users:
+-- support staff, a super admin who left and an unknown id are refused, and
+-- the shop stays as it was (20261130031531).
+SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true,
+                                                                       '90000000-0000-4000-8000-0000000000ab')$$) = '42501',
+                     'support staff may not pause a shop');
+SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true,
+                                                                       '90000000-0000-4000-8000-0000000000ac')$$) = '42501',
+                     'a super admin who left may not pause a shop');
+SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true,
+                                                                       '90000000-0000-4000-8000-0000000000ad')$$) = '42501',
+                     'an unknown staff id may not pause a shop');
+SELECT pg_temp.check(pg_temp.check_send('20000000-0000-4000-8000-00000000000b', false) = 'ok', 'a refused pause leaves P sending');
+SELECT public.admin_whatsapp_pause('80000000-0000-4000-8000-000000000001', true, '90000000-0000-4000-8000-0000000000aa');
+SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('80000000-0000-4000-8000-000000000001', false,
+                                                                       '90000000-0000-4000-8000-0000000000ab')$$) = '42501',
+                     'support staff may not resume a paused shop either');
+SELECT pg_temp.check(pg_temp.check_send('80000000-0000-4000-8000-000000000001', false) = 'paused', 'a refused resume leaves G paused');
+SELECT public.admin_whatsapp_pause('80000000-0000-4000-8000-000000000001', false, '90000000-0000-4000-8000-0000000000aa');
 SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('70000000-0000-4000-8000-000000000000', true,
                                                                        '90000000-0000-4000-8000-0000000000aa')$$) = 'P0002',
                      'no such shop');
@@ -272,8 +299,9 @@ SELECT pg_temp.check((SELECT (shop->>'messages')::int = 2 AND (shop->>'shop_paid
                         FROM report WHERE shop->>'tenant_id' = '20000000-0000-4000-8000-00000000000b'), 'P: 2 messages, paid 110');
 SELECT pg_temp.check((SELECT (shop->>'trial_utility')::int = 1 AND (shop->>'shop_paid_iqd')::int = 0
                         FROM report WHERE shop->>'tenant_id' = '10000000-0000-4000-8000-00000000000a'), 'T: one message on Fermi');
-SELECT pg_temp.check((SELECT (shop->>'unpaid')::int = 1 FROM report WHERE shop->>'tenant_id' = '50000000-0000-4000-8000-00000000000e'),
-                     'N: one message nobody paid');
+SELECT pg_temp.check((SELECT (shop->>'unpaid')::int = 0 AND (shop->>'shop_paid_iqd')::int = 30
+                        FROM report WHERE shop->>'tenant_id' = '50000000-0000-4000-8000-00000000000e'),
+                     'N: its message is charged, none left unpaid');
 SELECT pg_temp.check((SELECT (shop->>'internal')::int = 1 FROM report WHERE shop->>'tenant_id' = '60000000-0000-4000-8000-00000000000f'),
                      'Ali''s store: its own');
 SELECT pg_temp.check((SELECT (shop->>'reached_24h')::int = 19 AND (shop->>'bad_24h')::int = 19 AND NOT (shop->>'paused')::boolean

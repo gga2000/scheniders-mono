@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atGoalPage, routeStop, type RouteWhere } from "./route";
+import { atGoalPage, menuStop, routeStop, type RouteWhere } from "./route";
 import { GUIDE_LINES } from "./script";
 
 const desk = (pathname: string, more: Partial<RouteWhere> = {}): RouteWhere => ({
@@ -64,19 +64,11 @@ describe("routeStop: the first product", () => {
     });
 });
 
-describe("routeStop: shop details and opening", () => {
+describe("routeStop: opening the shop", () => {
     it("goes through the menu to Store, then Customize", () => {
-        expect(routeStop("shop", desk("/dashboard", { sidebarCollapsed: true }))?.id).toBe("menu-open");
-        expect(selectors(desk("/dashboard"), "shop")).toEqual(['[data-guide="nav-store"]']);
+        expect(routeStop("open", desk("/dashboard", { sidebarCollapsed: true }))?.id).toBe("menu-open");
+        expect(selectors(desk("/dashboard"), "open")).toEqual(['[data-guide="nav-store"]']);
         expect(selectors(desk("/store"), "open")).toEqual(['[data-guide="store-customize"]']);
-    });
-
-    it("in the editor lights the settings screen, behind the phone menu or an open screen", () => {
-        expect(selectors(desk("/store/edit"), "shop")).toEqual([
-            '[data-testid="page-tree-setting-brand_kit"]',
-            '[data-testid="mobile-editor-menu"]',
-            '[data-guide="screen-back"]',
-        ]);
     });
 
     it("publishing only needs the open screen closed (phones hide the button behind it)", () => {
@@ -97,7 +89,7 @@ describe("routeStop: a finished first product, revisited", () => {
 describe("route lines", () => {
     it("has an Arabic and an English line for every stop", () => {
         const wheres = [desk("/dashboard"), desk("/dashboard", { sidebarCollapsed: true }), phone("/dashboard"), desk("/store"), desk("/store/edit"), desk("/products")];
-        for (const goal of ["shop", "product", "open", "products-list"] as const) {
+        for (const goal of ["product", "open", "products-list"] as const) {
             for (const where of wheres) {
                 const stop = routeStop(goal, where);
                 if (!stop) continue;
@@ -106,6 +98,23 @@ describe("route lines", () => {
                     expect(GUIDE_LINES[id].en.length).toBeGreaterThan(0);
                 }
             }
+        }
+    });
+});
+
+describe("menuStop: the «أول طلب» stops walk to Orders and the dispatch desk", () => {
+    it("lights the page in an open sidebar, opens a collapsed one first, and on a phone falls back to the menu button", () => {
+        expect(menuStop("printing", desk("/orders")).targets.map((t) => t.selector)).toEqual(['[data-guide="nav-printing"]']);
+        expect(menuStop("orders", desk("/prime")).targets.map((t) => t.selector)).toEqual(['[data-guide="nav-orders"]']);
+        expect(menuStop("printing", desk("/orders", { sidebarCollapsed: true })).id).toBe("menu-open");
+        expect(menuStop("printing", phone("/orders")).targets.map((t) => t.selector)).toEqual(['[data-guide="nav-printing"]', '[data-guide="nav-menu"]']);
+    });
+
+    it("says each page's line in both languages", () => {
+        for (const page of ["orders", "printing"] as const) {
+            const line = menuStop(page, desk("/dashboard")).targets[0].line;
+            expect(GUIDE_LINES[line].ar.length).toBeGreaterThan(0);
+            expect(GUIDE_LINES[line].en.length).toBeGreaterThan(0);
         }
     });
 });

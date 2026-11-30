@@ -13,6 +13,7 @@
 "use client";
 
 import { useState } from "react";
+import { chromeString } from "./helpers/chrome-strings";
 import { isValidEmail } from "./helpers/email";
 import { resolveI18n } from "@scheniders/shared";
 import {
@@ -23,7 +24,7 @@ import {
   Section,
   Sticker,
 } from "./helpers/primitives";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./newsletter_inline";
 
 export function NewsletterInlineRender({
@@ -31,7 +32,7 @@ export function NewsletterInlineRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);
@@ -161,14 +162,16 @@ export function NewsletterInlineRender({
               )}
             </ChunkyButton>
           </form>
+          {/* The footer's sign-up lines: the route sends no email, so the
+              success line never points at an inbox. */}
           {status === "ok" && (
             <p className="mt-bk-xs font-label font-bold text-sm text-bk-ink">
-              {locale !== "en" ? "تم! تحقق من بريدك." : "You're in — check your inbox."}
+              {chromeString("newsletter_success", locale)}
             </p>
           )}
           {status === "error" && (
             <p className="mt-bk-xs font-label font-bold text-sm text-bk-danger">
-              {locale !== "en" ? "حدث خطأ. حاول مرة أخرى." : "Something went wrong. Try again."}
+              {chromeString("newsletter_error", locale)}
             </p>
           )}
         </div>

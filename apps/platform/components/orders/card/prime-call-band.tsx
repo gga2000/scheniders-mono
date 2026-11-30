@@ -8,7 +8,7 @@ import { PRIME_CALL_ORDER_STATUSES, usePrimeCallCheck } from "@/hooks/use-prime-
 import type { PrimeCallParcel, PrimeCallRecord } from "@/lib/prime/call-record";
 import type { PrimeDeskRow } from "@/lib/prime/desk-preview";
 import { primeWhen } from "@/lib/prime/when";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/store/use-order-store";
 import type { OrderCardModel } from "./use-order-card-model";
@@ -70,7 +70,7 @@ function PrimeCallBandFor({ m }: { m: OrderCardModel }) {
     const tone = toneOf(record);
     const finished = record.delivered + record.returned;
     const warn = record.returnedInARow > 0;
-    const collect = computeCodAmount(order);
+    const collect = doorCashAmounts(order).collect;
     const month = new Intl.DateTimeFormat(language === "ar" ? "ar-IQ-u-nu-latn" : "en-US", { month: "long", timeZone: "Asia/Baghdad" });
 
     return (

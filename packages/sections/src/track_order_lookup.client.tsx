@@ -19,11 +19,11 @@ import { useId, useState } from "react";
 import { isValidIraqiMobile, resolveI18n } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon } from "./helpers/primitives";
 import { useStoreBase } from "./helpers/store-context";
-import type { SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./track_order_lookup";
 
 const STRINGS = {
-  phone: { en: "Phone number", ar: "رقم الهاتف" },
+  phone: { en: "Phone number", ar: "رقم الموبايل" },
   orderNumber: { en: "Order number", ar: "رقم الطلب" },
   optional: { en: "optional", ar: "اختياري" },
   errInvalid: {
@@ -43,7 +43,7 @@ export function TrackOrderLookupRender({
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);

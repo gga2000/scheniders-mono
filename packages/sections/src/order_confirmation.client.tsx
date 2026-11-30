@@ -2,8 +2,8 @@
 // Section — order_confirmation
 // =====================================================================
 // The thank-you page lead (P0-4): "order received" eyebrow, thanks
-// heading, the order number in a copyable <code>, the honest "we'll call
-// you to confirm" line (no invented minutes), three what-happens-next
+// heading, the order number in a copyable <code>, the honest "we'll
+// contact you to confirm" line (no invented minutes, no channel), three what-happens-next
 // steps, an optional delivery ETA (merchant-authored — never a computed
 // date), a WhatsApp button prefilled with the order number, a track link
 // and a continue-shopping link. Everything is --bk-* token driven.
@@ -42,7 +42,8 @@ import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { firstName } from "./pdp_express/text";
 import { CallCard, STRINGS as CALL_CARD_STRINGS } from "./order_confirmation_call_card.client";
 import { CARD_STYLE, INK_BORDER, LABEL_CLS } from "./order_confirmation.styles";
-import type { SectionRenderContext } from "./_types";
+import { withCurrentThankYouCopy } from "./order_confirmation.copy";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_confirmation";
 
 /* ─── Session stash (written by checkout_form / pdp_direct_order) ───── */
@@ -72,6 +73,10 @@ interface StashedOrder {
    *  Absent from stashes written before the field existed. */
   customer_name?: string;
   items: StashedItem[];
+  /** The delivery fee the server recorded on the order (IQD). Absent from
+   *  stashes written before the field existed: the recap then shows no
+   *  delivery line, as before. */
+  delivery_fee?: number;
   total: number;
   ts: number;
 }
@@ -117,6 +122,9 @@ function parseStash(raw: string | null, now: number): StashedOrder | null {
       qty: i.qty,
       price: i.price,
     })),
+    ...(typeof o.delivery_fee === "number" && o.delivery_fee >= 0
+      ? { delivery_fee: o.delivery_fee }
+      : {}),
     total: typeof o.total === "number" ? o.total : 0,
     ts: o.ts,
   };
@@ -244,6 +252,25 @@ function OrderNumber({
   );
 }
 
+/** The receipt's own words for the lines between the items and the total. */
+const RECEIPT_STRINGS = {
+  delivery: { ar: "التوصيل", en: "Delivery" },
+  free: { ar: "مجاني", en: "Free" },
+  discount: { ar: "الخصم", en: "Discount" },
+} satisfies Record<string, I18nString>;
+
+/** What sits between the items and the total, from the order as saved: the
+ *  delivery fee, and the discount the server took off (the gap left between
+ *  items + delivery and the recorded total). Nothing without a saved fee. */
+function receiptExtras(order: StashedOrder): { delivery: number; discount: number } | null {
+  if (order.delivery_fee === undefined) return null;
+  const items = order.items.reduce((sum, it) => sum + it.price * it.qty, 0);
+  return {
+    delivery: order.delivery_fee,
+    discount: Math.max(items + order.delivery_fee - order.total, 0),
+  };
+}
+
 function Recap({
   order,
   locale,
@@ -255,6 +282,7 @@ function Recap({
   heading: string;
   totalLabel: string;
 }) {
+  const extras = receiptExtras(order);
   return (
     <div className="mt-bk-md p-bk-md" style={CARD_STYLE}>
       <h2 className="font-display text-bk-h3 font-black">{heading}</h2>
@@ -276,6 +304,22 @@ function Recap({
             </span>
           </li>
         ))}
+        {extras && (
+          <li className="flex items-start justify-between gap-bk-sm text-sm" data-recap-line="delivery">
+            <span className="font-body text-bk-ink-soft">{resolveI18n(RECEIPT_STRINGS.delivery, locale)}</span>
+            <span className="whitespace-nowrap font-display font-black tabular-nums">
+              {extras.delivery > 0 ? formatPrice(extras.delivery, locale) : resolveI18n(RECEIPT_STRINGS.free, locale)}
+            </span>
+          </li>
+        )}
+        {extras && extras.discount > 0 && (
+          <li className="flex items-start justify-between gap-bk-sm text-sm" data-recap-line="discount">
+            <span className="font-body text-bk-ink-soft">{resolveI18n(RECEIPT_STRINGS.discount, locale)}</span>
+            <span className="whitespace-nowrap font-display font-black tabular-nums">
+              <bdi>−{formatPrice(extras.discount, locale)}</bdi>
+            </span>
+          </li>
+        )}
       </ul>
       <div
         className="mt-bk-sm flex items-center justify-between pt-bk-sm"
@@ -310,6 +354,7 @@ function SoftRecap({
   totalLabel: string;
 }) {
   const rtl = readsRtl(locale);
+  const extras = receiptExtras(order);
   return (
     <div className="mt-bk-lg" data-recap-style="soft">
       <ChapterHeading locale={locale} title={heading} titleField="recap_heading_i18n" />
@@ -325,6 +370,20 @@ function SoftRecap({
               />
             </li>
           ))}
+          {extras && (
+            <li data-recap-line="delivery">
+              <ReceiptRow
+                rtl={rtl}
+                label={resolveI18n(RECEIPT_STRINGS.delivery, locale)}
+                value={extras.delivery > 0 ? <bdi>{formatPrice(extras.delivery, locale)}</bdi> : resolveI18n(RECEIPT_STRINGS.free, locale)}
+              />
+            </li>
+          )}
+          {extras && extras.discount > 0 && (
+            <li data-recap-line="discount">
+              <ReceiptRow rtl={rtl} label={resolveI18n(RECEIPT_STRINGS.discount, locale)} value={<bdi>−{formatPrice(extras.discount, locale)}</bdi>} />
+            </li>
+          )}
         </ul>
         <ReceiptRow rtl={rtl} strong label={totalLabel} value={<bdi>{formatPrice(order.total, locale)}</bdi>} />
       </div>
@@ -335,12 +394,15 @@ function SoftRecap({
 /* ─── Render ────────────────────────────────────────────────────────── */
 
 export function OrderConfirmationRender({
-  props,
+  props: stored,
   ctx,
 }: {
   props: Props;
-  ctx: SectionRenderContext;
+  ctx: ClientSectionContext;
 }) {
+  // A store keeps the copy it was seeded with; the old thank-you lines read
+  // as today's words, the merchant's own as written (order_confirmation.copy).
+  const props = withCurrentThankYouCopy(stored);
   const locale = ctx.runtime.locale;
   const stepsId = useId();
   const [stash, setStash] = useState<StashedOrder | null>(null);

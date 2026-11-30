@@ -17,7 +17,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    void import("@sentry/nextjs").then((Sentry) =>
+    void import("@/lib/sentry-browser").then((Sentry) =>
       Sentry.captureException(error, { tags: { boundary: "global-error" } }),
     );
   }, [error]);
@@ -38,8 +38,8 @@ export default function GlobalError({
         }}
       >
         <div style={{ textAlign: "center", maxWidth: "28rem" }}>
-          <h1 style={{ fontSize: "1.75rem", fontWeight: 700, margin: "0 0 0.5rem" }}>حدث خطأ غير متوقع</h1>
-          <p style={{ color: "#52525b", margin: "0 0 1.5rem", lineHeight: 1.6 }}>جرّب مرة ثانية.</p>
+          <h1 style={{ fontSize: "1.75rem", fontWeight: 700, margin: "0 0 0.5rem" }}>صار خطأ</h1>
+          <p style={{ color: "#52525b", margin: "0 0 1.5rem", lineHeight: 1.6 }}>ما كدرنا نفتح الصفحة. جرّب مرة ثانية.</p>
           <button
             onClick={reset}
             style={{
@@ -52,7 +52,7 @@ export default function GlobalError({
               cursor: "pointer",
             }}
           >
-            حاول مرة ثانية
+            جرّب مرة ثانية
           </button>
         </div>
       </body>

@@ -1,0 +1,127 @@
+// The editor preview shows a policy page as the store will show it once
+// the merchant publishes: a page with no sections shows the policy built
+// from the shop's settings, and those are the settings of the config being
+// previewed (the draft, where the editor saves delivery fees and returns),
+// not the ones live today.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { emptyStoreConfigV2, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
+import type { SchneidersPreviewLiveRenderer as LiveRendererComponent } from "@/components/schneiders-preview-live-renderer";
+import type { Tenant } from "@/lib/types";
+
+let currentTenant: Tenant;
+/** The page the route handed the live renderer. */
+let handedPage: PageConfig | undefined;
+
+vi.mock("@/lib/tenant", () => ({
+  getTenantForPreview: async () => currentTenant,
+  getTenantByCustomDomainForPreview: async () => currentTenant,
+}));
+
+vi.mock("@/lib/queries", () => ({
+  listProducts: async () => [],
+  listCategories: async () => [],
+  listCategoryProductIds: async () => ({}),
+  getTenantPublicStats: async () => null,
+  getMaxDiscountPercent: async () => null,
+  getProductBySlug: async () => null,
+  getCategoryBySlug: async () => null,
+}));
+
+vi.mock("@/templates/registry", () => ({
+  getTemplate: () => () => null,
+}));
+
+// The live renderer is the client half; its first paint is the page the
+// route hands it as the store shows it (withDefaultSections, as the real
+// renderer does), rendered with the context the route built.
+vi.mock("@/components/schneiders-preview-live-renderer", async () => {
+  const { RenderPage, withDefaultSections } = await import("@scheniders/sections");
+  return {
+    SchneidersPreviewLiveRenderer: ({
+      initialPageConfig,
+      initialRuntime,
+      renderCtx,
+    }: Parameters<typeof LiveRendererComponent>[0]) => {
+      handedPage = initialPageConfig;
+      return (
+        <RenderPage page={withDefaultSections(initialPageConfig)} runtime={initialRuntime} renderCtx={renderCtx} />
+      );
+    },
+  };
+});
+
+vi.mock("@/components/schneiders-preview-bridge", () => ({
+  SchneidersPreviewBridge: () => null,
+}));
+
+/** A builder config charging one delivery fee everywhere, policy pages empty. */
+function configCharging(feeIqd: number): StoreConfigV2 {
+  const v2 = emptyStoreConfigV2();
+  v2.default_locale = "ar";
+  v2.enabled_locales = ["ar"];
+  v2.commerce = { shipping: { default_rate: { fee_iqd: feeIqd } } };
+  return v2;
+}
+
+function tenant(published: StoreConfigV2, draft: StoreConfigV2 | null): Tenant {
+  return {
+    id: "t1",
+    business_name: "بيت الحقائب",
+    slug: "shop",
+    status: "active",
+    branding: {},
+    store_config_v2: published,
+    store_config_v2_draft: draft,
+  };
+}
+
+async function previewMarkup(pageId: string): Promise<string> {
+  const { default: PreviewPage } = await import("./page");
+  const tree = await PreviewPage({
+    params: Promise.resolve({ tenant: "shop", page_id: pageId }),
+    searchParams: Promise.resolve({ token: "dev-preview-token", locale: "ar" }),
+  });
+  return renderToStaticMarkup(tree);
+}
+
+beforeEach(() => {
+  // The preview uses the dev token, which only works when no signing key is set.
+  vi.stubEnv("PREVIEW_TOKEN_SECRET", "");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("editor preview of a policy page", () => {
+  it("shows the policy built from settings on a page with no sections", async () => {
+    currentTenant = tenant(configCharging(4_000), null);
+    const html = await previewMarkup("policy_shipping");
+    expect(html).toContain("الشحن والتوصيل");
+    expect(html).toContain("4,000");
+    // The renderer gets the page as the merchant built it, so it knows the
+    // built policy is a stand-in the editor cannot edit.
+    expect(handedPage?.sections).toEqual([]);
+  });
+
+  it("shows it for a policy page the config does not list at all", async () => {
+    const v2 = configCharging(4_000);
+    v2.pages = v2.pages.filter((p) => p.page_id !== "policy_shipping");
+    currentTenant = tenant(v2, null);
+    const html = await previewMarkup("policy_shipping");
+    expect(html).toContain("الشحن والتوصيل");
+    expect(html).not.toContain("not present");
+    expect(handedPage).toEqual({ page_id: "policy_shipping", sections: [] });
+  });
+
+  it("states the fee the merchant is about to publish, not the live one", async () => {
+    currentTenant = tenant(configCharging(4_000), configCharging(7_000));
+    const html = await previewMarkup("policy_shipping");
+    expect(html).toContain("7,000");
+    expect(html).not.toContain("4,000");
+  });
+});

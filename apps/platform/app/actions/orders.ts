@@ -52,7 +52,7 @@ const createOrderInputSchema = z
         status: z.enum(ORDER_STATUSES).optional(),
         priority: z.enum(["normal", "high", "urgent"]).optional(),
         payment_status: z.enum(["pending", "cod", "prepaid", "partial", "paid"]).optional(),
-        items: z.array(z.object({ quantity: z.number().finite().min(0) }).passthrough()).optional(),
+        items: z.array(z.object({ quantity: z.number().finite().min(1) }).passthrough()).optional(),
         prime_district: primeDistrictSchema.nullish(),
     })
     .passthrough();

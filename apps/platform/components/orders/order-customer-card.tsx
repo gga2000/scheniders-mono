@@ -7,7 +7,7 @@ import { useGroupedPhoneInput } from "@/hooks/use-grouped-phone-input";
 import { GovernorateOptions } from "./governorate-options";
 import { PrimeDistrictField } from "./prime-district-field";
 import { readPrimeDistrict } from "@/lib/prime/district";
-import { extractGovernorate, getAllGovernorateCodes } from "@/lib/address-validator";
+import { extractGovernorate, getGovernoratesInPickOrder, governorateName } from "@/lib/address-validator";
 import { cn } from "@/lib/utils";
 import { Banknote, Calendar, CalendarClock, Clock, Globe, MapPin, MessageCircle, Phone, Truck, User, CheckCircle, XCircle, X, ArrowUpDown, BadgeCheck } from "lucide-react";
 import { DateTimePicker } from "@scheniders/ui/datetime-picker";
@@ -110,7 +110,8 @@ export function OrderCustomerCard({
 }: OrderCustomerCardProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
-    const governorates = getAllGovernorateCodes();
+    // The pick order (Baghdad, Basra first), the same as the governorate select above the code.
+    const governorates = getGovernoratesInPickOrder();
     const storedArea = readPrimeDistrict(order.prime_district);
 
     // Postponing is `scheduled_date`, never a forward-dated `created_at` — the
@@ -243,7 +244,7 @@ export function OrderCustomerCard({
                                             updateFormData("governorate_code", selectedGov.code);
                                         }
                                     }}
-                                    className="w-full h-[38px] px-3 pr-8 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-foreground font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[var(--card-border)] text-right"
+                                    className={cn("w-full h-[38px] px-3 pr-8 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-foreground font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[var(--card-border)]", language === "ar" ? "text-right" : "text-left")}
                                 >
                                     <option value="" disabled>{t("orderDetail.selectProvince")}</option>
                                     <GovernorateOptions />
@@ -273,7 +274,7 @@ export function OrderCustomerCard({
                                     <option value="">{t("orderDetail.noCode")}</option>
                                     {governorates.map((gov) => (
                                         <option key={gov.code} value={gov.code}>
-                                            {gov.code} - {gov.nameAr}
+                                            {gov.code} - {governorateName(gov, language)}
                                         </option>
                                     ))}
                                 </select>
@@ -306,7 +307,7 @@ export function OrderCustomerCard({
                         <MapPin className="h-3 w-3" />
                         {t("orderDetail.fullAddress")}
                         {(!order.address_details || order.address_details.trim() === '') && (
-                            <span className="relative flex h-2.5 w-2.5 ml-1" title="لا يوجد تفاصيل عنوان">
+                            <span className="relative flex h-2.5 w-2.5 ml-1" title="ماكو تفاصيل عنوان">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-400 opacity-75" />
                                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-yellow-500" />
                             </span>

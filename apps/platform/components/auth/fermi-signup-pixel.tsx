@@ -1,20 +1,17 @@
-import Script from "next/script";
-import { FERMI_SIGNUP_PIXEL_JS } from "@/lib/fermi-pixel";
+"use client";
+
+import { useEffect } from "react";
+import { trackSignupVisit } from "@/lib/fermi-pixel";
+import { reportError } from "@/lib/report-error";
 
 /**
- * Loads Fermi's Meta Pixel on the sign-up page and sends its PageView. The
- * `_fbp` browser id is a usefermi.com cookie, so a visitor who came from the
- * landing page keeps the same id here and Meta joins the two visits. It also
- * sends the landing hand-over Lead (see FERMI_SIGNUP_PIXEL_JS).
+ * Sends Fermi's Meta Pixel PageView for the sign-up page, and the landing
+ * hand-over Lead, as image requests (lib/fermi-pixel.ts). Meta's script is
+ * never loaded here: this is where the password is typed (audit A-04).
  */
 export function FermiSignupPixel() {
-    return (
-        <Script
-            id="fermi-meta-pixel"
-            strategy="afterInteractive"
-            dangerouslySetInnerHTML={{
-                __html: FERMI_SIGNUP_PIXEL_JS,
-            }}
-        />
-    );
+    useEffect(() => {
+        trackSignupVisit().catch((error: unknown) => reportError(error, { tags: { feature: "fermi-pixel" } }));
+    }, []);
+    return null;
 }

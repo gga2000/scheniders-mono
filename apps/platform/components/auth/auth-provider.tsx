@@ -9,6 +9,7 @@ import { diag } from "@/lib/diag";
 import { perfTrace } from "@/lib/perf-trace";
 import { clearPersistedBooks } from "@/lib/orders/persisted-book";
 import { reportOrderError } from "@/lib/order-telemetry";
+import { startGoogleLink } from "@/lib/link-google-client";
 import { sentryIdentityFor } from "@/lib/sentry-identity";
 import { setReportIdentity } from "@/lib/report-error";
 import type { UserRole } from "@/lib/permissions";
@@ -30,6 +31,11 @@ const PAGE_CACHE_PREFIX = "schenider-dynamic-";
  * phones and addresses; chat drafts hold message text.
  */
 function forgetDeviceData(): void {
+    // The query cache holds the last user's shop data (money, orders,
+    // settings) keyed by shop, not by person: on a shared tablet the next
+    // person to sign in in the same tab would see it until each query
+    // refetched.
+    getQueryClient().clear();
     clearPersistedBooks().catch((err: unknown) => reportOrderError(err, { operation: "orders-book-clear" }));
     try {
         for (const key of Object.keys(window.localStorage)) {
@@ -270,6 +276,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     }
 
                     const isSameUser = currentSession.user.id === currentUserIdRef.current;
+                    // Another account signed in over this one (a QR or passkey
+                    // sign-in without signing out first): nothing cached for
+                    // the last account may show to this one.
+                    if (!isSameUser && currentUserIdRef.current !== null) getQueryClient().clear();
 
                     setUser(currentSession.user);
                     setSession(currentSession);
@@ -355,16 +365,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     }, []);
 
-    const signUp = useCallback(async (email: string, password: string) => {
-        setIsLoading(true);
-        try {
-            const { error } = await supabase.auth.signUp({ email, password });
-            return { error };
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
-
     const signOut = useCallback(async () => {
         setIsLoading(true);
         try {
@@ -397,16 +397,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Link a Google identity to the CURRENT logged-in account — same auth user
     // id, so ALL existing data is preserved; Google just becomes an additional
-    // way to sign in. Requires "Manual linking" enabled in Supabase Auth.
-    const linkGoogle = useCallback(async () => {
-        const { error } = await supabase.auth.linkIdentity({
-            provider: 'google',
-            options: {
-                redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent('/settings')}`,
-            },
-        });
-        return { error };
-    }, []);
+    // way to sign in. Only once this session proved it is the owner: a stolen
+    // session must not add a way back in (lib/link-google-client.ts).
+    const linkGoogle = useCallback((stepUpToken?: string) => startGoogleLink(stepUpToken), []);
 
     const retryAuth = useCallback(async () => {
         diag.log('[Auth] MANUAL_RETRY');
@@ -459,7 +452,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 profileMissing,
                 clientReady,
                 signIn,
-                signUp,
                 signOut,
                 resetPassword,
                 signInWithGoogle,

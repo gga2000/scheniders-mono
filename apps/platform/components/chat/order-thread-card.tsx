@@ -6,6 +6,7 @@ import { useOrderForConversation } from "@/hooks/chat/use-order-actions";
 import { useConversations } from "@/hooks/chat/use-conversations";
 import { useLanguage } from "@/components/providers/language-provider";
 import { formatIQD } from "@/lib/utils";
+import { orderListTotal } from "@/lib/order-money";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { PIPELINE_STAGE_REGISTRY } from "@/lib/order-pipeline";
 import { generateWhatsAppLink } from "@/lib/utils";
@@ -114,7 +115,7 @@ export function OrderThreadCard({ conversationId }: OrderThreadCardProps) {
                     {statusLabel}
                 </span>
                 <span className="ml-auto text-xs font-semibold tabular-nums text-foreground">
-                    {formatIQD(order.price)}
+                    {formatIQD(orderListTotal(order))}
                 </span>
             </div>
 

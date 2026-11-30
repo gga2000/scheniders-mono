@@ -1,6 +1,5 @@
 "use client";
 
-import { computeRefundPayout } from "@/lib/order-money";
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import { DeliverySlotChip } from "./delivery-slot-chip";
 import { GiftChip } from "./gift-chip";
@@ -19,11 +18,12 @@ import { CardStatusMenu } from "./status-menu";
 import { OrderIdChip } from "./order-id-chip";
 
 import { useOrderCardModel, type OrderCardProps } from "./use-order-card-model";
+import { deliveryNoteText } from "./delivery-note-line";
 import { orderItemLabel } from "@/lib/orders/item-label";
 
 /** Compact level 1 in grid mode: a stacked card with more detail. */
 export function SemiCompactGridCard(props: OrderCardProps) {
-    const { blacklistEntry, editable, governorateCode, isBlacklisted, isHighPriority, isNew, isPinned, isReturn, isUrgent, items, language, localSearchQuery, messageTemplates, onCancelWithReason, onOpenTemplatePanel, onRejectWithReason, onStatusUpdate, onViewDetails, openWhatsApp, order, orderStatusLabel, scheduledBadgeClass, scheduledLabel, scheduledState, t } = useOrderCardModel(props);
+    const { blacklistEntry, delivery, editable, governorateCode, isBlacklisted, isHighPriority, isNew, isPinned, isReturn, isUrgent, items, language, listTotal, localSearchQuery, messageTemplates, onCancelWithReason, onOpenTemplatePanel, onRejectWithReason, onStatusUpdate, onViewDetails, openWhatsApp, order, orderStatusLabel, scheduledBadgeClass, scheduledLabel, scheduledState, t } = useOrderCardModel(props);
     const isValidPhone = validatePhoneDetailed(order.phone).isValid;
     const itemsText = items.length > 0
         ? items.map(i => `${orderItemLabel(i)}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')
@@ -142,11 +142,14 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                         {(order.payment_status === "paid" || order.payment_status === "prepaid") ? (
                             <span className="text-sm font-bold text-emerald-600 flex-shrink-0">{t("orders.card.paid")}</span>
                         ) : (
-                            <span className={cn(
-                                "text-sm font-bold tabular-nums flex-shrink-0",
-                                isReturn ? "text-red-600" : "text-foreground"
-                            )}>
-                                {formatIQD(isReturn ? -computeRefundPayout(order) : Math.abs(Number(order.price)))}
+                            <span
+                                className={cn(
+                                    "text-sm font-bold tabular-nums flex-shrink-0",
+                                    isReturn ? "text-red-600" : "text-foreground"
+                                )}
+                                title={deliveryNoteText(delivery, t)}
+                            >
+                                {formatIQD(listTotal)}
                             </span>
                         )}
                     </div>
@@ -171,7 +174,7 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                             className={cn(
                                 "flex-1 h-7 rounded-lg transition-all flex items-center justify-center gap-1 text-xs font-medium",
                                 isValidPhone
-                                    ? "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(239,255,0,0.4)]"
+                                    ? "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(229,36,59,0.4)]"
                                     : "bg-gray-200 text-gray-400 cursor-not-allowed"
                             )}
                         >

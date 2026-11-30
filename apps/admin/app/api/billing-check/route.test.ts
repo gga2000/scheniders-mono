@@ -38,6 +38,7 @@ const sub = (status: string, periodEnd: string, shop: Row, plan = "starter"): Ro
 beforeEach(() => {
   n = 0;
   stub = supabaseStub();
+  stub.state.functions.admin_money_check = () => ({ data: { shops: 6, orders: 8, issues: [] }, error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   return () => vi.useRealTimers();
@@ -46,13 +47,13 @@ beforeEach(() => {
 describe("GET /api/billing-check", () => {
   it("is quiet when nothing was missed", async () => {
     stub.state.tables.subscriptions = [];
-    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [] });
+    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: [] });
   });
 
   it("never calls a locked trial a missed job", async () => {
     // The job reached it and the wallet was short: past_due, the shop keeps "trial" and is locked.
     stub.state.tables.subscriptions = [sub("past_due", LONG_AGO, { status: "trial" })];
-    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [] });
+    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: [] });
   });
 
   it("names a trial and a month the job never reached", async () => {
@@ -64,6 +65,7 @@ describe("GET /api/billing-check", () => {
     expect(await check()).toEqual({
       trialsNotBilled: [{ tenant_id: "shop-1", business_name: "Shop 1", due: LONG_AGO }],
       renewalsMissed: [{ tenant_id: "shop-2", business_name: "Shop 2", due: LONG_AGO }],
+      moneyIssues: [],
     });
   });
 
@@ -79,7 +81,7 @@ describe("GET /api/billing-check", () => {
       sub("active", LONG_AGO, { is_demo: true }),
       sub("trialing", LONG_AGO, { status: "trial", is_prospect: true }),
     ];
-    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [] });
+    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: [] });
   });
 
   it("leaves out shops the job skips on purpose: on hold, paused or internal", async () => {
@@ -92,7 +94,7 @@ describe("GET /api/billing-check", () => {
       sub("active", LONG_AGO, { status: "active", plan: "internal" }),
     ];
 
-    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [] });
+    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: [] });
   });
 
   it("finds a missed shop past the first 1,000 rows", async () => {
@@ -119,6 +121,45 @@ describe("GET /api/billing-check", () => {
 
   it("answers 500 when the read fails, not with a quiet bell", async () => {
     stub.state.failing.add("subscriptions");
+    const res = await GET(new NextRequest("http://admin.test/api/billing-check"));
+    expect(res.status).toBe(500);
+  });
+});
+
+/*
+ * Fee audit round 1 (F-02): nothing re-checked the money. The bell's billing
+ * read now carries what admin_money_check found, every shop's fees, months,
+ * wallet, messages and payments recomputed against the ledger.
+ */
+describe("the money check in the bell's billing read", () => {
+  const issue = {
+    kind: "fee_missing",
+    tenant_id: "shop-9",
+    display_id: 100165,
+    business_name: "Shop 9",
+    ref: "4261102017",
+    expected_iqd: 55,
+    found_iqd: 0,
+    at: "2026-11-29T10:00:00+00:00",
+  };
+
+  it("passes on what the check found, as the database said it", async () => {
+    stub.state.tables.subscriptions = [];
+    stub.state.functions.admin_money_check = () => ({ data: { shops: 6, orders: 8, issues: [issue] }, error: null });
+    expect(await check()).toEqual({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: [issue] });
+    expect(stub.state.rpcCalls).toEqual([{ fn: "admin_money_check", args: undefined }]);
+  });
+
+  it("answers 500 when the check fails, not with a quiet bell", async () => {
+    stub.state.tables.subscriptions = [];
+    stub.state.functions.admin_money_check = () => ({ data: null, error: { message: "canceling statement due to statement timeout" } });
+    const res = await GET(new NextRequest("http://admin.test/api/billing-check"));
+    expect(res.status).toBe(500);
+  });
+
+  it("answers 500 when the check names a kind the console does not know, not with a quiet bell", async () => {
+    stub.state.tables.subscriptions = [];
+    stub.state.functions.admin_money_check = () => ({ data: { issues: [{ ...issue, kind: "something_new" }] }, error: null });
     const res = await GET(new NextRequest("http://admin.test/api/billing-check"));
     expect(res.status).toBe(500);
   });

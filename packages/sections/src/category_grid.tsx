@@ -17,6 +17,7 @@ import {
 } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
 import { isOptimizableImageHost } from "./helpers/image";
+import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
@@ -105,11 +106,21 @@ function CategoryGridRender({
   if (props.layout === "tiles") {
     return (
       <div data-category-tiles className="px-bk-md py-bk-xs">
-        <div className="mx-auto max-w-3xl">
+        {/* The page's content box: the search bar above and the catalogue
+            below keep to the same one. */}
+        <div className="mx-auto max-w-6xl">
           {heading && (
             <h2 className="mb-bk-xs font-bk-display text-lg font-black text-bk-ink">{heading}</h2>
           )}
-          <div className="-mx-bk-md flex gap-bk-xs overflow-x-auto px-bk-md pb-1 sm:mx-0 sm:px-0">
+          <div
+            className={cn(
+              "-mx-bk-md flex gap-bk-xs overflow-x-auto px-bk-md pb-1 sm:mx-0 sm:px-0",
+              // The document is LTR in every locale: in Arabic the row takes
+              // its own right-to-left direction, so it starts on the right and
+              // scrolls from there in every browser.
+              readsRtl(locale) && "[direction:rtl]",
+            )}
+          >
             {items.map((c, i) => {
               const name = pickName(c, locale);
               return (
@@ -145,7 +156,7 @@ function CategoryGridRender({
                       />
                     )}
                   </span>
-                  <span className="line-clamp-1 max-w-full text-center font-bk-body text-xs font-bold text-bk-ink">
+                  <span data-i18n-field className="line-clamp-1 max-w-full text-center font-bk-body text-xs font-bold text-bk-ink">
                     {name}
                   </span>
                 </StoreLink>

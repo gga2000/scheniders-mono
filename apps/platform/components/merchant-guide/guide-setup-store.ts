@@ -6,6 +6,19 @@ import type { ProductWalkDraft } from "@/lib/merchant-guide/product-walk";
 
 export type GuideProductDraft = ProductWalkDraft;
 
+/**
+ * The store editor's Publish, handed to the guide while the basics' last
+ * step runs: the guide's own card shows what goes live and opens the shop,
+ * in place of the editor's sheet of tips (Ali, 29 Nov).
+ */
+export interface GuideOpenRequest {
+    /** The name and logo the editor is about to publish. */
+    name: string;
+    logoUrl: string;
+    /** Publishes the editor's store; false when it didn't go through. */
+    publish: () => Promise<boolean>;
+}
+
 interface GuideSetupState {
     /**
      * The basics step the guide is on, or null when the guide isn't running
@@ -20,18 +33,32 @@ interface GuideSetupState {
      * there is none.
      */
     bottomInset: number;
+    /** «نشر» pressed in the store editor during the basics' last step; null otherwise. */
+    openRequest: GuideOpenRequest | null;
+    /**
+     * The guide's dispatch practice is on the desk: it ticks only the practice
+     * orders, so a real confirmed order never ships with them by one click
+     * (new-merchant test, 29 Nov). A real order can still be ticked by hand.
+     */
+    practiceDesk: boolean;
     setStep: (step: FoundationStep | null) => void;
     setProductDraft: (draft: GuideProductDraft | null) => void;
     setBottomInset: (px: number) => void;
+    setOpenRequest: (request: GuideOpenRequest | null) => void;
+    setPracticeDesk: (on: boolean) => void;
 }
 
 export const useGuideSetup = create<GuideSetupState>((set) => ({
     step: null,
     productDraft: null,
     bottomInset: 0,
+    openRequest: null,
+    practiceDesk: false,
     setStep: (step) => set({ step }),
     setProductDraft: (productDraft) => set({ productDraft }),
     setBottomInset: (bottomInset) => set({ bottomInset }),
+    setOpenRequest: (openRequest) => set({ openRequest }),
+    setPracticeDesk: (practiceDesk) => set({ practiceDesk }),
 }));
 
 /** The guide's pill, notes and list rest this far above the bottom edge. */

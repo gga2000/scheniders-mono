@@ -20,4 +20,4 @@ export const NOTE_TILES: Record<number, string> = {
     250: TILE.peach,
 };
 
-export const INK_BUTTON = "bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]";
+export const INK_BUTTON = "bg-[var(--ink)] text-white dark:bg-[#E5243B] dark:text-[#121212]";

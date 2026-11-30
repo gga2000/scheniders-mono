@@ -38,6 +38,7 @@ import {
   EMPTY_BRAND_KIT,
   buildBrandKitFontsUrl,
   buildBrandKitVars,
+  isBuilderConfig,
 } from "@scheniders/shared";
 import type {
   BrandKit,
@@ -67,7 +68,7 @@ import { pickV2Page } from "@/lib/storefront-runtime";
 // (We render via SchneidersPreviewLiveRenderer, which uses RenderSection
 // internally and supports postMessage updates from the editor; the
 // barrel import below also runs the side-effect registry registrations.)
-import { pageNeedsFullCatalogue, toSectionTenant } from "@scheniders/sections"; // also registers all built-in sections (barrel side effect)
+import { hasDefaultSections, pageNeedsFullCatalogue, toSectionTenant } from "@scheniders/sections"; // also registers all built-in sections (barrel side effect)
 import { SchneidersPreviewBridge } from "@/components/schneiders-preview-bridge";
 import { SchneidersPreviewLiveRenderer } from "@/components/schneiders-preview-live-renderer";
 import { PreviewSampleCart } from "@/components/preview-sample-cart";
@@ -98,6 +99,11 @@ const VALID_PAGE_IDS = new Set<PageId>([
   "policy_terms",
   "not_found",
 ]);
+
+/** Pages the preview shows as a shopper with something in the cart sees
+ *  them: the cart and the checkout, and the product page, whose sticky bar's
+ *  button to the checkout waits for something in the cart. */
+const SAMPLE_CART_PAGES = new Set<PageId>(["product", "cart", "checkout"]);
 
 const VALID_BREAKPOINTS = new Set<Breakpoint>(["mobile", "tablet", "desktop"]);
 const VALID_LOCALES = new Set<LocaleCode>(["ar", "en", "ku"]);
@@ -385,11 +391,14 @@ export default async function PreviewPage({
   }
 
   // The preview has no shopper cart, so the cart and checkout pages would
-  // only ever show their empty state; give them two real products to show.
-  const sampleCart =
-    pageId === "cart" || pageId === "checkout"
-      ? sampleCartLines(await listProducts(tenant.id, { limit: 2 }))
-      : [];
+  // only ever show their empty state, and a product page's sticky bar would
+  // draw its button to the checkout only if the merchant had opened the
+  // cart or checkout first (the preview cart keeps its lines). Those pages
+  // start an empty preview cart with two real products, so the canvas shows
+  // them the same way every time.
+  const sampleCart = SAMPLE_CART_PAGES.has(pageId)
+    ? sampleCartLines(await listProducts(tenant.id, { limit: 2 }))
+    : [];
 
   /* ───── Runtime context ───── */
 
@@ -429,7 +438,10 @@ export default async function PreviewPage({
 
   /* ───── Legacy fallback path ───── */
 
-  if (!v2) {
+  // A config the store does not render from its builder (isBuilderConfig:
+  // none, or pages that are not a list, EC7) previews as the live store
+  // shows it: the legacy home, or no builder page.
+  if (!isBuilderConfig(v2)) {
     if (pageId === "home" && tenant.store_config?.template) {
       const LegacyTemplate = getTemplate(tenant.store_config.template);
       return (
@@ -467,9 +479,13 @@ export default async function PreviewPage({
 
   /* ───── v2 render path ───── */
 
-  const pageConfig: PageConfig | undefined = v2.pages.find(
-    (p) => p.page_id === pageId,
-  );
+  // The page as the merchant built it. The live renderer shows it as the
+  // live store does: a page the store fills when it has no sections (a
+  // policy page, the thank-you page) shows those sections, as stand-ins the
+  // editor does not edit, so a page the config lacks previews empty.
+  const pageConfig: PageConfig | undefined =
+    v2.pages.find((p) => p.page_id === pageId) ??
+    (hasDefaultSections(pageId) ? { page_id: pageId, sections: [] } : undefined);
 
   if (!pageConfig) {
     return (
@@ -502,8 +518,12 @@ export default async function PreviewPage({
           renderCtx={{
             // Pruned: the live renderer is a client component, so this
             // whole object is serialised into the page. Sections read only
-            // the fields `toSectionTenant` keeps.
-            tenant: toSectionTenant(tenant),
+            // the fields `toSectionTenant` keeps. Built from the config
+            // being previewed (the draft when there is one): the editor
+            // saves delivery fees, returns, contact and languages there, and
+            // publishing makes them live, so the fees, policies and contact
+            // lines shown here are the ones the merchant is about to publish.
+            tenant: toSectionTenant({ ...tenant, store_config_v2: v2 }, v2.brand_kit?.identity),
             products,
             categories,
             product,

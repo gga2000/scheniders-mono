@@ -43,6 +43,9 @@ import { StoreAddressField, storeAddressSendable, useStoreAddress } from "@/comp
 import { PasswordRule } from "@/components/auth/password-rule";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
 import { WeakPasswordNote } from "@/components/auth/weak-password-note";
+import { LeakedPasswordNote } from "@/components/auth/leaked-password-note";
+import { useLeakedPassword } from "@/hooks/use-leaked-password";
+import { strongPasswordSuggestion } from "@/lib/leaked-password";
 import {
     PASSWORD_LONG_LENGTH,
     PASSWORD_MAX_LENGTH,
@@ -54,6 +57,7 @@ import {
     weakPasswordReason,
 } from "@/lib/password-policy";
 import { trackSignupComplete } from "@/lib/fermi-pixel";
+import { reportError } from "@/lib/report-error";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
 
@@ -76,7 +80,7 @@ function SectionHeader({ step, title }: { step: number; title: string }) {
     // Laid out like the rest of the form (the app stays LTR), so it lines up with the labels below.
     return (
         <div className="flex items-center gap-3 pt-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EFFF00] text-[13px] font-bold text-[#1E1E1E] tabular-nums">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E5243B] text-[13px] font-bold text-white tabular-nums">
                 {step}
             </span>
             <span className="text-[15px] font-bold text-[#1E1E1E]">{title}</span>
@@ -214,8 +218,23 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
             : "border-[#E2DCCF] hover:border-[#CFC8B9] focus:border-[#1E1E1E]";
 
     const longEnough = passwordLongEnough(password);
+    // A password in the leaked lists is refused by Supabase whatever its
+    // strength: known while typing, or from the server's answer to this very
+    // password. It gets the leak note, never the "we accept it" one.
+    const leakedWhileTyping = useLeakedPassword(password);
+    const [refusedAsLeaked, setRefusedAsLeaked] = useState<string | null>(null);
+    const leaked = longEnough && (leakedWhileTyping || refusedAsLeaked === password);
+    // One random strong password per visit, offered whenever the typed one is leaked.
+    const [strongSuggestion] = useState(strongPasswordSuggestion);
+    const leakFix = leaked ? strongSuggestion : null;
+    const takeLeakFix = (fixed: string) => {
+        clearError("password");
+        setPassword(fixed);
+        // Shown, so the owner sees (and remembers) what it became.
+        setShowPassword(true);
+    };
     // Accepted all the same (Ali): said so kindly, and asked again in a week.
-    const weak = longEnough && passwordIsWeak(password);
+    const weak = longEnough && !leaked && passwordIsWeak(password);
     const tips = passwordTips(password);
 
     /**
@@ -337,6 +356,8 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         if (typedEmail.length === 0) return { field: "email", message: t("signup.err.emailMissing") };
         if (!EMAIL_SHAPE.test(typedEmail)) return { field: "email", message: t("signup.err.emailInvalid") };
         if (!longEnough) return { field: "password", message: t("signup.err.passwordShort", { n: PASSWORD_MIN_LENGTH }) };
+        // The leak note under the field says why, and how to fix it.
+        if (leaked) return { field: "password", message: null };
         // Optional, but a number that is there must be an Iraqi mobile: it is the store's WhatsApp.
         if (contactPhone.trim().length > 0 && !isValidIraqiMobile(contactPhone)) {
             return { field: "phone", message: t("signup.err.phoneInvalid") };
@@ -348,10 +369,10 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
     /** The server's refusals that belong to one field: the password, or an email already used. */
     const serverFieldError = (data: { code?: unknown; reasons?: unknown; field?: unknown }) => {
         if (data.code === "weak_password") {
-            return {
-                field: "password" as const,
-                message: t(WEAK_PASSWORD_MESSAGE_KEYS[weakPasswordReason(data.reasons)], { n: PASSWORD_MIN_LENGTH }),
-            };
+            const reason = weakPasswordReason(data.reasons);
+            // The leak note under the field says why, and how to fix it.
+            if (reason === "leaked") return { field: "password" as const, message: null };
+            return { field: "password" as const, message: t(WEAK_PASSWORD_MESSAGE_KEYS[reason], { n: PASSWORD_MIN_LENGTH }) };
         }
         if (data.code === "email_taken") return { field: "email" as const, message: t("signup.err.emailTaken") };
         if (data.code === "invalid") {
@@ -412,6 +433,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                 }
                 const onField = serverFieldError(data);
                 if (onField) {
+                    if (data.code === "weak_password" && weakPasswordReason(data.reasons) === "leaked") setRefusedAsLeaked(password);
                     setFieldError(onField);
                     return;
                 }
@@ -429,7 +451,10 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                 return;
             }
 
-            trackSignupComplete({ email: email.trim(), phone: contactPhone, sells });
+            // An image request to Meta, no script on this page (lib/fermi-pixel.ts).
+            trackSignupComplete({ email: email.trim(), phone: contactPhone, sells }).catch((pixelError: unknown) =>
+                reportError(pixelError, { tags: { feature: "fermi-pixel" } }),
+            );
 
             // UX2-18: if this browser still holds a session for a DIFFERENT
             // account, it must be cleared before signing in as the new one.
@@ -470,7 +495,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                     data-testid="signup-governorate"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className={`w-full h-[52px] appearance-none pl-10 pr-9 rounded-2xl bg-white border border-[#E2DCCF] text-[15.5px] ${city === "" ? "text-[#C2BCB0]" : "text-[#1E1E1E]"} shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition cursor-pointer`}
+                    className={`w-full h-[52px] appearance-none pl-10 pr-9 rounded-2xl bg-white border border-[#E2DCCF] text-[15.5px] ${city === "" ? "text-[#C2BCB0]" : "text-[#1E1E1E]"} shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition cursor-pointer`}
                 >
                     <option value="" disabled>
                         {t("signup.cityPlaceholder")}
@@ -556,7 +581,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                     >
                                         {t("signup.wait.continue")}
                                     </button>
-                                    <Link href="/login" className="block text-center text-[14px] font-semibold text-[#1E1E1E] underline decoration-[#EFFF00] decoration-[3px] underline-offset-4">
+                                    <Link href="/login" className="block text-center text-[14px] font-semibold text-[#1E1E1E] underline decoration-[#E5243B] decoration-[3px] underline-offset-4">
                                         {t("signup.signIn")}
                                     </Link>
                                 </div>
@@ -604,7 +629,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                                 : "border-[#E2DCCF] bg-white text-[#1E1E1E] shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:-translate-y-px hover:border-[#1E1E1E]"
                                         }`}
                                     >
-                                        <Icon className={`h-4 w-4 flex-shrink-0 ${picked ? "text-[#EFFF00]" : "text-[#A8A196]"}`} />
+                                        <Icon className={`h-4 w-4 flex-shrink-0 ${picked ? "text-[#E5243B]" : "text-[#A8A196]"}`} />
                                         <span dir={dir}>{resolveI18n(type.label_i18n, language)}</span>
                                     </button>
                                 );
@@ -632,7 +657,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 required
                                 aria-invalid={errorFor("businessName") ? true : undefined}
                                 aria-describedby={errorFor("businessName") ? "signup-business-name-error" : undefined}
-                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("businessName")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition`}
+                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("businessName")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                             />
                         </div>
                         <FieldError id="signup-business-name-error" message={errorFor("businessName")} dir={dir} />
@@ -665,7 +690,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 required
                                 aria-invalid={errorFor("email") ? true : undefined}
                                 aria-describedby={errorFor("email") ? "signup-email-error" : undefined}
-                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("email")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition`}
+                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("email")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                             />
                         </div>
                         <FieldError id="signup-email-error" message={errorFor("email")} dir={dir} />
@@ -693,7 +718,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 maxLength={PASSWORD_MAX_LENGTH}
                                 aria-invalid={errorFor("password") ? true : undefined}
                                 aria-describedby={errorFor("password") ? "signup-password-error signup-password-help" : "signup-password-help"}
-                                className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition`}
+                                className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                             />
                             <button
                                 type="button"
@@ -710,6 +735,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                             <ul className="space-y-1.5">
                                 <PasswordRule ok={longEnough}>{t("pwreset.new.ruleLength", { n: PASSWORD_MIN_LENGTH })}</PasswordRule>
                             </ul>
+                            {leaked && <LeakedPasswordNote fix={leakFix} onUseFix={takeLeakFix} />}
                             {weak && <WeakPasswordNote />}
                             {password.length > 0 && tips.length > 0 && (
                                 <p className="flex items-start gap-2 text-[12.5px] text-[#8A847A]" data-testid="signup-password-tips">
@@ -762,7 +788,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                         placeholder="07XXXXXXXXX"
                                         aria-invalid={errorFor("phone") ? true : undefined}
                                         aria-describedby={errorFor("phone") ? "signup-phone-error" : undefined}
-                                        className={`w-full h-[52px] pl-10 pr-3 rounded-2xl bg-white border ${borderFor("phone")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#EFFF00]/50 transition`}
+                                        className={`w-full h-[52px] pl-10 pr-3 rounded-2xl bg-white border ${borderFor("phone")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                                     />
                                 </div>
                                 <FieldError id="signup-phone-error" message={errorFor("phone")} dir={dir} />
@@ -806,7 +832,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 <span className="flex items-center justify-center gap-2">
                                     {t("signup.submit")}
                                     {/* Points the way the text reads. */}
-                                    <ArrowRight className={`h-[18px] w-[18px] text-[#EFFF00] transition-transform ${dir === "rtl" ? "rotate-180 group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5"}`} aria-hidden />
+                                    <ArrowRight className={`h-[18px] w-[18px] text-[#E5243B] transition-transform ${dir === "rtl" ? "rotate-180 group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5"}`} aria-hidden />
                                 </span>
                             )}
                         </button>
@@ -816,7 +842,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
 
             <p dir={dir} className="mt-8 text-center text-[14px] text-[#8A847A]">
                 {t("signup.haveAccount")}{" "}
-                <Link href="/login" className="font-semibold text-[#1E1E1E] underline decoration-[#EFFF00] decoration-[3px] underline-offset-4 hover:decoration-[#1E1E1E]">
+                <Link href="/login" className="font-semibold text-[#1E1E1E] underline decoration-[#E5243B] decoration-[3px] underline-offset-4 hover:decoration-[#1E1E1E]">
                     {t("signup.signIn")}
                 </Link>
             </p>

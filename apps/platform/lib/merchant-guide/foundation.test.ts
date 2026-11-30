@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoreConfigV2 } from "@scheniders/shared";
-import { foundationDoneCount, foundationStatus, hasShopDetails, nextFoundationStep } from "./foundation";
+import { canRevisit, cardBefore, foundationDoneCount, foundationStatus, hasShopDetails, nextFoundationStep } from "./foundation";
 
 function config(parts: {
     name?: string;
@@ -44,6 +44,17 @@ describe("foundationStatus", () => {
         expect(foundationStatus({ working: complete, published: live, readyProducts: 1 }).open).toBe(false);
     });
 
+    it("the sign-up store is not open until the merchant publishes it, even with the name and logo live", () => {
+        // The guide's shop step saves straight onto the live sign-up store.
+        const signup = { ...complete, template: { direction_id: "soft_light", version: 1, source: "signup" } } as unknown as StoreConfigV2;
+        const status = foundationStatus({ working: signup, published: signup, readyProducts: 1 });
+        expect(status).toEqual({ shop: true, product: true, open: false });
+        expect(nextFoundationStep(status)).toBe("open");
+        // The publish drops the stamp.
+        const published = { ...complete, template: { direction_id: "soft_light", version: 1 } } as unknown as StoreConfigV2;
+        expect(foundationStatus({ working: published, published, readyProducts: 1 }).open).toBe(true);
+    });
+
     it("doesn't wait on delivery prices: checkout charges the default fee until they are set (Ali, 28 Nov)", () => {
         const status = foundationStatus({ working: complete, published: complete, readyProducts: 3 });
         expect(complete.commerce).toBeUndefined();
@@ -62,5 +73,46 @@ describe("foundationStatus", () => {
         expect(nextFoundationStep(none, true)).toBe("product");
         expect(nextFoundationStep({ ...none, product: true }, true)).toBe("shop");
         expect(nextFoundationStep({ shop: true, product: true, open: false }, true)).toBe("open");
+    });
+});
+
+describe("cardBefore: «رجوع» on every card (Ali, 29 Nov)", () => {
+    const plain = { logoLater: false, practiceDone: true };
+
+    it("goes from the first step back to the welcome questions, so it is never switched off", () => {
+        expect(cardBefore("shop", plain)).toBe("welcome");
+        expect(cardBefore("shop", { logoLater: false, practiceDone: false })).toBe("welcome");
+    });
+
+    it("retraces shop, product, practice, open", () => {
+        expect(cardBefore("product", plain)).toBe("shop");
+        expect(cardBefore("practice", { logoLater: false, practiceDone: false })).toBe("product");
+        expect(cardBefore("open", { logoLater: false, practiceDone: false })).toBe("practice");
+        expect(cardBefore("open", plain)).toBe("product");
+    });
+
+    it("with the logo put off, the logo card comes after the product and goes back to it", () => {
+        const later = { logoLater: true, practiceDone: true };
+        expect(cardBefore("shop", later)).toBe("product");
+        expect(cardBefore("open", later)).toBe("shop");
+        // Before the product and its practice, the shop step is still the first one.
+        expect(cardBefore("shop", { logoLater: true, practiceDone: false })).toBe("welcome");
+        expect(cardBefore("product", { logoLater: true, practiceDone: false })).toBe("shop");
+    });
+});
+
+describe("canRevisit", () => {
+    it("shows a finished step, or one passed on the way, but never the one still to do", () => {
+        const status = { shop: true, product: false, open: false };
+        expect(canRevisit("shop", "product", status)).toBe(true);
+        expect(canRevisit("product", "product", status)).toBe(false);
+        expect(canRevisit("open", "product", status)).toBe(false);
+    });
+
+    it("reaches the finished product from the logo put off for later", () => {
+        const status = { shop: false, product: true, open: false };
+        expect(canRevisit("product", "shop", status)).toBe(true);
+        // The shop step with only its name is passed on the way to the product.
+        expect(canRevisit("shop", "product", { shop: false, product: false, open: false })).toBe(true);
     });
 });
