@@ -3,7 +3,7 @@ import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { bearerStepUpSession, bearerTokenOf, withSpentProof } from "@/lib/auth/step-up";
-import { adminStepUpRequired, allowAdminGrant, proofToGiveRole, withdrawAdminGrant } from "@/lib/auth/step-up-admin";
+import { adminLossStepUpRequired, adminStepUpRequired, allowAdminGrant, isActiveAdmin, proofToGiveRole, proofToTakeAdminAway, withdrawAdminGrant } from "@/lib/auth/step-up-admin";
 import { createSupabaseServerClientWithToken, createSupabaseServiceClient, createTypedSupabaseServiceClient } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +23,8 @@ interface RoleChange {
     accessToken: string;
     userId: string;
     role: "admin" | "employee" | "viewer";
+    /** An active admin is being demoted: the database wants a grant for that, too. */
+    takesAdminAway: boolean;
 }
 
 /**
@@ -33,7 +35,7 @@ interface RoleChange {
  * The bell names the admin who did it (log_team_notification reads auth.uid()).
  */
 async function changeRole(change: RoleChange): Promise<NextResponse> {
-    const grants = change.role === "admin" ? createTypedSupabaseServiceClient() : null;
+    const grants = change.role === "admin" || change.takesAdminAway ? createTypedSupabaseServiceClient() : null;
     const grantId = grants ? await allowAdminGrant(grants, { tenantId: change.tenantId, userId: change.userId, grantedBy: change.callerId }) : null;
     try {
         const asAdmin = createSupabaseServerClientWithToken(change.accessToken);
@@ -63,7 +65,8 @@ async function changeRole(change: RoleChange): Promise<NextResponse> {
  * (lib/auth/step-up-admin.ts): a stolen session must not plant an admin who
  * keeps the shop after the owner's password reset (security review round 3,
  * R3-01). The shop is the caller's own active one, never one the request
- * names. Answers step_up_required (403) until the proof comes.
+ * names. Answers step_up_required (403) until the proof comes. Taking an
+ * active admin down to employee or viewer asks for it too (R4-AUTH-03).
  */
 async function handlePOST(request: Request): Promise<NextResponse> {
     const caller = await requireRequestCaller(request, "tenant-admin", { refuseWhileLocked: true });
@@ -79,9 +82,14 @@ async function handlePOST(request: Request): Promise<NextResponse> {
     }
 
     const service = createSupabaseServiceClient();
-    const proof = await proofToGiveRole(service, bearerStepUpSession(request, caller.userId), role, stepUpToken);
-    if (!proof) return adminStepUpRequired();
-    return withSpentProof(service, proof, () => changeRole({ tenantId: caller.tenantId, callerId: caller.userId, accessToken, userId, role }));
+    // An active admin made anything but admin loses the shop: that asks for
+    // the same proof as making one (R4-AUTH-03). Staying admin changes nothing.
+    const targetIsAdmin = await isActiveAdmin(service, caller.tenantId, userId);
+    const session = bearerStepUpSession(request, caller.userId);
+    const takesAway = targetIsAdmin && role !== "admin";
+    const proof = takesAway ? await proofToTakeAdminAway(service, session, true, stepUpToken) : await proofToGiveRole(service, session, role, stepUpToken);
+    if (!proof) return takesAway ? adminLossStepUpRequired() : adminStepUpRequired();
+    return withSpentProof(service, proof, () => changeRole({ tenantId: caller.tenantId, callerId: caller.userId, accessToken, userId, role, takesAdminAway: takesAway }));
 }
 
 export const POST = withFailureReport("api/team/member-role POST", handlePOST);

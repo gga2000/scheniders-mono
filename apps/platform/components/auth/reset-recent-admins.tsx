@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
 import { Loader2, ShieldAlert } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { formatDate } from "@/lib/utils";
@@ -23,6 +24,8 @@ export function ResetRecentAdmins() {
     const [removing, setRemoving] = useState<string | null>(null);
     const [removed, setRemoved] = useState<Set<string>>(() => new Set());
     const [error, setError] = useState<string | null>(null);
+    // The admin whose removal waits for "Confirm it's you".
+    const [confirming, setConfirming] = useState<RecentAdmin | null>(null);
 
     useEffect(() => {
         loadRecentAdmins().then(setAdmins, () => setAdmins("failed"));
@@ -33,11 +36,15 @@ export function ResetRecentAdmins() {
         loadRecentAdmins().then(setAdmins, () => setAdmins("failed"));
     };
 
-    const remove = async (admin: RecentAdmin) => {
+    const remove = async (admin: RecentAdmin, stepUpToken?: string) => {
         setError(null);
         setRemoving(keyOf(admin));
-        const result = await removeRecentAdmin(admin);
+        const result = await removeRecentAdmin(admin, stepUpToken);
         setRemoving(null);
+        if (!result.ok && result.reason === "step_up") {
+            setConfirming(admin);
+            return;
+        }
         if (!result.ok) {
             setError(t("pwreset.done.adminsRemoveFailed"));
             return;
@@ -118,6 +125,17 @@ export function ResetRecentAdmins() {
             </ul>
             {error && (
                 <p role="alert" dir={dir} className="text-[13px] text-red-700">{error}</p>
+            )}
+            {confirming && (
+                <StepUpDialog
+                    purpose="adminRevoke"
+                    onClose={() => setConfirming(null)}
+                    onProven={(token) => {
+                        const admin = confirming;
+                        setConfirming(null);
+                        void remove(admin, token);
+                    }}
+                />
             )}
         </div>
     );

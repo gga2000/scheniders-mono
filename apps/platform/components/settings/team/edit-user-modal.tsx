@@ -12,7 +12,7 @@ import { activityLogger, ActivityLogEntry } from "@/lib/activity-logger";
 import { toast } from "@/hooks/use-toast";
 import { toggleUserOverrideAction } from "@/app/actions/permissions";
 import { StepUpDialog } from "@/components/auth/step-up-dialog";
-import { changeMemberRole } from "@/lib/team-admin-client";
+import { changeMemberRole, removeTeamMember } from "@/lib/team-admin-client";
 import {
     AVATAR_MAX_BYTES,
     AVATAR_TYPES,
@@ -41,7 +41,8 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
     const [removing, setRemoving] = useState(false);
     const [confirmRemove, setConfirmRemove] = useState(false);
     /** Making the member admin waits for "Confirm it's you" (lib/auth/step-up-admin.ts). */
-    const [stepUp, setStepUp] = useState(false);
+    // What the "Confirm it's you" window asks for, and what to run again with its proof.
+    const [stepUp, setStepUp] = useState<{ purpose: "admin" | "adminRevoke"; retry: "save" | "remove" } | null>(null);
     const canRemove = currentUser?.id !== user.id;
 
     // Permission Overrides State
@@ -178,7 +179,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
             if (role !== user.role) {
                 const changed = await changeMemberRole(user.id, role, stepUpToken);
                 if (!changed.ok && changed.reason === "step_up") {
-                    setStepUp(true);
+                    setStepUp({ purpose: user.role === "admin" ? "adminRevoke" : "admin", retry: "save" });
                     return;
                 }
                 if (!changed.ok) throw new Error(t("team.edit.saveFail"));
@@ -211,15 +212,18 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
         }
     };
 
-    const removeMember = async () => {
+    const removeMember = async (stepUpToken?: string) => {
         if (!tenantId) return;
         setRemoving(true);
         try {
-            const { error } = await supabase.rpc("remove_team_member", {
-                p_tenant_id: tenantId,
-                p_user_id: user.id,
-            });
-            if (error) throw error;
+            // Through the server: removing an admin asks them to confirm it is
+            // them first, and the removal goes again with the proof.
+            const removal = await removeTeamMember(tenantId, user.id, stepUpToken);
+            if (!removal.ok && removal.reason === "step_up") {
+                setStepUp({ purpose: "adminRevoke", retry: "remove" });
+                return;
+            }
+            if (!removal.ok) throw new Error(removal.message ?? t("team.edit.removeFail"));
             await activityLogger.log({
                 action: "settings.update",
                 entityType: "user",
@@ -427,7 +431,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                             </p>
                                             <div className="flex gap-2">
                                                 <button
-                                                    onClick={removeMember}
+                                                    onClick={() => void removeMember()}
                                                     disabled={removing}
                                                     className="flex-1 py-2 rounded-lg bg-rose-600 text-white text-sm font-medium hover:bg-rose-700 disabled:opacity-50 flex items-center justify-center gap-2"
                                                 >
@@ -573,11 +577,11 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
             </motion.div>
             {stepUp && (
                 <StepUpDialog
-                    purpose="admin"
-                    onClose={() => setStepUp(false)}
+                    purpose={stepUp.purpose}
+                    onClose={() => setStepUp(null)}
                     onProven={(token) => {
-                        setStepUp(false);
-                        void saveProfile(token);
+                        setStepUp(null);
+                        void (stepUp.retry === "remove" ? removeMember(token) : saveProfile(token));
                     }}
                 />
             )}

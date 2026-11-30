@@ -14,6 +14,7 @@ type CallerAnswer = { ok: true; userId: string; tenantId: string; role: string; 
 let callerAnswer: CallerAnswer;
 let proofHolds = true;
 let roleUpdate: FakeResult;
+let memberRow: { role: string; status: string } | null = null;
 
 let service = fakeServiceClient(() => ({}));
 let asAdmin = fakeServiceClient(() => ({}));
@@ -55,6 +56,7 @@ function respondService(call: FakeCall): FakeResult {
         return releasing || !proofHolds ? { data: [] } : { data: [{ id: PROOF_ID }] };
     }
     if (call.table === "team_admin_grants" && call.op === "insert") return { data: [{ id: GRANT_ID }] };
+    if (call.table === "tenant_members" && call.op === "select") return { data: memberRow };
     return {};
 }
 
@@ -68,6 +70,7 @@ beforeEach(() => {
     callerAnswer = { ok: true, userId: CALLER, tenantId: TENANT, role: "admin", platformAdmin: false, readOnly: false };
     proofHolds = true;
     roleUpdate = { data: [{ user_id: MEMBER }] };
+    memberRow = null;
     tokensUsed.length = 0;
     service = fakeServiceClient(respondService);
     asAdmin = fakeServiceClient((call) => (call.table === "tenant_members" ? roleUpdate : {}));
@@ -158,5 +161,37 @@ describe("POST /api/team/member-role", () => {
         callerAnswer = { ok: false, response: NextResponse.json({ success: false, error: "This action requires an administrator." }, { status: 403 }) };
         expect((await change({ role: "viewer" })).status).toBe(403);
         expect(roleUpdates()).toEqual([]);
+    });
+
+    describe("taking an admin's access away (R4-AUTH-03)", () => {
+        beforeEach(() => {
+            memberRow = { role: "admin", status: "active" };
+        });
+
+        it("refuses to demote an active admin without a proof, and changes nothing", async () => {
+            const res = await change({ role: "employee" });
+            expect(res.status).toBe(403);
+            expect(await res.json()).toMatchObject({ code: "step_up_required" });
+            expect(roleUpdates()).toEqual([]);
+            expect(grantWrites()).toEqual([]);
+        });
+
+        it("with a proof: spends it, writes the permission for this admin, demotes as the admin, then withdraws it", async () => {
+            const res = await change({ role: "viewer", step_up_token: "tok" });
+            expect(res.status).toBe(200);
+            expect(proofSpends()).toHaveLength(1);
+            expect(grantWrites()[0]?.payload).toEqual({ tenant_id: TENANT, user_id: MEMBER, granted_by: CALLER });
+            expect(roleUpdates()[0]?.payload).toEqual({ role: "viewer" });
+            expect(grantDeletes()).toHaveLength(1);
+        });
+
+        it("asks for nothing when the member is not an active admin, or stays admin", async () => {
+            memberRow = { role: "admin", status: "suspended" };
+            expect((await change({ role: "viewer" })).status).toBe(200);
+            memberRow = { role: "employee", status: "active" };
+            expect((await change({ role: "viewer" })).status).toBe(200);
+            expect(proofSpends()).toEqual([]);
+            expect(grantWrites()).toEqual([]);
+        });
     });
 });

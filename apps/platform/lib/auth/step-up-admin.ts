@@ -14,6 +14,12 @@ import { spendFreshProof, STEP_UP_REQUIRED, type FreshProof, type StepUpSession 
  * (/api/auth/create-user), and changing a member's role to admin
  * (/api/team/member-role). The database refuses the last one from the browser
  * without this server's say-so (migration 20261130033340).
+ *
+ * The mirror (security review round 4, R4-AUTH-03): taking an active admin's
+ * access away, by demoting them (/api/team/member-role) or removing them
+ * (/api/team/remove-member), needs the same proof, so a stolen session cannot
+ * lock the real admins out. The database holds that too, with the same grant
+ * (migration 20261130151500).
  */
 
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
@@ -42,9 +48,41 @@ export async function proofToGiveRole(
     role: string,
     token: string | undefined,
 ): Promise<FreshProof | null> {
-    if (role !== "admin") return NO_PROOF_NEEDED;
+    return proofWhen(role === "admin", service, session, token);
+}
+
+/**
+ * The proof for taking an admin's access away (R4-AUTH-03): demoting or
+ * removing a member who is an active admin needs it, anyone else nothing.
+ * Null: answer adminLossStepUpRequired().
+ */
+export async function proofToTakeAdminAway(
+    service: ServiceClient,
+    session: StepUpSession | null,
+    targetIsAdmin: boolean,
+    token: string | undefined,
+): Promise<FreshProof | null> {
+    return proofWhen(targetIsAdmin, service, session, token);
+}
+
+async function proofWhen(needed: boolean, service: ServiceClient, session: StepUpSession | null, token: string | undefined): Promise<FreshProof | null> {
+    if (!needed) return NO_PROOF_NEEDED;
     if (!session) return null;
     return spendFreshProof(service, session, token);
+}
+
+const membershipRow = z.object({ role: z.string(), status: z.string() });
+
+/**
+ * Whether `userId` is an active admin of `tenantId`, which is what the
+ * database's tenant_members_admin_loss_needs_grant guards. Read with the
+ * service role, never from the request.
+ */
+export async function isActiveAdmin(service: ServiceClient, tenantId: string, userId: string): Promise<boolean> {
+    const { data, error } = await service.from("tenant_members").select("role, status").eq("tenant_id", tenantId).eq("user_id", userId).maybeSingle();
+    if (error) throw new Error(`member role not read: ${error.message}`);
+    const row = membershipRow.safeParse(data);
+    return row.success && row.data.role === "admin" && row.data.status === "active";
 }
 
 /** The browser then shows "Confirm it's you" (components/auth/step-up-dialog.tsx) and asks again with the token. */
@@ -52,9 +90,14 @@ export function adminStepUpRequired(): NextResponse {
     return NextResponse.json({ error: "قبل ما تخلّي أحد مسؤول بالمتجر، لازم نتأكد انه انت.", code: STEP_UP_REQUIRED }, { status: 403 });
 }
 
+/** The same dialog, asked before an admin is demoted or removed. */
+export function adminLossStepUpRequired(): NextResponse {
+    return NextResponse.json({ error: "قبل ما تشيل صلاحية المسؤول من أحد، لازم نتأكد انه انت.", code: STEP_UP_REQUIRED }, { status: 403 });
+}
+
 export interface AdminGrant {
     tenantId: string;
-    /** The member being made admin. */
+    /** The member being made admin, or the admin being demoted or removed. */
     userId: string;
     /** The admin whose proof was just spent; only their own session can use it. */
     grantedBy: string;

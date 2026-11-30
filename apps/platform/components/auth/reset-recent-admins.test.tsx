@@ -9,9 +9,14 @@ vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (k: string, vars?: Record<string, string>) => (vars ? `${k} ${Object.values(vars).join(" ")}` : k) }),
     useTextDir: () => "ltr",
 }));
+vi.mock("@/components/auth/step-up-dialog", () => ({
+    StepUpDialog: ({ purpose, onProven }: { purpose: string; onProven: (token: string) => void }) => (
+        <button type="button" onClick={() => onProven("tok")}>{`confirm ${purpose}`}</button>
+    ),
+}));
 vi.mock("@/lib/recent-admins-client", () => ({
     loadRecentAdmins: () => loadRecentAdmins(),
-    removeRecentAdmin: (admin: unknown) => removeRecentAdmin(admin),
+    removeRecentAdmin: (admin: unknown, token?: string) => removeRecentAdmin(admin, token),
 }));
 
 import { ResetRecentAdmins } from "./reset-recent-admins";
@@ -36,9 +41,19 @@ describe("ResetRecentAdmins (after a forgot-password reset)", () => {
         expect(screen.queryByText(/pwreset.done.adminsShop/)).toBeNull();
 
         fireEvent.click(screen.getByText("pwreset.done.otherRemove"));
-        await waitFor(() => expect(removeRecentAdmin).toHaveBeenCalledWith(SARA));
+        await waitFor(() => expect(removeRecentAdmin).toHaveBeenCalledWith(SARA, undefined));
         expect(await screen.findByText("pwreset.done.adminsRemoved")).toBeTruthy();
         expect(screen.queryByText("pwreset.done.otherRemove")).toBeNull();
+    });
+
+    it("asks the owner to confirm it is them, then removes the admin with the proof (R4-AUTH-03)", async () => {
+        loadRecentAdmins.mockResolvedValueOnce([SARA]);
+        removeRecentAdmin.mockResolvedValueOnce({ ok: false, reason: "step_up" }).mockResolvedValueOnce({ ok: true });
+        render(<ResetRecentAdmins />);
+        fireEvent.click(await screen.findByText("pwreset.done.otherRemove"));
+        fireEvent.click(await screen.findByText("confirm adminRevoke"));
+        await waitFor(() => expect(removeRecentAdmin).toHaveBeenLastCalledWith(SARA, "tok"));
+        expect(await screen.findByText("pwreset.done.adminsRemoved")).toBeTruthy();
     });
 
     it("names the shop when the owner has more than one", async () => {
@@ -51,7 +66,7 @@ describe("ResetRecentAdmins (after a forgot-password reset)", () => {
 
     it("says so when the removal is refused, and keeps the row", async () => {
         loadRecentAdmins.mockResolvedValueOnce([SARA]);
-        removeRecentAdmin.mockResolvedValueOnce({ ok: false, message: "network" });
+        removeRecentAdmin.mockResolvedValueOnce({ ok: false, reason: "failed" });
         render(<ResetRecentAdmins />);
         fireEvent.click(await screen.findByText("pwreset.done.otherRemove"));
         expect(await screen.findByText("pwreset.done.adminsRemoveFailed")).toBeTruthy();
