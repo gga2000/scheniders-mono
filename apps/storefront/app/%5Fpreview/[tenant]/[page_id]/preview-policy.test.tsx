@@ -7,11 +7,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { emptyStoreConfigV2, type StoreConfigV2 } from "@scheniders/shared";
+import { emptyStoreConfigV2, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import type { SchneidersPreviewLiveRenderer as LiveRendererComponent } from "@/components/schneiders-preview-live-renderer";
 import type { Tenant } from "@/lib/types";
 
 let currentTenant: Tenant;
+/** The page the route handed the live renderer. */
+let handedPage: PageConfig | undefined;
 
 vi.mock("@/lib/tenant", () => ({
   getTenantForPreview: async () => currentTenant,
@@ -33,17 +35,21 @@ vi.mock("@/templates/registry", () => ({
 }));
 
 // The live renderer is the client half; its first paint is the page the
-// route hands it, rendered with the context the route built.
+// route hands it as the store shows it (withDefaultSections, as the real
+// renderer does), rendered with the context the route built.
 vi.mock("@/components/schneiders-preview-live-renderer", async () => {
-  const { RenderPage } = await import("@scheniders/sections");
+  const { RenderPage, withDefaultSections } = await import("@scheniders/sections");
   return {
     SchneidersPreviewLiveRenderer: ({
       initialPageConfig,
       initialRuntime,
       renderCtx,
-    }: Parameters<typeof LiveRendererComponent>[0]) => (
-      <RenderPage page={initialPageConfig} runtime={initialRuntime} renderCtx={renderCtx} />
-    ),
+    }: Parameters<typeof LiveRendererComponent>[0]) => {
+      handedPage = initialPageConfig;
+      return (
+        <RenderPage page={withDefaultSections(initialPageConfig)} runtime={initialRuntime} renderCtx={renderCtx} />
+      );
+    },
   };
 });
 
@@ -97,6 +103,9 @@ describe("editor preview of a policy page", () => {
     const html = await previewMarkup("policy_shipping");
     expect(html).toContain("الشحن والتوصيل");
     expect(html).toContain("4,000");
+    // The renderer gets the page as the merchant built it, so it knows the
+    // built policy is a stand-in the editor cannot edit.
+    expect(handedPage?.sections).toEqual([]);
   });
 
   it("shows it for a policy page the config does not list at all", async () => {
@@ -106,6 +115,7 @@ describe("editor preview of a policy page", () => {
     const html = await previewMarkup("policy_shipping");
     expect(html).toContain("الشحن والتوصيل");
     expect(html).not.toContain("not present");
+    expect(handedPage).toEqual({ page_id: "policy_shipping", sections: [] });
   });
 
   it("states the fee the merchant is about to publish, not the live one", async () => {

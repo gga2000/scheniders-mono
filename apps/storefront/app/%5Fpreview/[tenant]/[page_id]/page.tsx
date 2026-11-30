@@ -61,13 +61,12 @@ import {
   getMaxDiscountPercent,
 } from "@/lib/queries";
 import { StoreBaseProvider } from "@/lib/store-context";
-import { pickPolicyPage } from "@/lib/storefront-runtime";
 // Import from the barrel (not RenderSection directly) so the section
 // registry's side-effect registrations execute on this route.
 // (We render via SchneidersPreviewLiveRenderer, which uses RenderSection
 // internally and supports postMessage updates from the editor; the
 // barrel import below also runs the side-effect registry registrations.)
-import { toSectionTenant } from "@scheniders/sections"; // also registers all built-in sections (barrel side effect)
+import { hasDefaultSections, toSectionTenant } from "@scheniders/sections"; // also registers all built-in sections (barrel side effect)
 import { SchneidersPreviewBridge } from "@/components/schneiders-preview-bridge";
 import { SchneidersPreviewLiveRenderer } from "@/components/schneiders-preview-live-renderer";
 import { PreviewSampleCart } from "@/components/preview-sample-cart";
@@ -462,10 +461,13 @@ export default async function PreviewPage({
 
   /* ───── v2 render path ───── */
 
-  // A policy page reads as on the live store: with no sections it shows the
-  // policy built from the shop's settings, which the merchant reviews here.
+  // The page as the merchant built it. The live renderer shows it as the
+  // live store does: a page the store fills when it has no sections (a
+  // policy page, the thank-you page) shows those sections, as stand-ins the
+  // editor does not edit, so a page the config lacks previews empty.
   const pageConfig: PageConfig | undefined =
-    pickPolicyPage(v2, pageId) ?? v2.pages.find((p) => p.page_id === pageId);
+    v2.pages.find((p) => p.page_id === pageId) ??
+    (hasDefaultSections(pageId) ? { page_id: pageId, sections: [] } : undefined);
 
   if (!pageConfig) {
     return (

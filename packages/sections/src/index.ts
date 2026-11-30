@@ -118,8 +118,9 @@ export type {
 export { toSectionTenant } from "./helpers/section-tenant";
 /** Lets a page emit structured data for the exact products a grid renders. */
 export { selectProducts } from "./product_grid";
-/** The thank-you page with no sections shows the default order confirmation. */
-export { withDefaultThankYou } from "./order_confirmation";
+/** A page with no sections that the store fills: the built policy, the
+ *  default order confirmation. */
+export { withDefaultSections, hasDefaultSections } from "./default-pages";
 
 /** All built-in section definitions, in registration order. */
 export const BUILTIN_SECTIONS = [

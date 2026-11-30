@@ -181,6 +181,12 @@ export const STRINGS = {
         canvas_empty_title: { en: "This page is empty", ar: "هاي الصفحة فاضية", ku: "ئەم پەڕەیە بەتاڵە" },
         canvas_empty_hint: { en: "Add a section or start from a ready-made template — you can change everything later.", ar: "ضيف قسم أو ابدأ من قالب جاهز — تكدر تغيّر كل شي بعدين.", ku: "بەشێک زیاد بکە یان لە قاڵبێکی ئامادەوە دەستپێبکە — دەتوانی دواتر هەموو شتێک بگۆڕیت." },
         canvas_empty_hint_no_templates: { en: "Add a section to build this page — you can change everything later.", ar: "ضيف قسم حتى تبني هاي الصفحة — تكدر تغيّر كل شي بعدين.", ku: "بەشێک زیاد بکە بۆ دروستکردنی ئەم پەڕەیە — دەتوانی دواتر هەموو شتێک بگۆڕیت." },
+        // The same card on a page the store fills by itself while it has no
+        // sections (a policy page, the thank-you page): the preview shows
+        // those sections, which take no edits until they are on the page.
+        canvas_default_title: { en: "Shoppers see the default here", ar: "الزباين يشوفون هنا المحتوى الافتراضي", ku: "کڕیاران لێرە ناوەڕۆکی بنەڕەتی دەبینن" },
+        canvas_default_hint: { en: "This page has no sections, so the store shows what you see here, in the platform's words. Add it to the page to change it.", ar: "هاي الصفحة ماكو بيها أقسام، فالمتجر يطلّع اللي تشوفه هنا بكلام المنصة. ضيفه للصفحة حتى تكدر تغيّره.", ku: "ئەم پەڕەیە هیچ بەشێکی تێدا نییە، بۆیە فرۆشگاکە ئەوەی لێرە دەیبینیت پیشان دەدات، بە قسەی پلاتفۆرمەکە. زیادی بکە بۆ پەڕەکە بۆ ئەوەی بیگۆڕیت." },
+        canvas_default_add: { en: "Add it to the page", ar: "ضيفه للصفحة", ku: "زیادی بکە بۆ پەڕەکە" },
         add_button: { en: "Add section", ar: "إضافة قسم", ku: "زیادکردنی بەش" },
         // Row actions
         row_drag: { en: "Drag to reorder", ar: "اسحب حتى تغيّر الترتيب", ku: "ڕایبکێشە بۆ ڕێکخستنەوە" },

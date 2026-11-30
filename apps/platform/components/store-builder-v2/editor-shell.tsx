@@ -25,6 +25,7 @@ import type {
     Product as SectionProduct,
     Category as SectionCategory,
 } from "@scheniders/sections";
+import { withDefaultSections } from "@scheniders/sections";
 import {
     useStoreBuilderV2,
     type UseStoreBuilderV2Return,
@@ -863,6 +864,19 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     const activeSections = useMemo<SectionInstance[]>(
         () => activePageSections(builder.config, editTarget),
         [builder.config, editTarget],
+    );
+
+    // A system page the store fills by itself while it has no sections (a
+    // policy page, the thank-you page): the preview shows those sections as
+    // stand-ins nobody can select or edit, since they are not in the config.
+    // The empty-page card says so and adds them to the page, where the
+    // merchant changes them.
+    const defaultSections = useMemo<SectionInstance[]>(
+        () =>
+            editTarget.kind === "system" && activeSections.length === 0
+                ? withDefaultSections({ page_id: editTarget.page_id, sections: [] }).sections
+                : [],
+        [editTarget, activeSections.length],
     );
 
     /** Per-page counts → badge in the tree. */
@@ -2122,29 +2136,56 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                                 <Plus className="h-5 w-5 text-foreground" aria-hidden="true" />
                                             </div>
                                             <h3 className="text-sm font-semibold text-foreground">
-                                                {t(STRINGS.section_list.canvas_empty_title, builder.active_locale)}
+                                                {t(
+                                                    defaultSections.length > 0
+                                                        ? STRINGS.section_list.canvas_default_title
+                                                        : STRINGS.section_list.canvas_empty_title,
+                                                    builder.active_locale,
+                                                )}
                                             </h3>
                                             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                                                 {t(
-                                                    hasTemplatesForActivePage
-                                                        ? STRINGS.section_list.canvas_empty_hint
-                                                        : STRINGS.section_list.canvas_empty_hint_no_templates,
+                                                    defaultSections.length > 0
+                                                        ? STRINGS.section_list.canvas_default_hint
+                                                        : hasTemplatesForActivePage
+                                                          ? STRINGS.section_list.canvas_empty_hint
+                                                          : STRINGS.section_list.canvas_empty_hint_no_templates,
                                                     builder.active_locale,
                                                 )}
                                             </p>
                                             <div className="mt-4 flex flex-col gap-2">
-                                                <button
-                                                    type="button"
-                                                    data-testid="canvas-empty-add-block"
-                                                    onClick={() => {
-                                                        set_picker_insert_at(null);
-                                                        set_picker_open(true);
-                                                    }}
-                                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                                                >
-                                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    {t(STRINGS.section_list.empty_first_button, builder.active_locale)}
-                                                </button>
+                                                {defaultSections.length > 0 ? (
+                                                    <button
+                                                        type="button"
+                                                        data-testid="canvas-empty-add-defaults"
+                                                        onClick={() =>
+                                                            handleSectionsChange(
+                                                                defaultSections.map((s) => ({
+                                                                    ...s,
+                                                                    id: generateSectionId(),
+                                                                    base: deepCloneJson(s.base),
+                                                                })),
+                                                            )
+                                                        }
+                                                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        {t(STRINGS.section_list.canvas_default_add, builder.active_locale)}
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        data-testid="canvas-empty-add-block"
+                                                        onClick={() => {
+                                                            set_picker_insert_at(null);
+                                                            set_picker_open(true);
+                                                        }}
+                                                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        {t(STRINGS.section_list.empty_first_button, builder.active_locale)}
+                                                    </button>
+                                                )}
                                                 {hasTemplatesForActivePage && (
                                                     <button
                                                         type="button"
