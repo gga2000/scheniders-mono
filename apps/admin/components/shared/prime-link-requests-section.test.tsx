@@ -11,7 +11,11 @@ import type { AdminRole } from "@/types/admin";
  * super admin is offered Approve for an account another shop holds, and an
  * approval the shop did not prove with its code asks for a written reason.
  * D-01: an account whose codes are locked by wrong tries says so, names the
- * shops that typed them, and is for a super admin only.
+ * shops that typed them, and is for a super admin only. D-01 rest
+ * (TI-R3-02): so is every link the shop did not prove, needs_review too;
+ * support staff see a control that says a super admin approves, the row
+ * shows the phone on the Prime account by its last two digits, and an
+ * unproven link's reason is 10 characters or more.
  */
 
 const state = vi.hoisted(() => ({ role: "super_admin" as AdminRole }));
@@ -33,6 +37,7 @@ const base = {
   prime_shops: [{ id: 5510, name: "Main" }],
   kind: "existing" as const,
   code_verified_login: null,
+  code_phone_masked: "07•• ••• ••67",
   holders: [{ tenant_id: "t-b", business_name: "متجر نور", slug: "noor", how: "linked" as const }],
   tenants: { business_name: "متجر سارة", slug: "sara" },
 };
@@ -61,8 +66,16 @@ describe("PrimeLinkRequestsSection", () => {
   it("support staff are not offered Approve for an account another shop holds", () => {
     state.role = "support_staff";
     show(base);
-    expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Super admin approves" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Only a super admin can link a second shop/)).toBeTruthy();
+  });
+
+  it("shows the phone on the Prime account by its last two digits, next to the account", () => {
+    show(base);
+    expect(screen.getByTestId("prime-link-code-phone").textContent).toBe(" · phone on the account 07•• ••• ••67");
+    show({ id: "other", code_phone_masked: null });
+    expect(screen.getAllByTestId("prime-link-code-phone")[1]?.textContent).toBe(" · no mobile on the account");
   });
 
   it("a super admin approves sharing only with a reason, which is sent", async () => {
@@ -90,12 +103,41 @@ describe("PrimeLinkRequestsSection", () => {
     expect(screen.getByText(/Only a super admin can link it without the code/)).toBeTruthy();
   });
 
-  it("support staff link an account no code can reach, with a reason", () => {
+  it("support staff see an account no code can reach, but a super admin approves it", () => {
     state.role = "support_staff";
     show({ outcome: "needs_review", holders: [] });
-    const button = screen.getByRole("button", { name: /Approve/ }) as HTMLButtonElement;
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByLabelText("Why approve")).toBeNull();
+    expect((screen.getByRole("button", { name: "Super admin approves" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/no WhatsApp code can reach it\. Only a super admin can link it, after phoning the number on the Prime account/)).toBeTruthy();
+    expect(screen.getByText(/A super admin phones the owner/)).toBeTruthy();
+  });
+
+  it("a super admin links an account no code can reach with a reason of 10 characters or more, naming the number", async () => {
+    show({ outcome: "needs_review", holders: [] });
+    const button = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
+    expect(screen.getByPlaceholderText(/Who answered on the Prime account's number \(07•• ••• ••67\)/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Why approve"), { target: { value: "Phoned ok" } });
     expect(button.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Why approve"), { target: { value: "Called Prime: it is this shop's" } });
+    fireEvent.change(screen.getByLabelText("Why approve"), { target: { value: "Phoned 67: owner runs this shop" } });
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(sendStep).toHaveBeenCalledWith(
+        `/api/prime-link-requests/${base.id}`,
+        { reason: "Phoned 67: owner runs this shop" },
+        "POST",
+        expect.anything(),
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("a super admin sharing an account the shop proved writes a short reason", () => {
+    show({ code_verified_login: "07701234567" });
+    const button = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
+    expect(screen.getByPlaceholderText("Why may this shop share the account? (needed)")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Why approve"), { target: { value: "Same" } });
     expect(button.disabled).toBe(false);
   });
 
@@ -115,6 +157,7 @@ describe("PrimeLinkRequestsSection", () => {
 
   const LOCKED = {
     holders: [],
+    code_phone_masked: "07•• ••• ••22",
     code_locked: true,
     wrong_tries: [
       { tenant_id: "t-w", business_name: "W", slug: "w", wrong: 8 },
@@ -124,7 +167,7 @@ describe("PrimeLinkRequestsSection", () => {
 
   it("a locked account says someone typed wrong codes 10 times, who typed them, and to phone the number first", () => {
     show({ ...LOCKED, outcome: "code_locked" });
-    expect(screen.getByText(/typed wrong WhatsApp codes for this Prime account 10 times/)).toBeTruthy();
+    expect(screen.getByText(/Wrong WhatsApp codes were typed for this Prime account too many times \(10 by this shop, or 30 by all shops\)/)).toBeTruthy();
     expect(screen.getByText(/phone the number on the Prime account before linking/)).toBeTruthy();
     expect(screen.getByTestId("prime-link-wrong-tries").textContent).toBe("10 wrong codes in the last day, typed by W (8), sara (2).");
     expect(screen.queryByText(/No WhatsApp code can reach this account/)).toBeNull();
@@ -133,7 +176,8 @@ describe("PrimeLinkRequestsSection", () => {
   it("support staff are not offered Approve for a locked account, even one marked needs_review", () => {
     state.role = "support_staff";
     show({ ...LOCKED, outcome: "needs_review" });
-    expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Super admin approves" })).toBeTruthy();
     expect(screen.getByText(/Only a super admin can link it, after phoning the number on the Prime account/)).toBeTruthy();
     expect(screen.getByTestId("prime-link-wrong-tries")).toBeTruthy();
   });
@@ -142,7 +186,7 @@ describe("PrimeLinkRequestsSection", () => {
     show({ ...LOCKED, outcome: "code_locked" });
     const button = screen.getByRole("button", { name: /Approve/ }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(screen.getByPlaceholderText(/Who answered on the Prime account's number/)).toBeTruthy();
+    expect(screen.getByPlaceholderText(/Who answered on the Prime account's number \(07•• ••• ••22\)/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Why approve"), { target: { value: "Phoned the owner, confirmed" } });
     expect(button.disabled).toBe(false);
   });

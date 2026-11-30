@@ -24,9 +24,10 @@ type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
  *   the link is made at once (link_prime_request).
  * - Proved, several shops: the store picks one.
  * - Not proved yet: needs_code, or needs_review when no code can go (no
- *   mobile on the account, or WhatsApp codes are off), for our team, or
- *   code_locked when wrong codes were typed for the account ten times within
- *   a day (a super admin phones the number on the account before linking).
+ *   mobile on the account, or WhatsApp codes are off), for a super admin,
+ *   or code_locked when this store typed wrong codes for the account ten
+ *   times within a day, or all stores thirty (a super admin phones the
+ *   number on the account before linking).
  * - Anything else waits on the request with the reason, and the prime-sync
  *   cron looks again: not_linked until Prime links the account to our
  *   system, no_shop until it has an active shop, prime_down until Prime
@@ -184,8 +185,9 @@ export async function checkPrimeLinkRequest(db: ServiceDb, client: PrimeClient, 
     const proven = request.kind === "new" || primeAccountProven(request.code_verified_login, merchant.loginId);
     if (taken !== true && shops.length > 0 && !proven) {
         const codePhone = primeCodePhone(merchant);
-        // No code goes to an account whose codes are locked (ten wrong in a day): a super admin decides.
-        const waiting: PrimeLinkOutcome = (await primeLinkCodeLocked(db, merchant.loginId))
+        // No code goes to a store locked out of the account's codes (its own ten wrong in a day,
+        // or thirty on the account): a super admin decides.
+        const waiting: PrimeLinkOutcome = (await primeLinkCodeLocked(db, { prime_login_id: merchant.loginId, tenant_id: request.tenant_id }))
             ? "code_locked"
             : codePhone !== null && (await loadSignupWhatsApp(db)).phone_code
               ? "needs_code"

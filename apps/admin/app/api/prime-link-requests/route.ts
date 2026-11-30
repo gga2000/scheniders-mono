@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
+import { maskIraqiMobileLastTwo } from "@scheniders/shared";
 
 /**
  * GET /api/prime-link-requests — shops whose Prime link is not made yet, and
@@ -19,11 +20,15 @@ import { requireAdminFromRequest } from "@/lib/api-auth";
  * with its WhatsApp code (D-01), or null. `wrong_tries` names the shops that
  * typed wrong codes for the account in the last day (since its last right
  * code), with how many each, and `code_locked` says whether they lock its
- * codes (ten in all): then only a super admin links it, after phoning the
- * number on the Prime account.
- * Read by every active admin; approving needs `link_prime`, and sharing an
- * account another shop holds, linking without the code an account a code can
- * still reach, or linking one whose codes are locked, needs `override_prime_link`.
+ * codes for this request's shop (its own ten, or thirty on the account): then
+ * only a super admin links it, after phoning the number on the Prime account.
+ * `code_phone_masked` is that number, the phone on the Prime account, by its
+ * last two digits only (`07•• ••• ••67`, TI-R3-02), or null when the account
+ * has no mobile: staff check that the number they phone is the one on the
+ * account, never reading it whole here. The full number never leaves.
+ * Read by every active admin; approving needs `link_prime`, and every link of
+ * an existing account the shop did not prove with its code, or sharing an
+ * account another shop holds, needs `override_prime_link` (a super admin).
  */
 const holderSchema = z.object({
   request_id: z.string(),
@@ -50,13 +55,17 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase
       .from("prime_link_requests")
       .select(
-        "id, tenant_id, prime_phone, created_at, outcome, checked_at, prime_login_id, prime_name, prime_shop_id, prime_shops, kind, new_name, new_state, new_login_id, approved_at, code_verified_login, tenants(business_name, slug)",
+        "id, tenant_id, prime_phone, created_at, outcome, checked_at, prime_login_id, prime_name, prime_shop_id, prime_shops, kind, new_name, new_state, new_login_id, approved_at, code_verified_login, code_phone, tenants(business_name, slug)",
       )
       .is("linked_at", null)
       .order("created_at", { ascending: true })
       .limit(50);
     if (error) throw error;
-    const requests = z.array(z.looseObject({ id: z.string() })).parse(data ?? []);
+    // The phone on the Prime account goes out by its last two digits only.
+    const requests = z
+      .array(z.looseObject({ id: z.string(), code_phone: z.string().nullable() }))
+      .parse(data ?? [])
+      .map(({ code_phone, ...r }) => ({ ...r, code_phone_masked: maskIraqiMobileLastTwo(code_phone) }));
     if (requests.length === 0) return NextResponse.json({ requests });
 
     const ids = requests.map((r) => r.id);

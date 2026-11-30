@@ -1,7 +1,8 @@
 -- Throwaway Postgres 16 database shaped like the live objects the Prime
 -- self-serve link touches (Fermi A3): tenants, prime_connections,
 -- prime_link_requests and notifications as they were before 20261116034713
--- (columns copied from the live project, 2026-11-16). auth.role() and
+-- (columns copied from the live project, 2026-11-16), and admin_users
+-- (30 Nov). auth.role() and
 -- auth.uid() are stubs set per test.
 -- NEVER run this against Supabase: it creates roles and an auth stub.
 
@@ -59,6 +60,21 @@ CREATE POLICY prime_link_requests_insert ON public.prime_link_requests FOR INSER
 GRANT USAGE ON SCHEMA public TO authenticated, service_role;
 GRANT SELECT ON public.prime_link_requests TO authenticated;
 GRANT INSERT (tenant_id, prime_phone) ON public.prime_link_requests TO authenticated;
+
+-- The console's staff (shape as live): approve_prime_link_request reads the
+-- approver's role here.
+CREATE TABLE public.admin_users (
+    user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    admin_role text NOT NULL CHECK (admin_role IN ('super_admin', 'support_staff')),
+    is_active boolean NOT NULL DEFAULT true,
+    display_name text,
+    email text,
+    created_by uuid,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    deactivated_at timestamptz
+);
+ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE public.notifications (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -22,24 +22,28 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         only: a deleted lead takes its history with it.
  *   update_settings     — also covers the industry list leads are sorted by.
  *   link_prime          — approve a shop's Prime link (the shop's own check
- *                         found the account; another shop uses it, or a Prime
- *                         shop must be picked), which tells the shop. Open to
- *                         support_staff: linking couriers is day-to-day
- *                         onboarding work.
+ *                         found the account; a Prime shop must be picked),
+ *                         which tells the shop. Open to support_staff:
+ *                         linking couriers is day-to-day onboarding work. On
+ *                         its own it links only an account the shop proved
+ *                         with its WhatsApp code and no other shop holds;
+ *                         support staff still see every request in the queue.
  *   override_prime_link — staff decisions a code or another shop would
  *                         otherwise make (F-01, D-01): link a shop to a Prime
- *                         account another shop already holds, link without
- *                         the WhatsApp code an account the shop can still
- *                         prove, or link one whose codes are locked because
- *                         someone typed wrong codes ten times in a day
- *                         (after phoning the number on the Prime account).
- *                         Always with a written reason. Super admins
- *                         only: two shops on one Prime account share its
- *                         payments and deliveries, and the code is what
- *                         proves an account is the shop's. Any staff
- *                         member with link_prime may still link, with a
- *                         reason, an account no code can reach (needs_review)
- *                         and not locked.
+ *                         account another shop already holds, and every link
+ *                         of an existing account the shop did not prove with
+ *                         its code, whatever the reason: a code can still
+ *                         reach the owner, wrong tries locked its codes, or
+ *                         no code can reach it (needs_review: no mobile on
+ *                         the account, or the WhatsApp code switch is off,
+ *                         which makes it every request). The super admin
+ *                         phones the number on the Prime account first and
+ *                         writes who answered (10 characters or more).
+ *                         Super admins only: two shops on one Prime account
+ *                         share its payments and deliveries, and the code is
+ *                         what proves an account is the shop's.
+ *                         approve_prime_link_request checks this flag AND an
+ *                         active super admin row in admin_users itself.
  *   handle_support      — read merchant support conversations, reply, take
  *                         ownership and mark them solved. Open to both roles:
  *                         answering merchants is the support team's job.

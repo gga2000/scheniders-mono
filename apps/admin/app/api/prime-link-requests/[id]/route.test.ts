@@ -8,10 +8,11 @@ import type { AdminRole } from "@/types/admin";
  * account: linking a second shop to it is for super admins only
  * (override_prime_link), and like a link the shop did not prove with its
  * WhatsApp code, it needs a written reason, which the staff log keeps.
- * Linking without the code an account a code can still reach is for super
- * admins too, and so is linking one whose codes are locked (wrong codes
- * typed ten times); support staff link that way only an account no code can
- * reach.
+ * Every link of an account the shop did not prove with its code is for
+ * super admins too (D-01 rest), whatever the outcome: a code can still reach
+ * it, its codes are locked by wrong tries, or no code can reach it
+ * (needs_review), with a reason of 10 characters or more. The database
+ * decides from admin_users as well as the flag the route passes.
  */
 
 const REQUEST = "5b0c9a52-7f3e-4c1a-9d2e-1a2b3c4d5e6f";
@@ -138,6 +139,27 @@ describe("POST /api/prime-link-requests/[id]", () => {
     const res = await approve({ reason: "The shop says it is theirs" });
     expect(res.status).toBe(403);
     expect((await res.json()).error).toContain("Only a super admin can link it without the code");
+    expect(logAdminAction).not.toHaveBeenCalled();
+  });
+
+  it("support staff cannot link an account no code can reach (needs_review): a super admin phones the owner", async () => {
+    state.role = "support_staff";
+    state.row = { tenant_id: TENANT, kind: "existing", outcome: "needs_review" };
+    rpc.mockResolvedValue({ data: { success: false, error: "super_admin_required" }, error: null });
+    const res = await approve({ reason: "Called Prime: it is this shop's" });
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("Only a super admin can link it, after phoning the number on the Prime account");
+    expect(rpc).toHaveBeenCalledWith("approve_prime_link_request", expect.objectContaining({ _may_override: false }));
+    expect(logAdminAction).not.toHaveBeenCalled();
+  });
+
+  it("a super admin's reason for an unproven link the database finds too short is refused, and nothing is logged", async () => {
+    state.row = { tenant_id: TENANT, kind: "existing", outcome: "needs_review" };
+    rpc.mockResolvedValue({ data: { success: false, error: "reason_too_short", reason_min: 10 }, error: null });
+    const res = await approve({ reason: "checked" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("at least 10 characters");
+    expect(rpc).toHaveBeenCalledWith("approve_prime_link_request", expect.objectContaining({ _may_override: true, _reason: "checked" }));
     expect(logAdminAction).not.toHaveBeenCalled();
   });
 

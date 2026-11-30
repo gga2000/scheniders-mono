@@ -5,7 +5,8 @@ import { NextRequest } from "next/server";
  * The staff queue of open Prime link requests names, for each one, the other
  * shops already on the same Prime account (F-01), so staff see who holds it
  * before approving, and the shops that typed wrong codes for it in the last
- * day, with whether those lock its codes (D-01).
+ * day, with whether those lock its codes (D-01), and the phone on the Prime
+ * account by its last two digits only (TI-R3-02).
  */
 
 const A = "5b0c9a52-7f3e-4c1a-9d2e-1a2b3c4d5e6f";
@@ -38,8 +39,8 @@ const get = () => GET(new NextRequest("http://admin.test/api/prime-link-requests
 
 beforeEach(() => {
   state.rows = [
-    { id: A, tenant_id: "t-a", prime_login_id: "07701234567", outcome: "shared_account", code_verified_login: null },
-    { id: B, tenant_id: "t-b", prime_login_id: "aa1000", outcome: "needs_review", code_verified_login: null },
+    { id: A, tenant_id: "t-a", prime_login_id: "07701234567", outcome: "shared_account", code_verified_login: null, code_phone: "07809998867" },
+    { id: B, tenant_id: "t-b", prime_login_id: "aa1000", outcome: "needs_review", code_verified_login: null, code_phone: null },
   ];
   rpc.mockReset();
   rpc.mockImplementation(async (name: string) =>
@@ -87,6 +88,18 @@ describe("GET /api/prime-link-requests", () => {
       ],
     });
     expect(body.requests.find((r) => r.id === A)).toMatchObject({ code_locked: false, wrong_tries: [] });
+  });
+
+  it("shows the phone on the Prime account by its last two digits only, and never sends it whole", async () => {
+    const res = await get();
+    const text = await res.text();
+    expect(state.selected).toContain("code_phone");
+    expect(text).not.toContain("07809998867");
+    expect(text).not.toContain("9998");
+    expect(text).not.toContain('"code_phone"');
+    const body = JSON.parse(text) as { requests: { id: string; code_phone_masked: string | null }[] };
+    expect(body.requests.find((r) => r.id === A)?.code_phone_masked).toBe("07•• ••• ••67");
+    expect(body.requests.find((r) => r.id === B)?.code_phone_masked).toBeNull();
   });
 
   it("a failed wrong-tries read fails the list rather than hiding a locked account", async () => {
