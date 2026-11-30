@@ -68,6 +68,15 @@ describe("defaults", () => {
   it("puts the timeline stages in flow order", () => {
     expect(TIMELINE_STAGES).toEqual(["placed", "awaiting_confirmation", "confirmed", "shipped", "delivered"]);
   });
+
+  it("promises a placed order a confirmation on the shopper's number, by no named channel", () => {
+    // A shop with WhatsApp auto-send confirms by WhatsApp, the others mostly
+    // call: «راح يتصل بيك» was untrue for the first.
+    const placed = DEFAULT_NARRATIVES.placed;
+    const lines = [placed.body_i18n.ar, placed.body_i18n.en, placed.next_i18n?.ar, placed.next_i18n?.en].join("\n");
+    expect(lines).not.toMatch(/يتصل بيك|اتصلنا بيك|will call you/i);
+    expect(placed.body_i18n.ar).toBe("فريقنا راح يتواصل وياك على رقمك حتى يأكد الطلب والعنوان.");
+  });
 });
 
 describe("resolveNarrative", () => {

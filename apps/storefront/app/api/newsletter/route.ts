@@ -56,7 +56,7 @@ const NEWSLETTER_PER_IP_PER_HOUR = 5;
 const NEWSLETTER_PER_STORE_PER_HOUR = 200;
 
 const tooMany = (): NextResponse =>
-  NextResponse.json({ ok: false, error: "محاولات كثيرة. حاول لاحقاً." }, { status: 429 });
+  NextResponse.json({ ok: false, error: "جرّبت هواية مرات. انتظر شوية وجرّب مرة ثانية." }, { status: 429 });
 
 export async function POST(req: Request): Promise<NextResponse> {
   try {
@@ -65,7 +65,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       body = await req.json();
     } catch {
       return NextResponse.json(
-        { ok: false, error: "بيانات غير صالحة" },
+        { ok: false, error: "المعلومات مو صحيحة. راجعها وجرّب مرة ثانية." },
         { status: 400 },
       );
     }
@@ -73,7 +73,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     const parsed = newsletterBodySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: "بيانات غير صالحة" },
+        { ok: false, error: "المعلومات مو صحيحة. راجعها وجرّب مرة ثانية." },
         { status: 400 },
       );
     }
@@ -107,13 +107,13 @@ export async function POST(req: Request): Promise<NextResponse> {
     if (tenantErr) {
       console.error("[api/newsletter] tenant lookup failed:", tenantErr);
       return NextResponse.json(
-        { ok: false, error: "حدث خطأ. حاول مرة أخرى." },
+        { ok: false, error: "ما كدرنا نسجّلك. جرّب مرة ثانية." },
         { status: 500 },
       );
     }
     if (!tenant || !LIVE_TENANT_STATUSES.includes(tenant.status ?? "")) {
       return NextResponse.json(
-        { ok: false, error: "المتجر غير متوفر" },
+        { ok: false, error: "المتجر مو متاح هسه." },
         { status: 404 },
       );
     }
@@ -138,7 +138,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     if (insertErr) {
       console.error("[api/newsletter] insert failed:", insertErr);
       return NextResponse.json(
-        { ok: false, error: "حدث خطأ. حاول مرة أخرى." },
+        { ok: false, error: "ما كدرنا نسجّلك. جرّب مرة ثانية." },
         { status: 500 },
       );
     }
@@ -151,7 +151,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   } catch (e) {
     console.error("[api/newsletter]", e);
     return NextResponse.json(
-      { ok: false, error: "حدث خطأ. حاول مرة أخرى." },
+      { ok: false, error: "ما كدرنا نسجّلك. جرّب مرة ثانية." },
       { status: 500 },
     );
   }

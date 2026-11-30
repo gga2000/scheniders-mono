@@ -150,7 +150,7 @@ describe("submitCheckout → coupon use limits", () => {
     expect(res.success).toBe(false);
     expect(res.couponRefused).toBe("used_by_phone");
     expect(res.error).toContain("بهذا الرقم");
-    expect(res.error).toContain("احذف الكود");
+    expect(res.error).toContain("شيل الكود");
     expect(res.error).not.toContain("فشل");
     // The shopper must act; resending the same order cannot succeed.
     expect(res.retryable).toBeUndefined();
@@ -164,7 +164,7 @@ describe("submitCheckout → coupon use limits", () => {
     });
     const res = await submitCheckout({ tenantId: TENANT, customer, couponCode: "LAST", items });
     expect(res).toMatchObject({ success: false, couponRefused: "used_up" });
-    expect(res.error).toContain("انتهت مرات استخدام");
+    expect(res.error).toContain("خلصت مرات استعمال");
     expect(res.retryable).toBeUndefined();
   });
 

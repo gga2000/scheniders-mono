@@ -25,6 +25,7 @@ import type {
     Product as SectionProduct,
     Category as SectionCategory,
 } from "@scheniders/sections";
+import { withDefaultSections } from "@scheniders/sections";
 import {
     useStoreBuilderV2,
     type UseStoreBuilderV2Return,
@@ -36,7 +37,7 @@ import {
 import { useStorefrontUrlState } from "@/hooks/use-storefront-url";
 import { showUndoToast } from "./undo-toast";
 import { useEditorCoEditors } from "@/hooks/use-editor-co-editors";
-import { healthContextFor, type TenantContactFields } from "@/lib/health-context";
+import { healthContextFor, policyFactsFor, type TenantContactFields } from "@/lib/health-context";
 import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
 import { PageTree, getPageLabel, type SettingsSectionId } from "./page-tree";
 import { PreviewModal } from "./preview-modal";
@@ -64,6 +65,7 @@ import { EditorModeProvider, type EditorMode } from "@/lib/editor-mode-context";
 import { useGuideSetup, useGuideSetupActive } from "@/components/merchant-guide/guide-setup-store";
 import { EditorLinkTargetsProvider } from "@/lib/editor-link-targets-context";
 import { EditorStoreLocalesProvider } from "@/lib/editor-store-locales-context";
+import { EditorPolicyProvider, type EditorPolicyContextValue } from "@/lib/editor-policy-context";
 import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preferences";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { PublishConfirmSheet } from "./publish-confirm-sheet";
@@ -868,6 +870,19 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [builder.config, editTarget],
     );
 
+    // A system page the store fills by itself while it has no sections (a
+    // policy page, the thank-you page): the preview shows those sections as
+    // stand-ins nobody can select or edit, since they are not in the config.
+    // The empty-page card says so and adds them to the page, where the
+    // merchant changes them.
+    const defaultSections = useMemo<SectionInstance[]>(
+        () =>
+            editTarget.kind === "system" && activeSections.length === 0
+                ? withDefaultSections({ page_id: editTarget.page_id, sections: [] }).sections
+                : [],
+        [editTarget, activeSections.length],
+    );
+
     /** Per-page counts → badge in the tree. */
     const sectionCounts = useMemo<Partial<Record<PageId, number>>>(() => {
         const out: Partial<Record<PageId, number>> = {};
@@ -1440,6 +1455,18 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         () => runHealthChecks(builder.config, healthContext),
         [builder.config, healthContext],
     );
+    // The facts the policy pages are written from, for the policy section's
+    // review card (the same the storefront reads, from the config edited).
+    // The page is the one being edited: opening a custom page keeps
+    // `active_page` at the system page opened before it, and a custom page
+    // is never a policy page (the storefront renders it under its slug).
+    const policyContext = useMemo<EditorPolicyContextValue>(
+        () => ({
+            pageId: editTarget.kind === "custom" ? null : editTarget.page_id,
+            facts: policyFactsFor(tenant, builder.config),
+        }),
+        [editTarget, tenant, builder.config],
+    );
     const healthBlocking = useMemo(
         () => blockingChecks(healthReport),
         [healthReport],
@@ -1462,7 +1489,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         // Health screen and publish sheet via lib/health-check-copy.
         const messages = healthBlocking
             .slice(0, 3)
-            .map((c) => checkCopyMessage(c.id, c.message ?? c.id, builder.active_locale));
+            .map((c) => checkCopyMessage(c.id, c.message ?? c.id, builder.active_locale, c.status, c.reason));
         const more =
             healthBlocking.length > 3
                 ? tFormat(STRINGS.publish.blocked_tooltip_more, builder.active_locale, {
@@ -1692,6 +1719,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 defaultLocale={builder.config.default_locale}
                 enabledLocales={builder.config.enabled_locales}
             >
+            <EditorPolicyProvider value={policyContext}>
             <DndContext
                 sensors={dnd_sensors}
                 onDragStart={handleDndDragStart}
@@ -1854,6 +1882,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     {tenant.business_name}
                 </span>
             </DndContext>
+            </EditorPolicyProvider>
             </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>
             </EditorModeProvider>
@@ -1869,6 +1898,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 defaultLocale={builder.config.default_locale}
                 enabledLocales={builder.config.enabled_locales}
             >
+        <EditorPolicyProvider value={policyContext}>
         <DndContext
             sensors={dnd_sensors}
             onDragStart={handleDndDragStart}
@@ -2110,29 +2140,56 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                                 <Plus className="h-5 w-5 text-foreground" aria-hidden="true" />
                                             </div>
                                             <h3 className="text-sm font-semibold text-foreground">
-                                                {t(STRINGS.section_list.canvas_empty_title, builder.active_locale)}
+                                                {t(
+                                                    defaultSections.length > 0
+                                                        ? STRINGS.section_list.canvas_default_title
+                                                        : STRINGS.section_list.canvas_empty_title,
+                                                    builder.active_locale,
+                                                )}
                                             </h3>
                                             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                                                 {t(
-                                                    hasTemplatesForActivePage
-                                                        ? STRINGS.section_list.canvas_empty_hint
-                                                        : STRINGS.section_list.canvas_empty_hint_no_templates,
+                                                    defaultSections.length > 0
+                                                        ? STRINGS.section_list.canvas_default_hint
+                                                        : hasTemplatesForActivePage
+                                                          ? STRINGS.section_list.canvas_empty_hint
+                                                          : STRINGS.section_list.canvas_empty_hint_no_templates,
                                                     builder.active_locale,
                                                 )}
                                             </p>
                                             <div className="mt-4 flex flex-col gap-2">
-                                                <button
-                                                    type="button"
-                                                    data-testid="canvas-empty-add-block"
-                                                    onClick={() => {
-                                                        set_picker_insert_at(null);
-                                                        set_picker_open(true);
-                                                    }}
-                                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                                                >
-                                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    {t(STRINGS.section_list.empty_first_button, builder.active_locale)}
-                                                </button>
+                                                {defaultSections.length > 0 ? (
+                                                    <button
+                                                        type="button"
+                                                        data-testid="canvas-empty-add-defaults"
+                                                        onClick={() =>
+                                                            handleSectionsChange(
+                                                                defaultSections.map((s) => ({
+                                                                    ...s,
+                                                                    id: generateSectionId(),
+                                                                    base: deepCloneJson(s.base),
+                                                                })),
+                                                            )
+                                                        }
+                                                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        {t(STRINGS.section_list.canvas_default_add, builder.active_locale)}
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        data-testid="canvas-empty-add-block"
+                                                        onClick={() => {
+                                                            set_picker_insert_at(null);
+                                                            set_picker_open(true);
+                                                        }}
+                                                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        {t(STRINGS.section_list.empty_first_button, builder.active_locale)}
+                                                    </button>
+                                                )}
                                                 {hasTemplatesForActivePage && (
                                                     <button
                                                         type="button"
@@ -2313,6 +2370,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             </span>
         </div>
         </DndContext>
+        </EditorPolicyProvider>
         </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>
         </EditorModeProvider>

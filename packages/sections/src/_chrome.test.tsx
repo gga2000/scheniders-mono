@@ -280,7 +280,11 @@ describe("heading ownership", () => {
   });
 
   it("policy_content steps down on the contact page, which already has one", () => {
-    const html = renderOn(policy_content, "contact");
+    // Off the policy pages the section shows only the merchant's own text.
+    const html = renderOn(policy_content, "contact", {
+      heading_i18n: { ar: "معلومات التواصل" },
+      body_md_i18n: { ar: "راسلنا على واتساب." },
+    });
     expect(html).not.toContain("<h1");
     expect(html).toContain("<h2");
   });

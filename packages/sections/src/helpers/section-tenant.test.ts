@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toSectionTenant } from "./section-tenant";
+import type { PageConfig } from "@scheniders/shared";
 import type { SectionTenant } from "../types";
 
 // The signup row: `business_name` is whatever the merchant typed at signup
@@ -37,5 +38,28 @@ describe("toSectionTenant brand identity", () => {
 
   it("trims the identity name", () => {
     expect(toSectionTenant(signupTenant, { name: "  بيت الحقائب " }).business_name).toBe("بيت الحقائب");
+  });
+});
+
+describe("toSectionTenant contact page", () => {
+  const contactPage: PageConfig = {
+    page_id: "contact",
+    sections: [{ id: "c1", type: "faq_contact_split", enabled: true, base: {} }],
+  };
+  const withPages = (pages: PageConfig[]) => ({
+    ...signupTenant,
+    store_config_v2: { commerce: {}, enabled_locales: ["ar" as const], pages },
+  });
+
+  it("says whether /contact shows the store's own contact page, read off the rendered config", () => {
+    expect(toSectionTenant(withPages([contactPage])).has_contact_page).toBe(true);
+    // An emptied contact page sends /contact to the pre-builder page.
+    expect(toSectionTenant(withPages([{ ...contactPage, sections: [] }])).has_contact_page).toBe(false);
+    expect(toSectionTenant(withPages([])).has_contact_page).toBe(false);
+    expect(toSectionTenant(signupTenant).has_contact_page).toBe(false);
+  });
+
+  it("does not pass the pages on to sections", () => {
+    expect(toSectionTenant(withPages([contactPage])).store_config_v2).toEqual({ commerce: {}, enabled_locales: ["ar"] });
   });
 });

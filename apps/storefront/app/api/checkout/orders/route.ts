@@ -84,7 +84,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       body = await req.json();
     } catch {
       return NextResponse.json(
-        { success: false, error: "بيانات غير صالحة" },
+        { success: false, error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." },
         { status: 400 },
       );
     }
@@ -92,7 +92,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     const parsed = checkoutOrderBodySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "بيانات غير صالحة" },
+        { success: false, error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." },
         { status: 400 },
       );
     }
@@ -106,7 +106,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     const altPhone = data.alt_phone ? normalizeIraqiMobile(data.alt_phone) : null;
     if (data.alt_phone && !altPhone) {
       return NextResponse.json(
-        { success: false, error: "الرقم البديل غير صالح" },
+        { success: false, error: "الرقم البديل مو صحيح." },
         { status: 422 },
       );
     }
@@ -193,7 +193,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   } catch (e) {
     console.error("[api/checkout/orders]", e);
     return NextResponse.json(
-      { success: false, error: "فشل إنشاء الطلب. حاول مرة أخرى." },
+      { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية." },
       { status: 500 },
     );
   }

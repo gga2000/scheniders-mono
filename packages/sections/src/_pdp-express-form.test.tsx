@@ -253,7 +253,7 @@ describe("express form — grouped phone caret", () => {
     const v = mount();
     type(v.landmark(), "قرب الجسر");
     const add = [...v.view.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("أضف رقم ثاني"),
+      b.textContent?.includes("ضيف رقم ثاني"),
     );
     if (!add) throw new Error("missing add-backup button");
     fireEvent.click(add);

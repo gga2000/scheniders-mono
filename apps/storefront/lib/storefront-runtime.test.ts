@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import type { StoreConfigV2, PageConfig } from "@scheniders/shared";
+import { contactPageShown } from "@scheniders/shared/policy-pages";
 import {
   buildRuntimeContext,
   deriveCatalogPage,
+  pickPolicyPage,
   pickV2Page,
   resolveOrderNumber,
   resolveSearchQuery,
@@ -117,6 +119,35 @@ describe("pickV2Page", () => {
     expect(pickV2Page(null, "home")).toBeNull();
   });
 
+  it("fills an empty or missing checkout, cart, tracking or thank-you page, never the legacy page", () => {
+    // The pre-builder pages there promise a call within 30 minutes and a
+    // check before paying, in English, for every shop alike.
+    const expected = {
+      checkout: ["checkout_form", "checkout_order_summary"],
+      cart: ["cart_line_items", "cart_summary"],
+      track: ["order_tracker"],
+      checkout_success: ["order_confirmation"],
+    } as const;
+    for (const [pageId, types] of Object.entries(expected) as [keyof typeof expected, readonly string[]][]) {
+      const empty: PageConfig = { page_id: pageId, sections: [], meta: { noindex: true } };
+      for (const v2 of [makeV2([empty]), makeV2([])]) {
+        expect(pickV2Page(v2, pageId)?.sections.map((s) => s.type)).toEqual(types);
+      }
+      // The page's own SEO settings still apply.
+      expect(pickV2Page(makeV2([empty]), pageId)?.meta).toEqual({ noindex: true });
+      // A store without a builder config keeps its pre-builder page.
+      expect(pickV2Page(null, pageId)).toBeNull();
+    }
+  });
+
+  it("keeps the merchant's own sections on those pages, hidden ones included", () => {
+    const page: PageConfig = {
+      page_id: "checkout",
+      sections: [{ id: "a", type: "trust_strip", enabled: false, base: {} }],
+    };
+    expect(pickV2Page(makeV2([page]), "checkout")).toBe(page);
+  });
+
   it("returns null (no crash) when pages is malformed — EC7", () => {
     expect(
       pickV2Page({ pages: {} } as unknown as StoreConfigV2, "home"),
@@ -130,6 +161,72 @@ describe("pickV2Page", () => {
   it("returns null (no crash) when a page's sections is non-array — EC7", () => {
     const page = { page_id: "home", sections: {} } as unknown as PageConfig;
     expect(pickV2Page(makeV2([page]), "home")).toBeNull();
+  });
+
+  it("shows the contact page exactly when a built policy links to it (contactPageShown)", () => {
+    // A policy links /contact only when this route shows the store's own
+    // page there, never the pre-builder one.
+    const contact: PageConfig = {
+      page_id: "contact",
+      sections: [{ id: "c", type: "faq_contact_split", enabled: true, base: {} }],
+    };
+    const configs: (StoreConfigV2 | null)[] = [
+      makeV2([contact]),
+      makeV2([{ ...contact, sections: [] }]),
+      makeV2([{ ...contact, page_id: "about" }]),
+      makeV2([{ page_id: "contact", sections: {} } as unknown as PageConfig]),
+      { pages: "oops" } as unknown as StoreConfigV2,
+      null,
+    ];
+    for (const v2 of configs) {
+      expect(contactPageShown(v2)).toBe(pickV2Page(v2, "contact") !== null);
+    }
+    expect(contactPageShown(makeV2([contact]))).toBe(true);
+  });
+});
+
+describe("pickPolicyPage", () => {
+  it("returns the merchant's page when it has sections", () => {
+    const page: PageConfig = {
+      page_id: "policy_returns",
+      sections: [{ id: "a", type: "about_block", enabled: true, base: {} }],
+    };
+    expect(pickPolicyPage(makeV2([page]), "policy_returns")).toBe(page);
+  });
+  it("shows the policy built from settings on an empty or missing page, never the legacy page", () => {
+    const empty: PageConfig = { page_id: "policy_shipping", sections: [], meta: { noindex: true } };
+    for (const v2 of [makeV2([empty]), makeV2([])]) {
+      const page = pickPolicyPage(v2, "policy_shipping");
+      expect(page?.page_id).toBe("policy_shipping");
+      expect(page?.sections).toEqual([
+        {
+          id: "policy_shipping-built",
+          type: "policy_content",
+          enabled: true,
+          base: { heading_i18n: {}, body_md_i18n: {} },
+        },
+      ]);
+    }
+    // The page's own SEO settings still apply.
+    expect(pickPolicyPage(makeV2([empty]), "policy_shipping")?.meta).toEqual({ noindex: true });
+  });
+  it("keeps the legacy fallback for a store without a builder config", () => {
+    expect(pickPolicyPage(null, "policy_terms")).toBeNull();
+    expect(pickPolicyPage({ pages: "oops" } as unknown as StoreConfigV2, "policy_terms")).toBeNull();
+  });
+  it("builds a policy only for the four policy pages", () => {
+    // The editor preview asks for every page through this; any other page
+    // is read as it is stored.
+    const home: PageConfig = { page_id: "home", sections: [] };
+    expect(pickPolicyPage(makeV2([home]), "home")).toBeNull();
+    expect(pickPolicyPage(makeV2([]), "about")).toBeNull();
+  });
+  it("keeps a page whose sections are all hidden as it is: the shopper sees it blank", () => {
+    const page: PageConfig = {
+      page_id: "policy_privacy",
+      sections: [{ id: "a", type: "policy_content", enabled: false, base: {} }],
+    };
+    expect(pickPolicyPage(makeV2([page]), "policy_privacy")).toBe(page);
   });
 });
 

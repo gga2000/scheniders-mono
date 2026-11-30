@@ -3,7 +3,7 @@
 // =====================================================================
 // Cash-on-delivery checkout:
 //   • Cart › Details › Confirm step indicator
-//   • "we'll call to confirm" reassurance callout (copy is a prop — no
+//   • "we'll contact you to confirm" callout (copy is a prop — no
 //     hardcoded minutes the merchant can't keep)
 //   • delivery-details form (name, +964 phone, governorate, area, address,
 //     notes) with autocomplete + Iraqi-mobile validation
@@ -22,6 +22,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CheckoutFormRender } from "./checkout_form.lazy";
 import { withClientContext } from "./helpers/client-context";
+import { CHECKOUT_CALLOUT_COPY, withCurrentCheckoutCopy } from "./checkout_form.copy";
 
 // "card" / "fastpay" stay in the enum so stored configs parse; the form
 // never renders them — a COD store has one payment method, and a disabled
@@ -64,18 +65,11 @@ const defaultProps: Props = {
   require_email: false,
   require_notes: false,
   payment_methods: ["cod"],
-  reassurance_text_i18n: {
-    en: "Free inspection on delivery — pay only if you're happy.",
-    ar: "فحص مجاني عند الاستلام — لا تدفع إلا إذا أعجبتك القطعة.",
-  },
-  call_promise_i18n: {
-    en: "We'll call to confirm your order",
-    ar: "سنتصل بك لتأكيد الطلب",
-  },
-  call_promise_note_i18n: {
-    en: "No upfront payment needed.",
-    ar: "لا حاجة لأي دفع مسبق.",
-  },
+  // No reassurance of the platform's own: the door check is the merchant's
+  // to promise, and the form says it when the shop switched it on. The
+  // callout words live in ./checkout_form.copy, beside the copy stores
+  // were seeded with before, which still reads as today's.
+  ...CHECKOUT_CALLOUT_COPY,
   trust_pills: [
     {
       label_i18n: { en: "Secure order", ar: "طلب آمن" },
@@ -101,6 +95,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: withClientContext(CheckoutFormRender),
+  withCurrentCopy: withCurrentCheckoutCopy,
 };
 
 registerSection(definition);

@@ -11,7 +11,7 @@
 // other locale falls back to English.
 // =====================================================================
 
-import { parseStoreContact } from "@scheniders/shared";
+import { internationalPhoneDigits, parseStoreContact } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 
 export interface WhatsappProductInfo {
@@ -175,21 +175,12 @@ export function resolveTenantPhone(
 }
 
 /**
- * Normalise a phone number to the international digits `wa.me` expects.
- * The market is Iraq (country code 964), and merchants typically store local
- * numbers (leading 0, e.g. `0780 123 4567`). `wa.me` needs the international
- * form with no `+`/`0` (`9647801234567`), so:
- *   - `00964…`  → strip the `00` IDD prefix
- *   - `0XXXXXXXXXX` (local) → drop the leading 0, prepend `964`
- *   - already `964…` → unchanged
- *   - anything else → left as-is (assume already international)
+ * Normalise a phone number to the international digits `wa.me` expects
+ * (`0780 123 4567` → `9647801234567`), by the one rule the storefront uses
+ * for every link to a shop's number (shared `internationalPhoneDigits`).
  */
 export function whatsappDigits(phone: string): string {
-  let digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("00")) digits = digits.slice(2);
-  if (digits.startsWith("964")) return digits;
-  if (digits.startsWith("0")) return "964" + digits.slice(1);
-  return digits;
+  return internationalPhoneDigits(phone);
 }
 
 /**

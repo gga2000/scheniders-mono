@@ -9,11 +9,18 @@ import type {
   SectionInstance,
 } from "@scheniders/shared";
 import { resolveI18n } from "@scheniders/shared";
+import { policyKindForPage, withBuiltPolicy } from "@scheniders/shared/policy-pages";
+import { withDefaultSections } from "@scheniders/sections";
 import { extractSlug } from "@/lib/store-host";
 
-/** Return the v2 PageConfig for `pageId` ONLY if it exists and has >=1 section.
- *  Returns null otherwise so the caller falls back to the legacy template
- *  (prevents rendering a blank page for empty/un-populated v2 pages). */
+/** The v2 PageConfig a route renders for `pageId`, or null so the caller
+ *  falls back to the legacy template (never a blank page for an empty or
+ *  missing v2 page). A page the store fills while it has no sections (a
+ *  policy, checkout, cart, tracking or thank-you page: withDefaultSections,
+ *  as the editor preview shows it) is never left to the pre-builder page,
+ *  which promises a call within 30 minutes and a check before paying for
+ *  every shop alike, in English. Any other page counts only when it has a
+ *  section. */
 export function pickV2Page(
   v2: StoreConfigV2 | null | undefined,
   pageId: PageId,
@@ -23,11 +30,30 @@ export function pickV2Page(
   // generateMetadata isn't wrapped by an error boundary, so a throw here is a
   // hard 500 reachable by any member who can write the config.
   if (!v2 || !Array.isArray(v2.pages)) return null;
-  const page = v2.pages.find((p) => p.page_id === pageId);
-  if (!page || !Array.isArray(page.sections) || page.sections.length === 0) {
+  const page = withDefaultSections(
+    v2.pages.find((p) => p.page_id === pageId) ?? { page_id: pageId, sections: [] },
+  );
+  if (!Array.isArray(page.sections) || page.sections.length === 0) {
     return null;
   }
   return page;
+}
+
+/**
+ * The page a policy route renders. A store builder store whose policy page
+ * is missing or has no sections shows the policy written from its own
+ * settings (withBuiltPolicy: the same page the editor preview shows and
+ * store health reviews), never the pre-builder fallback page, which states
+ * delivery times, fees and services for every shop alike. Stores without a
+ * builder config keep that fallback (null), and so does any page that is
+ * not one of the four policy pages.
+ */
+export function pickPolicyPage(
+  v2: StoreConfigV2 | null | undefined,
+  pageId: PageId,
+): PageConfig | null {
+  if (!v2 || !Array.isArray(v2.pages) || policyKindForPage(pageId) === null) return null;
+  return withBuiltPolicy(v2.pages.find((p) => p.page_id === pageId) ?? { page_id: pageId, sections: [] });
 }
 
 /**

@@ -14,6 +14,7 @@
     "./preview-token": "./src/preview-token.ts",
     "./consent-version": "./src/consent-version.ts",
     "./health-rules": "./src/health-rules.ts",
+    "./policy-pages": "./src/policy-pages.ts",
     "./provider-base-url": "./src/provider-base-url.ts",
     "./font-stack": "./src/font-stack.ts",
     "./ad-attribution": "./src/ad-attribution.ts",

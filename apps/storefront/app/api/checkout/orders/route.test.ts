@@ -220,7 +220,7 @@ describe("POST /api/checkout/orders", () => {
   it("(h) returns 422 when submitCheckout fails", async () => {
     vi.mocked(submitCheckout).mockResolvedValue({
       success: false,
-      error: "بعض المنتجات غير متوفرة",
+      error: "بعض المنتجات بسلتك ما بقت متوفرة وشلناها. راجع سلتك.",
     });
     const res = await POST(makeRequest(validBody));
     await runAfter();
@@ -232,7 +232,7 @@ describe("POST /api/checkout/orders", () => {
   it("(h2) returns 429 with Retry-After when the checkout rate limit refuses (F-041)", async () => {
     vi.mocked(submitCheckout).mockResolvedValue({
       success: false,
-      error: "طلبات كثيرة خلال وقت قصير. حاول مرة أخرى بعد قليل.",
+      error: "اكو طلبات هواية بوقت قصير. جرّب مرة ثانية بعد شوية.",
       retryAfterSeconds: 240,
     });
     const res = await POST(makeRequest(validBody));
@@ -435,7 +435,7 @@ describe("POST /api/checkout/orders", () => {
   it("(m) does NOT record events on a failed order", async () => {
     vi.mocked(submitCheckout).mockResolvedValue({
       success: false,
-      error: "فشل إنشاء الطلب. حاول مرة أخرى.",
+      error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.",
     });
     vi.mocked(cookies).mockResolvedValue({
       get: vi.fn().mockReturnValue({ value: "visitor-abc" }),
@@ -485,7 +485,7 @@ describe("POST /api/checkout/orders", () => {
   it("(p) answers a retryable failure with 503 so the client may resend the same key", async () => {
     vi.mocked(submitCheckout).mockResolvedValue({
       success: false,
-      error: "فشل إنشاء الطلب. حاول مرة أخرى.",
+      error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.",
       retryable: true,
     });
     const res = await POST(makeRequest(validBody));
@@ -497,7 +497,7 @@ describe("POST /api/checkout/orders", () => {
   it("(q) keeps line issues on 422 — the new_price self-heal is unchanged", async () => {
     vi.mocked(submitCheckout).mockResolvedValue({
       success: false,
-      error: "تغيّرت أسعار بعض المنتجات — يرجى مراجعة سلتك وتأكيد الطلب.",
+      error: "تغيّرت أسعار بعض المنتجات. راجع سلتك وأكّد الطلب.",
       issues: [{ product_id: VALID_PRODUCT_ID, variant_id: null, reason: "price_changed", new_price: 6000 }],
     });
     const res = await POST(makeRequest(validBody));

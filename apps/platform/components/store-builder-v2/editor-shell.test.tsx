@@ -870,6 +870,94 @@ describe("EditorShell", () => {
         expect(bridge.scrollToSection).not.toHaveBeenCalled();
     });
 
+    it("reviews a policy section only on a policy page, not on a custom page opened after one", async () => {
+        setViewportWidth(1440);
+        Element.prototype.scrollIntoView = vi.fn();
+        const section = {
+            id: "pc1",
+            type: "policy_content",
+            enabled: true,
+            base: { heading_i18n: { en: "About orders" }, body_md_i18n: { en: "Our own words." } },
+        };
+        const cfg = emptyStoreConfigV2();
+        const shipping = cfg.pages.find((p) => p.page_id === "policy_shipping");
+        if (!shipping) throw new Error("no shipping page");
+        shipping.sections = [structuredClone(section)];
+        const custom = { id: "cp1", slug: "orders", title: { en: "Orders" }, sections: [structuredClone(section)] };
+        cfg.custom_pages = [custom];
+        const open = async (overrides: Partial<UseStoreBuilderV2Return>) => {
+            const view = render(
+                <EditorShell
+                    tenant={TENANT}
+                    initialConfig={cfg}
+                    hasPublished
+                    builderOverride={makeBuilder({ config: cfg, active_page: "policy_shipping", ...overrides })}
+                    storefrontUrlOverride="http://localhost:3001/s/test-store"
+                    initialSystemScreen={null}
+                />,
+            );
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 30));
+            });
+            fireEvent.click(screen.getByTestId("section-row-pc1-chevron"));
+            return view;
+        };
+
+        // On the shipping page the card says the text is the merchant's own.
+        const onPolicy = await open({});
+        expect(screen.getByTestId("policy-review-card").getAttribute("data-state")).toBe("own");
+        onPolicy.unmount();
+
+        // The custom page opened next keeps active_page at policy_shipping;
+        // its section is no policy page's: no card, its text in the form.
+        await open({ active_custom_page_id: "cp1", active_custom_page: custom });
+        expect(screen.queryByTestId("policy-review-card")).toBeNull();
+        expect(screen.getByDisplayValue("Our own words.")).toBeTruthy();
+    });
+
+    it("on an empty page the store fills, says shoppers see the default and adds it to the page", async () => {
+        setViewportWidth(1440);
+        const cfg = emptyStoreConfigV2();
+        const setConfig = vi.fn();
+        const open = async (page: PageId) => {
+            const view = render(
+                <EditorShell
+                    tenant={TENANT}
+                    initialConfig={cfg}
+                    hasPublished
+                    builderOverride={makeBuilder({ config: cfg, active_page: page, setConfig })}
+                    storefrontUrlOverride="http://localhost:3001/s/test-store"
+                    initialSystemScreen={null}
+                />,
+            );
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 30));
+            });
+            return view;
+        };
+
+        // The thank-you page shows shoppers the order confirmation: the card
+        // says so, and its button puts that section on the page.
+        const thankYou = await open("checkout_success");
+        expect(screen.getByTestId("canvas-empty-state").textContent).toContain("Shoppers see the default here");
+        expect(screen.queryByTestId("canvas-empty-add-block")).toBeNull();
+        fireEvent.click(screen.getByTestId("canvas-empty-add-defaults"));
+        expect(setConfig).toHaveBeenCalledTimes(1);
+        const update = setConfig.mock.calls[0]?.[0] as (prev: StoreConfigV2) => StoreConfigV2;
+        const added = update(cfg).pages.find((p) => p.page_id === "checkout_success")?.sections ?? [];
+        expect(added.map((s) => s.type)).toEqual(["order_confirmation"]);
+        // A section of its own, with the words the preview showed.
+        expect(added[0]?.id).not.toBe("checkout_success-default-order_confirmation");
+        expect(added[0]?.base.heading_i18n).toEqual({ ar: "شكراً على طلبك", en: "Thank you for your order" });
+        thankYou.unmount();
+
+        // An empty home page is blank on the store: the card says it is empty.
+        await open("home");
+        expect(screen.getByTestId("canvas-empty-state").textContent).toContain("This page is empty");
+        expect(screen.queryByTestId("canvas-empty-add-defaults")).toBeNull();
+        expect(screen.getByTestId("canvas-empty-add-block")).toBeTruthy();
+    });
+
     it("renders the mobile bottom-bar layout at ≤768px and hides the inspector by default", async () => {
         setViewportWidth(390);
         const builder = makeBuilder();

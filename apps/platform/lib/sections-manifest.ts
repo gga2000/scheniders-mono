@@ -70,6 +70,23 @@ export function listManifestForPage(page: PageId): SectionManifestEntry[] {
     return SECTIONS_MANIFEST.filter((s) => s.valid_on.includes(page));
 }
 
+/**
+ * A stored base as the section shows it to shoppers: a field still holding
+ * copy the platform once shipped reads as today's words, the merchant's
+ * own text as stored (the section's `withCurrentCopy`). The editor's form
+ * and the template upgrade planner read stored bases through this, so the
+ * merchant edits the words shoppers see and a section nobody touched is
+ * not listed as edited. Returns `base` itself when nothing reads otherwise.
+ */
+export function baseAsShown(type: string, base: Record<string, unknown>): Record<string, unknown> {
+    const shown: unknown = getManifestEntry(type)?.withCurrentCopy?.(base);
+    return isBase(shown) ? shown : base;
+}
+
+function isBase(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /** All distinct categories, in canonical display order. */
 export const SECTION_CATEGORIES: SectionCategory[] = [
     "hero",
