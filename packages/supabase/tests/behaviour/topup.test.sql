@@ -261,16 +261,48 @@ $t$;
 
 -- ---------------------------------------------------------------------------
 -- 4. Approve as asked when staff give no amount; the next number follows.
+--    Paid Shop's receipt is the same picture as Locked Shop's first one, which
+--    section 3 credited: it is not credited again unless a super admin says
+--    why (MD-03, Ali's rule of 30 Nov).
 DO $t$
 DECLARE
     req uuid := (SELECT id FROM public.wallet_topup_requests WHERE receipt_path LIKE '%000000000006.jpg');
+    first uuid := (SELECT id FROM public.wallet_topup_requests WHERE receipt_sha256 = repeat('a', 64)
+                    AND tenant_id = '30000000-0000-4000-8000-00000000000a');
+    support uuid := '32000000-0000-4000-8000-000000000001';
+    super uuid := '32000000-0000-4000-8000-000000000002';
+    paid uuid := '30000000-0000-4000-8000-00000000000b';
+    before numeric := (SELECT balance_iqd FROM public.wallet WHERE tenant_id = paid);
     res jsonb;
 BEGIN
-    res := public.decide_wallet_topup_request(req, true, '32000000-0000-4000-8000-000000000001');
-    IF (res->>'credited')::int <> 10000 OR (res->>'receipt_no')::int <> 3 THEN
+    res := public.decide_wallet_topup_request(req, true, support);
+    IF res->>'error' IS DISTINCT FROM 'repeat_receipt' OR (res->>'can_override')::boolean IS NOT FALSE
+       OR jsonb_array_length(res->'repeats') <> 1 OR res->'repeats'->0->>'id' <> first::text
+       OR (res->'repeats'->0->>'same_file')::boolean IS NOT TRUE
+       OR (res->'repeats'->0->>'same_transfer_no')::boolean IS NOT FALSE
+       OR (res->'repeats'->0->>'same_shop')::boolean IS NOT FALSE THEN
+        RAISE EXCEPTION 'FAIL a receipt with a credited receipt''s picture: %', res;
+    END IF;
+    -- A support login cannot override, and a super admin needs a reason.
+    res := public.decide_wallet_topup_request(req, true, support, NULL, NULL, false, NULL, 'The bank app shows both');
+    IF res->>'error' IS DISTINCT FROM 'override_needs_super_admin' THEN RAISE EXCEPTION 'FAIL support overrode: %', res; END IF;
+    res := public.decide_wallet_topup_request(req, true, super, NULL, NULL, true);
+    IF res->>'error' IS DISTINCT FROM 'repeat_receipt' OR (res->>'can_override')::boolean IS NOT TRUE THEN
+        RAISE EXCEPTION 'FAIL a super admin with no reason: %', res;
+    END IF;
+    res := public.decide_wallet_topup_request(req, true, super, NULL, NULL, true, NULL, ' no ');
+    IF res->>'error' IS DISTINCT FROM 'override_reason_required' THEN RAISE EXCEPTION 'FAIL a reason of 2 letters: %', res; END IF;
+    IF (SELECT outcome FROM public.wallet_topup_requests WHERE id = req) IS NOT NULL
+       OR (SELECT balance_iqd FROM public.wallet WHERE tenant_id = paid) <> before
+       OR EXISTS (SELECT 1 FROM public.wallet_transactions WHERE reference_id = 'topup_request:' || req::text) THEN
+        RAISE EXCEPTION 'FAIL a refused repeat moved money';
+    END IF;
+
+    res := public.decide_wallet_topup_request(req, true, super, NULL, NULL, false, NULL, 'Second transfer, same screenshot');
+    IF (res->>'credited')::int <> 10000 OR (res->>'receipt_no')::int <> 3 OR (res->>'overridden')::boolean IS NOT TRUE THEN
         RAISE EXCEPTION 'FAIL approve as asked: %', res;
     END IF;
-    IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = '30000000-0000-4000-8000-00000000000b') <> 13000 THEN
+    IF (SELECT balance_iqd FROM public.wallet WHERE tenant_id = paid) <> 13000 THEN
         RAISE EXCEPTION 'FAIL Paid Shop wallet';
     END IF;
 END;
@@ -573,14 +605,16 @@ RESET ROLE;
 -- 8. Grants: the staff functions are the service role's only.
 DO $t$
 BEGIN
-    IF has_function_privilege('authenticated', 'public.decide_wallet_topup_request(uuid, boolean, uuid, integer, text, boolean)', 'EXECUTE')
-       OR has_function_privilege('anon', 'public.decide_wallet_topup_request(uuid, boolean, uuid, integer, text, boolean)', 'EXECUTE')
+    IF has_function_privilege('authenticated', 'public.decide_wallet_topup_request(uuid, boolean, uuid, integer, text, boolean, text, text)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.decide_wallet_topup_request(uuid, boolean, uuid, integer, text, boolean, text, text)', 'EXECUTE')
+       OR NOT has_function_privilege('service_role', 'public.decide_wallet_topup_request(uuid, boolean, uuid, integer, text, boolean, text, text)', 'EXECUTE')
        OR has_function_privilege('authenticated', 'public.admin_topup_queue()', 'EXECUTE')
        OR NOT has_function_privilege('service_role', 'public.admin_topup_queue()', 'EXECUTE') THEN
         RAISE EXCEPTION 'FAIL staff function grants';
     END IF;
-    IF to_regprocedure('public.decide_wallet_topup_request(uuid, boolean, uuid)') IS NOT NULL THEN
-        RAISE EXCEPTION 'FAIL the old three-argument decide is still there';
+    IF to_regprocedure('public.decide_wallet_topup_request(uuid, boolean, uuid)') IS NOT NULL
+       OR to_regprocedure('public.decide_wallet_topup_request(uuid, boolean, uuid, integer, text, boolean)') IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL an old form of decide is still there';
     END IF;
 END;
 $t$;

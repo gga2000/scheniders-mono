@@ -8,20 +8,33 @@ import { formatIQD } from "@/lib/format";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { failureOf, sendJson } from "@/lib/send-json";
+import { ReceiptRepeatPanel } from "@/components/payments/receipt-repeat-panel";
 import {
   REJECT_REASON_MAX,
   TOPUP_QUEUE_KEY,
   TOPUP_MAX_IQD,
   TOPUP_MIN_IQD,
   alreadyDecidedText,
+  creditedRepeatsOf,
+  repeatReceiptAnswerSchema,
+  type RepeatReceiptAnswer,
   type TopupDecision,
   type TopupQueueItem,
 } from "@/lib/topup-queue";
+
+/** The database found a receipt already credited that the list did not show (its own read of the stored file). */
+class RepeatReceiptError extends Error {
+  constructor(readonly answer: RepeatReceiptAnswer) {
+    super("This receipt was already credited.");
+  }
+}
 
 /**
  * Approve what arrived, or refuse with a reason the shop reads.
  * `canAddMore`: the login may top up wallets (super admins). Without it,
  * staff may credit up to the shop's own figure; the database refuses more.
+ * The same logins alone may add a receipt that was already credited, with a
+ * reason (the database checks admin_users too).
  */
 export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueueItem; canDecide: boolean; canAddMore: boolean }) {
   const queryClient = useQueryClient();
@@ -29,6 +42,8 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
   const [refusing, setRefusing] = useState(false);
   const [reason, setReason] = useState("");
   const [confirming, setConfirming] = useState<"approve" | "refuse" | null>(null);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [foundByServer, setFoundByServer] = useState<RepeatReceiptAnswer | null>(null);
   const decide = useMutation({
     mutationFn: async (decision: TopupDecision) => {
       // A dropped connection or a gateway's 502/504 says the decision may have
@@ -38,12 +53,20 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
       // 409: it was decided first and nothing changed; say so, and the
       // refreshed list shows how it was decided.
       if (answer.status === 409) return alreadyDecidedText(answer.data);
+      // 422 with the earlier receipts: nothing was added. Show them, here.
+      const repeat = answer.status === 422 ? repeatReceiptAnswerSchema.safeParse(answer.data) : null;
+      if (repeat?.success) throw new RepeatReceiptError(repeat.data);
       if (!answer.ok) throw failureOf(answer.status, answer.data, "The decision was not saved.");
       return null;
     },
     onSuccess: (alreadyDecided) => {
       setConfirming(null);
       if (alreadyDecided) toast.info(alreadyDecided);
+    },
+    onError: (error) => {
+      if (!(error instanceof RepeatReceiptError)) return;
+      setFoundByServer(error.answer);
+      setConfirming(null);
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: TOPUP_QUEUE_KEY });
@@ -57,6 +80,10 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
   const reasonOk = isStaffReason(reason) && reason.trim().length <= REJECT_REASON_MAX;
   const differs = amountOk && amount !== row.amount_iqd;
   const overAsked = amountOk && amount > row.amount_iqd && !canAddMore;
+  // What the list knows, or what the database found when staff pressed Add.
+  const repeats = foundByServer ? foundByServer.repeats : creditedRepeatsOf(row);
+  const repeated = repeats.length > 0;
+  const overrideOk = isStaffReason(overrideReason) && overrideReason.trim().length <= REJECT_REASON_MAX;
 
   if (confirming) {
     const approve = confirming === "approve";
@@ -66,14 +93,26 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
           {approve ? `Add ${formatIQD(amount)} to ${row.business_name ?? "this shop"}'s wallet?` : "Refuse this receipt?"}
         </p>
         {!approve && <p className="max-w-[16rem] text-xs text-foreground/70">The shop will read: “{reason.trim()}”</p>}
+        {approve && repeated && (
+          <div className="flex w-64 flex-col gap-1.5 text-left">
+            <p className="text-xs text-[var(--ink-red)]">It was already credited. Say why it is added again; this goes in the staff log.</p>
+            <StaffReasonInput value={overrideReason} onChange={setOverrideReason} placeholder="Why add it again?" />
+          </div>
+        )}
         <div className="flex gap-1.5">
           <button type="button" onClick={() => setConfirming(null)} className="rounded-lg border border-[var(--card-border)] px-2.5 py-1 text-xs">
             Back
           </button>
           <button
             type="button"
-            disabled={decide.isPending}
-            onClick={() => decide.mutate(approve ? { approve: true, amount } : { approve: false, reason: reason.trim() })}
+            disabled={decide.isPending || (approve && repeated && !overrideOk)}
+            onClick={() =>
+              decide.mutate(
+                approve
+                  ? { approve: true, amount, ...(repeated ? { override_reason: overrideReason.trim() } : {}) }
+                  : { approve: false, reason: reason.trim() },
+              )
+            }
             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50 ${approve ? "bg-green-600" : "bg-red-600"}`}
           >
             {decide.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -109,6 +148,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
 
   return (
     <div className="flex w-64 flex-col gap-2">
+      {repeated && <ReceiptRepeatPanel repeats={repeats} canOverride={canAddMore} />}
       <label className="text-xs font-semibold uppercase tracking-wide text-foreground/70" htmlFor={`amount-${row.id}`}>
         Amount that arrived
       </label>
@@ -140,7 +180,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
         </button>
         <button
           type="button"
-          disabled={!amountOk || overAsked}
+          disabled={!amountOk || overAsked || (repeated && !canAddMore)}
           onClick={() => setConfirming("approve")}
           className="inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background hover:opacity-90 disabled:opacity-40"
           data-testid="payment-approve"
