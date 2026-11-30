@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { clientIp, consumeRateLimit, phoneBucket, type RateLimitResult } from "@/lib/rate-limit";
+import { proofGuessRefusal, recordProofMiss } from "@/lib/loyalty-proof";
 
 export const dynamic = "force-dynamic";
 
@@ -157,6 +158,22 @@ export async function POST(request: Request): Promise<NextResponse> {
       });
     }
 
+    // Phone + number answers the same pair the loyalty proof does, so it
+    // shares that proof's daily budget of wrong guesses per phone and per IP
+    // (lib/loyalty-proof.ts): without it, the ten-minute buckets above let a
+    // known day's ~1,000 order numbers through in hours. Fail-closed, unlike
+    // the buckets above: an outage stops number lookups only, and the
+    // phone-only list above still answers. A right answer spends nothing, so
+    // the tracker's live refresh of the shopper's own order never runs it down.
+    const guess = { tenantId: tenant_id, phone, ip: clientIp(request.headers) };
+    const guessWait = await proofGuessRefusal(guess);
+    if (guessWait !== null) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: { "Retry-After": String(guessWait) } },
+      );
+    }
+
     const { data, error } = await supabase.rpc("lookup_order", {
       p_tenant_id: tenant_id,
       p_phone: phone,
@@ -173,6 +190,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     const rows = z.array(lookupRowSchema).safeParse(data);
     if (!rows.success || rows.data.length === 0) {
+      // No order of that number with that phone: a wrong guess.
+      if (rows.success) await recordProofMiss(guess);
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 

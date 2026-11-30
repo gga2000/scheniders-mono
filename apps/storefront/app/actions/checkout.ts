@@ -150,7 +150,9 @@ async function loyaltyRedemptionRefusal(
     case "not_owned":
       return REDEMPTION_NEEDS_PROOF;
     case "rate_limited":
-      return "محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.";
+      return proof.window === "day"
+        ? "محاولات خاطئة كثيرة لهذا الرقم اليوم. حاول مرة أخرى غداً، أو أكمل طلبك بدون استخدام النقاط."
+        : "محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.";
     case "unavailable":
       return "تعذّر التحقق من النقاط. حاول مرة أخرى.";
   }

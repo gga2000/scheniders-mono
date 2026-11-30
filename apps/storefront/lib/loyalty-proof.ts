@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
-import { consumeRateLimit, phoneBucket, type RateLimitResult } from "@/lib/rate-limit";
+import { consumeRateLimit, phoneBucket, rateLimitSpent, type RateLimitResult } from "@/lib/rate-limit";
 
 // =====================================================================
 // Loyalty proof — "this phone is the shopper's"
@@ -25,6 +25,16 @@ import { consumeRateLimit, phoneBucket, type RateLimitResult } from "@/lib/rate-
 // per IP, per (tenant, order number) and per hashed phone, fail-closed: this
 // check is an oracle, and when the limiter cannot answer the database behind
 // it cannot either.
+//
+// Those windows are ten minutes long, and order numbers are
+// <source><YYMMDD><seq>: for a known phone and day (the phone-only tracking
+// list gives the day) about 1,000 numbers are left, and the ten-minute
+// buckets of this check and of order tracking (which answers the same pair)
+// let that many through in a few hours (round 3, G#7). So WRONG guesses also
+// spend a day's budget per phone and per IP, shared by both places
+// (proofGuessRefusal, recordProofMiss), fail-closed. Right answers spend
+// nothing from it, so a shopper whose tracking page refreshes their own
+// order every two minutes never runs it down.
 // =====================================================================
 
 const lookupRowsSchema = z.array(z.object({ order_number: z.string(), status: z.string() }));
@@ -34,6 +44,53 @@ const WINDOW_SECONDS = 600;
 const LIMIT_PER_IP = 30;
 const LIMIT_PER_ORDER = 10;
 const LIMIT_PER_PHONE = 10;
+
+/** Wrong guesses (a phone with an order number of this store it did not
+ *  place) allowed per day, across the loyalty proof and order tracking. */
+const MISS_WINDOW_SECONDS = 86_400;
+const MISSES_PER_PHONE = 20;
+/** Loose per IP, as above: many shoppers share one CGNAT address. */
+const MISSES_PER_IP = 200;
+
+export interface ProofGuess {
+  tenantId: string;
+  /** Any spelling: the bucket keeps the last ten digits (phoneBucket). */
+  phone: string;
+  /** The caller's address (lib/rate-limit clientIp); "unknown" off the edge. */
+  ip: string;
+}
+
+/** The day's wrong-guess buckets for a guess, with their limits. */
+function missBuckets(guess: ProofGuess): { key: string; limit: number }[] {
+  return [
+    { key: `proof-miss:phone:${phoneBucket(guess.tenantId, guess.phone)}`, limit: MISSES_PER_PHONE },
+    // "unknown" is off the edge (local dev): one shared bucket would hold every such caller together.
+    ...(guess.ip !== "unknown" ? [{ key: `proof-miss:ip:${guess.ip}`, limit: MISSES_PER_IP }] : []),
+  ];
+}
+
+/**
+ * Seconds to wait when this phone or this address has used up the day's
+ * wrong guesses, else null. Fail-closed: when the limiter cannot answer, the
+ * pair is not checked. Read without spending: only recordProofMiss spends.
+ */
+export async function proofGuessRefusal(guess: ProofGuess): Promise<number | null> {
+  const buckets = missBuckets(guess);
+  const reads = await Promise.all(buckets.map(({ key }) => rateLimitSpent(key, MISS_WINDOW_SECONDS)));
+  let wait: number | null = null;
+  for (const [i, read] of reads.entries()) {
+    if (read === null) return MISS_WINDOW_SECONDS;
+    if (read.spent >= buckets[i].limit) wait = Math.max(wait ?? 1, read.retryAfterSeconds);
+  }
+  return wait;
+}
+
+/** Spend one of the day's wrong guesses for this phone and this address. */
+export async function recordProofMiss(guess: ProofGuess): Promise<void> {
+  await Promise.all(
+    missBuckets(guess).map(({ key, limit }) => consumeRateLimit(key, limit, MISS_WINDOW_SECONDS, "fail-closed")),
+  );
+}
 
 export interface LoyaltyProofInput {
   tenantId: string;
@@ -49,7 +106,8 @@ export type LoyaltyProof =
   | { kind: "owned" }
   /** No delivered order of that number with that phone in that store. */
   | { kind: "not_owned" }
-  | { kind: "rate_limited"; retryAfterSeconds: number }
+  /** window: the ten-minute buckets, or the day's wrong guesses for this phone or address. */
+  | { kind: "rate_limited"; retryAfterSeconds: number; window: "minutes" | "day" }
   /** lookup_order itself failed: no answer either way. */
   | { kind: "unavailable" };
 
@@ -70,7 +128,9 @@ async function rateLimited(input: LoyaltyProofInput): Promise<number | null> {
 /** Rate-limited check that `phone` placed order `orderNumber` in `tenantId`. */
 export async function verifyLoyaltyProof(input: LoyaltyProofInput): Promise<LoyaltyProof> {
   const wait = await rateLimited(input);
-  if (wait !== null) return { kind: "rate_limited", retryAfterSeconds: wait };
+  if (wait !== null) return { kind: "rate_limited", retryAfterSeconds: wait, window: "minutes" };
+  const dayWait = await proofGuessRefusal(input);
+  if (dayWait !== null) return { kind: "rate_limited", retryAfterSeconds: dayWait, window: "day" };
 
   const service = createSupabaseServiceClient();
   const { data, error } = await service.rpc("lookup_order", {
@@ -84,5 +144,7 @@ export async function verifyLoyaltyProof(input: LoyaltyProofInput): Promise<Loya
   }
   const rows = lookupRowsSchema.safeParse(data);
   // lookup_order's coarse status is 'delivered' for delivered, completed and refund_delivered.
-  return rows.success && rows.data.some((row) => row.status === "delivered") ? { kind: "owned" } : { kind: "not_owned" };
+  if (rows.success && rows.data.some((row) => row.status === "delivered")) return { kind: "owned" };
+  await recordProofMiss(input);
+  return { kind: "not_owned" };
 }
