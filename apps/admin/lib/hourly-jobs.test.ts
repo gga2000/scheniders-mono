@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { HOURLY_RUN_MS, hourlyJobSchema, jobProblems, type JobRun } from "./hourly-jobs";
+import { HOURLY_RUN_MS, hourlyJobSchema, jobLabel, jobProblems, type JobRun } from "./hourly-jobs";
 import { pauseLiftOverdue } from "./tenant-pause";
 
 /*
@@ -67,6 +67,32 @@ describe("jobProblems", () => {
       { job: "lift-ended-pauses", problem: "stopped", last_run: minutesAgo(79), message: null },
       { job: "refresh-lead-scores", problem: "stopped", last_run: null, message: null },
     ]);
+  });
+
+  // R3-WH-02: every other active job is watched for a failed newest run,
+  // whatever its schedule; how long ago it ran is not judged.
+  it("names any other job whose newest run failed, and passes over one that succeeded or is running", () => {
+    expect(
+      jobProblems(
+        [
+          run("lift-ended-pauses", 19),
+          run("refresh-lead-scores", 13),
+          run("promote-abandoned-carts", 1, "failed"),
+          run("support-weekly-report", 3 * 24 * 60),
+          run("support-late-alert", 0, "running"),
+          run("never-ran", null),
+        ],
+        NOW,
+      ),
+    ).toEqual([{ job: "promote-abandoned-carts", problem: "failed", last_run: minutesAgo(1), message: "ERROR: division by zero" }]);
+  });
+
+  it("names an hourly job once, as an hourly job, when it failed", () => {
+    expect(jobProblems([run("lift-ended-pauses", 19, "failed"), run("refresh-lead-scores", 13)], NOW)).toEqual([
+      { job: "lift-ended-pauses", problem: "failed", last_run: minutesAgo(19), message: "ERROR: division by zero" },
+    ]);
+    expect(jobLabel("lift-ended-pauses")).toBe("The pause lift");
+    expect(jobLabel("promote-abandoned-carts")).toBe("The database job promote-abandoned-carts");
   });
 
   it("names a job pg_cron does not have", () => {

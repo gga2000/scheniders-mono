@@ -42,17 +42,17 @@ beforeEach(() => {
   sentry.captureException.mockClear();
   stub = supabaseStub();
   stub.state.tables.tenants = [];
-  stub.state.functions.staff_job_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
+  stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   return () => vi.useRealTimers();
 });
 
 describe("GET /api/hourly-jobs", () => {
-  it("is quiet while the jobs run, and asks for the two hourly jobs", async () => {
+  it("is quiet while the jobs run, and asks for every active job's newest run", async () => {
     const res = await check();
     expect(await res.json()).toEqual({ pausesNotLifted: [], jobs: [] });
-    expect(stub.state.rpcCalls).toEqual([{ fn: "staff_job_runs", args: { p_jobs: ["lift-ended-pauses", "refresh-lead-scores"] } }]);
+    expect(stub.state.rpcCalls).toEqual([{ fn: "staff_cron_latest_runs", args: undefined }]);
     expect(stub.callsTo("tenants.eq")).toEqual([["status", "limited"]]);
     // Demo and prospect stores are not customers: staff are not asked to lift their pauses.
     expect(stub.callsTo("tenants.match")).toEqual([[{ is_demo: false, is_prospect: false }]]);
@@ -73,7 +73,7 @@ describe("GET /api/hourly-jobs", () => {
   });
 
   it("names a failed lead score refresh and a pause lift that stopped", async () => {
-    stub.state.functions.staff_job_runs = () => ({
+    stub.state.functions.staff_cron_latest_runs = () => ({
       data: [ran("lift-ended-pauses", 80), ran("refresh-lead-scores", 13, "failed")],
       error: null,
     });
@@ -87,7 +87,7 @@ describe("GET /api/hourly-jobs", () => {
   // also sent the failure to Sentry, so only while a console was open; the
   // scheduled check (/api/cron/hourly-jobs) does that each hour now.
   it("says what the failed run said, and leaves Sentry to the scheduled check", async () => {
-    stub.state.functions.staff_job_runs = () => ({
+    stub.state.functions.staff_cron_latest_runs = () => ({
       data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 3, "failed")],
       error: null,
     });
@@ -97,8 +97,25 @@ describe("GET /api/hourly-jobs", () => {
     expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
+  // R3-WH-02: only the two hourly jobs were watched. Any other active job
+  // whose newest run failed is named too; one that succeeded is not.
+  it("names any other database job whose newest run failed", async () => {
+    stub.state.functions.staff_cron_latest_runs = () => ({
+      data: [
+        ran("lift-ended-pauses", 19),
+        ran("promote-abandoned-carts", 1, "failed"),
+        ran("refresh-lead-scores", 13),
+        ran("support-late-alert", 1),
+      ],
+      error: null,
+    });
+    expect((await (await check()).json()).jobs).toEqual([
+      { job: "promote-abandoned-carts", problem: "failed", last_run: minutesAgo(1), message: "ERROR: something" },
+    ]);
+  });
+
   it("fails out loud when the runs cannot be read, so the bell says it could not check", async () => {
-    stub.state.functions.staff_job_runs = () => ({ data: null, error: { message: "permission denied" } });
+    stub.state.functions.staff_cron_latest_runs = () => ({ data: null, error: { message: "permission denied" } });
     const res = await check();
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Failed to check the hourly jobs" });

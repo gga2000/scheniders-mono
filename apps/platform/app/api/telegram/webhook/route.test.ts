@@ -118,6 +118,9 @@ vi.mock("@/lib/order-service", () => ({
 const memberHasPermission = vi.hoisted(() => vi.fn(async (member: { role: string }) => member.role !== "viewer"));
 vi.mock("@/lib/auth/member-has-permission", () => ({ memberHasPermission }));
 
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn(), flush: vi.fn(async () => true) }));
+vi.mock("@sentry/nextjs", async (importOriginal) => ({ ...(await importOriginal<object>()), ...sentry }));
+
 import { POST } from "./route";
 import { GeminiTicket } from "@/lib/gemini-budget";
 
@@ -228,6 +231,31 @@ describe("telegram webhook: secret", () => {
         linkTelegramUser();
         const res = await POST(update("1"));
         expect(res.status).toBe(503);
+        expect(state.createOrder).not.toHaveBeenCalled();
+    });
+
+    // R3-WH-01: anyone can post here, so a missing secret is a setup state:
+    // logged once per instance, never a Sentry report (or a 2 s flush) per call.
+    it("logs a missing secret once and reports nothing to Sentry, however often it is called", async () => {
+        vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", "");
+        vi.resetModules();
+        const { POST: fresh } = await import("./route");
+        const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+        sentry.captureMessage.mockClear();
+        sentry.flush.mockClear();
+        try {
+            for (let i = 0; i < 3; i++) {
+                const res = await fresh(update("1", null));
+                expect(res.status).toBe(503);
+                expect(await res.json()).toEqual({ error: "Endpoint is not configured." });
+            }
+            const said = errors.mock.calls.filter(([line]) => String(line).includes("TELEGRAM_WEBHOOK_SECRET is not set"));
+            expect(said).toHaveLength(1);
+        } finally {
+            errors.mockRestore();
+        }
+        expect(sentry.captureMessage).not.toHaveBeenCalled();
+        expect(sentry.flush).not.toHaveBeenCalled();
         expect(state.createOrder).not.toHaveBeenCalled();
     });
 

@@ -38,7 +38,7 @@ beforeEach(() => {
   stub.state.tables.tenants = [];
   stub.state.tables.subscriptions = [];
   stub.state.tables.whatsapp_custom_templates = [];
-  stub.state.functions.staff_job_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
+  stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
   stub.state.functions.admin_money_check = () => ({ data: { shops: 6, orders: 8, issues: [] }, error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -53,9 +53,9 @@ describe("GET /api/cron/hourly-jobs", () => {
   });
 
   it("sends a failed run with what it said, a stopped job and an unscheduled one, each as its own issue, before it answers", async () => {
-    stub.state.functions.staff_job_runs = () => ({ data: [ran("lift-ended-pauses", 80)], error: null });
+    stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 80)], error: null });
     await run();
-    stub.state.functions.staff_job_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13, "failed")], error: null });
+    stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13, "failed")], error: null });
     const res = await run();
     expect(await res.json()).toEqual({ jobs: 1, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0 });
 
@@ -75,6 +75,23 @@ describe("GET /api/cron/hourly-jobs", () => {
     ]);
     expect(sentry.flush).toHaveBeenCalledTimes(2);
     expect(sentry.flush.mock.invocationCallOrder[1]).toBeGreaterThan(sentry.captureException.mock.invocationCallOrder[2]);
+  });
+
+  // R3-WH-02: a failed run of any other active job reaches Sentry the same
+  // way, one issue per job.
+  it("sends a failed run of any other database job as its own issue", async () => {
+    stub.state.functions.staff_cron_latest_runs = () => ({
+      data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13), ran("promote-abandoned-carts", 1, "failed")],
+      error: null,
+    });
+    const res = await run();
+    expect((await res.json()).jobs).toBe(1);
+    expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
+      [
+        "Error: Database job promote-abandoned-carts failed",
+        { fingerprint: ["hourly-job", "failed", "promote-abandoned-carts"], extra: { last_run: minutesAgo(1), message: "ERROR: something" } },
+      ],
+    ]);
   });
 
   it("sends the paused customer shops the lift missed, by id only", async () => {
@@ -215,7 +232,7 @@ describe("GET /api/cron/hourly-jobs", () => {
   });
 
   it("fails out loud when the check cannot read, so Sentry hears of that too", async () => {
-    stub.state.functions.staff_job_runs = () => ({ data: null, error: { message: "permission denied" } });
+    stub.state.functions.staff_cron_latest_runs = () => ({ data: null, error: { message: "permission denied" } });
     const res = await run();
     expect(res.status).toBe(500);
     expect(console.error).toHaveBeenCalledWith("Scheduled hourly jobs check failed:", { message: "permission denied" });

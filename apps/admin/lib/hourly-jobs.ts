@@ -2,6 +2,8 @@ import { z } from "zod";
 
 /**
  * The console's hourly pg_cron jobs, by the name pg_cron runs them under.
+ * These are watched for a missed run too; every other active job is watched
+ * for a failed one (jobProblems).
  * Each runs once an hour (hourly-jobs.test.ts ties this to the schedules in
  * packages/supabase/migrations).
  */
@@ -17,7 +19,17 @@ export const HOURLY_JOBS: Record<HourlyJob, string> = {
 /** An hour between runs, and five minutes of slack for the run itself. */
 export const HOURLY_RUN_MS = 65 * 60 * 1000;
 
-/** One row of staff_job_runs: a job's newest run. */
+/** Whether `job` is one of the hourly jobs, which are also watched for stopping. */
+export function isHourlyJob(job: string): job is HourlyJob {
+  return hourlyJobSchema.safeParse(job).success;
+}
+
+/** A job's name as staff read it: an hourly job by what it does, any other by its pg_cron name. */
+export function jobLabel(job: string): string {
+  return isHourlyJob(job) ? HOURLY_JOBS[job] : `The database job ${job}`;
+}
+
+/** One row of staff_cron_latest_runs: an active pg_cron job's newest run. */
 export const jobRunSchema = z.object({
   jobname: z.string(),
   last_start: z.string().nullable(),
@@ -27,8 +39,9 @@ export const jobRunSchema = z.object({
 export type JobRun = z.infer<typeof jobRunSchema>;
 
 export const jobProblemSchema = z.object({
-  job: hourlyJobSchema,
-  /** failed: its newest run failed. stopped: no run within the hour. not_scheduled: pg_cron has no such job. */
+  /** The pg_cron job: an hourly job, or any other active job whose newest run failed. */
+  job: z.string(),
+  /** failed: its newest run failed. stopped: no run within the hour. not_scheduled: pg_cron has no such active job. */
   problem: z.enum(["failed", "stopped", "not_scheduled"]),
   /** When its newest run started; null when it never ran. */
   last_run: z.string().nullable(),
@@ -38,13 +51,20 @@ export const jobProblemSchema = z.object({
 export type JobProblem = z.infer<typeof jobProblemSchema>;
 
 /**
- * What is wrong with each hourly job, from its newest run. A failed run
- * undoes all its work (the lead score refresh) or is tried again next hour;
- * either way staff hear of it here instead of only in the database log, with
- * what the run said.
+ * What is wrong with the database's scheduled jobs, from each active job's
+ * newest run (`runs`: every active pg_cron job). A failed run undoes all its
+ * work (the lead score refresh) or is tried again next time; either way staff
+ * hear of it here instead of only in the database log, with what the run said.
+ *
+ * The hourly jobs are also named when they stopped or are not scheduled.
+ * Every other job is named when its newest run failed (R3-WH-02: only the
+ * two hourly jobs were watched, so a broken abandoned-cart promote, which
+ * runs every minute, would have shown only in cron.job_run_details). Their
+ * schedules run from every minute to weekly, so a missed run is not judged
+ * here.
  */
 export function jobProblems(runs: readonly JobRun[], nowMs: number): JobProblem[] {
-  return hourlyJobSchema.options.flatMap((job): JobProblem[] => {
+  const hourly = hourlyJobSchema.options.flatMap((job): JobProblem[] => {
     const run = runs.find((r) => r.jobname === job);
     if (!run) return [{ job, problem: "not_scheduled", last_run: null, message: null }];
     if (run.last_status === "failed") return [{ job, problem: "failed", last_run: run.last_start, message: run.last_message }];
@@ -53,4 +73,10 @@ export function jobProblems(runs: readonly JobRun[], nowMs: number): JobProblem[
     }
     return [];
   });
+  const others = runs.flatMap((run): JobProblem[] =>
+    !isHourlyJob(run.jobname) && run.last_status === "failed"
+      ? [{ job: run.jobname, problem: "failed", last_run: run.last_start, message: run.last_message }]
+      : [],
+  );
+  return [...hourly, ...others];
 }

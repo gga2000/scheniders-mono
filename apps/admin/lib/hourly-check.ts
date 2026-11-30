@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { createAdminClient } from "@/lib/admin-supabase";
 import { CUSTOMER_SHOP } from "@/lib/customer-shops";
 import { everyRow } from "@/lib/every-row";
-import { hourlyJobSchema, jobProblems, jobRunSchema, type JobProblem } from "@/lib/hourly-jobs";
+import { jobProblems, jobRunSchema, type JobProblem } from "@/lib/hourly-jobs";
 import { pauseLiftOverdue } from "@/lib/tenant-pause";
 
 /** A paused shop's end date, as lift_ended_pauses reads it: a readable time, or no end. */
@@ -15,8 +15,9 @@ export type PauseNotLifted = { tenant_id: string; business_name: string; paused_
  * (pg_cron), where a failure was written only to the database log:
  *   - pausesNotLifted: paused customer shops whose pause ended more than an
  *     hour ago, so the hourly lift failed for them (it tries again each hour);
- *   - jobs: a job whose newest run failed, that has not run within the hour,
- *     or that is not scheduled (staff_job_runs), with what a failed run said.
+ *   - jobs: any active pg_cron job whose newest run failed, and an hourly
+ *     job that has not run within the hour or is not scheduled
+ *     (staff_cron_latest_runs), with what a failed run said.
  * Empty lists mean the hourly jobs are running. The staff bell reads it
  * (/api/hourly-jobs). The scheduled check (/api/cron/hourly-jobs) sends it to
  * Sentry each hour: Vercel calls it at minute 40 (vercel.json `crons`). A
@@ -36,7 +37,7 @@ export async function checkHourlyJobs(
         .order("id", { ascending: true })
         .range(from, to),
     ),
-    supabase.rpc("staff_job_runs", { p_jobs: hourlyJobSchema.options }),
+    supabase.rpc("staff_cron_latest_runs"),
   ]);
   if (runs.error) throw runs.error;
 
