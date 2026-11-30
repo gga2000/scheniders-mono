@@ -870,6 +870,11 @@ END $$;
 
 CREATE EXTENSION IF NOT EXISTS dblink;
 
+-- Q2 carries Q1's number (section 4) and Q1 is credited: the number goes, or
+-- the decision below would be refused as a repeat (section 11 tests that).
+-- Its own statement, so it is committed before the other sessions look.
+SELECT public.admin_topup_set_transfer_no('d3000000-0000-4000-8000-000000000002', 'e3000000-0000-4000-8000-000000000001', '');
+
 -- A night receipt nobody has heard of yet, for the sweep.
 SELECT pg_temp.receipt('d3000000-0000-4000-8000-000000000031', 'f3000000-0000-4000-8000-000000000401', 31000, 'qi_card', '2026-11-22 00:00+00');
 
@@ -999,4 +1004,174 @@ BEGIN
   END LOOP;
   PERFORM pg_temp.check((SELECT count(*) FROM public.wallet_transactions WHERE reference_id LIKE '%:index-test') = 4,
     'one credit and one refund for each reference');
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- 11. A receipt already credited is not credited again, unless a super admin
+--     says why (Ali's rule of 30 Nov; security audit round 4, MD-03). The
+--     same transfer number staff typed, or the same file, on another receipt
+--     that was approved. A refused or waiting one does not count.
+CREATE FUNCTION pg_temp.rid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
+  SELECT ('d3000000-0000-4000-8000-0000000001' || lpad(n::text, 2, '0'))::uuid;
+$$;
+CREATE FUNCTION pg_temp.bal(p_tenant uuid) RETURNS numeric LANGUAGE sql AS $$
+  SELECT balance_iqd FROM public.wallet WHERE tenant_id = p_tenant;
+$$;
+
+DO $$
+DECLARE
+  a constant uuid := 'f3000000-0000-4000-8000-000000000401';
+  b constant uuid := 'f3000000-0000-4000-8000-000000000402';
+  ali constant uuid := 'e3000000-0000-4000-8000-000000000001';
+  sara constant uuid := 'e3000000-0000-4000-8000-000000000002';
+  gone constant uuid := 'e3000000-0000-4000-8000-000000000003';
+  res jsonb;
+  bal_b numeric;
+  n public.wallet_topup_notes%ROWTYPE;
+BEGIN
+  -- R1 is credited first, with its number and the file the console read.
+  PERFORM pg_temp.receipt(pg_temp.rid(1), a, 10000, 'qi_card', now() - interval '3 hours');
+  PERFORM pg_temp.receipt(pg_temp.rid(2), b, 12000, 'zain_cash', now() - interval '2 hours');
+  PERFORM public.admin_topup_set_transfer_no(pg_temp.rid(1), sara, 'rep-1001');
+  PERFORM public.admin_topup_set_transfer_no(pg_temp.rid(2), sara, 'REP 1001');
+  res := public.decide_wallet_topup_request(pg_temp.rid(1), true, sara, NULL, NULL, false, repeat('7', 64));
+  PERFORM pg_temp.check(res->>'success' = 'true' AND res->'overridden' = 'false'::jsonb, 'R1 credited, nothing to override: ' || res::text);
+  PERFORM pg_temp.check((SELECT file_sha256 FROM public.wallet_topup_requests WHERE id = pg_temp.rid(1)) = repeat('7', 64),
+    'R1 keeps the hash the console read');
+
+  -- R2 has R1's number, from another shop: refused, nothing moves.
+  bal_b := pg_temp.bal(b);
+  res := public.decide_wallet_topup_request(pg_temp.rid(2), true, sara);
+  PERFORM pg_temp.check(res->>'success' = 'false' AND res->>'error' = 'repeat_receipt' AND res->'can_override' = 'false'::jsonb
+                        AND jsonb_array_length(res->'repeats') = 1 AND res->'repeats'->0->>'id' = pg_temp.rid(1)::text
+                        AND res->'repeats'->0->>'same_transfer_no' = 'true' AND res->'repeats'->0->>'same_file' = 'false'
+                        AND res->'repeats'->0->>'same_shop' = 'false' AND (res->'repeats'->0->>'display_id')::int = 401
+                        AND res->'repeats'->0->>'business_name' = 'Shop A' AND (res->'repeats'->0->>'credited_iqd')::int = 10000,
+    'support cannot credit R2: ' || res::text);
+  PERFORM pg_temp.check(pg_temp.bal(b) = bal_b AND NOT EXISTS (SELECT 1 FROM public.wallet_transactions WHERE reference_id = 'topup_request:' || pg_temp.rid(2))
+                        AND (SELECT outcome FROM public.wallet_topup_requests WHERE id = pg_temp.rid(2)) IS NULL
+                        AND NOT EXISTS (SELECT 1 FROM public.notifications WHERE group_key = 'wallet.topup:' || pg_temp.rid(2)),
+    'a refused repeat credited nothing and told the shop nothing');
+
+  -- Support cannot override. A super admin needs a reason of 3 to 300 characters.
+  res := public.decide_wallet_topup_request(pg_temp.rid(2), true, sara, NULL, NULL, false, NULL, 'The bank app shows two transfers');
+  PERFORM pg_temp.check(res->>'error' = 'override_needs_super_admin', 'support overriding: ' || res::text);
+  -- The console's flag alone does not make a support login a super admin.
+  res := public.decide_wallet_topup_request(pg_temp.rid(2), true, sara, NULL, NULL, true, NULL, 'The bank app shows two transfers');
+  PERFORM pg_temp.check(res->>'error' = 'override_needs_super_admin', 'support with the flag overriding: ' || res::text);
+  BEGIN
+    PERFORM public.decide_wallet_topup_request(pg_temp.rid(2), true, gone, NULL, NULL, false, NULL, 'The bank app shows two transfers');
+    RAISE EXCEPTION 'FAIL a removed staff member overrode';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  res := public.decide_wallet_topup_request(pg_temp.rid(2), true, ali);
+  PERFORM pg_temp.check(res->>'error' = 'repeat_receipt' AND res->'can_override' = 'true'::jsonb, 'a super admin is told they may: ' || res::text);
+  res := public.decide_wallet_topup_request(pg_temp.rid(2), true, ali, NULL, NULL, true, NULL, '  no ');
+  PERFORM pg_temp.check(res->>'error' = 'override_reason_required', 'a reason of 2 letters: ' || res::text);
+  res := public.decide_wallet_topup_request(pg_temp.rid(2), true, ali, NULL, NULL, true, NULL, repeat('x', 301));
+  PERFORM pg_temp.check(res->>'error' = 'override_reason_required', 'a reason of 301 letters: ' || res::text);
+
+  res := public.decide_wallet_topup_request(pg_temp.rid(2), true, ali, NULL, NULL, true, NULL, '  Two transfers, one number: the bank app shows both  ');
+  PERFORM pg_temp.check(res->>'success' = 'true' AND res->'overridden' = 'true'::jsonb AND (res->>'credited')::int = 12000,
+    'a super admin approved it with a reason: ' || res::text);
+  PERFORM pg_temp.check(pg_temp.bal(b) = bal_b + 12000, 'R2 credited once');
+  SELECT * INTO n FROM public.wallet_topup_notes WHERE request_id = pg_temp.rid(2);
+  PERFORM pg_temp.check(n.admin_name = 'ali@example.test' AND n.admin_user_id = ali
+                        AND n.body = 'Approved although the transfer number or the file was already credited on another receipt: Two transfers, one number: the bank app shows both',
+    'the reason is a team note under the staff member''s email on file: ' || to_jsonb(n)::text);
+  PERFORM pg_temp.check((SELECT count(*) FROM public.wallet_topup_notes WHERE request_id = pg_temp.rid(2)) = 1, 'one note');
+
+  -- The same file, with a browser hash that was made up: the console's hash decides.
+  PERFORM pg_temp.receipt(pg_temp.rid(3), b, 5000, 'qi_card', now() - interval '100 minutes');
+  UPDATE public.wallet_topup_requests SET receipt_sha256 = repeat('e', 64) WHERE id = pg_temp.rid(3);
+  res := public.decide_wallet_topup_request(pg_temp.rid(3), true, sara, NULL, NULL, false, repeat('7', 64));
+  PERFORM pg_temp.check(res->>'error' = 'repeat_receipt' AND res->'repeats'->0->>'id' = pg_temp.rid(1)::text
+                        AND res->'repeats'->0->>'same_file' = 'true' AND res->'repeats'->0->>'same_transfer_no' = 'false',
+    'R1''s file under a made-up browser hash: ' || res::text);
+  -- Without the console's hash (the console before this change), the browser's counts.
+  PERFORM pg_temp.receipt(pg_temp.rid(4), b, 5000, 'qi_card', now() - interval '99 minutes');
+  UPDATE public.wallet_topup_requests SET receipt_sha256 = repeat('7', 64) WHERE id = pg_temp.rid(4);
+  res := public.decide_wallet_topup_request(pg_temp.rid(4), true, sara);
+  PERFORM pg_temp.check(res->>'error' = 'repeat_receipt' AND res->'repeats'->0->>'same_file' = 'true', 'the browser''s hash alone: ' || res::text);
+  -- An approved receipt with only a browser hash (before the console kept its own) still blocks the same file.
+  PERFORM pg_temp.receipt(pg_temp.rid(5), a, 5000, 'qi_card', now() - interval '98 minutes');
+  UPDATE public.wallet_topup_requests SET receipt_sha256 = repeat('9', 64) WHERE id = pg_temp.rid(5);
+  res := public.decide_wallet_topup_request(pg_temp.rid(5), true, sara);
+  PERFORM pg_temp.check(res->>'success' = 'true' AND (SELECT file_sha256 FROM public.wallet_topup_requests WHERE id = pg_temp.rid(5)) IS NULL,
+    'R5 credited with no hash from the console: ' || res::text);
+  PERFORM pg_temp.receipt(pg_temp.rid(6), b, 5000, 'qi_card', now() - interval '97 minutes');
+  res := public.decide_wallet_topup_request(pg_temp.rid(6), true, sara, NULL, NULL, false, repeat('9', 64));
+  PERFORM pg_temp.check(res->>'error' = 'repeat_receipt' AND res->'repeats'->0->>'id' = pg_temp.rid(5)::text, 'R5''s browser hash blocks R6: ' || res::text);
+  -- A hash that is not a lower-case SHA-256 is refused before anything else.
+  res := public.decide_wallet_topup_request(pg_temp.rid(6), true, sara, NULL, NULL, false, 'not-a-hash');
+  PERFORM pg_temp.check(res->>'error' = 'bad_file_hash', 'a bad hash: ' || res::text);
+  res := public.decide_wallet_topup_request(pg_temp.rid(6), true, sara, NULL, NULL, false, repeat('A', 64));
+  PERFORM pg_temp.check(res->>'error' = 'bad_file_hash', 'an upper-case hash: ' || res::text);
+
+  -- A receipt that was only refused does not block: the shop sends the real one, with the same number.
+  PERFORM pg_temp.receipt(pg_temp.rid(7), a, 8000, 'qi_card', now() - interval '96 minutes');
+  PERFORM pg_temp.receipt(pg_temp.rid(8), a, 8000, 'qi_card', now() - interval '95 minutes');
+  PERFORM public.admin_topup_set_transfer_no(pg_temp.rid(7), sara, 'RET7007');
+  PERFORM public.admin_topup_set_transfer_no(pg_temp.rid(8), sara, 'RET7007');
+  res := public.decide_wallet_topup_request(pg_temp.rid(7), false, sara, NULL, 'The picture is cut off');
+  PERFORM pg_temp.check(res->>'outcome' = 'rejected', 'R7 refused: ' || res::text);
+  res := public.decide_wallet_topup_request(pg_temp.rid(8), true, sara, NULL, NULL, false, repeat('8', 64));
+  PERFORM pg_temp.check(res->>'success' = 'true' AND res->'overridden' = 'false'::jsonb, 'R8 after the refused R7: ' || res::text);
+
+  -- Two waiting receipts with one number: the first credited is not blocked; the second then is.
+  PERFORM pg_temp.receipt(pg_temp.rid(9), a, 6000, 'qi_card', now() - interval '94 minutes');
+  PERFORM pg_temp.receipt(pg_temp.rid(10), b, 6000, 'qi_card', now() - interval '93 minutes');
+  PERFORM public.admin_topup_set_transfer_no(pg_temp.rid(9), sara, 'TWIN9009');
+  PERFORM public.admin_topup_set_transfer_no(pg_temp.rid(10), sara, 'TWIN9009');
+  res := public.decide_wallet_topup_request(pg_temp.rid(10), true, sara);
+  PERFORM pg_temp.check(res->>'success' = 'true', 'the first of two waiting twins: ' || res::text);
+  res := public.decide_wallet_topup_request(pg_temp.rid(9), true, sara);
+  PERFORM pg_temp.check(res->>'error' = 'repeat_receipt' AND res->'repeats'->0->>'id' = pg_temp.rid(10)::text, 'the second twin: ' || res::text);
+
+  -- A reason sent with nothing to override is not kept; refusing never needs one.
+  PERFORM pg_temp.receipt(pg_temp.rid(11), a, 7000, 'qi_card', now() - interval '92 minutes');
+  res := public.decide_wallet_topup_request(pg_temp.rid(11), true, ali, NULL, NULL, false, NULL, 'Just in case');
+  PERFORM pg_temp.check(res->>'success' = 'true' AND res->'overridden' = 'false'::jsonb
+                        AND NOT EXISTS (SELECT 1 FROM public.wallet_topup_notes WHERE request_id = pg_temp.rid(11)),
+    'no repeat, no note: ' || res::text);
+  res := public.decide_wallet_topup_request(pg_temp.rid(9), false, sara, NULL, 'This number was credited on another receipt');
+  PERFORM pg_temp.check(res->>'outcome' = 'rejected', 'a repeat can always be refused: ' || res::text);
+  PERFORM pg_temp.check((SELECT count(*) FROM public.wallet_topup_notes WHERE body LIKE 'Approved although%') = 1, 'only R2''s override left a note');
+END $$;
+
+-- Two staff approve receipts with one number at the same moment: the second
+-- waits for the first and is then refused, not credited beside it. The two
+-- receipts are set up in their own statements so the other sessions see them.
+SELECT pg_temp.receipt(pg_temp.rid(21), 'f3000000-0000-4000-8000-000000000401', 9000, 'qi_card', now() - interval '60 minutes');
+SELECT pg_temp.receipt(pg_temp.rid(22), 'f3000000-0000-4000-8000-000000000402', 9000, 'qi_card', now() - interval '59 minutes');
+SELECT public.admin_topup_set_transfer_no(pg_temp.rid(21), 'e3000000-0000-4000-8000-000000000002', 'RACE0001');
+SELECT public.admin_topup_set_transfer_no(pg_temp.rid(22), 'e3000000-0000-4000-8000-000000000002', 'RACE0001');
+DO $$
+DECLARE
+  _conn constant text := format('dbname=%s user=%s port=%s host=%s', current_database(), current_user,
+      current_setting('port'), split_part(current_setting('unix_socket_directories'), ',', 1));
+  _other_pid integer;
+  _first jsonb;
+  _second jsonb;
+BEGIN
+  PERFORM dblink_connect('first', _conn);
+  PERFORM dblink_connect('second', _conn);
+  SELECT pid INTO _other_pid FROM dblink('second', 'SELECT pg_backend_pid()') AS t(pid integer);
+
+  PERFORM dblink_exec('first', 'BEGIN');
+  SELECT r::jsonb INTO _first FROM dblink('first', format(
+      'SELECT public.decide_wallet_topup_request(%L, true, ''e3000000-0000-4000-8000-000000000002'')::text', pg_temp.rid(21))) AS t(r text);
+  PERFORM pg_temp.check(_first->>'success' = 'true', 'the first approval, not yet committed: ' || _first::text);
+  PERFORM dblink_send_query('second', format(
+      'SELECT public.decide_wallet_topup_request(%L, true, ''e3000000-0000-4000-8000-000000000001'')::text', pg_temp.rid(22)));
+  PERFORM pg_temp.wait_for(_other_pid, 'the second approval of one number');
+  PERFORM dblink_exec('first', 'COMMIT');
+  SELECT r::jsonb INTO _second FROM dblink_get_result('second') AS t(r text);
+  PERFORM * FROM dblink_get_result('second') AS t(r text);
+  PERFORM pg_temp.check(_second->>'error' = 'repeat_receipt' AND _second->'repeats'->0->>'id' = pg_temp.rid(21)::text,
+    'the second approval saw the first: ' || _second::text);
+  PERFORM pg_temp.check((SELECT count(*) FROM public.wallet_transactions WHERE reference_id IN
+      ('topup_request:' || pg_temp.rid(21), 'topup_request:' || pg_temp.rid(22))) = 1, 'one credit for the number');
+  PERFORM dblink_disconnect('first');
+  PERFORM dblink_disconnect('second');
 END $$;

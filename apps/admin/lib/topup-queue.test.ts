@@ -3,12 +3,15 @@ import {
   alreadyDecidedText,
   amountStillOwed,
   billingLine,
+  creditedRepeatsOf,
   EMPTY_PAYMENT_DETAILS,
   lockedChip,
   paymentDetailsSchema,
   readPaymentDetails,
   receiptKind,
   receiptWait,
+  repeatLines,
+  repeatReceiptAnswerSchema,
   topupClaimSchema,
   topupDecisionSchema,
   topupNoteBodySchema,
@@ -166,6 +169,98 @@ describe("topupDecisionSchema", () => {
     for (const amount of [999, 10_000_001, 1000.5]) {
       expect(topupDecisionSchema.safeParse({ approve: true, amount }).success).toBe(false);
     }
+  });
+
+  it("takes a reason, trimmed, for adding a receipt that was already credited, with 3 letters in any script and 300 at most", () => {
+    expect(topupDecisionSchema.parse({ approve: true, amount: 9000, override_reason: "  Two transfers, one number " })).toEqual({
+      approve: true,
+      amount: 9000,
+      override_reason: "Two transfers, one number",
+    });
+    expect(topupDecisionSchema.safeParse({ approve: true, override_reason: "خطأ" }).success).toBe(true);
+    expect(topupDecisionSchema.safeParse({ approve: true, override_reason: " no " }).success).toBe(false);
+    expect(topupDecisionSchema.safeParse({ approve: true, override_reason: "x".repeat(301) }).success).toBe(false);
+  });
+});
+
+describe("the receipts a receipt repeats", () => {
+  type Outcome = "approved" | "rejected" | null;
+  const sameFile = (outcome: Outcome, extra: { id?: string; display_id?: number | null; business_name?: string | null } = {}) => ({
+    id: OTHER,
+    display_id: 100012 as number | null,
+    business_name: "Basra Shoes" as string | null,
+    outcome,
+    created_at: "2026-11-27T09:00:00Z",
+    ...extra,
+  });
+  const byNumber = (outcome: Outcome, extra: { id?: string; same_shop?: boolean } = {}) => ({
+    ...sameFile(outcome),
+    tenant_id: TENANT,
+    amount_iqd: 25000,
+    same_shop: false,
+    ...extra,
+  });
+
+  it("counts only receipts that were approved: a refused or waiting one does not block", () => {
+    const row = {
+      same_file: [sameFile("rejected"), sameFile(null, { id: TENANT })],
+      transfer_no_repeats: [byNumber("rejected"), byNumber(null, { id: TENANT })],
+    };
+    expect(creditedRepeatsOf(row)).toEqual([]);
+  });
+
+  it("names an approved receipt with the same number, and one with the same file", () => {
+    const row = {
+      same_file: [sameFile("approved", { id: TENANT, display_id: 100200, business_name: "Kut Perfumes" })],
+      transfer_no_repeats: [byNumber("approved")],
+    };
+    expect(creditedRepeatsOf(row)).toEqual([
+      { id: OTHER, display_id: 100012, business_name: "Basra Shoes", same_shop: false, same_transfer_no: true, same_file: false },
+      { id: TENANT, display_id: 100200, business_name: "Kut Perfumes", same_shop: null, same_transfer_no: false, same_file: true },
+    ]);
+  });
+
+  it("joins the number and the file when one receipt has both", () => {
+    const row = {
+      same_file: [sameFile("approved")],
+      transfer_no_repeats: [byNumber("approved", { same_shop: true })],
+    };
+    expect(creditedRepeatsOf(row)).toEqual([
+      { id: OTHER, display_id: 100012, business_name: "Basra Shoes", same_shop: true, same_transfer_no: true, same_file: true },
+    ]);
+    expect(repeatLines(creditedRepeatsOf(row))[0]).toMatchObject({
+      id: OTHER,
+      shop: "Basra Shoes",
+      shopNo: " #100012",
+      text: "Same transfer number and same file as a receipt already credited to Basra Shoes #100012 (this shop)",
+    });
+  });
+
+  it("says why each one counts, in the shop's own direction", () => {
+    const lines = repeatLines([
+      { id: OTHER, display_id: null, business_name: null, same_shop: null, same_transfer_no: false, same_file: true },
+      { id: TENANT, display_id: 100012, business_name: "عطور الكوت", same_shop: false, same_transfer_no: true, same_file: false },
+    ]);
+    expect(lines.map((line) => line.text)).toEqual([
+      "Same file as a receipt already credited to a shop",
+      "Same transfer number as a receipt already credited to عطور الكوت #100012",
+    ]);
+  });
+
+  it("reads the console's 422 answer, and nothing else", () => {
+    const repeat = {
+      id: OTHER,
+      display_id: 100012,
+      business_name: "Basra Shoes",
+      amount_iqd: 25000,
+      credited_iqd: 25000,
+      decided_at: "2026-11-29T09:00:00Z",
+      same_shop: false,
+      same_transfer_no: true,
+      same_file: false,
+    };
+    expect(repeatReceiptAnswerSchema.safeParse({ code: "repeat_receipt", repeats: [repeat], can_override: true }).success).toBe(true);
+    expect(repeatReceiptAnswerSchema.safeParse({ error: "Top-up failed" }).success).toBe(false);
   });
 });
 

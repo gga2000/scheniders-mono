@@ -122,6 +122,14 @@ export const topupDecisionSchema = z.discriminatedUnion("approve", [
   z.object({
     approve: z.literal(true),
     amount: z.number().int().min(TOPUP_MIN_IQD).max(TOPUP_MAX_IQD).optional(),
+    // Why a receipt already credited is credited again. Only a super admin can
+    // use it; the database refuses it for anyone else (decide_wallet_topup_request).
+    override_reason: z
+      .string()
+      .trim()
+      .max(REJECT_REASON_MAX)
+      .refine((reason) => staffReasonLetters(reason) >= STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT)
+      .optional(),
   }),
   z.object({
     approve: z.literal(false),
@@ -273,6 +281,94 @@ export function transferRepeatLines(repeats: readonly TransferRepeat[], now: Dat
     const state = other.outcome ? OUTCOME_WORDS[other.outcome] : "waiting";
     const after = `, ${formatDay(other.created_at, now)}, ${state}${other.same_shop ? "" : ". Check before adding money."}`;
     return { otherShop: !other.same_shop, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
+  });
+}
+
+/** An approved receipt that another receipt repeats (the 'repeats' of decide_wallet_topup_request). */
+export const creditedRepeatSchema = z.object({
+  id: z.string().uuid(),
+  display_id: z.number().int().nullable(),
+  business_name: z.string().nullable(),
+  amount_iqd: z.number().int(),
+  credited_iqd: z.number().int().nullable(),
+  decided_at: z.string().nullable(),
+  same_shop: z.boolean(),
+  same_transfer_no: z.boolean(),
+  same_file: z.boolean(),
+});
+export type CreditedRepeat = z.infer<typeof creditedRepeatSchema>;
+
+/** The console's answer when the database refuses to credit a receipt twice (HTTP 422). */
+export const repeatReceiptAnswerSchema = z.object({
+  code: z.literal("repeat_receipt"),
+  repeats: z.array(creditedRepeatSchema),
+  can_override: z.boolean(),
+});
+export type RepeatReceiptAnswer = z.infer<typeof repeatReceiptAnswerSchema>;
+
+/** What the words about a repeat need: the earlier receipt's shop and why it counts as a repeat. */
+export type RepeatSummary = Pick<CreditedRepeat, "id" | "display_id" | "business_name" | "same_transfer_no" | "same_file"> & {
+  /** Null when the queue cannot tell (the file match carries no shop id). */
+  same_shop: boolean | null;
+};
+
+/**
+ * The approved receipts this one repeats, as far as the queue can tell before
+ * the database decides: another receipt, from any shop, that was approved and
+ * has the transfer number staff typed here, or the browser's file hash. The
+ * database has the last word (it reads the stored file itself), so a repeat it
+ * finds that this misses is shown when staff press Add.
+ */
+export function creditedRepeatsOf(row: Pick<TopupQueueRow, "same_file" | "transfer_no_repeats">): RepeatSummary[] {
+  const found = new Map<string, RepeatSummary>();
+  for (const other of row.transfer_no_repeats) {
+    if (other.outcome !== "approved") continue;
+    found.set(other.id, {
+      id: other.id,
+      display_id: other.display_id,
+      business_name: other.business_name,
+      same_shop: other.same_shop,
+      same_transfer_no: true,
+      same_file: false,
+    });
+  }
+  for (const other of row.same_file) {
+    if (other.outcome !== "approved") continue;
+    const known = found.get(other.id);
+    if (known) known.same_file = true;
+    else {
+      found.set(other.id, {
+        id: other.id,
+        display_id: other.display_id,
+        business_name: other.business_name,
+        same_shop: null,
+        same_transfer_no: false,
+        same_file: true,
+      });
+    }
+  }
+  return [...found.values()];
+}
+
+/** One line about an earlier credited receipt, in parts so the shop's name sits in its own direction. */
+export interface RepeatLine {
+  id: string;
+  intro: string;
+  shop: string;
+  /** " #100012", or "" for a shop without a number. */
+  shopNo: string;
+  after: string;
+  text: string;
+}
+
+export function repeatLines(repeats: readonly RepeatSummary[]): RepeatLine[] {
+  return repeats.map((other) => {
+    const why = other.same_transfer_no && other.same_file ? "Same transfer number and same file" : other.same_transfer_no ? "Same transfer number" : "Same file";
+    const intro = `${why} as a receipt already credited to `;
+    const shop = other.business_name ?? "a shop";
+    const shopNo = other.display_id ? ` #${other.display_id}` : "";
+    const after = other.same_shop === true ? " (this shop)" : "";
+    return { id: other.id, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
   });
 }
 
