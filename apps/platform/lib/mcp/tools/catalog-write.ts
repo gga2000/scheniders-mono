@@ -44,25 +44,31 @@ const WebsitePriceChange = z.object({
 /**
  * Every price the line had in the last day, in the app and on the website,
  * from the history the database records with each change (product_price_history
- * for the price, product_activity_log for the website price). A variant counts
- * its own prices and the product's, which it follows while it has none of its
- * own. Throws when the history cannot be read: a change is never let through
- * unchecked.
+ * for the price, product_activity_log for the website price). Throws when the
+ * history cannot be read: a change is never let through unchecked.
+ *
+ * - app: the line's own prices. A variant counts the product's prices only
+ *   when it has no price of its own now (it then charges the product's);
+ *   another variant's prices never count.
+ * - website: what the website charges (apps/storefront/lib/catalogue-line.ts).
+ *   A variant with a price of its own charges that, so the list is its app
+ *   prices; else the product's website prices, plus the app prices only when
+ *   the product has no website price now (the website then charges the app's).
  */
-async function dayPrices(caller: McpCaller, productId: string, variantId: string | null): Promise<{ app: number[]; website: number[] }> {
+async function dayPrices(caller: McpCaller, product: CatalogProduct, variant: CatalogVariant | null): Promise<{ app: number[]; website: number[] }> {
     const since = new Date(Date.now() - PRICE_DAY_MS).toISOString();
     const [history, activity] = await Promise.all([
         caller.db
             .from("product_price_history")
             .select("variant_id, old_price, new_price")
             .eq("tenant_id", caller.tenantId)
-            .eq("product_id", productId)
+            .eq("product_id", product.id)
             .gte("created_at", since),
         caller.db
             .from("product_activity_log")
             .select("changes_json")
             .eq("tenant_id", caller.tenantId)
-            .eq("product_id", productId)
+            .eq("product_id", product.id)
             .gte("created_at", since),
     ]);
     if (history.error || activity.error) {
@@ -70,23 +76,27 @@ async function dayPrices(caller: McpCaller, productId: string, variantId: string
         throw new McpToolError("The day's prices for this product could not be checked right now. Nothing changed; try again in a minute.");
     }
     const known = (values: (number | null)[]) => values.filter((value): value is number => value !== null);
+    // The line's app price is the product's (the rows without a variant_id):
+    // the line is the product, or a variant with no price of its own.
+    const onProductPrice = variant === null || variant.price === null;
     const app = known(
         (history.data ?? []).flatMap((row: unknown) => {
             const parsed = PriceHistoryRow.safeParse(row);
             if (!parsed.success) return [];
             const { variant_id, old_price, new_price } = parsed.data;
-            return variant_id === null || variant_id === variantId ? [old_price, new_price] : [];
+            const counts = variant_id === null ? onProductPrice : variant_id === variant?.id;
+            return counts ? [old_price, new_price] : [];
         }),
     );
-    const website = known(
+    if (!onProductPrice) return { app, website: app };
+    const websitePrices = known(
         (activity.data ?? []).flatMap((row: unknown) => {
             const change = WebsitePriceChange.safeParse(row);
             const moved = change.success ? change.data.changes_json?.website_price : undefined;
             return moved ? [moved.before, moved.after] : [];
         }),
     );
-    // Where the website has no price of its own it charges the app's price.
-    return { app, website: [...app, ...website] };
+    return { app, website: product.website_price === null ? [...app, ...websitePrices] : websitePrices };
 }
 
 const NEW_PREVIEW = "Nothing changed. Call again without confirm_token for a new preview, and show it to the user.";
@@ -209,7 +219,7 @@ export function registerCatalogWriteTools(server: McpServer): void {
             // of rises.
             const appMoves = "price" in patch;
             const websiteMoves = shopAfter !== shopBefore;
-            const day = appMoves || websiteMoves ? await dayPrices(caller, product.id, variant?.id ?? null) : { app: [], website: [] };
+            const day = appMoves || websiteMoves ? await dayPrices(caller, product, variant) : { app: [], website: [] };
             const appFrom = appMoves ? largeFrom([oldPrice, ...day.app], newPrice) : null;
             const websiteFrom = websiteMoves ? largeFrom([shopBefore, ...day.website], shopAfter) : null;
             const earlier = [

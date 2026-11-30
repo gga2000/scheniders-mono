@@ -303,6 +303,43 @@ describe("update_product: the day's prices", () => {
         expect(env.tables.product_variants[0].price).toBeNull();
     });
 
+    it("never counts the product's prices for a variant with a price of its own, and counts the variant's own", async () => {
+        // The product's price and its website price fell today; Red charges its own 30,000 throughout.
+        env.tables.products[2].price = 25000;
+        env.tables.product_variants[0].price = 30000;
+        env.tables.product_price_history.push(priced({ product_id: TEE, old_price: 100000, new_price: 25000 }));
+        env.tables.product_activity_log.push({
+            product_id: TEE, tenant_id: STORE, action: "price_changed", created_at: AN_HOUR_AGO(),
+            changes_json: { website_price: { before: 90000, after: null } },
+        });
+        const own = await call("update_product", { product: "T-shirt", variant: "Red", price: 20000 });
+        expect(own.text).toMatch(/^Updated T-shirt — Red/);
+        expect(env.tables.product_variants[0].price).toBe(20000);
+
+        env.tables.product_price_history.push(priced({ product_id: TEE, variant_id: "v-red", old_price: 70000, new_price: 20000 }));
+        const preview = await call("update_product", { product: "T-shirt", variant: "Red", price: 15000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(preview.text).toContain("in the last 24 hours the price was 70,000 IQD");
+        expect(preview.text).not.toContain("100,000");
+        expect(env.tables.product_variants[0].price).toBe(20000);
+    });
+
+    it("counts the day's app prices for the website only when the product has no website price", async () => {
+        // The price fell from 60,000 today; the website charges its own 30,000.
+        env.tables.product_price_history.push(priced({ product_id: SERUM, old_price: 60000, new_price: 25000 }));
+        env.tables.products[0].website_price = 30000;
+        const own = await call("update_product", { product: "SR-1", website_price: 20000 });
+        expect(own.text).toMatch(/^Updated Vitamin C Serum/);
+        expect(env.tables.products[0].website_price).toBe(20000);
+
+        // With no website price, the website charged the app's price, 60,000 earlier today.
+        env.tables.products[0].website_price = null;
+        const preview = await call("update_product", { product: "SR-1", website_price: 20000 });
+        expect(preview.text).toMatch(/^Preview/);
+        expect(preview.text).toContain("in the last 24 hours the website charged 60,000 IQD");
+        expect(env.tables.products[0].website_price).toBeNull();
+    });
+
     it("previews a run of website price drops against the day's website prices", async () => {
         env.tables.products[0].website_price = 25000;
         env.tables.product_activity_log.push({

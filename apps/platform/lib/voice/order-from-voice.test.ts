@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orderCatalogue, withVoiceLines } from "@/lib/orders/order-catalogue";
-import { isEmptyVoiceOrder, parseVoiceOrder } from "./order-from-voice";
+import { isEmptyVoiceOrder, numberedForBrowser, parseVoiceOrder, type VoiceOrder } from "./order-from-voice";
 
 describe("parseVoiceOrder", () => {
     it("takes a clean reply as is", () => {
@@ -92,5 +92,32 @@ describe("parseVoiceOrder", () => {
 
     it("throws on a reply that is not JSON", () => {
         expect(() => parseVoiceOrder("sorry, I could not hear")).toThrow();
+    });
+});
+
+describe("numberedForBrowser", () => {
+    const catalogue = orderCatalogue([
+        { id: "a", name: "عطر", price: 1000, is_archived: false, is_supply: false },
+        { id: "b", name: "كاب", price: 8000, is_archived: false, is_supply: false },
+        { id: "c", name: "حقيبة", price: 20000, is_archived: false, is_supply: false },
+    ]);
+    const heard = (notes: string): VoiceOrder => ({
+        ...parseVoiceOrder("{}"),
+        notes,
+        items: [{ ref: 1, quantity: 2 }, { ref: 2, quantity: null }, { ref: 3, quantity: 3 }],
+    });
+
+    it("puts products the browser's list lacks on a line of their own, after a label, below what was said for the notes", () => {
+        const order = numberedForBrowser(heard("اتصل قبل "), catalogue, ["عطر"]);
+        expect(order.items).toEqual([{ ref: 1, quantity: 2 }]);
+        expect(order.notes).toBe("اتصل قبل\nمنتجات انسمعت: كاب، حقيبة × 3");
+        // With no notes said, the line is the notes.
+        expect(numberedForBrowser(heard(""), catalogue, []).notes).toBe("منتجات انسمعت: عطر × 2، كاب، حقيبة × 3");
+    });
+
+    it("leaves the notes as said when the browser's list has every product heard", () => {
+        const order = numberedForBrowser(heard("اتصل قبل"), catalogue, ["حقيبة", "كاب", "عطر"]);
+        expect(order.items).toEqual([{ ref: 3, quantity: 2 }, { ref: 2, quantity: null }, { ref: 1, quantity: 3 }]);
+        expect(order.notes).toBe("اتصل قبل");
     });
 });

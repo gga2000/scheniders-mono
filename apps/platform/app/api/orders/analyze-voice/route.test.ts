@@ -301,13 +301,13 @@ describe("POST /api/orders/analyze-voice: the store's products", () => {
         vi.mocked(extractOrderFromVoice).mockResolvedValueOnce({ ...HEARD, notes: "اتصل قبل", items: [{ ref: 1, quantity: 2 }, { ref: 3, quantity: null }] });
         const { data } = await (await POST(req(new Blob([WEBM]), "Bearer tok", JSON.stringify(["تيشيرت قطن أسود - M"])) as never)).json();
         expect(data.items).toEqual([{ ref: 1, quantity: 2 }]);
-        expect(data.notes).toBe("اتصل قبل حقيبة ظهر جلد");
+        expect(data.notes).toBe("اتصل قبل\nمنتجات انسمعت: حقيبة ظهر جلد");
 
         // A page that sent no list, or one that is not JSON, gets every product heard in the notes.
         vi.mocked(extractOrderFromVoice).mockResolvedValueOnce({ ...HEARD, items: [{ ref: 1, quantity: 2 }, { ref: 3, quantity: null }] });
         const bare = await (await POST(req(new Blob([WEBM]), "Bearer tok", "not json") as never)).json();
         expect(bare.data.items).toEqual([]);
-        expect(bare.data.notes).toBe("تيشيرت قطن أسود - M × 2، حقيبة ظهر جلد");
+        expect(bare.data.notes).toBe("منتجات انسمعت: تيشيرت قطن أسود - M × 2، حقيبة ظهر جلد");
     });
 
     it("matches two lines with the same text in turn", async () => {
