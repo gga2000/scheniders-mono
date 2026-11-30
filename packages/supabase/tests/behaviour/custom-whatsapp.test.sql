@@ -23,7 +23,7 @@
 --         once when staff say so; only a live message can be taken down; the
 --         console's current calls (no p_refund) still work;
 --   N4:   a refund on a take-down is a super admin's (round 4,
---         20261130100499): support staff are refused and nothing changes,
+--         20261130033415): support staff are refused and nothing changes,
 --         and they may still take a message down without one;
 --   E-05: a delivery receipt moves the live message to the category Meta
 --         charged it under; other templates and ended messages stay;

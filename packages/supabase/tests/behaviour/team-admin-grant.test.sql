@@ -1,6 +1,6 @@
 -- Behaviour test for "a signed-in session cannot make a store admin on its
 -- own" (security review round 3, R3-01): 20261130031221_team_admin_grants.sql,
--- 20261130100399_tenant_members_admin_needs_grant.sql and the newest
+-- 20261130033340_tenant_members_admin_needs_grant.sql and the newest
 -- definition of tenant_members_admin_needs_grant (run.sh). Every check raises
 -- on a wrong result, so psql -v ON_ERROR_STOP=1 fails.
 --
