@@ -3,3 +3,4 @@
 20261129230113_money_desk_receipts_and_needs_money.sql
 20261129230422_topup_transfer_no_clean_ascii.sql
 20261129235112_needs_money_lists_debt_of_any_status.sql
+20261130045652_receipt_credit_unique_indexes.sql

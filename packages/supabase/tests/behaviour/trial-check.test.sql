@@ -67,7 +67,7 @@ INSERT INTO auth.users (id, email) VALUES
   ('a0000000-0000-4000-8000-000000000002', 'helper@fermi.test'),
   ('a0000000-0000-4000-8000-000000000003', 'new.owner@example.com'),
   ('a0000000-0000-4000-8000-000000000004', 'partner@example.com');
-INSERT INTO public.admin_users (user_id) VALUES ('a0000000-0000-4000-8000-000000000002');
+INSERT INTO public.admin_users (user_id, email) VALUES ('a0000000-0000-4000-8000-000000000002', 'helper@fermi.test');
 
 -- 0. The migration made a pepper, closed the tables, and checked nobody.
 SELECT pg_temp.check((SELECT count(*) = 1 FROM vault.secrets WHERE name = 'trial_fingerprint_pepper'), 'one pepper in the vault');
@@ -145,10 +145,10 @@ SELECT pg_temp.check(
   'a signed-in merchant cannot decide');
 SELECT set_config('test.role', '', false);
 SELECT pg_temp.check(
-  pg_temp.raises($q$SELECT public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000b', 'allow_trial', 'Business partner', NULL)$q$) = '22023',
+  pg_temp.raises($q$SELECT public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000b', 'allow_trial', 'Business partner', NULL, 'a0000000-0000-4000-8000-000000000002')$q$) = '22023',
   'giving a trial back needs a number of days');
 SELECT pg_temp.check(
-  pg_temp.raises($q$SELECT public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000b', 'checked', 'x')$q$) = '22023',
+  pg_temp.raises($q$SELECT public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000b', 'checked', 'x', NULL, 'a0000000-0000-4000-8000-000000000002')$q$) = '22023',
   'a decision needs a reason');
 SELECT pg_temp.check(
   (public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000b', 'allow_trial', 'Business partner, not the same merchant', 7,
@@ -214,17 +214,17 @@ SELECT pg_temp.shop('b0000000-0000-4000-8000-000000000401', 'trial', interval '0
 SELECT pg_temp.check(pg_temp.verdict('b0000000-0000-4000-8000-000000000401') = 'review' AND pg_temp.running('b0000000-0000-4000-8000-000000000401'),
   'one medium signal: review, trial kept');
 SELECT pg_temp.check(
-  (public.admin_trial_check_decide('b0000000-0000-4000-8000-000000000401', 'end_trial', 'Same owner, confirmed by phone'))->>'success' = 'true',
+  (public.admin_trial_check_decide('b0000000-0000-4000-8000-000000000401', 'end_trial', 'Same owner, confirmed by phone', NULL, 'a0000000-0000-4000-8000-000000000002'))->>'success' = 'true',
   'staff can end a flagged trial');
 SELECT pg_temp.check(
   NOT pg_temp.running('b0000000-0000-4000-8000-000000000401')
   AND (SELECT trial_withheld_at IS NOT NULL AND staff_decision = 'end_trial' FROM public.trial_checks WHERE tenant_id = 'b0000000-0000-4000-8000-000000000401'),
   'the trial ended and the shop then sees the kind message');
 SELECT pg_temp.check(
-  (public.admin_trial_check_decide('b0000000-0000-4000-8000-000000000301', 'checked', 'Nothing to check'))->>'error' = 'not_found',
+  (public.admin_trial_check_decide('b0000000-0000-4000-8000-000000000301', 'checked', 'Nothing to check', NULL, 'a0000000-0000-4000-8000-000000000002'))->>'error' = 'not_found',
   'a store with no row cannot be decided');
 SELECT pg_temp.check(
-  (public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000a', 'end_trial', 'Old store'))->>'error' = 'not_found',
+  (public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000a', 'end_trial', 'Old store', NULL, 'a0000000-0000-4000-8000-000000000002'))->>'error' = 'not_found',
   'the first store has no row either');
 
 -- 12. A store with no trial left is not touched by the check.
@@ -401,8 +401,34 @@ SELECT pg_temp.check(pg_temp.verdict('c0000000-0000-4000-8000-000000000006') IS 
 -- Staff give S its trial back: the hourly re-check neither ends it nor makes news.
 SELECT pg_temp.check(
   (public.admin_trial_check_decide('c0000000-0000-4000-8000-000000000011', 'allow_trial', 'Shared supplier, different owner', 7,
-                                   'a0000000-0000-4000-8000-000000000002', 'helper@fermi.test'))->>'success' = 'true',
+                                   'a0000000-0000-4000-8000-000000000002', 'forged@example.test'))->>'success' = 'true',
   'staff can give S its trial back');
+-- Who decides comes from admin_users (security audit round 4, MD-01): the row
+-- and the log keep the email on file, never the one the console sent.
+SELECT pg_temp.check(
+  (SELECT decided_by_email = 'helper@fermi.test' AND decided_by = 'a0000000-0000-4000-8000-000000000002'
+     FROM public.trial_checks WHERE tenant_id = 'c0000000-0000-4000-8000-000000000011'),
+  'the decision keeps the email in admin_users, not the one sent');
+SELECT pg_temp.check(
+  (SELECT bool_and(actor_email = 'helper@fermi.test' AND admin_label IS NULL)
+     FROM public.admin_activity_logs
+    WHERE tenant_id = 'c0000000-0000-4000-8000-000000000011' AND action IN ('extend_trial', 'trial_check_allow_trial')),
+  'the staff log keeps the email in admin_users');
+-- No staff member, an unknown one and a removed one are refused before the row is read.
+SELECT pg_temp.check(
+  pg_temp.raises($q$SELECT public.admin_trial_check_decide('c0000000-0000-4000-8000-000000000011', 'checked', 'Looked again')$q$)
+    = '42501',
+  'a decision with no staff member is refused');
+SELECT pg_temp.check(
+  pg_temp.raises($q$SELECT public.admin_trial_check_decide('c0000000-0000-4000-8000-000000000011', 'checked', 'Looked again', NULL, gen_random_uuid(), 'x@example.test')$q$)
+    = '42501',
+  'a decision by an unknown staff member is refused');
+UPDATE public.admin_users SET is_active = false WHERE user_id = 'a0000000-0000-4000-8000-000000000002';
+SELECT pg_temp.check(
+  pg_temp.raises($q$SELECT public.admin_trial_check_decide('c0000000-0000-4000-8000-000000000011', 'checked', 'Looked again', NULL, 'a0000000-0000-4000-8000-000000000002', 'helper@fermi.test')$q$)
+    = '42501',
+  'a decision by a staff member removed since is refused');
+UPDATE public.admin_users SET is_active = true WHERE user_id = 'a0000000-0000-4000-8000-000000000002';
 SELECT public.trial_customer_sweep();
 SELECT pg_temp.check(pg_temp.running('c0000000-0000-4000-8000-000000000011'), 'the sweep never ends a trial staff gave back');
 SELECT pg_temp.check(

@@ -242,11 +242,11 @@ DECLARE
   before bigint := pg_temp.all_gifts();
   res jsonb;
 BEGIN
-  res := public.admin_extend_trial('f2000000-0000-4000-8000-000000000002', 3, 'Paid shop, no trial');
+  res := public.admin_extend_trial('f2000000-0000-4000-8000-000000000002', 3, 'Paid shop, no trial', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'not_trial', 'more trial days for a paid shop: ' || res::text);
   res := public.admin_extend_subscription('f2000000-0000-4000-8000-000000000001', 3, 'Still on trial', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'still_trial', 'free month days on a trial: ' || res::text);
-  res := public.admin_force_unlock('f2000000-0000-4000-8000-000000000002', 3, 'Not even locked');
+  res := public.admin_force_unlock('f2000000-0000-4000-8000-000000000002', 3, 'Not even locked', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'not_locked', 'a free unlock of an open shop: ' || res::text);
   res := public.admin_convert_trial('f2000000-0000-4000-8000-000000000020', 30, 'Demo store month', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'demo_store', 'a paid month for the demo store: ' || res::text);
@@ -254,11 +254,11 @@ BEGIN
   PERFORM pg_temp.check(res->>'error' = 'prospect_store', 'a paid month for a lead''s store: ' || res::text);
   res := public.admin_extend_subscription('f2000000-0000-4000-8000-000000000022', 3, 'Paused shop days', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'error' = 'paused', 'free month days for a paused shop: ' || res::text);
-  res := public.admin_force_unlock('f2000000-0000-4000-8000-000000000003', 3, 'Paused or not');
+  res := public.admin_force_unlock('f2000000-0000-4000-8000-000000000003', 3, 'Paused or not', 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(res->>'success' = 'true', 'setup: T3 unlocks');
   -- (T3's unlock is checked in step 4; it is the one row this block adds.)
   BEGIN
-    PERFORM public.admin_extend_trial('f2000000-0000-4000-8000-000000000004', 3, 'ok');
+    PERFORM public.admin_extend_trial('f2000000-0000-4000-8000-000000000004', 3, 'ok', 'e1000000-0000-4000-8000-000000000001');
     RAISE EXCEPTION 'FAIL free days with a two-letter reason';
   EXCEPTION WHEN invalid_parameter_value THEN NULL;
   END;
@@ -280,6 +280,31 @@ BEGIN
   BEGIN
     PERFORM public.admin_extend_subscription('f2000000-0000-4000-8000-000000000002', 5, 'Delivery company was down');
     RAISE EXCEPTION 'FAIL free days on the paid month with no staff member';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  -- Free trial days are for super admins and support staff, free paid days
+  -- from a lock for super admins only (round 4, MD-01): no staff member and
+  -- a super admin who left are refused, and support staff may not unlock.
+  BEGIN
+    PERFORM public.admin_extend_trial('f2000000-0000-4000-8000-000000000001', 2, 'Owner asked for more time');
+    RAISE EXCEPTION 'FAIL more trial days with no staff member';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.admin_extend_trial('f2000000-0000-4000-8000-000000000001', 2, 'Owner asked for more time',
+                                      'e1000000-0000-4000-8000-000000000003');
+    RAISE EXCEPTION 'FAIL a super admin who left gave more trial days';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.admin_force_unlock('f2000000-0000-4000-8000-000000000003', 2, 'Paused or not');
+    RAISE EXCEPTION 'FAIL a free unlock with no staff member';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.admin_force_unlock('f2000000-0000-4000-8000-000000000003', 2, 'Paused or not',
+                                      'e1000000-0000-4000-8000-000000000002');
+    RAISE EXCEPTION 'FAIL support staff gave a free unlock';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   PERFORM pg_temp.check(pg_temp.all_gifts() = before + 1, 'refused steps wrote gift rows');
@@ -342,7 +367,7 @@ BEGIN
                         AND g.gift_until = (SELECT current_period_end FROM public.subscriptions WHERE tenant_id = t)
                         AND g.gift_until = (SELECT (details->>'period_end')::timestamptz FROM public.admin_activity_logs WHERE id = pg_temp.step(t, 'force_unlock'))
                         AND g.reference_id = 'gift:' || pg_temp.step(t, 'force_unlock')
-                        AND g.amount_iqd = 0 AND g.balance_after_iqd = -2000 AND g.created_by IS NULL,
+                        AND g.amount_iqd = 0 AND g.balance_after_iqd = -2000 AND g.created_by = 'e1000000-0000-4000-8000-000000000001',
     'T3: free unlock, 3, worth 900, until the period end, the debt as it was: ' || to_jsonb(g)::text);
   PERFORM pg_temp.check((SELECT balance_iqd FROM public.wallet WHERE tenant_id = t) = -2000, 'T3: the debt is untouched');
 END $$;
@@ -375,9 +400,9 @@ DECLARE
   r1 jsonb; r2 jsonb;
 BEGIN
   r1 := public.admin_extend_trial_once(_request_id => 'aa000000-0000-4000-8000-000000000001', _tenant_id => 'f2000000-0000-4000-8000-000000000011',
-                                       _days => 4, _reason => 'Owner asked for more time');
+                                       _days => 4, _reason => 'Owner asked for more time', _admin_user_id => 'e1000000-0000-4000-8000-000000000001');
   r2 := public.admin_extend_trial_once(_request_id => 'aa000000-0000-4000-8000-000000000001', _tenant_id => 'f2000000-0000-4000-8000-000000000011',
-                                       _days => 4, _reason => 'Owner asked for more time');
+                                       _days => 4, _reason => 'Owner asked for more time', _admin_user_id => 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(r1->>'success' = 'true' AND r2->>'repeat' = 'true', 'O1 once: ' || r1::text || ' then ' || r2::text);
   PERFORM pg_temp.check(pg_temp.gifts('f2000000-0000-4000-8000-000000000011') = 1, 'O1: a repeat wrote a second gift row');
   PERFORM pg_temp.check((SELECT gift_worth_iqd FROM public.wallet_transactions WHERE tenant_id = 'f2000000-0000-4000-8000-000000000011' AND type = 'gift') = 3333,
@@ -391,9 +416,9 @@ BEGIN
   PERFORM pg_temp.check(pg_temp.gifts('f2000000-0000-4000-8000-000000000012') = 1, 'O2: a repeat wrote a second gift row');
 
   r1 := public.admin_force_unlock_once(_request_id => 'aa000000-0000-4000-8000-000000000003', _tenant_id => 'f2000000-0000-4000-8000-000000000013',
-                                       _days => 2, _reason => 'Paying tomorrow, said so');
+                                       _days => 2, _reason => 'Paying tomorrow, said so', _admin_user_id => 'e1000000-0000-4000-8000-000000000001');
   r2 := public.admin_force_unlock_once(_request_id => 'aa000000-0000-4000-8000-000000000003', _tenant_id => 'f2000000-0000-4000-8000-000000000013',
-                                       _days => 2, _reason => 'Paying tomorrow, said so');
+                                       _days => 2, _reason => 'Paying tomorrow, said so', _admin_user_id => 'e1000000-0000-4000-8000-000000000001');
   PERFORM pg_temp.check(r1->>'success' = 'true' AND r2->>'repeat' = 'true', 'O3 once: ' || r1::text || ' then ' || r2::text);
   PERFORM pg_temp.check(pg_temp.gifts('f2000000-0000-4000-8000-000000000013') = 1, 'O3: a repeat wrote a second gift row');
 
