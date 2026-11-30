@@ -3,9 +3,9 @@ import { resolveSchneidersConfig } from "@scheniders/shared";
 import { notFound } from "next/navigation";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listProducts, listCategories } from "@/lib/queries";
-import { withDefaultSections } from "@scheniders/sections";
 import {
   buildRuntimeContext,
+  pickV2Page,
   resolveOrderNumber,
   resolveV2PageMetadata,
 } from "@/lib/storefront-runtime";
@@ -68,20 +68,12 @@ export default async function CheckoutSuccessPage({
   // (seeded as order_confirmation + product_grid) rendered in the brand
   // chrome. The order number travels through the runtime so the section can
   // print / copy / prefill it. With no sections, or no such page, it shows
-  // the default order confirmation (withDefaultSections, as the editor
-  // preview does): the legacy Candy shell below promises a call within 30
-  // minutes, same-day dispatch and a check before paying, and only remains
-  // for tenants without a V2 config.
+  // the default order confirmation (pickV2Page, as the editor preview
+  // does): the legacy Candy shell below promises a call within 30 minutes,
+  // same-day dispatch and a check before paying, and only remains for
+  // tenants without a V2 config.
   const v2 = tenant.store_config_v2 ?? null;
-  const v2Page =
-    v2 && Array.isArray(v2.pages)
-      ? withDefaultSections(
-          v2.pages.find((p) => p.page_id === "checkout_success") ?? {
-            page_id: "checkout_success",
-            sections: [],
-          },
-        )
-      : null;
+  const v2Page = pickV2Page(v2, "checkout_success");
   if (v2 && v2Page) {
     const [products, categories] = await Promise.all([
       listProducts(tenant.id, { limit: RELATED_POOL }),

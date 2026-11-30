@@ -3,10 +3,14 @@
 // =====================================================================
 // A builder page with no sections never shows shoppers a blank page or
 // the pre-builder page, which promised every shop's shoppers a call within
-// 30 minutes, same-day dispatch and a check before paying:
+// 30 minutes, same-day dispatch and a check before paying, in English:
 //   - a policy page shows the policy written from the shop's settings
 //     (withBuiltPolicy, shared/policy-pages);
-//   - the thank-you page shows the order confirmation with its defaults.
+//   - the checkout, cart, tracking and thank-you pages show the sections
+//     every store is seeded with there for ordering, with their defaults:
+//     the order form and summary, the cart lines and totals, the order
+//     tracker, the order confirmation. Nothing that makes a claim (trust
+//     strips and the like) comes with them.
 //
 // The live store and the editor preview read a page through this, so the
 // merchant sees what shoppers see. The sections it adds are not in the
@@ -18,7 +22,12 @@
 
 import type { PageConfig, PageId, SectionInstance } from "@scheniders/shared";
 import { policyKindForPage, withBuiltPolicy } from "@scheniders/shared/policy-pages";
+import cart_line_items from "./cart_line_items";
+import cart_summary from "./cart_summary";
+import checkout_form from "./checkout_form";
+import checkout_order_summary from "./checkout_order_summary";
 import order_confirmation from "./order_confirmation";
+import order_tracker from "./order_tracker";
 
 interface DefaultSection {
   readonly type: string;
@@ -27,13 +36,17 @@ interface DefaultSection {
 
 /** The sections each page shows with its defaults when it has none. */
 const DEFAULT_SECTIONS: Partial<Record<PageId, readonly DefaultSection[]>> = {
+  cart: [cart_line_items, cart_summary],
+  checkout: [checkout_form, checkout_order_summary],
   checkout_success: [order_confirmation],
+  track: [order_tracker],
 };
 
 /**
- * The page as shoppers see it. A policy page or a thank-you page with no
- * sections comes back with the sections the store shows there; any other
- * page, and a page that has sections, comes back as it is.
+ * The page as shoppers see it. A policy, checkout, cart, tracking or
+ * thank-you page with no sections comes back with the sections the store
+ * shows there; any other page, and a page that has sections, comes back as
+ * it is.
  */
 export function withDefaultSections(page: PageConfig): PageConfig {
   if (policyKindForPage(page.page_id) !== null) return withBuiltPolicy(page);

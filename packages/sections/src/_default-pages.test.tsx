@@ -1,5 +1,6 @@
 // A page the merchant left with no sections shows shoppers the sections
-// the store fills it with (withDefaultSections), and the editor preview
+// the store fills it with (withDefaultSections: the built policy, the
+// checkout, cart, tracking and thank-you sections), and the editor preview
 // renders those as stand-ins: they are not in the page config, so the
 // preview must not offer them for selecting or editing.
 
@@ -8,6 +9,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { RenderSection } from "./RenderSection";
+import { getSection } from "./_registry";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { hasDefaultSections, withDefaultSections } from "./default-pages";
 import order_confirmation from "./order_confirmation";
@@ -34,6 +36,24 @@ describe("withDefaultSections", () => {
     expect(order_confirmation.schema.safeParse(section?.base).success).toBe(true);
   });
 
+  it("gives the checkout, cart and tracking pages the sections shoppers order and track with", () => {
+    const expected = {
+      checkout: ["checkout_form", "checkout_order_summary"],
+      cart: ["cart_line_items", "cart_summary"],
+      track: ["order_tracker"],
+    } as const;
+    for (const [pageId, types] of Object.entries(expected) as [keyof typeof expected, readonly string[]][]) {
+      const page = withDefaultSections({ page_id: pageId, sections: [] });
+      expect(page.sections.map((s) => s.type)).toEqual(types);
+      for (const section of page.sections) {
+        // The store drops a section its schema refuses: each must render.
+        expect(getSection(section.type)?.schema.safeParse(section.base).success).toBe(true);
+        expect(section.enabled).toBe(true);
+      }
+      expect(new Set(page.sections.map((s) => s.id)).size).toBe(page.sections.length);
+    }
+  });
+
   it("gives a policy page with no sections the policy built from the shop's settings", () => {
     const page = withDefaultSections({ page_id: "policy_returns", sections: [] });
     expect(page.sections.map((s) => s.type)).toEqual(["policy_content"]);
@@ -48,6 +68,9 @@ describe("withDefaultSections", () => {
 
   it("names the pages it fills", () => {
     expect(hasDefaultSections("checkout_success")).toBe(true);
+    expect(hasDefaultSections("checkout")).toBe(true);
+    expect(hasDefaultSections("cart")).toBe(true);
+    expect(hasDefaultSections("track")).toBe(true);
     expect(hasDefaultSections("policy_privacy")).toBe(true);
     expect(hasDefaultSections("about")).toBe(false);
     expect(hasDefaultSections("contact")).toBe(false);
