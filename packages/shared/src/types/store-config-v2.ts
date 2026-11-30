@@ -23,6 +23,10 @@ import type { DiscountCode } from "./discount-code";
  *  digits and refuses anything bigger, which would fail every order. */
 export const DISCOUNT_MAX_USES = 999_999_999;
 
+/** The longest code (trimmed) a store can save: create_storefront_order
+ *  refuses a longer one, which would fail every checkout that uses it. */
+export const DISCOUNT_CODE_MAX_LENGTH = 64;
+
 /* ─────────────────────────────────────────────────────────────────── */
 /* Locale & i18n                                                       */
 /* ─────────────────────────────────────────────────────────────────── */

@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { HOURLY_RUN_MS, hourlyJobSchema, jobProblems, type JobRun } from "./hourly-jobs";
+import { z } from "zod";
+import { HOURLY_RUN_MS, hourlyJobSchema, jobKey, jobLabel, jobProblems, jobRunSchema, type JobRun } from "./hourly-jobs";
 import { pauseLiftOverdue } from "./tenant-pause";
 
 /*
@@ -28,7 +29,9 @@ function schedule(job: string): string | null {
 
 const NOW = Date.parse("2026-11-17T14:40:00Z");
 const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
-const run = (jobname: string, minutes: number | null, status = "succeeded"): JobRun => ({
+let nextJobId = 1;
+const run = (jobname: string | null, minutes: number | null, status = "succeeded", jobid = nextJobId++): JobRun => ({
+  jobid,
   jobname,
   last_start: minutes === null ? null : minutesAgo(minutes),
   last_status: minutes === null ? null : status,
@@ -67,6 +70,50 @@ describe("jobProblems", () => {
       { job: "lift-ended-pauses", problem: "stopped", last_run: minutesAgo(79), message: null },
       { job: "refresh-lead-scores", problem: "stopped", last_run: null, message: null },
     ]);
+  });
+
+  // R3-WH-02: every other active job is watched for a failed newest run,
+  // whatever its schedule; how long ago it ran is not judged.
+  it("names any other job whose newest run failed, and passes over one that succeeded or is running", () => {
+    expect(
+      jobProblems(
+        [
+          run("lift-ended-pauses", 19),
+          run("refresh-lead-scores", 13),
+          run("promote-abandoned-carts", 1, "failed"),
+          run("support-weekly-report", 3 * 24 * 60),
+          run("support-late-alert", 0, "running"),
+          run("never-ran", null),
+        ],
+        NOW,
+      ),
+    ).toEqual([{ job: "promote-abandoned-carts", problem: "failed", last_run: minutesAgo(1), message: "ERROR: division by zero" }]);
+  });
+
+  it("names an hourly job once, as an hourly job, when it failed", () => {
+    expect(jobProblems([run("lift-ended-pauses", 19, "failed"), run("refresh-lead-scores", 13)], NOW)).toEqual([
+      { job: "lift-ended-pauses", problem: "failed", last_run: minutesAgo(19), message: "ERROR: division by zero" },
+    ]);
+    expect(jobLabel("lift-ended-pauses")).toBe("The pause lift");
+    expect(jobLabel("promote-abandoned-carts")).toBe("The database job promote-abandoned-carts");
+  });
+
+  // pg_cron allows a job with no name (cron.job.jobname is nullable): one
+  // such job threw on the row's parse and stopped the whole check each hour.
+  it("reads a job with no name, and names it by its jobid when its newest run failed", () => {
+    const rows = [
+      { jobid: 1, jobname: "lift-ended-pauses", last_start: minutesAgo(19), last_status: "succeeded", last_message: "1 row" },
+      { jobid: 2, jobname: "refresh-lead-scores", last_start: minutesAgo(13), last_status: "succeeded", last_message: "1 row" },
+      { jobid: 12, jobname: null, last_start: minutesAgo(2), last_status: "failed", last_message: "ERROR: relation does not exist" },
+      { jobid: 13, jobname: null, last_start: minutesAgo(2), last_status: "succeeded", last_message: "1 row" },
+    ];
+    const runs = z.array(jobRunSchema).parse(rows);
+    expect(jobProblems(runs, NOW)).toEqual([
+      { job: "#12", problem: "failed", last_run: minutesAgo(2), message: "ERROR: relation does not exist" },
+    ]);
+    expect(jobKey(runs[2])).toBe("#12");
+    expect(jobKey(runs[0])).toBe("lift-ended-pauses");
+    expect(jobLabel("#12")).toBe("The database job with no name (jobid 12)");
   });
 
   it("names a job pg_cron does not have", () => {

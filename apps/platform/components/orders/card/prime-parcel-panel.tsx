@@ -5,7 +5,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeCustomerRecord } from "@/hooks/use-prime-shipments";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primeMessageLink } from "@/lib/prime/message-link";
-import { doorCashAmounts } from "@/lib/order-money";
+import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 import { PrimeJourneyList } from "./prime-journey-list";
@@ -42,8 +42,9 @@ export function PrimeParcelPanel({
 }) {
     const { t } = useLanguage();
     const record = usePrimeCustomerRecord(order.id, order.phone, true);
-    // What Prime was sent, else the cash at the door: nothing to collect on a refund (lib/order-money).
-    const collect = view.receiptAmountIqd ?? doorCashAmounts(order).collect;
+    // What Prime was sent, else the cash at the door: nothing to collect on a refund
+    // or on a parcel where the driver pays the customer (lib/prime/pay-placeholder).
+    const collect = primeCollectIqd(view.receiptAmountIqd, order);
     const fee = view.shipmentCharge;
 
     return (

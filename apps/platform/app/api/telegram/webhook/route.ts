@@ -21,7 +21,7 @@ import {
     matchProductReply,
     type CatalogProduct,
 } from "@/lib/telegram-product-match";
-import { withFailureReport } from "@/lib/job-monitor";
+import { notConfigured, withFailureReport } from "@/lib/job-monitor";
 import { formatIqdNumber, SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { normalizeIraqiPhone, phoneIssue, validatePhoneDetailed } from "@/lib/order-utils";
@@ -98,10 +98,11 @@ interface EmployeeLink {
 async function handlePost(req: NextRequest) {
     // Fails closed: without the secret anyone could post a fake update as a
     // linked employee and create orders in that employee's store.
+    // A setup state, not a failed run: anyone can post here, so it is logged
+    // once per instance and raises no Sentry report per call.
     const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
     if (!expected) {
-        console.error("[telegram] TELEGRAM_WEBHOOK_SECRET is not set; refusing updates.");
-        return NextResponse.json({ error: "Endpoint is not configured." }, { status: 503 });
+        return notConfigured("[telegram] TELEGRAM_WEBHOOK_SECRET is not set; refusing updates.", { error: "Endpoint is not configured." });
     }
     const got = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
     if (!constantTimeEqual(got, expected)) {

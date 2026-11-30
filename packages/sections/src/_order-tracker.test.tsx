@@ -1,7 +1,7 @@
 // order_tracker: the status panel is pure, so every stage can be rendered
 // statically and its promises checked. (No DOM lib in this package.)
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -15,9 +15,12 @@ import { resolveTrackerContact } from "./helpers/whatsapp";
 import {
   OrderStatusPanel,
   PhoneOrderList,
+  classifyLookupFailure,
   firstStageChange,
   isLive,
+  lookupErrorText,
   parseLookup,
+  requestLookup,
   phoneOrderAsResult,
   phoneRowKey,
   safeLinkTarget,
@@ -234,5 +237,43 @@ describe("phone-only lookup", () => {
       order: { order_number: "1", status: "shipped", customer_name: "علي", governorate: "BGD" },
     });
     expect(html).toContain("علي — بغداد");
+  });
+});
+
+// Round 3, G#7: wrong order-number guesses spend a day's budget per phone and
+// per IP, and its 429 says so in Retry-After. "Wait a few minutes" was wrong
+// for that one: the shopper is told to try again tomorrow.
+describe("too many tries", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("tells a ten-minute bucket from the day's budget by Retry-After", () => {
+    expect(classifyLookupFailure(429, "600")).toBe("rate");
+    expect(classifyLookupFailure(429, "3600")).toBe("rate");
+    expect(classifyLookupFailure(429, "3601")).toBe("rate_day");
+    expect(classifyLookupFailure(429, "86400")).toBe("rate_day");
+    expect(classifyLookupFailure(429, null)).toBe("rate");
+    expect(classifyLookupFailure(429, "soon")).toBe("rate");
+    expect(classifyLookupFailure(404, "86400")).toBe("not_found");
+  });
+
+  it("says to wait a few minutes for a bucket, and to try again tomorrow for the day's budget", () => {
+    expect(lookupErrorText("rate", "ar")).toBe("محاولات كثيرة. انتظر كم دقيقة وحاول مرة ثانية.");
+    expect(lookupErrorText("rate_day", "ar")).toBe("محاولات كثيرة اليوم. حاول مرة ثانية غداً.");
+    expect(lookupErrorText("rate", "en")).toBe("Too many tries. Wait a few minutes, then try again.");
+    expect(lookupErrorText("rate_day", "en")).toBe("Too many tries today. Try again tomorrow.");
+  });
+
+  it("reads Retry-After from the lookup's 429", async () => {
+    const answer = (wait: string) =>
+      vi.fn(async () => new Response(JSON.stringify({ error: "Too many requests" }), { status: 429, headers: { "Retry-After": wait } }));
+    const query = { phone: "07701234567", orderNumber: "4260910007" };
+
+    vi.stubGlobal("fetch", answer("43200"));
+    expect(await requestLookup("tenant", query)).toEqual({ ok: false, error: "rate_day" });
+
+    vi.stubGlobal("fetch", answer("540"));
+    expect(await requestLookup("tenant", query)).toEqual({ ok: false, error: "rate" });
   });
 });

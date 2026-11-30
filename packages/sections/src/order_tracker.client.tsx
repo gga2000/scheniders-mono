@@ -113,6 +113,13 @@ const STRINGS = {
     ar: "محاولات كثيرة. انتظر كم دقيقة وحاول مرة ثانية.",
     ku: "هەوڵدانی زۆر. چەند خولەکێک چاوەڕێ بکە، پاشان دووبارە هەوڵ بدەرەوە.",
   },
+  // The day's wrong guesses for this phone or address are used up: minutes
+  // of waiting will not help.
+  errRateDay: {
+    en: "Too many tries today. Try again tomorrow.",
+    ar: "محاولات كثيرة اليوم. حاول مرة ثانية غداً.",
+    ku: "هەوڵدانی زۆر بۆ ئەمڕۆ. سبەی دووبارە هەوڵ بدەرەوە.",
+  },
   errServer: {
     en: "We couldn't reach the server. Try again in a moment.",
     ar: "تعذّر الاتصال بالخادم. حاول مرة أخرى بعد قليل.",
@@ -120,14 +127,21 @@ const STRINGS = {
   },
 } as const;
 
-type LookupError = "invalid" | "not_found" | "rate" | "server";
+/** rate: a ten-minute bucket; rate_day: a wait of over an hour, the day's wrong guesses. */
+export type LookupError = "invalid" | "not_found" | "rate" | "rate_day" | "server";
 
 const ERROR_STRING: Record<LookupError, { en: string; ar: string; ku: string }> = {
   invalid: STRINGS.errInvalid,
   not_found: STRINGS.errNotFound,
   rate: STRINGS.errRate,
+  rate_day: STRINGS.errRateDay,
   server: STRINGS.errServer,
 };
+
+/** The line the shopper reads for a failed lookup. */
+export function lookupErrorText(error: LookupError, locale: LocaleCode): string {
+  return resolveI18n(ERROR_STRING[error], locale);
+}
 
 export interface OrderResult {
   order_number: string;
@@ -229,10 +243,20 @@ export function stageOf(order: OrderResult): CustomerOrderStage {
   return coerceStage(order.stage ?? order.status);
 }
 
-function classify(status: number): LookupError {
+/** Past this wait a 429 is not a ten-minute bucket (at most 600 seconds)
+ *  but the day's budget of wrong order-number guesses for this phone or
+ *  address, which refills a day after it was first spent. */
+const LONG_WAIT_SECONDS = 3600;
+
+/** What went wrong, from the API's status and, on a 429, its Retry-After
+ *  (whole seconds, as /api/orders/lookup sends it). */
+export function classifyLookupFailure(status: number, retryAfter: string | null): LookupError {
   if (status === 400) return "invalid";
   if (status === 404) return "not_found";
-  if (status === 429) return "rate";
+  if (status === 429) {
+    const wait = Number(retryAfter);
+    return Number.isFinite(wait) && wait > LONG_WAIT_SECONDS ? "rate_day" : "rate";
+  }
   return "server";
 }
 
@@ -244,15 +268,15 @@ const DASHED_DIVIDER =
 /** sessionStorage key the lookup form uses to hand over the phone. */
 const TRACK_PHONE_KEY = "sch:track:phone";
 
-interface LookupQuery {
+export interface LookupQuery {
   phone: string;
   /** Null = phone-only lookup. */
   orderNumber: string | null;
 }
 
-type LookupOutcome = { ok: true; result: LookupResult } | { ok: false; error: LookupError };
+export type LookupOutcome = { ok: true; result: LookupResult } | { ok: false; error: LookupError };
 
-async function requestLookup(tenantId: string, q: LookupQuery): Promise<LookupOutcome> {
+export async function requestLookup(tenantId: string, q: LookupQuery): Promise<LookupOutcome> {
   try {
     // SEC: POST, not GET. A query string carrying the customer's phone is
     // written to edge access logs and to any referrer sent onward. The body
@@ -266,7 +290,7 @@ async function requestLookup(tenantId: string, q: LookupQuery): Promise<LookupOu
         ...(q.orderNumber ? { order_number: q.orderNumber } : {}),
       }),
     });
-    if (!res.ok) return { ok: false, error: classify(res.status) };
+    if (!res.ok) return { ok: false, error: classifyLookupFailure(res.status, res.headers.get("Retry-After")) };
     const result = parseLookup(await res.json());
     return result ? { ok: true, result } : { ok: false, error: "server" };
   } catch {
@@ -427,7 +451,7 @@ export function OrderTrackerRender({
       const outcome = await requestLookup(tenantId, query);
       if (cancelled) return;
       if (!outcome.ok) {
-        if (outcome.error === "rate") setLivePaused(true);
+        if (outcome.error === "rate" || outcome.error === "rate_day") setLivePaused(true);
         return;
       }
       const before = resultRef.current;
@@ -580,7 +604,7 @@ export function OrderTrackerRender({
               role="alert"
               className="font-label font-bold text-sm text-bk-danger"
             >
-              {resolveI18n(ERROR_STRING[error], locale)}
+              {lookupErrorText(error, locale)}
             </p>
           )}
         </form>

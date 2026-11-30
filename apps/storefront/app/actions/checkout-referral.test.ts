@@ -209,6 +209,40 @@ describe("referral at checkout", () => {
     expect(attributions(fake)).toEqual([]);
   });
 
+  // Round 3 (G#7 referral race): referral_check runs before the order lock,
+  // so the code travels with the order and the database asks again under it.
+  it("hands the friend's code to the order call, so the database asks again under the lock", async () => {
+    const fake = install(tables());
+    await submitCheckout({ tenantId: TENANT, customer, items, referralCode: "ab3k 7m" });
+    expect((recorded(fake) as { referral?: unknown } | undefined)?.referral).toEqual({ code: "AB3K7M" });
+  });
+
+  it("sends no referral when the check refused it", async () => {
+    const fake = install(tables(), { ok: false, reason: "not_first_order", referrer_phone: REFERRER });
+    await submitCheckout({ tenantId: TENANT, customer, items, referralCode: "AB3K7M" });
+    expect(recorded(fake)).toBeDefined();
+    expect(recorded(fake)).not.toHaveProperty("referral");
+  });
+
+  it("tells the shopper, places nothing and writes no attribution when the lock's check refuses", async () => {
+    const fake = createFakeSupabase(tables(), {
+      rpc: {
+        referral_check: () => ({ data: [{ ok: true, reason: "ok", referrer_phone: REFERRER }], error: null }),
+        create_storefront_order: () => ({
+          data: null,
+          error: { message: "This referral code is for this phone's first order only", code: "P0001", hint: "REFERRAL_NOT_ELIGIBLE" },
+        }),
+      },
+    });
+    vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
+    const res = await submitCheckout({ tenantId: TENANT, customer, items, referralCode: "AB3K7M" });
+    expect(res).toEqual({
+      success: false,
+      error: "رمز الصديق يُطبَّق على أول طلب من هذا الرقم فقط، وقد سُجّل طلب آخر بنفس الرقم. احذف رمز الصديق لإكمال الطلب بدون خصم.",
+    });
+    expect(fake.writes.filter((w) => w.table === "referrals")).toEqual([]);
+  });
+
   it("a replay reported by the RPC attributes nothing", async () => {
     const fake = createFakeSupabase(tables(), {
       rpc: {

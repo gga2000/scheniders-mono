@@ -42,6 +42,7 @@ import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/c
 import { clientIp } from "@/lib/rate-limit";
 import { verifyLoyaltyProof } from "@/lib/loyalty-proof";
 import { couponLimitRefusal, type CouponRefusalReason } from "@/lib/coupon-limits";
+import { REFERRAL_NOT_ELIGIBLE_MESSAGE, referralRefused } from "@/lib/referral-refusal";
 
 type CheckoutItem = SubmitCheckoutPayload["items"][number];
 
@@ -149,7 +150,9 @@ async function loyaltyRedemptionRefusal(
     case "not_owned":
       return REDEMPTION_NEEDS_PROOF;
     case "rate_limited":
-      return "محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.";
+      return proof.window === "day"
+        ? "محاولات خاطئة كثيرة لهذا الرقم اليوم. حاول مرة أخرى غداً، أو أكمل طلبك بدون استخدام النقاط."
+        : "محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.";
     case "unavailable":
       return "تعذّر التحقق من النقاط. حاول مرة أخرى.";
   }
@@ -773,6 +776,11 @@ export async function submitCheckout(
     // a once-per-phone code or the code has no uses left, and records the use
     // in the same transaction as the order (never stored on the order row).
     ...(discount && couponDefinition ? { coupon: discountRedemption(couponDefinition) } : {}),
+    // The friend's code this order is priced and attributed with:
+    // create_storefront_order asks referral_check again under the store's
+    // order lock, so two first orders from one phone at once cannot both get
+    // it (lib/referral-refusal). Never stored on the order row.
+    ...(referral ? { referral: { code: referral.code } } : {}),
     // EC17: create_order_atomic returns the existing order for a repeated key
     // instead of inserting a duplicate.
     idempotency_key: payload.idempotencyKey ?? null,
@@ -818,6 +826,14 @@ export async function submitCheckout(
   if (couponRefusal) {
     await refundRedemption();
     return { success: false, error: couponRefusal.message, couponRefused: couponRefusal.reason };
+  }
+
+  // The friend's code no longer holds under the order lock: another order
+  // from this phone was placed first. Nothing was placed; the shopper is
+  // told, as for a coupon.
+  if (referralRefused(error)) {
+    await refundRedemption();
+    return { success: false, error: REFERRAL_NOT_ELIGIBLE_MESSAGE };
   }
 
   if (error) {

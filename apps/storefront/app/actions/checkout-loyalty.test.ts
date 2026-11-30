@@ -33,6 +33,7 @@ vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => n
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { phoneBucket } from "@/lib/rate-limit";
 
 const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const OTHER_TENANT = "0e0e0e0e-b5a6-4789-8f12-cd34ef567890";
@@ -212,6 +213,31 @@ describe("loyalty at checkout", () => {
     expect(res.success).toBe(false);
     expect(fake.rpcCalls.filter((c) => c.fn === "lookup_order")).toEqual([]);
     expect(pointsCalls(fake)).toEqual([]);
+  });
+
+  it("spends the phone's day budget on a wrong order number, and says so once it is used up", async () => {
+    const wrong = install(tables(3000));
+    await submitCheckout({ tenantId: TENANT, customer, items, redeemPoints: 3000, loyaltyOrderNumber: "4260910008" });
+    const phoneMisses = `proof-miss:phone:${phoneBucket(TENANT, "07701234567")}`.toLowerCase();
+    expect(
+      wrong.rpcCalls.filter((c) => c.fn === "consume_rate_limit" && String(c.args._key).startsWith("proof-miss:")).map((c) => c.args._key),
+    ).toEqual([phoneMisses, "proof-miss:ip:203.0.113.7"]);
+
+    const spent = install({
+      ...tables(3000),
+      api_rate_limits: [{ bucket_key: phoneMisses, request_count: 20, window_start: new Date().toISOString() }],
+    });
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      items,
+      redeemPoints: 3000,
+      loyaltyOrderNumber: PREVIOUS_ORDER,
+    });
+    expect(res).toMatchObject({ success: false, error: expect.stringContaining("اليوم") });
+    expect(spent.rpcCalls.filter((c) => c.fn === "lookup_order")).toEqual([]);
+    expect(pointsCalls(spent)).toEqual([]);
+    expect(spent.rpcCalls.some((c) => c.fn === "create_storefront_order")).toBe(false);
   });
 
   it("refuses when the ownership check itself fails", async () => {

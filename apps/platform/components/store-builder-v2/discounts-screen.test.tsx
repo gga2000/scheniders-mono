@@ -121,6 +121,37 @@ describe("DiscountsScreen use limits", () => {
         expect(applyLast(capped.setConfig, capped.config).commerce?.discounts?.[0].max_uses).toBeUndefined();
     });
 
+    // Money N-03: checkout refuses a code longer than 64 characters, so the
+    // field takes no more, and a longer code saved before says to shorten it.
+    it("takes at most 64 characters in the code field", () => {
+        const { builder } = makeBuilder([{ code: "W", kind: "fixed", value: 5000 }]);
+        renderScreen(builder);
+        expect(screen.getByTestId("discount-code-0").getAttribute("maxlength")).toBe("64");
+        expect(screen.queryByTestId("discount-code-too-long-0")).toBeNull();
+    });
+
+    it("loads a longer code saved before the limit and says to shorten it", () => {
+        const long = "W".repeat(70);
+        const { builder } = makeBuilder([
+            { code: "SHORT", kind: "fixed", value: 5000 },
+            { code: long, kind: "fixed", value: 5000 },
+        ]);
+        renderScreen(builder);
+        expect((screen.getByTestId("discount-code-1") as HTMLInputElement).value).toBe(long);
+        expect(screen.getByTestId("discount-code-too-long-1").textContent).toBe(
+            "This code is longer than 64 characters, so checkout can't take it. Shorten it.",
+        );
+        expect(screen.queryByTestId("discount-code-too-long-0")).toBeNull();
+    });
+
+    it("says it in Iraqi Arabic for an Arabic editor", () => {
+        const { builder } = makeBuilder([{ code: "W".repeat(65), kind: "fixed", value: 5000 }]);
+        renderScreen(builder, "ar");
+        expect(screen.getByTestId("discount-code-too-long-0").textContent).toBe(
+            "هذا الكود أطول من 64 حرف، فالطلب ما يكدر يستعمله. قصّره.",
+        );
+    });
+
     it("holds a huge cap to the largest checkout accepts", () => {
         const { builder, setConfig, config } = makeBuilder([{ code: "W", kind: "fixed", value: 5000 }]);
         renderScreen(builder);

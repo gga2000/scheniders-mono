@@ -95,7 +95,7 @@ export function PrimeParcelList({
                                         </span>
                                     ) : (
                                         <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-muted">
-                                            {formatIQD(view.receiptAmountIqd ?? 0)} · #{view.caseId}
+                                            {formatIQD(data.cash.get(orderId) ?? 0)} · #{view.caseId}
                                         </span>
                                     )}
                                     {chip.canResend ? (

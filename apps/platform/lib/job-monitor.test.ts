@@ -10,7 +10,7 @@ const sentry = vi.hoisted(() => ({
 }));
 vi.mock("@sentry/nextjs", () => sentry);
 
-import { CRON_MONITORS, VERCEL_CRON_PATHS, failureKind, withCronMonitor, withFailureReport } from "./job-monitor";
+import { CRON_MONITORS, VERCEL_CRON_PATHS, failureKind, notConfigured, withCronMonitor, withFailureReport } from "./job-monitor";
 
 const appDir = join(__dirname, "..");
 const vercel = JSON.parse(readFileSync(join(appDir, "vercel.json"), "utf8")) as {
@@ -142,5 +142,29 @@ describe("withFailureReport", () => {
         await handler(request);
         expect(sentry.captureMessage).not.toHaveBeenCalled();
         expect(sentry.flush).not.toHaveBeenCalled();
+    });
+
+    // R3-WH-01: a webhook whose key is not set answers anyone 503. That is a
+    // setup state: one log line per instance, no report and no flush per call.
+    it("reports nothing for a setup state's 503 and logs it once per instance", async () => {
+        const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+        const line = "[test] WEBHOOK_KEY is not set";
+        const handler = withFailureReport("api/webhooks/test POST", async () => notConfigured(line, { error: "not_configured" }));
+        for (let i = 0; i < 3; i++) {
+            const res = await handler(request);
+            expect(res.status).toBe(503);
+            expect(await res.json()).toEqual({ error: "not_configured" });
+        }
+        expect(errors.mock.calls.filter(([said]) => said === line)).toHaveLength(1);
+        expect(sentry.captureMessage).not.toHaveBeenCalled();
+        expect(sentry.flush).not.toHaveBeenCalled();
+        errors.mockRestore();
+    });
+
+    it("still reports any other 503 from the same route", async () => {
+        const handler = withFailureReport("api/webhooks/test POST", async () => json(503, { error: "upstream down" }));
+        await handler(request);
+        expect(sentry.captureMessage).toHaveBeenCalledWith("Job api/webhooks/test POST failed (HTTP 503): upstream down", expect.anything());
+        expect(sentry.flush).toHaveBeenCalled();
     });
 });
