@@ -49,7 +49,7 @@ const LIMIT_PER_PHONE = 10;
  *  place) allowed per day, across the loyalty proof and order tracking. */
 const MISS_WINDOW_SECONDS = 86_400;
 const MISSES_PER_PHONE = 20;
-/** Loose per IP, as above: many shoppers share one CGNAT address. */
+/** Loose per IP, as above: many shoppers share one CGNAT address. Kept per store, so one store's busy carrier address does not lock the same address out of every other store. */
 const MISSES_PER_IP = 200;
 
 export interface ProofGuess {
@@ -65,7 +65,7 @@ function missBuckets(guess: ProofGuess): { key: string; limit: number }[] {
   return [
     { key: `proof-miss:phone:${phoneBucket(guess.tenantId, guess.phone)}`, limit: MISSES_PER_PHONE },
     // "unknown" is off the edge (local dev): one shared bucket would hold every such caller together.
-    ...(guess.ip !== "unknown" ? [{ key: `proof-miss:ip:${guess.ip}`, limit: MISSES_PER_IP }] : []),
+    ...(guess.ip !== "unknown" ? [{ key: `proof-miss:ip:${guess.tenantId}:${guess.ip}`, limit: MISSES_PER_IP }] : []),
   ];
 }
 

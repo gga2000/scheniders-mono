@@ -170,7 +170,7 @@ describe("POST /api/orders/lookup", () => {
       expect(res.status).toBe(404);
       expect(missCalls()).toEqual([
         [PHONE_KEY, 20, 86_400, "fail-closed"],
-        ["proof-miss:ip:198.51.100.2", 200, 86_400, "fail-closed"],
+        [`proof-miss:ip:${TENANT}:198.51.100.2`, 200, 86_400, "fail-closed"],
       ]);
     });
 
@@ -195,7 +195,7 @@ describe("POST /api/orders/lookup", () => {
 
     it("429s once the address's day is used up, whatever the phone", async () => {
       rateLimitSpent.mockImplementation(async (key: string) =>
-        key === "proof-miss:ip:198.51.100.2" ? { spent: 200, retryAfterSeconds: 300 } : { spent: 0, retryAfterSeconds: 0 },
+        key === `proof-miss:ip:${TENANT}:198.51.100.2` ? { spent: 200, retryAfterSeconds: 300 } : { spent: 0, retryAfterSeconds: 0 },
       );
       const res = await POST(req({ tenant_id: TENANT, order_number: "4260910008", phone: "07801234567" }, { "x-real-ip": "198.51.100.2" }));
       expect(res.status).toBe(429);

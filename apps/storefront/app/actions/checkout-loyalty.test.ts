@@ -221,7 +221,7 @@ describe("loyalty at checkout", () => {
     const phoneMisses = `proof-miss:phone:${phoneBucket(TENANT, "07701234567")}`.toLowerCase();
     expect(
       wrong.rpcCalls.filter((c) => c.fn === "consume_rate_limit" && String(c.args._key).startsWith("proof-miss:")).map((c) => c.args._key),
-    ).toEqual([phoneMisses, "proof-miss:ip:203.0.113.7"]);
+    ).toEqual([phoneMisses, `proof-miss:ip:${TENANT}:203.0.113.7`]);
 
     const spent = install({
       ...tables(3000),

@@ -28,6 +28,7 @@ import {
     markPrimeLinkCodeLocked,
     primeAccountDigest,
     primeLinkCodeLocked,
+    primePhoneDigest,
     primeLinkCodeState,
     sendPrimeLinkCode,
     type PrimeCodeRequest,
@@ -348,5 +349,13 @@ describe("primeAccountDigest", () => {
     it("has a key of its own, kept the same across deploys so one account's alerts stay together", () => {
         const alertKey = Buffer.from(hkdfSync("sha256", "service-role-root", Buffer.alloc(0), "scheniders/platform/prime-link-alert/v1", 32));
         expect(primeAccountDigest("+9647701234567")).toBe(createHmac("sha256", alertKey).update("07701234567").digest("hex").slice(0, 16));
+    });
+});
+
+describe("primePhoneDigest (TI-R4-02)", () => {
+    it("is the same for one phone, differs between phones and does not contain the number", () => {
+        expect(primePhoneDigest("07709998888")).toBe(primePhoneDigest("07709998888"));
+        expect(primePhoneDigest("07709998888")).not.toBe(primePhoneDigest("07709998889"));
+        expect(primePhoneDigest("07709998888")).not.toContain("0770999");
     });
 });

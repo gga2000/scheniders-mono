@@ -14,6 +14,7 @@ import {
     checkPrimeLinkCode,
     markPrimeLinkCodeLocked,
     primeLinkCodeLocked,
+    primePhoneDigest,
     primeLinkCodeState,
     sendPrimeLinkCode,
     type PrimeCodeRequest,
@@ -201,8 +202,8 @@ async function sendCode(db: ServiceDb, request: PrimeCodeRequest): Promise<CodeS
     if (resendIn > 0) return notSent(429, "code_wait", { "Retry-After": String(resendIn) });
     const limits: { key: string; max: number; seconds: number; phoneDay?: true }[] = [
         { key: `prime-link-code:tenant:${request.tenant_id}`, max: CODE_SEND_TENANT_LIMIT, seconds: CODE_SEND_WINDOW_SECONDS },
-        { key: `prime-link-code:store-phone-day:${request.tenant_id}:${request.code_phone}`, max: CODE_SEND_STORE_PHONE_DAY_LIMIT, seconds: CODE_SEND_DAY_SECONDS },
-        { key: `prime-link-code:phone-day:${request.code_phone}`, max: CODE_SEND_PHONE_DAY_LIMIT, seconds: CODE_SEND_DAY_SECONDS, phoneDay: true },
+        { key: `prime-link-code:store-phone-day:${request.tenant_id}:${primePhoneDigest(request.code_phone)}`, max: CODE_SEND_STORE_PHONE_DAY_LIMIT, seconds: CODE_SEND_DAY_SECONDS },
+        { key: `prime-link-code:phone-day:${primePhoneDigest(request.code_phone)}`, max: CODE_SEND_PHONE_DAY_LIMIT, seconds: CODE_SEND_DAY_SECONDS, phoneDay: true },
     ];
     for (const { key, max, seconds, phoneDay } of limits) {
         const limit = await consumeRateLimit(key, max, seconds);
