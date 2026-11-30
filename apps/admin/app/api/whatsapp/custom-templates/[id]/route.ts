@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
+import { hasPermission } from "@/lib/admin-permissions";
 import { logAdminAction } from "@/lib/activity-logger";
 import { notAnId } from "@/lib/route-id";
 import { customWaItemSchema, customWaStepSchema } from "@/lib/custom-whatsapp-queue";
@@ -18,7 +19,10 @@ const answerSchema = customWaItemSchema.omit({ tenant: true });
  *   { step: "withdrawn", reason, refund } take a live message down: the shop's
  *                                       sends go back to Fermi's message, and
  *                                       the shop is refunded only when refund
- *                                       is true
+ *                                       is true. A refund here is staff's own
+ *                                       choice of money back, so it needs
+ *                                       top_up_wallet (super admins); the
+ *                                       database checks admin_users too (N4)
  * The reason is shown to the shop as written. A step the request is no longer
  * at (a double click, a colleague got there first) is answered 409. The
  * database checks the staff member against admin_users itself; one it does
@@ -43,6 +47,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     );
   }
   const step = parsed.data;
+  if (step.step === "withdrawn" && step.refund && !hasPermission(auth.role, "top_up_wallet")) {
+    return NextResponse.json(
+      { error: "Only a super admin can refund a message taken down. Take it down without a refund, or ask a super admin." },
+      { status: 403 },
+    );
+  }
 
   try {
     const { data, error } = await createAdminClient().rpc("admin_custom_whatsapp_template_step", {

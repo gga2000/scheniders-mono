@@ -22,6 +22,9 @@
 --         money: it stops being sent, the shop is told, and it is paid back
 --         once when staff say so; only a live message can be taken down; the
 --         console's current calls (no p_refund) still work;
+--   N4:   a refund on a take-down is a super admin's (round 4,
+--         20261130100499): support staff are refused and nothing changes,
+--         and they may still take a message down without one;
 --   E-05: a delivery receipt moves the live message to the category Meta
 --         charged it under; other templates and ended messages stay;
 --   grants: the API roles cannot run the staff step or the refund.
@@ -188,14 +191,27 @@ SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_custom_whatsapp_templa
 SELECT pg_temp.check((SELECT status = 'live' AND in_use FROM public.whatsapp_custom_templates WHERE id = '40000000-0000-4000-8000-0000000000a1'),
   'a refused take-down changed the message');
 
--- Support staff take A1 down and pay the shop back.
+-- Support staff may not pay the shop back on a take-down: that money goes
+-- back by staff's own choice, a super admin's (N4). Nothing changes.
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_custom_whatsapp_template_step(
+    '40000000-0000-4000-8000-0000000000a1', 'withdrawn', '30000000-0000-4000-8000-0000000000a2', NULL, 'Meta paused it', true)$$)
+    = '42501 only a super admin may refund a message taken down',
+  'support staff took a message down with a refund');
+SELECT pg_temp.check((SELECT status = 'live' AND in_use AND refunded_at IS NULL AND decided_by IS DISTINCT FROM '30000000-0000-4000-8000-0000000000a2'
+                        FROM public.whatsapp_custom_templates WHERE id = '40000000-0000-4000-8000-0000000000a1')
+                     AND NOT EXISTS (SELECT 1 FROM public.wallet_calls WHERE reference = 'custom_wa_refund:40000000-0000-4000-8000-0000000000a1')
+                     AND NOT EXISTS (SELECT 1 FROM public.notifications WHERE type = 'whatsapp.custom_withdrawn'
+                                       AND group_key = 'whatsapp.custom:40000000-0000-4000-8000-0000000000a1'),
+  'a refused refund changed the message, paid or told the shop');
+
+-- A super admin takes A1 down and pays the shop back.
 SELECT pg_temp.check(
   (SELECT r->>'status' = 'withdrawn' AND NOT (r->>'in_use')::boolean AND r->>'reason' = 'Meta paused it'
           AND r->>'category' = 'utility' AND r->>'refunded_at' IS NOT NULL
      FROM public.admin_custom_whatsapp_template_step('40000000-0000-4000-8000-0000000000a1', 'withdrawn',
-                                                     '30000000-0000-4000-8000-0000000000a2', NULL, ' Meta paused it ', true) r),
+                                                     '30000000-0000-4000-8000-0000000000a1', NULL, ' Meta paused it ', true) r),
   'taking a live message down with a refund');
-SELECT pg_temp.check((SELECT decided_by = '30000000-0000-4000-8000-0000000000a2' FROM public.whatsapp_custom_templates
+SELECT pg_temp.check((SELECT decided_by = '30000000-0000-4000-8000-0000000000a1' FROM public.whatsapp_custom_templates
                        WHERE id = '40000000-0000-4000-8000-0000000000a1'), 'the take-down does not name who did it');
 SELECT pg_temp.check((SELECT count(*) = 1 AND sum(amount) = 15000 FROM public.wallet_calls
                        WHERE kind = 'refund' AND reference = 'custom_wa_refund:40000000-0000-4000-8000-0000000000a1'),
@@ -228,11 +244,13 @@ SELECT pg_temp.check(
                                               p_category => NULL, p_reason => NULL))->>'status' = 'at_meta',
   'a step without p_refund failed');
 
--- Taken down with no refund: the money stays, the shop is told so.
+-- Taken down with no refund, by support staff (both roles may): the money
+-- stays, the shop is told so.
 SELECT pg_temp.check(
-  (public.admin_custom_whatsapp_template_step('40000000-0000-4000-8000-0000000000b1', 'withdrawn',
-                                              '30000000-0000-4000-8000-0000000000a1', NULL, 'Broke the rules after approval', false))->>'refunded_at' IS NULL,
-  'a take-down without a refund paid back');
+  (SELECT r->>'refunded_at' IS NULL AND r->>'status' = 'withdrawn'
+     FROM public.admin_custom_whatsapp_template_step('40000000-0000-4000-8000-0000000000b1', 'withdrawn',
+                                              '30000000-0000-4000-8000-0000000000a2', NULL, 'Broke the rules after approval', false) r),
+  'a take-down without a refund paid back, or support staff could not take a message down');
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.wallet_calls WHERE reference = 'custom_wa_refund:40000000-0000-4000-8000-0000000000b1'),
   'a take-down without a refund called the wallet');
 SELECT pg_temp.check(

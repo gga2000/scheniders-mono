@@ -53,6 +53,12 @@ CREATE FUNCTION pg_temp.balance(p_tenant text) RETURNS numeric LANGUAGE sql AS $
   SELECT balance_iqd FROM public.wallet WHERE tenant_id = p_tenant::uuid;
 $$;
 
+-- Staff: a super admin, a support login and a super admin who left.
+INSERT INTO public.admin_users (user_id, admin_role, is_active, email) VALUES
+  ('90000000-0000-4000-8000-0000000000aa', 'super_admin', true, 'ali@example.test'),
+  ('90000000-0000-4000-8000-0000000000ab', 'support_staff', true, 'karrar@example.test'),
+  ('90000000-0000-4000-8000-0000000000ac', 'super_admin', false, 'gone@example.test');
+
 INSERT INTO public.tenants (id, plan, status) VALUES
   ('10000000-0000-4000-8000-00000000000a', 'growth', 'trial'),      -- T
   ('20000000-0000-4000-8000-00000000000b', 'starter', 'active'),    -- P
@@ -239,6 +245,25 @@ SELECT pg_temp.as_service();
 SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', false, '90000000-0000-4000-8000-0000000000aa');
 SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true, NULL)$$) = '22023',
                      'a pause names the staff member');
+-- Pausing and resuming are a super admin's (pause_whatsapp), by admin_users:
+-- support staff, a super admin who left and an unknown id are refused, and
+-- the shop stays as it was (20261130100420).
+SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true,
+                                                                       '90000000-0000-4000-8000-0000000000ab')$$) = '42501',
+                     'support staff may not pause a shop');
+SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true,
+                                                                       '90000000-0000-4000-8000-0000000000ac')$$) = '42501',
+                     'a super admin who left may not pause a shop');
+SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('20000000-0000-4000-8000-00000000000b', true,
+                                                                       '90000000-0000-4000-8000-0000000000ad')$$) = '42501',
+                     'an unknown staff id may not pause a shop');
+SELECT pg_temp.check(pg_temp.check_send('20000000-0000-4000-8000-00000000000b', false) = 'ok', 'a refused pause leaves P sending');
+SELECT public.admin_whatsapp_pause('80000000-0000-4000-8000-000000000001', true, '90000000-0000-4000-8000-0000000000aa');
+SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('80000000-0000-4000-8000-000000000001', false,
+                                                                       '90000000-0000-4000-8000-0000000000ab')$$) = '42501',
+                     'support staff may not resume a paused shop either');
+SELECT pg_temp.check(pg_temp.check_send('80000000-0000-4000-8000-000000000001', false) = 'paused', 'a refused resume leaves G paused');
+SELECT public.admin_whatsapp_pause('80000000-0000-4000-8000-000000000001', false, '90000000-0000-4000-8000-0000000000aa');
 SELECT pg_temp.check(pg_temp.raised($$SELECT public.admin_whatsapp_pause('70000000-0000-4000-8000-000000000000', true,
                                                                        '90000000-0000-4000-8000-0000000000aa')$$) = 'P0002',
                      'no such shop');

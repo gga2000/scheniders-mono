@@ -69,6 +69,13 @@ INSERT INTO auth.users (id) VALUES
   ('e3000000-0000-4000-8000-000000000001'), ('e3000000-0000-4000-8000-000000000002'),
   ('e3000000-0000-4000-8000-000000000003'), ('e3000000-0000-4000-8000-000000000004'),
   ('e3000000-0000-4000-8000-0000000000a1');
+-- In admin_users from the start: approving a receipt takes the staff member
+-- from here (20261130100420).
+INSERT INTO public.admin_users (user_id, admin_role, is_active, email) VALUES
+  ('e3000000-0000-4000-8000-000000000001', 'super_admin', true, 'ali@example.test'),
+  ('e3000000-0000-4000-8000-000000000002', 'support_staff', true, 'sara@example.test'),
+  ('e3000000-0000-4000-8000-000000000003', 'support_staff', false, 'gone@example.test'),
+  ('e3000000-0000-4000-8000-000000000004', 'super_admin', true, NULL);
 
 -- A and B send receipts. 411-422 need money (or nearly); 430-432 never count;
 -- 433-437 are paused, on hold or closed: listed only for a wallet below zero.
@@ -440,11 +447,6 @@ END $$;
 -- 6. A new receipt alerts staff phones inside support hours.
 INSERT INTO public.chat_push_config (id, staff_function_url, edge_secret)
 VALUES (1, 'https://example.test/functions/v1/send-staff-push', 'secret');
-INSERT INTO public.admin_users (user_id, admin_role, is_active) VALUES
-  ('e3000000-0000-4000-8000-000000000001', 'super_admin', true),
-  ('e3000000-0000-4000-8000-000000000002', 'support_staff', true),
-  ('e3000000-0000-4000-8000-000000000003', 'support_staff', false),
-  ('e3000000-0000-4000-8000-000000000004', 'super_admin', true);
 INSERT INTO public.admin_push_subscriptions (admin_user_id, endpoint) VALUES
   ('e3000000-0000-4000-8000-000000000001', 'https://push.test/ali'),
   ('e3000000-0000-4000-8000-000000000002', 'https://push.test/sara'),

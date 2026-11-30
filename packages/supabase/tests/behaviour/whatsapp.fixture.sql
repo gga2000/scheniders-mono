@@ -25,6 +25,15 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.uid', true), '')::uuid
 $$;
 
+-- Staff, as live: admin_whatsapp_pause takes the staff member from here
+-- (staff_actor_email, 20261130100420).
+CREATE TABLE public.admin_users (
+    user_id uuid PRIMARY KEY,
+    admin_role text NOT NULL,
+    is_active boolean NOT NULL DEFAULT true,
+    email text
+);
+
 CREATE TYPE public.plan_tier AS ENUM ('starter', 'growth', 'professional', 'enterprise', 'internal');
 CREATE TYPE public.tenant_status AS ENUM ('trial', 'active', 'suspended', 'cancelled', 'limited');
 
