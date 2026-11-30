@@ -119,3 +119,50 @@ describe("EditUserModal making a member admin", () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 });
+
+// Taking an admin's access away asks for the same proof (R4-AUTH-03).
+describe("EditUserModal demoting or removing an admin", () => {
+    const ADMIN: UserProfile = { ...MEMBER, id: "admin-2", email: "omar@example.com", display_name: "Omar", role: "admin" };
+    const removeCalls = () => authedFetch.mock.calls.filter(([input]) => input === "/api/team/remove-member");
+    const removeBody = (n: number) => JSON.parse(String(removeCalls()[n]?.[1]?.body)) as Record<string, unknown>;
+
+    beforeEach(() => {
+        toast.success.mockReset();
+        toast.error.mockReset();
+        rpc.mockClear();
+    });
+    afterEach(() => {
+        cleanup();
+        authedFetch.mockReset();
+    });
+
+    it("asks to confirm before demoting an admin, then saves again with the proof", async () => {
+        answers(stepUp(), json(200, { success: true, data: { userId: ADMIN.id, role: "viewer" } }));
+        const onClose = vi.fn();
+        render(<EditUserModal user={ADMIN} onClose={onClose} onUpdate={vi.fn()} />);
+        fireEvent.change(screen.getByRole("combobox"), { target: { value: "viewer" } });
+        fireEvent.click(screen.getByRole("button", { name: "team.edit.save" }));
+
+        const dialog = await screen.findByTestId("step-up-dialog");
+        expect(dialog.getAttribute("data-purpose")).toBe("adminRevoke");
+        fireEvent.click(screen.getByText("prove"));
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        expect(sentBody(1)).toEqual({ userId: ADMIN.id, role: "viewer", step_up_token: "tok" });
+    });
+
+    it("removes through the server, asks to confirm for an admin, and removes again with the proof", async () => {
+        answers(stepUp(), json(200, { success: true }));
+        const onClose = vi.fn();
+        render(<EditUserModal user={ADMIN} onClose={onClose} onUpdate={vi.fn()} />);
+        fireEvent.click(screen.getByText("team.edit.remove"));
+        fireEvent.click(screen.getByText("team.edit.removeYes"));
+
+        const dialog = await screen.findByTestId("step-up-dialog");
+        expect(dialog.getAttribute("data-purpose")).toBe("adminRevoke");
+        expect(removeBody(0)).toEqual({ tenantId: "t1", userId: ADMIN.id });
+        fireEvent.click(screen.getByText("prove"));
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        expect(removeBody(1)).toEqual({ tenantId: "t1", userId: ADMIN.id, step_up_token: "tok" });
+        expect(rpc).not.toHaveBeenCalledWith("remove_team_member", expect.anything());
+    });
+});

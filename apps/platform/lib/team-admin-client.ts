@@ -6,8 +6,8 @@ import type { UserRole } from "@/lib/permissions";
  * Browser side of making someone a shop admin (lib/auth/step-up-admin.ts):
  * the team routes answer `step_up_required` until the admin proves it is
  * them, and the page then shows "Confirm it's you"
- * (components/auth/step-up-dialog.tsx, purpose "admin") and asks again with
- * its token.
+ * (components/auth/step-up-dialog.tsx, purpose "admin", or "adminRevoke" for
+ * taking an admin down or out) and asks again with its token.
  */
 
 const refusalReply = z.object({ code: z.string().optional() });
@@ -21,6 +21,26 @@ export function asksForStepUp(body: unknown): boolean {
 /** A request body with the step-up token added, when there is one. */
 export function withStepUpToken<T extends object>(body: T, stepUpToken: string | undefined): T & { step_up_token?: string } {
     return stepUpToken === undefined ? body : { ...body, step_up_token: stepUpToken };
+}
+
+export type MemberRemoval = { ok: true } | { ok: false; reason: "step_up" | "failed"; message?: string };
+
+/**
+ * Takes a member out of a shop the caller administers (POST
+ * /api/team/remove-member); removing an admin answers step_up_required until
+ * the proof comes (R4-AUTH-03).
+ */
+export async function removeTeamMember(tenantId: string, userId: string, stepUpToken?: string): Promise<MemberRemoval> {
+    const res = await authedFetch("/api/team/remove-member", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withStepUpToken({ tenantId, userId }, stepUpToken)),
+    });
+    if (res.ok) return { ok: true };
+    const body: unknown = await res.json().catch(() => null);
+    if (asksForStepUp(body)) return { ok: false, reason: "step_up" };
+    const detail = z.object({ error: z.string() }).safeParse(body);
+    return { ok: false, reason: "failed", message: detail.success ? detail.data.error : undefined };
 }
 
 export type RoleChange = { ok: true } | { ok: false; reason: "step_up" | "failed" };

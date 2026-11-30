@@ -121,6 +121,11 @@ export async function listPasskeys(): Promise<PasskeySummary[]> {
     return reply.data.data;
 }
 
-export async function deletePasskey(id: string): Promise<boolean> {
-    return (await fetch(`/api/auth/passkey?id=${encodeURIComponent(id)}`, { method: "DELETE" })).ok;
+export async function deletePasskey(id: string, stepUpToken?: string): Promise<"removed" | "step_up" | "failed"> {
+    const res = await fetch(`/api/auth/passkey?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: stepUpToken === undefined ? {} : { "x-step-up-token": stepUpToken },
+    });
+    if (await wantsStepUp(res)) return "step_up";
+    return res.ok ? "removed" : "failed";
 }

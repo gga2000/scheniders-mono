@@ -21,6 +21,8 @@ export function PasskeyRows() {
     const [available, setAvailable] = useState(false);
     const [busy, setBusy] = useState(false);
     const [askingProof, setAskingProof] = useState(false);
+    /** The passkey being removed while its step-up proof is asked for (R4-AUTH-04). */
+    const [removing, setRemoving] = useState<string | null>(null);
     /**
      * The step-up proof, kept until a passkey is made with it: a browser may
      * refuse to open its prompt so long after the press, and the next press
@@ -63,11 +65,16 @@ export function PasskeyRows() {
         }
     };
 
-    const remove = async (id: string) => {
+    const remove = async (id: string, stepUpToken?: string) => {
         setBusy(true);
-        const removed = await deletePasskey(id);
+        const removed = await deletePasskey(id, stepUpToken);
         setBusy(false);
-        if (!removed) {
+        if (removed === "step_up") {
+            // No proof yet, or the one given ran out: ask (again), then remove this one.
+            setRemoving(id);
+            return;
+        }
+        if (removed === "failed") {
             toast.error(t("settings.signin.passkeyFailed"));
             return;
         }
@@ -123,6 +130,17 @@ export function PasskeyRows() {
                         setAskingProof(false);
                         setProof(token);
                         void add(token);
+                    }}
+                />
+            )}
+            {removing !== null && (
+                <StepUpDialog
+                    purpose="passkeyRemove"
+                    onClose={() => setRemoving(null)}
+                    onProven={(token) => {
+                        const id = removing;
+                        setRemoving(null);
+                        void remove(id, token);
                     }}
                 />
             )}

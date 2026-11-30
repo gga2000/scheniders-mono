@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { authedFetch } from "@/lib/authed-fetch";
-import { supabase } from "@/lib/supabase";
+import { removeTeamMember } from "@/lib/team-admin-client";
 
 /**
  * Browser side of the post-reset admins list (components/auth/reset-recent-admins.tsx):
  * the admins added to the owner's shops in the last 30 days
- * (GET /api/team/recent-admins), and their removal with the same database
- * function as Settings › Team's Remove (remove_team_member, which checks the
- * caller administers the shop).
+ * (GET /api/team/recent-admins), and their removal through the same route as
+ * Settings › Team's Remove (POST /api/team/remove-member).
  */
 
 const recentAdmin = z.object({
@@ -31,9 +30,10 @@ export async function loadRecentAdmins(): Promise<RecentAdmin[]> {
     return reply.data.data;
 }
 
-export type AdminRemoval = { ok: true } | { ok: false; message: string };
+export type AdminRemoval = { ok: true } | { ok: false; reason: "step_up" | "failed" };
 
-export async function removeRecentAdmin(admin: Pick<RecentAdmin, "tenantId" | "userId">): Promise<AdminRemoval> {
-    const { error } = await supabase.rpc("remove_team_member", { p_tenant_id: admin.tenantId, p_user_id: admin.userId });
-    return error ? { ok: false, message: error.message } : { ok: true };
+/** Removing an admin asks for the owner's proof first (R4-AUTH-03): "step_up" until `stepUpToken` comes. */
+export async function removeRecentAdmin(admin: Pick<RecentAdmin, "tenantId" | "userId">, stepUpToken?: string): Promise<AdminRemoval> {
+    const removal = await removeTeamMember(admin.tenantId, admin.userId, stepUpToken);
+    return removal.ok ? removal : { ok: false, reason: removal.reason };
 }
