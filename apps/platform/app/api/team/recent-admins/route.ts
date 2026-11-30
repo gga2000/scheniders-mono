@@ -29,7 +29,7 @@ const memberRows = z.array(
             .transform((profile) => (Array.isArray(profile) ? (profile[0] ?? null) : profile)),
     }),
 );
-const promotionRows = z.array(z.object({ tenant_id: z.string(), entity_id: z.string().nullable(), created_at: z.string() }));
+const promotionRows = z.array(z.object({ tenant_id: z.string(), user_id: z.string(), promoted_at: z.string() }));
 const shopRows = z.array(
     z.object({
         id: z.string(),
@@ -62,8 +62,9 @@ async function adminShopsOf(service: ServiceClient, userId: string): Promise<str
  * The other admins of these shops who joined as admin, or were made admin,
  * in the last RECENT_ADMIN_DAYS days. Joining is the membership's own date; a
  * promotion is the bell's "role changed to admin" line (log_team_notification
- * writes one for every role change, whoever made it). Platform staff are left
- * out: a shop admin cannot remove them, and they are no thief's.
+ * writes one for every role change, whoever made it), read through
+ * team_recent_admin_promotions. Platform staff are left out: a shop admin
+ * cannot remove them, and they are no thief's.
  */
 async function recentAdminsOf(service: ServiceClient, userId: string, tenantIds: string[]): Promise<RecentAdmin[]> {
     const since = Date.now() - RECENT_ADMIN_DAYS * 24 * 60 * 60 * 1000;
@@ -76,24 +77,17 @@ async function recentAdminsOf(service: ServiceClient, userId: string, tenantIds:
             .eq("role", "admin")
             .eq("status", "active")
             .neq("user_id", userId),
-        service
-            .from("notifications")
-            .select("tenant_id, entity_id, created_at")
-            .in("tenant_id", tenantIds)
-            .eq("type", "team.role_changed")
-            .eq("payload->>new_role", "admin")
-            .gte("created_at", sinceIso),
+        service.rpc("team_recent_admin_promotions", { p_tenant_ids: tenantIds, p_since: sinceIso }),
         service.from("tenants").select(`id, ${SHOP_IDENTITY_COLUMNS}`).in("id", tenantIds),
     ]);
     if (members.error) throw new Error(`tenant_members read failed: ${members.error.message}`);
-    if (promotions.error) throw new Error(`notifications read failed: ${promotions.error.message}`);
+    if (promotions.error) throw new Error(`team_recent_admin_promotions failed: ${promotions.error.message}`);
     if (shops.error) throw new Error(`tenants read failed: ${shops.error.message}`);
 
     const promotedAt = new Map<string, string[]>();
     for (const row of promotionRows.parse(promotions.data ?? [])) {
-        if (!row.entity_id) continue;
-        const key = `${row.tenant_id}:${row.entity_id}`;
-        promotedAt.set(key, [...(promotedAt.get(key) ?? []), row.created_at]);
+        const key = `${row.tenant_id}:${row.user_id}`;
+        promotedAt.set(key, [...(promotedAt.get(key) ?? []), row.promoted_at]);
     }
     const shopName = new Map(shopRows.parse(shops.data ?? []).map((row) => [row.id, shopIdentityFromRow(row).name]));
 

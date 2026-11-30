@@ -22,6 +22,7 @@ const SERVER_ONLY = [
     /^lib\/qi\/settle\.ts$/,
     /^lib\/prime\/send\.ts$/,
     /^lib\/prime\/link-code\.ts$/,
+    /^lib\/ai-budget\.ts$/,
 ];
 
 describe("Sentry in browser code", () => {
@@ -46,7 +47,7 @@ describe("Sentry in browser code", () => {
 
     it("server-only modules allowed above are not imported by client components", () => {
         const root = join(__dirname, "..");
-        const serverLib = ["lib/job-monitor", "lib/cron-budget", "lib/qi/settle", "lib/prime/send", "lib/prime/link-code", "lib/mcp/"];
+        const serverLib = ["lib/job-monitor", "lib/cron-budget", "lib/qi/settle", "lib/prime/send", "lib/prime/link-code", "lib/ai-budget", "lib/mcp/"];
         const offenders: string[] = [];
         const walk = (dir: string) => {
             for (const name of readdirSync(dir)) {

@@ -8,7 +8,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 
 let answer: (call: FakeCall) => FakeResult = () => ({});
-let fake = fakeServiceClient((call) => answer(call));
+const promotionsRpc = (name: string): FakeResult =>
+    name === "team_recent_admin_promotions" ? { data: [{ tenant_id: SHOP_A, user_id: "u-promoted", promoted_at: daysAgo(3) }] } : {};
+let fake = fakeServiceClient((call) => answer(call), { rpc: promotionsRpc });
 
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: async (token: string) => (token === "good" ? { user: { id: OWNER }, error: null } : { user: null, error: "bad" }),
@@ -45,11 +47,10 @@ beforeEach(() => {
                 ],
             };
         }
-        if (call.table === "notifications") return { data: [{ tenant_id: SHOP_A, entity_id: "u-promoted", created_at: daysAgo(3) }] };
         if (call.table === "tenants") return { data: [{ id: SHOP_A, business_name: "lm", identity_name: "متجر سارة" }, { id: SHOP_B, business_name: "Shop B" }] };
         return {};
     };
-    fake = fakeServiceClient((call) => answer(call));
+    fake = fakeServiceClient((call) => answer(call), { rpc: promotionsRpc });
 });
 
 describe("GET /api/team/recent-admins (after a forgot-password reset)", () => {
@@ -73,20 +74,20 @@ describe("GET /api/team/recent-admins (after a forgot-password reset)", () => {
         const others = fake.calls.find((c) => c.table === "tenant_members" && filtersOf(c, "in").length > 0);
         expect(filtersOf(others, "in")).toEqual([["tenant_id", [SHOP_A, SHOP_B]]]);
         expect(filtersOf(others, "neq")).toEqual([["user_id", OWNER]]);
-        const promotions = fake.calls.find((c) => c.table === "notifications");
-        expect(filtersOf(promotions, "eq")).toEqual([
-            ["type", "team.role_changed"],
-            ["payload->>new_role", "admin"],
-        ]);
-        const since = Date.parse(String(filtersOf(promotions, "gte")[0]?.[1]));
+        // Promotions come through the server-only function, never a direct read of the bell's table.
+        expect(fake.calls.some((c) => c.table === "notifications")).toBe(false);
+        expect(fake.rpcCalls.map((c) => c.name)).toEqual(["team_recent_admin_promotions"]);
+        const args = fake.rpcCalls[0]?.args as { p_tenant_ids: string[]; p_since: string };
+        expect(args.p_tenant_ids).toEqual([SHOP_A, SHOP_B]);
+        const since = Date.parse(args.p_since);
         expect(Math.abs(Date.now() - 30 * DAY - since)).toBeLessThan(60_000);
     });
 
     it("lists nothing for someone who administers no shop, or whose profile is switched off", async () => {
         answer = (call) => (call.table === "user_profiles" ? { data: { is_active: false } } : { data: [{ tenant_id: SHOP_A }] });
-        fake = fakeServiceClient((call) => answer(call));
+        fake = fakeServiceClient((call) => answer(call), { rpc: promotionsRpc });
         expect(await (await list()).json()).toEqual({ success: true, data: [] });
-        expect(fake.calls.some((c) => c.table === "notifications")).toBe(false);
+        expect(fake.rpcCalls).toEqual([]);
     });
 
     it("needs a signed-in caller", async () => {
