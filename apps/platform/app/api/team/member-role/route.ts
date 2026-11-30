@@ -29,7 +29,7 @@ interface RoleChange {
  * The change itself, as the admin (their access token), so the database
  * holds it to its rules: RLS (an admin of this shop), the tenant_members
  * guard (never one's own row, a platform administrator only by one) and,
- * for admin, the permission written just before (migration 20261130100399).
+ * for admin, the permission written just before (migration 20261130033340).
  * The bell names the admin who did it (log_team_notification reads auth.uid()).
  */
 async function changeRole(change: RoleChange): Promise<NextResponse> {

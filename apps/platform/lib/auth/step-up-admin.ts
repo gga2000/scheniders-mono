@@ -13,7 +13,7 @@ import { spendFreshProof, STEP_UP_REQUIRED, type FreshProof, type StepUpSession 
  * back and sending an admin invite again), creating a login as admin
  * (/api/auth/create-user), and changing a member's role to admin
  * (/api/team/member-role). The database refuses the last one from the browser
- * without this server's say-so (migration 20261130100399).
+ * without this server's say-so (migration 20261130033340).
  */
 
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
@@ -63,7 +63,7 @@ export interface AdminGrant {
 /**
  * The database's permission for `grantedBy` to make `userId` an admin of
  * `tenantId`, once, in the next 60 seconds (team_admin_grants, migration
- * 20261130031221; the trigger of 20261130100399 spends it and refuses the
+ * 20261130031221; the trigger of 20261130033340 spends it and refuses the
  * change without one). Write it only once the proof is spent, right before
  * the change, after clearing the shop's expired ones; answers its id for
  * withdrawAdminGrant.
