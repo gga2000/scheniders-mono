@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { withFailureReport } from "@/lib/job-monitor";
+import { requireRequestCaller } from "@/lib/auth/require-request-caller";
+import { bearerStepUpSession, bearerTokenOf, withSpentProof } from "@/lib/auth/step-up";
+import { adminStepUpRequired, allowAdminGrant, proofToGiveRole, withdrawAdminGrant } from "@/lib/auth/step-up-admin";
+import { createSupabaseServerClientWithToken, createSupabaseServiceClient } from "@/lib/supabase-server";
+
+export const dynamic = "force-dynamic";
+
+type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
+
+const bodySchema = z.object({
+    userId: z.uuid(),
+    role: z.enum(["admin", "employee", "viewer"]),
+    /** From /api/auth/step-up, when the admin had to prove it is them first. */
+    step_up_token: z.string().min(1).max(200).optional(),
+});
+
+const updatedRows = z.array(z.object({ user_id: z.string() }));
+
+interface RoleChange {
+    tenantId: string;
+    callerId: string;
+    accessToken: string;
+    userId: string;
+    role: "admin" | "employee" | "viewer";
+}
+
+/**
+ * The change itself, as the admin (their access token), so the database
+ * holds it to its rules: RLS (an admin of this shop), the tenant_members
+ * guard (never one's own row, a platform administrator only by one) and,
+ * for admin, the permission written just before (migration 20261130100399).
+ * The bell names the admin who did it (log_team_notification reads auth.uid()).
+ */
+async function changeRole(service: ServiceClient, change: RoleChange): Promise<NextResponse> {
+    const grantId =
+        change.role === "admin" ? await allowAdminGrant(service, { tenantId: change.tenantId, userId: change.userId, grantedBy: change.callerId }) : null;
+    try {
+        const asAdmin = createSupabaseServerClientWithToken(change.accessToken);
+        const { data, error } = await asAdmin
+            .from("tenant_members")
+            .update({ role: change.role })
+            .eq("tenant_id", change.tenantId)
+            .eq("user_id", change.userId)
+            .select("user_id");
+        if (error) {
+            const refused = error.code === "42501";
+            return NextResponse.json({ success: false, error: error.message }, { status: refused ? 403 : 400 });
+        }
+        if (updatedRows.parse(data ?? []).length === 0) {
+            return NextResponse.json({ success: false, error: "member_not_found" }, { status: 404 });
+        }
+        return NextResponse.json({ success: true, data: { userId: change.userId, role: change.role } }, { headers: { "Cache-Control": "no-store" } });
+    } finally {
+        if (grantId) await withdrawAdminGrant(service, grantId);
+    }
+}
+
+/**
+ * POST /api/team/member-role { userId, role, step_up_token? }: an admin
+ * changes a member's role in their active shop (Settings › Team, the edit
+ * member window). Making someone admin needs the admin's fresh proof
+ * (lib/auth/step-up-admin.ts): a stolen session must not plant an admin who
+ * keeps the shop after the owner's password reset (security review round 3,
+ * R3-01). The shop is the caller's own active one, never one the request
+ * names. Answers step_up_required (403) until the proof comes.
+ */
+async function handlePOST(request: Request): Promise<NextResponse> {
+    const caller = await requireRequestCaller(request, "tenant-admin", { refuseWhileLocked: true });
+    if (!caller.ok) return caller.response;
+    const accessToken = bearerTokenOf(request);
+    if (!accessToken) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+
+    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ success: false, error: "bad_request" }, { status: 400 });
+    const { userId, role, step_up_token: stepUpToken } = parsed.data;
+    if (userId === caller.userId) {
+        return NextResponse.json({ success: false, error: "cannot_change_own_role" }, { status: 403 });
+    }
+
+    const service = createSupabaseServiceClient();
+    const proof = await proofToGiveRole(service, bearerStepUpSession(request, caller.userId), role, stepUpToken);
+    if (!proof) return adminStepUpRequired();
+    return withSpentProof(service, proof, () => changeRole(service, { tenantId: caller.tenantId, callerId: caller.userId, accessToken, userId, role }));
+}
+
+export const POST = withFailureReport("api/team/member-role POST", handlePOST);

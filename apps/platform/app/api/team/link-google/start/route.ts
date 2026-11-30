@@ -2,7 +2,7 @@ import { verifyAccessToken, createSupabaseServiceClient } from "@/lib/supabase-s
 import { activeTenantRole } from "@/lib/auth/active-tenant-role";
 import { linkTargetAllowed } from "@/lib/auth/link-target";
 import { NextResponse } from "next/server";
-import { randomBytes } from "crypto";
+import { newAccountLinkToken } from "@/lib/auth/account-link-token";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
 
@@ -51,11 +51,11 @@ async function handlePOST(request: Request) {
             );
         }
 
-        // Generate + store a single-use token.
-        const linkToken = randomBytes(32).toString("base64url");
+        // A single-use token: the link carries it, the table only its hash.
+        const { token: linkToken, hash } = newAccountLinkToken();
         const expiresAt = new Date(Date.now() + TTL_MINUTES * 60_000).toISOString();
         const { error: insertErr } = await admin.from("account_link_tokens").insert({
-            token: linkToken,
+            token_hash: hash,
             target_user_id: targetUserId,
             tenant_id: tenantId,
             provider: "google",

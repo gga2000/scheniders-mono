@@ -11,6 +11,8 @@ import { UserRole, PERMISSION_CATEGORIES } from "@/lib/permissions";
 import { activityLogger, ActivityLogEntry } from "@/lib/activity-logger";
 import { toast } from "@/hooks/use-toast";
 import { toggleUserOverrideAction } from "@/app/actions/permissions";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
+import { changeMemberRole } from "@/lib/team-admin-client";
 import {
     AVATAR_MAX_BYTES,
     AVATAR_TYPES,
@@ -38,6 +40,8 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
     const [saving, setSaving] = useState(false);
     const [removing, setRemoving] = useState(false);
     const [confirmRemove, setConfirmRemove] = useState(false);
+    /** Making the member admin waits for "Confirm it's you" (lib/auth/step-up-admin.ts). */
+    const [stepUp, setStepUp] = useState(false);
     const canRemove = currentUser?.id !== user.id;
 
     // Permission Overrides State
@@ -149,7 +153,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
         }
     };
 
-    const saveProfile = async () => {
+    const saveProfile = async (stepUpToken?: string) => {
         if (!tenantId) {
             toast.error(t("team.err.noStore"));
             return;
@@ -167,15 +171,17 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
             });
             if (error) throw error;
 
-            // The role is per store: it lives on this tenant's membership row.
-            // RLS lets only a tenant admin change it, and never their own.
+            // The role is per store: it lives on this tenant's membership row,
+            // changed by the server as this admin (never their own). Making
+            // someone admin asks the admin to confirm it is them first, and
+            // the save goes again with the proof.
             if (role !== user.role) {
-                const { error: roleError } = await supabase
-                    .from("tenant_members")
-                    .update({ role })
-                    .eq("tenant_id", tenantId)
-                    .eq("user_id", user.id);
-                if (roleError) throw roleError;
+                const changed = await changeMemberRole(user.id, role, stepUpToken);
+                if (!changed.ok && changed.reason === "step_up") {
+                    setStepUp(true);
+                    return;
+                }
+                if (!changed.ok) throw new Error(t("team.edit.saveFail"));
             }
 
             await activityLogger.log({
@@ -404,7 +410,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                             </div>
 
                             <button
-                                onClick={saveProfile}
+                                onClick={() => void saveProfile()}
                                 disabled={saving}
                                 className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                             >
@@ -565,6 +571,16 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                     )}
                 </div>
             </motion.div>
+            {stepUp && (
+                <StepUpDialog
+                    purpose="admin"
+                    onClose={() => setStepUp(false)}
+                    onProven={(token) => {
+                        setStepUp(false);
+                        void saveProfile(token);
+                    }}
+                />
+            )}
         </div>
     );
 }

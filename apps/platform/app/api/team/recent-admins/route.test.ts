@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeServiceClient, type FakeCall, type FakeResult } from "@/lib/testing/fake-service-client";
+
+const OWNER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const SHOP_A = "11111111-1111-4111-8111-111111111111";
+const SHOP_B = "22222222-2222-4222-8222-222222222222";
+const DAY = 24 * 60 * 60 * 1000;
+const daysAgo = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+
+let answer: (call: FakeCall) => FakeResult = () => ({});
+let fake = fakeServiceClient((call) => answer(call));
+
+vi.mock("@/lib/supabase-server", () => ({
+    verifyAccessToken: async (token: string) => (token === "good" ? { user: { id: OWNER }, error: null } : { user: null, error: "bad" }),
+    createSupabaseServiceClient: () => fake.client,
+}));
+
+import { GET } from "./route";
+
+const list = (token = "good") => GET(new Request("https://app.example/api/team/recent-admins", { headers: { Authorization: `Bearer ${token}` } }));
+
+function filtersOf(call: FakeCall | undefined, method: string): unknown[][] {
+    return (call?.filters ?? []).filter((f) => f.method === method).map((f) => f.args);
+}
+
+const profile = (name: string | null, email: string, role = "admin") => ({ display_name: name, email, role });
+
+beforeEach(() => {
+    answer = (call) => {
+        if (call.table === "user_profiles") return { data: { is_active: true } };
+        if (call.table === "tenant_members" && filtersOf(call, "eq").some(([column]) => column === "user_id")) {
+            return { data: [{ tenant_id: SHOP_A }, { tenant_id: SHOP_B }] };
+        }
+        if (call.table === "tenant_members") {
+            return {
+                data: [
+                    // Joined as admin a week ago.
+                    { tenant_id: SHOP_A, user_id: "u-new", joined_at: daysAgo(7), invited_at: daysAgo(8), user_profiles: profile("سارة", "sara@shop.iq") },
+                    // A member for a year, made admin 3 days ago.
+                    { tenant_id: SHOP_A, user_id: "u-promoted", joined_at: daysAgo(365), invited_at: daysAgo(366), user_profiles: [profile(null, "omar@shop.iq")] },
+                    // An admin for a year: not new.
+                    { tenant_id: SHOP_B, user_id: "u-old", joined_at: daysAgo(365), invited_at: daysAgo(366), user_profiles: profile("علي", "ali@shop.iq") },
+                    // Platform staff: never listed.
+                    { tenant_id: SHOP_B, user_id: "u-staff", joined_at: daysAgo(2), invited_at: daysAgo(2), user_profiles: profile("Staff", "staff@fermi.iq", "super_admin") },
+                ],
+            };
+        }
+        if (call.table === "notifications") return { data: [{ tenant_id: SHOP_A, entity_id: "u-promoted", created_at: daysAgo(3) }] };
+        if (call.table === "tenants") return { data: [{ id: SHOP_A, business_name: "lm", identity_name: "متجر سارة" }, { id: SHOP_B, business_name: "Shop B" }] };
+        return {};
+    };
+    fake = fakeServiceClient((call) => answer(call));
+});
+
+describe("GET /api/team/recent-admins (after a forgot-password reset)", () => {
+    it("lists the admins who joined, or were made admin, in the owner's shops in the last 30 days, newest first", async () => {
+        const res = await list();
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { data: { userId: string; shop: string; name: string | null; email: string | null; addedAt: string }[] };
+        expect(body.data.map((admin) => admin.userId)).toEqual(["u-promoted", "u-new"]);
+        expect(body.data[0]).toMatchObject({ tenantId: SHOP_A, shop: "متجر سارة", name: null, email: "omar@shop.iq" });
+        expect(body.data[1]).toMatchObject({ name: "سارة", email: "sara@shop.iq" });
+    });
+
+    it("reads only the shops the caller is an active admin of, never the caller, and only the last 30 days of promotions", async () => {
+        await list();
+        const mine = fake.calls.find((c) => c.table === "tenant_members" && filtersOf(c, "eq").some(([column]) => column === "user_id"));
+        expect(filtersOf(mine, "eq")).toEqual([
+            ["user_id", OWNER],
+            ["role", "admin"],
+            ["status", "active"],
+        ]);
+        const others = fake.calls.find((c) => c.table === "tenant_members" && filtersOf(c, "in").length > 0);
+        expect(filtersOf(others, "in")).toEqual([["tenant_id", [SHOP_A, SHOP_B]]]);
+        expect(filtersOf(others, "neq")).toEqual([["user_id", OWNER]]);
+        const promotions = fake.calls.find((c) => c.table === "notifications");
+        expect(filtersOf(promotions, "eq")).toEqual([
+            ["type", "team.role_changed"],
+            ["payload->>new_role", "admin"],
+        ]);
+        const since = Date.parse(String(filtersOf(promotions, "gte")[0]?.[1]));
+        expect(Math.abs(Date.now() - 30 * DAY - since)).toBeLessThan(60_000);
+    });
+
+    it("lists nothing for someone who administers no shop, or whose profile is switched off", async () => {
+        answer = (call) => (call.table === "user_profiles" ? { data: { is_active: false } } : { data: [{ tenant_id: SHOP_A }] });
+        fake = fakeServiceClient((call) => answer(call));
+        expect(await (await list()).json()).toEqual({ success: true, data: [] });
+        expect(fake.calls.some((c) => c.table === "notifications")).toBe(false);
+    });
+
+    it("needs a signed-in caller", async () => {
+        expect((await list("bad")).status).toBe(401);
+        expect(fake.calls).toEqual([]);
+    });
+});

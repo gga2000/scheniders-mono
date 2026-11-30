@@ -145,7 +145,8 @@ export type Database = {
           provider: string
           target_user_id: string
           tenant_id: string
-          token: string
+          token: string | null
+          token_hash: string | null
           used_at: string | null
         }
         Insert: {
@@ -156,7 +157,8 @@ export type Database = {
           provider?: string
           target_user_id: string
           tenant_id: string
-          token: string
+          token?: string | null
+          token_hash?: string | null
           used_at?: string | null
         }
         Update: {
@@ -167,7 +169,8 @@ export type Database = {
           provider?: string
           target_user_id?: string
           tenant_id?: string
-          token?: string
+          token?: string | null
+          token_hash?: string | null
           used_at?: string | null
         }
         Relationships: [

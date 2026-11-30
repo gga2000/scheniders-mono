@@ -14,6 +14,7 @@ vi.mock("@/lib/supabase-server", () => ({
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: (...args: unknown[]) => reportOrderError(...args) }));
 
 import {
+    bearerStepUpSession,
     checkAccountPassword,
     issueStepUpProof,
     readSignedInSession,
@@ -22,6 +23,7 @@ import {
     sessionClaims,
     signedInWithPasswordJustNow,
     spendEmailLinkGrant,
+    spendFreshProof,
     spendStepUpProof,
     stepUpMethods,
     stepUpProofHolds,
@@ -89,6 +91,50 @@ describe("readSignedInSession", () => {
         const refused = fakeSessionClient();
         refused.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { message: "session revoked" } });
         expect(await readSignedInSession(refused.client as unknown as SessionClient)).toBeNull();
+    });
+});
+
+describe("bearerStepUpSession", () => {
+    const withBearer = (token: string | null) =>
+        new Request("https://app.example/api/team/member-role", token === null ? {} : { headers: { Authorization: `Bearer ${token}` } });
+
+    it("reads the session and its last password sign-in from the bearer token the route just had checked", () => {
+        const token = accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "password", timestamp: 1_700_000_000 }] });
+        expect(bearerStepUpSession(withBearer(token), TEST_USER_ID)).toEqual({
+            user: { id: TEST_USER_ID },
+            sessionId: TEST_SESSION_ID,
+            passwordSignedInAt: 1_700_000_000_000,
+        });
+        const linkSession = accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "otp", timestamp: 1 }] });
+        expect(bearerStepUpSession(withBearer(linkSession), TEST_USER_ID)?.passwordSignedInAt).toBeNull();
+    });
+
+    it("names no session without a token, for another user's token, or one with no session", () => {
+        const token = accessTokenWith({ session_id: TEST_SESSION_ID });
+        expect(bearerStepUpSession(withBearer(null), TEST_USER_ID)).toBeNull();
+        expect(bearerStepUpSession(withBearer(token), "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")).toBeNull();
+        expect(bearerStepUpSession(withBearer("not-a-token"), TEST_USER_ID)).toBeNull();
+        const noSession = `x.${Buffer.from(JSON.stringify({ sub: TEST_USER_ID })).toString("base64url")}.y`;
+        expect(bearerStepUpSession(withBearer(noSession), TEST_USER_ID)).toBeNull();
+    });
+});
+
+describe("spendFreshProof", () => {
+    it("lets a password sign-in of moments ago through without spending anything", async () => {
+        const fresh = { ...SESSION, passwordSignedInAt: Date.now() - 60_000 };
+        expect(await spendFreshProof(service(), fresh, "tok")).toEqual({ proofId: null });
+        expect(fake.calls).toEqual([]);
+    });
+
+    it("otherwise spends the step-up proof, once, and refuses without one", async () => {
+        answer = () => ({ data: [{ id: PROOF_ID }] });
+        expect(await spendFreshProof(service(), SESSION, "tok")).toEqual({ proofId: PROOF_ID });
+        expect(fake.calls[0]).toMatchObject({ table: "auth_step_up_proofs", op: "update" });
+        expect(filter(fake.calls[0], "eq")[0]).toEqual(["token_hash", sha256("tok")]);
+
+        answer = () => ({ data: [] });
+        expect(await spendFreshProof(service(), SESSION, "tok")).toBeNull();
+        expect(await spendFreshProof(service(), { ...SESSION, passwordSignedInAt: Date.now() - 11 * 60_000 }, undefined)).toBeNull();
     });
 });
 
