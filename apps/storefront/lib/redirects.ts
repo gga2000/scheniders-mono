@@ -8,9 +8,10 @@ import type { StoreConfigV2 } from "@scheniders/shared";
  *
  * Call BEFORE `notFound()` on slug-driven routes (product/category): if the
  * relative path matches a published redirect rule, this issues a 308 (or 307
- * for temporary) and never returns. The target is resolved under the tenant
- * base (`/s/<tenant>`). No-op when nothing matches, so the caller falls through
- * to `notFound()`.
+ * for temporary) and never returns. The target is resolved under the store's
+ * public base (`x-store-base`: bare on a subdomain or custom domain,
+ * `/s/<tenant>` in path mode). No-op when nothing matches, so the caller falls
+ * through to `notFound()`.
  *
  * SECURITY: only SAME-STORE relative redirects are honored. An absolute or
  * protocol-relative `to` (`https://evil.com`, `//evil.com`) would be an open
@@ -40,14 +41,18 @@ export async function enforceRedirect(
     // Percent-encode non-ASCII target paths (Arabic slugs are common here) —
     // a raw multibyte Location header 500s the response.
     const encoded = encodeURI(path);
-    // Custom-domain requests reach this route rewritten as
-    // `/s/__domain__<host>/…`; that internal param must never leak into the
-    // browser-facing Location. On a custom domain the tenant IS the host, so
-    // the public target is the bare path — the proxy re-rewrites it inbound.
-    const base = tenantParam.startsWith("__domain__")
-        ? encoded
-        : `/s/${tenantParam}${encoded}`;
-    const target = withVisitorQuery(base, (await headers()).get("x-store-path"));
+    const h = await headers();
+    // The internal `/s/<tenant>` route segment must never leak into the
+    // browser-facing Location. On a custom domain (`/s/__domain__<host>/…`)
+    // and on a store subdomain (`<slug>.usefermi.com`) the host already names
+    // the store, the proxy says so with `x-store-base: ""`, and it re-rewrites
+    // the bare path inbound. Only path mode (local `/s/<slug>`) keeps the
+    // prefix. Before this, a subdomain store's ad link /products/perseviron
+    // 308'd to /s/<slug>/products/… on its own host: a 404.
+    const storeBase = tenantParam.startsWith("__domain__")
+        ? ""
+        : h.get("x-store-base") ?? `/s/${tenantParam}`;
+    const target = withVisitorQuery(`${storeBase}${encoded}`, h.get("x-store-path"));
 
     // `permanentRedirect`/`redirect` throw to interrupt rendering.
     if (match.permanent) permanentRedirect(target);
