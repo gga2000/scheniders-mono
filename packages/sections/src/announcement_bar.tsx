@@ -7,12 +7,18 @@
 // `promo_bar` global slot. Chunky ink bottom border, a horizontally
 // scrolling list of short offer messages. It is the single most-present
 // chrome element in the Candy Bento design — so it ships by DEFAULT for
-// every tenant via DEFAULT_SLOT_SECTION (see storefront-globals).
+// every tenant via DEFAULT_SLOT_SECTION (see storefront-globals). A
+// message that promises a service is decided by the store's settings
+// (shownLabel, as trust_strip): the door check only while it is on, the
+// delivery-time label as the store's delivery time.
 // =====================================================================
 
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { shownLabel } from "@scheniders/shared/service-promises";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import { i18nStringSchema } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 
@@ -60,9 +66,11 @@ function AnnouncementBar({
   ctx: SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
-  const messages = props.messages_i18n
-    .map((m) => resolveI18n(m, locale))
-    .filter((m) => m.length > 0);
+  const settings = promiseSettingsOf(ctx.tenant);
+  const messages = props.messages_i18n.flatMap((m) => {
+    const shown = shownLabel(resolveI18n(m, locale), settings, locale);
+    return shown ? [shown.text] : [];
+  });
 
   if (!messages.length) return null;
 
@@ -131,6 +139,8 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: AnnouncementBar,
+  withCurrentCopy: withPromiseCopy<Props>("announcement_bar"),
+  promiseFields: { "messages_i18n[]": { kind: "label" } },
 };
 
 registerSection(definition);

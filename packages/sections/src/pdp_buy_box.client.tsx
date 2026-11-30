@@ -4,7 +4,8 @@
 // The PDP conversion hub, in the Candy Bento lockup:
 //   • white info card — On-Sale/New badge, title, optional rating, price +
 //     compare-at + "-X% WOW!" sticker
-//   • butter CodCard — glorified cash-on-delivery (24h + pay-cash + inspect)
+//   • butter CodCard — glorified cash-on-delivery (delivery + pay-cash, and
+//     the door check while the shop has it on: the store's settings decide)
 //   • dashed options card — SIZE pills (size-like variants), OPTION pills
 //     (the rest), QTY stepper, "Size Guide" link
 //   • inline add-to-cart + WhatsApp
@@ -33,6 +34,7 @@ import {
   WhatsAppIcon,
 } from "./helpers/primitives";
 import { cn } from "./helpers/utils";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import { formatPrice, formatSavings } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
@@ -306,7 +308,7 @@ export function PdpBuyBoxRender({
         </BentoCard>
 
         {/* ── Glorified COD card ── */}
-        {props.show_cod_card !== false && <CodCard locale={locale} />}
+        {props.show_cod_card !== false && <CodCard locale={locale} settings={promiseSettingsOf(ctx.tenant)} />}
 
         {/* ── Options card (dashed) ── */}
         {(props.show_variant_picker || props.show_qty_stepper) && (

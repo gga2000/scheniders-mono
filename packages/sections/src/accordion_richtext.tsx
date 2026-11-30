@@ -17,7 +17,10 @@
 // espresso «كرت الضمان» (`./accordion_richtext.guarantee.tsx`, server
 // only) with an optional anchor id and one policy link; it ignores
 // `call_row`. Opt-in `heading_style: "chapter"` draws the cards and quiet
-// headings with ChapterHeading.
+// headings with ChapterHeading. A panel titled the way the templates title
+// a service promise («الشحن», «الإرجاع») and left without a body of the
+// merchant's is written from the store's settings (helpers/faq-items); a
+// panel with nothing true to say is not shown, and the first shown opens.
 // =====================================================================
 
 import { useId } from "react";
@@ -35,8 +38,11 @@ import {
   Section,
 } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
+import { shownPanels } from "./helpers/faq-items";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import { whatsappDigits } from "./helpers/whatsapp";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { readsRtl } from "./pdp_express/text";
@@ -113,17 +119,15 @@ const defaultProps: Props = {
   items: [
     {
       title_i18n: { en: "Shipping", ar: "الشحن" },
-      body_i18n: {
-        en: "Same-day delivery in Baghdad on orders placed before 4pm.\n\nOther governorates ship in 1–3 working days.",
-        ar: "توصيل بنفس اليوم في بغداد للطلبات قبل الرابعة عصراً.\n\nبقية المحافظات خلال 1-3 أيام عمل.",
-      },
+      // The store writes it from its settings: the delivery time the shop
+      // set, and where the fee shows.
+      body_i18n: {},
     },
     {
       title_i18n: { en: "Returns", ar: "الإرجاع" },
-      body_i18n: {
-        en: "14-day free returns on unopened items.\n\nContact support to start a return.",
-        ar: "إرجاع مجاني خلال 14 يوماً للمنتجات غير المفتوحة.\n\nتواصل مع الدعم لبدء عملية الإرجاع.",
-      },
+      // The store writes it from its settings (returnsLine): the return
+      // window the shop set, else what the shopper can do without one.
+      body_i18n: {},
     },
   ],
 };
@@ -189,7 +193,11 @@ function AccordionRichtextRender({
   // Exclusive-open group per section instance (only when one-at-a-time).
   const groupName = `accordion-${useId()}`;
 
-  if (props.items.length === 0) return null;
+  // Panels keep their stored index: it names the fields inline editing
+  // writes back. A body the store writes from its settings is not the
+  // merchant's text, so it carries no field to edit in place.
+  const panels = shownPanels(props.items, promiseSettingsOf(ctx.tenant), locale);
+  if (panels.length === 0) return null;
 
   const heading = resolveI18n(props.heading_i18n, locale);
 
@@ -205,10 +213,7 @@ function AccordionRichtextRender({
           eyebrow: resolveI18n(props.eyebrow_i18n, locale),
           title: heading,
           sub: resolveI18n(props.sub_i18n, locale),
-          terms: props.items.map((it) => ({
-            title: resolveI18n(it.title_i18n, locale),
-            body: resolveI18n(it.body_i18n, locale),
-          })),
+          terms: panels.map(({ i, title, body }) => ({ index: i, title, body: body.text, bodyOwn: body.own })),
           policy: props.policy_link && policyLabel ? { href: props.policy_link.href, label: policyLabel } : null,
         }}
       />
@@ -221,10 +226,7 @@ function AccordionRichtextRender({
         heading={heading}
         column={props.column === true}
         chapterLocale={props.heading_style === "chapter" ? locale : undefined}
-        items={props.items.map((it) => ({
-          title: resolveI18n(it.title_i18n, locale),
-          body: resolveI18n(it.body_i18n, locale),
-        }))}
+        items={panels.map(({ i, title, body }) => ({ index: i, title, body: body.text, bodyOwn: body.own }))}
         exclusive={!props.allow_multiple}
         rtl={readsRtl(locale)}
         call={resolveCallRow(
@@ -249,9 +251,7 @@ function AccordionRichtextRender({
           />
         ))}
       <div className="space-y-bk-sm">
-        {props.items.map((item, i) => {
-          const title = resolveI18n(item.title_i18n, locale);
-          const body = resolveI18n(item.body_i18n, locale);
+        {panels.map(({ i, title, body: { text: body } }, row) => {
           const tint = ICON_TINTS[i % ICON_TINTS.length];
           return (
             <BentoCard
@@ -263,7 +263,7 @@ function AccordionRichtextRender({
               <details
                 className="group"
                 name={props.allow_multiple ? undefined : groupName}
-                open={i === 0}
+                open={row === 0}
               >
                 <summary className="flex w-full cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-start transition-opacity duration-bk-fast motion-reduce:transition-none active:opacity-70 [&::-webkit-details-marker]:hidden">
                   <span className="flex-1 font-display font-black text-base sm:text-lg bk-caps leading-tight text-balance">
@@ -322,6 +322,8 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: AccordionRichtextRender,
+  withCurrentCopy: withPromiseCopy<Props>("accordion_richtext"),
+  promiseFields: { "items[].body_i18n": { kind: "answer", question: "title_i18n" } },
 };
 
 registerSection(definition);

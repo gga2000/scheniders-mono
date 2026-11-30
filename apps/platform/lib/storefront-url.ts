@@ -65,17 +65,21 @@ function isPlatformHost(domain: string): boolean {
 
 /**
  * The one domain links and the editor preview should use when a store has
- * several verified domains (e.g. scheniders.com, www.scheniders.com and the
- * old *.vercel.app host). Without an order the database hands back any of
- * them, so "Visit store" sometimes opened the vercel.app address. Order:
- * a real domain before a Vercel host, the www form before the bare one, then
- * the oldest — so the pick is stable across loads.
+ * several verified domains (e.g. shop.example.com and www.shop.example.com).
+ * Without an order the database hands back any of them, so "Visit store"
+ * sometimes opened a different address each load. Order: the www form before
+ * the bare one, then the oldest, so the pick is stable across loads.
+ *
+ * A Vercel-issued host is never picked: when a store's own domain goes away
+ * (the perfume store's lapsed scheniders.com), its old vercel.app row is all
+ * that is left, and the store's real address is then its <slug>.<root>
+ * subdomain, not Vercel plumbing. Null sends the caller there.
  */
 export function pickPrimaryDomain(domains: readonly VerifiedDomain[]): string | null {
-  if (domains.length === 0) return null;
-  const rank = (d: VerifiedDomain): number =>
-    (isPlatformHost(d.domain) ? 2 : 0) + (d.domain.startsWith("www.") ? 0 : 1);
-  const sorted = [...domains].sort((a, b) => {
+  const real = domains.filter((d) => !isPlatformHost(d.domain));
+  if (real.length === 0) return null;
+  const rank = (d: VerifiedDomain): number => (d.domain.startsWith("www.") ? 0 : 1);
+  const sorted = [...real].sort((a, b) => {
     const byRank = rank(a) - rank(b);
     if (byRank !== 0) return byRank;
     return (a.created_at ?? "").localeCompare(b.created_at ?? "");

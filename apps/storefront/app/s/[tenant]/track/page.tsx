@@ -70,6 +70,9 @@ export default async function TrackPage({
     );
   }
 
+  // A store without a builder config: pickV2Page fills a builder store's
+  // empty tracking page with the order tracker, so only these stores get
+  // the pre-builder page below.
   const categories = await listCategories(tenant.id);
   const wa = tenant.store_config?.contact?.whatsapp_number ?? null;
 

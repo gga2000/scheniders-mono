@@ -14,6 +14,7 @@
 import { useMemo, useState, type ReactElement } from "react";
 import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
 import type {
+    CheckReason,
     FixAction,
     HealthCategory,
     HealthCheck,
@@ -27,9 +28,9 @@ import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat, type EditorString } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
-import { CHECK_COPY, CHECK_PASSED_COPY, checkCopyFixLabel } from "@/lib/health-check-copy";
+import { CHECK_COPY, CHECK_PASSED_COPY, checkCopyFixLabel, checkCopyMessage } from "@/lib/health-check-copy";
 import { getPageLabel } from "./page-tree";
-import type { LocaleCode } from "@scheniders/shared";
+import { isPlausiblePhone, type LocaleCode } from "@scheniders/shared";
 import type { SettingsSectionId } from "./page-tree";
 import { ScreenHeader } from "./screen-header";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
@@ -234,7 +235,9 @@ export function HealthChecklistScreen(
     const [waError, setWaError] = useState(false);
     const saveWhatsapp = (): void => {
         const cleaned = waValue.replace(/[\s-]/g, "");
-        if (!/^\+?\d{10,14}$/.test(cleaned)) {
+        // A placeholder (07700000000) passes the shape but no WhatsApp
+        // button opens it, so the step would stay undone.
+        if (!/^\+?\d{10,14}$/.test(cleaned) || !isPlausiblePhone(cleaned)) {
             setWaError(true);
             return;
         }
@@ -276,11 +279,16 @@ export function HealthChecklistScreen(
         const byId = new Map(report.checks.map((c) => [c.id, c]));
         const pass = (id: string): boolean => byId.get(id)?.status === "pass";
         const fixOf = (id: string) => byId.get(id)?.fix_action ?? null;
-        const policiesDone =
-            pass("privacy_policy_has_content") &&
-            pass("shipping_policy_has_content") &&
-            pass("returns_policy_has_content") &&
-            pass("terms_has_content");
+        const policyChecks = [
+            "shipping_policy_has_content",
+            "returns_policy_has_content",
+            "privacy_policy_has_content",
+            "terms_has_content",
+        ];
+        // Done only when each page shows the merchant's own text or a policy
+        // they accepted (policy-pages); the fix opens the first one left.
+        const policiesDone = policyChecks.every(pass);
+        const policyFix = policyChecks.filter((id) => !pass(id)).map(fixOf).find((f) => f !== null) ?? null;
         const steps: Array<{
             key: string;
             label: string;
@@ -324,9 +332,7 @@ export function HealthChecklistScreen(
                 key: "policies",
                 label: t(policiesDone ? STRINGS.health.launch_done_policies : STRINGS.health.launch_step_policies, locale),
                 done: policiesDone,
-                fix:
-                    fixOf("shipping_policy_has_content") ??
-                    fixOf("privacy_policy_has_content"),
+                fix: policyFix,
             },
         ];
         if (hasPublished !== undefined) {
@@ -804,6 +810,7 @@ function HealthCheckRow({
         message?: string;
         fix_action?: FixAction;
         blocks_publish?: boolean;
+        reason?: CheckReason;
     };
     onFix: (action: FixAction, checkId?: string) => void;
     locale: LocaleCode;
@@ -817,7 +824,7 @@ function HealthCheckRow({
     const title = passed
         ? t(passed, locale)
         : copy
-          ? t(copy.message, locale)
+          ? checkCopyMessage(check.id, check.message, locale, check.status, check.reason)
           : humanize(check.id);
     // Section-level fixes can live on any page; name it so the merchant
     // doesn't look at Home when the About cover is the one missing a photo.
@@ -863,7 +870,7 @@ function HealthCheckRow({
                         onClick={() => onFix(fix, check.id)}
                         className="mt-2 inline-flex items-center gap-1 rounded-lg border border-(--card-border) bg-(--background-soft) px-3 py-1.5 text-xs font-medium transition-colors hover:border-(--border-hover) hover:text-foreground"
                     >
-                        {checkCopyFixLabel(check.id, fix.label, locale)}
+                        {checkCopyFixLabel(check.id, fix.label, locale, check.status, check.reason)}
                         {fix.go_to.kind === "external" ? (
                             <ExternalLink className="h-3 w-3" />
                         ) : null}

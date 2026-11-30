@@ -52,7 +52,8 @@ const COMMERCE_AREAS: Record<string, EditorString> = {
     whatsapp_templates: STRINGS.version_history.area_whatsapp,
     socials: STRINGS.version_history.area_socials,
     returns_policy: STRINGS.version_history.area_returns,
-    delivery_promise: STRINGS.version_history.area_delivery_promise,
+    // The store's delivery time («وقت التوصيل») is set on Delivery fees.
+    delivery_promise: STRINGS.page_tree.setting_shipping,
     contact: STRINGS.version_history.area_contact,
     referral: STRINGS.version_history.area_referral,
 };
@@ -134,6 +135,8 @@ const CONFIG_KEYS: Record<string, EditorString> = {
     default_rate: STRINGS.version_history.key_default_rate,
     rates: STRINGS.version_history.key_rates,
     eta_hours: STRINGS.version_history.key_eta_hours,
+    baghdad_hours: STRINGS.advanced_chrome.ship_time_baghdad_hours,
+    provinces_hours: STRINGS.advanced_chrome.ship_time_provinces_hours,
     variants: STRINGS.version_history.key_variants,
     kind: STRINGS.version_history.key_kind,
     rules: STRINGS.version_history.key_rules,
@@ -146,6 +149,8 @@ const CONFIG_KEYS: Record<string, EditorString> = {
     value: STRINGS.version_history.key_value,
     min_subtotal_iqd: STRINGS.version_history.key_min_subtotal_iqd,
     max_discount_iqd: STRINGS.version_history.key_max_discount_iqd,
+    once_per_phone: STRINGS.version_history.key_once_per_phone,
+    max_uses: STRINGS.version_history.key_max_uses,
     meta_pixel_id: STRINGS.pixels.meta_pixel,
     tiktok_pixel_id: STRINGS.pixels.tiktok_pixel,
     google_analytics_id: STRINGS.pixels.ga_id,

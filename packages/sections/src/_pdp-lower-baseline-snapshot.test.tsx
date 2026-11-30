@@ -67,6 +67,9 @@ describe("faq_contact_split — frozen", () => {
     expect(renderFaq(LIVE_PDP_FAQ, "en")).toMatchSnapshot();
   });
 
+  // The one entry changed on purpose since: without a number the card
+  // («يمكنك دائما الاتصال بنا» over no button) is left out, and the
+  // questions keep one column.
   it("LIVE_PDP_FAQ ar, no contact number anywhere", () => {
     expect(renderFaq(LIVE_PDP_FAQ, "ar", BARE_TENANT)).toMatchSnapshot();
   });

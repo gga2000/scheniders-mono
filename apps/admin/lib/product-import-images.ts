@@ -1,3 +1,4 @@
+import { imageKind, type ImageKind } from "@scheniders/shared";
 import { fetchPublic, readCapped, validatePublicUrl } from "@scheniders/shared/public-fetch";
 
 /**
@@ -13,22 +14,6 @@ import { fetchPublic, readCapped, validatePublicUrl } from "@scheniders/shared/p
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_REDIRECTS = 3;
-
-export interface ImageKind {
-  type: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
-  ext: "jpg" | "png" | "webp" | "gif";
-}
-
-const starts = (bytes: Uint8Array, at: number, sig: readonly number[]) => sig.every((b, i) => bytes[at + i] === b);
-
-/** The image kind its first bytes say, or null for anything else (a web page, a PDF, an HEIC photo). */
-export function imageKind(bytes: Uint8Array): ImageKind | null {
-  if (starts(bytes, 0, [0xff, 0xd8, 0xff])) return { type: "image/jpeg", ext: "jpg" };
-  if (starts(bytes, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { type: "image/png", ext: "png" };
-  if (starts(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && starts(bytes, 8, [0x57, 0x45, 0x42, 0x50])) return { type: "image/webp", ext: "webp" };
-  if (starts(bytes, 0, [0x47, 0x49, 0x46, 0x38])) return { type: "image/gif", ext: "gif" };
-  return null;
-}
 
 export type FetchedImage = { ok: true; bytes: Uint8Array; kind: ImageKind } | { ok: false; reason: string };
 

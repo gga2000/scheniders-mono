@@ -48,10 +48,27 @@ export type ToolDefinition<S extends z.ZodObject> = {
 };
 
 const LOCKED_TOOL_MESSAGE =
-    "This store is locked until its bill is paid, so this tool is off. Orders, shipping and returns still work. Pay from the wallet in the app (Settings, Billing) to unlock everything at once.";
+    "This store is locked until its bill is paid, so this tool is off. Orders, shipping and returns still work. Pay from the wallet in the app (Settings, Plan & wallet) to unlock everything at once.";
 
 function text(body: string, isError = false): CallToolResult {
     return { content: [{ type: "text", text: body }], ...(isError ? { isError: true } : {}) };
+}
+
+/**
+ * Input fields that are kept out of the log: every member of the store can
+ * read activity_logs, and a large price change's confirm_token is a one-use
+ * key (audit H#10).
+ */
+const SECRET_INPUT_FIELDS: readonly string[] = ["confirm_token"];
+
+/** The input as it is logged: a secret field present is written as "[redacted]". */
+function loggedInput(input: unknown): unknown {
+    if (typeof input !== "object" || input === null || Array.isArray(input)) return input;
+    const logged: Record<string, unknown> = { ...input };
+    for (const field of SECRET_INPUT_FIELDS) {
+        if (logged[field] !== undefined) logged[field] = "[redacted]";
+    }
+    return logged;
 }
 
 /**
@@ -73,7 +90,7 @@ async function audit(
         action: "mcp.tool_call",
         entity_type: "mcp",
         entity_id: null,
-        details: { source: "claude", tool, kind, client_id: caller.clientId, input, ...outcome },
+        details: { source: "claude", tool, kind, client_id: caller.clientId, input: loggedInput(input), ...outcome },
         user_agent: "claude-mcp",
     });
     if (error) {

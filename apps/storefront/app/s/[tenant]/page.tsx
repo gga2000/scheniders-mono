@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { isBuilderConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import {
   getProductBySlug,
@@ -157,14 +158,17 @@ export default async function StorefrontHome({
   // Prefer the published v2 section model unless the admin is previewing a legacy template.
   const v2 = tenant.store_config_v2 ?? null;
 
-  // EC11: once a tenant has a v2 config we ALWAYS render the v2 storefront — even
-  // when the home page is empty (0 sections) — so we never silently fall back to
-  // the legacy template, which produced a split-brain store (legacy home design
-  // + v2 PDP/cart). An empty home renders the v2 chrome (header/footer) with an
-  // empty body, signalling "add your home sections", not a stale foreign design.
-  // The legacy template is reserved for genuinely un-ported tenants (no v2) and
-  // for an explicit admin legacy preview.
-  if (!preview && v2) {
+  // EC11: once a tenant has a store builder config we ALWAYS render the v2
+  // storefront — even when the home page is empty (0 sections) — so we never
+  // silently fall back to the legacy template, which produced a split-brain
+  // store (legacy home design + v2 PDP/cart). An empty home renders the v2
+  // chrome (header/footer) with an empty body, signalling "add your home
+  // sections", not a stale foreign design. The legacy template is reserved for
+  // genuinely un-ported tenants and for an explicit admin legacy preview. A
+  // config whose pages are not a list is none (isBuilderConfig, EC7), as on
+  // every other route, so home never wears the v2 chrome while the product,
+  // policy and cart pages show the legacy ones.
+  if (!preview && isBuilderConfig(v2)) {
     const homePage =
       pickV2Page(v2, "home") ?? { page_id: "home" as const, sections: [] };
     const runtime = buildRuntimeContext({
@@ -198,7 +202,7 @@ export default async function StorefrontHome({
       }),
       websiteJsonLd({ name: storeDisplayName(tenant), url: orgUrl }),
       buildGridItemList(homePage, renderCtx, runtime, orgUrl),
-      buildFaqSchema(homePage, runtime),
+      buildFaqSchema(homePage, runtime, tenant),
     ].filter((d): d is NonNullable<typeof d> => d !== null);
 
     return (
@@ -214,7 +218,7 @@ export default async function StorefrontHome({
     );
   }
 
-  // Legacy fallback: un-ported tenants (no v2) or an explicit legacy preview.
+  // Legacy fallback: stores without a builder config, or an explicit legacy preview.
   const Template = getTemplate(preview ?? tenant.store_config?.template);
   return <Template tenant={tenant} products={products} categories={categories} />;
 }

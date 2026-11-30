@@ -4,6 +4,7 @@ import { AlertTriangle, Copy, Ban } from "lucide-react";
 import type { Order } from "@/types/order";
 import type { DuplicateWindowAlert } from "@/lib/duplicate-window";
 import { cn, formatIQD } from "@/lib/utils";
+import { orderListTotal } from "@/lib/order-money";
 import { formatPhoneGrouped } from "@/lib/order-utils";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -119,7 +120,7 @@ export function DuplicateAlertBanner({
                 >
                     {statusLabel(twin.status, twin.is_return)}
                 </span>
-                <span className="font-semibold" dir="ltr">{formatIQD(twin.price)}</span>
+                <span className="font-semibold" dir="ltr">{formatIQD(orderListTotal(twin))}</span>
             </span>
 
             {!alert.matchedOnPrimary && (

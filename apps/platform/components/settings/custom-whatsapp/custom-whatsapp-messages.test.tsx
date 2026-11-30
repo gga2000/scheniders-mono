@@ -116,6 +116,27 @@ describe("the three messages", () => {
         expect(card.textContent).toContain("عدّلها ودزها مرة ثانية");
     });
 
+    // Security week E-05: staff can take a live wording down, with or without a refund.
+    it("taken down by our team: says Fermi's message goes now, whether the money came back, and why", () => {
+        slots.discount = {
+            ...EMPTY,
+            ended: row("withdrawn", { purpose: "discount", category: "marketing", reason: "ميتا وقفتها", refunded_at: "2026-11-27T09:00:00Z" }),
+        };
+        slots.reminder = { ...EMPTY, ended: row("withdrawn", { purpose: "reminder", category: "utility", reason: "فيها رابط مخفي" }) };
+        // The shop's own withdrawal of a request that never went live needs no line.
+        slots.confirmation = { ...EMPTY, ended: row("withdrawn", { refunded_at: "2026-11-27T09:00:00Z" }) };
+        render(<CustomWhatsappMessages />);
+        const discount = screen.getByTestId("custom-wa-discount").textContent;
+        expect(discount).toContain("وقّفنا رسالتك، وهسه دا تروح رسالة فيرمي ورجعنالك");
+        expect(discount).toContain("15,000 د.ع");
+        expect(discount).toContain("السبب: ميتا وقفتها");
+        const reminder = screen.getByTestId("custom-wa-reminder").textContent;
+        expect(reminder).toContain("وقّفنا رسالتك، وهسه دا تروح رسالة فيرمي");
+        expect(reminder).not.toContain("رجعنالك");
+        expect(reminder).toContain("عدّلها ودزها مرة ثانية");
+        expect(screen.getByTestId("custom-wa-confirmation").textContent).toContain("رسالة فيرمي، مجانية");
+    });
+
     it("an employee reads where each stands but cannot pay or switch", () => {
         auth.role = "employee";
         slots.confirmation = { ...EMPTY, live: row("live", { in_use: true, category: "utility" }) };
@@ -209,5 +230,14 @@ describe("the bell", () => {
         show(notice("whatsapp.custom_rejected", { purpose: "discount", amount: 15000, reason: "فيه رابط", by: "fermi" }));
         expect(text("ما مشّينا رسالتك (عرض الخصم) ورجعنالك")).toBeTruthy();
         expect(text("السبب: فيه رابط")).toBeTruthy();
+    });
+
+    it("says our team took a live message down, and whether the money came back", () => {
+        show(notice("whatsapp.custom_withdrawn", { purpose: "reminder", amount: 15000, refunded: true, reason: "ميتا وقفتها" }));
+        expect(text("وقّفنا رسالتك الخاصة (تذكير بالطلب)، وهسه دا تروح رسالة فيرمي ورجعنالك")).toBeTruthy();
+        expect(text("السبب: ميتا وقفتها")).toBeTruthy();
+        cleanup();
+        show(notice("whatsapp.custom_withdrawn", { purpose: "reminder", amount: 0, refunded: false, reason: "فيها رابط مخفي" }));
+        expect(text("وقّفنا رسالتك الخاصة (تذكير بالطلب)، وهسه دا تروح رسالة فيرمي. السبب: فيها رابط مخفي")).toBeTruthy();
     });
 });

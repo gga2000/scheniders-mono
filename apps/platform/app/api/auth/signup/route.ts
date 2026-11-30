@@ -12,7 +12,7 @@ import { buildStarterStoreConfigV2, SIGNUP_TEMPLATE_ID } from '@/lib/starter-sto
 import { DEFAULT_PACK_ID } from '@/lib/store-templates/content-packs';
 import { attributeTemplatesFor, BUSINESS_TYPE_IDS, mergeAttributeSets, packIdFor } from '@/lib/business-types';
 import { withFailureReport } from "@/lib/job-monitor";
-import { normalizeIraqiMobile } from '@scheniders/shared';
+import { normalizeIraqiMobile, SHOP_NAME_MAX } from '@scheniders/shared';
 import { env } from '@/lib/env';
 import { buildStorefrontUrl } from '@/lib/storefront-url';
 import { linkSignupProof, loadSignupWhatsApp, releaseSignupProof, sendSignupWelcome, spendSignupProof } from '@/lib/signup-phone-code';
@@ -40,7 +40,8 @@ const optionalText = z.string().trim().max(200).optional().transform((v) => v ||
 const signupSchema = z.object({
     email: z.string().trim().toLowerCase().pipe(z.email()),
     password: z.string().min(8, 'Password must be at least 8 characters').max(72),
-    business_name: z.string().trim().min(1).max(120),
+    // The identity save in Settings and the guide takes the same length.
+    business_name: z.string().trim().min(1).max(SHOP_NAME_MAX),
     /**
      * The owner's mobile, the store's WhatsApp. Optional; one that is there
      * must be an Iraqi mobile, and it is saved as 07XXXXXXXXX whether it was

@@ -58,6 +58,8 @@ interface VirtualizedOrderListProps {
     compactView?: 0 | 1 | 2;
     actionDock?: boolean;
     onSplitOrder?: (order: Order) => void;
+    /** The shop normally charges delivery: a card without a fee says «توصيل مجاني». */
+    shopChargesDelivery?: boolean;
 }
 
 // Estimated card heights (will be measured dynamically)
@@ -114,6 +116,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
     getDuplicateWindowAlert,
     onContactRecorded,
     onSplitOrder,
+    shopChargesDelivery = false,
 }: VirtualizedOrderListProps) {
     const laneProbeRef = useRef<HTMLDivElement>(null);
     // Kept current as anything above the list changes height (the analytics
@@ -232,6 +235,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
                 messageTemplates={messageTemplates}
                 isSelected={selectedOrders.has(order.id)}
                 onToggleSelection={onToggleSelection}
+                shopChargesDelivery={shopChargesDelivery}
             />
         );
     };

@@ -1,0 +1,216 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, Scale } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { adminFetch } from "@/lib/admin-fetch";
+import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
+import { addDays } from "@/lib/baghdad-day";
+import { formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
+import { moneyFaults } from "@/lib/money-check";
+import { MONEY_IN_DAY_KEY, MONEY_SOURCE_LABELS, moneyInDaySchema, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
+import { BillingCheckAlert, useBillingCheck } from "@/components/shared/billing-check-alert";
+import { LoadError } from "@/components/shared/load-error";
+import { PartReadLine, StaleLine } from "@/components/shared/stale-line";
+
+/**
+ * Today (money desk r1): money in for one Baghdad day, to close it against
+ * the Qi and Zain apps: by how it came, by staff person, receipts refused,
+ * credit above receipts, free days given (never money in), receipts still
+ * waiting, and the money check. Previous and Next walk the days; today is
+ * read again each minute.
+ */
+export function TodayTab() {
+  // null is today, as the database counts it; a past day is its key.
+  const [day, setDay] = useState<string | null>(null);
+  const read = useQuery({
+    queryKey: [...MONEY_IN_DAY_KEY, day ?? "today"],
+    queryFn: async () => {
+      const res = okOrLoadFailure(await adminFetch(`/api/money-desk/today${day ? `?day=${day}` : ""}`), "the day's money");
+      return moneyInDaySchema.parse(await res.json());
+    },
+    refetchInterval: day === null ? pollEvery(60_000) : false,
+  });
+  const { data, error, isLoading, isError, isFetching, refetch } = read;
+  const walk = (from: MoneyInDay, by: number) => {
+    const next = addDays(from.day, by);
+    setDay(next >= from.today ? null : next);
+  };
+
+  return (
+    <div data-testid="today-tab" className="space-y-4">
+      <StaleLine read={read} what="the day's money" />
+      {isError && !data ? (
+        <LoadError compact what="the day's money" onRetry={() => refetch()} retrying={isFetching} error={error} />
+      ) : isLoading || !data ? (
+        <div className="flex items-center justify-center py-16 text-foreground/70">
+          <Loader2 className="w-5 h-5 animate-spin" />
+        </div>
+      ) : (
+        <Day data={data} onWalk={(by) => walk(data, by)} />
+      )}
+      <MoneyCheckLine />
+    </div>
+  );
+}
+
+function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void }) {
+  const isToday = data.day === data.today;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onWalk(-1)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-foreground/5"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden />
+            Previous
+          </button>
+          <h2 className="min-w-[9rem] text-center text-[15px] font-semibold text-foreground" data-testid="today-day">
+            {isToday ? `Today, ${formatDateKey(data.day, false)}` : formatDateKey(data.day)}
+          </h2>
+          <button
+            type="button"
+            onClick={() => onWalk(1)}
+            disabled={isToday}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Next
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+        <p className="text-[13px] text-foreground/70">Baghdad day, midnight to midnight. Match it to the Qi and Zain apps before closing.</p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="pastel-card p-4" aria-label="Money in">
+          <p className="text-[13px] text-foreground/70">Money in</p>
+          <p className="text-[28px] font-semibold tabular-nums text-foreground" data-testid="today-total">
+            {formatIQD(data.total_iqd)}
+          </p>
+          <table className="mt-3 w-full text-sm" data-testid="today-sources">
+            <tbody>
+              {sourceRows(data).map((row) => (
+                <tr key={row.source} className="border-t border-[var(--card-border)]">
+                  <td className="py-2 text-foreground">{MONEY_SOURCE_LABELS[row.source]}</td>
+                  <td className="py-2 text-right tabular-nums text-foreground/70">{formatCount(row.count)}</td>
+                  <td className="py-2 text-right font-semibold tabular-nums">{formatIQD(row.iqd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {data.qi_test_reversed_iqd > 0 && (
+            <p className="mt-2 text-xs text-foreground/70">
+              Qi test payments taken back this day: {formatIQD(data.qi_test_reversed_iqd)}, left out of the total.
+            </p>
+          )}
+        </section>
+
+        <section className="pastel-card p-4" aria-label="The rest of the day">
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm" data-testid="today-facts">
+            <dt className="text-foreground">Receipts refused</dt>
+            <dd className="text-right font-semibold tabular-nums">{formatCount(data.refused_count)}</dd>
+            <dt className="text-foreground">Credited above receipts</dt>
+            <dd className="text-right font-semibold tabular-nums">{formatIQD(data.above_receipt_iqd)}</dd>
+            <dt className="text-foreground">Given away: free days</dt>
+            <dd className="text-right font-semibold tabular-nums">
+              {formatCount(data.gifts.days)} {data.gifts.days === 1 ? "day" : "days"}
+              <span className="ml-1 font-normal text-foreground/70">
+                ({formatCount(data.gifts.count)} {data.gifts.count === 1 ? "gift" : "gifts"})
+              </span>
+            </dd>
+            <dt className="text-foreground">Given away: worth</dt>
+            <dd className="text-right font-semibold tabular-nums">{formatIQD(data.gifts.worth_iqd)}</dd>
+            <dt className="text-foreground">Receipts waiting now</dt>
+            <dd className={cn("text-right font-semibold tabular-nums", data.waiting_now > 0 && "text-[var(--ink-amber)]")}>
+              {formatCount(data.waiting_now)}
+            </dd>
+          </dl>
+          <p className="mt-3 text-xs text-foreground/70">
+            Free days and credit above a receipt are given away, never money in. Receipts waiting are counted now, not for
+            the day.
+          </p>
+        </section>
+      </div>
+
+      <section className="pastel-card p-4" aria-label="By person">
+        <h3 className="text-[15px] font-semibold text-foreground">By person</h3>
+        {data.by_staff.length === 0 ? (
+          <p className="mt-2 text-[13px] text-foreground/70">No one on the team added money, refused a receipt or gave free days this day.</p>
+        ) : (
+          <table className="mt-3 w-full text-sm" data-testid="today-by-staff">
+            <thead>
+              <tr className="text-left text-xs text-foreground/70">
+                <th className="pb-2 font-medium">Name</th>
+                <th className="pb-2 text-right font-medium">Receipts</th>
+                <th className="pb-2 text-right font-medium">Added by hand</th>
+                <th className="pb-2 text-right font-medium">Refused</th>
+                <th className="pb-2 text-right font-medium">Free days given</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.by_staff.map((person) => (
+                <tr key={person.admin_user_id} className="border-t border-[var(--card-border)]">
+                  <td className="py-2 text-foreground">{person.name}</td>
+                  <td className="py-2 text-right tabular-nums">
+                    {formatCount(person.receipts_count)} · {formatIQD(person.receipts_iqd)}
+                  </td>
+                  <td className="py-2 text-right tabular-nums">
+                    {formatCount(person.by_hand_count)} · {formatIQD(person.by_hand_iqd)}
+                  </td>
+                  <td className="py-2 text-right tabular-nums">{formatCount(person.refused_count)}</td>
+                  <td className="py-2 text-right tabular-nums">
+                    {formatCount(person.gift_days)} {person.gift_days === 1 ? "day" : "days"} · {formatIQD(person.gift_worth_iqd)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </>
+  );
+}
+
+/**
+ * The money check, as the bell reads it (useBillingCheck, the same read): how
+ * many problems it finds now, with the bell's own row when it finds any.
+ */
+function MoneyCheckLine() {
+  const read = useBillingCheck();
+  const problems = read.data ? moneyFaults(read.data.moneyIssues).length : null;
+  return (
+    <section className="space-y-2" data-testid="today-money-check">
+      <PartReadLine read={read} what="the money check" />
+      {problems === null ? (
+        !read.isLoadingError && <p className="text-[13px] text-foreground/70">Money check: reading...</p>
+      ) : problems === 0 ? (
+        <p className="flex items-center gap-1.5 text-[13px] text-[var(--ink-green)]">
+          <CheckCircle2 className="h-4 w-4" aria-hidden />
+          Money check: 0 problems
+        </p>
+      ) : (
+        <>
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-red)]">
+            <Scale className="h-4 w-4" aria-hidden />
+            Money check: {problems} {problems === 1 ? "problem" : "problems"}
+          </p>
+          {read.data && (
+            <div className="pastel-card overflow-hidden p-0">
+              <BillingCheckAlert check={{ trialsNotBilled: [], renewalsMissed: [], moneyIssues: read.data.moneyIssues }} />
+            </div>
+          )}
+        </>
+      )}
+      {read.data && (
+        <p className="text-xs text-foreground/70" data-testid="today-money-check-run">
+          Checked at {formatTime(read.dataUpdatedAt)}. It checks fees, months, wallets, messages, transfers and gifts, every
+          hour as well.
+        </p>
+      )}
+    </section>
+  );
+}

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import type { TopupRequest } from "@/hooks/use-wallet-topup";
 import type { PaymentReceipt } from "./payment-receipt";
 
@@ -16,12 +17,13 @@ export async function fetchPaymentReceipt(
     if (request.outcome !== "approved" || request.receipt_no === null) {
         throw new Error("Only an approved payment has a receipt");
     }
-    const { data: store, error } = await client.from("tenants").select("business_name").eq("id", tenant.id).single();
+    const { data: store, error } = await client.from("tenants").select(SHOP_IDENTITY_COLUMNS).eq("id", tenant.id).single();
     if (error) throw error;
     return {
         receiptNo: request.receipt_no,
         legalName,
-        storeName: (store as { business_name: string | null }).business_name ?? "",
+        // The name the live store shows, else the sign-up one (packages/shared shop-identity).
+        storeName: shopIdentityFromRow(store as ShopIdentityRow).name,
         displayId: tenant.displayId,
         method: request.method,
         sentIqd: request.amount_iqd,

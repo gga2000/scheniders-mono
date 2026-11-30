@@ -10,7 +10,7 @@ function order(over: Partial<ReportOrder>): ReportOrder {
         contact_count: 1, city: "Baghdad", governorate_code: "BG", validated_governorate_code: null,
         rejection_reason: null, phone: "0770", needs_attention: false, attention_reasons: null,
         source: "manual", is_return: false, notes: null, price: 10000,
-        refund_status: null, is_replacement: null, order_id: null, ...over,
+        refund_status: null, is_replacement: null, order_id: null, ad_channel: null, ...over,
     };
 }
 

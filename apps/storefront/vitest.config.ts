@@ -12,12 +12,14 @@ export default defineConfig({
       { find: "@/lib", replacement: path.resolve(__dirname, "./lib") },
       { find: "@/components", replacement: path.resolve(__dirname, "./components") },
       { find: "@/app", replacement: path.resolve(__dirname, "./app") },
+      { find: "@/templates", replacement: path.resolve(__dirname, "./templates") },
       { find: "@scheniders/sections", replacement: path.resolve(__dirname, "../../packages/sections/src") },
       { find: "@scheniders/shared", replacement: path.resolve(__dirname, "../../packages/shared/src") },
     ],
   },
   test: {
     environment: "node",
+    setupFiles: [path.resolve(__dirname, "./vitest.setup.ts")],
     // Match both relative (when run from `apps/storefront`) and absolute
     // (when run from the repo root with a path filter) test locations.
     include: [

@@ -35,7 +35,7 @@ const ERROR_FALLBACKS = {
     wrongKey: "Failed to unlock the vault. Wrong key or damaged file.",
     damagedExcel: "The Excel file has a damaged Items or Risk column and cannot be restored.",
     emptyExcel: "The Excel file has no Orders, Products or Customers sheet.",
-    unsupportedFormat: "Unsupported file. Use a .scheniders or .xlsx file.",
+    unsupportedFormat: "This file can't be read. Use a .fermi or .xlsx backup.",
 } as const;
 
 /** A user-facing message for anything thrown by the vault; server and network messages pass through. */

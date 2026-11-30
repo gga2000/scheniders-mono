@@ -191,6 +191,13 @@ BEGIN
         -- A delivered order's fee, given back when the order came back.
         (_a, 'charge', -55, 0, 'tt delivered order', 'delivered:tt-back-' || _a, '2026-11-05 12:00:00+03'),
         (_a, 'refund', 55, 0, 'tt delivered order undone', 'delivered:tt-back-' || _a || '#1', '2026-11-06 12:00:00+03');
+    -- Free days staff gave (a gift row, 20261129225951) on the same Monday as
+    -- the top-up: time, not money. No fee, no other charge and no top-up, so
+    -- every fee and top-up number below stays as it is (Revenue r3).
+    INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id, created_at,
+                                            gift_kind, gift_days, gift_worth_iqd, gift_until) VALUES
+        (_a, 'gift', 0, 50000, 'Gift: 10 free days on the paid plan', 'gift:tt-' || _a, '2026-11-15 21:15:00+00',
+         'month_days', 10, 3000, '2026-12-15 12:00:00+03');
 
     _d1 := public.admin_dashboard_stats(_now);
     _u1 := public.admin_usage_stats(NULL, _now);
@@ -369,6 +376,10 @@ BEGIN
         AND pg_temp.num(_i1->'topups'->'byDow'->1, 'count') - pg_temp.num(_i0->'topups'->'byDow'->1, 'count') = 1
         AND pg_temp.num(_i1->'topups'->'byDow'->1, 'total') - pg_temp.num(_i0->'topups'->'byDow'->1, 'total') = 50000
         AND pg_temp.num(_i1->'topups'->'byDow'->0, 'count') - pg_temp.num(_i0->'topups'->'byDow'->0, 'count') = 0);
+    PERFORM pg_temp.check('gift rows: free days are no fee and no top-up (Revenue r3)',
+        NOT EXISTS (SELECT 1 FROM public.admin_income_facts f
+                     JOIN public.wallet_transactions w ON w.id = f.id
+                    WHERE w.type = 'gift'));
 
     -- The service role, as the app calls it -------------------------------------
     SET LOCAL ROLE service_role;

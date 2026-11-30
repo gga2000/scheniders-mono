@@ -7,6 +7,8 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { Link2, Copy, Check } from "lucide-react";
 import { authedFetch } from "@/lib/authed-fetch";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
+import { asksForStepUp, withStepUpToken } from "@/lib/team-admin-client";
 
 interface Member {
     id: string;
@@ -28,6 +30,7 @@ export function LinkMemberGoogleCard() {
     const [claimUrl, setClaimUrl] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [confirming, setConfirming] = useState(false);
 
     const load = useCallback(async () => {
         if (!tenantId) return;
@@ -48,7 +51,7 @@ export function LinkMemberGoogleCard() {
 
     useEffect(() => { load(); }, [load]);
 
-    const generate = async () => {
+    const generate = async (stepUpToken?: string) => {
         if (!selected) return;
         setBusy(true);
         setClaimUrl(null);
@@ -60,10 +63,11 @@ export function LinkMemberGoogleCard() {
                     "Content-Type": "application/json",
                     ...(s.session?.access_token ? { } : {}),
                 },
-                body: JSON.stringify({ userId: selected }),
+                body: JSON.stringify(withStepUpToken({ userId: selected }, stepUpToken)),
             });
             const json = await res.json().catch(() => ({}));
-            if (!res.ok) toast.error(t("team.link.failed"), json.error || t("team.invite.tryAgain"));
+            if (!res.ok && asksForStepUp(json)) setConfirming(true);
+            else if (!res.ok) toast.error(t("team.link.failed"), json.error || t("team.invite.tryAgain"));
             else setClaimUrl(json.claimUrl);
         } finally {
             setBusy(false);
@@ -103,7 +107,7 @@ export function LinkMemberGoogleCard() {
                     ))}
                 </select>
                 <button
-                    onClick={generate}
+                    onClick={() => void generate()}
                     disabled={busy || !selected}
                     className="h-10 px-5 rounded-xl text-sm font-semibold text-white bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] shadow-sm disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
                 >
@@ -126,6 +130,16 @@ export function LinkMemberGoogleCard() {
                         </button>
                     </div>
                 </div>
+            )}
+            {confirming && (
+                <StepUpDialog
+                    purpose="memberGoogleLink"
+                    onClose={() => setConfirming(false)}
+                    onProven={(token) => {
+                        setConfirming(false);
+                        void generate(token);
+                    }}
+                />
             )}
         </div>
     );

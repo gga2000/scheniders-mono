@@ -244,6 +244,8 @@ describe("SummaryView", () => {
         // the road is not a sale yet: it sits under the line, apart from the three parts
         expect(byTestId("money-road")?.textContent).toContain("160,000");
         expect(byTestId("money-road")?.textContent).toContain("بسعر البيع. تنحسب بالمبيعات لما تتسلّم.");
+        // a prepaid parcel has nothing left to collect, so it counts 0 (E-10)
+        expect(byTestId("money-road")?.textContent).toContain("الطرد المدفوع مسبقاً ينحسب صفر");
         cleanup();
         const s = summary();
         renderView(query(summary({ cash: { ...s.cash, split: { ...s.cash.split, reached: 370_000, reached_orders: 10, unpaid: 0, unpaid_orders: 0, unpaid_prime: 0 } } })));

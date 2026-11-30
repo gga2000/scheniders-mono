@@ -10,18 +10,18 @@ export const electronicsPack: ContentPack = {
         en: "Electronics",
     },
     description_i18n: {
-        ar: "أجهزة أصلية بضمان، تفحصها قبل ما تدفع.",
-        en: "Original devices with warranty, checked before you pay.",
+        ar: "أجهزة أصلية ومختومة بمواصفات كاملة.",
+        en: "Original, sealed devices with full specifications.",
     },
     match: [/electronic|gadget|phone|tech|إلكترون|أجهزة|موبايل/i],
     hero: {
         headline_i18n: {
-            ar: "أجهزة أصلية، بضمان",
-            en: "Original devices, with warranty",
+            ar: "أجهزة أصلية ومختومة",
+            en: "Original, sealed devices",
         },
         sub_i18n: {
-            ar: "تشغّل الجهاز وتفحصه بحضور المندوب، وتدفع بعدها. الضمان مكتوب على كل منتج.",
-            en: "Power the device on and check it with the courier present, then pay. The warranty is written on every product.",
+            ar: "أجهزة مختومة بمواصفاتها الكاملة، توصل لبابك وتدفع لما تستلم.",
+            en: "Sealed devices with their full specifications, delivered to your door and paid on arrival.",
         },
         cta_label_i18n: {
             ar: "شوف الأجهزة",
@@ -34,24 +34,24 @@ export const electronicsPack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "متجر إلكترونيات عراقي. كل جهاز أصلي، مختوم، وعليه ضمان مكتوب، وتفحصه قبل ما تدفع.",
-            en: "An Iraqi electronics store. Every device is original, sealed, carries a written warranty, and you check it before you pay.",
+            ar: "متجر إلكترونيات عراقي. كل جهاز أصلي ومختوم، ومواصفاته مكتوبة كاملة حتى تقارن قبل ما تطلب.",
+            en: "An Iraqi electronics store. Every device is original and sealed, with its full specifications written out so you can compare before you order.",
         },
     },
     about: {
         title_i18n: {
-            ar: "أصلي وبضمان",
-            en: "Original with warranty",
+            ar: "أصلي ومختوم",
+            en: "Original and sealed",
         },
         body_i18n: {
-            ar: "كل جهاز مختوم وعليه ضمان مكتوب، وتشغّله وتفحصه قبل ما تدفع.",
-            en: "Every device is sealed with a written warranty; power it on and check it before you pay.",
+            ar: "كل جهاز مختوم بكرتونه، ومواصفاته مكتوبة كاملة.",
+            en: "Every device is sealed in its box, with its full specifications written out.",
         },
     },
     founder: {
         quote_i18n: {
-            ar: "جهاز بدون ضمان مكتوب ما يدخل المتجر.",
-            en: "A device without a written warranty does not go in the store.",
+            ar: "جهاز ما نعرف مصدره ما يدخل المتجر.",
+            en: "A device we cannot trace to its source does not go in the store.",
         },
         role_i18n: {
             ar: "المؤسِّس",
@@ -71,12 +71,12 @@ export const electronicsPack: ContentPack = {
         },
         {
             title_i18n: {
-                ar: "ضمان مكتوب",
-                en: "Written warranty",
+                ar: "الدفع عند الاستلام",
+                en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "مدة الضمان ومن يغطّيه مكتوبة على كل منتج قبل ما تطلب.",
-                en: "The warranty period and who covers it are written on every product before you order.",
+                ar: "تدفع كاش للمندوب لما يوصلك الجهاز، وما تدفع شي مقدماً.",
+                en: "Pay the courier in cash when the device arrives; nothing is paid up front.",
             },
         },
         {
@@ -96,8 +96,8 @@ export const electronicsPack: ContentPack = {
             en: "Original and sealed",
         },
         {
-            ar: "ضمان مكتوب",
-            en: "Written warranty",
+            ar: "الدفع عند الاستلام",
+            en: "Cash on delivery",
         },
         {
             ar: "تفحص قبل ما تدفع",
@@ -111,12 +111,12 @@ export const electronicsPack: ContentPack = {
     faq: [
         {
             q_i18n: {
-                ar: "شنو الضمان؟",
-                en: "What is the warranty?",
+                ar: "الجهاز أصلي؟",
+                en: "Is the device original?",
             },
             a_i18n: {
-                ar: "مكتوب على كل منتج: المدة والجهة اللي تغطّيه. الأعطال المصنعية مشمولة، الكسر والماء لا.",
-                en: "Written on every product: the period and who covers it. Manufacturing faults are covered; breakage and water are not.",
+                ar: "كل جهاز أصلي ويوصلك مختوم بكرتونه.",
+                en: "Every device is original and arrives sealed in its box.",
             },
         },
         {
@@ -125,8 +125,8 @@ export const electronicsPack: ContentPack = {
                 en: "Is the device pre-activated?",
             },
             a_i18n: {
-                ar: "لا — كل جهاز مختوم وتفتحه بنفسك بحضور المندوب.",
-                en: "No — every device is sealed and you open it yourself with the courier present.",
+                ar: "لا — كل جهاز جديد ومختوم، وأنت أول واحد يفتحه.",
+                en: "No — every device is new and sealed; you are the first to open it.",
             },
         },
         {
@@ -135,8 +135,8 @@ export const electronicsPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد منه.",
-                en: "Yes — you pay the courier in cash after opening and checking the order.",
+                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
     ],
@@ -147,8 +147,8 @@ export const electronicsPack: ContentPack = {
                 en: "How do I cancel an order?",
             },
             a_i18n: {
-                ar: "تكدر تلغي خلال أول 12 ساعة من الطلب عبر واتساب. بعدها الطلب غالباً انشحن.",
-                en: "You can cancel within the first 12 hours over WhatsApp. After that the order has usually shipped.",
+                ar: "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+                en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
             },
         },
         {
@@ -156,10 +156,8 @@ export const electronicsPack: ContentPack = {
                 ar: "متى يوصل طلبي؟",
                 en: "When will my order arrive?",
             },
-            a_i18n: {
-                ar: "بغداد عادة خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب.",
-                en: "Baghdad usually within a day; other governorates within 1–3 days of confirmation.",
-            },
+            // The store answers from the delivery times the shop set.
+            a_i18n: {},
         },
         {
             q_i18n: {
@@ -173,10 +171,6 @@ export const electronicsPack: ContentPack = {
         },
     ],
     delivery: {
-        sla_i18n: {
-            ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام",
-            en: "Baghdad within a day, other governorates in 1–3 days",
-        },
         inspection_i18n: {
             ar: "افتح الطلب وتأكد قبل ما تدفع",
             en: "Open and check your order before you pay",
@@ -193,8 +187,8 @@ export const electronicsPack: ContentPack = {
                 en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "تدفع كاش للمندوب بعد ما تفتح الجهاز وتتأكد منه. ما تدفع ولا دينار مقدماً.",
-                en: "Pay the courier in cash after you open and check the device. Nothing is paid up front.",
+                ar: "تدفع كاش للمندوب لما يوصلك الجهاز. ما تدفع ولا دينار مقدماً.",
+                en: "Pay the courier in cash when the device arrives. Nothing is paid up front.",
             },
         },
         {
@@ -202,20 +196,18 @@ export const electronicsPack: ContentPack = {
                 ar: "التوصيل",
                 en: "Delivery",
             },
-            body_i18n: {
-                ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب. أجرة التوصيل تنعرض قبل ما تأكد.",
-                en: "Baghdad within a day, other governorates in 1–3 days of confirmation. The delivery fee shows before you confirm.",
-            },
+            // The store writes it from its settings: the delivery time the
+            // shop set, and where the fee shows.
+            body_i18n: {},
         },
         {
             title_i18n: {
-                ar: "الضمان والإرجاع",
-                en: "Warranty and returns",
+                ar: "الاستبدال والإرجاع",
+                en: "Exchange and returns",
             },
-            body_i18n: {
-                ar: "عيب مصنعي خلال فترة الضمان: نستبدل أو نصلّح. الكسر والماء والاستخدام الخاطئ غير مشمولة.",
-                en: "Manufacturing faults within the warranty: we replace or repair. Breakage, water and misuse are not covered.",
-            },
+            // The store writes it from its settings (returnsLine): the return
+            // window the shop set, else what the shopper can do without one.
+            body_i18n: {},
         },
         {
             title_i18n: {
@@ -223,8 +215,8 @@ export const electronicsPack: ContentPack = {
                 en: "Customer care",
             },
             body_i18n: {
-                ar: "راسلنا على واتساب بأي وقت — نرد بسرعة ونتابع طلبك لحد ما يوصل.",
-                en: "Message us on WhatsApp any time — we answer fast and follow your order until it arrives.",
+                ar: "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
+                en: "Message us on WhatsApp and we follow your order with you until it arrives.",
             },
         },
     ],
@@ -316,8 +308,8 @@ export const electronicsPack: ContentPack = {
         },
     ],
     tagline_i18n: {
-        ar: "أجهزة أصلية بضمان، تفحصها قبل ما تدفع",
-        en: "Original devices with warranty, checked before you pay",
+        ar: "أجهزة أصلية ومختومة، تدفع لما تستلم",
+        en: "Original, sealed devices, paid on delivery",
     },
     testimonials: [],
     categories: [

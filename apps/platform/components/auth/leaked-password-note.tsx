@@ -6,8 +6,9 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 /**
  * Under a new password found in the leaked-password lists, in place of the
  * weak-password note: Supabase refuses these, so the owner hears it while
- * typing, with a one-tap way out that keeps the password easy to remember
- * (their shop's address on the end) where there is one (Ali, 29 Nov).
+ * typing, with a one-tap way out where the form offers one: a new random
+ * strong password (lib/leaked-password.ts), never the leaked one with
+ * something added, which guessers try first (audit A-07, 29 Nov).
  */
 export function LeakedPasswordNote({ fix, onUseFix }: { fix: string | null; onUseFix?: (password: string) => void }) {
     const { t } = useLanguage();
@@ -20,7 +21,7 @@ export function LeakedPasswordNote({ fix, onUseFix }: { fix: string | null; onUs
         >
             <p className="flex items-start gap-2">
                 <ShieldX className="mt-0.5 h-4 w-4 shrink-0 text-[#C05621]" aria-hidden />
-                <span dir={dir} className="text-left">{t(fix && onUseFix ? "password.leaked.addShop" : "password.leaked.addWord")}</span>
+                <span dir={dir} className="text-left">{t(fix && onUseFix ? "password.leaked.useStrong" : "password.leaked.addWord")}</span>
             </p>
             {fix && onUseFix && (
                 <button

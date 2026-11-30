@@ -24,7 +24,11 @@ const tenant: Tenant = {
   slug: "t1",
   status: "active",
   branding: {},
-  store_config: {},
+  // A shop shoppers can reach on WhatsApp: a returns panel left empty says
+  // how a problem is sorted out (returnsLine), as the baseline was frozen
+  // with. A shop with no number says something else there
+  // (_service-promises-render.test.tsx).
+  store_config: { contact: { whatsapp_number: "07701234567" } },
 };
 
 function ctx(locale: LocaleCode): SectionRenderContext {

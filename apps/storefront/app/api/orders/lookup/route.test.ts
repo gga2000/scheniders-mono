@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { rpc, consumeRateLimit } = vi.hoisted(() => ({ rpc: vi.fn(), consumeRateLimit: vi.fn() }));
+const { rpc, consumeRateLimit, rateLimitSpent } = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  consumeRateLimit: vi.fn(),
+  rateLimitSpent: vi.fn(),
+}));
 // lookup_order is EXECUTE-granted to service_role only (migration
 // 20261021090300): called with the anon key it is a limiter-free oracle. The
 // route must go through the service client; any other client is a failure.
 vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServiceClient: vi.fn(() => ({ rpc })),
+  createSupabaseServiceClient: vi.fn(),
 }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: vi.fn(() => {
@@ -15,12 +19,44 @@ vi.mock("@supabase/supabase-js", () => ({
 
 vi.mock("@/lib/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
-  return { ...actual, consumeRateLimit };
+  return { ...actual, consumeRateLimit, rateLimitSpent };
 });
 
 import { POST } from "./route";
+import { phoneBucket } from "@/lib/rate-limit";
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { createFakeSupabase, type FakeSupabaseOptions, type Row } from "@/lib/testing/fake-supabase";
 
 const TENANT = "a1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+const OTHER_TENANT = "0e0e0e0e-e5f6-4789-ab12-cd34ef567890";
+const ORDER_ID = "11111111-1111-4111-8111-111111111111";
+
+/** The service client: the RPCs as each test answers them, and the tables
+ *  the route reads beside them. */
+function install(t: { orders?: Row[]; whatsapp_logs?: Row[] } = {}, options: FakeSupabaseOptions = {}) {
+  const fake = createFakeSupabase({ orders: t.orders ?? [], whatsapp_logs: t.whatsapp_logs ?? [] }, options);
+  vi.mocked(createSupabaseServiceClient).mockReturnValue(Object.assign(fake.client, { rpc }));
+  return fake;
+}
+
+const orderRow = (over: Row = {}): Row => ({
+  id: ORDER_ID,
+  order_id: "4260910007",
+  tenant_id: TENANT,
+  deleted_at: null,
+  ...over,
+});
+
+const sentLog = (over: Row = {}): Row => ({
+  id: "log-1",
+  order_uuid: ORDER_ID,
+  order_id: "4260910007",
+  tenant_id: TENANT,
+  direction: "outbound",
+  template_name: "cod_order_confirm",
+  status: "sent",
+  ...over,
+});
 
 function req(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request("http://x/api/orders/lookup", {
@@ -43,7 +79,12 @@ const ROW = {
 beforeEach(() => {
   vi.clearAllMocks();
   consumeRateLimit.mockResolvedValue(ok);
+  rateLimitSpent.mockResolvedValue({ spent: 0, retryAfterSeconds: 0 });
+  install();
 });
+
+/** The ten-minute tracking buckets, apart from the day's wrong-guess ones. */
+const trackCalls = () => consumeRateLimit.mock.calls.filter((c) => String(c[0]).startsWith("track:"));
 
 describe("POST /api/orders/lookup", () => {
   it("400s without a phone or a valid tenant, before touching the limiter or the RPC", async () => {
@@ -65,7 +106,7 @@ describe("POST /api/orders/lookup", () => {
     });
     // Whatever the RPC returns, the response is the fixed allow-list.
     expect(Object.keys(await res.json()).sort()).toEqual(
-      ["customer_name", "governorate", "order_number", "review_product_slug", "stage", "status"].sort(),
+      ["confirmation_sent", "customer_name", "governorate", "order_number", "review_product_slug", "stage", "status"].sort(),
     );
   });
 
@@ -83,14 +124,14 @@ describe("POST /api/orders/lookup", () => {
     expect(keys).toContain(`track:order:${TENANT}:4260910007`);
     expect(keys.some((k) => k.startsWith("track:phone:"))).toBe(true);
     expect(keys.join(" ")).not.toContain("7701234567");
-    // Every bucket states its failure mode; tracking fails open.
-    for (const call of consumeRateLimit.mock.calls) expect(call[3]).toBe("fail-open");
+    // Every bucket states its failure mode; the ten-minute tracking ones fail open.
+    for (const call of trackCalls()) expect(call[3]).toBe("fail-open");
   });
 
   it("skips the per-IP bucket when the edge reports no address", async () => {
     rpc.mockResolvedValue({ data: [], error: null });
     await POST(req({ tenant_id: TENANT, order_number: "4260910007", phone: "07701234567" }));
-    const keys = consumeRateLimit.mock.calls.map((c) => String(c[0]));
+    const keys = trackCalls().map((c) => String(c[0]));
     expect(keys.some((k) => k.startsWith("track:ip:"))).toBe(false);
     expect(keys).toHaveLength(2);
   });
@@ -115,6 +156,68 @@ describe("POST /api/orders/lookup", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  // Round 3 (G#7): for a known phone and day about 1,000 order numbers are
+  // left, and the ten-minute buckets let that many through in hours. Wrong
+  // guesses also spend a day's budget per phone and per IP, shared with the
+  // loyalty proof (lib/loyalty-proof.ts), fail-closed.
+  describe("the day's wrong guesses", () => {
+    const PHONE_KEY = `proof-miss:phone:${phoneBucket(TENANT, "07701234567")}`;
+    const missCalls = () => consumeRateLimit.mock.calls.filter((c) => String(c[0]).startsWith("proof-miss:"));
+
+    it("spends one from the phone's and the address's day budget on a wrong guess, fail-closed", async () => {
+      rpc.mockResolvedValue({ data: [], error: null });
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910007", phone: "+964 770 123 4567" }, { "x-real-ip": "198.51.100.2" }));
+      expect(res.status).toBe(404);
+      expect(missCalls()).toEqual([
+        [PHONE_KEY, 20, 86_400, "fail-closed"],
+        [`proof-miss:ip:${TENANT}:198.51.100.2`, 200, 86_400, "fail-closed"],
+      ]);
+    });
+
+    it("spends nothing from it on a right answer, so the live refresh of one's own order never runs it down", async () => {
+      rpc.mockResolvedValue({ data: [ROW], error: null });
+      for (let i = 0; i < 30; i++) {
+        expect((await POST(req({ tenant_id: TENANT, order_number: "4260910007", phone: "07701234567" }))).status).toBe(200);
+      }
+      expect(missCalls()).toEqual([]);
+    });
+
+    it("429s without asking lookup_order once the phone's day is used up", async () => {
+      rateLimitSpent.mockImplementation(async (key: string) =>
+        key === PHONE_KEY ? { spent: 20, retryAfterSeconds: 50_000 } : { spent: 0, retryAfterSeconds: 0 },
+      );
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910008", phone: "0770 123 4567" }, { "x-real-ip": "198.51.100.2" }));
+      expect(res.status).toBe(429);
+      expect(res.headers.get("Retry-After")).toBe("50000");
+      expect(rpc).not.toHaveBeenCalled();
+      expect(rateLimitSpent).toHaveBeenCalledWith(PHONE_KEY, 86_400);
+    });
+
+    it("429s once the address's day is used up, whatever the phone", async () => {
+      rateLimitSpent.mockImplementation(async (key: string) =>
+        key === `proof-miss:ip:${TENANT}:198.51.100.2` ? { spent: 200, retryAfterSeconds: 300 } : { spent: 0, retryAfterSeconds: 0 },
+      );
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910008", phone: "07801234567" }, { "x-real-ip": "198.51.100.2" }));
+      expect(res.status).toBe(429);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it("fails closed when the day's budget cannot be read", async () => {
+      rateLimitSpent.mockResolvedValue(null);
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910007", phone: "07701234567" }));
+      expect(res.status).toBe(429);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it("leaves the phone-only list out of it: it names no order", async () => {
+      rateLimitSpent.mockResolvedValue(null);
+      rpc.mockResolvedValue({ data: [], error: null });
+      expect((await POST(req({ tenant_id: TENANT, phone: "07701234567" }))).status).toBe(404);
+      expect(rateLimitSpent).not.toHaveBeenCalled();
+      expect(missCalls()).toEqual([]);
+    });
+  });
+
   describe("phone only", () => {
     const PHONE_ROW = { order_number: "4260910007", stage: "shipped", placed_at: "2026-10-30T10:00:00+00:00", item_count: 2 };
 
@@ -126,7 +229,13 @@ describe("POST /api/orders/lookup", () => {
       const body = (await res.json()) as { orders: Record<string, unknown>[] };
       expect(body.orders).toHaveLength(1);
       // No name, no governorate: the phone alone is not proof enough.
-      expect(Object.keys(body.orders[0] ?? {}).sort()).toEqual(["item_count", "order_number", "placed_at", "stage"]);
+      expect(Object.keys(body.orders[0] ?? {}).sort()).toEqual([
+        "confirmation_sent",
+        "item_count",
+        "order_number",
+        "placed_at",
+        "stage",
+      ]);
     });
 
     it("never returns a full order number: phone + number is the loyalty proof", async () => {
@@ -165,5 +274,73 @@ describe("POST /api/orders/lookup", () => {
       expect(keys.some((k) => k.startsWith("track:phone:"))).toBe(true);
       expect(keys.some((k) => k.startsWith("track:ip:"))).toBe(true);
     });
+  });
+
+  // The tracker names WhatsApp only for an order whose confirmation the
+  // platform logged as sent: the same fact the thank-you call card reads.
+  describe("whether the shop's WhatsApp confirmation went out", () => {
+    const single = () => req({ tenant_id: TENANT, order_number: "4260910007", phone: "07701234567" });
+    const phoneOnly = () => req({ tenant_id: TENANT, phone: "07701234567" });
+    const PHONE_ROW = { order_number: "4260910007", stage: "awaiting_confirmation", placed_at: "2026-10-30T10:00:00+00:00", item_count: 2 };
+
+    beforeEach(() => {
+      rpc.mockImplementation((fn: string) =>
+        Promise.resolve(
+          fn === "lookup_order"
+            ? { data: [{ ...ROW, stage: "awaiting_confirmation", status: "confirmed" }], error: null }
+            : { data: [PHONE_ROW, { ...PHONE_ROW, order_number: "4260910008" }], error: null },
+        ),
+      );
+    });
+
+    it("says so for an order whose confirmation the platform logged as sent", async () => {
+      install({ orders: [orderRow()], whatsapp_logs: [sentLog()] });
+      expect((await (await POST(single())).json()).confirmation_sent).toBe(true);
+    });
+
+    it("counts the shop's custom confirmation template as the confirmation", async () => {
+      install({ orders: [orderRow()], whatsapp_logs: [sentLog({ template_name: "custom_confirmation_100095_2" })] });
+      expect((await (await POST(single())).json()).confirmation_sent).toBe(true);
+    });
+
+    it.each([
+      ["no message at all", []],
+      ["a failed send", [sentLog({ status: "failed" })]],
+      ["a reminder, not the confirmation", [sentLog({ template_name: "order_reminder" })]],
+      ["an inbound reply", [sentLog({ direction: "inbound", status: "received" })]],
+      ["another tenant's row for the same order", [sentLog({ tenant_id: OTHER_TENANT })]],
+      ["another order's send", [sentLog({ order_uuid: "22222222-2222-4222-8222-222222222222" })]],
+    ])("says not sent for %s", async (_label, logs) => {
+      install({ orders: [orderRow()], whatsapp_logs: logs });
+      expect((await (await POST(single())).json()).confirmation_sent).toBe(false);
+    });
+
+    it("never reads another tenant's order of the same number", async () => {
+      install({ orders: [orderRow({ tenant_id: OTHER_TENANT })], whatsapp_logs: [sentLog({ tenant_id: OTHER_TENANT })] });
+      expect((await (await POST(single())).json()).confirmation_sent).toBe(false);
+    });
+
+    it("answers each order of a phone's list, still masked", async () => {
+      install({
+        orders: [orderRow(), orderRow({ id: "22222222-2222-4222-8222-222222222222", order_id: "4260910008" })],
+        whatsapp_logs: [sentLog()],
+      });
+      const body = (await (await POST(phoneOnly())).json()) as { orders: { order_number: string; confirmation_sent: boolean }[] };
+      expect(body.orders.map((o) => o.confirmation_sent)).toEqual([true, false]);
+      expect(JSON.stringify(body)).not.toContain("4260910007");
+    });
+
+    it.each(["orders", "whatsapp_logs"])(
+      "still tracks the order, as not sent, when %s cannot be read",
+      async (table) => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        install({ orders: [orderRow()], whatsapp_logs: [sentLog()] }, { failingTables: [table] });
+        const res = await POST(single());
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.stage).toBe("awaiting_confirmation");
+        expect(body.confirmation_sent).toBe(false);
+      },
+    );
   });
 });

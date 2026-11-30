@@ -13,6 +13,7 @@ import { partitionByShipDay } from "@/lib/order-bulk-scope";
 import { findDuplicateDispatchPairs, type DuplicateDispatchPair } from "@/lib/duplicate-window";
 import { runFileNames } from "@/lib/shipping-labels";
 import type { Order } from "@/lib/supabase";
+import type { DispatchCourier } from "@/hooks/use-dispatch-courier";
 
 interface ShipRunDialogProps {
     open: boolean;
@@ -30,9 +31,13 @@ interface ShipRunDialogProps {
     shipping: boolean;
     /** The orders go to Prime through the API (else in the Prime Excel file). */
     primeLinked: boolean;
+    /** False for a shop on another delivery company: the run is the labels PDF alone. */
+    withPrime: boolean;
+    /** Without the Prime link, a shop admin picks who delivers here. */
+    courierChoice?: { courier: DispatchCourier; onChange: (courier: DispatchCourier) => void };
     /** While the run is handed to Prime: parcels answered so far of the run. */
     primeProgress?: { done: number; total: number; retry?: { attempt: number; of: number } } | null;
-    /** Ship exactly these orders: labels PDF, Prime hand-off, in transit. */
+    /** Ship exactly these orders: labels PDF, Prime hand-off (with Prime), in transit. */
     onShip: (orders: Order[], options: { moveToTransit: boolean }) => void;
 }
 
@@ -55,6 +60,8 @@ export function ShipRunDialog({
     onRemove,
     shipping,
     primeLinked,
+    withPrime,
+    courierChoice,
     primeProgress,
     onShip,
 }: ShipRunDialogProps) {
@@ -62,7 +69,8 @@ export function ShipRunDialog({
     // Off on every open: shipping a postponed order early has to be a decision.
     const [includeLater, setIncludeLater] = useState(false);
     // On by default: the hand-off is what normally follows the labels. Off
-    // prints and downloads the Prime file but leaves the orders on the desk.
+    // downloads the files (labels, and the Prime file with Prime) but leaves
+    // the orders on the desk.
     const [moveToTransit, setMoveToTransit] = useState(true);
 
     const { scheduledLater } = useMemo(() => partitionByShipDay(orders), [orders]);
@@ -125,9 +133,9 @@ export function ShipRunDialog({
                     </div>
                     <div className="min-w-0">
                         <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
-                            {t("printing.shipTitle", { count })}
+                            {t(withPrime ? "printing.shipTitle" : "printing.shipTitleOther", { count })}
                         </DialogTitle>
-                        <DialogDescription className="mt-0.5 text-sm text-muted">{t("printing.shipSubtitle")}</DialogDescription>
+                        <DialogDescription className="mt-0.5 text-sm text-muted">{t(withPrime ? "printing.shipSubtitle" : "printing.shipSubtitlePdf")}</DialogDescription>
                     </div>
                 </div>
 
@@ -202,11 +210,12 @@ export function ShipRunDialog({
                     {/* What the button does */}
                     <section aria-label={t("printing.shipStepsTitle")} className="rounded-2xl border border-dashed border-[var(--card-border)] p-4">
                         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{t("printing.shipStepsTitle")}</h3>
+                        {courierChoice && <CourierPicker choice={courierChoice} disabled={shipping} />}
                         <ol className="mt-2.5 space-y-2 text-sm text-foreground">
                             <Step icon={FileText} text={names.labels} mono />
                             {primeLinked
                                 ? <Step icon={Send} text={t("printing.shipStepPrimeApi")} />
-                                : <Step icon={FileSpreadsheet} text={names.prime} mono />}
+                                : withPrime && <Step icon={FileSpreadsheet} text={names.prime} mono />}
                         </ol>
                         <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl bg-[var(--background)] px-3 py-2.5">
                             <Truck className="h-4 w-4 shrink-0 text-muted" />
@@ -216,8 +225,10 @@ export function ShipRunDialog({
                             </span>
                             <Switch checked={moveToTransit} onCheckedChange={setMoveToTransit} aria-label={t("printing.shipStepTransit", { count })} />
                         </label>
-                        <p className="mt-3 text-xs text-muted">{t(primeLinked ? "printing.shipStepsNoteLinked" : "printing.shipStepsNote")}</p>
-                        {!primeLinked && (
+                        <p className="mt-3 text-xs text-muted">
+                            {t(primeLinked ? "printing.shipStepsNoteLinked" : withPrime ? "printing.shipStepsNote" : "printing.shipStepsNotePdf")}
+                        </p>
+                        {!primeLinked && withPrime && (
                             <Link href="/prime" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#315EA8] hover:underline">
                                 <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t("printing.linkPrime")}
@@ -255,7 +266,7 @@ export function ShipRunDialog({
                             ? t("printing.prime.handing", { done: primeProgress.done, total: primeProgress.total })
                             : shipping
                             ? t("printing.shipping")
-                            : t(!moveToTransit ? "printing.shipFilesOnly" : risky ? "printing.shipAnyway" : "printing.shipConfirm", { count })}
+                            : t(!moveToTransit ? (withPrime ? "printing.shipFilesOnly" : "printing.shipLabelsOnly") : risky ? "printing.shipAnyway" : "printing.shipConfirm", { count })}
                     </button>
                 </div>
             </DialogContent>
@@ -346,6 +357,41 @@ function DuplicateLine({
                 {t("printing.removeFromRun")}
             </button>
         </li>
+    );
+}
+
+/** Prime or another company; the steps under it follow the pick. */
+function CourierPicker({
+    choice,
+    disabled,
+}: {
+    choice: NonNullable<ShipRunDialogProps["courierChoice"]>;
+    disabled: boolean;
+}) {
+    const { t } = useLanguage();
+    return (
+        <div className="mt-2.5 flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-foreground">{t("printing.courierLabel")}</span>
+            <div role="radiogroup" aria-label={t("printing.courierLabel")} className="flex rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-1">
+                {(["prime", "other"] as const).map((courier) => (
+                    <button
+                        key={courier}
+                        type="button"
+                        role="radio"
+                        aria-checked={choice.courier === courier}
+                        disabled={disabled}
+                        onClick={() => choice.onChange(courier)}
+                        data-testid={`ship-courier-${courier}`}
+                        className={cn(
+                            "rounded-lg px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50",
+                            choice.courier === courier ? "bg-[var(--ink)] text-white" : "text-muted hover:text-foreground"
+                        )}
+                    >
+                        {t(courier === "prime" ? "printing.courierPrime" : "printing.courierOther")}
+                    </button>
+                ))}
+            </div>
+        </div>
     );
 }
 

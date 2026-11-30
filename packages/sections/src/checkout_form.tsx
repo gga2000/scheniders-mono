@@ -3,13 +3,14 @@
 // =====================================================================
 // Cash-on-delivery checkout:
 //   • Cart › Details › Confirm step indicator
-//   • "we'll call to confirm" reassurance callout (copy is a prop — no
+//   • "we'll contact you to confirm" callout (copy is a prop — no
 //     hardcoded minutes the merchant can't keep)
 //   • delivery-details form (name, +964 phone, governorate, area, address,
 //     notes) with autocomplete + Iraqi-mobile validation
 //   • COD payment block — the only method a COD store has; no "coming
 //     soon" placeholders
-//   • trust pills (returns window read from the tenant's commerce config)
+//   • trust pills: the merchant's own, read by the label rule, and the
+//     returns window from the tenant's commerce config
 //   • totaled primary CTA + cash-on-delivery fine print
 //   • "Place order via WhatsApp instead" alternative
 // Submits to `/api/checkout/orders`. Every fill/border/radius/shadow is a
@@ -22,6 +23,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CheckoutFormRender } from "./checkout_form.lazy";
 import { withClientContext } from "./helpers/client-context";
+import { CHECKOUT_CALLOUT_COPY, withCurrentCheckoutCopy } from "./checkout_form.copy";
 
 // "card" / "fastpay" stay in the enum so stored configs parse; the form
 // never renders them — a COD store has one payment method, and a disabled
@@ -38,8 +40,9 @@ const schema = z.object({
   call_promise_i18n: i18nStringOptional,
   /** Second line of the callout. */
   call_promise_note_i18n: i18nStringOptional,
-  /** Trust pills under the payment block (icon = Material Symbols name). The
-   *  returns pill is added automatically from `commerce.returns_policy`. */
+  /** Trust pills under the payment block (icon = Material Symbols name),
+   *  each shown by the label rule (shownLabel). The returns pill is added
+   *  automatically from `commerce.returns_policy`. */
   trust_pills: z
     .array(
       z.object({ label_i18n: i18nStringSchema, icon: z.string().optional() }),
@@ -64,28 +67,15 @@ const defaultProps: Props = {
   require_email: false,
   require_notes: false,
   payment_methods: ["cod"],
-  reassurance_text_i18n: {
-    en: "Free inspection on delivery — pay only if you're happy.",
-    ar: "فحص مجاني عند الاستلام — لا تدفع إلا إذا أعجبتك القطعة.",
-  },
-  call_promise_i18n: {
-    en: "We'll call to confirm your order",
-    ar: "سنتصل بك لتأكيد الطلب",
-  },
-  call_promise_note_i18n: {
-    en: "No upfront payment needed.",
-    ar: "لا حاجة لأي دفع مسبق.",
-  },
-  trust_pills: [
-    {
-      label_i18n: { en: "Secure order", ar: "طلب آمن" },
-      icon: "verified_user",
-    },
-    {
-      label_i18n: { en: "Verified seller", ar: "بائع موثّق" },
-      icon: "storefront",
-    },
-  ],
+  // No reassurance of the platform's own: the door check is the merchant's
+  // to promise, and the form says it when the shop switched it on. The
+  // callout words live in ./checkout_form.copy, beside the copy stores
+  // were seeded with before, which still reads as today's.
+  ...CHECKOUT_CALLOUT_COPY,
+  // No pill of the platform's: a pill is a claim about the shop («بائع
+  // موثّق» was seeded, and nothing verifies a seller), so it is the
+  // merchant's to write. The returns pill comes from the shop's settings.
+  trust_pills: [],
 };
 
 const definition: SectionDefinition<Props> = {
@@ -101,6 +91,11 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: withClientContext(CheckoutFormRender),
+  withCurrentCopy: withCurrentCheckoutCopy,
+  promiseFields: {
+    reassurance_text_i18n: { kind: "door_check_slot" },
+    "trust_pills[].label_i18n": { kind: "label" },
+  },
 };
 
 registerSection(definition);

@@ -32,6 +32,8 @@ export function CustomMessagesQueue() {
   const open = items.filter((i) => i.status === "review" || i.status === "at_meta");
   const ended = items.filter((i) => i.status !== "review" && i.status !== "at_meta");
   const canReview = can("review_whatsapp_templates");
+  // Money back on a take-down is staff's own choice: top_up_wallet (super admins).
+  const canRefundTakeDown = can("top_up_wallet");
 
   return (
     <section id="custom-messages" className="pastel-card p-4 md:p-5 space-y-3" data-testid="custom-wa-queue">
@@ -70,10 +72,13 @@ export function CustomMessagesQueue() {
           item={item}
           headerImageUrl={read.data?.header_images?.[item.purpose] ?? null}
           canReview={canReview}
+          canRefundTakeDown={canRefundTakeDown}
         />
       ))}
       {showEnded &&
-        ended.map((item) => <CustomMessageCard key={item.id} item={item} headerImageUrl={null} canReview={false} />)}
+        ended.map((item) => (
+          <CustomMessageCard key={item.id} item={item} headerImageUrl={null} canReview={false} canRefundTakeDown={false} />
+        ))}
     </section>
   );
 }

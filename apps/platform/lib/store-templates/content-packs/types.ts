@@ -16,6 +16,15 @@
 // or statistics. Those sections render nothing until the merchant has real
 // ones. A registry pack also names no store: Scheniders' own words live in
 // ../scheniders-words.ts and reach only Scheniders' store.
+//
+// Nor does a pack promise a service the shop has not set. Cash on delivery
+// and delivery to every governorate are the platform's own and may be said
+// anywhere. A delivery time, a return or exchange window and the door check
+// are the shop's, so a pack says them only where the store decides them
+// from its settings at render (@scheniders/shared/service-promises): the
+// delivery-time and door-check labels, a delivery or returns question or
+// panel left without an answer. No pack promises a reply speed, a warranty
+// or free delivery.
 // =====================================================================
 
 import type { I18nString } from "@scheniders/shared";
@@ -122,7 +131,16 @@ export interface ContentPack {
     faq: PackFaqItem[];
     /** Order-lifecycle questions (about page). */
     faq_orders: PackFaqItem[];
-    delivery: { sla_i18n: I18nString; inspection_i18n: I18nString; reassurance_i18n: I18nString };
+    /**
+     * The product page's delivery lines. `sla_i18n` stands where the
+     * delivery time is said: a store's own time (Scheniders' store), or a
+     * line that names no time (services: «نثبّت الوقت وياك على واتساب»).
+     * A registry pack never puts a time there: left unset, the time is the
+     * one the shop set in its settings, and none is said until it sets
+     * one. The door-check lines are said only while the shop has the door
+     * check on (service-promises).
+     */
+    delivery: { sla_i18n?: I18nString; inspection_i18n: I18nString; reassurance_i18n: I18nString };
     /** Product-page policy accordion. */
     pdp_policies: { title_i18n: I18nString; body_i18n: I18nString }[];
     pdp: { urgency_i18n: I18nString; feature_title_i18n: I18nString };

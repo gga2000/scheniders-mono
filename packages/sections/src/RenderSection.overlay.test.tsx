@@ -74,13 +74,31 @@ describe("overlay sections bypass the lazy boundary", () => {
 describe("sticky_cta_bar primary kinds", () => {
   it("link kind renders a store-prefixed anchor, never a button inside an anchor", () => {
     const html = renderPage(
-      [section("bar", "sticky_cta_bar", sticky_cta_bar.defaultProps)],
+      [
+        section("bar", "sticky_cta_bar", {
+          ...sticky_cta_bar.defaultProps,
+          primary_href: "/cart",
+          primary_label_i18n: { en: "Your cart", ar: "سلتك" },
+        }),
+      ],
       "/s/demo",
     );
-    expect(html).toContain('href="/s/demo/checkout"');
+    expect(html).toContain('href="/s/demo/cart"');
     expect(html).not.toMatch(/<a[^>]*>\s*<button/);
     // Safe-area padding for the iPhone home indicator.
     expect(html).toContain("env(safe-area-inset-bottom)");
+  });
+
+  it("a link to the checkout waits for the cart, which is still empty on the server, and a store with no number has no bar meanwhile", () => {
+    // The tenant here has no WhatsApp or call number to show alone
+    // (_cart-copy.test.tsx draws the bar's WhatsApp for a store that has one).
+    const html = renderPage(
+      [section("bar", "sticky_cta_bar", sticky_cta_bar.defaultProps)],
+      "/s/demo",
+    );
+    expect(html).toMatch(/data-section-id="bar"/);
+    expect(html).not.toContain("/checkout");
+    expect(html).not.toContain('role="region"');
   });
 
   it("scroll_to_form kind renders a button instead of a link", () => {

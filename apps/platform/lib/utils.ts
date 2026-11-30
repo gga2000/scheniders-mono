@@ -3,6 +3,7 @@ import { formatIQD as formatIQDFor } from "@scheniders/shared";
 import type { Locale } from "@/lib/i18n";
 import { getOrderStatusLabel } from "@/lib/order-status-labels";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { orderListTotal } from "@/lib/order-money";
 export { cn, formatIQDArabic } from "@scheniders/shared";
 
 const COUNT_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -45,8 +46,9 @@ function arabicIQD(amount: number, plus = false, isolate = true): string {
  * layout a reader still meets the number before «د.ع» (round 15 critic: 23
  * amounts on Reports read unit first). Element-level, so no `<html dir>`.
  * A sign belongs inside: pass a negative amount, never print "-" before it.
- * Print and export paths pass "en": the PDF has no Arabic font, and the
- * courier files and exports stay as they were.
+ * Courier files and the English exports pass "en". The orders report PDF
+ * writes its own amounts (lib/pdf-report-generator pdfMoney): its text
+ * engine has no bidi isolates.
  */
 export function formatIQD(amount: number, locale: Locale = moneyLanguage): string {
     if (locale === "en") return formatIQDFor(amount, "en-IQ");
@@ -197,6 +199,8 @@ export async function copyOrderToClipboard(order: {
     address_details?: string;
     items?: { name: string; quantity: number; price?: number }[];
     price: number;
+    delivery_fee?: number | null;
+    is_return?: boolean | null;
     notes?: string;
 }): Promise<boolean> {
     const itemsList = mergeOrderItems(order.items)
@@ -204,6 +208,10 @@ export async function copyOrderToClipboard(order: {
         .join('\n');
 
     const address = order.address_details || order.city || 'غير محدد';
+    // The total the courier collects, delivery included (lib/order-money), with
+    // the delivery named so the pasted text and the door agree.
+    const deliveryFee = Math.round(Number(order.delivery_fee) || 0);
+    const delivery = !order.is_return && deliveryFee > 0 ? ` (شامل التوصيل ${formatIQDText(deliveryFee)})` : '';
 
     const text = `📦 طلب رقم: #${order.order_id}
 👤 الزبون: ${order.customer_name}
@@ -213,7 +221,7 @@ export async function copyOrderToClipboard(order: {
 🛒 المنتجات:
 ${itemsList}
 
-💰 المجموع: ${formatIQDText(Number(order.price))}
+💰 المجموع: ${formatIQDText(orderListTotal(order))}${delivery}
 ${order.notes ? `\n📝 ملاحظات: ${order.notes}` : ''}`;
 
     try {

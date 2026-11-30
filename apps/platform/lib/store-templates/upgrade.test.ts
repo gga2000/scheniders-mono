@@ -4,6 +4,16 @@ import type { PageId, StoreConfigV2, StoreTemplateStamp } from "@scheniders/shar
 import { buildStarterStoreConfigV2 } from "../starter-store";
 import { applyTemplateUpgrade, hasTemplateUpdate, planTemplateUpgrade, type TemplateUpgradePlan } from "./upgrade";
 import { getStoreTemplate } from "./index";
+import {
+    SEEDED_CART_LINES_COPY,
+    SEEDED_CART_SUMMARY_COPY,
+    SEEDED_CHECKOUT_COPY,
+    SEEDED_CHECKOUT_SUMMARY_COPY,
+    SEEDED_ORDER_FORM_COPY,
+    SEEDED_POLICY_COPY,
+    SEEDED_STICKY_BAR_COPY,
+    SEEDED_THANK_YOU_COPY,
+} from "@/lib/__fixtures__/seeded-copy";
 
 /** Fails the test with a name instead of a TypeError when a lookup misses. */
 function required<T>(value: T | null | undefined, what: string): T {
@@ -29,6 +39,31 @@ function without(cfg: StoreConfigV2, id: PageId, type: string): StoreConfigV2 {
     const p = page(next, id);
     p.sections = p.sections.filter((s) => s.type !== type);
     return next;
+}
+/** A store seeded before the thank-you, checkout, product order form, cart
+ *  and policy copy was rewritten: those sections still hold the copy they
+ *  were seeded with. */
+function seededBeforeCopyRewrite(cfg: StoreConfigV2): StoreConfigV2 {
+    const old = structuredClone(cfg);
+    const lay = (id: PageId, type: string, copy: Record<string, unknown>): void => {
+        const sections = page(old, id).sections.filter((s) => s.type === type);
+        expect(sections.length).toBeGreaterThan(0);
+        for (const s of sections) Object.assign(s.base, structuredClone(copy));
+    };
+    lay("checkout_success", "order_confirmation", SEEDED_THANK_YOU_COPY);
+    lay("checkout", "checkout_form", SEEDED_CHECKOUT_COPY);
+    lay("checkout", "checkout_order_summary", SEEDED_CHECKOUT_SUMMARY_COPY);
+    // Only some directions put the direct order form on the product page.
+    if (page(old, "product").sections.some((s) => s.type === "pdp_direct_order")) {
+        lay("product", "pdp_direct_order", SEEDED_ORDER_FORM_COPY);
+    }
+    lay("cart", "cart_line_items", SEEDED_CART_LINES_COPY);
+    lay("cart", "cart_summary", SEEDED_CART_SUMMARY_COPY);
+    lay("cart", "sticky_cta_bar", SEEDED_STICKY_BAR_COPY);
+    for (const id of ["policy_shipping", "policy_returns", "policy_privacy", "policy_terms"] as const) {
+        lay(id, "policy_content", SEEDED_POLICY_COPY);
+    }
+    return old;
 }
 /** A signature store seeded at v1, before product_attributes and post_purchase_offer were placed. */
 function v1Signature(): StoreConfigV2 {
@@ -82,6 +117,39 @@ describe("planTemplateUpgrade", () => {
         expect(p.customised).toContainEqual({ page_id: "home", type: "hero_card_float" });
         // Edited sections are never offered as additions — that would overwrite them.
         expect(p.additions.map((a) => a.type)).not.toContain("hero_card_float");
+    });
+
+    it("does not list the thank-you, checkout, product order form, cart and policy pages of a store seeded before their copy rewrite as edited", () => {
+        for (const [templateId, industryId] of [["kinetic_ink", "Coffee"], ["scheniders_signature", "عطور"]] as const) {
+            const fresh = seeded(templateId, industryId);
+            const p = plan(seededBeforeCopyRewrite(fresh));
+            // Exactly what the same store seeded today reports (the starter
+            // store's own personalisation, if any), nothing more.
+            expect(p.customised).toEqual(plan(fresh).customised);
+            for (const type of ["order_confirmation", "cart_line_items", "cart_summary", "sticky_cta_bar"]) {
+                expect(p.customised.map((c) => c.type)).not.toContain(type);
+            }
+            expect(p.additions).toEqual([]);
+        }
+    });
+
+    it("still lists a seeded section the merchant edited, or a policy they accepted, as theirs", () => {
+        const fresh = seeded("kinetic_ink", "Coffee");
+        const old = seededBeforeCopyRewrite(fresh);
+        const thanks = required(page(old, "checkout_success").sections.find((s) => s.type === "order_confirmation"), "order_confirmation");
+        thanks.base.heading_i18n = { ar: "تسلم إيدك على الطلب", en: "Thanks a lot" };
+        const returns = required(page(old, "policy_returns").sections.find((s) => s.type === "policy_content"), "returns policy");
+        returns.base.reviewed_at = "2026-11-29T10:00:00.000Z";
+        const baseline = plan(fresh).customised;
+        const customised = plan(old).customised;
+        expect(customised).toHaveLength(baseline.length + 2);
+        expect(customised).toEqual(
+            expect.arrayContaining([
+                ...baseline,
+                { page_id: "checkout_success", type: "order_confirmation" },
+                { page_id: "policy_returns", type: "policy_content" },
+            ]),
+        );
     });
 
     it("reports sections the merchant added, and never proposes removing them", () => {

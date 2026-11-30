@@ -6,12 +6,20 @@
 // soft cards — icon image top, bold title, long muted body. 3 columns
 // on desktop, 1 on mobile. Cards sit on `--bk-surface` with the
 // brand-kit card radius + shadow; icons are merchant image URLs.
+// A pillar that promises a service is decided by the store's settings
+// (shownPromiseItem): the door check only while it is on, the delivery
+// time as the shop set it. A pillar not shown leaves no gap: the grid
+// takes as many columns as there are pillars to show, and the ledger
+// numbers only those.
 // =====================================================================
 
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { shownPromiseItem } from "@scheniders/shared/service-promises";
 import { CenteredSectionHeader, Section } from "./helpers/primitives";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import { i18nStringSchema, i18nStringOptional, urlString } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 
@@ -47,6 +55,14 @@ const schema = z.object({
 
 type Props = z.infer<typeof schema>;
 
+/** Desktop columns by how many pillars show (literal classes: Tailwind
+ *  only builds what it can read). Three is the most a row holds. */
+const GRID_COLS: Readonly<Record<1 | 2 | 3, string>> = {
+  1: "md:mx-auto md:max-w-md md:grid-cols-1",
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-3",
+};
+
 const defaultProps: Props = {
   eyebrow_i18n: { en: "Our promise", ar: "ميزاتنا" },
   eyebrow_icon_url: undefined,
@@ -72,8 +88,8 @@ const defaultProps: Props = {
       icon_url: "",
       title_i18n: { en: "Service you can rely on", ar: "خدمة تعتمد عليها" },
       body_i18n: {
-        en: "From the moment you order to the moment it arrives, our team follows up with you — fast answers, easy returns, and delivery all over Iraq.",
-        ar: "من لحظة الطلب إلى لحظة الاستلام، فريقنا يتابع معك — رد سريع، إرجاع سهل، وتوصيل لكل محافظات العراق.",
+        en: "From the moment you order to the moment it arrives, our team follows up with you, and we deliver all over Iraq.",
+        ar: "من لحظة الطلب إلى لحظة الاستلام، فريقنا يتابع معك، ونوصل لكل محافظات العراق.",
       },
     },
   ],
@@ -87,9 +103,25 @@ function PillarsGridRender({
   ctx: SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
+  const settings = promiseSettingsOf(ctx.tenant);
   const eyebrow = resolveI18n(props.eyebrow_i18n, locale);
   const title = resolveI18n(props.title_i18n, locale);
-  if (props.items.length === 0) return null;
+  // Pillars keep their stored index: it names the fields inline editing
+  // writes back. A body the store writes from its settings is not the
+  // merchant's text, so it carries no field to edit in place.
+  const pillars = props.items.flatMap((item, i) => {
+    const itemTitle = resolveI18n(item.title_i18n, locale);
+    const shown = shownPromiseItem(itemTitle, resolveI18n(item.body_i18n, locale), settings, locale);
+    if (!shown) return [];
+    return [{
+      item,
+      i,
+      itemTitle,
+      body: shown.body.text,
+      bodyField: shown.body.own ? `items[${i}].body_i18n` : undefined,
+    }];
+  });
+  if (pillars.length === 0) return null;
 
   return (
     <Section className="text-bk-ink">
@@ -122,9 +154,7 @@ function PillarsGridRender({
              every claim the same weight whether or not anything stands
              behind it. Numbered rows read as a position taken. */
           <ol data-pillar-ledger className="mx-auto max-w-3xl">
-            {props.items.map((item, i) => {
-              const itemTitle = resolveI18n(item.title_i18n, locale);
-              const body = resolveI18n(item.body_i18n, locale);
+            {pillars.map(({ item, i, itemTitle, body, bodyField }, row) => {
               const proof = item.proof_i18n
                 ? resolveI18n(item.proof_i18n, locale)
                 : null;
@@ -137,7 +167,7 @@ function PillarsGridRender({
                   data-pillar-row
                   className="flex gap-5 py-7 sm:gap-8"
                   style={
-                    i === 0
+                    row === 0
                       ? undefined
                       : {
                           borderTop:
@@ -154,7 +184,7 @@ function PillarsGridRender({
                       fontFamily: "var(--bk-font-display, inherit)",
                     }}
                   >
-                    {String(i + 1).padStart(2, "0")}
+                    {String(row + 1).padStart(2, "0")}
                   </span>
                   <div className="min-w-0 text-start">
                     <h3
@@ -168,7 +198,7 @@ function PillarsGridRender({
                       {itemTitle}
                     </h3>
                     <p
-                      data-i18n-field={`items[${i}].body_i18n`}
+                      data-i18n-field={bodyField}
                       className="mt-1.5 font-body text-sm leading-relaxed text-pretty sm:text-base"
                       style={{
                         // The cards used ink at 0.6 alpha and measured
@@ -218,10 +248,8 @@ function PillarsGridRender({
           </ol>
         ) : (
         /* Pillar cards — 3-up desktop, 1-up mobile */
-        <div className="grid grid-cols-1 gap-bk-md md:grid-cols-3">
-          {props.items.map((item, i) => {
-            const itemTitle = resolveI18n(item.title_i18n, locale);
-            const body = resolveI18n(item.body_i18n, locale);
+        <div className={`grid grid-cols-1 gap-bk-md ${GRID_COLS[pillars.length >= 3 ? 3 : pillars.length === 2 ? 2 : 1]}`}>
+          {pillars.map(({ item, i, itemTitle, body, bodyField }) => {
             return (
               <div
                 key={`${i}-${itemTitle}`}
@@ -263,7 +291,7 @@ function PillarsGridRender({
                   {itemTitle}
                 </h3>
                 <p
-                  data-i18n-field={`items[${i}].body_i18n`}
+                  data-i18n-field={bodyField}
                   className="font-body text-sm leading-relaxed text-pretty"
                   style={{
                     color: "var(--bk-ink-soft, rgb(26 26 26 / 0.6))",
@@ -295,6 +323,11 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: PillarsGridRender,
+  withCurrentCopy: withPromiseCopy<Props>("pillars_grid"),
+  promiseFields: {
+    "items[].title_i18n": { kind: "card_title" },
+    "items[].body_i18n": { kind: "card_body", title: "title_i18n" },
+  },
 };
 
 registerSection(definition);

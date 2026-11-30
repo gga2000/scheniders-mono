@@ -17,16 +17,36 @@ const VALID_FORMATS = ["csv", "json"] as const;
 type ExportType = (typeof VALID_TYPES)[number];
 type ExportFormat = (typeof VALID_FORMATS)[number];
 
-/** A cell that starts with one of these runs as a formula when the sheet is opened. */
-const FORMULA_START = /^[=+\-@\t\r]/;
+/**
+ * A cell that starts with one of these, after any spaces or quote marks,
+ * runs as a formula when the sheet is opened.
+ */
+const FORMULA_START = /^(?:[\s"]*[=+\-@]|[\t\r])/;
+/**
+ * A separator or a line break, then a formula character. A spreadsheet that
+ * splits on ";" (the list separator in many locales) or a tab treats a quote
+ * mark as a text qualifier only at the start of a cell, so it splits a quoted
+ * value there too, and a line break inside one starts a new row: the part
+ * after it is a cell of its own, and `x;=WEBSERVICE(…)` ran as a formula
+ * (audit F-03). Every such spot gets the quote mark, not only the start.
+ */
+const FORMULA_AFTER_BREAK = /([;,\t\r\n][\s"]*)(?=[=+\-@])/g;
+/** A value holding one of these is quoted whole, so a sheet that splits on "," keeps it one cell. */
+const NEEDS_QUOTES = /[",;\t\n\r]/;
 const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
 
 function toCell(value: unknown): string {
   if (value === null || value === undefined) return "";
   const text = String(value);
-  // Names, notes and cities are typed by merchants. A leading quote makes the sheet show them as text.
-  const safe = typeof value === "string" && FORMULA_START.test(text) && !PLAIN_NUMBER.test(text) ? `'${text}` : text;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  let safe = text;
+  // Names, notes and cities are typed by merchants. A quote mark before a
+  // formula character makes the sheet show what follows as text. Numbers
+  // (phones, amounts) are left as they are.
+  if (typeof value === "string" && !PLAIN_NUMBER.test(text)) {
+    safe = text.replace(FORMULA_AFTER_BREAK, "$1'");
+    if (FORMULA_START.test(safe)) safe = `'${safe}`;
+  }
+  return NEEDS_QUOTES.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 function toCSV(data: Record<string, unknown>[]): string {
@@ -41,20 +61,61 @@ function toCSV(data: Record<string, unknown>[]): string {
 /** Shop ids asked for in one read: each id goes into the request's address. */
 const IDS_PER_READ = 200;
 
-/** Every shop, or only the shops named in `ids` (the ones ticked on the Merchants page). */
-async function fetchMerchants(supabase: ReturnType<typeof createAdminClient>, ids?: readonly string[]) {
-  const read = (only?: readonly string[]) =>
-    everyRow((from, to) => {
+/** The shop columns every merchants file holds. */
+const MERCHANT_COLUMNS = "id, business_name, slug, plan, status, city, contact_email, contact_phone, created_at";
+/**
+ * The same with each shop's wallet. Balances and totals charged and topped up
+ * are billing data: like the ledger export, only a login that may change
+ * balances gets them (audit F-07: support staff could export every shop's).
+ */
+const MERCHANT_WALLET_COLUMNS = `${MERCHANT_COLUMNS}, wallet(balance_iqd, total_charged_iqd, total_topped_up_iqd)`;
+
+const walletSchema = z.object({
+  balance_iqd: z.number(),
+  total_charged_iqd: z.number(),
+  total_topped_up_iqd: z.number(),
+});
+
+/**
+ * A shop row as the merchants read answers it. The columns asked for depend
+ * on the login, which the query's own row type cannot follow, so the rows are
+ * checked here; `wallet` is there only when it was asked for.
+ */
+const merchantRowSchema = z.object({
+  id: z.string(),
+  business_name: z.string(),
+  slug: z.string(),
+  plan: z.string(),
+  status: z.string(),
+  city: z.string().nullable(),
+  contact_email: z.string().nullable(),
+  contact_phone: z.string().nullable(),
+  created_at: z.string(),
+  wallet: z.union([walletSchema, z.array(walletSchema)]).nullable().optional(),
+});
+
+/** What a file may hold for the login asking. */
+interface ExportScope {
+  /** Only these shops (the ones ticked on the Merchants page); every shop when left out. */
+  ids?: readonly string[];
+  /** The wallet columns: only for a login with adjust_balance. */
+  wallet: boolean;
+}
+
+/** Every shop, or only the shops named in `ids`, with their wallets only when `wallet`. */
+async function fetchMerchants(supabase: ReturnType<typeof createAdminClient>, { ids, wallet }: ExportScope) {
+  const read = async (only?: readonly string[]) => {
+    const rows = await everyRow<unknown>((from, to) => {
       let query = supabase
         .from("tenants")
-        .select(
-          "id, business_name, slug, plan, status, city, contact_email, contact_phone, created_at, wallet(balance_iqd, total_charged_iqd, total_topped_up_iqd)"
-        )
+        .select(wallet ? MERCHANT_WALLET_COLUMNS : MERCHANT_COLUMNS)
         // The demo store and prospect stores (lib/customer-shops) are no customers.
         .match(CUSTOMER_SHOP);
       if (only) query = query.in("id", [...only]);
       return query.order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, to);
     });
+    return z.array(merchantRowSchema).parse(rows);
+  };
 
   let data: Awaited<ReturnType<typeof read>>;
   if (ids) {
@@ -69,8 +130,7 @@ async function fetchMerchants(supabase: ReturnType<typeof createAdminClient>, id
   }
 
   return data.map((row) => {
-    const wallet = Array.isArray(row.wallet) ? row.wallet[0] : row.wallet;
-    return {
+    const shop = {
       id: row.id,
       business_name: row.business_name,
       slug: row.slug,
@@ -80,9 +140,14 @@ async function fetchMerchants(supabase: ReturnType<typeof createAdminClient>, id
       contact_email: row.contact_email,
       contact_phone: row.contact_phone,
       created_at: row.created_at,
-      balance_iqd: wallet?.balance_iqd ?? 0,
-      total_charged_iqd: wallet?.total_charged_iqd ?? 0,
-      total_topped_up_iqd: wallet?.total_topped_up_iqd ?? 0,
+    };
+    if (!wallet) return shop;
+    const shopWallet = Array.isArray(row.wallet) ? row.wallet[0] : row.wallet;
+    return {
+      ...shop,
+      balance_iqd: shopWallet?.balance_iqd ?? 0,
+      total_charged_iqd: shopWallet?.total_charged_iqd ?? 0,
+      total_topped_up_iqd: shopWallet?.total_topped_up_iqd ?? 0,
     };
   });
 }
@@ -179,7 +244,7 @@ export async function GET(request: NextRequest) {
   if (limited) return limited;
 
   try {
-    const data = await readExport(type);
+    const data = await readExport(type, { wallet: hasPermission(auth.role, "adjust_balance") });
     await logAdminAction(auth, "export_data", { details: { type, format, rows: data.length } });
     return exportResponse(type, format, data);
   } catch (error) {
@@ -211,7 +276,7 @@ export async function POST(request: NextRequest) {
   const { type, format } = parsed.data;
   const ids = [...new Set(parsed.data.ids)];
   try {
-    const data = await readExport(type, ids);
+    const data = await readExport(type, { ids, wallet: hasPermission(auth.role, "adjust_balance") });
     await logAdminAction(auth, "export_data", {
       details: { type, format, rows: data.length, selected: ids.length },
     });
@@ -221,12 +286,12 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/** The rows of one export: only the given shops when ids are passed. */
-async function readExport(type: ExportType, ids?: string[]): Promise<Record<string, unknown>[]> {
+/** The rows of one export: only the given shops when ids are passed, wallets only when the scope allows. */
+async function readExport(type: ExportType, scope: ExportScope): Promise<Record<string, unknown>[]> {
   const supabase = createAdminClient();
   switch (type) {
     case "merchants":
-      return fetchMerchants(supabase, ids);
+      return fetchMerchants(supabase, scope);
     case "transactions":
       return fetchTransactions(supabase);
     case "trials":

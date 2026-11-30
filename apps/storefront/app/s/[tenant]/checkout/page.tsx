@@ -51,6 +51,9 @@ export default async function CheckoutPage({
     );
   }
 
+  // A store without a builder config: pickV2Page fills a builder store's
+  // empty checkout with the order form and summary, so only these stores
+  // get the pre-builder checkout below.
   const template = tenant.store_config?.template ?? "schneiders";
   const wa = tenant.store_config?.contact?.whatsapp_number ?? null;
 
