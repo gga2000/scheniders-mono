@@ -26,6 +26,7 @@ const FILES = [
   "app/api/checkout/orders/route.ts",
   "app/api/newsletter/route.ts",
   "lib/tenant-order-gate.ts",
+  "lib/coupon-limits.ts",
 ] as const;
 
 /** The sections a shopper fills in to order, sign up and track, by their

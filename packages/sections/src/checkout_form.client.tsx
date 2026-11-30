@@ -155,12 +155,12 @@ const STRINGS = {
    *  the next tap places the order at full price. */
   errCouponUsedByPhone: {
     en: "This discount code was already used with this phone number, so we removed it from your cart. Confirm again to place the order without the discount.",
-    ar: "سبق استخدام كود الخصم هذا بهذا الرقم، لذا أزلناه من السلة. أكّد الطلب مرة أخرى لإكماله بدون خصم.",
+    ar: "هذا الكود انستعمل قبل بهذا الرقم، وشلناه من سلتك. أكّد الطلب مرة ثانية حتى يكمل بدون خصم.",
     ku: "ئەم کۆدی داشکاندنە پێشتر بەم ژمارەیە بەکارهاتووە، بۆیە لە سەبەتەکەت لامانبرد. دووبارە پشتڕاستی بکەرەوە بۆ تەواوکردنی داواکارییەکە بەبێ داشکاندن.",
   },
   errCouponUsedUp: {
     en: "This discount code has no uses left, so we removed it from your cart. Confirm again to place the order without the discount.",
-    ar: "انتهت مرات استخدام كود الخصم هذا، لذا أزلناه من السلة. أكّد الطلب مرة أخرى لإكماله بدون خصم.",
+    ar: "خلصت مرات استعمال هذا الكود، وشلناه من سلتك. أكّد الطلب مرة ثانية حتى يكمل بدون خصم.",
     ku: "ئەم کۆدی داشکاندنە هیچ جارێکی بەکارهێنانی نەماوە، بۆیە لە سەبەتەکەت لامانبرد. دووبارە پشتڕاستی بکەرەوە بۆ تەواوکردنی داواکارییەکە بەبێ داشکاندن.",
   },
   /** errReview for a store that names its submit (`submit_label_i18n`):
