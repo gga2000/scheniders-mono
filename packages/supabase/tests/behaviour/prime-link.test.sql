@@ -1,8 +1,12 @@
 -- Prime self-serve link (Fermi A3, 20261116034713), with the WhatsApp code
 -- proof for an existing account (D-01) and the staff approval rules (F-01),
--- 20261129211322 and 20261129224711.
+-- 20261129211322 and 20261129224711; wrong tries counted per asking store
+-- (TI-R3-03, 20261130100100); every unproven link a super admin's, decided
+-- from admin_users (D-01 rest, 20261130100100 and 20261130100190).
 -- AA: a store already linked to Prime account 07779703832 (shop 48522).
--- S, T, V, W, X: stores asking to link. U: the store admin. Z: our staff.
+-- S, T, V, W, X, N: stores asking to link. U: the store admin.
+-- Staff: Z (…0f) an active super admin, Y (…0e) support staff, Q (…0d) a
+-- super admin whose console access was switched off.
 
 CREATE FUNCTION pg_temp.check(p_ok boolean, p_label text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -43,11 +47,22 @@ CREATE FUNCTION pg_temp.try(p_request uuid, p_tenant text, p_hash text) RETURNS 
   SELECT public.prime_link_code_check(p_request, p_tenant::uuid, p_hash);
 $$;
 -- p_may_override: the console's super admin right (share an account, or link one without its code).
+-- Z approves: true is a super admin's approval, false a support member's.
 CREATE FUNCTION pg_temp.approve(p_request uuid, p_may_override boolean, p_reason text, p_shop integer DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
   SELECT public.approve_prime_link_request(p_request, p_shop, '70000000-0000-4000-8000-00000000000f', p_may_override, p_reason);
 $$;
+-- Another staff member approves, passing whatever flag the console sent.
+CREATE FUNCTION pg_temp.approve_by(p_request uuid, p_by text, p_may_override boolean, p_reason text, p_shop integer DEFAULT NULL)
+RETURNS jsonb LANGUAGE sql AS $$
+  SELECT public.approve_prime_link_request(p_request, p_shop, p_by::uuid, p_may_override, p_reason);
+$$;
 
-INSERT INTO auth.users (id) VALUES ('70000000-0000-4000-8000-000000000001'), ('70000000-0000-4000-8000-00000000000f');
+INSERT INTO auth.users (id) VALUES ('70000000-0000-4000-8000-000000000001'), ('70000000-0000-4000-8000-00000000000f'),
+  ('70000000-0000-4000-8000-00000000000e'), ('70000000-0000-4000-8000-00000000000d');
+INSERT INTO public.admin_users (user_id, admin_role, is_active) VALUES
+  ('70000000-0000-4000-8000-00000000000f', 'super_admin', true),
+  ('70000000-0000-4000-8000-00000000000e', 'support_staff', true),
+  ('70000000-0000-4000-8000-00000000000d', 'super_admin', false);
 INSERT INTO public.tenants (id, business_name, slug) VALUES
   ('60000000-0000-4000-8000-000000000001', 'S', 's'), ('60000000-0000-4000-8000-000000000002', 'T', 't'),
   ('60000000-0000-4000-8000-000000000003', 'V', 'v'), ('60000000-0000-4000-8000-000000000004', 'W', 'w'),
@@ -141,54 +156,97 @@ BEGIN
   DELETE FROM public.prime_link_requests WHERE id = _id;
 END $$;
 
--- 2c. Ten wrong tries on one account, across its codes and stores, lock its
--- codes: the requests wait as code_locked (never needs_review), no code
--- passes, the queue names the stores that typed them, and only a super admin
--- links a store to it without a code, with a reason.
--- W types someone else's account; X is its owner.
+-- 2c. Wrong tries count per asking store (TI-R3-03). Ten by one store on an
+-- account, across its codes, lock that store's codes for it: its request
+-- waits as code_locked (never needs_review) and no code passes for it.
+-- Every other store keeps its own room, so a store typing someone else's
+-- account cannot lock that account's owner out. Thirty on the account, by
+-- all stores, lock its codes for every store. Each code still locks at five.
+-- The queue names the stores that typed them, and only a super admin links
+-- a locked request without a code, with a reason.
+-- W, X, N and S each ask for merchant_q (phone 07801112222).
 DO $$
 DECLARE _a uuid := pg_temp.request('60000000-0000-4000-8000-000000000004', 'merchant_q', 61);
         _b uuid := pg_temp.request('60000000-0000-4000-8000-000000000005', 'MERCHANT_Q', 61);
+        _n uuid := pg_temp.request('60000000-0000-4000-8000-000000000006', 'Merchant_Q', 61);
+        _s uuid := pg_temp.request('60000000-0000-4000-8000-000000000001', 'merchant_Q', 61);
         _ta text := '60000000-0000-4000-8000-000000000004';
         _tb text := '60000000-0000-4000-8000-000000000005';
+        _tn text := '60000000-0000-4000-8000-000000000006';
+        _ts text := '60000000-0000-4000-8000-000000000001';
         _i integer;
         _r jsonb;
 BEGIN
+  -- W: five wrong tries lock its first code; a new code takes tries again.
   PERFORM pg_temp.send(_a, '07801112222', pg_temp.h('a'));
-  FOR _i IN 1..5 LOOP PERFORM pg_temp.try(_a, _ta, pg_temp.h('b')); END LOOP;
+  FOR _i IN 1..4 LOOP PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('b')) = 'wrong', 'W wrong ' || _i); END LOOP;
+  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('b')) = 'locked', 'the fifth wrong try locks the code');
   PERFORM pg_temp.send(_a, '07801112222', pg_temp.h('c'));
-  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('b')) = 'wrong', 'a new code takes tries again (6)');
-  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('b')) = 'wrong', 'wrong 7');
+  FOR _i IN 6..9 LOOP PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('b')) = 'wrong', 'a new code takes tries again: ' || _i); END LOOP;
+  -- X types one wrong code meanwhile.
   PERFORM pg_temp.send(_b, '07801112222', pg_temp.h('d'));
-  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('e')) = 'wrong', 'another store''s tries count on the same account (8)');
-  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('e')) = 'wrong', 'wrong 9');
-  PERFORM pg_temp.check(public.prime_link_code_failures(' Merchant_Q ') = 9, 'the wrong tries are counted per account');
-  PERFORM pg_temp.check(NOT public.prime_link_code_locked('merchant_q'), 'nine do not lock');
-  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('e')) = 'account_locked', 'the tenth wrong try locks the account''s codes');
-  PERFORM pg_temp.check(public.prime_link_code_locked('MERCHANT_Q'), 'the account is locked');
+  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('e')) = 'wrong', 'X''s wrong try');
+  PERFORM pg_temp.check(public.prime_link_code_failures(' Merchant_Q ') = 10, 'the account counts ten wrong tries in all');
+  PERFORM pg_temp.check(NOT public.prime_link_code_locked_for('merchant_q', _ta::uuid), 'nine of its own do not lock W, whatever X typed');
+  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('b')) = 'account_locked', 'W''s own tenth wrong try locks W''s codes');
+  PERFORM pg_temp.check(public.prime_link_code_locked_for('MERCHANT_Q', _ta::uuid), 'W is locked out of the account');
   PERFORM pg_temp.check(
     (SELECT outcome = 'code_locked' AND code_verified_login IS NULL FROM public.prime_link_requests WHERE id = _a),
     'W waits as code_locked, unproved, not needs_review');
-  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('d')) = 'account_locked', 'once locked, even the right code passes for no store');
+  PERFORM pg_temp.check(pg_temp.try(_a, _ta, pg_temp.h('c')) = 'account_locked', 'once locked, even the right code passes not for W');
+  PERFORM pg_temp.check(NOT public.prime_link_code_locked_for('merchant_q', _tb::uuid), 'W''s tries do not lock X');
+  PERFORM pg_temp.check(NOT public.prime_link_code_locked('merchant_q'), 'nor the account');
+  PERFORM pg_temp.check(
+    (SELECT outcome = 'needs_code' FROM public.prime_link_requests WHERE id = _b),
+    'X still waits for its code');
+
+  -- The queue: who typed the wrong codes counted now, and whose request they lock.
+  PERFORM pg_temp.check(
+    (SELECT count(*) = 2 AND sum(wrong) = 11 AND bool_and(account_locked) FROM public.prime_link_request_wrong_tries(ARRAY[_a])),
+    'the queue counts eleven wrong tries on the account, and W''s request is locked');
+  PERFORM pg_temp.check(
+    (SELECT NOT bool_or(account_locked) FROM public.prime_link_request_wrong_tries(ARRAY[_b])),
+    'X''s request is not');
+  PERFORM pg_temp.check(
+    (SELECT wrong = 10 AND business_name = 'W' AND slug = 'w' FROM public.prime_link_request_wrong_tries(ARRAY[_b]) WHERE tenant_id = _ta::uuid),
+    'and names W, which typed ten of them');
+  PERFORM pg_temp.check(
+    (SELECT wrong = 1 AND business_name = 'X' FROM public.prime_link_request_wrong_tries(ARRAY[_b]) WHERE tenant_id = _tb::uuid),
+    'and X, which typed one');
+
+  -- N spends its whole room too: two stores' full room leave X all of its own.
+  PERFORM pg_temp.send(_n, '07801112222', pg_temp.h('f'));
+  FOR _i IN 1..5 LOOP PERFORM pg_temp.try(_n, _tn, pg_temp.h('b')); END LOOP;
+  PERFORM pg_temp.send(_n, '07801112222', pg_temp.h('7'));
+  FOR _i IN 1..4 LOOP PERFORM pg_temp.try(_n, _tn, pg_temp.h('b')); END LOOP;
+  PERFORM pg_temp.check(pg_temp.try(_n, _tn, pg_temp.h('b')) = 'account_locked', 'N''s own tenth locks N');
+  PERFORM pg_temp.check(NOT public.prime_link_code_locked_for('merchant_q', _tb::uuid), 'two stores'' full room leave X its own');
+
+  -- S types nine: thirty on the account lock it for every store.
+  PERFORM pg_temp.send(_s, '07801112222', pg_temp.h('8'));
+  FOR _i IN 1..5 LOOP PERFORM pg_temp.try(_s, _ts, pg_temp.h('b')); END LOOP;
+  PERFORM pg_temp.send(_s, '07801112222', pg_temp.h('9'));
+  FOR _i IN 6..8 LOOP PERFORM pg_temp.check(pg_temp.try(_s, _ts, pg_temp.h('b')) = 'wrong', 'S wrong ' || _i); END LOOP;
+  PERFORM pg_temp.check(public.prime_link_code_failures('merchant_q') = 29, 'twenty-nine on the account');
+  PERFORM pg_temp.check(NOT public.prime_link_code_locked('merchant_q'), 'do not lock the account');
+  PERFORM pg_temp.check(pg_temp.try(_s, _ts, pg_temp.h('b')) = 'account_locked', 'the thirtieth on the account locks S, with nine of its own');
+  PERFORM pg_temp.check(public.prime_link_code_locked('merchant_q'), 'thirty lock the account for every store');
+  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('d')) = 'account_locked', 'then even X''s right code does not pass');
   PERFORM pg_temp.check(
     (SELECT outcome = 'code_locked' AND code_verified_login IS NULL FROM public.prime_link_requests WHERE id = _b),
     'X waits as code_locked too');
   PERFORM pg_temp.check(pg_temp.link(_b) ->> 'error' = 'needs_code', 'and X cannot link by itself');
+  PERFORM pg_temp.check(
+    (SELECT count(*) = 4 AND sum(wrong) = 30 AND bool_and(account_locked) FROM public.prime_link_request_wrong_tries(ARRAY[_b])),
+    'the queue shows thirty, by four stores, locking X''s request');
 
-  -- The queue: who typed the wrong codes counted now, and that they lock it.
-  PERFORM pg_temp.check(
-    (SELECT count(*) = 2 AND sum(wrong) = 10 AND bool_and(account_locked) FROM public.prime_link_request_wrong_tries(ARRAY[_a])),
-    'the queue counts ten wrong tries on the account, locked');
-  PERFORM pg_temp.check(
-    (SELECT wrong = 8 AND business_name = 'W' AND slug = 'w' FROM public.prime_link_request_wrong_tries(ARRAY[_b]) WHERE tenant_id = _ta::uuid),
-    'and names W, which typed eight of them');
-  PERFORM pg_temp.check(
-    (SELECT wrong = 2 AND business_name = 'X' FROM public.prime_link_request_wrong_tries(ARRAY[_b]) WHERE tenant_id = _tb::uuid),
-    'and X, which typed two');
-
-  -- Support cannot approve a locked request, whatever its outcome says.
+  -- Support cannot approve a locked request, whatever its outcome or the flag the console sends.
   _r := pg_temp.approve(_a, false, 'The shop says the account is theirs');
-  PERFORM pg_temp.check(_r ->> 'error' = 'code_locked' AND (_r ->> 'wrong_tries')::int = 10, 'support cannot link a locked account: ' || _r::text);
+  PERFORM pg_temp.check(_r ->> 'error' = 'code_locked' AND (_r ->> 'wrong_tries')::int = 30, 'support cannot link a locked account: ' || _r::text);
+  _r := pg_temp.approve_by(_a, '70000000-0000-4000-8000-00000000000e', true, 'The shop says the account is theirs');
+  PERFORM pg_temp.check(_r ->> 'error' = 'code_locked', 'nor support staff sending the super admin flag: ' || _r::text);
+  _r := pg_temp.approve_by(_a, '70000000-0000-4000-8000-00000000000d', true, 'The shop says the account is theirs');
+  PERFORM pg_temp.check(_r ->> 'error' = 'code_locked', 'nor a super admin whose access was switched off: ' || _r::text);
   UPDATE public.prime_link_requests SET outcome = 'needs_review' WHERE id = _b;
   _r := pg_temp.approve(_b, false, 'No code can reach it');
   PERFORM pg_temp.check(_r ->> 'error' = 'code_locked', 'not even when the request says needs_review: ' || _r::text);
@@ -199,7 +257,7 @@ BEGIN
     'W has no connection yet');
   _r := pg_temp.approve(_a, true, 'Phoned 07801112222: the owner runs shop W');
   PERFORM pg_temp.check(
-    _r ->> 'success' = 'true' AND _r ->> 'proven' = 'false' AND _r ->> 'code_locked' = 'true' AND (_r ->> 'wrong_tries')::int = 10,
+    _r ->> 'success' = 'true' AND _r ->> 'proven' = 'false' AND _r ->> 'code_locked' = 'true' AND (_r ->> 'wrong_tries')::int = 30,
     'a super admin with a reason links it: ' || _r::text);
   PERFORM pg_temp.check(
     (SELECT merchant_key = 'merchant_q' FROM public.prime_connections WHERE tenant_id = _ta::uuid)
@@ -207,26 +265,28 @@ BEGIN
     'W is linked, and the reason kept');
 END $$;
 
--- 2d. A day later those tries no longer count: the owner's right code
--- proves the account again.
+-- 2d. A day later those tries no longer count: X's right code proves the
+-- account again.
 DO $$
 DECLARE _b uuid := (SELECT id FROM public.prime_link_requests WHERE tenant_id = '60000000-0000-4000-8000-000000000005' AND linked_at IS NULL);
         _tb text := '60000000-0000-4000-8000-000000000005';
 BEGIN
   PERFORM pg_temp.send(_b, '07801112222', pg_temp.h('f'));
-  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('f')) = 'account_locked', 'within the day the owner''s right code does not pass');
+  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('f')) = 'account_locked', 'within the day X''s right code does not pass');
   UPDATE public.prime_link_codes
   SET created_at = created_at - interval '25 hours', expires_at = expires_at - interval '25 hours'
   WHERE public.prime_merchant_key(prime_login_id) = 'merchant_q';
   PERFORM pg_temp.check(public.prime_link_code_failures('merchant_q') = 0, 'tries on codes over a day old do not count');
   PERFORM pg_temp.check(NOT public.prime_link_code_locked('merchant_q'), 'the account is no longer locked');
+  PERFORM pg_temp.check(NOT public.prime_link_code_locked_for('merchant_q', '60000000-0000-4000-8000-000000000006'), 'nor is N');
   PERFORM pg_temp.check(NOT EXISTS (SELECT 1 FROM public.prime_link_request_wrong_tries(ARRAY[_b])), 'the queue shows no wrong tries');
   PERFORM pg_temp.send(_b, '07801112222', pg_temp.h('f'));
-  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('f')) = 'ok', 'a day later the owner''s right code proves the account again');
+  PERFORM pg_temp.check(pg_temp.try(_b, _tb, pg_temp.h('f')) = 'ok', 'a day later X''s right code proves the account again');
   PERFORM pg_temp.check(
     (SELECT code_verified_login = 'MERCHANT_Q' FROM public.prime_link_requests WHERE id = _b),
-    'the proof is kept on the owner''s request');
-  DELETE FROM public.prime_link_requests WHERE id = _b;
+    'the proof is kept on X''s request');
+  DELETE FROM public.prime_link_requests WHERE linked_at IS NULL AND tenant_id IN (
+    '60000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000005', '60000000-0000-4000-8000-000000000006');
 END $$;
 
 -- 2e. Only wrong tries on codes made after the account's last right code count.
@@ -237,7 +297,8 @@ BEGIN
   INSERT INTO public.prime_link_codes (request_id, tenant_id, prime_login_id, phone, code_hash, attempts, created_at, expires_at)
   VALUES (_id, _t, 'merchant_r', '07801112222', pg_temp.h('a'), 5, now() - interval '3 hours', now() - interval '170 minutes'),
          (_id, _t, 'merchant_r', '07801112222', pg_temp.h('b'), 5, now() - interval '150 minutes', now() - interval '140 minutes');
-  PERFORM pg_temp.check(public.prime_link_code_locked('merchant_r'), 'ten wrong tries within the day lock');
+  PERFORM pg_temp.check(public.prime_link_code_locked_for('merchant_r', _t), 'ten wrong tries by N within the day lock N');
+  PERFORM pg_temp.check(NOT public.prime_link_code_locked('merchant_r'), 'and not the account for other stores');
   INSERT INTO public.prime_link_codes (request_id, tenant_id, prime_login_id, phone, code_hash, attempts, created_at, expires_at, verified_at)
   VALUES (_id, _t, 'Merchant_R', '07801112222', pg_temp.h('c'), 2, now() - interval '2 hours', now() - interval '110 minutes', now() - interval '115 minutes');
   PERFORM pg_temp.check(public.prime_link_code_failures('merchant_r') = 0, 'the owner''s right code starts the count again');
@@ -318,7 +379,7 @@ DECLARE _n uuid := (SELECT id FROM public.prime_link_requests WHERE tenant_id = 
 BEGIN
   PERFORM pg_temp.check(public.prime_link_code_failures('merchant_y') = 9, 'a right code on another phone and login leaves merchant_y''s count alone');
   PERFORM pg_temp.send(_n, '07801112222', pg_temp.h('c'));
-  PERFORM pg_temp.check(pg_temp.try(_n, '60000000-0000-4000-8000-000000000006', pg_temp.h('d')) = 'account_locked', 'so N''s tenth wrong try locks the account');
+  PERFORM pg_temp.check(pg_temp.try(_n, '60000000-0000-4000-8000-000000000006', pg_temp.h('d')) = 'account_locked', 'so N''s tenth wrong try locks N out of the account');
 END $$;
 DO $$
 DECLARE _n uuid := (SELECT id FROM public.prime_link_requests WHERE tenant_id = '60000000-0000-4000-8000-000000000006' AND linked_at IS NULL);
@@ -415,6 +476,10 @@ BEGIN
 
   _r := pg_temp.approve(_id, false, 'checked with Prime');
   PERFORM pg_temp.check(_r ->> 'error' = 'shared_account', 'staff who may not share cannot approve it: ' || _r::text);
+  _r := pg_temp.approve_by(_id, '70000000-0000-4000-8000-00000000000e', true, 'AA and T are the same owner');
+  PERFORM pg_temp.check(_r ->> 'error' = 'shared_account', 'support staff sending the super admin flag cannot share: ' || _r::text);
+  _r := pg_temp.approve_by(_id, '70000000-0000-4000-8000-00000000000d', true, 'AA and T are the same owner');
+  PERFORM pg_temp.check(_r ->> 'error' = 'shared_account', 'nor a super admin whose access was switched off: ' || _r::text);
   _r := pg_temp.approve(_id, true, '   ');
   PERFORM pg_temp.check(_r ->> 'error' = 'reason_required', 'sharing needs a written reason: ' || _r::text);
   PERFORM pg_temp.check(
@@ -476,7 +541,10 @@ BEGIN
   PERFORM pg_temp.check(pg_temp.approve(_id, true, 'x') ->> 'error' = 'not_resolved', 'staff cannot approve an unmatched request');
 END $$;
 
--- 6b. Staff approve an account no code could reach only with a reason.
+-- 6b. An account no code could reach (codes off, or no mobile on it) is a
+-- super admin's to link, after phoning its owner, with a reason of ten
+-- characters or more (D-01 rest). The right is read from admin_users, and
+-- the flag the console sends alone does not give it.
 DO $$
 DECLARE _id uuid;
         _r jsonb;
@@ -484,12 +552,29 @@ BEGIN
   DELETE FROM public.prime_link_requests WHERE tenant_id = '60000000-0000-4000-8000-000000000004';
   _id := pg_temp.request('60000000-0000-4000-8000-000000000004', 'merchant_w2', 41);
   UPDATE public.prime_link_requests SET outcome = 'needs_review' WHERE id = _id;
-  _r := pg_temp.approve(_id, false, NULL);
-  PERFORM pg_temp.check(_r ->> 'error' = 'reason_required', 'no code, no reason: refused: ' || _r::text);
-  _r := pg_temp.approve(_id, false, repeat('x', 501));
-  PERFORM pg_temp.check(_r ->> 'error' = 'reason_too_long', 'a reason over 500 letters is refused');
   _r := pg_temp.approve(_id, false, 'Called Prime: the account is this shop''s');
-  PERFORM pg_temp.check(_r ->> 'success' = 'true' AND _r ->> 'proven' = 'false', 'with a reason any staff member links it: ' || _r::text);
+  PERFORM pg_temp.check(_r ->> 'error' = 'super_admin_required', 'support staff cannot link an unproven account, even with a reason: ' || _r::text);
+  _r := pg_temp.approve_by(_id, '70000000-0000-4000-8000-00000000000e', true, 'Called Prime: the account is this shop''s');
+  PERFORM pg_temp.check(_r ->> 'error' = 'super_admin_required', 'support staff sending the super admin flag are still support staff: ' || _r::text);
+  _r := pg_temp.approve_by(_id, '70000000-0000-4000-8000-00000000000d', true, 'Called Prime: the account is this shop''s');
+  PERFORM pg_temp.check(_r ->> 'error' = 'super_admin_required', 'a super admin whose access was switched off is refused: ' || _r::text);
+  _r := pg_temp.approve_by(_id, gen_random_uuid()::text, true, 'Called Prime: the account is this shop''s');
+  PERFORM pg_temp.check(_r ->> 'error' = 'super_admin_required', 'someone not on the staff list is refused: ' || _r::text);
+  PERFORM pg_temp.check(
+    (SELECT linked_at IS NULL AND approval_reason IS NULL FROM public.prime_link_requests WHERE id = _id),
+    'nothing was linked or kept');
+  _r := pg_temp.approve(_id, true, NULL);
+  PERFORM pg_temp.check(_r ->> 'error' = 'reason_required', 'no code, no reason: refused: ' || _r::text);
+  _r := pg_temp.approve(_id, true, repeat('x', 501));
+  PERFORM pg_temp.check(_r ->> 'error' = 'reason_too_long', 'a reason over 500 letters is refused');
+  _r := pg_temp.approve(_id, true, '  checked  ');
+  PERFORM pg_temp.check(_r ->> 'error' = 'reason_too_short' AND (_r ->> 'reason_min')::int = 10, 'a reason under ten letters is refused: ' || _r::text);
+  _r := pg_temp.approve(_id, true, 'Phoned the owner: runs W');
+  PERFORM pg_temp.check(_r ->> 'success' = 'true' AND _r ->> 'proven' = 'false', 'a super admin with a reason links it: ' || _r::text);
+  PERFORM pg_temp.check(
+    (SELECT linked_by = '70000000-0000-4000-8000-00000000000f' AND approval_reason = 'Phoned the owner: runs W'
+     FROM public.prime_link_requests WHERE id = _id),
+    'the approval names who approved and why');
   PERFORM pg_temp.check(
     pg_temp.raised($q$SELECT public.approve_prime_link_request(gen_random_uuid(), NULL, NULL, true, 'x')$q$) = '22023',
     'an approval names who approves');
@@ -506,10 +591,33 @@ BEGIN
   PERFORM pg_temp.send(_id, '07801112222', pg_temp.h('a'));
   _r := pg_temp.approve(_id, false, 'The shop says it is theirs');
   PERFORM pg_temp.check(_r ->> 'error' = 'needs_code', 'support staff cannot skip a code the owner can still get: ' || _r::text);
+  _r := pg_temp.approve_by(_id, '70000000-0000-4000-8000-00000000000e', true, 'The shop says it is theirs');
+  PERFORM pg_temp.check(_r ->> 'error' = 'needs_code', 'not even sending the super admin flag: ' || _r::text);
+  _r := pg_temp.approve(_id, true, 'Owner ok');
+  PERFORM pg_temp.check(_r ->> 'error' = 'reason_too_short', 'a super admin skipping the code writes ten letters or more: ' || _r::text);
   _r := pg_temp.approve(_id, true, NULL);
   PERFORM pg_temp.check(_r ->> 'error' = 'reason_required', 'a super admin skipping the code writes why: ' || _r::text);
   _r := pg_temp.approve(_id, true, 'Owner on the phone with us, code not arriving');
   PERFORM pg_temp.check(_r ->> 'success' = 'true' AND _r ->> 'proven' = 'false', 'a super admin with a reason links it: ' || _r::text);
+END $$;
+
+-- 6b3. A link the store proved, on an account nobody else holds, is any
+-- staff member's: support staff link it (picking the shop), with no reason.
+-- V's earlier requests are closed (sections 4 and 6b2).
+DO $$
+DECLARE _id uuid;
+        _r jsonb;
+BEGIN
+  _id := pg_temp.request('60000000-0000-4000-8000-000000000003', 'merchant_v3', NULL, '[{"id": 11, "name": "Main"}, {"id": 12, "name": "Second"}]');
+  UPDATE public.prime_link_requests SET outcome = 'choose_shop' WHERE id = _id;
+  _r := pg_temp.approve_by(_id, '70000000-0000-4000-8000-00000000000e', false, NULL, 12);
+  PERFORM pg_temp.check(_r ->> 'error' = 'needs_code', 'unproved, support staff cannot link it: ' || _r::text);
+  PERFORM pg_temp.prove(_id);
+  _r := pg_temp.approve_by(_id, '70000000-0000-4000-8000-00000000000e', false, NULL, 12);
+  PERFORM pg_temp.check(_r ->> 'success' = 'true' AND _r ->> 'proven' = 'true', 'proved, support staff link it: ' || _r::text);
+  PERFORM pg_temp.check(
+    (SELECT shop_id = 12 AND merchant_key = 'merchant_v3' FROM public.prime_connections WHERE tenant_id = '60000000-0000-4000-8000-000000000003'),
+    'V ships from the shop staff picked');
 END $$;
 
 -- 6c. A new account links only once our create call went out (C-03), and
@@ -622,6 +730,9 @@ SELECT pg_temp.check(
 SELECT pg_temp.check(
   pg_temp.raised($$SELECT public.prime_link_code_locked('x')$$) = '42501',
   'prime_link_code_locked is not executable by authenticated');
+SELECT pg_temp.check(
+  pg_temp.raised($$SELECT public.prime_link_code_locked_for('x', gen_random_uuid())$$) = '42501',
+  'prime_link_code_locked_for is not executable by authenticated');
 SELECT pg_temp.check(
   pg_temp.raised($$SELECT public.approve_prime_link_request(gen_random_uuid(), NULL, gen_random_uuid(), true, 'x')$$) = '42501',
   'approve_prime_link_request is not executable by authenticated');

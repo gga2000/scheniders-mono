@@ -45,7 +45,7 @@ function db(
         rpc: (name) => {
             if (name === "prime_account_taken") return { data: options.taken ?? false };
             if (name === "link_prime_request") return options.link ?? { data: { success: true } };
-            if (name === "prime_link_code_locked") return { data: options.locked ?? false };
+            if (name === "prime_link_code_locked_for") return { data: options.locked ?? false };
             return {};
         },
     });
@@ -218,7 +218,7 @@ describe("recheckPrimeLinkRequests and the code (D-01)", () => {
         const p = listed();
         const d = rowsDb([UNPROVED], true);
         expect(await run(d, p)).toEqual({ checked: 1, connected: 0, failed: 0 });
-        expect(d.rpcCalls).toContainEqual({ name: "prime_link_code_locked", args: { _login: "07701234567" } });
+        expect(d.rpcCalls).toContainEqual({ name: "prime_link_code_locked_for", args: { _login: "07701234567", _tenant_id: TENANT } });
         expect(saved(d.calls)).toMatchObject({ outcome: "needs_code" });
         expect(d.calls.some((c) => c.table === "prime_link_codes")).toBe(false);
     });
@@ -261,7 +261,7 @@ describe("checkPrimeLinkRequest before the code (D-01)", () => {
             prime_login_id: "aa10002000",
             prime_shop_id: 5510,
         });
-        expect(d.rpcCalls.map((c) => c.name)).toEqual(["prime_account_taken", "prime_link_code_locked"]);
+        expect(d.rpcCalls.map((c) => c.name)).toEqual(["prime_account_taken", "prime_link_code_locked_for"]);
     });
 
     it("an account with no mobile on it waits for our team", async () => {
@@ -291,10 +291,32 @@ describe("checkPrimeLinkRequest before the code (D-01)", () => {
         expect(d.calls.some((c) => c.table === "admin_settings")).toBe(false);
     });
 
-    it("an account with no active shop waits as no_shop first", async () => {
+    it("an unproved account another store uses keeps the phone on it, so the console shows the number staff phone", async () => {
+        const d = db({ codes: true, taken: true });
+        const p = one({ loginId: "aa10002000", phone1: "07709998888", active: true });
+        expect(await checkPrimeLinkRequest(d.db, p.client, { ...UNPROVED, prime_phone: "07709998888" })).toEqual({ outcome: "shared_account" });
+        expect(saved(d.calls)).toMatchObject({ outcome: "shared_account", prime_login_id: "aa10002000", code_phone: "07709998888" });
+    });
+
+    it("an unproved account another store uses, with no mobile on it, says so (code_phone null)", async () => {
+        const d = db({ taken: true });
+        const p = one({ loginId: "aa10002000", active: true });
+        expect(await checkPrimeLinkRequest(d.db, p.client, { ...UNPROVED, prime_phone: "aa10002000" })).toEqual({ outcome: "shared_account" });
+        expect(saved(d.calls)).toMatchObject({ outcome: "shared_account", code_phone: null });
+    });
+
+    it("a proved request keeps the phone its code went to: the check leaves code_phone alone", async () => {
+        const d = db({ taken: true });
+        const p = one({ loginId: "07701234567", phone1: "07709998888", active: true });
+        expect(await checkPrimeLinkRequest(d.db, p.client, REQUEST)).toEqual({ outcome: "shared_account" });
+        expect(saved(d.calls)).not.toHaveProperty("code_phone");
+    });
+
+    it("an account with no active shop waits as no_shop first, keeping the phone on it", async () => {
         const d = db({ codes: true });
         const p = prime([{ loginId: "07701234567", active: true }], [{ id: 1, name: "Closed", active: false }]);
         expect(await checkPrimeLinkRequest(d.db, p.client, UNPROVED)).toEqual({ outcome: "no_shop" });
+        expect(saved(d.calls)).toMatchObject({ outcome: "no_shop", code_phone: "07701234567" });
     });
 
     it("the database refusing an unproved link is a wait for the code, not an error", async () => {
@@ -308,10 +330,10 @@ describe("checkPrimeLinkRequest before the code (D-01)", () => {
         expect(await checkPrimeLinkRequest(d.db, p.client, { ...IDS, kind: "new", new_login_id: "sara_shop" })).toEqual({ outcome: "connected" });
     });
 
-    it("an account whose codes are locked (ten wrong in a day) waits as code_locked, never needs_review", async () => {
+    it("a store locked out of the account's codes (its own ten wrong in a day, or thirty on the account) waits as code_locked, never needs_review", async () => {
         const d = db({ codes: true, locked: true });
         expect(await checkPrimeLinkRequest(d.db, one({ loginId: "07701234567", active: true }).client, UNPROVED)).toEqual({ outcome: "code_locked" });
-        expect(d.rpcCalls).toContainEqual({ name: "prime_link_code_locked", args: { _login: "07701234567" } });
+        expect(d.rpcCalls).toContainEqual({ name: "prime_link_code_locked_for", args: { _login: "07701234567", _tenant_id: TENANT } });
         expect(saved(d.calls)).toMatchObject({ outcome: "code_locked" });
     });
 
