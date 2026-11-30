@@ -459,8 +459,13 @@ describe("SectionEditPanel — copy a store was seeded with", () => {
         expect(screen.queryByDisplayValue(SEEDED_CART_SUMMARY_COPY.checkout_label_i18n.ar)).toBeNull();
         fireEvent.change(screen.getByDisplayValue("كمّل طلبك"), { target: { value: "كمّل الطلب" } });
         const next = onChange.mock.calls[0][0] as SectionInstance;
-        // The English the store was seeded with saves as today's words too.
-        expect(next.base.checkout_label_i18n).toEqual({ ar: "كمّل الطلب", en: "Finish your order" });
+        // The English the store was seeded with saves as today's words too,
+        // and the Kurdish the old seed never had is today's as well.
+        expect(next.base.checkout_label_i18n).toEqual({
+            ar: "كمّل الطلب",
+            en: "Finish your order",
+            ku: "داواکارییەکەت تەواو بکە",
+        });
         cleanup();
 
         renderSeeded(seededBefore("cart_line_items", SEEDED_CART_LINES_COPY));
