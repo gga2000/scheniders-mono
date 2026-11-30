@@ -1,0 +1,13 @@
+uuid_generate_v4
+update_filter_preset_timestamp
+normalize_phone
+set_order_completed_at
+compute_lead_tier
+compute_lead_predictions
+leads_before_upsert
+leads_after_upsert
+sync_product_primary_category
+inv_phase
+tg_order_reasons_updated_at
+order_source_actor_label
+order_items_total_cost

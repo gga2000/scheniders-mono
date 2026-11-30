@@ -93,7 +93,7 @@ function AddonRow({
     const step = "flex h-8 w-8 items-center justify-center rounded-lg border border-(--card-border) text-foreground transition-colors hover:bg-muted/40 disabled:opacity-40";
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3" data-testid={`addon-${kind}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3" data-testid={`addon-${kind}`} data-setting={`addon-${kind}`}>
             <div className="flex items-center gap-3">
                 <span className="text-muted-foreground">{icon}</span>
                 <div>

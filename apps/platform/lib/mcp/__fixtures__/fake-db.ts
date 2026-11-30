@@ -60,7 +60,11 @@ export function fakeDb(tables: Record<string, Row[]>, rpc: Record<string, (args:
                 filters.push({ desc: `${col} in`, test: (r) => vals.includes(r[col]) });
                 return chain;
             },
-            gte: () => chain,
+            // Recorded, not applied: a test seeds only rows inside the range.
+            gte(col: string, val: unknown) {
+                filters.push({ desc: `${col}>=${String(val)}`, test: () => true });
+                return chain;
+            },
             lte: () => chain,
             lt: () => chain,
             like: () => chain,

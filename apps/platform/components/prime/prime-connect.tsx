@@ -1,11 +1,14 @@
 "use client";
 
 // A store links its own Prime account (Fermi A3). The admin types the phone of
-// their Prime account; the server checks it with Prime at once and links it,
-// asks which Prime shop the parcels go out from, or keeps the request open with
-// the reason (Prime has not linked the account to us yet, another store uses
-// it, no active shop, Prime not answering). An open request is looked at again
-// every few minutes by the server, and the store is told when it links.
+// their Prime account; the server checks it with Prime at once. Before it
+// links, the store proves the account is its own with the code we send on
+// WhatsApp to the phone on the account (D-01, PrimeLinkCode). Then it links,
+// asks which Prime shop the parcels go out from, or keeps the request open
+// with the reason (Prime has not linked the account to us yet, another store
+// uses it, no code can go so our team checks, no active shop, Prime not
+// answering). An open request is looked at again every few minutes by the
+// server, and the store is told when it links.
 
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,6 +21,7 @@ import { normalizeIraqiPhone } from "@/lib/order-utils";
 import { PRIME_LINK_OUTCOMES } from "@/lib/prime/link-outcomes";
 import { cn } from "@/lib/utils";
 import { PrimeConnectHelp } from "./prime-connect-help";
+import { PrimeLinkCode } from "./prime-link-code";
 import { PrimeNewAccountForm, type PrimeNewAccount } from "./prime-new-account-form";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
 
@@ -34,16 +38,46 @@ const stateSchema = z.object({
             shops: z.array(z.object({ id: z.number(), name: z.string() })).optional(),
             kind: z.enum(["existing", "new"]),
             loginId: z.string().nullable(),
+            code: z.object({ phone: z.string(), sent: z.boolean(), resendIn: z.number(), sentAt: z.string().nullable() }).optional(),
         })
         .nullable(),
 });
 type LinkState = z.infer<typeof stateSchema>;
-type LinkBody = { phone: string } | { shopId: number } | { recheck: true } | { newAccount: PrimeNewAccount };
+type LinkBody =
+    | { phone: string }
+    | { shopId: number }
+    | { recheck: true }
+    | { newAccount: PrimeNewAccount }
+    | { sendCode: true }
+    | { code: string };
 
 const errorSchema = z.object({ error: z.string().optional(), code: z.string().optional() });
 
-/** A refusal from /api/prime/link; its message is shown as is when the server wrote one for the merchant. */
-class LinkError extends Error {}
+/** The code refusals, in the merchant's words. */
+const CODE_ERRORS: Record<string, string> = {
+    code_wrong: "prime.link.code.wrong",
+    code_locked: "prime.link.code.locked",
+    code_account_locked: "prime.link.code.accountLocked",
+    code_expired: "prime.link.code.expired",
+    no_code: "prime.link.code.expired",
+    code_wait: "prime.link.code.wait",
+    code_too_many: "prime.link.code.tooMany",
+    code_unavailable: "prime.link.code.unavailable",
+    code_send_failed: "prime.link.code.sendFailed",
+};
+
+/**
+ * A refusal from /api/prime/link: words the server wrote for the merchant
+ * (`message`), or one of ours to show (`key`), or neither.
+ */
+class LinkError extends Error {
+    constructor(
+        message: string,
+        readonly key: string | null = null,
+    ) {
+        super(message);
+    }
+}
 
 function linkStateKey(tenantId: string) {
     return ["prime-link", "self-link", tenantId] as const;
@@ -90,11 +124,14 @@ export function PrimeConnect() {
             // Only these refusals carry words meant for the merchant.
             if (!res.ok) {
                 const refusal = errorSchema.safeParse(json).data;
+                const key = CODE_ERRORS[refusal?.code ?? ""] ?? null;
                 const forMerchant = ["bad_phone", "creating", "closed"].includes(refusal?.code ?? "") || res.status === 429;
-                throw new LinkError(forMerchant ? (refusal?.error ?? "") : "");
+                throw new LinkError(forMerchant ? (refusal?.error ?? "") : "", key);
             }
             return stateSchema.parse(json);
         },
+        // A refusal can still have changed the request (a number saved, a code locked): show where it stands.
+        onError: () => void queryClient.invalidateQueries({ queryKey: key }),
         onSuccess: (answer) => {
             queryClient.setQueryData(key, answer);
             setEditing(false);
@@ -115,7 +152,8 @@ export function PrimeConnect() {
         send.mutate({ phone: normalized });
     };
 
-    const failure = send.isError ? (send.error instanceof LinkError && send.error.message) || t("prime.link.failed") : null;
+    const refusal = send.error instanceof LinkError ? send.error : null;
+    const failure = send.isError ? (refusal?.key ? t(refusal.key) : refusal?.message) || t("prime.link.failed") : null;
     const errorLine = failure && (
         <span dir={dir} role="alert" className="text-xs text-red-600">
             {failure}
@@ -124,7 +162,8 @@ export function PrimeConnect() {
 
     if (state.isLoading) return <div className="h-24" aria-busy="true" />;
 
-    if (send.isPending && !("shopId" in (send.variables ?? {})) && !("newAccount" in (send.variables ?? {}))) {
+    const working = send.variables ?? {};
+    if (send.isPending && !("shopId" in working) && !("newAccount" in working) && !("sendCode" in working) && !("code" in working)) {
         return (
             <div className="mt-6 flex items-center justify-center gap-2 text-sm text-muted" aria-live="polite">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -134,6 +173,22 @@ export function PrimeConnect() {
     }
 
     const request = state.data?.request ?? null;
+
+    if (request?.outcome === "needs_code" && request.code && !editing) {
+        return (
+            <PrimeLinkCode
+                key={request.code.sentAt ?? "none"}
+                phone={request.code.phone}
+                sent={request.code.sent}
+                resendIn={request.code.resendIn}
+                pending={send.isPending}
+                error={errorLine}
+                onSend={() => send.mutate({ sendCode: true })}
+                onSubmit={(code) => send.mutate({ code })}
+                onChangePhone={() => setEditing(true)}
+            />
+        );
+    }
 
     if (request?.outcome === "choose_shop" && request.shops && !editing) {
         const shops = request.shops;
@@ -220,11 +275,15 @@ export function PrimeConnect() {
                 ? "prime.link.notLinked"
                 : request.outcome === "shared_account"
                   ? "prime.link.shared"
-                  : request.outcome === "no_shop"
-                    ? "prime.link.noShop"
-                    : down
-                      ? "prime.link.down"
-                      : "prime.link.saved";
+                  : request.outcome === "needs_review"
+                    ? "prime.link.needsReview"
+                    : request.outcome === "code_locked"
+                      ? "prime.link.codeLocked"
+                      : request.outcome === "no_shop"
+                        ? "prime.link.noShop"
+                        : down
+                          ? "prime.link.down"
+                          : "prime.link.saved";
         return (
             <div data-guide="prime-request" className="mt-6 grid gap-3 text-left">
                 <div className="grid gap-2 rounded-2xl bg-[var(--background)] p-4">

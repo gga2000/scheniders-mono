@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { listStatsRow, supabaseStub, type Row } from "@/lib/supabase-stub.test-data";
+import { SHOP_IDENTITY_PATHS } from "@/lib/shop-columns";
 
 /*
  * The list read the orders, wallet lines and usage rows of the shops on the
@@ -50,6 +51,21 @@ beforeEach(() => {
 });
 
 describe("GET /api/merchants", () => {
+  it("names each shop and shows its logo as its storefront does, for the list, the top bar search and the watchlist", async () => {
+    stub.state.tables.tenants = [
+      // Sign-up named the shop "lm"; Settings saved «بيت الحقائب» and a logo to the live store.
+      shop(1, { business_name: "lm", branding: null, identity_name: "بيت الحقائب", identity_logo_url: "https://cdn.example/l.png" }),
+      shop(2, { business_name: "متجر نور", branding: { logo_url: "https://cdn.example/n.png" }, identity_name: null, identity_logo_url: null }),
+    ];
+
+    const { merchants } = await (await call()).json();
+
+    expect(String(stub.callsTo("tenants.select")[0][0])).toContain("identity_name:store_config_v2->brand_kit->identity->>name");
+    expect(merchants[0]).toMatchObject({ business_name: "بيت الحقائب", branding: { logo_url: "https://cdn.example/l.png" } });
+    expect(merchants[0]).not.toHaveProperty("identity_name");
+    expect(merchants[1]).toMatchObject({ business_name: "متجر نور", branding: { logo_url: "https://cdn.example/n.png" } });
+  });
+
   it("takes each shop's numbers from the database, not from rows counted here", async () => {
     answerStats([
       listStatsRow("shop-1", {
@@ -142,7 +158,9 @@ describe("GET /api/merchants", () => {
     await call();
 
     const columns = String(stub.callsTo("tenants.select")[0]?.[0]);
-    expect(columns).not.toMatch(/\*|store_config|metadata|subscriptions/);
+    // The live store's name and logo come as two strings, read as JSON paths.
+    expect(columns).toContain(SHOP_IDENTITY_PATHS);
+    expect(columns.replace(SHOP_IDENTITY_PATHS, "")).not.toMatch(/\*|store_config|metadata|subscriptions/);
     expect(columns).toContain("wallet(balance_iqd, threshold_iqd, total_charged_iqd, total_topped_up_iqd)");
   });
 

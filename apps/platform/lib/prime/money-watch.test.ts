@@ -106,11 +106,12 @@ describe("watchPrimePayments", () => {
 const at = (hour: number) => Date.parse("2026-11-04T00:00:00Z") - 3 * 3_600_000 + hour * 3_600_000;
 
 describe("sendPrimeDaily", () => {
+    const sale = (price: number) => ({ price, delivery_fee: 5_000, payment_status: "cod", is_return: false, is_replacement: false });
     const today = [
-        { shipment_status: "DELIVERED", step_code: "DLEIVERD", cancelled_at: null, receipt_amount_iqd: 30_000 },
-        { shipment_status: "DELIVERED", step_code: "DLEIVERD", cancelled_at: null, receipt_amount_iqd: 25_000 },
-        { shipment_status: "FAILED_DELIVER_RETURNED_TO_SENDER", step_code: "RTN_INSTORE", cancelled_at: null, receipt_amount_iqd: 40_000 },
-        { shipment_status: "ONWAY", step_code: "ONWAY", cancelled_at: null, receipt_amount_iqd: 20_000 },
+        { shipment_status: "DELIVERED", step_code: "DLEIVERD", cancelled_at: null, receipt_amount_iqd: 30_000, orders: sale(25_000) },
+        { shipment_status: "DELIVERED", step_code: "DLEIVERD", cancelled_at: null, receipt_amount_iqd: 25_000, orders: sale(20_000) },
+        { shipment_status: "FAILED_DELIVER_RETURNED_TO_SENDER", step_code: "RTN_INSTORE", cancelled_at: null, receipt_amount_iqd: 40_000, orders: sale(35_000) },
+        { shipment_status: "ONWAY", step_code: "ONWAY", cancelled_at: null, receipt_amount_iqd: 20_000, orders: sale(15_000) },
     ];
 
     it("waits for 21:00 Baghdad", async () => {
@@ -132,6 +133,22 @@ describe("sendPrimeDaily", () => {
         const again = fakeDb({ prime_shipments: today });
         expect(await sendPrimeDaily(again.db, "t1", "2026-11-04", at(22))).toBe(false);
         expect(again.calls).toHaveLength(0);
+    });
+
+    // Money N-04: a parcel where the driver pays the customer goes to Prime
+    // as 1 IQD, which the day's cash collected added for each one delivered.
+    it("adds 0 for the 1 IQD placeholder on a delivered refund or a swap that pays the customer", async () => {
+        const paysCustomer = [
+            ...today,
+            { shipment_status: "DELIVERED", step_code: "DLEIVERD", cancelled_at: null, receipt_amount_iqd: 1, orders: { price: -20_000, delivery_fee: 0, payment_status: "cod", is_return: true, is_replacement: false } },
+            { shipment_status: "DELIVERED", step_code: "DLEIVERD", cancelled_at: null, receipt_amount_iqd: 1, orders: { price: -5_000, delivery_fee: 0, payment_status: "cod", is_return: false, is_replacement: true } },
+        ];
+        const { db, calls } = fakeDb({ prime_shipments: paysCustomer, tenant_members: [{ user_id: "admin-1" }] });
+        expect(await sendPrimeDaily(db, "t1", "2026-11-03", at(21))).toBe(true);
+        const [insert] = of(calls, "notifications", "insert");
+        expect(insert.payload).toEqual([
+            expect.objectContaining({ payload: { day: "2026-11-04", delivered: 4, returning: 1, collected: 55_000 } }),
+        ]);
     });
 
     it("a quiet day sends nothing but is done", async () => {

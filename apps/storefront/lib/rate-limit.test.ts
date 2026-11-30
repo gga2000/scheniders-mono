@@ -1,11 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+const { rpc, from, eq, maybeSingle } = vi.hoisted(() => {
+  const maybeSingle = vi.fn();
+  const eq = vi.fn(() => ({ maybeSingle }));
+  const select = vi.fn(() => ({ eq }));
+  return { rpc: vi.fn(), from: vi.fn(() => ({ select })), eq, maybeSingle };
+});
 vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServiceClient: () => ({ rpc }),
+  createSupabaseServiceClient: () => ({ rpc, from }),
 }));
 
-import { clientIp, consumeRateLimit, phoneBucket } from "./rate-limit";
+import { clientIp, consumeRateLimit, phoneBucket, rateLimitSpent } from "./rate-limit";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -32,6 +37,37 @@ describe("consumeRateLimit", () => {
     rpc.mockResolvedValue({ data: [], error: null });
     expect(await consumeRateLimit("k", 5, 60, "fail-open")).toEqual({ allowed: true, remaining: 5, retryAfterSeconds: 0 });
     expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe("rateLimitSpent", () => {
+  const startedAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
+
+  it("reads the current window's count, without spending a unit", async () => {
+    maybeSingle.mockResolvedValue({ data: { request_count: 7, window_start: startedAgo(600_000) }, error: null });
+    const r = await rateLimitSpent("Proof-Miss:IP:198.51.100.2", 86_400);
+    expect(from).toHaveBeenCalledWith("api_rate_limits");
+    expect(eq).toHaveBeenCalledWith("bucket_key", "proof-miss:ip:198.51.100.2");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(r?.spent).toBe(7);
+    expect(r?.retryAfterSeconds).toBeGreaterThan(85_700);
+    expect(r?.retryAfterSeconds).toBeLessThanOrEqual(85_800);
+  });
+
+  it("counts nothing before the first unit or once the window is over", async () => {
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await rateLimitSpent("k", 60)).toEqual({ spent: 0, retryAfterSeconds: 0 });
+    maybeSingle.mockResolvedValue({ data: { request_count: 50, window_start: startedAgo(61_000) }, error: null });
+    expect(await rateLimitSpent("k", 60)).toEqual({ spent: 0, retryAfterSeconds: 0 });
+  });
+
+  it("cannot answer (null) when the read fails or the row is unreadable", async () => {
+    maybeSingle.mockResolvedValue({ data: null, error: { message: "down" } });
+    expect(await rateLimitSpent("k", 60)).toBeNull();
+    maybeSingle.mockResolvedValue({ data: { request_count: 1, window_start: "not a time" }, error: null });
+    expect(await rateLimitSpent("k", 60)).toBeNull();
+    maybeSingle.mockResolvedValue({ data: { request_count: "1" }, error: null });
+    expect(await rateLimitSpent("k", 60)).toBeNull();
   });
 });
 

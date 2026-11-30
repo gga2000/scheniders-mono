@@ -101,20 +101,36 @@ export function logAdminAction(
 /** How long the database keeps a send's id (support_staff_requests prunes after 2 days). */
 const REQUEST_ID_KEPT_MS = 2 * 24 * 60 * 60 * 1000;
 
-/** Whether this admin's row for this send is already on record. */
-async function sendLogged(adminId: string, action: string, requestId: string): Promise<boolean> {
+/** Whether this admin's row for this send is already on record, under any of `actions`. */
+async function sendLogged(adminId: string, actions: readonly string[], idKey: string, requestId: string): Promise<boolean> {
   const { data, error } = await createAdminClient()
     .from("admin_activity_logs")
     .select("id")
     .eq("admin_user_id", adminId)
-    .eq("action", action)
-    .eq("details->>request_id", requestId)
+    .in("action", [...actions])
+    .eq(`details->>${idKey}`, requestId)
     .gte("created_at", new Date(Date.now() - REQUEST_ID_KEPT_MS).toISOString())
     .limit(1);
   // A check that could not answer writes the row: two rows for one send beat none.
   if (error) return false;
   return Array.isArray(data) && data.length > 0;
 }
+
+/** A send's id, and whether the database did nothing new for it. */
+interface OnceSend {
+  requestId: string;
+  repeat: boolean;
+  /**
+   * The details key the row keeps the id under: request_id, unless the step
+   * already names something else there (a payment receipt's own id), when
+   * the send's id goes under press_id.
+   */
+  idKey?: "request_id" | "press_id";
+  /** Other actions one press may have been logged as (a claim that was a take-over). */
+  sameSend?: readonly string[];
+}
+
+const SEND_ID_KEY: NonNullable<OnceSend["idKey"]> = "request_id";
 
 /**
  * Log a send that carries a request id once per id (round 23). The row keeps
@@ -125,11 +141,12 @@ async function sendLogged(adminId: string, action: string, requestId: string): P
 export async function logAdminActionOnce(
   admin: Actor,
   action: string,
-  send: { requestId: string; repeat: boolean },
+  send: OnceSend,
   entry: { tenantId?: string | null; details?: Record<string, unknown> } = {},
 ) {
-  if (send.repeat && (await sendLogged(admin.user.id, action, send.requestId))) return;
-  await logAdminAction(admin, action, { ...entry, details: { ...entry.details, request_id: send.requestId } });
+  const idKey = send.idKey ?? SEND_ID_KEY;
+  if (send.repeat && (await sendLogged(admin.user.id, [action, ...(send.sameSend ?? [])], idKey, send.requestId))) return;
+  await logAdminAction(admin, action, { ...entry, details: { ...entry.details, [idKey]: send.requestId } });
 }
 
 /**

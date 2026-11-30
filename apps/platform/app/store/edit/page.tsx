@@ -1,14 +1,15 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { emptyStoreConfigV2 } from "@scheniders/shared";
+import { emptyStoreConfigV2, resolveShopIdentity } from "@scheniders/shared";
 import { resolvePreviewTokenSecret, signPreviewToken } from "@scheniders/shared/preview-token";
-import type { StoreConfigV2, PageId } from "@scheniders/shared";
+import type { StoreConfigV2, PageId, TrackerChannels } from "@scheniders/shared";
 import type {
     Product as SectionProduct,
     Category as SectionCategory,
 } from "@scheniders/sections";
-import { resolveTrackerContact } from "@scheniders/sections/helpers/whatsapp";
+import { resolveTenantWhatsapp, resolveTrackerContact } from "@scheniders/sections/helpers/whatsapp";
 import { hasUnpublishedDraft } from "@/lib/store-draft";
+import { isSignupDefault } from "@/lib/store-onboarding-state";
 import { EditorShell } from "@/components/store-builder-v2/editor-shell";
 import type { InspectorTab } from "@/components/store-builder-v2/inspector-rail";
 import type { SettingsSectionId } from "@/components/store-builder-v2/page-tree";
@@ -70,6 +71,7 @@ interface TenantMemberRow {
         store_config_v2_draft: StoreConfigV2 | null;
         updated_at: string | null;
         store_config_rev: number | null;
+        store_config_sync_rev: number | null;
         /** Only `contact` (the order tracker's `{contact}`) and the legacy
          *  SEO share image (health check) are read. */
         store_config: {
@@ -80,6 +82,12 @@ interface TenantMemberRow {
     } | null;
 }
 
+/** The numbers the storefront's order tracker reaches this store on, by the
+ *  tracker's own resolvers: `call` fills `{contact}` and rings, `whatsapp`
+ *  opens WhatsApp. */
+function trackingChannels(tenant: unknown): Pick<TrackerChannels, "call" | "whatsapp"> {
+    return { call: resolveTrackerContact(tenant), whatsapp: resolveTenantWhatsapp(tenant) };
+}
 
 export default async function StoreV2Page({
     searchParams,
@@ -131,7 +139,7 @@ export default async function StoreV2Page({
     let memberQuery = supabase
         .from("tenant_members")
         .select(
-            "tenant_id, tenants(id, slug, business_name, store_config_v2, store_config_v2_draft, updated_at, store_config_rev, store_config, contact_phone)",
+            "tenant_id, tenants(id, slug, business_name, store_config_v2, store_config_v2_draft, updated_at, store_config_rev, store_config_sync_rev, store_config, contact_phone)",
         )
         .eq("user_id", user.id)
         .eq("status", "active");
@@ -152,12 +160,18 @@ export default async function StoreV2Page({
     const initialPageId: PageId | null =
         initialConfig.pages.find((p) => p.page_id === requestedPageId)?.page_id ?? null;
     const hasPublished = !!published;
-    // Start dirty (Publish enabled) only when the saved draft actually differs
-    // from the live store; the hub uses the same rule.
-    const initiallyDirty = hasUnpublishedDraft(draft, published);
+    // Start dirty (Publish enabled) when the saved draft actually differs from
+    // the live store (the hub uses the same rule), or when the live store is
+    // still the sign-up default: the setup guide saves the name and logo
+    // straight onto it, with no draft, and the merchant's own publish is what
+    // opens the shop (lib/merchant-guide/foundation.ts).
+    const initiallyDirty = hasUnpublishedDraft(draft, published) || isSignupDefault(published);
     // BUG25: the published "generation" counter at hydration — publish rejects
     // if the live rev has moved on (another editor published in the meantime).
     const initialRev = t.store_config_rev ?? 0;
+    // The draft/live revision at hydration: a save or publish from an editor
+    // whose copy is behind it is merged first, never written over it.
+    const initialSyncRev = t.store_config_sync_rev ?? 0;
 
     // Mint the preview token server-side. The client never sees the
     // secret — only the resulting short-lived token.
@@ -198,15 +212,11 @@ export default async function StoreV2Page({
             tenant={{
                 id: t.id,
                 slug: t.slug,
-                business_name: t.business_name,
-                // Resolved here, from the same fields and helper the storefront
-                // tracker uses, so the "Order tracking messages" preview drops
-                // exactly the lines the shopper would not see. Only the number
-                // crosses to the client, not the store_config row. The
-                // commerce slice is the one being edited (draft, else
-                // published): its structured call number is what the tracker
-                // dials first, and its WhatsApp number what it falls back to,
-                // once this config is live.
+                // The name the live store shows, else the sign-up one (lib shop-identity rule).
+                business_name: resolveShopIdentity({
+                    identityName: published?.brand_kit?.identity?.name,
+                    businessName: t.business_name,
+                }).name,
                 // Only the contact slice crosses to the client, never the
                 // whole legacy store_config row.
                 contact_fields: {
@@ -216,7 +226,15 @@ export default async function StoreV2Page({
                     },
                     contact_phone: t.contact_phone,
                 },
-                tracking_contact: resolveTrackerContact({
+                // Resolved here, from the same fields and helpers the
+                // storefront tracker uses, so the "Order tracking messages"
+                // preview drops exactly the lines and buttons the shopper
+                // would not see. Only the numbers cross to the client, not
+                // the store_config row. The commerce slice is the one being
+                // edited (draft, else published): its structured call number
+                // is what the tracker dials first, and its WhatsApp number
+                // what it falls back to, once this config is live.
+                tracking_channels: trackingChannels({
                     store_config: t.store_config,
                     contact_phone: t.contact_phone,
                     store_config_v2: { commerce: initialConfig.commerce },
@@ -227,6 +245,7 @@ export default async function StoreV2Page({
             hasPublished={hasPublished}
             initiallyDirty={initiallyDirty}
             initialRev={initialRev}
+            initialSyncRev={initialSyncRev}
             previewToken={previewToken}
             previewProducts={previewProducts}
             previewCategories={previewCategories}

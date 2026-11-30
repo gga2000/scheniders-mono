@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest, requireAdminPermission } from "@/lib/api-auth";
 import { logAdminAction } from "@/lib/activity-logger";
+import {
+  allowPasswordWrite,
+  clearPasswordWriteKey,
+  passwordWriteMetadata,
+  reportRefusedPasswordWrite,
+  withdrawPasswordWrite,
+} from "@/lib/password-write";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -26,6 +33,21 @@ const addStaffSchema = z.object({
     .transform((v) => v || null)
     .refine((v) => v === null || v.length >= 8, { error: "Password must be at least 8 characters" }),
 });
+
+const clearedSignIns = z.object({ passkeys: z.number(), identities: z.number(), sessions: z.number() });
+
+/**
+ * A store login promoted to staff keeps no way in that someone else may have
+ * set up: its passkeys and every identity but its email one go (Google, a
+ * phone), as a forgot-password reset removes the passkeys, and so does any
+ * session opened with them since the reset signed everyone out. Runs after
+ * the new password is stored, before access is granted.
+ */
+async function clearOtherSignIns(supabase: SupabaseClient, userId: string): Promise<{ error: string | null }> {
+  const { data, error } = await supabase.rpc("admin_clear_other_sign_ins", { p_user_id: userId });
+  if (error) return { error: error.message };
+  return clearedSignIns.safeParse(data).success ? { error: null } : { error: "unexpected answer" };
+}
 
 /**
  * Find an auth user's id by email. The admin API can't filter by email, so we
@@ -130,6 +152,8 @@ export async function POST(request: NextRequest) {
     if (profileLookupErr) throw profileLookupErr;
 
     let userId: string | null = existingProfile?.id ?? null;
+    /** An existing login that is not admin-console staff yet. */
+    let promoting = false;
     if (!userId) userId = await findAuthUserIdByEmail(supabase, email);
     const existingAccount = userId !== null;
 
@@ -207,6 +231,7 @@ export async function POST(request: NextRequest) {
           { status: 500 },
         );
       }
+      promoting = !alreadyStaff;
       if (!alreadyStaff && (memberships ?? 0) > 0) {
         return NextResponse.json(
           {
@@ -235,12 +260,37 @@ export async function POST(request: NextRequest) {
       // login that is not staff yet it was required above). A refused reset
       // stops here: access is not granted, and the log never says a password
       // was set when it was not.
-      const { error: resetErr } = await supabase.auth.admin.updateUserById(userId, { password });
+      // The database stores the new password only with this permission (lib/password-write.ts).
+      const allowed = await allowPasswordWrite(supabase, userId);
+      if (allowed.error !== null) {
+        return NextResponse.json({ error: `Could not set the new password: ${allowed.error}` }, { status: 500 });
+      }
+      let reset: Awaited<ReturnType<typeof supabase.auth.admin.updateUserById>> | null = null;
+      try {
+        // The row's id in app_metadata makes the change this call's (lib/password-write.ts).
+        reset = await supabase.auth.admin.updateUserById(userId, { password, app_metadata: passwordWriteMetadata(allowed.id) });
+      } finally {
+        await withdrawPasswordWrite(supabase, allowed.id);
+      }
+      const resetErr = reset.error;
       if (resetErr) {
+        if ((resetErr.status ?? 0) >= 500) reportRefusedPasswordWrite(resetErr);
         return NextResponse.json(
           { error: `Could not set the new password: ${resetErr.message}` },
           { status: resetErr.status && resetErr.status < 500 ? 400 : 500 },
         );
+      }
+      await clearPasswordWriteKey(supabase, userId);
+      if (promoting) {
+        const cleared = await clearOtherSignIns(supabase, userId);
+        if (cleared.error) {
+          return NextResponse.json(
+            {
+              error: `The new password is set, but this login's passkeys and linked sign-ins could not be removed, so access was not given. Add the person again. (${cleared.error})`,
+            },
+            { status: 500 },
+          );
+        }
       }
     }
 

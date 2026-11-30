@@ -1,4 +1,5 @@
 import type { PrimeManifestCase } from "@/lib/prime/client";
+import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
 
 /** What our books expect for one parcel Prime carried. */
 export interface PrimeStatementOurs {
@@ -13,6 +14,8 @@ export interface PrimeStatementOurs {
     status: string;
     /** Sent through the link, so Prime can be asked about it from here. */
     linked: boolean;
+    /** The driver pays the customer on this parcel, so Prime carries the 1 IQD placeholder, not a price. */
+    paysCustomer?: boolean;
 }
 
 export type PrimeStatementKind = "match" | "different" | "unknown";
@@ -67,10 +70,14 @@ export function matchPrimeStatement(
         const ours = (caseId !== null ? byCase.get(caseId) : undefined) ?? (receipt !== null ? byReceipt.get(receipt) : undefined) ?? null;
         const primeCollect = whole(c.receiptAmtIqd);
         const primeFee = whole(c.shipmentCharge);
-        const primeNet = primeCollect - primeFee;
+        // Where the driver pays the customer, Prime's figure is the 1 IQD
+        // placeholder: nothing was collected, and it matches (Money M4-01).
+        const placeholder = ours?.paysCustomer === true && primeCollect === PRIME_PAY_PLACEHOLDER_IQD;
+        const collected = placeholder ? 0 : primeCollect;
+        const primeNet = collected - primeFee;
 
         summary.parcels += 1;
-        summary.collect += primeCollect;
+        summary.collect += collected;
         summary.fees += primeFee;
         summary.net += primeNet;
 
@@ -78,7 +85,7 @@ export function matchPrimeStatement(
             summary.unknown += 1;
             return { caseId, receipt, ours, primeCollect, primeFee, primeNet, diff: null, kind: "unknown" };
         }
-        const expectedNet = whole(ours.collect) - (ours.fee === null ? primeFee : whole(ours.fee));
+        const expectedNet = (placeholder ? 0 : whole(ours.collect)) - (ours.fee === null ? primeFee : whole(ours.fee));
         const diff = primeNet - expectedNet;
         const kind: PrimeStatementKind = diff === 0 && (ours.fee === null || whole(ours.fee) === primeFee) ? "match" : "different";
         if (kind === "match") summary.matched += 1;

@@ -17,7 +17,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { formatPhoneToStandard } from "@/lib/order-utils";
 import { extractGovernorate } from "@/lib/address-validator";
 import type { Order } from "@/types/order";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import type {
     WaseetApiResult,
@@ -442,13 +442,20 @@ export interface OrderMappingResult {
     errors?: string[];
 }
 
+/** Why a refund cannot go through the Al-Waseet API, as the merchant reads it. */
+export const WASEET_REFUND_REFUSED =
+    "هذا طلب استرجاع، والوسيط ما يكدر ينقل فلوس ترجع للزبون. دزّه ويه برايم أو رجّع المبلغ للزبون بنفسك.";
+
 /**
  * Map our Order to Al-Waseet's create-order body.
  *
  * CRITICAL FIELD MAPPINGS (verified against API docs):
  * - phone: 07XXXXXXXXX → "+9647XXXXXXXXX" (uses formatPhoneToStandard)
- * - price: order.price + order.delivery_fee (total WITH delivery)
- * - replacement: 1 if is_replacement or is_return, else 0
+ * - price: the cash the courier collects (lib/order-money doorCashAmounts):
+ *   order.price + order.delivery_fee, 0 when prepaid
+ * - replacement: 1 if is_replacement, else 0
+ * - a refund is refused: the API has no way to pay money to the customer
+ *   (WAS-REFUND), and it rejects a price of 0
  * - city_id/region_id: from waseet_city_mappings table
  * - package_size: default from settings
  */
@@ -457,6 +464,15 @@ export function mapOrderToWaseet(
     cityMappings: WaseetCityMapping[],
     defaultPackageSizeId: number
 ): OrderMappingResult {
+    // A refund pays the customer at the door. Al-Waseet's create-order body
+    // has one price, the cash its courier collects, and it refuses 0, so a
+    // refund sent here could only ask the customer for money (the old
+    // price + delivery_fee did exactly that). Prime carries refunds; Al-Waseet
+    // does not.
+    if (order.is_return) {
+        return { success: false, errors: [WASEET_REFUND_REFUSED] };
+    }
+
     const errors: string[] = [];
 
     // 1. Phone: 07XXXXXXXXX → +9647XXXXXXXXX
@@ -518,7 +534,8 @@ export function mapOrderToWaseet(
     // 6. Price — Al-Waseet wants the amount the courier COLLECTS. `order.price`
     // is already net of the discount (see lib/order-money), so the COD amount is
     // price + delivery_fee; subtracting discount_amount here deducted it twice.
-    const price = computeCodAmount(order);
+    // The same door cash the label and the courier files use.
+    const price = doorCashAmounts(order).collect;
     // A prepaid order legitimately collects 0 — the customer has already paid,
     // so rejecting 0 here would make prepaid orders unshippable. Any OTHER
     // order with nothing to collect is a data problem worth surfacing.
@@ -527,8 +544,8 @@ export function mapOrderToWaseet(
         errors.push(`Invalid price: ${price} (order.price=${order.price}, delivery_fee=${order.delivery_fee}, payment_status=${order.payment_status})`);
     }
 
-    // 7. Replacement flag
-    const replacement: 0 | 1 = (order.is_replacement || order.is_return) ? 1 : 0;
+    // 7. Replacement flag (refunds were refused above)
+    const replacement: 0 | 1 = order.is_replacement ? 1 : 0;
 
     // 8. Customer name
     if (!order.customer_name || order.customer_name.trim().length === 0) {

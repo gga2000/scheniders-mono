@@ -50,6 +50,12 @@ describe("settings search", () => {
         expect(searchSettings("   ", translate)).toEqual([]);
     });
 
+    it("still finds Plan & wallet by the names it had before (Fermi C13)", () => {
+        for (const old of ["الفوترة", "فوترة", "الفواتير", "فاتورة"]) {
+            expect(searchSettings(old, translate)[0]?.section, old).toBe("billing");
+        }
+    });
+
     it("points every entry at a real section, with one entry per block", () => {
         const ids = new Set(SETTINGS_SECTIONS.map((s) => s.id));
         for (const e of SETTINGS_SEARCH) expect(ids.has(e.section), e.focus).toBe(true);

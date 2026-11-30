@@ -7,14 +7,20 @@
 // candy pills) this row is static: it spreads across the band on
 // desktop and wraps into a 2×2 grid on mobile. Icons are merchant
 // images (SVG/PNG URLs), not Material Symbols — everything is driven
-// by `--bk-*` brand-kit tokens.
+// by `--bk-*` brand-kit tokens. A badge that promises a service is
+// decided by the store's settings (shownLabel, as trust_strip): the door
+// check only while it is on, the delivery-time label as the store's
+// delivery time. A badge not shown leaves no gap.
 // =====================================================================
 
 import type { CSSProperties } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { shownLabel } from "@scheniders/shared/service-promises";
 import { Section } from "./helpers/primitives";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import { i18nStringSchema, urlString } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import { cn } from "./helpers/utils";
 import { formatCompactCount } from "./helpers/compact-count";
@@ -51,6 +57,17 @@ const schema = z.object({
 
 type Props = z.infer<typeof schema>;
 
+/** A badge as the row shows it: `figure` is the live number of a metric
+ *  badge, `field` the label inline editing writes back (unset for a line
+ *  the store writes from its settings). */
+interface Badge {
+  item: Props["items"][number];
+  i: number;
+  figure: string | null;
+  label: string;
+  field: string | undefined;
+}
+
 /**
  * Defaults must never assert a merchant fact — see trust_strip for the full
  * reasoning. "Fast delivery" and "Quality guarantee" were claims this
@@ -78,17 +95,32 @@ function TrustBadgeRowRender({
   ctx: SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
-  if (props.items.length === 0) return null;
+  const settings = promiseSettingsOf(ctx.tenant);
 
   const band = props.band_style ?? "plain";
 
   const stats = ctx.public_stats;
-  const metricValue = (metric?: Props["items"][number]["metric"]) => {
-    if (!metric || !stats) return null;
+  const metricValue = (metric: NonNullable<Props["items"][number]["metric"]>) => {
+    if (!stats) return null;
     if (metric === "completed_orders") return formatCompactCount(stats.completed_orders);
     if (metric === "customers") return formatCompactCount(stats.customers);
     return formatCompactCount(stats.governorates_served);
   };
+  // Badges keep their stored index: it names the field inline editing
+  // writes back. A line the store writes from its settings is not the
+  // merchant's text, so it carries no field to edit in place.
+  const badges = props.items.flatMap((item, i): Badge[] => {
+    const field = `items[${i}].label_i18n`;
+    if (item.metric) {
+      // A declared metric with no figure has nothing true to say.
+      // Dropping the slot beats rendering a bare unit or a zero.
+      const figure = metricValue(item.metric);
+      return figure === null ? [] : [{ item, i, figure, label: resolveI18n(item.label_i18n, locale), field }];
+    }
+    const shown = shownLabel(resolveI18n(item.label_i18n, locale), settings, locale);
+    return shown ? [{ item, i, figure: null, label: shown.text, field: shown.own ? field : undefined }] : [];
+  });
+  if (badges.length === 0) return null;
 
   return (
     <Section
@@ -123,13 +155,7 @@ function TrustBadgeRowRender({
               : undefined
           }
         >
-          {props.items.map((item, i) => {
-            const label = resolveI18n(item.label_i18n, locale);
-            const figure = metricValue(item.metric);
-            // A declared metric with no figure has nothing true to say.
-            // Dropping the slot beats rendering a bare unit or a zero.
-            if (item.metric && figure === null) return null;
-
+          {badges.map(({ item, i, figure, label, field }) => {
             if (figure !== null) {
               return (
                 <div
@@ -146,7 +172,7 @@ function TrustBadgeRowRender({
                     <bdi>{figure}</bdi>
                   </span>
                   <span
-                    data-i18n-field={`items[${i}].label_i18n`}
+                    data-i18n-field={field}
                     className="mt-1 font-body text-sm"
                     style={{
                       color: "var(--bk-ink-soft, rgba(26,26,26,0.7))",
@@ -192,7 +218,7 @@ function TrustBadgeRowRender({
                   )}
                 </span>
                 <span
-                  data-i18n-field={`items[${i}].label_i18n`}
+                  data-i18n-field={field}
                   className="font-body text-sm font-semibold sm:text-base"
                   style={{
                     color: "var(--bk-ink, #1a1a1a)",
@@ -224,6 +250,8 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: TrustBadgeRowRender,
+  withCurrentCopy: withPromiseCopy<Props>("trust_badge_row"),
+  promiseFields: { "items[].label_i18n": { kind: "label" } },
 };
 
 registerSection(definition);

@@ -1,8 +1,10 @@
+import { z } from "zod";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { PrimeClient, PrimeManifestCase } from "@/lib/prime/client";
 import type { PrimeConnection } from "@/lib/prime/connection";
 import { baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
 import { noticeForAdmins } from "@/lib/prime/notify";
+import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
 import { savePrimePaymentCheck } from "@/lib/prime/payment-check";
 import { matchPrimeCases, primeStatementEntry } from "@/lib/prime/statement-load";
 import { primeTrack } from "@/lib/prime/track";
@@ -13,6 +15,21 @@ type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 const PAYMENTS_PAGE = 10;
 /** The evening summary goes out at the first run from this Baghdad hour. */
 export const PRIME_DAILY_HOUR = 21;
+
+/** One parcel that moved today, with the order fields the cash at the door depends on (lib/order-money doorCashAmounts). */
+const dailyRowSchema = z.object({
+    shipment_status: z.string().nullable(),
+    step_code: z.string().nullable(),
+    cancelled_at: z.string().nullable(),
+    receipt_amount_iqd: z.coerce.number().nullable(),
+    orders: z.object({
+        price: z.coerce.number().nullable(),
+        delivery_fee: z.coerce.number().nullable(),
+        payment_status: z.string().nullable(),
+        is_return: z.boolean().nullable(),
+        is_replacement: z.boolean().nullable(),
+    }),
+});
 
 export interface PrimePaymentsOutcome {
     /** New payments told to the administrators. */
@@ -87,7 +104,9 @@ export async function watchPrimePayments(
  * The evening summary of the Baghdad day for the administrators: parcels
  * Prime delivered, parcels coming back, and the cash Prime collected. Sent
  * once a day, at the first run from 21:00; a day Prime moved nothing sends
- * nothing. Returns whether the day is now done.
+ * nothing. Returns whether the day is now done. A delivered parcel where the
+ * driver paid the customer carries Prime's 1 IQD placeholder on its receipt
+ * and adds 0 to the cash collected (primeCollectIqd, Money N-04).
  */
 export async function sendPrimeDaily(db: ServiceDb, tenantId: string, sentOn: string | null, now: number): Promise<boolean> {
     const today = baghdadDayKey(now);
@@ -96,7 +115,7 @@ export async function sendPrimeDaily(db: ServiceDb, tenantId: string, sentOn: st
 
     const { data, error } = await db
         .from("prime_shipments")
-        .select("shipment_status, step_code, cancelled_at, receipt_amount_iqd")
+        .select("shipment_status, step_code, cancelled_at, receipt_amount_iqd, orders!inner(price, delivery_fee, payment_status, is_return, is_replacement)")
         .eq("tenant_id", tenantId)
         .gte("status_changed_at", new Date(dayStart).toISOString());
     if (error) throw new Error(error.message);
@@ -104,18 +123,18 @@ export async function sendPrimeDaily(db: ServiceDb, tenantId: string, sentOn: st
     let delivered = 0;
     let returning = 0;
     let collected = 0;
-    for (const row of data ?? []) {
+    for (const row of z.array(dailyRowSchema).parse(data ?? [])) {
         const { state } = primeTrack({
-            status: row.shipment_status ?? null,
-            stepCode: row.step_code ?? null,
-            cancelledAt: row.cancelled_at ?? null,
+            status: row.shipment_status,
+            stepCode: row.step_code,
+            cancelledAt: row.cancelled_at,
             pushError: null,
             cancelRefusedAt: null,
         });
         if (state === "returning") returning += 1;
         else if (state === "delivered") {
             delivered += 1;
-            collected += Number(row.receipt_amount_iqd ?? 0);
+            collected += row.receipt_amount_iqd === null ? 0 : primeCollectIqd(row.receipt_amount_iqd, row.orders);
         }
     }
 

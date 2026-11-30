@@ -81,7 +81,7 @@ export default async function FaqPage({ params }: { params: Promise<{ tenant: st
     const runtime = buildRuntimeContext({ pageId: "faq", locale, now: new Date() });
     // FAQ rich results, built from the questions this page actually renders —
     // null (and so not emitted) when the merchant placed none.
-    const faq = faqJsonLd(faqItemsFromPage(v2Page, locale));
+    const faq = faqJsonLd(faqItemsFromPage(v2Page, locale, tenant));
     return (
       <>
         {faq && <JsonLd data={faq} />}

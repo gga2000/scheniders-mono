@@ -1,5 +1,6 @@
 import type { Order } from "@/types/order";
 import { getScheduledState } from "@/lib/order-format-utils";
+import { orderListTotal } from "@/lib/order-money";
 
 // =============================================
 // ORDER LIST SORTS
@@ -83,7 +84,8 @@ export function sortDesktopList(
             let aVal: unknown = a[sc.key as keyof Order];
             let bVal: unknown = b[sc.key as keyof Order];
 
-            if (sc.key === "amount") { aVal = Number(a.price); bVal = Number(b.price); }
+            // The Amount column shows what the customer pays, delivery included; it sorts by the same number.
+            if (sc.key === "amount") { aVal = orderListTotal(a); bVal = orderListTotal(b); }
             if (sc.key === "order_id") { aVal = a.sequence_number || a.order_id; bVal = b.sequence_number || b.order_id; }
             if (sc.key === "created_at") { aVal = createdAt(a); bVal = createdAt(b); }
 

@@ -86,6 +86,33 @@ describe("buildMonthlyInvoice", () => {
         expect(inv.number).toBe("0-2026-12");
     });
 
+    it("a gift row (free days) adds no money and never sets the closing balance", () => {
+        // The gift read 1,000 just before a 55 fee wrote; it sorts last but its balance is stale.
+        const inv = buildMonthlyInvoice({
+            month: "2026-11",
+            storeName: "s",
+            displayId: 1,
+            openingBalance: 1000,
+            transactions: [
+                tx({ amount_iqd: -55, balance_after_iqd: 945, description: "Delivered order 1", created_at: "2026-11-05T10:00:00Z" }),
+                tx({ type: "gift", amount_iqd: 0, balance_after_iqd: 1000, description: "Gift: 7 free trial days", created_at: "2026-11-05T10:00:01Z" }),
+            ],
+        });
+        expect(inv.charged).toBe(55);
+        expect(inv.otherCredits).toBe(0);
+        expect(inv.topups).toEqual([]);
+        expect(inv.closingBalance).toBe(945);
+        // A month with only a gift keeps the opening balance.
+        const quiet = buildMonthlyInvoice({
+            month: "2026-12",
+            storeName: "s",
+            displayId: 1,
+            openingBalance: 945,
+            transactions: [tx({ type: "gift", amount_iqd: 0, balance_after_iqd: 1000, created_at: "2026-12-02T10:00:00Z" })],
+        });
+        expect(quiet.closingBalance).toBe(945);
+    });
+
     it("reads amounts that arrive as strings from numeric columns", () => {
         const inv = buildMonthlyInvoice({
             month: "2026-11",

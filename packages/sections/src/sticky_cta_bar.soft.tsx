@@ -127,17 +127,20 @@ export function IconSecondary({
 }
 
 /** The labelled secondary in the soft style: the express form's soft green
- *  tile (WhatsApp) or an outlined ink tile (call). */
+ *  tile (WhatsApp) or an outlined ink tile (call). `alone`: the bar's one
+ *  button while the order button waits for the cart, so it spans the bar. */
 export function SoftSecondary({
   href,
   kind,
   label,
   rtl,
+  alone = false,
 }: {
   href: string;
   kind: "whatsapp" | "call";
   label: string;
   rtl: boolean;
+  alone?: boolean;
 }) {
   const whatsapp = kind === "whatsapp";
   return (
@@ -147,6 +150,7 @@ export function SoftSecondary({
       rel={whatsapp ? "noopener noreferrer" : undefined}
       className={cn(
         "flex min-h-[52px] shrink-0 items-center gap-1.5 rounded-bk-input px-3 font-bk-body text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
+        alone && "flex-1 justify-center",
         whatsapp
           ? "border border-bk-success/25 bg-bk-success/10 text-bk-success"
           : "border border-bk-divider bg-bk-surface text-bk-ink",

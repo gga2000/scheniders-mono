@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatIQD, formatDate, getBaseOrderId } from "@/lib/utils";
+import { orderListTotal } from "@/lib/order-money";
 import { formatPhoneGrouped, normalizePhoneForSearch } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import type { Order } from "@/lib/supabase";
@@ -712,9 +713,9 @@ export function DuplicateComparisonModal({
                                     </div>
                                     )}
 
-                                    {(!diffOnly || !rowAllMatch(currentOrder, displayedOrders, (o) => Number(o.price))) &&
+                                    {(!diffOnly || !rowAllMatch(currentOrder, displayedOrders, orderListTotal)) &&
                                         compareField(t("orders.duplicate.amount"), <Coins className="w-3.5 h-3.5" />,
-                                            (o) => formatIQD(Number(o.price)))}
+                                            (o) => formatIQD(orderListTotal(o)))}
                                 </div>
 
                                 {/* ─── Merge Preview (compact) ─── */}

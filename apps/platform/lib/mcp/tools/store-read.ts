@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { registerTool, canSeeMoney, McpToolError } from "@/lib/mcp/tool";
 import { ORDER_STATUSES } from "@/lib/order-status-labels";
 import { normalizeIraqiPhone, normalizePhoneForSearch } from "@/lib/order-utils";
@@ -59,12 +60,14 @@ export function registerStoreReadTools(server: McpServer): void {
         async run(caller) {
             const { data, error } = await caller.db
                 .from("tenants")
-                .select("business_name, slug, status")
+                .select(`${SHOP_IDENTITY_COLUMNS}, slug, status`)
                 .eq("id", caller.tenantId)
                 .single();
             if (error) throw error;
+            const store = data as ShopIdentityRow & { slug: string; status: string };
+            // The name the store's own storefront shows (packages/shared shop-identity).
             return [
-                `Store: ${data.business_name} (${data.slug}), status ${data.status}`,
+                `Store: ${shopIdentityFromRow(store).name} (${store.slug}), status ${store.status}`,
                 `Signed in as: ${caller.displayName} — role ${caller.role}`,
                 `Today in Baghdad: ${baghdadToday()}`,
                 "Currency is IQD (whole numbers). There is no tax.",

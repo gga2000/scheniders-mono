@@ -30,7 +30,7 @@ import type {
   RuntimeContext,
   SectionInstance,
 } from "@scheniders/shared";
-import { RenderSection } from "@scheniders/sections";
+import { RenderSection, withDefaultSections } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
@@ -161,18 +161,30 @@ export function SchneidersPreviewLiveRenderer({
           .filter((inst): inst is SectionInstance => inst !== null && isSectionEnabled(inst, runtime))
       : [];
 
+  // The editor posts the page as the merchant built it. A page left with no
+  // sections shows shoppers the sections the store fills it with (the
+  // policy built from the shop's settings, the default order confirmation:
+  // withDefaultSections), so the preview shows them too, as stand-ins. They
+  // are not in the config, so the editor must not select or edit them: an
+  // edit would have no section to land in. The editor's empty-page card
+  // adds them to the page instead.
+  const pageIsEmpty = pageConfig.sections.length === 0;
+  const sections = withDefaultSections(pageConfig).sections.filter((s) => s.enabled);
+  const render = (instance: SectionInstance, standIn: boolean): React.ReactElement => (
+    <RenderSection
+      key={instance.id}
+      instance={instance}
+      runtime={runtime}
+      renderCtx={renderCtx}
+      standIn={standIn}
+    />
+  );
+
   return (
     <>
-      {[...chrome(TOP_SLOTS), ...pageConfig.sections.filter((s) => s.enabled), ...chrome(BOTTOM_SLOTS)].map(
-        (instance) => (
-          <RenderSection
-            key={instance.id}
-            instance={instance}
-            runtime={runtime}
-            renderCtx={renderCtx}
-          />
-        ),
-      )}
+      {chrome(TOP_SLOTS).map((instance) => render(instance, false))}
+      {sections.map((instance) => render(instance, pageIsEmpty))}
+      {chrome(BOTTOM_SLOTS).map((instance) => render(instance, false))}
     </>
   );
 }

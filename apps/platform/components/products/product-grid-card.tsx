@@ -356,7 +356,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                         onPointerUp={(e) => e.stopPropagation()}
                         className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pastel-yellow)] disabled:cursor-default"
                         aria-label={t("products.stockAdjust.title")}
-                        // A product sold in sizes changes stock size by size, on its page.
+                        // A product sold in sizes changes stock size by size: on its page or in the stock count.
                         disabled={!canEdit || product.stock_by_size}
                         title={product.stock_by_size ? t("products.stock.bySizeHint") : undefined}
                     >

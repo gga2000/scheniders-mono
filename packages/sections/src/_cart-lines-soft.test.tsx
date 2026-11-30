@@ -44,7 +44,7 @@ describe("cart_line_items soft", () => {
     const h1 = view.querySelector("h1");
     expect(h1?.textContent).toBe("سلتك");
     expect(h1?.className).toContain("text-bk-chapter");
-    expect(view.textContent).toContain("3 عناصر في سلتك");
+    expect(view.textContent).toContain("3 قطع بسلتك");
   });
 
   it("a long catalogue title wraps to two lines; it is never cut with an ellipsis", () => {
@@ -71,7 +71,7 @@ describe("cart_line_items soft", () => {
     withCart(IRAQ_CART);
     const view = mount(SOFT);
     const plus = view.querySelector<HTMLButtonElement>('button[aria-label="زيادة الكمية"]');
-    const remove = [...view.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "إزالة");
+    const remove = [...view.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "شيل");
     if (!plus || !remove) throw new Error("missing a control");
     for (const b of view.querySelectorAll("button")) expect(b.className).toContain("min-h-11");
     fireEvent.click(plus);

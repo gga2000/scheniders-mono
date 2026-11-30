@@ -23,15 +23,29 @@ const order = (extra: Partial<CourierSheetOrder> = {}): CourierSheetOrder => ({
 
 describe("courier sheets", () => {
     it("Prime: COD is price plus delivery, the receipt number is the base order number", () => {
-        const [row] = primeSheet([order({ order_id: "RTN-1001-1", is_return: true })]).rows;
+        const [row] = primeSheet([order({ order_id: "CHK-1001" })]).rows;
         expect(row).toMatchObject({
             "المبلغ عراقي": 55000,
             "رقم الوصل": "1001",
-            "يحتوي على ارجاع بضاعة؟": "Y",
+            "يحتوي على ارجاع بضاعة؟": "N",
             "هاتف المستلم": "7701234567",
             "شفرة المحافظة": "NJF",
             "عدد القطع": 2,
         });
+    });
+
+    it("Prime: a refund collects nothing (the label says what to pay), under the base order number", () => {
+        // Signed refund: 3,000 back, 5,000 fee kept. price + fee read 2,000 to collect.
+        const [signed] = primeSheet([order({ order_id: "RTN-1001-1", is_return: true, price: -3000 })]).rows;
+        expect(signed).toMatchObject({ "المبلغ عراقي": 0, "رقم الوصل": "1001", "يحتوي على ارجاع بضاعة؟": "Y" });
+        // An older refund row with a positive price read 55,000 to collect.
+        const [legacy] = primeSheet([order({ order_id: "RTN-1002-1", is_return: true, price: 50000 })]).rows;
+        expect(legacy["المبلغ عراقي"]).toBe(0);
+    });
+
+    it("Al-Waseet: a refund collects nothing, signed or an older positive-price row", () => {
+        expect(waseetSheet([order({ is_return: true, price: -3000 })]).rows[0]["السعر مع التوصيل"]).toBe(0);
+        expect(waseetSheet([order({ is_return: true, price: 44750 })]).rows[0]["السعر مع التوصيل"]).toBe(0);
     });
 
     it("Al-Waseet: the governorate comes from the code even when the city names none", () => {

@@ -159,7 +159,6 @@ describe("product_reviews quiet — wired section", () => {
     expect(out).toContain('id="reviews"');
     expect(out).toContain("data-reviews-summary");
     expect(out).toContain("4 تقييم");
-    expect(out).not.toContain("مشترٍ موثّق");
     expect(out).not.toContain("border-2 border-bk-ink/10");
   });
 

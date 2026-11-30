@@ -40,12 +40,19 @@ interface RenderSectionProps {
   instance: SectionInstance;
   runtime: RuntimeContext;
   renderCtx: Omit<SectionRenderContext, "runtime">;
+  /** The store shows this section on a page the merchant left empty
+   *  (withDefaultSections); it is not in the page config. Its wrapper then
+   *  carries no `data-section-id`, the hook the editor preview selects,
+   *  inline-edits, moves and deletes sections by: none of those has a
+   *  section in the config to change, so the editor would drop them. */
+  standIn?: boolean;
 }
 
 function RenderSectionImpl({
   instance,
   runtime,
   renderCtx,
+  standIn = false,
 }: RenderSectionProps) {
   const def = getSection(instance.type);
   if (!def) {
@@ -54,7 +61,11 @@ function RenderSectionImpl({
   }
 
   const resolved = resolveSection<Record<string, unknown>>(instance, runtime);
-  const parsed = def.schema.safeParse(resolved);
+  // A store keeps the copy it was seeded with: text still exactly as the
+  // platform once shipped it reads as today's words, the merchant's own as
+  // stored (the section's withCurrentCopy). The editor's form and the
+  // template upgrade planner read a stored base the same way.
+  const parsed = def.schema.safeParse(def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
   if (!parsed.success) {
     reportSectionDrop("schema_invalid", instance.type, parsed.error.format());
     return null;
@@ -82,7 +93,8 @@ function RenderSectionImpl({
   return (
     <div
       className="schn-section"
-      data-section-id={instance.id}
+      data-section-id={standIn ? undefined : instance.id}
+      data-section-stand-in={standIn ? "true" : undefined}
       data-section-type={instance.type}
       data-section-enabled={instance.enabled ? "true" : "false"}
       data-section-overlay={def.overlay ? "true" : undefined}

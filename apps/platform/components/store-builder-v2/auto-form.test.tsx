@@ -36,6 +36,7 @@ vi.mock("@/hooks/use-toast", () => ({
 
 import { AutoForm } from "./auto-form";
 import { getManifestEntry } from "@/lib/sections-manifest";
+import { DELIVERY_TIME_LABEL, DOOR_CHECK_LABELS } from "@scheniders/shared/service-promises";
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -622,5 +623,91 @@ describe("AutoForm", () => {
         expect(screen.queryByTestId("auto-form-grouped")).toBeNull();
         expect(screen.getByTestId("auto-form-root.title-input")).toBeTruthy();
         unmount();
+    });
+});
+
+/** Render a section's own form in Arabic with every group and item open. */
+function openSectionForm(sectionType: string, value: Record<string, unknown>): HTMLElement {
+    const entry = getManifestEntry(sectionType);
+    if (!entry) throw new Error(`${sectionType} missing from the manifest`);
+    const { container } = render(
+        <AutoForm
+            schema={entry.schema as unknown as z.ZodObject<z.ZodRawShape>}
+            value={value}
+            sectionType={sectionType}
+            onChange={() => {}}
+            activeLocale="ar"
+        />,
+    );
+    container
+        .querySelectorAll('[data-testid^="auto-form-group-"][aria-expanded="false"]')
+        .forEach((el) => fireEvent.click(el));
+    container.querySelectorAll("[data-testid]").forEach((el) => {
+        if (/-item-\d+-toggle$/.test(el.getAttribute("data-testid") ?? "")) fireEvent.click(el);
+    });
+    return container;
+}
+
+/* ─ Field labels: a section's own words for its own fields ────────── */
+
+describe("AutoForm field labels", () => {
+    it("labels the delivery promise's own hours in the section's words, set or not", () => {
+        for (const own of [{}, { own_baghdad_hours: 24, own_provinces_hours: 72 }]) {
+            openSectionForm("delivery_promise", {
+                heading_i18n: { ar: "وعد التوصيل" },
+                governorates_covered: ["Baghdad"],
+                ...own,
+            });
+            expect(screen.getByText("وقت التوصيل لبغداد (بالساعات)")).toBeTruthy();
+            expect(screen.getByText("وقت التوصيل لباقي المحافظات (بالساعات)")).toBeTruthy();
+            expect(screen.queryByText(/Own (Baghdad|Provinces) Hours/)).toBeNull();
+            cleanup();
+        }
+    });
+});
+
+/* ─ Promise notes: fields the store reads by the shop's settings ───── */
+
+describe("AutoForm promise notes", () => {
+    /** The note under each field of the open form whose test id ends in
+     *  `suffix`. */
+    function notesFor(sectionType: string, value: Record<string, unknown>): (suffix: string) => string | null {
+        const container = openSectionForm(sectionType, value);
+        return (suffix) =>
+            container.querySelector(`[data-testid$="${suffix}-promise-note"]`)?.textContent ?? null;
+    }
+
+    it("a door-check label says it shows only while the door check is on; the delivery-time label says the store's time", () => {
+        const note = notesFor("trust_strip", {
+            pills: [
+                { label_i18n: DOOR_CHECK_LABELS[0] },
+                { label_i18n: DELIVERY_TIME_LABEL },
+                { label_i18n: { ar: "منتجات أصلية", en: "Genuine products" } },
+            ],
+        });
+        expect(note("pills.item_0.label_i18n")).toBe("تطلع بس لما يكون «وعد عند الباب» مشغّل بأجور التوصيل.");
+        expect(note("pills.item_1.label_i18n")).toContain("«وقت التوصيل» بأجور التوصيل");
+        expect(note("pills.item_2.label_i18n")).toBeNull();
+    });
+
+    it("a door-check slot always carries its note, and the fallback hours say the settings win", () => {
+        const note = notesFor("delivery_promise", {
+            heading_i18n: { ar: "وعد التوصيل" },
+            governorates_covered: ["Baghdad"],
+        });
+        expect(note(".inspection_text_i18n")).toContain("«وعد عند الباب»");
+        expect(note(".own_baghdad_hours")).toContain("«وقت التوصيل» بأجور التوصيل");
+        expect(note(".own_provinces_hours")).toContain("«وقت التوصيل» بأجور التوصيل");
+    });
+
+    it("an answer left empty under a delivery question says the store answers it; the merchant's own question gets none", () => {
+        const note = notesFor("faq_accordion", {
+            items: [
+                { q_i18n: { ar: "كم تستغرق مدة التوصيل؟" }, a_i18n: {} },
+                { q_i18n: { ar: "عندكم فرع بالكرادة؟" }, a_i18n: {} },
+            ],
+        });
+        expect(note("items.item_0.a_i18n")).toContain("ما يطلع السؤال");
+        expect(note("items.item_1.a_i18n")).toBeNull();
     });
 });

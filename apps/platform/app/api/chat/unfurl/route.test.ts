@@ -77,6 +77,19 @@ describe("GET /api/chat/unfurl", () => {
         expect((await res.json()).title).toBe("Packed page");
     });
 
+    it("skips the preview without fetching when the rate limiter is down", async () => {
+        vi.mocked(consumeRateLimit).mockResolvedValueOnce({
+            allowed: true, remaining: 60, resetAt: null, retryAfterSeconds: 0, error: "connection refused",
+        });
+        const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+        const res = await call(`${base}/down`);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ url: `${base}/down`, title: null, description: null, image: null });
+        expect(hits).toBe(0);
+        expect(errors).toHaveBeenCalledWith(expect.stringContaining("rate limiter unavailable"));
+        errors.mockRestore();
+    });
+
     it("refuses at connect time when the name rebinds to a private address after the check", async () => {
         guard.privateAfter = 1; // the pre-check sees public; the connect sees private
         const res = await call(`${base}/b`);

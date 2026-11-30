@@ -2,7 +2,15 @@
  * Why a store's Prime link request is still open (Fermi A3), as the database
  * keeps it on prime_link_requests.outcome:
  * - not_linked: Prime has not linked the account to our system yet;
- * - shared_account: another store uses the account or asked for it, so our team decides;
+ * - shared_account: another store uses the account or proved it is theirs, so our team decides;
+ * - needs_code: Prime lists the account; the store proves it is theirs with the
+ *   code we send on WhatsApp to the phone on the account (D-01);
+ * - needs_review: no code can go to the account (no mobile on it at Prime, or
+ *   WhatsApp codes are off), so a super admin checks it is the store's;
+ * - code_locked: this store typed wrong codes for the account ten times within
+ *   a day, or all stores thirty, so no code goes to it for this store: a super
+ *   admin phones the number on the account before linking, or the store asks
+ *   for a code again a day later;
  * - choose_shop: the account has several shops and the store picks one;
  * - no_shop: the account has no active shop at Prime;
  * - prime_down: Prime did not answer.
@@ -15,6 +23,9 @@
 export const PRIME_LINK_OUTCOMES = [
     "not_linked",
     "shared_account",
+    "needs_code",
+    "needs_review",
+    "code_locked",
     "choose_shop",
     "no_shop",
     "prime_down",

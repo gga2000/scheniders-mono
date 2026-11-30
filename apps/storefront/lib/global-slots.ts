@@ -3,7 +3,7 @@
 // (StorefrontGlobals, server) and the editor preview (live renderer, client)
 // so both draw exactly the same chrome around a page.
 import { getSection } from "@scheniders/sections";
-import type { GlobalSections, SectionInstance } from "@scheniders/shared";
+import { defaultGlobalSectionId, type GlobalSections, type SectionInstance } from "@scheniders/shared";
 
 export type GlobalSlot = keyof GlobalSections;
 
@@ -17,11 +17,6 @@ const DEFAULT_SLOT_SECTION: Partial<Record<GlobalSlot, string>> = {
   footer: "site_footer",
 };
 
-/** Id of the synthesized instance used when a slot is not configured. */
-export function defaultSlotInstanceId(slot: GlobalSlot): string {
-  return `__default_${slot}__`;
-}
-
 /** Build a default instance for a slot from the registered section's
  *  defaultProps. Null when the slot has no default or the type is unknown. */
 export function defaultSlotInstance(slot: GlobalSlot): SectionInstance | null {
@@ -30,7 +25,7 @@ export function defaultSlotInstance(slot: GlobalSlot): SectionInstance | null {
   const def = getSection(type);
   if (!def) return null;
   return {
-    id: defaultSlotInstanceId(slot),
+    id: defaultGlobalSectionId(slot),
     type,
     enabled: true,
     base: def.defaultProps as Record<string, unknown>,

@@ -5,15 +5,21 @@
 // step aside while the page has a window open, and leave room at the bottom
 // of the page so its last row scrolls clear of them.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuideNote } from "./guide-note";
 import type { GuideVoice } from "./use-guide-voice";
 
+beforeEach(() => {
+    // jsdom has no matchMedia, and the caption's voice reads it 300 ms after each
+    // line (use-guide-voice). Reduced motion lights the caption at once.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("prefers-reduced-motion"), media: query }) as MediaQueryList);
+});
 afterEach(() => {
     cleanup();
     document.body.innerHTML = "";
+    vi.unstubAllGlobals();
 });
 
 const VOICE: GuideVoice = { words: ["Hello"], lit: -1, speaking: false, replay: () => {} };

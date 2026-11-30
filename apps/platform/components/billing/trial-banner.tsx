@@ -10,7 +10,7 @@ import { isBillingExempt } from "@/lib/billing-exempt";
 import { useTrialOrderCap, useTrialOrderCount } from "@/hooks/use-billing";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 import { useBillingLock } from "@/hooks/use-billing-lock";
-import { isOpenWhileLocked } from "@/lib/billing/lock-routes";
+import { BILLING_SETTINGS_PATH, isOpenWhileLocked } from "@/lib/billing/lock-routes";
 import { BillingLockPay, billingLockMessage } from "./billing-lock-pay";
 import { baghdadDayKey } from "@/lib/order-window";
 import { hasPassed } from "@/components/settings/billing/billing-format";
@@ -102,7 +102,7 @@ export function TrialBanner() {
                             : t("billing.cancelledBody")}
                     </p>
                     <button
-                        onClick={() => router.push("/settings")}
+                        onClick={() => router.push(BILLING_SETTINGS_PATH)}
                         className="w-full py-3 rounded-xl bg-gray-900 text-white font-semibold hover:bg-gray-800 transition-colors"
                     >
                         {t("billing.goToBilling")}
@@ -145,7 +145,7 @@ export function TrialBanner() {
                 <Clock className="w-4 h-4 shrink-0" />
                 <span>{message}</span>
                 <button
-                    onClick={() => router.push("/settings")}
+                    onClick={() => router.push(BILLING_SETTINGS_PATH)}
                     className={cn(
                         "px-3 py-1 rounded-lg text-xs font-semibold transition-colors",
                         urgent

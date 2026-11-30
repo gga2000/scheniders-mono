@@ -21,8 +21,14 @@ import { ActionPill, ActionRow } from "./helpers/action-row";
 import { readsRtl } from "./helpers/reading";
 
 export interface CompactFaqRow {
+  /** The item's stored index: it names the fields inline editing writes
+   *  back, so a question not shown leaves the others' fields as they are. */
+  i: number;
   question: string;
   answer: string;
+  /** False for an answer the store writes from its settings: not the
+   *  merchant's text, so not editable in place. */
+  answerOwn: boolean;
 }
 
 export interface CompactFaqContact {
@@ -87,7 +93,7 @@ export function FaqContactCompact({
         </Heading>
       )}
       <div className="divide-y divide-bk-divider border-y border-bk-divider">
-        {rows.map(({ question, answer }, i) => (
+        {rows.map(({ i, question, answer, answerOwn }) => (
           <details key={`${i}-${question}`} name={groupName} className="group">
             <summary
               className={cn(
@@ -110,7 +116,7 @@ export function FaqContactCompact({
               />
             </summary>
             <p
-              data-i18n-field={`items[${i}].a_i18n`}
+              data-i18n-field={answerOwn ? `items[${i}].a_i18n` : undefined}
               dir="auto"
               className={cn(
                 "whitespace-pre-line pb-5 font-bk-body text-[15px] leading-loose text-bk-ink-soft text-pretty",

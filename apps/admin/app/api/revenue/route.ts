@@ -6,10 +6,9 @@ import { formatMonth } from "@/lib/format";
 import { calculateMerchantLTV } from "@/lib/dashboard-calculations";
 import { everyRow } from "@/lib/every-row";
 import { CUSTOMER_SHOP } from "@/lib/customer-shops";
+import { REVENUE_MONTHS_SHOWN as MONTHS_SHOWN } from "@/lib/given-away";
 
 export const dynamic = "force-dynamic";
-
-const MONTHS_SHOWN = 6;
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdminFromRequest(request);

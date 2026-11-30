@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { adminFetch } from "@/lib/admin-fetch";
 import { formatDayTime } from "@/lib/format";
-import { HOURLY_JOBS, jobProblemSchema, type JobProblem } from "@/lib/hourly-jobs";
+import { jobLabel, jobProblemSchema, type JobProblem } from "@/lib/hourly-jobs";
 import { SHELL_READ, useAfterPageReads } from "@/hooks/use-after-page-reads";
 
 const checkSchema = z.object({
@@ -35,7 +35,7 @@ export function hourlyJobsCount(check: HourlyJobsCheck | undefined): number {
 
 /** One line per job in trouble: what happened, when it last ran, and what a failed run said (every staff role). */
 export function jobLine({ job, problem, last_run, message }: JobProblem, now: Date = new Date()): string {
-  const name = HOURLY_JOBS[job];
+  const name = jobLabel(job);
   if (problem === "not_scheduled") return `${name} is not scheduled.`;
   if (!last_run) return `${name} has never run.`;
   const when = formatDayTime(last_run, now);
@@ -48,13 +48,13 @@ function names(rows: HourlyJobsCheck["pausesNotLifted"]): string {
   return rows.length > 3 ? `${shown.join(", ")} +${rows.length - 3}` : shown.join(", ");
 }
 
-/** The bell's red row when an hourly job failed, stopped, or left a pause on. */
+/** The bell's red row when a database job failed, an hourly one stopped, or a pause was left on. */
 export function HourlyJobsAlert({ check }: { check: HourlyJobsCheck }) {
   return (
     <div className="flex items-start gap-3 border-b border-[var(--card-border)] bg-red-500/5 px-4 py-3 dark:bg-red-950/30" data-testid="hourly-jobs-alert">
       <span className="mt-0.5 text-[var(--ink-red)]"><TimerOff className="w-3.5 h-3.5" /></span>
       <div className="min-w-0 space-y-1">
-        <p className="text-xs font-semibold text-[var(--ink-red)]">An hourly job needs a look</p>
+        <p className="text-xs font-semibold text-[var(--ink-red)]">A scheduled job needs a look</p>
         {check.jobs.map((problem) => (
           <p key={problem.job} className="text-xs text-[var(--ink-red)]">
             {jobLine(problem)}

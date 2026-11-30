@@ -23,7 +23,10 @@ export interface GuaranteeCardData {
   eyebrow: string;
   title: string;
   sub: string;
-  terms: { title: string; body: string }[];
+  /** `index`: the term's stored index, which names the fields inline
+   *  editing writes back; `bodyOwn`: false for a body the store writes
+   *  from its settings (not the merchant's text, so not editable in place). */
+  terms: { index: number; title: string; body: string; bodyOwn: boolean }[];
   policy: { href: string; label: string } | null;
 }
 
@@ -100,9 +103,12 @@ export function GuaranteeCard({ data, locale }: { data: GuaranteeCardData; local
                   >
                     {i + 1}
                   </span>
-                  <span data-i18n-field={`items[${i}].title_i18n`}>{term.title}</span>
+                  <span data-i18n-field={`items[${term.index}].title_i18n`}>{term.title}</span>
                 </h3>
-                <div data-i18n-field={`items[${i}].body_i18n`} className="mt-1 space-y-2">
+                <div
+                  data-i18n-field={term.bodyOwn ? `items[${term.index}].body_i18n` : undefined}
+                  className="mt-1 space-y-2"
+                >
                   {term.body.split(/\n{2,}/).map((p, j) => (
                     <p
                       key={j}

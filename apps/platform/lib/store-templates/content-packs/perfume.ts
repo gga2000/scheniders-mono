@@ -9,17 +9,12 @@
 import type { ContentPack } from "./types";
 import { BEAUTY_SHOWCASE_ATTRIBUTES } from "./beauty-showcase";
 
-const SLA = {
-    ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام",
-    en: "Baghdad within a day, other governorates in 1–3 days",
-};
-
 export const perfumePack: ContentPack = {
     id: "perfume",
     name_i18n: { ar: "عطور", en: "Perfume" },
     description_i18n: {
-        ar: "عطور أصلية مختومة، تفتحها وتتأكد منها قبل ما تدفع.",
-        en: "Authentic, sealed perfumes you open and check before you pay.",
+        ar: "عطور أصلية ومختومة، والدفع عند الاستلام.",
+        en: "Authentic, sealed perfumes, cash on delivery.",
     },
     match: [/perfume|fragrance|scent|عطر|عطور/i],
 
@@ -41,8 +36,8 @@ export const perfumePack: ContentPack = {
     about: {
         title_i18n: { ar: "منو احنا", en: "Who we are" },
         body_i18n: {
-            ar: "متجر عطور عراقي. نختار عطورنا بأنفسنا ونجرّب كل عطر قبل ما نعرضه. كل قنينة أصلية ومختومة، تفتحها وتتأكد منها بحضور المندوب قبل ما تدفع، والتوصيل لكل المحافظات.",
-            en: "An Iraqi perfume store. We choose our perfumes ourselves and wear-test each one before we list it. Every bottle is authentic and sealed; you open and check it with the courier present before you pay. Delivery to every governorate.",
+            ar: "متجر عطور عراقي. نختار عطورنا بأنفسنا ونجرّب كل عطر قبل ما نعرضه. كل قنينة أصلية ومختومة، والتوصيل لكل المحافظات.",
+            en: "An Iraqi perfume store. We choose our perfumes ourselves and wear-test each one before we list it. Every bottle is authentic and sealed. Delivery to every governorate.",
         },
     },
     founder: {
@@ -56,8 +51,8 @@ export const perfumePack: ContentPack = {
         {
             title_i18n: { ar: "عطور أصلية", en: "Authentic perfumes" },
             body_i18n: {
-                ar: "كل عطر أصلي ومختوم، وتتأكد من الختم بحضور المندوب قبل ما تدفع.",
-                en: "Every perfume is authentic and sealed; you check the seal with the courier present before you pay.",
+                ar: "كل عطر أصلي ويوصلك مختوم.",
+                en: "Every perfume is authentic and arrives sealed.",
             },
         },
         {
@@ -85,19 +80,20 @@ export const perfumePack: ContentPack = {
         {
             q_i18n: { ar: "أكدر أدفع عند الاستلام؟", en: "Can I pay on delivery?" },
             a_i18n: {
-                ar: "نعم — تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد من العطر والختم.",
-                en: "Yes — you pay the courier in cash after opening the order and checking the perfume and its seal.",
+                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
         {
             q_i18n: { ar: "شكد يطول التوصيل؟", en: "How long does delivery take?" },
-            a_i18n: { ar: SLA.ar, en: SLA.en },
+            // The store answers from the delivery times the shop set.
+            a_i18n: {},
         },
         {
             q_i18n: { ar: "العطور أصلية؟", en: "Are the perfumes authentic?" },
             a_i18n: {
-                ar: "كل عطر أصلي ويوصلك مختوم. إذا الختم مفتوح أو العطر مو مثل الوصف، ترجعه للمندوب وما تدفع.",
-                en: "Every perfume is authentic and arrives sealed. If the seal is broken or it isn't as described, hand it back to the courier and pay nothing.",
+                ar: "كل عطر أصلي ويوصلك مختوم.",
+                en: "Every perfume is authentic and arrives sealed.",
             },
         },
     ],
@@ -105,16 +101,14 @@ export const perfumePack: ContentPack = {
         {
             q_i18n: { ar: "كيف ألغي طلبي؟", en: "How do I cancel an order?" },
             a_i18n: {
-                ar: "تكدر تلغي خلال أول 12 ساعة من الطلب عبر واتساب. بعدها الطلب غالباً انشحن.",
-                en: "You can cancel within the first 12 hours over WhatsApp. After that the order has usually shipped.",
+                ar: "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+                en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
             },
         },
         {
             q_i18n: { ar: "متى يوصل طلبي؟", en: "When will my order arrive?" },
-            a_i18n: {
-                ar: "بغداد عادة خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب.",
-                en: "Baghdad usually within a day; other governorates within 1–3 days of confirmation.",
-            },
+            // The store answers from the delivery times the shop set.
+            a_i18n: {},
         },
         {
             q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?" },
@@ -125,7 +119,6 @@ export const perfumePack: ContentPack = {
         },
     ],
     delivery: {
-        sla_i18n: SLA,
         inspection_i18n: {
             ar: "افتح الطلب وتأكد من العطر والختم قبل ما تدفع",
             en: "Open your order and check the perfume and its seal before you pay",
@@ -139,29 +132,27 @@ export const perfumePack: ContentPack = {
         {
             title_i18n: { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
             body_i18n: {
-                ar: "تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد من العطر والختم. ما تدفع ولا دينار مقدماً.",
-                en: "Pay the courier in cash after you open the order and check the perfume and its seal. Nothing is paid up front.",
+                ar: "تدفع كاش للمندوب لما يوصلك الطلب. ما تدفع ولا دينار مقدماً.",
+                en: "Pay the courier in cash when your order arrives. Nothing is paid up front.",
             },
         },
         {
             title_i18n: { ar: "التوصيل", en: "Delivery" },
-            body_i18n: {
-                ar: "بغداد خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب. أجرة التوصيل تنعرض قبل ما تأكد.",
-                en: "Baghdad within a day, other governorates in 1–3 days of confirmation. The delivery fee shows before you confirm.",
-            },
+            // The store writes it from its settings: the delivery time the
+            // shop set, and where the fee shows.
+            body_i18n: {},
         },
         {
             title_i18n: { ar: "الاستبدال والإرجاع", en: "Exchange and returns" },
-            body_i18n: {
-                ar: "إذا وصل العطر غير مطابق أو مفتوح الختم، راسلنا خلال 3 أيام ونستبدله أو نرجع المبلغ.",
-                en: "If the perfume arrives not as described or with a broken seal, message us within 3 days and we exchange it or refund you.",
-            },
+            // The store writes it from its settings (returnsLine): the return
+            // window the shop set, else what the shopper can do without one.
+            body_i18n: {},
         },
         {
             title_i18n: { ar: "خدمة الزبائن", en: "Customer care" },
             body_i18n: {
-                ar: "راسلنا على واتساب بأي وقت — نرد بسرعة ونتابع طلبك لحد ما يوصل.",
-                en: "Message us on WhatsApp any time — we answer fast and follow your order until it arrives.",
+                ar: "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
+                en: "Message us on WhatsApp and we follow your order with you until it arrives.",
             },
         },
     ],

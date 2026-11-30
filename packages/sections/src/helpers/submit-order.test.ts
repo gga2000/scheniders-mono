@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ORDER_SUBMIT_TIMEOUT_MS, postOrderWithResubmit, readPlacedOrder } from "./submit-order";
+import {
+  ORDER_ENDPOINT,
+  ORDER_SUBMIT_TIMEOUT_MS,
+  postOrderWithResubmit,
+  readPlacedOrder,
+  warmOrderRoute,
+} from "./submit-order";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -174,5 +180,25 @@ describe("readPlacedOrder", () => {
   it("reads nothing from a missing or non-object body", () => {
     expect(readPlacedOrder(null)).toEqual({});
     expect(readPlacedOrder("ok")).toEqual({});
+  });
+});
+
+describe("warmOrderRoute", () => {
+  it("sends one uncached, low-priority GET to the order route", () => {
+    const fetchFn = stubFetch(async () => new Response(null, { status: 204 }));
+    warmOrderRoute(ORDER_ENDPOINT);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    expect(url).toBe("/api/checkout/orders");
+    expect(init).toMatchObject({ method: "GET", cache: "no-store", priority: "low" });
+  });
+
+  it("a warm-up with no answer neither throws nor rejects", async () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    stubFetch(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    expect(() => warmOrderRoute(ORDER_ENDPOINT)).not.toThrow();
+    await vi.waitFor(() => expect(debug).toHaveBeenCalledTimes(1));
   });
 });

@@ -10,7 +10,7 @@ import { z } from "zod";
 import { PLAN_TIERS } from "@/types/admin";
 import { notAnId } from "@/lib/route-id";
 import { staffReasonSchema } from "@/lib/staff-reason";
-import { SHOP_COLUMNS } from "@/lib/shop-columns";
+import { SHOP_COLUMNS, SHOP_IDENTITY_PATHS, withShopIdentity } from "@/lib/shop-columns";
 import { shopHealth } from "@/lib/shop-health-score";
 
 const patchSchema = z
@@ -139,7 +139,7 @@ export async function GET(
       // The health parts, as the list reads them; the score is their sum (lib/shop-health-score).
       supabase
         .from("tenants")
-        .select(`${SHOP_COLUMNS}, store_config_rev, staff_health_parts, is_demo`)
+        .select(`${SHOP_COLUMNS}, ${SHOP_IDENTITY_PATHS}, store_config_rev, staff_health_parts, is_demo`)
         .eq("id", id)
         .single(),
       // A shop built from a lead may have no wallet or subscription yet: no row is not an error.
@@ -196,7 +196,7 @@ export async function GET(
     }
 
     const { staff_health_parts: healthParts, ...shop } = tenantResult.data;
-    const tenant = { ...shop, ...shopHealth(healthParts) };
+    const tenant = { ...withShopIdentity(shop), ...shopHealth(healthParts) };
     const stoppedBy = await readStoppedBy(supabase, id, tenant.status);
     const planLimits = (planLimitsResult.data ?? []).find(
       (p: { plan: string }) => p.plan === tenant.plan
