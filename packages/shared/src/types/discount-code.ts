@@ -4,7 +4,7 @@
 // loads before the order form is ready. Only code that really parses a code
 // should import this file.
 import { z } from "zod";
-import { DISCOUNT_MAX_USES } from "./store-config-v2";
+import { DISCOUNT_CODE_MAX_LENGTH, DISCOUNT_MAX_USES } from "./store-config-v2";
 
 /**
  * A coupon / discount code as the store config holds it. The uses are counted
@@ -13,8 +13,12 @@ import { DISCOUNT_MAX_USES } from "./store-config-v2";
  * unchanged and gets the defaults.
  */
 export const discountCodeSchema = z.object({
-  /** Case-insensitive code the customer enters. */
-  code: z.string(),
+  /** Case-insensitive code the customer enters. At most
+   *  DISCOUNT_CODE_MAX_LENGTH characters once trimmed, as checkout takes no
+   *  longer one. A longer code saved before this limit still loads (the
+   *  store config is never parsed through this schema); the engine treats it
+   *  as not live (findActiveDiscount) and the editor says to shorten it. */
+  code: z.string().trim().max(DISCOUNT_CODE_MAX_LENGTH),
   kind: z.enum(["percent", "fixed"]),
   /** percent: 0–100; fixed: IQD off. */
   value: z.number(),

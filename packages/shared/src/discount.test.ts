@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
   computeDiscount,
+  discountCodeFits,
   discountCodeKey,
   discountRedemption,
   discountUsageLimits,
   findActiveDiscount,
 } from "./discount";
-import { DISCOUNT_MAX_USES } from "./types/store-config-v2";
+import { DISCOUNT_CODE_MAX_LENGTH, DISCOUNT_MAX_USES } from "./types/store-config-v2";
 import { discountCodeSchema, type DiscountCode } from "./types/discount-code";
 
 const NOW = new Date("2026-06-20T12:00:00Z");
@@ -176,5 +177,38 @@ describe("discountCodeSchema", () => {
     expect(
       discountCodeSchema.safeParse({ code: "W", kind: "fixed", value: 1, once_per_phone: "yes" }).success,
     ).toBe(false);
+  });
+
+  // Money N-03: create_storefront_order refuses a code longer than 64
+  // characters (22023), so every checkout with such a code failed with a
+  // general error. The schema holds the same limit, counted after the trim.
+  it("takes a code of at most 64 characters once trimmed", () => {
+    const code = (n: number) => "A".repeat(n);
+    expect(discountCodeSchema.safeParse({ code: code(64), kind: "fixed", value: 1 }).success).toBe(true);
+    expect(discountCodeSchema.safeParse({ code: ` ${code(64)} `, kind: "fixed", value: 1 }).success).toBe(true);
+    expect(discountCodeSchema.safeParse({ code: code(65), kind: "fixed", value: 1 }).success).toBe(false);
+    expect(DISCOUNT_CODE_MAX_LENGTH).toBe(64);
+  });
+});
+
+describe("a code longer than checkout takes", () => {
+  const long = "W".repeat(65);
+  const store: DiscountCode[] = [
+    { code: long, kind: "fixed", value: 5_000 },
+    { code: ` ${"F".repeat(64)} `, kind: "fixed", value: 2_000 },
+  ];
+
+  // Saved before the editor limited it: it loads, but is never offered, so
+  // the cart says the code is not valid instead of the checkout failing.
+  it("is not live, so the cart and the checkout never apply it", () => {
+    expect(discountCodeFits(long)).toBe(false);
+    expect(findActiveDiscount(long, store, NOW)).toBeNull();
+    expect(computeDiscount(50_000, long, store, NOW)).toBeNull();
+  });
+
+  it("leaves a 64-character code, spaces around it aside, usable", () => {
+    expect(discountCodeFits(` ${"F".repeat(64)} `)).toBe(true);
+    expect(computeDiscount(50_000, "F".repeat(64), store, NOW)?.amount_iqd).toBe(2_000);
+    expect(discountRedemption(store[1]).code_lower).toHaveLength(64);
   });
 });
