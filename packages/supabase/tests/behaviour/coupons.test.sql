@@ -21,6 +21,12 @@
 --   a same-key resend answers its order and records no second use;
 --   a store paused for billing still says BILLING_PAUSED;
 --   two checkouts at once cannot both take the last use;
+--   a friend's referral code the checkout priced in is asked again under the
+--   order lock (round 3, G#7): a phone with a live order here is refused
+--   with hint REFERRAL_NOT_ELIGIBLE and nothing is placed, so are the
+--   buyer's own code and an unknown one; a same-key resend still answers its
+--   order; two first orders at once from one phone get the friend's
+--   discount once;
 --   only the service role writes or reads the uses; the editor's count
 --   (coupon_usage_counts) answers members of that store only.
 
@@ -479,6 +485,123 @@ BEGIN
 
   PERFORM dblink_disconnect('a');
   PERFORM dblink_disconnect('b');
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- Referral: the first-order rule asked again under the lock (round 3, G#7).
+-- The checkout asks referral_check before it calls create_storefront_order;
+-- two first orders from one phone at once both passed that, and both got the
+-- friend's discount. Now the checkout passes the code it priced in, and the
+-- rule is asked again inside the store's order lock.
+-- ---------------------------------------------------------------------------
+INSERT INTO public.referral_codes (tenant_id, phone, code) VALUES
+  ('40000000-0000-4000-8000-00000000000a', '07709999999', 'FRIEND1');
+
+-- A storefront checkout with a friend's code; in the public schema so the
+-- two-session test's dblink sessions can call it.
+CREATE FUNCTION public.test_referral_order(p_tenant uuid, p_phone text, p_code text, p_key text DEFAULT NULL)
+RETURNS jsonb LANGUAGE sql AS $$
+  SELECT public.create_storefront_order(
+    jsonb_strip_nulls(jsonb_build_object(
+      'phone', p_phone,
+      'idempotency_key', coalesce(p_key, gen_random_uuid()::text),
+      'items', '[]'::jsonb,
+      'referral', CASE WHEN p_code IS NULL THEN NULL ELSE jsonb_build_object('code', p_code) END)),
+    p_tenant, '{}'::uuid[], 10);
+$$;
+CREATE FUNCTION public.test_referral_refusal(p_tenant uuid, p_phone text, p_code text, p_key text DEFAULT NULL)
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _hint text;
+BEGIN
+  PERFORM public.test_referral_order(p_tenant, p_phone, p_code, p_key);
+  RETURN 'placed';
+EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS _hint = PG_EXCEPTION_HINT;
+  RETURN coalesce(nullif(_hint, ''), SQLSTATE || ' ' || SQLERRM);
+END $$;
+
+DO $$
+DECLARE
+  _a constant uuid := '40000000-0000-4000-8000-00000000000a';
+  _b constant uuid := '40000000-0000-4000-8000-00000000000b';
+  _first jsonb;
+  _again jsonb;
+  _before bigint;
+BEGIN
+  _first := public.test_referral_order(_a, '07740000001', 'FRIEND1', 'key-ref-1');
+  PERFORM pg_temp.check(_first->>'id' IS NOT NULL, 'referral: a first order with a friend''s code is placed');
+  PERFORM pg_temp.check(NOT (_first->'received' ? 'referral'), 'referral: the code never reaches create_order_atomic');
+
+  _before := pg_temp.orders(_a);
+  PERFORM pg_temp.check(public.test_referral_refusal(_a, '07740000001', 'FRIEND1') = 'REFERRAL_NOT_ELIGIBLE',
+    'referral: a second order from that phone is refused');
+  PERFORM pg_temp.check(public.test_referral_refusal(_a, '+964 774 000 0001', 'friend1') = 'REFERRAL_NOT_ELIGIBLE',
+    'referral: in any spelling of the phone or the code');
+  PERFORM pg_temp.check(pg_temp.orders(_a) = _before, 'referral: a refused order places nothing');
+
+  _again := public.test_referral_order(_a, '07740000001', 'FRIEND1', 'key-ref-1');
+  PERFORM pg_temp.check(_again->>'id' = _first->>'id' AND (_again->>'idempotent_replay')::boolean,
+    'referral: a same-key resend answers its order, not a refusal');
+
+  PERFORM pg_temp.check(public.test_referral_refusal(_a, '07740000001', NULL) = 'placed',
+    'referral: an order from that phone without a friend''s code is checked as before');
+
+  PERFORM pg_temp.check(public.test_referral_refusal(_a, '07709999999', 'FRIEND1') = 'REFERRAL_NOT_ELIGIBLE',
+    'referral: the buyer''s own code is refused');
+  PERFORM pg_temp.check(public.test_referral_refusal(_a, '07740000002', 'NOSUCH') = 'REFERRAL_NOT_ELIGIBLE',
+    'referral: an unknown code is refused');
+  PERFORM pg_temp.check(public.test_referral_refusal(_b, '07740000003', 'FRIEND1') = 'REFERRAL_NOT_ELIGIBLE',
+    'referral: another store''s code is unknown here');
+
+  -- An order that ended cancelled does not make the phone a returning buyer.
+  UPDATE public.orders SET status = 'cancelled' WHERE id = (_first->>'id')::uuid;
+  UPDATE public.orders SET status = 'cancelled'
+   WHERE tenant_id = _a AND phone = '07740000001' AND id <> (_first->>'id')::uuid;
+  PERFORM pg_temp.check(public.test_referral_refusal(_a, '07740000001', 'FRIEND1') = 'placed',
+    'referral: a phone whose orders were all cancelled is on its first live order');
+
+  BEGIN
+    PERFORM public.create_storefront_order(
+      jsonb_build_object('phone', '07740000005', 'idempotency_key', 'key-ref-bad', 'items', '[]'::jsonb, 'referral', 'FRIEND1'),
+      _a, '{}'::uuid[], 10);
+    RAISE EXCEPTION 'FAIL referral: a malformed referral was taken';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    NULL;
+  END;
+END $$;
+
+-- Two first orders at once from one phone, each with the friend's code.
+-- Session A places one and holds its transaction open; session B must wait
+-- on the store's order lock and, once A commits, find A's order and be
+-- refused. referral_check alone, asked before the lock, let both through.
+DO $$
+DECLARE
+  _conn constant text := format('dbname=%s user=%s port=%s host=%s', current_database(), current_user,
+      current_setting('port'), split_part(current_setting('unix_socket_directories'), ',', 1));
+  _call constant text := 'SELECT public.test_referral_refusal(''40000000-0000-4000-8000-00000000000a'', %L, %L)';
+  _b_pid integer;
+  _a_out text;
+  _b_out text;
+BEGIN
+  PERFORM dblink_connect('ra', _conn);
+  PERFORM dblink_connect('rb', _conn);
+  SELECT pid INTO _b_pid FROM dblink('rb', 'SELECT pg_backend_pid()') AS t(pid integer);
+
+  PERFORM dblink_exec('ra', 'BEGIN');
+  SELECT r INTO _a_out FROM dblink('ra', format(_call, '07750000001', 'FRIEND1')) AS t(r text);
+  PERFORM dblink_send_query('rb', format(_call, '0775 000 0001', 'FRIEND1'));
+  PERFORM pg_temp.wait_for(_b_pid, 'referral');
+  PERFORM dblink_exec('ra', 'COMMIT');
+  SELECT r INTO _b_out FROM dblink_get_result('rb') AS t(r text);
+  PERFORM * FROM dblink_get_result('rb') AS t(r text);
+  PERFORM pg_temp.check(_a_out = 'placed' AND _b_out = 'REFERRAL_NOT_ELIGIBLE',
+    format('two at once: one phone''s two first orders get the friend''s discount once (a %s, b %s)', _a_out, _b_out));
+  PERFORM pg_temp.check((SELECT count(*) FROM public.orders
+      WHERE tenant_id = '40000000-0000-4000-8000-00000000000a' AND phone IN ('07750000001', '0775 000 0001')) = 1,
+    'two at once: one order placed');
+
+  PERFORM dblink_disconnect('ra');
+  PERFORM dblink_disconnect('rb');
 END $$;
 
 SELECT 'ALL ASSERTIONS PASSED' AS status;

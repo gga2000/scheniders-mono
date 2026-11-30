@@ -7,8 +7,9 @@
 -- create_order_atomic, take_lock_order_slot, get_user_tenant_ids,
 -- mask_order_margin and auth are stubs. merge_orders_atomic is the LIVE body
 -- (pg_get_functiondef, 2026-11-29): the repo's newest copy predates the merge
--- log it writes. normalize_phone, loyalty_phone_key, order_was_delivered and
--- unmerge_orders_atomic are the migrations' own definitions (coupons.functions).
+-- log it writes. normalize_phone, loyalty_phone_key, order_was_delivered,
+-- unmerge_orders_atomic and referral_check are the migrations' own
+-- definitions (coupons.functions).
 -- NEVER run this against Supabase: it creates roles and an auth stub.
 
 DO $roles$
@@ -53,6 +54,18 @@ CREATE TABLE public.orders (
     created_at timestamptz NOT NULL DEFAULT now(),
     -- Test only: the _order_data create_order_atomic was handed.
     received jsonb
+);
+
+-- Referral codes (live shape, migration 20260909230753_referrals): what
+-- referral_check reads, which create_storefront_order asks again under the
+-- order lock (round 3, G#7 referral race).
+CREATE TABLE public.referral_codes (
+    tenant_id  uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+    phone      text NOT NULL,
+    code       text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (tenant_id, phone),
+    UNIQUE (tenant_id, code)
 );
 
 CREATE TABLE public.order_status_history (
