@@ -13,6 +13,7 @@ import { recheckPrimeLinkRequests, type PrimeLinkRecheckOutcome } from "@/lib/pr
 import { CRON_MONITORS, withCronMonitor } from "@/lib/job-monitor";
 import { reportDeferredStores, storeBudget } from "@/lib/cron-budget";
 import { PRIME_STATUS_EVERY_MS } from "@/lib/prime/sync-health";
+import { clearFailure, isRepeatFailure, reportFailureOnce } from "@/lib/prime/report-on-change";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -63,7 +64,7 @@ async function runScheduled(request: NextRequest) {
     const links = await recheckLinks(db, client);
     const { data: connections, error } = await db
         .from("prime_connections")
-        .select("tenant_id, merchant_login_id, shop_id, branch_name, last_synced_at, last_payment_id, daily_sent_on")
+        .select("tenant_id, merchant_login_id, shop_id, branch_name, last_synced_at, last_payment_id, daily_sent_on, last_error")
         .eq("is_active", true)
         // A status read or an error stamps updated_at, so a store that keeps
         // failing slowly goes to the back instead of taking every run's time.
@@ -76,8 +77,9 @@ async function runScheduled(request: NextRequest) {
     let stepNames = new Map<string, string>();
     try {
         stepNames = await client.stepNames();
+        clearFailure("prime-sync:stepNames");
     } catch (err) {
-        Sentry.captureException(err, { extra: { job: "prime-sync", step: "stepNames" } });
+        reportFailureOnce("prime-sync:stepNames", err, { job: "prime-sync", step: "stepNames" });
     }
     const results: Record<string, TenantResult> = {};
     let deferred = 0;
@@ -91,11 +93,12 @@ async function runScheduled(request: NextRequest) {
         const result: TenantResult = {};
         results[tenantId] = result;
         const errors: string[] = [];
+        const previousError = (connection.last_error as string | null) ?? null;
         // Edits and the status read are independent: one failing does not hold back the other.
         try {
             result.push = await pushPrimeChanges(db, client, tenantId, merchant);
         } catch (err) {
-            errors.push(report(err, tenantId, "push"));
+            errors.push(report(err, tenantId, "push", previousError));
         }
         const lastSynced = connection.last_synced_at ? Date.parse(connection.last_synced_at as string) : 0;
         const statusDue = Date.now() - lastSynced >= PRIME_STATUS_EVERY_MS - STATUS_JITTER_MS;
@@ -103,30 +106,30 @@ async function runScheduled(request: NextRequest) {
             try {
                 result.sync = await syncPrimeTenant(db, client, tenantId, stepNames);
             } catch (err) {
-                errors.push(report(err, tenantId, "sync"));
+                errors.push(report(err, tenantId, "sync", previousError));
             }
             try {
                 const lastPaymentId = connection.last_payment_id === null ? null : Number(connection.last_payment_id);
                 result.payments = await watchPrimePayments(db, client, tenantId, { ...merchant, branchName: (connection.branch_name as string | null) ?? null }, lastPaymentId);
             } catch (err) {
-                errors.push(report(err, tenantId, "payments"));
+                errors.push(report(err, tenantId, "payments", previousError));
             }
             try {
                 result.daily = await sendPrimeDaily(db, tenantId, (connection.daily_sent_on as string | null) ?? null, Date.now());
             } catch (err) {
-                errors.push(report(err, tenantId, "daily"));
+                errors.push(report(err, tenantId, "daily", previousError));
             }
         }
         try {
             result.announced = await announcePrimeDeliveries(db, tenantId, new Date().toISOString());
         } catch (err) {
-            errors.push(report(err, tenantId, "announce"));
+            errors.push(report(err, tenantId, "announce", previousError));
         }
         // After the status read, so a failure Prime just reported is messaged in the same run.
         try {
             result.failedNotices = await sendPrimeFailedNotices(db, tenantId, Date.now());
         } catch (err) {
-            errors.push(report(err, tenantId, "failed-notice"));
+            errors.push(report(err, tenantId, "failed-notice", previousError));
         }
         if (errors.length > 0) result.error = errors.join("; ");
         if (statusDue || result.error) {
@@ -147,11 +150,13 @@ async function runScheduled(request: NextRequest) {
  */
 async function recheckLinks(db: ReturnType<typeof createSupabaseServiceClient>, client: PrimeClient): Promise<PrimeLinkRecheckOutcome | "failed"> {
     try {
-        return await recheckPrimeLinkRequests(db, client, Date.now(), (err, requestId) => {
-            Sentry.captureException(err, { extra: { job: "prime-sync", step: "link-requests", requestId } });
+        const outcome = await recheckPrimeLinkRequests(db, client, Date.now(), (err, requestId) => {
+            reportFailureOnce(`prime-sync:link-requests:${requestId}`, err, { job: "prime-sync", step: "link-requests", requestId });
         });
+        clearFailure("prime-sync:link-requests");
+        return outcome;
     } catch (err) {
-        Sentry.captureException(err, { extra: { job: "prime-sync", step: "link-requests" } });
+        reportFailureOnce("prime-sync:link-requests", err, { job: "prime-sync", step: "link-requests" });
         return "failed";
     }
 }
@@ -172,16 +177,26 @@ async function keepWebhook(client: PrimeClient): Promise<WebhookResult> {
         const status = await ensurePrimeWebhook(client, config, origin, "UPDATE_STATUS");
         const tickets = await ensurePrimeWebhook(client, config, origin, "TICKET_NEW_CHAT_MESSAGE");
         webhookCheckedAt = Date.now();
+        clearFailure("prime-sync:webhook");
         return status === "saved" || tickets === "saved" ? "saved" : "unchanged";
     } catch (err) {
-        Sentry.captureException(err, { extra: { job: "prime-sync", step: "webhook" } });
+        reportFailureOnce("prime-sync:webhook", err, { job: "prime-sync", step: "webhook" });
         return "failed";
     }
 }
 
-function report(err: unknown, tenantId: string, step: "push" | "sync" | "announce" | "payments" | "daily" | "failed-notice"): string {
-    Sentry.captureException(err, { extra: { tenantId, job: "prime-sync", step } });
-    return `${step}: ${err instanceof Error ? err.message : String(err)}`;
+/**
+ * Keeps one step's failure for the store's row, and raises a Sentry report
+ * only when it is news: the same line already on the row from the last run
+ * is a repeat, and a persistent Prime refusal must not report once per step
+ * per store every 5 minutes (it used up the Sentry quota, WJ-R4-01).
+ */
+function report(err: unknown, tenantId: string, step: "push" | "sync" | "announce" | "payments" | "daily" | "failed-notice", previousError: string | null): string {
+    const line = `${step}: ${err instanceof Error ? err.message : String(err)}`;
+    if (!isRepeatFailure(previousError, line)) {
+        Sentry.captureException(err, { extra: { tenantId, job: "prime-sync", step }, fingerprint: ["prime-sync", step] });
+    }
+    return line;
 }
 
 /** Keep the run's result on the tenant's link row; a failed stamp is reported, never fatal to the run. */
@@ -191,7 +206,7 @@ async function stamp(
     fields: { last_synced_at?: string; last_error: string | null },
 ): Promise<void> {
     const { error } = await db.from("prime_connections").update({ ...fields, updated_at: new Date().toISOString() }).eq("tenant_id", tenantId);
-    if (error) Sentry.captureException(new Error(`prime_connections stamp failed: ${error.message}`), { extra: { tenantId } });
+    if (error) reportFailureOnce("prime-sync:stamp", new Error(`prime_connections stamp failed: ${error.message}`), { tenantId });
 }
 
 export const GET = withCronMonitor(CRON_MONITORS.primeSync, runScheduled);

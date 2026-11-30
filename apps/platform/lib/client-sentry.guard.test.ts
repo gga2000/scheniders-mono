@@ -22,6 +22,7 @@ const SERVER_ONLY = [
     /^lib\/qi\/settle\.ts$/,
     /^lib\/prime\/send\.ts$/,
     /^lib\/prime\/link-code\.ts$/,
+    /^lib\/prime\/report-on-change\.ts$/,
     /^lib\/ai-budget\.ts$/,
 ];
 

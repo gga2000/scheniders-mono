@@ -45,6 +45,7 @@ beforeEach(() => {
   stub = supabaseStub();
   stub.state.tables.tenants = [];
   stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
+  stub.state.functions.staff_vercel_cron_runs = () => ({ data: [], error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   return () => vi.useRealTimers();
@@ -54,7 +55,10 @@ describe("GET /api/hourly-jobs", () => {
   it("is quiet while the jobs run, and asks for every active job's newest run", async () => {
     const res = await check();
     expect(await res.json()).toEqual({ pausesNotLifted: [], jobs: [] });
-    expect(stub.state.rpcCalls).toEqual([{ fn: "staff_cron_latest_runs", args: undefined }]);
+    expect(stub.state.rpcCalls).toEqual([
+      { fn: "staff_cron_latest_runs", args: undefined },
+      { fn: "staff_vercel_cron_runs", args: undefined },
+    ]);
     expect(stub.callsTo("tenants.eq")).toEqual([["status", "limited"]]);
     // Demo and prospect stores are not customers: staff are not asked to lift their pauses.
     expect(stub.callsTo("tenants.match")).toEqual([[{ is_demo: false, is_prospect: false }]]);

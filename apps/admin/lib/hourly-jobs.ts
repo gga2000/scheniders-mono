@@ -36,8 +36,17 @@ export function jobKey(run: Pick<JobRun, "jobid" | "jobname">): string {
   return run.jobname ?? `#${run.jobid}`;
 }
 
+/** How a platform (Vercel) cron job is keyed in JobProblem: this prefix and its slug. */
+export const VERCEL_JOB_PREFIX = "vercel:";
+
+/** Whether `job` is a platform cron job (vercelJobProblems) rather than a database one. */
+export function isVercelJob(job: string): boolean {
+  return job.startsWith(VERCEL_JOB_PREFIX);
+}
+
 /** A job's name as staff read it: an hourly job by what it does, any other by its pg_cron name, or its jobid when it has no name. */
 export function jobLabel(job: string): string {
+  if (isVercelJob(job)) return `The scheduled job ${job.slice(VERCEL_JOB_PREFIX.length)}`;
   if (isHourlyJob(job)) return HOURLY_JOBS[job];
   const unnamed = UNNAMED_JOB.exec(job);
   return unnamed ? `The database job with no name (jobid ${unnamed[1]})` : `The database job ${job}`;
@@ -96,4 +105,37 @@ export function jobProblems(runs: readonly JobRun[], nowMs: number): JobProblem[
       : [],
   );
   return [...hourly, ...others];
+}
+
+/** One row of staff_vercel_cron_runs: a platform cron job's newest run (cron_last_runs). */
+export const vercelRunSchema = z.object({
+  job: z.string(),
+  last_run_at: z.string(),
+  last_ok_at: z.string().nullable(),
+  last_status: z.enum(["ok", "failed"]),
+  last_message: z.string().nullable(),
+  /** How often the job is meant to run, as the platform wrote it with the run. */
+  every_seconds: z.number().int().positive(),
+});
+export type VercelRun = z.infer<typeof vercelRunSchema>;
+
+/** Two missed runs and a quarter of an hour, before a platform job counts as stopped. */
+const VERCEL_GRACE_MS = 15 * 60 * 1000;
+
+/**
+ * What is wrong with the platform's Vercel cron jobs (WJ-R4-02: their Sentry
+ * monitors are off while the error quota is used up). Each job writes its
+ * newest run when it ends (cron_last_runs); a job is named when that run
+ * failed, or when no run came for twice its interval plus a quarter of an
+ * hour. A job that has never written a row is not known here.
+ */
+export function vercelJobProblems(runs: readonly VercelRun[], nowMs: number): JobProblem[] {
+  return runs.flatMap((run): JobProblem[] => {
+    const job = `${VERCEL_JOB_PREFIX}${run.job}`;
+    if (run.last_status === "failed") return [{ job, problem: "failed", last_run: run.last_run_at, message: run.last_message }];
+    if (nowMs - Date.parse(run.last_run_at) > 2 * run.every_seconds * 1000 + VERCEL_GRACE_MS) {
+      return [{ job, problem: "stopped", last_run: run.last_ok_at ?? run.last_run_at, message: null }];
+    }
+    return [];
+  });
 }

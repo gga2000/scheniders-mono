@@ -92,6 +92,7 @@ async function handlePOST(request: NextRequest) {
         if (outcome.kind === "not_on_payment") return NextResponse.json({ success: false, reason: "not_on_payment" }, { status: 404 });
         if (outcome.kind === "conflict") return NextResponse.json({ success: false, reason: "conflict" }, { status: 409 });
         if (outcome.kind === "prepaid") return NextResponse.json({ success: false, reason: "prepaid" }, { status: 409 });
+        if (outcome.kind === "pays_customer") return NextResponse.json({ success: false, reason: "pays_customer" }, { status: 409 });
         return NextResponse.json({ success: true, outcome });
     } catch (err) {
         return primeFailure(err);

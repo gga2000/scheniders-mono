@@ -384,7 +384,7 @@ describe("telegram webhook: Gemini budget", () => {
         state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "07700000003" }));
         await POST(photo());
         expect(state.budget.mock.calls).toEqual([
-            ["consume_ai_budget", { _budget: "gemini", _tenant: TENANT, _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }],
+            ["consume_ai_budget", { _budget: "gemini", _tenant: TENANT, _store_cap: 1_000, _never_paid_store_cap: 100, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 }],
         ]);
         const [ticket, buffer, mimeType] = state.extract.mock.calls[0] as unknown[];
         expect(ticket).toBeInstanceOf(GeminiTicket);

@@ -6097,6 +6097,7 @@ export const ar: Record<string, string> = {
     "prime.cash.nothingToApprove": "ماكو طلبات مسلّمة نسكّرها بهاي الدفعة.",
     "prime.cash.priceAccepted": "صار السعر {price}.",
     "prime.cash.error.conflict": "الطلب هسه تغيّر. جرّب مرة ثانية.",
+    "prime.cash.error.paysCustomer": "السواق يدفع للزبون بهالشحنة، فالـ 1 د.ع اللي عند برايم مو السعر. ما تغيّر شي.",
     "prime.cash.error.prepaid": "هذا الطلب مدفوع مسبقاً، فالمفروض برايم ما تحصّل عليه.",
     "prime.cash.error.notOnPayment": "هذا الطلب ما بقى بهاي الدفعة.",
     "prime.cash.error.unknownPayment": "برايم ما بقت تعرض هاي الدفعة.",

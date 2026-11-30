@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
+import { recordCronRun } from "@/lib/cron-run-log";
 
 /**
  * Sentry cron monitors for every scheduled job.
@@ -23,38 +24,42 @@ export interface CronMonitor {
     maxRuntime: number;
     /** Consecutive failed runs before an issue opens. Frequent jobs tolerate one blip. */
     failureIssueThreshold: number;
+    /** Minutes between runs. Written with each run so the console can tell a job has stopped (cron_last_runs). */
+    everyMinutes: number;
 }
 
-const daily = (slug: string, schedule: string, maxRuntime: number): CronMonitor => ({
+const daily = (slug: string, schedule: string, maxRuntime: number, everyMinutes = 24 * 60): CronMonitor => ({
     slug,
     schedule,
     checkinMargin: 30,
     maxRuntime,
     failureIssueThreshold: 1,
+    everyMinutes,
 });
 
-const frequent = (slug: string, schedule: string, maxRuntime: number): CronMonitor => ({
+const frequent = (slug: string, schedule: string, maxRuntime: number, everyMinutes: number): CronMonitor => ({
     slug,
     schedule,
     checkinMargin: 5,
     maxRuntime,
     failureIssueThreshold: 2,
+    everyMinutes,
 });
 
 export const CRON_MONITORS = {
     backup: daily("backup", "0 0 * * *", 5),
     waseetSync: daily("waseet-sync", "0 12 * * *", 1),
-    billingLock: frequent("billing-lock", "17 * * * *", 1),
+    billingLock: frequent("billing-lock", "17 * * * *", 1, 60),
     subscriptionRenew: daily("subscription-renew", "0 3 * * *", 1),
     cleanupDeletedOrders: daily("cleanup-deleted-orders", "0 1 * * *", 5),
-    abandonedCartRecovery: frequent("abandoned-cart-recovery", "*/10 * * * *", 1),
+    abandonedCartRecovery: frequent("abandoned-cart-recovery", "*/10 * * * *", 1, 10),
     metaAdsSync: daily("meta-ads-sync", "30 3 * * *", 1),
     // Ali's QStash schedule (Upstash console), every 5 minutes. Not in vercel.json.
-    metaAdsSyncQstash: frequent("meta-ads-sync-qstash", "*/5 * * * *", 1),
-    primeSync: frequent("prime-sync", "*/5 * * * *", 1),
-    waseetLocations: daily("waseet-locations", "0 3 * * 1", 5),
-    qiAutoRefill: frequent("qi-auto-refill", "*/10 * * * *", 2),
-    whatsappWatch: frequent("whatsapp-watch", "*/15 * * * *", 1),
+    metaAdsSyncQstash: frequent("meta-ads-sync-qstash", "*/5 * * * *", 1, 5),
+    primeSync: frequent("prime-sync", "*/5 * * * *", 1, 5),
+    waseetLocations: daily("waseet-locations", "0 3 * * 1", 5, 7 * 24 * 60),
+    qiAutoRefill: frequent("qi-auto-refill", "*/10 * * * *", 2, 10),
+    whatsappWatch: frequent("whatsapp-watch", "*/15 * * * *", 1, 15),
     supportFilesCleanup: daily("support-files-cleanup", "40 1 * * *", 1),
 } as const satisfies Record<string, CronMonitor>;
 
@@ -150,12 +155,14 @@ export function withCronMonitor<A extends [Request, ...unknown[]]>(monitor: Cron
         } catch (err) {
             Sentry.captureException(err, { tags: { job: monitor.slug } });
             checkIn("error");
+            await recordCronRun(monitor, false, err instanceof Error ? err.message : String(err));
             await Sentry.flush(2000);
             throw err;
         }
         if (response.status === 401) return response;
         const failed = await reportRun(monitor.slug, response);
         checkIn(failed ? "error" : "ok");
+        await recordCronRun(monitor, !failed, failed ? await failureDetail(response) : null);
         // Serverless: send before the function freezes, or the check-in is lost.
         await Sentry.flush(2000);
         return response;

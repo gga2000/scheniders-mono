@@ -42,6 +42,17 @@ const NEW_TRIAL_SHARE_OF_PLATFORM = 50;
  */
 const NEVER_PAID_PART_OF_PLATFORM = 2;
 
+/**
+ * What one store that has never paid may spend in a day: a fiftieth of the
+ * platform's, 100 at the default cap, whatever its age. A paying store keeps
+ * its fifth. Without this an aged free store got the same fifth, so three
+ * throwaway stores used up the half all never-paid stores share, and every
+ * real merchant stopped being read (security round 4, IA-R4-01). Today every
+ * real merchant is on trial and never paid, so this is also what a trial
+ * merchant has until the first month is paid.
+ */
+const NEVER_PAID_STORE_SHARE_OF_PLATFORM = 50;
+
 /** The platform's daily reads, a store's share of them, a new trial store's, and what stores that never paid share. */
 export function geminiDailyCaps(platform = env.GEMINI_DAILY_CALL_CAP ?? GEMINI_DAILY_CALL_CAP_DEFAULT) {
     return {
@@ -49,6 +60,7 @@ export function geminiDailyCaps(platform = env.GEMINI_DAILY_CALL_CAP ?? GEMINI_D
         store: Math.ceil(platform / STORE_SHARE_OF_PLATFORM),
         newTrialStore: Math.ceil(platform / NEW_TRIAL_SHARE_OF_PLATFORM),
         neverPaid: Math.ceil(platform / NEVER_PAID_PART_OF_PLATFORM),
+        neverPaidStore: Math.ceil(platform / NEVER_PAID_STORE_SHARE_OF_PLATFORM),
     };
 }
 
@@ -123,13 +135,15 @@ const REFUSAL_CODE: Record<AiRefusal, GeminiRefusalCode> = {
  */
 export async function spendGeminiCall(tenantId: string, { newTrial }: GeminiPayer): Promise<GeminiSpend> {
     const caps = geminiDailyCaps();
-    // A store keeps its share whether or not it has paid; the database
-    // decides which it is, and holds the never-paid half apart.
+    // The database decides whether the store has ever paid. A paying store
+    // spends from its share (the smaller one on its first day of trial); one
+    // that never paid from a fiftieth of the day, inside the half all such
+    // stores share.
     const share = newTrial ? caps.newTrialStore : caps.store;
     const spend = await spendAiCall("gemini", tenantId, {
         platform: caps.platform,
         store: share,
-        neverPaidStore: share,
+        neverPaidStore: Math.min(share, caps.neverPaidStore),
         neverPaid: caps.neverPaid,
     });
     if (spend.ok) return { ok: true, ticket: new GeminiTicket(ISSUED, tenantId, { newTrial }) };

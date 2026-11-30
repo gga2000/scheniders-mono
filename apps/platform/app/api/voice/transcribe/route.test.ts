@@ -123,7 +123,7 @@ describe("POST /api/voice/transcribe", () => {
     it("charges the store's Gemini share, the trial share for a trial store in its first day", async () => {
         vi.mocked(transcribeVoice).mockResolvedValue("مرحبا");
         await POST(req(new Blob([WEBM])) as never);
-        expect(budget.answer).toHaveBeenLastCalledWith("consume_ai_budget", { _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 1_000, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 });
+        expect(budget.answer).toHaveBeenLastCalledWith("consume_ai_budget", { _budget: "gemini", _tenant: "t1", _store_cap: 1_000, _never_paid_store_cap: 100, _never_paid_cap: 2_500, _platform_cap: 5_000, _window_seconds: 86_400 });
         store.newTrial = true;
         await POST(req(new Blob([WEBM])) as never);
         expect(budget.answer).toHaveBeenLastCalledWith("consume_ai_budget", expect.objectContaining({ _budget: "gemini", _store_cap: 100, _never_paid_store_cap: 100 }));
