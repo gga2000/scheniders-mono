@@ -375,23 +375,23 @@ $$;
 
 -- 15a. Only the service role; a reason is required.
 SELECT set_config('test.role', 'authenticated', false);
-SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_extend_trial('20000000-0000-4000-8000-000000000010', 7, 'customer asked')$$) LIKE '%service-role only%', 'a merchant cannot extend a trial');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_extend_trial('20000000-0000-4000-8000-000000000010', 7, 'customer asked', '20000000-0000-4000-8000-0000000000ff')$$) LIKE '%service-role only%', 'a merchant cannot extend a trial');
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked')$$) LIKE '%service-role only%', 'a merchant cannot add lock orders');
-SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 30, 'paid in cash')$$) LIKE '%service-role only%', 'a merchant cannot unlock');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 30, 'paid in cash', '20000000-0000-4000-8000-0000000000ff')$$) LIKE '%service-role only%', 'a merchant cannot unlock');
 SELECT set_config('test.role', '', false);
-SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_extend_trial('20000000-0000-4000-8000-000000000010', 7, '  ')$$) LIKE '%reason%', 'extend needs a reason');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_extend_trial('20000000-0000-4000-8000-000000000010', 7, '  ', '20000000-0000-4000-8000-0000000000ff')$$) LIKE '%reason%', 'extend needs a reason');
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, NULL)$$) LIKE '%reason%', 'lock orders need a reason');
-SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 30, 'ok')$$) LIKE '%reason%', 'unlock needs a reason');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 30, 'ok', '20000000-0000-4000-8000-0000000000ff')$$) LIKE '%reason%', 'unlock needs a reason');
 -- A reason is 3 letters in any script (admin audit round 18): dots, digits
 -- and spaces are not letters; Arabic letters are; trimmed, at most 500.
-SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 30, '...')$$) LIKE '%at least 3 letters%', '"..." is no reason');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 30, '...', '20000000-0000-4000-8000-0000000000ff')$$) LIKE '%at least 3 letters%', '"..." is no reason');
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_billing_reason('a.b 1 2 3')$$) LIKE '%at least 3 letters%', 'two letters and digits are no reason');
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_billing_reason('١٢٣ ،؟')$$) LIKE '%at least 3 letters%', 'Arabic digits and marks are no reason');
 SELECT pg_temp.check(public.admin_billing_reason('  نقد  ') = 'نقد', 'three Arabic letters are a reason, trimmed');
 SELECT pg_temp.check(public.admin_billing_reason('Qi 12, cash') = 'Qi 12, cash', 'letters with digits and marks are kept as written');
 SELECT pg_temp.check(pg_temp.raises(format('SELECT public.admin_billing_reason(%L)', repeat('a', 501))) LIKE '%at most 500%', '501 characters are too long');
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 0, 'customer asked')$$) LIKE '%between 1 and 1000%', '0 lock orders refused');
-SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 91, 'paid in cash')$$) LIKE '%between 1 and 90%', '91 free days refused');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 91, 'paid in cash', '20000000-0000-4000-8000-0000000000ff')$$) LIKE '%between 1 and 90%', '91 free days refused');
 SELECT pg_temp.check((SELECT count(*) FROM public.admin_activity_logs) = 0, 'a refused call writes no log');
 
 -- 15b. More lock orders: added to this lock period's counter, or to the
@@ -457,7 +457,7 @@ SELECT pg_temp.check(
 -- 15c. Extending an ended trial lifts the lock and revives the past_due
 --      subscription; it still refuses a shop that is not on trial.
 SELECT pg_temp.check(
-  (public.admin_extend_trial('20000000-0000-4000-8000-000000000010', 7, 'customer asked', NULL, NULL, 'single'))->>'was_locked' = 'true',
+  (public.admin_extend_trial('20000000-0000-4000-8000-000000000010', 7, 'customer asked', '20000000-0000-4000-8000-0000000000ff', NULL, 'single'))->>'was_locked' = 'true',
   'extend reports the shop was locked');
 SELECT pg_temp.check(pg_temp.lock('20000000-0000-4000-8000-000000000010') IS NULL, 'the extended trial is not locked');
 SELECT pg_temp.check(
@@ -467,13 +467,13 @@ SELECT pg_temp.check(
         WHERE s.tenant_id = '20000000-0000-4000-8000-000000000010'),
   'the subscription is trialing again and ends with the trial');
 SELECT pg_temp.check(
-  (SELECT details->>'reason' = 'customer asked' AND admin_label = 'system' AND (details->>'subscriptions_moved')::int = 1
+  (SELECT details->>'reason' = 'customer asked' AND actor_email = 'staff@example.test' AND admin_label IS NULL AND (details->>'subscriptions_moved')::int = 1
      FROM public.admin_activity_logs WHERE tenant_id = '20000000-0000-4000-8000-000000000010' AND action = 'extend_trial'),
   'extend_trial is logged with its reason');
 SELECT pg_temp.shop_order('20000000-0000-4000-8000-000000000010', 'X3');
 SELECT pg_temp.check(pg_temp.phase('X3') = 'trial', 'orders in the extension are trial orders');
 SELECT pg_temp.check(
-  (public.admin_extend_trial('20000000-0000-4000-8000-000000000011', 7, 'customer asked'))->>'error' = 'not_trial'
+  (public.admin_extend_trial('20000000-0000-4000-8000-000000000011', 7, 'customer asked', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_trial'
   AND pg_temp.logs('20000000-0000-4000-8000-000000000011', 'extend_trial') = 0,
   'a paid shop cannot be put back on trial');
 
@@ -497,11 +497,11 @@ SELECT pg_temp.check(
 SELECT pg_temp.shop_order('20000000-0000-4000-8000-000000000011', 'Y1');
 SELECT pg_temp.check(pg_temp.phase('Y1') IS NULL, 'orders after the unlock are ordinary paid orders');
 SELECT pg_temp.check(
-  (public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 30, 'paid in cash'))->>'error' = 'not_locked'
+  (public.admin_force_unlock('20000000-0000-4000-8000-000000000011', 30, 'paid in cash', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_locked'
   AND pg_temp.logs('20000000-0000-4000-8000-000000000011', 'force_unlock') = 1,
   'unlocking twice does nothing the second time');
 SELECT pg_temp.check(
-  (public.admin_force_unlock('20000000-0000-4000-8000-000000000013', 14, 'launch partner'))->>'lock_reason' = 'trial_ended',
+  (public.admin_force_unlock('20000000-0000-4000-8000-000000000013', 14, 'launch partner', '20000000-0000-4000-8000-0000000000ff'))->>'lock_reason' = 'trial_ended',
   'unlocking an ended trial with no subscription row');
 SELECT pg_temp.check(
   pg_temp.lock('20000000-0000-4000-8000-000000000013') IS NULL
@@ -509,7 +509,7 @@ SELECT pg_temp.check(
   AND pg_temp.sub_status('20000000-0000-4000-8000-000000000013') = 'active',
   'the ended trial becomes an active shop with a subscription');
 SELECT pg_temp.check(
-  (public.admin_force_unlock('20000000-0000-4000-8000-000000000012', 30, 'paid in cash'))->>'error' = 'not_locked'
+  (public.admin_force_unlock('20000000-0000-4000-8000-000000000012', 30, 'paid in cash', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_locked'
   AND pg_temp.shop_status('20000000-0000-4000-8000-000000000012') = 'trial',
   'a running trial is not touched');
 
@@ -592,8 +592,9 @@ DECLARE _d integer;
 BEGIN
   FOREACH _d IN ARRAY ARRAY[0, -1, 91, NULL]::integer[] LOOP
     PERFORM pg_temp.check(
-      pg_temp.raises(format('SELECT public.admin_extend_trial(%L, %s, %L)',
-        '20000000-0000-4000-8000-000000000015', coalesce(_d::text, 'NULL'), 'customer asked')) LIKE '%between 1 and 90%',
+      pg_temp.raises(format('SELECT public.admin_extend_trial(%L, %s, %L, %L)',
+        '20000000-0000-4000-8000-000000000015', coalesce(_d::text, 'NULL'), 'customer asked',
+        '20000000-0000-4000-8000-0000000000ff')) LIKE '%between 1 and 90%',
       'extending by ' || coalesce(_d::text, 'no') || ' days is refused');
   END LOOP;
   PERFORM pg_temp.check(pg_temp.logs('20000000-0000-4000-8000-000000000015', 'extend_trial') = 0, 'a refused extension writes no log');
@@ -635,23 +636,23 @@ DO $$
 DECLARE _before timestamptz; _t timestamptz;
 BEGIN
   SELECT trial_ends_at INTO _before FROM public.tenants WHERE id = '20000000-0000-4000-8000-000000000016';
-  PERFORM public.admin_extend_trial('20000000-0000-4000-8000-000000000016', 3, 'courier strike', NULL, NULL, 'bulk');
+  PERFORM public.admin_extend_trial('20000000-0000-4000-8000-000000000016', 3, 'courier strike', '20000000-0000-4000-8000-0000000000ff', NULL, 'bulk');
   SELECT trial_ends_at INTO _t FROM public.tenants WHERE id = '20000000-0000-4000-8000-000000000016';
   PERFORM pg_temp.check(_t = _before + interval '3 days', 'drifted: the trial ends 3 days after its old end');
   PERFORM pg_temp.check(
     (SELECT current_period_end = _t FROM public.subscriptions WHERE tenant_id = '20000000-0000-4000-8000-000000000016'),
     'drifted: the bill date catches up with the trial date');
   PERFORM pg_temp.check(
-    (SELECT count(*) = 1 AND bool_and(admin_label = 'system') AND bool_and(details->>'source' = 'bulk')
+    (SELECT count(*) = 1 AND bool_and(actor_email = 'staff@example.test' AND admin_label IS NULL) AND bool_and(details->>'source' = 'bulk')
        FROM public.admin_activity_logs WHERE tenant_id = '20000000-0000-4000-8000-000000000016'),
-    'drifted: a call with no actor is logged as system');
+    'drifted: the log names the staff member in admin_users');
 END $$;
 
 -- 18d. No end date and no subscription row: counts from now.
 DO $$
 DECLARE _r jsonb;
 BEGIN
-  _r := public.admin_extend_trial('20000000-0000-4000-8000-000000000017', 2, 'customer asked');
+  _r := public.admin_extend_trial('20000000-0000-4000-8000-000000000017', 2, 'customer asked', '20000000-0000-4000-8000-0000000000ff');
   PERFORM pg_temp.check((_r->>'success')::boolean AND (_r->>'subscriptions_moved')::int = 0, 'no subscription: extended');
   PERFORM pg_temp.check(
     (SELECT trial_ends_at = now() + interval '2 days' FROM public.tenants WHERE id = '20000000-0000-4000-8000-000000000017'),
@@ -665,7 +666,7 @@ BEGIN
   FOREACH _id IN ARRAY ARRAY['20000000-0000-4000-8000-000000000018', '20000000-0000-4000-8000-000000000019']::uuid[] LOOP
     SELECT trial_ends_at INTO _t FROM public.tenants WHERE id = _id;
     SELECT current_period_end INTO _s FROM public.subscriptions WHERE tenant_id = _id;
-    _r := public.admin_extend_trial(_id, 30, 'customer asked');
+    _r := public.admin_extend_trial(_id, 30, 'customer asked', '20000000-0000-4000-8000-0000000000ff');
     PERFORM pg_temp.check(_r->>'error' = 'not_trial', pg_temp.shop_status(_id::text) || ': refused as not on trial');
     PERFORM pg_temp.check(
       (SELECT trial_ends_at IS NOT DISTINCT FROM _t FROM public.tenants WHERE id = _id)
@@ -674,7 +675,7 @@ BEGIN
     PERFORM pg_temp.check(pg_temp.logs(_id::text, 'extend_trial') = 0, pg_temp.shop_status(_id::text) || ': nothing logged');
   END LOOP;
   PERFORM pg_temp.check(
-    (public.admin_extend_trial(gen_random_uuid(), 7, 'customer asked'))->>'error' = 'not_found', 'extending an unknown store');
+    (public.admin_extend_trial(gen_random_uuid(), 7, 'customer asked', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_found', 'extending an unknown store');
 END $$;
 
 -- 18f. The staff top-up key: the same reference credits once, and a second
@@ -798,7 +799,7 @@ SELECT pg_temp.check(
 
 -- Unlock free refuses a paused shop and writes nothing.
 SELECT pg_temp.check(
-  public.admin_force_unlock('20000000-0000-4000-8000-0000000000a3', 7, 'merchant asked for time')->>'error' = 'paused',
+  public.admin_force_unlock('20000000-0000-4000-8000-0000000000a3', 7, 'merchant asked for time', '20000000-0000-4000-8000-0000000000ff')->>'error' = 'paused',
   'Unlock free refuses a paused shop');
 SELECT pg_temp.check(
   pg_temp.shop_status('20000000-0000-4000-8000-0000000000a3') = 'limited'
@@ -1411,3 +1412,44 @@ SELECT set_config('tt.b01_other', public.is_internal_caller()::text, false);
 RESET SESSION AUTHORIZATION;
 SELECT pg_temp.check(current_setting('tt.b01_other') = 'false', 'another login with no JWT is internal');
 SELECT set_config('test.role', '', false);
+
+-- 20. Who does it comes from admin_users (security audit round 4, MD-01).
+--     A free unlock is for super admins; extending a trial is for super
+--     admins and support staff. No staff member, an unknown one, one removed
+--     since (fd) and the wrong role are refused before anything is read or
+--     written, and the log carries the email on file, never the one sent.
+DO $$
+DECLARE
+  _t constant uuid := '20000000-0000-4000-8000-000000000015';
+  _ff constant uuid := '20000000-0000-4000-8000-0000000000ff';
+  _fe constant uuid := '20000000-0000-4000-8000-0000000000fe';
+  _fd constant uuid := '20000000-0000-4000-8000-0000000000fd';
+  _logs bigint;
+  _r jsonb;
+BEGIN
+  SELECT count(*) INTO _logs FROM public.admin_activity_logs;
+
+  PERFORM pg_temp.check(pg_temp.raises(format('SELECT public.admin_extend_trial(%L, 3, %L)', _t, 'customer asked'))
+    LIKE '%not an active staff member%', 'extend: no staff member is refused');
+  PERFORM pg_temp.check(pg_temp.raises(format('SELECT public.admin_extend_trial(%L, 3, %L, %L)', _t, 'customer asked', gen_random_uuid()))
+    LIKE '%not an active staff member%', 'extend: an unknown staff member is refused');
+  PERFORM pg_temp.check(pg_temp.raises(format('SELECT public.admin_extend_trial(%L, 3, %L, %L)', _t, 'customer asked', _fd))
+    LIKE '%not an active staff member%', 'extend: a staff member removed since is refused');
+  PERFORM pg_temp.check(pg_temp.raises(format('SELECT public.admin_force_unlock(%L, 30, %L)', _t, 'paid in cash'))
+    LIKE '%not an active staff member%', 'unlock: no staff member is refused');
+  PERFORM pg_temp.check(pg_temp.raises(format('SELECT public.admin_force_unlock(%L, 30, %L, %L)', _t, 'paid in cash', gen_random_uuid()))
+    LIKE '%not an active staff member%', 'unlock: an unknown staff member is refused');
+  PERFORM pg_temp.check(pg_temp.raises(format('SELECT public.admin_force_unlock(%L, 30, %L, %L)', _t, 'paid in cash', _fd))
+    LIKE '%not an active staff member%', 'unlock: a staff member removed since is refused');
+  PERFORM pg_temp.check(pg_temp.raises(format('SELECT public.admin_force_unlock(%L, 30, %L, %L)', _t, 'paid in cash', _fe))
+    LIKE '%not an active staff member%', 'unlock: support staff is refused, free paid days are for super admins');
+  PERFORM pg_temp.check((SELECT count(*) FROM public.admin_activity_logs) = _logs, 'refused steps wrote no log');
+
+  _r := public.admin_extend_trial(_t, 1, 'customer asked', _fe, 'forged@example.test', 'single');
+  PERFORM pg_temp.check((_r->>'success')::boolean, 'extend: support staff may extend a trial');
+  PERFORM pg_temp.check(
+    (SELECT actor_email = 'support@example.test' AND admin_user_id = _fe AND admin_label IS NULL
+       FROM public.admin_activity_logs
+      WHERE tenant_id = _t AND action = 'extend_trial' ORDER BY created_at DESC, id DESC LIMIT 1),
+    'extend: the log has the email in admin_users, not the one sent');
+END $$;

@@ -240,6 +240,41 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
+-- 1b. The staff member comes from admin_users (security audit round 4, MD-02):
+--     a claim, a note and a transfer number from an id that is no staff
+--     member, or one removed since, are refused before the receipt is read,
+--     and write nothing.
+DO $$
+DECLARE
+  q1 uuid := 'd3000000-0000-4000-8000-000000000001';
+  gone uuid := 'e3000000-0000-4000-8000-000000000003';
+  stranger uuid := 'e3000000-0000-4000-8000-0000000000a1';
+  who uuid;
+  checks bigint := (SELECT count(*) FROM public.wallet_topup_checks);
+  notes bigint := (SELECT count(*) FROM public.wallet_topup_notes);
+BEGIN
+  FOREACH who IN ARRAY ARRAY[gone, stranger, gen_random_uuid()] LOOP
+    BEGIN
+      PERFORM public.admin_topup_claim(q1, who, 'Someone');
+      RAISE EXCEPTION 'FAIL % claimed a receipt', who;
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+      PERFORM public.admin_topup_add_note(q1, who, 'Someone', 'Looks fine', gen_random_uuid());
+      RAISE EXCEPTION 'FAIL % wrote a staff note', who;
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+      PERFORM public.admin_topup_set_transfer_no(q1, who, 'ABC12345');
+      RAISE EXCEPTION 'FAIL % typed a transfer number', who;
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+  END LOOP;
+  PERFORM pg_temp.check((SELECT count(*) FROM public.wallet_topup_checks) = checks
+    AND (SELECT count(*) FROM public.wallet_topup_notes) = notes, 'refused staff steps wrote rows');
+END $$;
+
+-- ---------------------------------------------------------------------------
 -- 2. "I'll check it".
 DO $$
 DECLARE
@@ -939,3 +974,29 @@ SELECT pg_temp.check((SELECT claimed_by FROM public.wallet_topup_checks WHERE re
 SELECT pg_temp.check((SELECT transfer_no FROM public.wallet_topup_checks WHERE request_id = 'd3000000-0000-4000-8000-000000000003') = '887766'
                      AND (SELECT count(*) FROM public.wallet_topup_notes WHERE client_request_id = 'c3000000-0000-4000-8000-000000000002') = 1,
   'Q3: the number stands, and the twin press wrote one note');
+
+-- ---------------------------------------------------------------------------
+-- 9. A receipt's credit and a card payment's credit are written once, by an
+--    index and not only by the code that writes them (security audit round 4,
+--    MD-05). Other kinds of row with the same reference are not in its way.
+DO $$
+DECLARE
+  shop uuid := 'f3000000-0000-4000-8000-000000000401';
+  ref text;
+BEGIN
+  FOREACH ref IN ARRAY ARRAY['topup_request:index-test', 'qi_payment:index-test'] LOOP
+    INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id)
+    VALUES (shop, 'topup', 1000, 1000, ref);
+    BEGIN
+      INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id)
+      VALUES (shop, 'topup', 1000, 2000, ref);
+      RAISE EXCEPTION 'FAIL % was credited twice', ref;
+    EXCEPTION WHEN unique_violation THEN NULL;
+    END;
+    -- Taking money back under the same reference is a different row type.
+    INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id)
+    VALUES (shop, 'refund', -1000, 0, ref);
+  END LOOP;
+  PERFORM pg_temp.check((SELECT count(*) FROM public.wallet_transactions WHERE reference_id LIKE '%:index-test') = 4,
+    'one credit and one refund for each reference');
+END $$;
