@@ -1,6 +1,7 @@
 // "Prove it is you again" strings (components/auth/step-up-dialog.tsx) and
 // what the new-password page says after a forgot-password reset: what was
-// locked out, and the other ways into the account; and what Settings says
+// locked out, the other ways into the account, and the admins added to the
+// shop lately (components/auth/reset-recent-admins.tsx); and what Settings says
 // when a Google link came back refused. Kept out of the big
 // dictionaries and merged into them, like the team strings.
 import type { Locale } from "@/lib/i18n";
@@ -10,6 +11,8 @@ const en: Record<string, string> = {
     "stepup.why.passkey": "Before we turn on fingerprint sign-in on this device, we need to check it's you.",
     "stepup.why.password": "Before we change the password, we need to check it's you.",
     "stepup.why.google": "Before we add Google as a way into your account, we need to check it's you.",
+    "stepup.why.admin": "Before we make someone an admin of your shop, we need to check it's you.",
+    "stepup.why.primePassword": "Before we show your Prime app password, we need to check it's you.",
     "stepup.password": "Current password",
     "stepup.confirm": "Confirm",
     "stepup.checking": "Checking…",
@@ -37,6 +40,13 @@ const en: Record<string, string> = {
     "pwreset.done.otherRemoveFailed": "We couldn't remove it. Try again.",
     "pwreset.done.otherOnly": "The account's only way in, so it stays.",
     "pwreset.done.otherAccountEmail": "Uses your account's email, so it stays.",
+    "pwreset.done.adminsTitle": "Admins added to your shop in the last 30 days",
+    "pwreset.done.adminsBody": "The new password doesn't take them out of the shop. If you don't know one of them, remove them.",
+    "pwreset.done.adminsAdded": "Made admin {date}",
+    "pwreset.done.adminsShop": "Shop: {shop}",
+    "pwreset.done.adminsRemoved": "Removed from the shop",
+    "pwreset.done.adminsRemoveFailed": "We couldn't remove them. Try again.",
+    "pwreset.done.adminsFailed": "We couldn't check who was made an admin of your shop.",
     "settings.signin.linkRefused": "We couldn't link your Google account. Try again from Settings.",
     "pwreset.done.otherFailed": "We couldn't check the other ways into your account.",
     "pwreset.done.otherRetry": "Try again",
@@ -50,6 +60,8 @@ const ar: Record<string, string> = {
     "stepup.why.passkey": "قبل ما نفعّل الدخول بالبصمة على هذا الجهاز، لازم نتأكد انه انت.",
     "stepup.why.password": "قبل ما نغيّر كلمة المرور، لازم نتأكد انه انت.",
     "stepup.why.google": "قبل ما نضيف Google كطريقة تدخل بيها لحسابك، لازم نتأكد انه انت.",
+    "stepup.why.admin": "قبل ما نخلّي أحد مسؤول بمتجرك، لازم نتأكد انه انت.",
+    "stepup.why.primePassword": "قبل ما نظهر رمز الدخول لتطبيق برايم، لازم نتأكد انه انت.",
     "stepup.password": "كلمة المرور الحالية",
     "stepup.confirm": "تأكيد",
     "stepup.checking": "دا نتأكد…",
@@ -77,6 +89,13 @@ const ar: Record<string, string> = {
     "pwreset.done.otherRemoveFailed": "ما كدرنا نحذفها. جرّب مرة ثانية.",
     "pwreset.done.otherOnly": "هاي الطريقة الوحيدة تدخل بيها لحسابك، فتبقى.",
     "pwreset.done.otherAccountEmail": "تستخدم نفس إيميل حسابك، فتبقى.",
+    "pwreset.done.adminsTitle": "مسؤولين انضافوا لمتجرك بآخر 30 يوم",
+    "pwreset.done.adminsBody": "كلمة المرور الجديدة ما تطلّعهم من المتجر. إذا اكو واحد منهم ما تعرفه، احذفه.",
+    "pwreset.done.adminsAdded": "صار مسؤول {date}",
+    "pwreset.done.adminsShop": "المتجر: {shop}",
+    "pwreset.done.adminsRemoved": "انحذف من المتجر",
+    "pwreset.done.adminsRemoveFailed": "ما كدرنا نحذفه. جرّب مرة ثانية.",
+    "pwreset.done.adminsFailed": "ما كدرنا نشوف منو صار مسؤول بمتجرك.",
     "settings.signin.linkRefused": "ما كدرنا نربط حساب Google. جرّب مرة ثانية من الإعدادات.",
     "pwreset.done.otherFailed": "ما كدرنا نشوف الطرق الثانية اللي تفتح حسابك.",
     "pwreset.done.otherRetry": "جرّب مرة ثانية",

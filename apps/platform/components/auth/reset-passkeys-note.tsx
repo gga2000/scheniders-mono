@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fingerprint } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { ResetOtherSignIns } from "@/components/auth/reset-other-sign-ins";
+import { ResetRecentAdmins } from "@/components/auth/reset-recent-admins";
 
 function lockOutText(removed: number | null): string {
     if (removed === null) return "pwreset.done.passkeysKept";
@@ -16,7 +17,8 @@ function lockOutText(removed: number | null): string {
  * passkeys went (they can be added again in Settings), or, when `removed` is
  * null, that they could not be taken off and an unknown device should be
  * removed by hand. Then the other ways into the account, to remove any the
- * owner did not add (components/auth/reset-other-sign-ins.tsx).
+ * owner did not add (components/auth/reset-other-sign-ins.tsx), and the
+ * admins added to the owner's shops lately (components/auth/reset-recent-admins.tsx).
  */
 export function ResetPasskeysNote({ removed }: { removed: number | null }) {
     const { t } = useLanguage();
@@ -31,6 +33,7 @@ export function ResetPasskeysNote({ removed }: { removed: number | null }) {
                 {t(lockOutText(removed))}
             </p>
             <ResetOtherSignIns />
+            <ResetRecentAdmins />
             <div className="grid grid-cols-2 gap-3">
                 <Link
                     href="/settings"

@@ -7,6 +7,8 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import type { UserRole } from "@/lib/permissions";
 import { authedFetch } from "@/lib/authed-fetch";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
+import { asksForStepUp, withStepUpToken } from "@/lib/team-admin-client";
 
 export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => void; onUserCreated: () => void; }) {
     const { tenantId } = useAuth();
@@ -17,9 +19,10 @@ export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => voi
     const [role, setRole] = useState<UserRole>("employee");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    /** A login made as admin waits for "Confirm it's you" (lib/auth/step-up-admin.ts). */
+    const [stepUp, setStepUp] = useState(false);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const createUser = async (stepUpToken?: string) => {
         setError(null);
         setLoading(true);
 
@@ -29,17 +32,26 @@ export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => voi
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({
-                    email,
-                    password,
-                    displayName: displayName || email.split("@")[0],
-                    role,
-                    tenantId,
-                }),
+                body: JSON.stringify(
+                    withStepUpToken(
+                        {
+                            email,
+                            password,
+                            displayName: displayName || email.split("@")[0],
+                            role,
+                            tenantId,
+                        },
+                        stepUpToken,
+                    ),
+                ),
             });
 
             const result = await response.json();
 
+            if (!response.ok && asksForStepUp(result)) {
+                setStepUp(true);
+                return;
+            }
             if (!response.ok) {
                 throw new Error(result.error || t("team.invite.fail"));
             }
@@ -51,6 +63,11 @@ export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => voi
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        void createUser();
     };
 
     return (
@@ -96,6 +113,16 @@ export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => voi
                     </button>
                 </form>
             </motion.div>
+            {stepUp && (
+                <StepUpDialog
+                    purpose="admin"
+                    onClose={() => setStepUp(false)}
+                    onProven={(token) => {
+                        setStepUp(false);
+                        void createUser(token);
+                    }}
+                />
+            )}
         </div>
     )
 }

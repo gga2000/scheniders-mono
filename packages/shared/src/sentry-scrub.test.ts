@@ -39,6 +39,24 @@ describe("redactText", () => {
         expect(redactText(text)).toBe(redacted);
     });
 
+    it.each([
+        [
+            "GET https://prime.example/external/list-tickets/ALL/0/50?merchant-login-id=merchant_q&sort-type=desc",
+            "GET https://prime.example/external/list-tickets/ALL/0/50?merchant-login-id=[merchant]&sort-type=desc",
+        ],
+        ["/external/list-tickets/ALL/0/50?sort-type=desc&merchant-login-id=Merchant%20Q", "/external/list-tickets/ALL/0/50?sort-type=desc&merchant-login-id=[merchant]"],
+        ["?merchant-login-id=merchant_q&sort-type=desc", "?merchant-login-id=[merchant]&sort-type=desc"],
+        ["merchant-login-id=merchant_q&sort-type=desc", "merchant-login-id=[merchant]&sort-type=desc"],
+        ["failed: /x?MERCHANT-LOGIN-ID=merchant_q#top", "failed: /x?MERCHANT-LOGIN-ID=[merchant]#top"],
+    ])("redacts the Prime login in the ticket list query %s", (text, redacted) => {
+        expect(redactText(text)).toBe(redacted);
+    });
+
+    it("keeps a query parameter that only ends in merchant-login-id", () => {
+        const text = "/x?old-merchant-login-id=merchant_q";
+        expect(redactText(text)).toBe(text);
+    });
+
     it("keeps Prime paths that name no merchant", () => {
         const text = "/external/merchants /external/case-history/52399154 /external/create-merchant";
         expect(redactText(text)).toBe(text);
@@ -127,6 +145,32 @@ describe("scrubSentryEvent", () => {
         });
         expect(JSON.stringify(event)).not.toContain("merchant_q");
         expect(event.breadcrumbs?.[0]?.data).toEqual({ url: "https://prime.example/external/merchant-shops/[merchant]", method: "GET", status_code: 200 });
+    });
+
+    it("redacts the Prime login in the ticket list URL: message, breadcrumb http.query and url, span description and data", () => {
+        const path = "/external/list-tickets/ALL/0/50?merchant-login-id=merchant_q&sort-type=desc";
+        const url = `https://prime.example${path}`;
+        const event = scrubSentryEvent({
+            message: `Prime GET ${path} failed: 500`,
+            exception: { values: [{ value: `Prime GET ${path} failed: 500` }] },
+            breadcrumbs: [
+                {
+                    message: `GET ${url}`,
+                    data: { url: "https://prime.example/external/list-tickets/ALL/0/50", "http.query": "?merchant-login-id=merchant_q&sort-type=desc", method: "GET" },
+                },
+            ],
+            spans: [
+                {
+                    description: `GET ${url}`,
+                    data: { "http.url": url, "url.full": url, "url.query": "merchant-login-id=merchant_q&sort-type=desc", "http.query": "?merchant-login-id=merchant_q&sort-type=desc" },
+                },
+            ],
+        });
+        expect(JSON.stringify(event)).not.toContain("merchant_q");
+        expect(event.message).toBe("Prime GET /external/list-tickets/ALL/0/50?merchant-login-id=[merchant]&sort-type=desc failed: 500");
+        expect(event.breadcrumbs?.[0]?.data?.["http.query"]).toBe("?merchant-login-id=[merchant]&sort-type=desc");
+        expect(event.spans?.[0]?.description).toBe("GET https://prime.example/external/list-tickets/ALL/0/50?merchant-login-id=[merchant]&sort-type=desc");
+        expect(event.spans?.[0]?.data?.["url.query"]).toBe("merchant-login-id=[merchant]&sort-type=desc");
     });
 
     it("titles a console-logged Supabase error by its message, not [object Object]", () => {
