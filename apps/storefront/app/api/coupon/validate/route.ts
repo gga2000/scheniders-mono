@@ -10,8 +10,10 @@ export const runtime = "nodejs";
 // Check one typed coupon code. The store's coupon list is no longer sent to
 // the browser (redactServerOnlyConfig): anyone could read every private code
 // from the page source. The shopper's cart asks here instead and gets back
-// only the definition of the code they typed, so the cart can preview the
+// only the pricing of the code they typed, so the cart can preview the
 // saving. Checkout still re-prices from the database, never from this answer.
+// How the merchant limits a code (once per phone, a total cap) is never sent:
+// the database checks it at checkout, and the shopper has no use for it.
 //
 // Guessing codes is bounded per caller address; the answer for a wrong code is
 // the same whether the code never existed or has expired.
@@ -23,8 +25,29 @@ const querySchema = z.object({
 /** A shopper types one or two codes; a guesser types hundreds. */
 const VALIDATE_PER_CALLER_PER_10_MIN = 15;
 
+/** What the cart previews the saving from (computeDiscount reads these, and
+ *  nothing else): an allowlist, so a field added to DiscountCode later is not
+ *  sent until it is named here. */
+export type CouponPricing = Pick<
+  DiscountCode,
+  "code" | "kind" | "value" | "min_subtotal_iqd" | "max_discount_iqd" | "starts_iso" | "ends_iso" | "enabled"
+>;
+
+function couponPricing(d: DiscountCode): CouponPricing {
+  return {
+    code: d.code,
+    kind: d.kind,
+    value: d.value,
+    min_subtotal_iqd: d.min_subtotal_iqd,
+    max_discount_iqd: d.max_discount_iqd,
+    starts_iso: d.starts_iso,
+    ends_iso: d.ends_iso,
+    enabled: d.enabled,
+  };
+}
+
 export type CouponValidation =
-  | { valid: true; discount: DiscountCode }
+  | { valid: true; discount: CouponPricing }
   | { valid: false };
 
 export async function GET(req: Request): Promise<NextResponse> {
@@ -63,5 +86,5 @@ export async function GET(req: Request): Promise<NextResponse> {
   )?.commerce?.discounts;
   const match = findActiveDiscount(code, discounts);
   if (!match) return NextResponse.json({ valid: false } satisfies CouponValidation);
-  return NextResponse.json({ valid: true, discount: match } satisfies CouponValidation);
+  return NextResponse.json({ valid: true, discount: couponPricing(match) } satisfies CouponValidation);
 }

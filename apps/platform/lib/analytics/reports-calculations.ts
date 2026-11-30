@@ -142,6 +142,64 @@ export function calculateStatusFlow(orders: ReportOrder[]): StatusFlowMetrics[] 
 }
 
 // ============================================
+// ORDER FUNNEL («وين راحت طلباتك»)
+// ============================================
+
+/**
+ * Where the period's sales orders went, step by step: arrived, got past the
+ * call, left with the courier, reached the customer. Every order sits in
+ * exactly one bucket, so the leaks at each step add back up to `arrived`.
+ * `delivered` uses the KPI rule (delivered or completed), so the funnel and
+ * the top band never show two delivered counts.
+ */
+export interface OrderFunnel {
+    arrived: number;
+    /** Not called yet, or called with no answer recorded (new, contacted). */
+    waiting: number;
+    noResponse: number;
+    cancelled: number;
+    /** Set aside by the shop («متروكة»). */
+    suspended: number;
+    /** Got past the call: shipped, plus confirmed orders not handed to the courier yet. */
+    confirmed: number;
+    confirmedNotShipped: number;
+    /** Left with the courier: on the road, delivered, refused at the door, or delivered and coming back. */
+    shipped: number;
+    inTransit: number;
+    rejected: number;
+    /** Delivered, then sent back (return pending or refund delivered). */
+    returnedAfterDelivery: number;
+    delivered: number;
+}
+
+export function calculateOrderFunnel(orders: ReportOrder[]): OrderFunnel {
+    const f: OrderFunnel = {
+        arrived: orders.length, waiting: 0, noResponse: 0, cancelled: 0, suspended: 0,
+        confirmed: 0, confirmedNotShipped: 0, shipped: 0, inTransit: 0, rejected: 0,
+        returnedAfterDelivery: 0, delivered: 0,
+    };
+    for (const o of orders) {
+        switch (o.status) {
+            case "no_response": f.noResponse++; break;
+            case "cancelled": f.cancelled++; break;
+            case "suspended": f.suspended++; break;
+            case "confirmed": f.confirmedNotShipped++; break;
+            case "in_transit": f.inTransit++; break;
+            case "rejected": f.rejected++; break;
+            case "delivered":
+            case "completed": f.delivered++; break;
+            case "return_pending":
+            case "refund_delivered": f.returnedAfterDelivery++; break;
+            // new, contacted, and any status the page does not know yet: not past the call.
+            default: f.waiting++;
+        }
+    }
+    f.shipped = f.inTransit + f.rejected + f.delivered + f.returnedAfterDelivery;
+    f.confirmed = f.shipped + f.confirmedNotShipped;
+    return f;
+}
+
+// ============================================
 // KPI CALCULATIONS
 // ============================================
 

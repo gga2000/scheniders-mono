@@ -1,184 +1,133 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
-import { FileBarChart, Download, FileSpreadsheet, Printer } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FileBarChart } from "lucide-react";
+import { PageSkeleton } from "@scheniders/ui/skeletons";
+import { cn } from "@/lib/utils";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useReportOrders } from "@/hooks/use-report-orders";
-import { splitReportOrders } from "@/lib/analytics/report-order-facts";
-import { useReportsMetrics, useDateRangePresets, DateRange } from "@/hooks/use-reports-metrics";
+import { useReportsMetrics, type DateRange } from "@/hooks/use-reports-metrics";
 import { useEmployeeMetrics } from "@/hooks/use-employee-metrics";
 import { useBatchAnalytics } from "@/hooks/use-batch-analytics";
-import { useChannelPerformance } from "@/hooks/use-channel-performance";
-import { cn } from "@/lib/utils";
-import { PageSkeleton } from "@scheniders/ui/skeletons";
-import { useLanguage } from "@/hooks/use-language";
+import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
+import { splitReportOrders } from "@/lib/analytics/report-order-facts";
+import { calculateKPIs, calculateOrderFunnel, calculateReturnAnalytics } from "@/lib/analytics/reports-calculations";
+import { calculatePeriodComparison } from "@/lib/analytics/source-metrics";
+import { calculateOrderSources } from "@/lib/analytics/order-sources";
+import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
+import { presetRange, weekStartFor } from "@/lib/orders/date-presets";
 import { exportReportsToCSV, exportReportsToExcel, printOperationalReport } from "@/lib/reports-export";
-import { calculateSourcePerformance, calculatePeriodComparison } from "@/lib/analytics/source-metrics";
-import { calculateReturnAnalytics } from "@/lib/analytics/reports-calculations";
-import { CustomDatePicker } from "@/components/reports/custom-date-picker";
-// The first screen (flags, KPI cards, status flow) loads with the page, not as
-// its own chunk: a chunk that came after the data swapped a 128 px placeholder
-// for the 277 px flags card and pushed everything down 197 px on 2 of 6 loads
-// (round 15 critic, CLS 0.055; measured again live 2026-11-16).
-import { AttentionFlagsSummary } from "@/components/reports/attention-flags-summary";
-import { KPICards } from "@/components/reports/kpi-cards";
-import { StatusFlowDiagram } from "@/components/reports/status-flow-diagram";
+import { InfoTip } from "@/components/finances/summary/info-tip";
+import { ReportsTabs, isReportsTab, type ReportsTab } from "@/components/reports/reports-tabs";
+import { ReportsDateChip, type ReportDays } from "@/components/reports/reports-date-chip";
+import { ReportsExportMenu } from "@/components/reports/reports-export-menu";
+// The summary is the first screen, so it loads with the page rather than as its own chunk:
+// a chunk arriving after the data pushed the page down (round 15 critic, CLS 0.055).
+import { ReportsStrip } from "@/components/reports/summary/reports-strip";
+import { ReportsAlerts } from "@/components/reports/summary/reports-alerts";
+import { OrdersFunnel } from "@/components/reports/summary/orders-funnel";
+import { InsightCards } from "@/components/reports/summary/insight-cards";
 
-// Dynamic imports for components
-const ContactHeatmap = dynamic(
-    () => import("@/components/reports/contact-heatmap").then(mod => ({ default: mod.ContactHeatmap })),
-    { loading: () => <div className="h-[506px] animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
+const panel = (h: string) => function Loading() {
+    return <div className={cn(h, "animate-pulse rounded-3xl bg-black/5 dark:bg-white/5")} />;
+};
 
-const CityPerformance = dynamic(
-    () => import("@/components/reports/city-performance").then(mod => ({ default: mod.CityPerformance })),
-    { loading: () => <div className="h-96 animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
+// Every other tab loads when it is opened.
+const ContactHeatmap = dynamic(() => import("@/components/reports/contact-heatmap").then((m) => ({ default: m.ContactHeatmap })), { loading: panel("h-[506px]") });
+const TimeAnalysis = dynamic(() => import("@/components/reports/time-analysis").then((m) => ({ default: m.TimeAnalysis })), { loading: panel("h-[506px]") });
+const CityPerformance = dynamic(() => import("@/components/reports/city-performance").then((m) => ({ default: m.CityPerformance })), { loading: panel("h-96") });
+const RejectionBreakdown = dynamic(() => import("@/components/reports/rejection-breakdown").then((m) => ({ default: m.RejectionBreakdown })), { loading: panel("h-[506px]") });
+const ReturnBreakdown = dynamic(() => import("@/components/reports/return-breakdown").then((m) => ({ default: m.ReturnBreakdown })), { loading: panel("h-96") });
+const SourcesTable = dynamic(() => import("@/components/reports/sources-table").then((m) => ({ default: m.SourcesTable })), { loading: panel("h-64") });
+const TrueEmployeePerformance = dynamic(() => import("@/components/reports/true-employee-performance").then((m) => ({ default: m.TrueEmployeePerformance })), { loading: panel("h-64") });
+const BatchAnalytics = dynamic(() => import("@/components/reports/batch-analytics").then((m) => ({ default: m.BatchAnalytics })), { loading: panel("h-64") });
 
-const TimeAnalysis = dynamic(
-    () => import("@/components/reports/time-analysis").then(mod => ({ default: mod.TimeAnalysis })),
-    { loading: () => <div className="h-[506px] animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
+const DEFAULT_PRESET = "last30";
 
-const RejectionBreakdown = dynamic(
-    () => import("@/components/reports/rejection-breakdown").then(mod => ({ default: mod.RejectionBreakdown })),
-    { loading: () => <div className="h-[506px] animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
-
-const ReturnBreakdown = dynamic(
-    () => import("@/components/reports/return-breakdown").then(mod => ({ default: mod.ReturnBreakdown })),
-    { loading: () => <div className="h-96 animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
-
-const SourcePerformance = dynamic(
-    () => import("@/components/reports/source-performance").then(mod => ({ default: mod.SourcePerformance })),
-    { loading: () => <div className="h-64 animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
-
-const ChannelPerformance = dynamic(
-    () => import("@/components/reports/channel-performance").then(mod => ({ default: mod.ChannelPerformance })),
-    { loading: () => <div className="h-64 animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
-
-const PeriodComparison = dynamic(
-    () => import("@/components/reports/period-comparison").then(mod => ({ default: mod.PeriodComparison })),
-    { loading: () => <div className="h-48 animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
-
-const TrueEmployeePerformance = dynamic(
-    () => import("@/components/reports/true-employee-performance").then(mod => ({ default: mod.TrueEmployeePerformance })),
-    { loading: () => <div className="h-64 animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
-
-const BatchAnalytics = dynamic(
-    () => import("@/components/reports/batch-analytics").then(mod => ({ default: mod.BatchAnalytics })),
-    { loading: () => <div className="h-64 animate-pulse bg-black/5 dark:bg-white/5 rounded-3xl" /> }
-);
+/** The report's days as instants: from the first Baghdad midnight to the last millisecond of the last day. */
+function rangeOf(days: ReportDays): DateRange {
+    return {
+        from: new Date(baghdadDayStart(days.from)),
+        to: new Date(baghdadDayStart(addDaysToDayKey(days.to, 1)) - 1),
+    };
+}
 
 export default function ReportsPage() {
-    const { t, language } = useLanguage();
-    const presets = useDateRangePresets();
-    const [dateRange, setDateRange] = useState<DateRange>(presets.last30Days);
+    return (
+        <Suspense fallback={<div className="min-h-screen bg-[var(--background)]"><PageSkeleton /></div>}>
+            <ReportsContent />
+        </Suspense>
+    );
+}
 
-    // The range's orders (and the period before it) straight from the server —
+function ReportsContent() {
+    const { t, language } = useLanguage();
+    const dir = useTextDir();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const rawTab = searchParams?.get("tab");
+    const activeTab: ReportsTab = isReportsTab(rawTab) ? rawTab : "summary";
+    const openTab = useCallback((tab: ReportsTab) => {
+        router.push(tab === "summary" ? "/reports" : `/reports?tab=${tab}`, { scroll: false });
+    }, [router]);
+
+    const [days, setDays] = useState<ReportDays>(() => {
+        const [from, to] = presetRange(DEFAULT_PRESET, baghdadDayKey(), weekStartFor(language));
+        return { from, to, preset: DEFAULT_PRESET };
+    });
+    const dateRange = useMemo(() => rangeOf(days), [days]);
+    const { canReveal } = useFinancialVisibility();
+
+    // The range's orders (and the period before it) straight from the server:
     // the shared orders list is a window of the book and would undercount.
     const reportOrders = useReportOrders(dateRange);
     const { current, previous, returns } = useMemo(
         () => splitReportOrders(reportOrders.data ?? [], dateRange),
-        [reportOrders.data, dateRange]
+        [reportOrders.data, dateRange],
     );
-
     const metrics = useReportsMetrics(current, previous);
-    const sourceMetrics = useMemo(() => calculateSourcePerformance(current), [current]);
-    const periodComparison = useMemo(
-        () => calculatePeriodComparison(current, previous),
-        [current, previous]
+    const funnel = useMemo(() => calculateOrderFunnel(current), [current]);
+    const previousFunnel = useMemo(() => calculateOrderFunnel(previous), [previous]);
+    const previousHours = useMemo(() => calculateKPIs(previous).avgProcessingTime, [previous]);
+    // Delivered money now and before, on the same rule as the rest of the page.
+    const periodComparison = useMemo(() => calculatePeriodComparison(current, previous), [current, previous]);
+    const returnAnalytics = useMemo(() => calculateReturnAnalytics(returns, current), [returns, current]);
+    const sources = useMemo(() => calculateOrderSources(current, canReveal), [current, canReveal]);
+
+    const employees = useEmployeeMetrics(dateRange);
+    const batches = useBatchAnalytics(dateRange);
+
+    /** Orders on one status chip, for the report's days. */
+    const ordersHref = useCallback(
+        (status: string) => `/orders?${new URLSearchParams({ status, from: days.from, to: days.to, preset: days.preset ?? "custom" })}`,
+        [days],
     );
-    const returnAnalytics = useMemo(
-        () => calculateReturnAnalytics(returns, current),
-        [returns, current]
-    );
-    const loading = reportOrders.isPending;
-    const refreshing = reportOrders.isPlaceholderData;
-    const error = reportOrders.error ? reportOrders.error.message : null;
 
-    // Use real employee metrics from activity_logs
-    const {
-        employees: realEmployeeMetrics,
-        loading: employeeLoading,
-        error: employeeError,
-        refresh: refreshEmployeeMetrics
-    } = useEmployeeMetrics(dateRange);
+    const exportData = useCallback(() => ({
+        dateRange,
+        kpis: metrics.kpis,
+        statusFlow: metrics.statusFlow,
+        contactAttempts: metrics.contactAttempts,
+        cityPerformance: metrics.cityPerformance,
+        rejectionReasons: metrics.rejectionReasons,
+        timeAnalysis: metrics.timeAnalysis,
+        attentionFlags: metrics.attentionFlags,
+        t,
+        rtl: language === "ar",
+    }), [metrics, dateRange, t, language]);
 
-    // Which ad network the period's orders came from — `source` alone only ever
-    // says "lightfunnels". Read from the server for the whole range: the shared
-    // orders list is date-windowed and would undercount a wider report range.
-    const channelPerformance = useChannelPerformance(dateRange);
-
-    // Batch analytics
-    const {
-        batches: batchData,
-        summary: batchSummary,
-        loading: batchLoading,
-        error: batchError,
-        refresh: refreshBatchAnalytics
-    } = useBatchAnalytics(dateRange);
-
-    // Date presets for custom picker
-    const datePresets = useMemo(() => [
-        { key: 'today', label: t("reports.preset.today"), range: presets.today },
-        { key: 'thisWeek', label: t("reports.preset.thisWeek"), range: presets.thisWeek },
-        { key: 'thisMonth', label: t("reports.preset.thisMonth"), range: presets.thisMonth },
-        { key: 'last7Days', label: t("reports.preset.last7Days"), range: presets.last7Days },
-        { key: 'last30Days', label: t("reports.preset.last30Days"), range: presets.last30Days },
-    ], [presets, t]);
-
-    // Export handlers
-    const getExportData = useCallback(() => {
-        return {
-            dateRange,
-            kpis: metrics.kpis,
-            statusFlow: metrics.statusFlow,
-            contactAttempts: metrics.contactAttempts,
-            cityPerformance: metrics.cityPerformance,
-            rejectionReasons: metrics.rejectionReasons,
-            timeAnalysis: metrics.timeAnalysis,
-            attentionFlags: metrics.attentionFlags,
-            t,
-            rtl: language === "ar",
-        };
-    }, [metrics, dateRange, t, language]);
-
-    const handleExportCSV = useCallback(() => {
-        const data = getExportData();
-        if (data) exportReportsToCSV(data);
-    }, [getExportData]);
-
-    const handleExportExcel = useCallback(() => {
-        const data = getExportData();
-        if (data) exportReportsToExcel(data);
-    }, [getExportData]);
-
-    const handlePrint = useCallback(() => {
-        const data = getExportData();
-        if (data) printOperationalReport(data);
-    }, [getExportData]);
-
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-[var(--background)]">
-                <PageSkeleton />
-            </div>
-        );
+    if (reportOrders.isPending) {
+        return <div className="min-h-screen bg-[var(--background)]"><PageSkeleton /></div>;
     }
 
-    if (error) {
+    if (reportOrders.error) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[var(--background)]">
-                <div className="pastel-card pastel-card-pink p-8 max-w-md text-center">
-                    <h2 className="text-xl font-bold text-rose-900 mb-2">{t("reports.errorTitle")}</h2>
-                    <p className="text-rose-700">{error}</p>
+            <div className="flex min-h-screen items-center justify-center bg-[var(--background)]">
+                <div className="max-w-md rounded-3xl border border-rose-500/25 bg-rose-500/10 p-8 text-center">
+                    <h2 className="mb-2 text-xl font-bold text-rose-900 dark:text-rose-100">{t("reports.errorTitle")}</h2>
+                    <p className="text-rose-700 dark:text-rose-200">{reportOrders.error.message}</p>
                     <button
                         type="button"
                         onClick={() => { void reportOrders.refetch(); }}
@@ -191,147 +140,111 @@ export default function ReportsPage() {
         );
     }
 
-    // A period with no orders keeps the page (header, picker, export) and says
-    // so in place, rather than replacing everything with a "start adding orders"
-    // screen a store with thousands of orders does not need.
+    // A period with no orders keeps the page (header, picker, export) and says so in place.
     const periodIsEmpty = current.length === 0 && returns.length === 0;
+    const refreshing = reportOrders.isPlaceholderData;
 
     return (
-        <div className="min-h-screen p-6 md:p-8 bg-[var(--background)]">
+        <div className="min-h-screen bg-[var(--background)] pb-16">
             <div
-                className={cn("max-w-[1920px] mx-auto space-y-8 transition-opacity", refreshing && "opacity-60")}
+                className={cn("mx-auto max-w-[1480px] space-y-5 px-4 pt-6 transition-opacity md:px-6 lg:px-8", refreshing && "opacity-60")}
                 aria-busy={refreshing}
             >
-
-                {/* Header */}
-                <motion.div
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
-                >
-                    <div className="flex items-start gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                            <FileBarChart className="w-7 h-7 text-white" />
-                        </div>
-                        <div>
-                            <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
-                                {t("reports.title")}
-                            </h1>
-                            <p className="text-muted mt-1 text-lg">
-                                <bdi>{t("reports.subtitle")}</bdi>
-                            </p>
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{t("reports.title")}</h1>
+                        <div className="mt-1 flex items-center gap-1.5">
+                            <p className="text-left text-[14px] text-muted" dir={dir}>{t("reports.subtitle")}</p>
+                            <InfoTip text={t("reports.subtitle.hint")} textDir={dir} testId="reports-counting-rule" />
                         </div>
                     </div>
-
-                    {/* Never squeezed by the subtitle: the date range broke onto two lines at 1440 (round 19). */}
-                    <div className="flex shrink-0 items-center gap-3">
-                        {/* Custom Date Range Picker */}
-                        <CustomDatePicker
-                            dateRange={dateRange}
-                            onChange={setDateRange}
-                            presets={datePresets}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <ReportsDateChip days={days} onChange={setDays} />
+                        <ReportsExportMenu
+                            disabled={periodIsEmpty}
+                            onExcel={() => exportReportsToExcel(exportData())}
+                            onCsv={() => exportReportsToCSV(exportData())}
+                            onPrint={() => printOperationalReport(exportData())}
                         />
-
-                        {/* Export Buttons */}
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={handleExportExcel}
-                                className="pastel-card w-11 h-11 rounded-xl flex items-center justify-center text-muted hover:text-foreground hover:shadow-md transition-all"
-                                title={t("reports.exportExcel")}
-                            >
-                                <FileSpreadsheet className="w-5 h-5" />
-                            </button>
-                            <button
-                                onClick={handlePrint}
-                                className="pastel-card w-11 h-11 rounded-xl flex items-center justify-center text-muted hover:text-foreground hover:shadow-md transition-all"
-                                title={t("reports.print")}
-                            >
-                                <Printer className="w-5 h-5" />
-                            </button>
-                            <button
-                                onClick={handleExportCSV}
-                                className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-medium text-sm shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/40 hover:scale-[1.02] transition-all"
-                            >
-                                <Download className="w-4 h-4" />
-                                <span>{t("reports.export")}</span>
-                            </button>
-                        </div>
                     </div>
-                </motion.div>
+                </header>
+
+                <ReportsTabs active={activeTab} onChange={openTab} />
 
                 {periodIsEmpty ? (
-                    <div className="pastel-card p-12 text-center" data-reports-empty>
-                        <FileBarChart className="w-10 h-10 text-indigo-600 mx-auto mb-4" aria-hidden />
+                    <div className="rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] p-12 text-center" data-reports-empty>
+                        <FileBarChart className="mx-auto mb-4 size-10 text-muted" aria-hidden />
                         <h2 className="text-xl font-bold text-foreground">{t("reports.noData")}</h2>
-                        <p className="text-muted mt-2">{t("reports.noDataDesc")}</p>
+                        <p className="mt-2 text-muted">{t("reports.noDataDesc")}</p>
                     </div>
                 ) : (
                     <>
-                        {/* Attention Flags (if any) */}
-                        {metrics.attentionFlags.length > 0 && (
-                            <AttentionFlagsSummary data={metrics.attentionFlags} />
+                        {activeTab === "summary" && (
+                            <div className="space-y-5" data-testid="reports-summary">
+                                <ReportsStrip
+                                    funnel={funnel}
+                                    previousFunnel={previousFunnel}
+                                    revenue={canReveal ? periodComparison.current.totalRevenue : null}
+                                    previousRevenue={canReveal && previous.length > 0 ? periodComparison.previous.totalRevenue : null}
+                                    hoursToDeliver={metrics.kpis.avgProcessingTime}
+                                    previousHoursToDeliver={previousHours}
+                                />
+                                <ReportsAlerts flags={metrics.attentionFlags} noResponse={funnel.noResponse} ordersHref={ordersHref} />
+                                <OrdersFunnel
+                                    funnel={funnel}
+                                    returns={{ count: returnAnalytics.totalReturns, value: canReveal ? returnAnalytics.totalReturnValue : null }}
+                                    ordersHref={ordersHref}
+                                    onOpenReturns={() => openTab("delivery")}
+                                />
+                                <InsightCards
+                                    time={metrics.timeAnalysis}
+                                    cities={metrics.cityPerformance}
+                                    sources={sources}
+                                    team={{ employees: employees.employees, loading: employees.loading }}
+                                    onOpenTab={openTab}
+                                />
+                            </div>
                         )}
 
-                        {/* KPI Cards Row */}
-                        <KPICards metrics={metrics.kpis} returnsCount={returns.length} />
-
-                        {/* Status Flow */}
-                        <StatusFlowDiagram data={metrics.statusFlow} />
-
-                        {/* Three Column Layout */}
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                            <div className="lg:col-span-1">
+                        {activeTab === "calls" && (
+                            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                                 <ContactHeatmap data={metrics.contactAttempts} />
-                            </div>
-                            <div className="lg:col-span-1">
                                 <TimeAnalysis data={metrics.timeAnalysis} />
                             </div>
-                            <div className="lg:col-span-1">
-                                <RejectionBreakdown data={metrics.rejectionReasons} />
+                        )}
+
+                        {activeTab === "delivery" && (
+                            <div className="space-y-5">
+                                <CityPerformance data={metrics.cityPerformance} />
+                                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                                    <RejectionBreakdown data={metrics.rejectionReasons} />
+                                    <ReturnBreakdown data={returnAnalytics} />
+                                </div>
                             </div>
-                        </div>
+                        )}
 
-                        {/* Returns & Rejections Analysis */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <ReturnBreakdown data={returnAnalytics} />
-                        </div>
+                        {activeTab === "sources" && <SourcesTable data={sources} />}
 
-                        {/* City Performance (Full Width) */}
-                        <CityPerformance data={metrics.cityPerformance} />
-
-                        {/* Period Comparison */}
-                        <PeriodComparison data={periodComparison} currentRange={dateRange} />
-
-                        {/* Two Column Layout: True Employee Performance + Source Performance */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {activeTab === "team" && (
                             <TrueEmployeePerformance
-                                data={realEmployeeMetrics}
-                                loading={employeeLoading}
-                                error={employeeError}
-                                onRefresh={refreshEmployeeMetrics}
+                                data={employees.employees}
+                                loading={employees.loading}
+                                error={employees.error}
+                                onRefresh={employees.refresh}
                             />
-                            <SourcePerformance data={sourceMetrics} />
-                        </div>
+                        )}
 
-                        {/* Ad-Channel Performance (Full Width) */}
-                        <ChannelPerformance
-                            data={channelPerformance.data}
-                            loading={channelPerformance.isPending}
-                            error={channelPerformance.error}
-                            onRetry={() => { void channelPerformance.refetch(); }}
-                        />
-
-                        {/* Batch Analytics (Full Width) */}
-                        <BatchAnalytics
-                            batches={batchData}
-                            summary={batchSummary}
-                            loading={batchLoading}
-                            error={batchError}
-                            onRefresh={refreshBatchAnalytics}
-                        />
+                        {activeTab === "batches" && (
+                            <BatchAnalytics
+                                batches={batches.batches}
+                                summary={batches.summary}
+                                loading={batches.loading}
+                                error={batches.error}
+                                onRefresh={batches.refresh}
+                            />
+                        )}
                     </>
                 )}
-
             </div>
         </div>
     );

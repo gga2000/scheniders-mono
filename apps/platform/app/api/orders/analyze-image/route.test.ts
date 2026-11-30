@@ -14,6 +14,8 @@ const db = vi.hoisted(() => ({
     products: [] as unknown[],
     error: null as { message: string } | null,
 }));
+// consume_gemini_budget, behind the real lib/gemini-budget.
+const budget = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: vi.fn(),
     createSupabaseServerClientWithToken: (token: string) => {
@@ -30,9 +32,16 @@ vi.mock("@/lib/supabase-server", () => ({
             from: (table: string) => (db.steps.push(["from", table]), query),
         };
     },
+    createSupabaseServiceClient: () => ({
+        rpc: (name: string, args: Record<string, unknown>) => ({ single: async () => budget.answer(name, args) }),
+    }),
 }));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({
     resolveActiveTenant: vi.fn(async () => ({ ok: true, tenantId: "t1", role: "employee", platformAdmin: false })),
+}));
+const store = vi.hoisted(() => ({ newTrial: false }));
+vi.mock("@/lib/auth/new-trial-store", () => ({
+    readNewTrialStore: vi.fn(async () => ({ ok: true, newTrial: store.newTrial })),
 }));
 vi.mock("@/lib/rate-limit", () => ({
     consumeRateLimit: vi.fn(async () => ({ allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 0 })),
@@ -47,8 +56,11 @@ import { verifyAccessToken } from "@/lib/supabase-server";
 import { resolveActiveTenant } from "@/lib/auth/resolve-active-tenant";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
+import { GeminiTicket } from "@/lib/gemini-budget";
 import { ORDER_CATALOGUE_MAX_LINES } from "@/lib/orders/order-catalogue";
 import { ScreenshotOrderSchema, type ScreenshotOrder } from "@/lib/orders/screenshot-order";
+
+const IN_15_MINUTES = () => new Date(Date.now() + 900_000).toISOString();
 
 function req(auth = "Bearer tok", extra: Record<string, string> = {}): Request {
     const form = new FormData();
@@ -96,7 +108,10 @@ async function analyzed(response: Response) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    store.newTrial = false;
+    budget.answer.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: IN_15_MINUTES() }, error: null });
     vi.mocked(verifyAccessToken).mockResolvedValue({ user: { id: "u1" }, error: null } as never);
+    vi.mocked(extractOrderFromImage).mockResolvedValue(read);
     Object.assign(db, { allowed: true, tokens: [], steps: [], products: shopProducts, error: null });
 });
 
@@ -135,6 +150,42 @@ describe("POST /api/orders/analyze-image", () => {
         expect(db.steps).toEqual([]);
     });
 
+    it("gives a trial store in its first day half the store's allowance", async () => {
+        store.newTrial = true;
+        await POST(req() as never);
+        expect(consumeRateLimit).toHaveBeenCalledWith("analyze-image:t1", 30, 60);
+    });
+
+    /** Audit C-02: the screenshot reader is counted in the platform's Gemini day too. */
+    it("counts the read in the store's share and the platform's Gemini day, and pays Gemini with that ticket", async () => {
+        vi.mocked(extractOrderFromImage).mockResolvedValueOnce(read);
+        const res = await POST(req() as never);
+        expect(res.status).toBe(200);
+        expect(vi.mocked(consumeRateLimit).mock.calls.map(([key]) => key)).toEqual(["analyze-image:t1"]);
+        expect(budget.answer.mock.calls).toEqual([
+            ["consume_gemini_budget", { _tenant: "t1", _store_cap: 1_000, _platform_cap: 5_000, _window_seconds: 86_400 }],
+        ]);
+        expect(vi.mocked(extractOrderFromImage).mock.calls[0][0]).toBeInstanceOf(GeminiTicket);
+    });
+
+    /** Audit C-02: the trial halving used to stop at the route meter; the Gemini share was a full store's. */
+    it("charges a trial store in its first day against the trial share of the Gemini day", async () => {
+        store.newTrial = true;
+        await POST(req() as never);
+        expect(budget.answer).toHaveBeenCalledWith("consume_gemini_budget", expect.objectContaining({ _tenant: "t1", _store_cap: 100 }));
+    });
+
+    it("429s with the budget's code, without calling Gemini, once the store's share of the Gemini day is used", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        budget.answer.mockResolvedValueOnce({ data: { allowed: false, refused: "store", reset_at: IN_15_MINUTES() }, error: null });
+        const res = await POST(req() as never);
+        expect(res.status).toBe(429);
+        expect(res.headers.get("Retry-After")).toBe("900");
+        expect(await res.json()).toMatchObject({ code: "gemini_store_day" });
+        expect(extractOrderFromImage).not.toHaveBeenCalled();
+        vi.mocked(console.warn).mockRestore();
+    });
+
     it("refuses (503) when the limiter cannot answer, without calling Gemini", async () => {
         vi.mocked(consumeRateLimit).mockResolvedValueOnce({
             allowed: true, remaining: 60, resetAt: null, retryAfterSeconds: 0, error: "db down",
@@ -155,7 +206,8 @@ describe("POST /api/orders/analyze-image: the store's products (A11)", () => {
         expect(db.steps).toContainEqual(["eq", "tenant_id", "t1"]);
         expect(db.steps.some((step) => step[0] === "eq" && step[2] === "t2")).toBe(false);
         expect(String(db.steps.find((step) => step[0] === "select")?.[1])).not.toMatch(/cost/);
-        const [image, mimeType, labels] = vi.mocked(extractOrderFromImage).mock.calls[0];
+        const [ticket, image, mimeType, labels] = vi.mocked(extractOrderFromImage).mock.calls[0];
+        expect(ticket).toBeInstanceOf(GeminiTicket);
         expect(Buffer.isBuffer(image)).toBe(true);
         expect(mimeType).toBe("image/jpeg");
         expect(labels).toEqual(["تيشيرت قطن أسود - M", "تيشيرت قطن أسود - L", "حقيبة ظهر جلد"]);
@@ -185,7 +237,7 @@ describe("POST /api/orders/analyze-image: the store's products (A11)", () => {
         vi.mocked(extractOrderFromImage).mockResolvedValueOnce(read);
         await analyzed(await POST(req() as never));
         expect(db.steps).toContainEqual(["limit", ORDER_CATALOGUE_MAX_LINES]);
-        const labels = vi.mocked(extractOrderFromImage).mock.calls[0][2] ?? [];
+        const labels = vi.mocked(extractOrderFromImage).mock.calls[0][3] ?? [];
         expect(labels).toHaveLength(ORDER_CATALOGUE_MAX_LINES);
         expect(labels.every((label) => label.length <= 120 && !label.includes("\n"))).toBe(true);
     });
@@ -195,7 +247,7 @@ describe("POST /api/orders/analyze-image: the store's products (A11)", () => {
         const logged = vi.spyOn(console, "error").mockImplementation(() => {});
         vi.mocked(extractOrderFromImage).mockResolvedValueOnce({ ...read, items: [{ ref: 1, quantity: 1 }] });
         const data = await analyzed(await POST(req() as never));
-        expect(vi.mocked(extractOrderFromImage).mock.calls[0][2]).toEqual([]);
+        expect(vi.mocked(extractOrderFromImage).mock.calls[0][3]).toEqual([]);
         expect(data.lines).toEqual([]);
         expect(data.customer_name).toBe("زينب علي");
         expect(logged).toHaveBeenCalled();

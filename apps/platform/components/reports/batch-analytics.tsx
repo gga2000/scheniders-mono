@@ -1,17 +1,14 @@
 "use client";
 
-import { useLanguage } from "@/hooks/use-language";
-import { motion } from "framer-motion";
+import { Loader2, RefreshCw } from "lucide-react";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { BatchMetrics, BatchAnalyticsSummary } from "@/lib/analytics/batch-metrics";
 import { runTitle } from "@/lib/print-runs";
-import {
-    Package, Receipt, TrendingUp, MapPin,
-    Clock, Loader2, RefreshCw, ChevronRight,
-    Boxes, Banknote
-} from "lucide-react";
-import { cn } from "@/lib/utils";
 import { formatIQD } from "@/lib/utils";
 import { getOrderAge } from "@/lib/order-format-utils";
+import { formatWhole } from "@/components/finances/summary/money";
+import { BarList } from "./bar-list";
+import { ReportCard } from "./report-card";
 
 interface BatchAnalyticsProps {
     batches: BatchMetrics[];
@@ -21,278 +18,133 @@ interface BatchAnalyticsProps {
     onRefresh?: () => void;
 }
 
-const container = {
-    hidden: { opacity: 0 },
-    show: {
-        opacity: 1,
-        transition: { staggerChildren: 0.1 }
-    }
-};
+const RECENT_BATCHES = 5;
+const GOOD_RATE = 80;
+const OK_RATE = 60;
 
-const item = {
-    hidden: { y: 20, opacity: 0 },
-    show: { y: 0, opacity: 1 }
-};
+function rateColor(rate: number): string {
+    if (rate >= GOOD_RATE) return "text-[#13a06a]";
+    if (rate >= OK_RATE) return "text-amber-600 dark:text-amber-400";
+    if (rate > 0) return "text-[#e1486a]";
+    return "text-muted";
+}
 
-const getStatusColor = (status: BatchMetrics['status']) => {
-    switch (status) {
-        case 'completed': return 'text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10';
-        case 'in_progress': return 'text-amber-600 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10';
-        case 'pending': return 'text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/10';
-        case 'mixed': return 'text-violet-600 dark:text-violet-300 bg-violet-50 dark:bg-violet-500/10';
-        default: return 'text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-white/5';
-    }
-};
-
-
-export function BatchAnalytics({
-    batches,
-    summary,
-    loading,
-    error,
-    onRefresh
-}: BatchAnalyticsProps) {
+export function BatchAnalytics({ batches, summary, loading, error, onRefresh }: BatchAnalyticsProps) {
     const { t, language } = useLanguage();
-    // Loading state
+    const dir = useTextDir();
+
     if (loading) {
         return (
-            <div className="pastel-card p-8 flex items-center justify-center">
-                <div className="text-center">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
-                    <p className="text-sm text-muted">{t("reports.batch.loading")}</p>
+            <ReportCard title={t("reports.batch.title")} testId="reports-batches">
+                <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-muted" role="status">
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    {t("reports.batch.loading")}
                 </div>
-            </div>
+            </ReportCard>
         );
     }
 
-    // Error state
     if (error) {
         return (
-            <div className="pastel-card p-8 text-center bg-gradient-to-br from-rose-50 dark:from-rose-500/10 to-red-50 dark:to-red-500/10">
-                <p className="text-rose-700 dark:text-rose-300 mb-2">{error}</p>
+            <ReportCard title={t("reports.batch.title")} testId="reports-batches">
+                <p className="text-left text-[13px] text-[#e1486a]" dir={dir}>{error}</p>
                 {onRefresh && (
-                    <button
-                        onClick={onRefresh}
-                        className="text-sm text-rose-600 dark:text-rose-300 hover:text-rose-800 underline"
-                    >
+                    <button type="button" onClick={onRefresh} className="mt-2 text-[13px] font-medium text-foreground underline underline-offset-4">
                         {t("reports.common.retry")}
                     </button>
                 )}
-            </div>
+            </ReportCard>
         );
     }
 
-    // Empty state
     if (batches.length === 0) {
         return (
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="pastel-card p-8 text-center"
-            >
-                <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-white/10 flex items-center justify-center mx-auto mb-4">
-                    <Boxes className="w-8 h-8 text-gray-400" />
-                </div>
-                <h3 className="text-lg font-bold text-foreground">{t("reports.batch.empty")}</h3>
-                <p className="text-sm text-muted mt-1">{t("reports.batch.emptyDesc")}</p>
-            </motion.div>
+            <ReportCard title={t("reports.batch.title")} testId="reports-batches">
+                <p className="text-left text-[14px] font-semibold text-foreground" dir={dir}>{t("reports.batch.empty")}</p>
+                <p className="mt-1 text-left text-[13px] text-muted" dir={dir}>{t("reports.batch.emptyDesc")}</p>
+            </ReportCard>
         );
     }
 
-    // Recent batches (top 5)
-    const recentBatches = batches.slice(0, 5);
+    const figures = [
+        { key: "total", label: t("reports.batch.total"), value: formatWhole(summary.totalBatches) },
+        { key: "orders", label: t("reports.batch.orders"), value: formatWhole(summary.totalOrders) },
+        { key: "value", label: t("reports.batch.value"), value: formatIQD(summary.totalValue) },
+        { key: "rate", label: t("reports.batch.avgDelivery"), value: `${summary.avgDeliveryRate.toFixed(0)}%` },
+    ];
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="pastel-card p-6 overflow-hidden relative"
-        >
-            {/* Background decoration */}
-            <div className="absolute -top-20 -left-20 w-60 h-60 bg-gradient-to-br from-violet-500/10 to-purple-500/10 rounded-full blur-3xl" />
-
-            <div className="relative z-10">
-                {/* Header */}
-                <div className="flex items-start justify-between mb-6">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-violet-100 dark:bg-violet-500/20 rounded-xl text-violet-600 dark:text-violet-300">
-                            <Boxes className="w-5 h-5" />
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-bold text-foreground">{t("reports.batch.title")}</h3>
-                            <p className="text-sm text-muted"><bdi>{t("reports.batch.shipped", { count: summary.totalBatches })}</bdi></p>
-                        </div>
-                    </div>
-
-                    {onRefresh && (
-                        <button
-                            onClick={onRefresh}
-                            className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
-                            title={t("reports.common.refresh")}
-                        >
-                            <RefreshCw className="w-4 h-4 text-muted" />
-                        </button>
-                    )}
-                </div>
-
-                {/* Summary Cards */}
-                <motion.div
-                    variants={container}
-                    initial="hidden"
-                    animate="show"
-                    className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"
+        <ReportCard
+            title={t("reports.batch.title")}
+            subtitle={<bdi>{t("reports.batch.shipped", { count: summary.totalBatches })}</bdi>}
+            aside={onRefresh && (
+                <button
+                    type="button"
+                    onClick={onRefresh}
+                    className="rounded-full p-2 text-muted transition-colors hover:text-foreground"
+                    title={t("reports.common.refresh")}
+                    aria-label={t("reports.common.refresh")}
                 >
-                    {[
-                        {
-                            icon: Boxes,
-                            label: t("reports.batch.total"),
-                            value: summary.totalBatches.toString(),
-                            color: "text-violet-600 dark:text-violet-300",
-                            bg: "bg-violet-100 dark:bg-violet-500/20"
-                        },
-                        {
-                            icon: Package,
-                            label: t("reports.batch.orders"),
-                            value: summary.totalOrders.toString(),
-                            color: "text-blue-600 dark:text-blue-300",
-                            bg: "bg-blue-100 dark:bg-blue-500/20"
-                        },
-                        {
-                            icon: Banknote,
-                            label: t("reports.batch.value"),
-                            value: formatIQD(summary.totalValue),
-                            color: "text-emerald-600 dark:text-emerald-300",
-                            bg: "bg-emerald-100 dark:bg-emerald-500/20"
-                        },
-                        {
-                            icon: TrendingUp,
-                            label: t("reports.batch.avgDelivery"),
-                            value: `${summary.avgDeliveryRate.toFixed(0)}%`,
-                            color: "text-amber-600 dark:text-amber-300",
-                            bg: "bg-amber-100 dark:bg-amber-500/20"
-                        },
-                    ].map((stat, i) => (
-                        <motion.div
-                            key={i}
-                            variants={item}
-                            className="text-center p-4 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10"
-                        >
-                            <div className={cn("w-10 h-10 rounded-lg mx-auto mb-2 flex items-center justify-center", stat.bg)}>
-                                <stat.icon className={cn("w-5 h-5", stat.color)} />
-                            </div>
-                            <p className="text-2xl font-bold text-foreground">{stat.value}</p>
-                            <p className="text-xs text-muted">{stat.label}</p>
-                        </motion.div>
-                    ))}
-                </motion.div>
-
-                {/* Top Cities */}
-                {summary.topCities.length > 0 && (
-                    <div className="mb-6">
-                        <h4 className="text-sm font-medium text-muted mb-3 flex items-center gap-2">
-                            <MapPin className="w-4 h-4" />
-                            {t("reports.batch.topCities")}
-                        </h4>
-                        <div className="flex flex-wrap gap-2">
-                            {summary.topCities.map((city, i) => (
-                                <span
-                                    key={city.city}
-                                    className={cn(
-                                        "px-3 py-1.5 rounded-full text-sm font-medium",
-                                        i === 0 ? "bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300" :
-                                            i === 1 ? "bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300" :
-                                                i === 2 ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300" :
-                                                    "bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200"
-                                    )}
-                                >
-                                    {city.city} ({city.count})
-                                </span>
-                            ))}
-                        </div>
+                    <RefreshCw className="size-4" aria-hidden="true" />
+                </button>
+            )}
+            testId="reports-batches"
+        >
+            <dl className="grid grid-cols-2 gap-y-4 md:grid-cols-4">
+                {figures.map((f) => (
+                    <div key={f.key} className="border-[var(--card-border)] px-1 md:border-s md:ps-5 md:first:border-s-0 md:first:ps-1" data-figure={f.key}>
+                        <dd className="text-[22px] font-semibold leading-none tabular-nums text-foreground">{f.value}</dd>
+                        <dt className="mt-1.5 text-[12px] text-muted">{f.label}</dt>
                     </div>
-                )}
+                ))}
+            </dl>
 
-                {/* Recent Batches */}
-                <div>
-                    <h4 className="text-sm font-medium text-muted mb-3 flex items-center gap-2">
-                        <Clock className="w-4 h-4" />
-                        {t("reports.batch.recent")}
-                    </h4>
-                    <div className="space-y-2">
-                        {recentBatches.map((batch, index) => (
-                            <motion.div
-                                key={batch.id}
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.1 + index * 0.05 }}
-                                className="flex items-center gap-4 p-3 rounded-xl bg-gray-50 dark:bg-white/5 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors group"
-                            >
-                                {/* Batch info */}
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-semibold text-foreground truncate">
-                                            {runTitle(batch, t, language)}
-                                        </span>
-                                        <span className={cn(
-                                            "px-2 py-0.5 rounded text-[10px] font-bold uppercase",
-                                            getStatusColor(batch.status)
-                                        )}>
-                                            {t(`reports.batch.status.${batch.status}`, batch.status)}
-                                        </span>
-                                    </div>
-                                    <div className="text-xs text-muted mt-0.5 flex items-center gap-3">
-                                        <bdi>{t("reports.batch.ordersCount", { count: batch.orderCount })}</bdi>
-                                        <span>•</span>
-                                        {/* Refund labels carry negative prices, so a run of mostly refunds sums below zero. */}
-                                        <span>
-                                            {formatIQD(batch.totalValue)}
-                                            {batch.totalValue < 0 && <> {t("reports.batch.netOfRefunds")}</>}
-                                        </span>
-                                        <span>•</span>
-                                        <span>{getOrderAge(batch.createdAt, language)}</span>
-                                    </div>
-                                </div>
-
-                                {/* Delivery rate */}
-                                <div className="text-right">
-                                    <div className={cn(
-                                        "text-lg font-bold",
-                                        batch.deliveryRate >= 80 ? "text-emerald-600 dark:text-emerald-300" :
-                                            batch.deliveryRate >= 60 ? "text-amber-600 dark:text-amber-300" :
-                                                batch.deliveryRate > 0 ? "text-rose-600 dark:text-rose-300" :
-                                                    "text-gray-400"
-                                    )}>
-                                        {batch.deliveryRate > 0 ? `${batch.deliveryRate.toFixed(0)}%` : '-'}
-                                    </div>
-                                    <div className="text-[10px] text-muted">{t("reports.common.delivered")}</div>
-                                </div>
-
-                                <ChevronRight className="w-4 h-4 text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
-                            </motion.div>
-                        ))}
-                    </div>
+            {summary.topCities.length > 0 && (
+                <div className="mt-6 border-t border-[var(--card-border)] pt-5">
+                    <h4 className="mb-3 text-left text-[13px] font-medium text-muted" dir={dir}>{t("reports.batch.topCities")}</h4>
+                    <BarList
+                        color="bg-[#4f63d8]"
+                        rows={summary.topCities.map((c) => ({ key: c.city, label: c.city, value: c.count, shown: formatWhole(c.count) }))}
+                    />
                 </div>
+            )}
 
-                {/* Summary insight */}
-                {summary.totalBatches > 0 && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.4 }}
-                        className="mt-6 p-4 rounded-2xl bg-gradient-to-r from-violet-50 dark:from-violet-500/10 to-purple-50 dark:to-purple-500/10 border border-violet-200 dark:border-violet-500/30"
-                    >
-                        <div className="flex items-center gap-3">
-                            <Receipt className="w-5 h-5 text-violet-600 dark:text-violet-300" />
-                            <div>
-                                <p className="font-semibold text-violet-900 dark:text-violet-300">{t("reports.batch.insights")}</p>
-                                <p className="text-sm text-violet-700 dark:text-violet-300">
-                                    {t("reports.batch.avgLine", { count: summary.avgOrdersPerBatch.toFixed(1), value: formatIQD(summary.avgBatchValue) })}
+            <div className="mt-6 border-t border-[var(--card-border)] pt-5">
+                <h4 className="mb-1 text-left text-[13px] font-medium text-muted" dir={dir}>{t("reports.batch.recent")}</h4>
+                <ul>
+                    {batches.slice(0, RECENT_BATCHES).map((batch) => (
+                        <li key={batch.id} className="flex items-center gap-4 border-b border-[var(--card-border)] py-3 last:border-b-0" data-batch-row>
+                            <div className="min-w-0 flex-1 text-left" dir={dir}>
+                                <p className="truncate text-[14px] font-medium text-foreground">
+                                    {runTitle(batch, t, language)}
+                                    <span className="ms-2 text-[12px] font-normal text-muted">{t(`reports.batch.status.${batch.status}`, batch.status)}</span>
+                                </p>
+                                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted">
+                                    <bdi>{t("reports.batch.ordersCount", { count: batch.orderCount })}</bdi>
+                                    <span aria-hidden="true">·</span>
+                                    {/* Refund labels carry negative prices, so a run of mostly refunds sums below zero. */}
+                                    <span>
+                                        {formatIQD(batch.totalValue)}
+                                        {batch.totalValue < 0 && <> {t("reports.batch.netOfRefunds")}</>}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{getOrderAge(batch.createdAt, language)}</span>
                                 </p>
                             </div>
-                        </div>
-                    </motion.div>
-                )}
+                            <div className="shrink-0 text-end">
+                                <p className={`text-[17px] font-semibold tabular-nums ${rateColor(batch.deliveryRate)}`}>
+                                    {batch.deliveryRate > 0 ? `${batch.deliveryRate.toFixed(0)}%` : "—"}
+                                </p>
+                                <p className="text-[11px] text-muted">{t("reports.common.delivered")}</p>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
             </div>
-        </motion.div>
+
+            <p className="mt-4 border-t border-[var(--card-border)] pt-3 text-left text-[13px] text-foreground" dir={dir}>
+                {t("reports.batch.avgLine", { count: summary.avgOrdersPerBatch.toFixed(1), value: formatIQD(summary.avgBatchValue) })}
+            </p>
+        </ReportCard>
     );
 }

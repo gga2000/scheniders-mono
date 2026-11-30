@@ -38,7 +38,10 @@ const TONE: Record<PrimeChipTone, { chip: string; rule: string; dim: string }> =
     },
 };
 
-type ChipOrder = Pick<Order, "id" | "status" | "phone" | "city" | "address_details" | "price" | "delivery_fee" | "discount_amount" | "payment_status">;
+type ChipOrder = Pick<
+    Order,
+    "id" | "status" | "phone" | "city" | "address_details" | "price" | "delivery_fee" | "discount_amount" | "payment_status" | "is_return" | "is_replacement"
+>;
 
 /**
  * The order's Prime shipment on its card: Prime's mark, Prime's own step

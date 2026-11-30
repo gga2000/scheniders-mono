@@ -23,6 +23,15 @@ vi.mock("@/lib/product-import-images", () => ({
   },
 }));
 
+/** The per-staff limit has its own test (lib/staff-rate-limit.test.ts): here, what the route does with its answer. */
+const limiter = vi.hoisted(() => ({ refuse: false, steps: [] as Array<[string, string]> }));
+vi.mock("@/lib/staff-rate-limit", () => ({
+  staffRateLimit: async (userId: string, step: string) => {
+    limiter.steps.push([userId, step]);
+    return limiter.refuse ? NextResponse.json({ error: "Too many of these in a short time. Wait a minute, then try again." }, { status: 429 }) : null;
+  },
+}));
+
 const STORAGE = "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public";
 const store = {
   uploads: [] as Array<{ bucket: string; path: string; type: string; upsert: boolean }>,
@@ -86,6 +95,8 @@ beforeEach(() => {
     "https://a.example/page": { ok: false, reason: "The link is not a JPEG, PNG, WebP or GIF image" },
   };
   web.asked = [];
+  limiter.refuse = false;
+  limiter.steps = [];
   store.uploads = [];
   store.removed = [];
   store.refuse = new Set();
@@ -102,6 +113,26 @@ beforeEach(() => {
 });
 
 describe("POST /api/merchants/[id]/product-import/images", () => {
+  // Audit F-04: the image fetch had no limit, so a looping page or a stolen
+  // sign-in could make the server fetch from the internet without end.
+  it("counts each call against the staff login's image limit, and fetches nothing past it", async () => {
+    limiter.refuse = true;
+    const res = await call({ productId: PRODUCT, links: ["https://a.example/1.jpg"] });
+
+    expect(res.status).toBe(429);
+    expect(limiter.steps).toEqual([["9a1c2b3d-0000-4000-8000-000000000001", "product-import-images"]]);
+    expect(web.asked).toEqual([]);
+    expect(store.uploads).toEqual([]);
+    expect(stub.state.rpcCalls).toEqual([]);
+  });
+
+  it("costs no try for a request it refuses anyway", async () => {
+    expect((await call({ productId: "not-an-id", links: [] })).status).toBe(400);
+    guard.allowed = false;
+    expect((await call({ productId: PRODUCT, links: ["https://a.example/1.jpg"] })).status).toBe(403);
+    expect(limiter.steps).toEqual([]);
+  });
+
   it("saves the images that are real in the gallery's storage and puts them on the product", async () => {
     const res = await call({ productId: PRODUCT, links: ["https://a.example/1.jpg", "https://a.example/page", "https://a.example/2.png"] });
     const body = await res.json();

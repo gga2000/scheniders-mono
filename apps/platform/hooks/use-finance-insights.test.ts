@@ -90,3 +90,12 @@ describe("formatIQD", () => {
         expect(formatIQD(2_500_000)).toBe("2.5M IQD");
     });
 });
+
+describe("the float insight's words", () => {
+    it("say the money is in the parcels with the couriers, not in confirmed orders: the figure is the road only", () => {
+        expect(translations.ar["finances.insight.cash_float_high.detail"]).not.toMatch(/مؤكد/);
+        expect(translations.ar["finances.insight.cash_float_high.detail"]).toMatch(/الطرود اللي عند شركات التوصيل/);
+        expect(translations.en["finances.insight.cash_float_high.detail"]).not.toMatch(/confirmed/i);
+        expect(translations.en["finances.insight.cash_float_high.detail"]).toMatch(/parcels with the delivery companies/);
+    });
+});

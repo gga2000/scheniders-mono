@@ -147,3 +147,54 @@ export function linesNotInOrder(lines: readonly PickedOrderLine[], have: readonl
     const taken = new Set(have.map(lineKey));
     return lines.filter((line) => !taken.has(lineKey(line)));
 }
+
+/** The order's lines after a read, and how many the read added or changed. */
+export interface ReadLinesFill {
+    items: OrderItem[];
+    /** Lines added, plus lines already in the order whose quantity changed. */
+    changed: number;
+}
+
+/** The order's lines with the lines read that it does not have yet (linesNotInOrder) added after them. */
+export function withNewLines(lines: readonly PickedOrderLine[], have: readonly OrderItem[]): ReadLinesFill {
+    const added = linesNotInOrder(lines, have);
+    return { items: [...have, ...added], changed: added.length };
+}
+
+/** A product said in a voice order, as a line of the catalogue the recording came with (counted from 1). */
+export interface VoiceOrderItem {
+    ref: number;
+    /** How many were said; null when no number was said (audit E-08: the form then keeps its own). */
+    quantity: number | null;
+}
+
+/** One product, size or colour, as new units (voice never picks open box). */
+const unitKey = (line: Pick<OrderItem, "product_id" | "variant_id" | "is_open_box">) =>
+    `${lineKey(line)}:${line.is_open_box ? "open" : "new"}`;
+
+/**
+ * The order's lines with the products heard: a product the form does not
+ * have yet is added (1 piece when no number was said); one it already has is
+ * set to the quantity said ("3 of X" when X is in the order at 1 makes it 3)
+ * and keeps its own when no number was said, so saying the order again
+ * neither adds a line twice nor drops what was said or typed (audit E-08).
+ * An open-box line is left as it is; new units go beside it.
+ */
+export function withVoiceLines(catalogue: readonly CatalogueLine[], heard: readonly VoiceOrderItem[], have: readonly OrderItem[]): ReadLinesFill {
+    const items = [...have];
+    let changed = 0;
+    for (const { ref, quantity } of heard) {
+        const line = catalogue[ref - 1];
+        if (!line) continue;
+        const picked = pickedLine(line.product, line.variant, quantity ?? 1, false);
+        const at = items.findIndex((item) => unitKey(item) === unitKey(picked));
+        if (at === -1) {
+            items.push(picked);
+            changed += 1;
+        } else if (quantity !== null && items[at].quantity !== quantity) {
+            items[at] = { ...items[at], quantity };
+            changed += 1;
+        }
+    }
+    return { items, changed };
+}

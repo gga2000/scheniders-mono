@@ -1401,10 +1401,11 @@ describe("support writes carry their send's id (round 22, N8)", () => {
     expect(dbCalls.filter((c) => c.method === "eq").map((c) => c.args)).toEqual(
       expect.arrayContaining([
         ["admin_user_id", SUPPORT_ID],
-        ["action", action],
         ["details->>request_id", SEND_ID],
       ]),
     );
+    // The action is looked up as a list: one press can be logged under more than one name.
+    expect(dbCalls.find((c) => c.method === "in")?.args).toEqual(["action", [action]]);
     expect(dbCalls.some((c) => c.method === "insert")).toBe(false);
   });
 

@@ -5,14 +5,21 @@ import { Landmark, Truck, Clock, AlertTriangle, Target } from "lucide-react";
 import { FinanceValue } from "../primitives/finance-value";
 import { Sparkline } from "../primitives/sparkline";
 import { useLanguage } from "@/hooks/use-language";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 import type { CashPositionResult } from "@/hooks/use-cash-position";
+import type { PrimeHeld } from "@/lib/finance/cash-on-the-road";
 
 interface Props {
     data: CashPositionResult;
+    /**
+     * What Prime collected on parcels it delivered and has not paid out yet
+     * (get_cash_on_the_road's prime_held, Finances' own rule). Those parcels
+     * are off the road, so the transit tile names this money on a line of its own.
+     */
+    primeHeld?: PrimeHeld;
 }
 
-export function CashPositionHero({ data }: Props) {
+export function CashPositionHero({ data, primeHeld }: Props) {
     const { t } = useLanguage();
     const floatSeries = data.cashSeries.map((s) => s.float);
     const collectedSeries = data.cashSeries.map((s) => s.collected);
@@ -32,6 +39,9 @@ export function CashPositionHero({ data }: Props) {
             id: "transit",
             label: t("finances.cash.transit"),
             sublabel: t("finances.cash.transitSub", { count: data.inTransitCount }),
+            extra: primeHeld && primeHeld.parcels > 0
+                ? t("finances.cash.primeHeld", { amount: formatIQD(primeHeld.collected), count: primeHeld.parcels })
+                : undefined,
             value: data.cashInTransit,
             Icon: Truck,
             accent: "cyan" as const,
@@ -104,6 +114,9 @@ export function CashPositionHero({ data }: Props) {
                         />
                     </div>
                     <div className="text-[11px] text-muted mt-1 truncate">{tile.sublabel}</div>
+                    {"extra" in tile && tile.extra && (
+                        <div className="text-[11px] text-muted mt-0.5 truncate" data-prime-held>{tile.extra}</div>
+                    )}
                     {tile.series.length > 0 && (
                         <div className={cn("mt-2 -mb-1", accentText(tile.accent))}>
                             <Sparkline

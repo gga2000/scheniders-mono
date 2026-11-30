@@ -69,6 +69,8 @@ CREATE TABLE public.subscriptions (
     status public.subscription_status NOT NULL,
     current_period_start timestamptz NOT NULL,
     current_period_end timestamptz NOT NULL,
+    -- The plan renewal moves to (admin_extend_trial values trial days at it).
+    pending_plan public.plan_tier,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -147,3 +149,55 @@ CREATE FUNCTION public.tenant_billing_lock(_tenant_id uuid) RETURNS TABLE (reaso
 LANGUAGE sql STABLE AS $$ SELECT NULL::text, NULL::timestamptz WHERE false $$;
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+-- "Allow the trial" gives free trial days through admin_extend_trial, which
+-- writes a gift row worth the plan's price per day
+-- (20261129225951_free_days_gift_rows): the price list, add-ons, wallet and
+-- ledger record_free_days_gift and subscription_price_iqd read.
+CREATE TABLE public.plan_limits (
+    plan public.plan_tier PRIMARY KEY,
+    base_price_iqd integer NOT NULL DEFAULT 0,
+    extra_member_price_iqd integer,
+    pos_branch_price_iqd integer,
+    extra_brand_price_iqd integer
+);
+CREATE TABLE public.tenant_addons (
+    tenant_id uuid NOT NULL,
+    kind text NOT NULL,
+    quantity integer NOT NULL DEFAULT 0,
+    PRIMARY KEY (tenant_id, kind)
+);
+CREATE TABLE public.wallet (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL UNIQUE REFERENCES public.tenants(id) ON DELETE CASCADE,
+    balance_iqd numeric NOT NULL DEFAULT 0
+);
+CREATE TABLE public.wallet_transactions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+    type text NOT NULL,
+    amount_iqd numeric NOT NULL,
+    balance_after_iqd numeric,
+    description text,
+    payment_method text,
+    created_by uuid REFERENCES auth.users(id),
+    reference_id text,
+    created_at timestamptz DEFAULT now(),
+    gift_kind text,
+    gift_days integer,
+    gift_worth_iqd integer,
+    gift_until timestamptz,
+    CONSTRAINT wallet_transactions_type_check
+        CHECK (type IN ('topup', 'charge', 'refund', 'adjustment', 'gift')),
+    CONSTRAINT wallet_transactions_gift_shape CHECK (
+        CASE WHEN type = 'gift' THEN
+             coalesce(amount_iqd = 0
+                      AND gift_kind IN ('trial_days', 'month_days', 'free_unlock', 'paid_month')
+                      AND gift_days BETWEEN 1 AND 365
+                      AND gift_worth_iqd >= 0
+                      AND gift_until IS NOT NULL
+                      AND reference_id LIKE 'gift:%', false)
+        ELSE gift_kind IS NULL AND gift_days IS NULL AND gift_worth_iqd IS NULL AND gift_until IS NULL
+        END)
+);
+CREATE UNIQUE INDEX uq_wallet_tx_gift ON public.wallet_transactions (reference_id) WHERE type = 'gift';

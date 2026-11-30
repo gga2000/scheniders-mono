@@ -84,6 +84,23 @@ export function sectionCount(n: number, locale: LocaleCode): string {
     return n === 1 ? "1 section" : `${n} sections`;
 }
 
+/**
+ * "N times" (a discount code's uses) with the Iraqi number form: مرة وحدة,
+ * مرتين, 3–10 مرات, 11+ مرة — so «انستعمل 37 مرة من 200».
+ */
+export function timesCount(n: number, locale: LocaleCode): string {
+    if (locale === "ar") {
+        if (n === 1) return "مرة وحدة";
+        if (n === 2) return "مرتين";
+        if (n >= 3 && n <= 10) return `${n} مرات`;
+        return `${n} مرة`;
+    }
+    if (locale === "ku") return `${n} جار`;
+    if (n === 1) return "once";
+    if (n === 2) return "twice";
+    return `${n} times`;
+}
+
 /* ─────────────────────────────────────────────────────────────────── */
 /* STRINGS — grouped by editor area                                     */
 /* ─────────────────────────────────────────────────────────────────── */
@@ -1019,6 +1036,8 @@ export const STRINGS = {
         key_value: { en: "Value", ar: "القيمة", ku: "بەها" },
         key_min_subtotal_iqd: { en: "Minimum order", ar: "أقل مبلغ للطلب", ku: "کەمترین داواکاری" },
         key_max_discount_iqd: { en: "Maximum discount", ar: "أقصى خصم", ku: "زۆرترین داشکاندن" },
+        key_once_per_phone: { en: "Once per customer", ar: "مرة وحدة لكل زبون", ku: "یەک جار بۆ هەر کڕیارێک" },
+        key_max_uses: { en: "Most uses", ar: "أكثر شي مرات", ku: "زۆرترین جار" },
     },
 
     /* ── Scheduled changes ────────────────────────────────────── */
@@ -1683,6 +1702,15 @@ export const STRINGS = {
         disc_code_label: { en: "Code", ar: "الكود", ku: "کۆد" },
         disc_kind_label: { en: "Type", ar: "النوع", ku: "جۆر" },
         disc_remove_aria: { en: "Remove code", ar: "شيل الكود", ku: "لابردنی کۆد" },
+        // Use limits (security week #7): once per phone, a total cap, and the count.
+        disc_once_per_phone: { en: "Each customer once (by phone)", ar: "كل زبون يستعمله مرة وحدة (حسب الرقم)", ku: "هەر کڕیارێک یەک جار (بەپێی ژمارە)" },
+        disc_max_uses: { en: "Most uses for everyone (empty = no limit)", ar: "أكثر شي مرات للكل (فارغ = بلا حد)", ku: "زۆرترین جار بۆ هەمووان (بەتاڵ = بێ سنوور)" },
+        disc_usage_none: { en: "Not used yet", ar: "ما انستعمل بعد", ku: "هێشتا بەکارنەهاتووە" },
+        disc_usage_count: { en: "Used {times}", ar: "انستعمل {times}", ku: "{times} بەکارهاتووە" },
+        disc_usage_of: { en: "Used {count} of {max}", ar: "انستعمل {times} من {max}", ku: "{count} لە {max} جار بەکارهاتووە" },
+        disc_usage_full: { en: "used up, customers can't use it now", ar: "خلص، الزباين ما يكدرون يستعملوه هسه", ku: "تەواو بوو، کڕیاران ئێستا ناتوانن بەکاری بهێنن" },
+        disc_usage_error: { en: "Couldn't load how many times the codes were used.", ar: "ما كدرنا نجيب شكد انستعملت الأكواد.", ku: "نەمانتوانی ژمارەی بەکارهێنانی کۆدەکان بهێنین." },
+        disc_usage_retry: { en: "Try again", ar: "جرّب مرة ثانية", ku: "دووبارە هەوڵ بدەرەوە" },
 
         /* Shipping rates — the delivery fee a customer is quoted at checkout. */
         ship_heading: { en: "Delivery fees", ar: "أجور التوصيل", ku: "کرێی گەیاندن" },

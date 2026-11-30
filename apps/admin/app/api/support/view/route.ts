@@ -110,7 +110,10 @@ async function ensureViewer(supabase: AdminDb, adminId: string, adminName: strin
  * POST /api/support/view {tenantId} — open the merchant's own app, look only,
  * for 30 minutes. Answers a one-time sign-in link for a new window. The
  * merchant sees the visit in Settings > Support activity: support_view_start
- * writes its support_view staff log row in the same step as the look.
+ * writes its support_view staff log row in the same step as the look, and
+ * ends every sign-in the viewer held before it (audit F-02,
+ * 20261129211707), so a window or device left signed in from an earlier
+ * look cannot read this one. The link made here signs in after that.
  */
 export async function POST(request: NextRequest) {
   const admin = await requireAdminPermission(request, "handle_support");
@@ -157,7 +160,11 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/** DELETE /api/support/view — end my look now; the function writes the support_view_end row when it closed one. */
+/**
+ * DELETE /api/support/view — end my look now. support_view_end writes the
+ * support_view_end row when it closed one, and signs the viewer out, so the
+ * look's window ends with it.
+ */
 export async function DELETE(request: NextRequest) {
   const admin = await requireAdminPermission(request, "handle_support");
   if (admin instanceof NextResponse) return admin;

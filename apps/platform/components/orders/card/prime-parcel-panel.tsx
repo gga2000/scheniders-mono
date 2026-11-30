@@ -5,7 +5,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeCustomerRecord } from "@/hooks/use-prime-shipments";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primeMessageLink } from "@/lib/prime/message-link";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 import { PrimeJourneyList } from "./prime-journey-list";
@@ -15,6 +15,7 @@ import { PrimeResendForm, type PrimeResendOrder } from "./prime-resend-form";
 /** Which part of the panel the band opened it for. */
 export type PrimePanelFocus = "journey" | "resend";
 
+/** PrimeResendOrder carries is_return and is_replacement, which the door cash needs. */
 type PanelOrder = PrimeResendOrder & Pick<Order, "order_id"> & { status: string };
 
 const amount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -41,7 +42,8 @@ export function PrimeParcelPanel({
 }) {
     const { t } = useLanguage();
     const record = usePrimeCustomerRecord(order.id, order.phone, true);
-    const collect = view.receiptAmountIqd ?? computeCodAmount(order);
+    // What Prime was sent, else the cash at the door: nothing to collect on a refund (lib/order-money).
+    const collect = view.receiptAmountIqd ?? doorCashAmounts(order).collect;
     const fee = view.shipmentCharge;
 
     return (

@@ -140,6 +140,8 @@ export interface EditorShellProps {
     initiallyDirty?: boolean;
     /** BUG25: published rev at hydration — publish rejects on a stale base. */
     initialRev?: number;
+    /** Draft/live revision at hydration: a stale editor merges before it saves or publishes. */
+    initialSyncRev?: number;
     /**
      * Short-lived HMAC-signed preview token for the iframe. Minted
      * server-side from `PREVIEW_TOKEN_SECRET` with a 1h TTL, scoped to
@@ -205,6 +207,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         hasPublished,
         initiallyDirty,
         initialRev,
+        initialSyncRev,
         previewToken,
         previewProducts,
         previewCategories,
@@ -231,6 +234,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         hasPublished,
         initiallyDirty,
         initialRev,
+        initialSyncRev,
     });
     const liveStorefront = useStorefrontUrlState(tenant.slug, tenant.id);
     const liveStorefrontUrl = liveStorefront.url;

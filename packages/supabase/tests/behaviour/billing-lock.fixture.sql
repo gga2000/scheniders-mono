@@ -99,6 +99,26 @@ CREATE UNIQUE INDEX uq_wallet_tx_delivered_order ON public.wallet_transactions (
     WHERE type = 'charge' AND reference_id LIKE 'delivered:%';
 CREATE UNIQUE INDEX uq_wallet_tx_admin_topup ON public.wallet_transactions (reference_id)
     WHERE type = 'topup' AND reference_id LIKE 'admin_topup:%';
+-- Free days staff give are gift rows (20261129225951_free_days_gift_rows):
+-- the named type check, the gift columns, their shape and one row per step.
+ALTER TABLE public.wallet_transactions
+    ADD COLUMN gift_kind text,
+    ADD COLUMN gift_days integer,
+    ADD COLUMN gift_worth_iqd integer,
+    ADD COLUMN gift_until timestamptz,
+    ADD CONSTRAINT wallet_transactions_type_check
+        CHECK (type IN ('topup', 'charge', 'refund', 'adjustment', 'gift')),
+    ADD CONSTRAINT wallet_transactions_gift_shape CHECK (
+        CASE WHEN type = 'gift' THEN
+             coalesce(amount_iqd = 0
+                      AND gift_kind IN ('trial_days', 'month_days', 'free_unlock', 'paid_month')
+                      AND gift_days BETWEEN 1 AND 365
+                      AND gift_worth_iqd >= 0
+                      AND gift_until IS NOT NULL
+                      AND reference_id LIKE 'gift:%', false)
+        ELSE gift_kind IS NULL AND gift_days IS NULL AND gift_worth_iqd IS NULL AND gift_until IS NULL
+        END);
+CREATE UNIQUE INDEX uq_wallet_tx_gift ON public.wallet_transactions (reference_id) WHERE type = 'gift';
 
 CREATE TABLE public.usage_tracking (
     tenant_id uuid NOT NULL,

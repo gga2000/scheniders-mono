@@ -58,6 +58,9 @@ export function BillingSettings() {
     const exempt = isBillingExempt(tenant?.plan ?? null);
     const plan = allPlans.find((p) => p.plan === (subscription?.plan ?? tenant?.plan)) ?? null;
     const balance = wallet?.balance_iqd ?? 0;
+    // Below zero the shop owes Fermi (money desk n3): fees for delivered orders
+    // and messages are recorded whatever the balance, and the next top-up pays them first.
+    const owed = balance < 0 ? -balance : 0;
     // What the wallet pays day to day (last 7 days of fees and messages; admins only).
     const dailySpend = lock?.daily_spend_iqd ?? null;
     // As change_plan decides it: in a paid month a switch happens now (or at the
@@ -138,11 +141,26 @@ export function BillingSettings() {
                         <div>
                             <p className="mb-1 text-xs text-muted-foreground">{t("billing.wallet.balance")}</p>
                             <p
-                                className={cn("text-2xl font-bold tabular-nums", runway ? "text-sky-700 dark:text-sky-300" : "text-green-700 dark:text-green-400")}
+                                className={cn(
+                                    "text-2xl font-bold tabular-nums",
+                                    owed > 0
+                                        ? "text-red-600 dark:text-red-400"
+                                        : runway ? "text-sky-700 dark:text-sky-300" : "text-green-700 dark:text-green-400",
+                                )}
                                 data-testid="wallet-balance"
                             >
                                 {formatIQD(balance)}
                             </p>
+                            {owed > 0 && (
+                                <div className="mt-2 rounded-lg bg-red-50 px-3 py-2 dark:bg-red-950/30" data-testid="wallet-debt">
+                                    <p className="text-sm font-semibold text-red-700 dark:text-red-300">
+                                        <bdi>{t("billing.debt.title", { amount: formatIQD(owed) })}</bdi>
+                                    </p>
+                                    <p className="text-xs text-red-700/80 dark:text-red-300/80">
+                                        <bdi>{t("billing.debt.body")}</bdi>
+                                    </p>
+                                </div>
+                            )}
                             {plan && !exempt && (
                                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                                     {t("billing.wallet.pays", {

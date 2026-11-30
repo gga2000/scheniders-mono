@@ -1,13 +1,16 @@
 import { z } from "zod";
+import { supportClockStart, supportWaitMinutes } from "@scheniders/shared/support-hours";
 import { lockedBecause } from "@/lib/billing-lock-label";
 import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
-import { formatIQD } from "@/lib/format";
+import { formatDay, formatIQD } from "@/lib/format";
+import { staffRequestIdSchema } from "@/lib/staff-reason";
 import { planLabel } from "@/types/admin";
 
 /**
  * Shops that paid us by transfer and uploaded the receipt (Fermi B3). Read
- * from admin_topup_queue (20261116062511_fermi_qi_transfer_payments.sql): each
- * request with what staff need to decide it.
+ * from admin_topup_queue (20261116062511_fermi_qi_transfer_payments.sql; the
+ * money desk's fields since 20261129230113): each request with what staff need
+ * to decide it.
  */
 
 /** The console's cache key for the queue (the page and the bell share it). */
@@ -44,6 +47,28 @@ const billingSchema = z.object({
   renewal_off: z.boolean(),
 });
 
+/** Another receipt, from any shop, that staff gave the same transfer number (topup_transfer_no_repeats). */
+export const transferRepeatSchema = z.object({
+  id: z.string().uuid(),
+  tenant_id: z.string().uuid(),
+  display_id: z.number().int().nullable(),
+  business_name: z.string().nullable(),
+  amount_iqd: z.number().int(),
+  outcome: z.enum(["approved", "rejected"]).nullable(),
+  created_at: z.string(),
+  same_shop: z.boolean(),
+});
+export type TransferRepeat = z.infer<typeof transferRepeatSchema>;
+
+/** A team note on a receipt (wallet_topup_notes). The shop never sees it. */
+export const topupNoteSchema = z.object({
+  id: z.string().uuid(),
+  admin_name: z.string(),
+  body: z.string(),
+  created_at: z.string(),
+});
+export type TopupNote = z.infer<typeof topupNoteSchema>;
+
 export const topupQueueRowSchema = z.object({
   id: z.string().uuid(),
   tenant_id: z.string().uuid(),
@@ -59,6 +84,23 @@ export const topupQueueRowSchema = z.object({
   billing: billingSchema.nullable(),
   same_file: z.array(sameFileSchema),
   same_amount_recent: z.number().int(),
+  /*
+   * The money desk's fields (20261129230113_money_desk_receipts_and_needs_money.sql).
+   * That migration is applied after this console build is live (its header),
+   * and the queue before it has none of them: they read as no owner phone,
+   * nobody checking, no transfer number and no notes, so the page and the bell
+   * keep working in between.
+   */
+  /** The shop owner's phone (tenants.contact_phone), for "Ask the shop". */
+  contact_phone: z.string().nullable().default(null),
+  /** Who said "I'll check it", and when (wallet_topup_checks). */
+  claimed_by: z.string().uuid().nullable().default(null),
+  claimed_name: z.string().nullable().default(null),
+  claimed_at: z.string().nullable().default(null),
+  /** The transfer number staff read off the receipt, cleaned by the database. */
+  transfer_no: z.string().nullable().default(null),
+  transfer_no_repeats: z.array(transferRepeatSchema).default([]),
+  notes: z.array(topupNoteSchema).default([]),
 });
 
 export const topupQueueSchema = z.object({ requests: z.array(topupQueueRowSchema) });
@@ -151,6 +193,87 @@ export function topupWarnings(row: Pick<TopupQueueRow, "same_file" | "same_amoun
     );
   }
   return warnings;
+}
+
+function waitWords(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/**
+ * How long a receipt has waited for the team, in minutes of support hours
+ * (9 AM to midnight Baghdad, as a support chat): one sent at night starts
+ * waiting at 9 AM. The chip turns amber at 5 minutes and red at 15
+ * (lib/wait-tone.ts).
+ */
+export function receiptWait(createdAt: string, nowMs: number): { minutes: number; label: string } {
+  const sentMs = Date.parse(createdAt);
+  const minutes = supportWaitMinutes(sentMs, nowMs);
+  if (nowMs < supportClockStart(sentMs)) return { minutes, label: "Waits from 9 AM" };
+  return { minutes, label: minutes < 1 ? "Just in" : `Waiting ${waitWords(minutes)}` };
+}
+
+/**
+ * "I'll check it" (false), or take a receipt over from the colleague checking
+ * it (true), with the press's id: a press again after a lost answer logs once.
+ */
+export const topupClaimSchema = z.object({ take_over: z.boolean(), request_id: staffRequestIdSchema });
+
+/** A team note is 1 to 500 characters (wallet_topup_notes.body). */
+export const TOPUP_NOTE_MAX = 500;
+
+/** A team note's words; the route adds the press's request id. */
+export const topupNoteBodySchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write the note first")
+    .max(TOPUP_NOTE_MAX, `Keep the note under ${TOPUP_NOTE_MAX} characters`),
+});
+
+/** The longest transfer number staff may type before the database cleans it (40 letters and digits after). */
+export const TRANSFER_NO_TYPED_MAX = 80;
+
+/**
+ * The transfer number as staff typed it, empty to clear it, with the press's
+ * id (a save again after a lost answer logs once). The database cleans and
+ * checks it.
+ */
+export const transferNoSchema = z.object({ transfer_no: z.string().max(TRANSFER_NO_TYPED_MAX), request_id: staffRequestIdSchema });
+
+const OUTCOME_WORDS: Record<NonNullable<TransferRepeat["outcome"]>, string> = { approved: "approved", rejected: "refused" };
+
+/**
+ * The warning for another receipt with the same transfer number, in parts so
+ * the shop's name, often Arabic, sits in its own direction on the page.
+ * `text` is the whole line.
+ */
+export interface TransferRepeatLine {
+  /** Another shop's receipt: one transfer shown as two shops' payment, so it is said louder. */
+  otherShop: boolean;
+  intro: string;
+  shop: string;
+  /** " #100012", or "" for a shop without a number. */
+  shopNo: string;
+  after: string;
+  text: string;
+}
+
+/**
+ * One line for each other receipt with the same transfer number: plain for
+ * the same shop (a receipt sent twice), stronger for another shop.
+ */
+export function transferRepeatLines(repeats: readonly TransferRepeat[], now: Date = new Date()): TransferRepeatLine[] {
+  return repeats.map((other) => {
+    const intro = other.same_shop ? "Same number on another receipt: " : "Same number on a receipt from another shop: ";
+    const shop = other.business_name ?? "Shop";
+    const shopNo = other.display_id ? ` #${other.display_id}` : "";
+    const state = other.outcome ? OUTCOME_WORDS[other.outcome] : "waiting";
+    const after = `, ${formatDay(other.created_at, now)}, ${state}${other.same_shop ? "" : ". Check before adding money."}`;
+    return { otherShop: !other.same_shop, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
+  });
 }
 
 /** Where shops send the money, and what the printed receipt names (admin_settings 'topup_payment'). */

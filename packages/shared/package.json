@@ -28,6 +28,7 @@
     "./plans": "./src/plans.ts",
     "./support-hours": "./src/support-hours.ts",
     "./signup-whatsapp": "./src/signup-whatsapp.ts",
+    "./prime-merchant-key": "./src/prime-merchant-key.ts",
     "./trial-report": "./src/trial-report.ts",
     "./ssrf": "./src/ssrf.ts",
     "./public-fetch": "./src/public-fetch.ts",

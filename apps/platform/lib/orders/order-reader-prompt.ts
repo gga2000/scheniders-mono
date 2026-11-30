@@ -15,9 +15,20 @@ export function cityRule(medium: OrderMedium): string {
   "" if no place is ${medium}.`;
 }
 
+/**
+ * What a reader gives as the quantity of a product with no number: "one"
+ * piece, or "null" so the form keeps a quantity the merchant set («احجي الطلب»,
+ * audit E-08: a product said again without a number used to drop to the 1
+ * the model guessed).
+ */
+export type UnsaidQuantity = "one" | "null";
+
 /** Products only from the numbered list, unsure ones in notes: the list is in the prompt under "The shop's products:". */
-export function itemsRule(medium: OrderMedium): string {
-    return `- items: the products ordered, picked from the shop's list below by number, with how many (1 if no number is ${medium}).
+export function itemsRule(medium: OrderMedium, unsaid: UnsaidQuantity = "one"): string {
+    const quantity = unsaid === "one"
+        ? `, with how many (1 if no number is ${medium}).`
+        : `. quantity is how many were ${medium}; null when no number is ${medium} for that product (never guess 1).`;
+    return `- items: the products ordered, picked from the shop's list below by number${quantity}
   Pick a line only when it clearly matches what was ${medium}, size and colour included. When unsure which line, leave it out and put what was ${medium} in notes.`;
 }
 

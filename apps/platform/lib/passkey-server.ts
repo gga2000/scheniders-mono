@@ -9,7 +9,8 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
  * after the route has verified who is asking.
  */
 
-export type PasskeyPurpose = "register" | "signin";
+/** `step_up`: a signed-in user proves it is them before a sensitive change (lib/auth/step-up.ts). */
+export type PasskeyPurpose = "register" | "signin" | "step_up";
 
 /** Who the browser is signing for. A passkey only works on the host it was made on, which the browser enforces. */
 export function passkeyRelyingParty(request: NextRequest): { rpID: string; origin: string; rpName: string } {

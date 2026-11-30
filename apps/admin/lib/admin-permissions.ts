@@ -26,6 +26,20 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         shop must be picked), which tells the shop. Open to
  *                         support_staff: linking couriers is day-to-day
  *                         onboarding work.
+ *   override_prime_link — staff decisions a code or another shop would
+ *                         otherwise make (F-01, D-01): link a shop to a Prime
+ *                         account another shop already holds, link without
+ *                         the WhatsApp code an account the shop can still
+ *                         prove, or link one whose codes are locked because
+ *                         someone typed wrong codes ten times in a day
+ *                         (after phoning the number on the Prime account).
+ *                         Always with a written reason. Super admins
+ *                         only: two shops on one Prime account share its
+ *                         payments and deliveries, and the code is what
+ *                         proves an account is the shop's. Any staff
+ *                         member with link_prime may still link, with a
+ *                         reason, an account no code can reach (needs_review)
+ *                         and not locked.
  *   handle_support      — read merchant support conversations, reply, take
  *                         ownership and mark them solved. Open to both roles:
  *                         answering merchants is the support team's job.
@@ -89,6 +103,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "convert_lead",
     "delete_leads",
     "link_prime",
+    "override_prime_link",
     "handle_support",
     "pause_whatsapp",
     "check_payments",

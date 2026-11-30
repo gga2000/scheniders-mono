@@ -9,9 +9,45 @@
 
 ALTER TABLE public.tenants
     ADD COLUMN display_id bigint,
-    ADD COLUMN business_name text NOT NULL DEFAULT 'Shop';
+    ADD COLUMN business_name text NOT NULL DEFAULT 'Shop',
+    -- The owner's phone, for "Ask the shop" on the money desk.
+    ADD COLUMN contact_phone text;
 
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
+
+-- What the money desk migration (20261129230113) needs to load: staff and
+-- their phones (topup_alert_recipients), the staff push sender's settings,
+-- and stand-ins for pg_net and pg_cron. Columns as
+-- 20261116092201_support_staff_push.sql and the live tables (2026-11-29).
+CREATE TABLE public.admin_users (
+    user_id uuid PRIMARY KEY REFERENCES auth.users(id),
+    admin_role text NOT NULL,
+    is_active boolean NOT NULL DEFAULT true
+);
+CREATE TABLE public.admin_push_subscriptions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    admin_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    endpoint text NOT NULL UNIQUE
+);
+CREATE TABLE public.chat_push_config (
+    id integer PRIMARY KEY,
+    staff_function_url text,
+    edge_secret text
+);
+-- pg_net stand-in: remembers every queued request.
+CREATE SCHEMA net;
+CREATE TABLE net.sent (url text, headers jsonb, body jsonb);
+CREATE FUNCTION net.http_post(url text, headers jsonb, body jsonb) RETURNS bigint
+LANGUAGE sql AS $$ INSERT INTO net.sent VALUES (url, headers, body); SELECT 1::bigint; $$;
+-- pg_cron stand-in: remembers every scheduled job.
+CREATE SCHEMA cron;
+CREATE TABLE cron.job (jobname text PRIMARY KEY, schedule text, command text);
+CREATE FUNCTION cron.schedule(job_name text, schedule text, command text) RETURNS bigint
+LANGUAGE sql AS $$
+    INSERT INTO cron.job VALUES (job_name, schedule, command)
+    ON CONFLICT (jobname) DO UPDATE SET schedule = excluded.schedule, command = excluded.command;
+    SELECT 1::bigint;
+$$;
 
 -- As 20261110000111_wallet_topup_requests (+ r10's unique receipt path).
 CREATE TABLE public.wallet_topup_requests (

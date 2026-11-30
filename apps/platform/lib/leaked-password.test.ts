@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { leakedPasswordFix, passwordIsLeaked, rangeHasSuffix } from "./leaked-password";
+import { cryptoRandomBelow, passwordIsLeaked, rangeHasSuffix, strongPasswordSuggestion } from "./leaked-password";
+import { PASSWORD_MAX_LENGTH, passwordIsWeak, passwordStrength } from "./password-policy";
 
 const sha1 = (text: string) => createHash("sha1").update(text).digest("hex").toUpperCase();
 
@@ -44,15 +45,50 @@ describe("passwordIsLeaked", () => {
     });
 });
 
-describe("leakedPasswordFix", () => {
-    it("puts the shop's address on the end", () => {
-        expect(leakedPasswordFix("ahmead11", "lmi", 72)).toBe("ahmead11lmi");
-        expect(leakedPasswordFix("ahmead11", " LMI ", 72)).toBe("ahmead11lmi");
+describe("strongPasswordSuggestion", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it("is four groups of four unmistakable letters and digits, strong on the meter", () => {
+        for (let i = 0; i < 50; i++) {
+            const suggestion = strongPasswordSuggestion();
+            expect(suggestion).toMatch(/^[a-km-np-zA-HJ-NP-Z2-9]{4}(-[a-km-np-zA-HJ-NP-Z2-9]{4}){3}$/);
+            expect(suggestion).toMatch(/[a-z]/);
+            expect(suggestion).toMatch(/[A-Z]/);
+            expect(suggestion).toMatch(/\d/);
+            expect(suggestion.length).toBeLessThanOrEqual(PASSWORD_MAX_LENGTH);
+            expect(passwordStrength(suggestion)).toBe(5);
+            expect(passwordIsWeak(suggestion)).toBe(false);
+        }
     });
 
-    it("offers nothing without an address, when it is already there, or past the limit", () => {
-        expect(leakedPasswordFix("ahmead11", "", 72)).toBeNull();
-        expect(leakedPasswordFix("ahmead11lmi", "lmi", 72)).toBeNull();
-        expect(leakedPasswordFix("a".repeat(70), "lmi", 72)).toBeNull();
+    it("comes from the cryptographic random source, so no two visits get the same one", () => {
+        const spy = vi.spyOn(crypto, "getRandomValues");
+        const seen = new Set(Array.from({ length: 200 }, () => strongPasswordSuggestion()));
+        expect(spy).toHaveBeenCalled();
+        expect(seen.size).toBe(200);
+    });
+
+    it("draws again until it has both cases and a digit", () => {
+        // First draw: all "a" (index 0); then cycle through the alphabet.
+        const draws = [...Array.from({ length: 16 }, () => 0), ...Array.from({ length: 16 }, (_, i) => (i * 7) % 54)];
+        const suggestion = strongPasswordSuggestion(() => draws.shift() ?? 0);
+        expect(suggestion).not.toBe("aaaa-aaaa-aaaa-aaaa");
+        expect(suggestion).toMatch(/[a-z]/);
+        expect(suggestion).toMatch(/[A-Z]/);
+        expect(suggestion).toMatch(/\d/);
+    });
+});
+
+describe("cryptoRandomBelow", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it("throws away the values that would favour small results", () => {
+        const values = [0xffff_ffff, 12];
+        vi.spyOn(crypto, "getRandomValues").mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
+            if (array instanceof Uint32Array) array[0] = values.shift() ?? 0;
+            return array;
+        });
+        // 2^32 is not a multiple of 54, so the top value is refused and 12 is used.
+        expect(cryptoRandomBelow(54)).toBe(12);
     });
 });

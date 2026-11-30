@@ -330,13 +330,18 @@ BEGIN
     PERFORM pg_temp.check('request id: retry after a failure writes',
         (public.support_staff_start('b0000000-0000-4000-8000-000000000002', '99999999-0000-4000-8000-000000000001', 'Noor', 'retry', rid) -> 'repeat') IS NULL);
     PERFORM pg_temp.check('request id: service role cannot read the ids', NOT has_table_privilege('service_role', 'public.support_staff_requests', 'SELECT'));
-    PERFORM pg_temp.check('request id: anon cannot begin', NOT has_function_privilege('anon', 'public.support_request_begin(uuid,text,uuid)', 'EXECUTE'));
+    PERFORM pg_temp.check('request id: anon cannot begin', NOT has_function_privilege('anon', 'public.support_request_begin(uuid,text,uuid,uuid)', 'EXECUTE'));
+    PERFORM pg_temp.check('request id: authenticated cannot begin', NOT has_function_privilege('authenticated', 'public.support_request_begin(uuid,text,uuid,uuid)', 'EXECUTE'));
+    PERFORM pg_temp.check('request id: authenticated cannot finish', NOT has_function_privilege('authenticated', 'public.support_request_finish(uuid,jsonb)', 'EXECUTE'));
+    PERFORM pg_temp.check('request id: the service role cannot begin', has_function_privilege('service_role', 'public.support_request_begin(uuid,text,uuid,uuid)', 'EXECUTE'));
 END $$;
 
--- Round 23 (6): the same id and step on another conversation gives back the
--- first answer and writes nothing there. Meant: the console makes a new random
--- id for each ask (the conversation, the words), so a retry is the only way an
--- id comes back. Two sessions sending one id at once: the second waits on the
+-- Round 23 (6), then security week B-08 (20261129213721): the same id and
+-- step on another conversation is refused (support_request_reused) and writes
+-- nothing there; it used to answer with the first conversation's result. The
+-- console makes a new random id for each ask (the conversation, the words), so
+-- a retry is the only way an id comes back, and a retry is for the same
+-- conversation. Two sessions sending one id at once: the second waits on the
 -- first's primary key row in support_staff_requests, then gets its answer.
 -- This harness runs one session, so that wait is not tested here.
 DO $$
@@ -353,11 +358,85 @@ BEGIN
     PERFORM pg_temp.check('request id: a second open conversation to send to', other IS NOT NULL);
     before_ := (SELECT count(*) FROM public.support_messages WHERE case_id = other);
     first_ := public.support_staff_reply(k, '99999999-0000-4000-8000-000000000001', 'Noor', 'For Basra', rid);
-    again := public.support_staff_reply(other, '99999999-0000-4000-8000-000000000001', 'Noor', 'For Basra', rid);
-    PERFORM pg_temp.check('request id: another conversation gets the first answer ' || again::text,
-        again ->> 'case_id' = k::text AND again ->> 'message_id' = first_ ->> 'message_id' AND (again ->> 'repeat')::boolean);
+    PERFORM pg_temp.check('request id: the id keeps its conversation',
+        (SELECT target_id FROM public.support_staff_requests WHERE request_id = rid) = k);
+    BEGIN
+        again := public.support_staff_reply(other, '99999999-0000-4000-8000-000000000001', 'Noor', 'For Basra', rid);
+        PERFORM pg_temp.check('request id: another conversation was answered with the first one''s result ' || again::text, false);
+    EXCEPTION WHEN raise_exception THEN
+        PERFORM pg_temp.check('request id: another conversation is refused (' || SQLERRM || ')', SQLERRM = 'support_request_reused');
+    END;
     PERFORM pg_temp.check('request id: another conversation gets no message',
         (SELECT count(*) FROM public.support_messages WHERE case_id = other) = before_);
+    again := public.support_staff_reply(k, '99999999-0000-4000-8000-000000000001', 'Noor', 'For Basra', rid);
+    PERFORM pg_temp.check('request id: a retry for the same conversation is still a repeat ' || again::text,
+        again ->> 'message_id' = first_ ->> 'message_id' AND (again ->> 'repeat')::boolean);
+END $$;
+
+-- A first message keeps the shop as its target: the same id for another shop
+-- is refused (B-08).
+DO $$
+DECLARE
+    rid uuid := gen_random_uuid();
+BEGIN
+    PERFORM public.support_staff_start('b0000000-0000-4000-8000-000000000002', '99999999-0000-4000-8000-000000000001', 'Noor', 'Hello', rid);
+    PERFORM pg_temp.check('request id: a first message keeps its shop',
+        (SELECT target_id FROM public.support_staff_requests WHERE request_id = rid) = 'b0000000-0000-4000-8000-000000000002');
+    BEGIN
+        PERFORM public.support_staff_start(gen_random_uuid(), '99999999-0000-4000-8000-000000000001', 'Noor', 'Hello', rid);
+        PERFORM pg_temp.check('request id: a first message id was reused for another shop', false);
+    EXCEPTION WHEN raise_exception THEN
+        PERFORM pg_temp.check('request id: another shop is refused (' || SQLERRM || ')', SQLERRM = 'support_request_reused');
+    END;
+END $$;
+
+-- A row kept before targets were kept (no target_id) answers a retry of its
+-- step for any target as a repeat, as before the change; another step is
+-- still refused (B-08 transition rows, 20261129213721).
+DO $$
+DECLARE
+    rid uuid := gen_random_uuid();
+    again jsonb;
+BEGIN
+    INSERT INTO public.support_staff_requests (request_id, step, admin_id, result)
+    VALUES (rid, 'reply', '99999999-0000-4000-8000-000000000001', '{"message_id": "m-before"}');
+    again := public.support_request_begin(rid, 'reply', '99999999-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001');
+    PERFORM pg_temp.check('request id: a kept row with no target answers its step as a repeat ' || coalesce(again::text, 'null'),
+        again ->> 'message_id' = 'm-before' AND (again ->> 'repeat')::boolean);
+    again := public.support_request_begin(rid, 'reply', '99999999-0000-4000-8000-000000000001', gen_random_uuid());
+    PERFORM pg_temp.check('request id: a kept row with no target answers any target ' || coalesce(again::text, 'null'),
+        (again ->> 'repeat')::boolean);
+    BEGIN
+        again := public.support_request_begin(rid, 'note', '99999999-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001');
+        PERFORM pg_temp.check('request id: a kept row with no target answered another step ' || again::text, false);
+    EXCEPTION WHEN raise_exception THEN
+        PERFORM pg_temp.check('request id: another step is still refused (' || SQLERRM || ')', SQLERRM = 'support_request_reused');
+    END;
+    PERFORM pg_temp.check('request id: the kept row keeps no target',
+        (SELECT target_id FROM public.support_staff_requests WHERE request_id = rid) IS NULL);
+END $$;
+
+-- Only the service role (B-01, 20261129213721): a caller with another role
+-- is refused inside, whatever the grants say.
+DO $$
+DECLARE
+    n int := 0;
+BEGIN
+    PERFORM set_config('test.role', 'authenticated', true);
+    BEGIN
+        PERFORM public.support_request_begin(gen_random_uuid(), 'reply', NULL, NULL);
+    EXCEPTION WHEN insufficient_privilege THEN n := n + 1;
+    END;
+    BEGIN
+        PERFORM public.support_request_finish(gen_random_uuid(), '{}'::jsonb);
+    EXCEPTION WHEN insufficient_privilege THEN n := n + 1;
+    END;
+    BEGIN
+        PERFORM public.support_staff_reply('bc000000-0000-4000-8000-000000000001', '99999999-0000-4000-8000-000000000001', 'Noor', 'x', gen_random_uuid());
+    EXCEPTION WHEN insufficient_privilege THEN n := n + 1;
+    END;
+    PERFORM set_config('test.role', '', true);
+    PERFORM pg_temp.check('request id: another role was not refused (' || n || ' of 3)', n = 3);
 END $$;
 
 DO $$

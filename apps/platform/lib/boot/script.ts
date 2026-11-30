@@ -1,8 +1,8 @@
 import { BOOT_GLOBAL } from "@/lib/boot/schema";
 import { FINANCE_PERIOD_STORAGE_KEY } from "@/lib/finance/period";
 
-/** Pages with no signed-in user to read for (the same list the app layout treats as auth pages), and /offline. */
-const SIGNED_OUT_PAGES = /^\/(login|forgot-password|reset-password|signup|join\/|landing|offline)/;
+/** Pages with no signed-in user to read for (the same list the app layout treats as auth pages, with the public /legal/ pages), and /offline. */
+const SIGNED_OUT_PAGES = /^\/(login|forgot-password|reset-password|signup|join\/|landing|legal\/|offline)/;
 
 /**
  * The head script that starts the first-load read (lib/boot/schema.ts) as soon

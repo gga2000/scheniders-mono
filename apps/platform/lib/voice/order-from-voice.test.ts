@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { orderCatalogue, withVoiceLines } from "@/lib/orders/order-catalogue";
 import { isEmptyVoiceOrder, parseVoiceOrder } from "./order-from-voice";
 
 describe("parseVoiceOrder", () => {
@@ -59,15 +60,29 @@ describe("parseVoiceOrder", () => {
         expect(items).toEqual([{ ref: 2, quantity: 3 }, { ref: 3, quantity: 1 }, { ref: 1, quantity: 99 }]);
     });
 
+    it("keeps no quantity for a product said without a number, so the form keeps its own (audit E-08)", () => {
+        const items = parseVoiceOrder(JSON.stringify({
+            items: [{ ref: 1, quantity: null }, { ref: 2, quantity: null }, { ref: 2, quantity: 2 }, { ref: 3, quantity: "lots" }, { ref: 3 }],
+        }), 3).items;
+        expect(items).toEqual([{ ref: 1, quantity: null }, { ref: 2, quantity: 2 }, { ref: 3, quantity: null }]);
+    });
+
     it("takes no products when no list was sent", () => {
         expect(parseVoiceOrder(JSON.stringify({ items: [{ ref: 1, quantity: 1 }] })).items).toEqual([]);
     });
 
+    /**
+     * A product said without a quantity is read with none (audit E-08), and
+     * is one piece once it goes into an order that does not have it yet.
+     */
     it("counts one piece of a product said without a quantity", () => {
-        expect(parseVoiceOrder(JSON.stringify({ items: [{ ref: 1 }, { ref: 2, quantity: "two" }] }), 2).items).toEqual([
-            { ref: 1, quantity: 1 },
-            { ref: 2, quantity: 1 },
+        const items = parseVoiceOrder(JSON.stringify({ items: [{ ref: 1 }, { ref: 2, quantity: "two" }] }), 2).items;
+        expect(items).toEqual([{ ref: 1, quantity: null }, { ref: 2, quantity: null }]);
+        const catalogue = orderCatalogue([
+            { id: "a", name: "عطر", price: 1000, is_archived: false, is_supply: false },
+            { id: "b", name: "كاب", price: 8000, is_archived: false, is_supply: false },
         ]);
+        expect(withVoiceLines(catalogue, items, []).items.map((line) => [line.product_id, line.quantity])).toEqual([["a", 1], ["b", 1]]);
     });
 
     it("keeps a phone heard a digit short as its digits, never padded, so the form can say what is wrong", () => {

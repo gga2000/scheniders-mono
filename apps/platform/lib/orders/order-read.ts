@@ -8,7 +8,9 @@ import { catalogueItems, type CatalogueItem } from "@/lib/orders/order-catalogue
  * What an order reader («احجي الطلب», the chat screenshot) gives New Order,
  * made safe for the form. Both readers reply with the same fields and go
  * through orderReadOf, so a phone, governorate, payment, delivery time or
- * product reaches the form the same way whichever one read it.
+ * product reaches the form the same way whichever one read it. One
+ * difference: voice keeps no quantity for a product said without a number
+ * (lib/voice/order-from-voice.ts, audit E-08), where the screenshot counts 1.
  */
 
 /** The order sources New Order offers as chips. */

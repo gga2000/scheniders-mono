@@ -21,9 +21,10 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { appendSpoken } from "@/lib/voice/speech-text";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
-import { VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
+import { VOICE_ORDER_DAILY_LIMIT, VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
+import { GEMINI_REFUSAL_MESSAGE_KEY, geminiRefusalCode, readGeminiRefusal } from "@/lib/gemini-refusal";
 import { filledFields, NO_FILL, type AutoFill, type FillSource } from "./fill-effect";
-import { catalogueOrderLines, linesNotInOrder, orderCatalogue } from "@/lib/orders/order-catalogue";
+import { orderCatalogue, withNewLines, withVoiceLines, type ReadLinesFill } from "@/lib/orders/order-catalogue";
 import type { OrderReadSource } from "@/lib/orders/order-read";
 import type { DeliverySlot } from "@/lib/orders/delivery-slot";
 import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
@@ -70,8 +71,12 @@ interface OrderFill {
     payment: "cod" | "prepaid" | "";
     delivery: DeliverySlot | "";
     source: OrderReadSource | "";
-    /** The products read, as order lines. */
-    lines: PickedOrderLine[];
+    /**
+     * The order's lines with the products read: the screenshot adds the ones
+     * the order lacks (withNewLines); voice also sets a quantity said for one
+     * it has (withVoiceLines, audit E-08).
+     */
+    withLines: (have: OrderItem[]) => ReadLinesFill;
     /** Why each phone read is not an Iraqi mobile, by the rule Create checks; null when it is one. */
     phoneIssue: PhoneIssue | null;
     secondaryPhoneIssue: PhoneIssue | null;
@@ -94,6 +99,11 @@ interface FillPhones {
     secondaryWrong: boolean;
     /** Numbers read that were not written, because they are not mobiles and the field already held one. */
     kept: string[];
+}
+
+/** What a fill did: its phones, and whether it wrote any field (false when the form already had all it read). */
+interface FillOutcome extends FillPhones {
+    filled: boolean;
 }
 
 /** A number read that is not an Iraqi mobile never replaces one that is: the merchant's own (or prefilled) number stays. */
@@ -159,6 +169,12 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [isAnalyzingVoice, setIsAnalyzingVoice] = useState(false);
     const [voiceFilled, setVoiceFilled] = useState(false);
+    /**
+     * Voice heard that the customer already paid. That is never filled in by
+     * itself (audit E-03: a misheard «مو مدفوع» made the cash to collect 0);
+     * the form asks, and only the merchant's press sets "prepaid".
+     */
+    const [prepaidHeard, setPrepaidHeard] = useState(false);
     /** The latest voice or screenshot fill, for the fields' fill animation (fill-effect.tsx). */
     const [autoFill, setAutoFill] = useState<AutoFill>(NO_FILL);
     const [showBulkUpload, setShowBulkUpload] = useState(false);
@@ -278,6 +294,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setCustomCreatedAt(new Date().toISOString());
         setDateTouched(false);
         setAutoFill(NO_FILL);
+        setPrepaidHeard(false);
     };
 
     const handleClose = () => {
@@ -319,10 +336,15 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const updateField = (field: string, value: string | number | boolean | undefined | string[]) => {
         // A Prime district belongs to one governorate: changing it drops the pick.
         setFormData((prev) => ({ ...prev, [field]: value, ...(field === "city" && value !== prev.city ? { prime_district: null } : {}) }));
+        // The merchant chose how the customer pays: the voice question is answered.
+        if (field === "payment_status") setPrepaidHeard(false);
         if (errors[field]) {
             setErrors((prev) => ({ ...prev, [field]: undefined }));
         }
     };
+
+    /** The merchant confirms what voice heard: the customer already paid. */
+    const confirmPrepaidHeard = () => updateField("payment_status", "prepaid");
 
     const setPrimeDistrict = (district: PrimeDistrict | null) => {
         setFormData((prev) => ({ ...prev, prime_district: district }));
@@ -378,6 +400,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         });
         setUploadedImage(null);
         setVoiceFilled(false);
+        setPrepaidHeard(false);
         setDiscount(0);
         setDeliveryFee(5000);
         setIncludeDeliveryFee(false);
@@ -397,16 +420,16 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     /**
      * Fills the form from what a reader got. A field it did not get keeps what
      * is there; notes go after the merchant's own; products the order already
-     * has are not added twice. A phone that is not an Iraqi mobile is filled
-     * with what is wrong shown under it at once, by the rule Create checks,
-     * never as if it were right; it does not replace a number in the field
-     * that is a mobile (the merchant is told, sayFillPhones).
+     * has are not added twice (read.withLines). A phone that is not an Iraqi
+     * mobile is filled with what is wrong shown under it at once, by the rule
+     * Create checks, never as if it were right; it does not replace a number
+     * in the field that is a mobile (the merchant is told, sayFillPhones).
      */
-    const fillFromRead = (read: OrderFill, origin: FillSource): FillPhones => {
+    const fillFromRead = (read: OrderFill, origin: FillSource): FillOutcome => {
         // The form as it is now: a read answers seconds after it was asked.
         const held = latestForm.current;
         const delivery = orderType === "delivery" && read.delivery ? read.delivery : undefined;
-        const added = linesNotInOrder(read.lines, held.items);
+        const { changed: linesChanged } = read.withLines(held.items);
         const keepPhone = keepsHeld(held.phone, read.phoneIssue);
         const keepSecondary = keepsHeld(held.secondary_phone ?? "", read.secondaryPhoneIssue);
         // The numbers the fill writes; "" leaves the field as it is.
@@ -424,7 +447,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             payment_status: read.payment || prev.payment_status,
             delivery_slot: delivery ?? prev.delivery_slot,
             source: read.source || prev.source,
-            items: [...prev.items, ...linesNotInOrder(read.lines, prev.items)],
+            items: read.withLines(prev.items).items,
             prime_district: read.city && read.city !== prev.city ? null : prev.prime_district,
         }));
         const phoneError = phone ? readPhoneMessage(t, phone, read.phoneIssue) : null;
@@ -434,24 +457,23 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             ...(phone ? { phone: phoneError ?? undefined } : {}),
             ...(secondaryPhone ? { secondary_phone: secondaryError ?? undefined } : {}),
         }));
-        setAutoFill((prev) => ({
-            run: prev.run + 1,
-            source: origin,
-            fields: filledFields({
-                source: read.source,
-                customer_name: read.customer_name,
-                phone,
-                secondary_phone: secondaryPhone,
-                city: read.city,
-                address_details: read.address,
-                payment_status: read.payment,
-                delivery_slot: delivery,
-                items: added.length > 0 ? "added" : "",
-                notes: read.notes,
-                internal_notes: read.internal_notes,
-            }),
-        }));
+        const fields = filledFields({
+            source: read.source,
+            customer_name: read.customer_name,
+            phone,
+            secondary_phone: secondaryPhone,
+            city: read.city,
+            address_details: read.address,
+            payment_status: read.payment,
+            delivery_slot: delivery,
+            items: linesChanged > 0 ? "changed" : "",
+            notes: read.notes,
+            internal_notes: read.internal_notes,
+        });
+        // A fill that wrote nothing has no light to play.
+        if (fields.length > 0) setAutoFill((prev) => ({ run: prev.run + 1, source: origin, fields }));
         return {
+            filled: fields.length > 0,
             phoneWrong: phoneError !== null,
             secondaryWrong: secondaryError !== null,
             kept: [keepPhone ? read.phone : "", keepSecondary ? read.secondary_phone : ""].filter((number) => number !== ""),
@@ -505,7 +527,10 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             const parsed = result.success ? ScreenshotOrderSchema.safeParse(result.data) : null;
             if (!parsed?.success) {
                 console.error("Failed to analyze image:", result.error);
-                toast.error(t("orders.create.analyzeFailed", { error: result.error || t("orders.create.unknownError") }));
+                const refused = geminiRefusalCode(result);
+                toast.error(refused
+                    ? t(GEMINI_REFUSAL_MESSAGE_KEY[refused])
+                    : t("orders.create.analyzeFailed", { error: result.error || t("orders.create.unknownError") }));
                 return;
             }
             const read = parsed.data;
@@ -516,8 +541,14 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 toast.warning(t("orders.create.noDataInImage"));
                 return;
             }
-            const { phone_issue, secondary_phone_issue, ...fields } = read;
-            sayFillPhones(fillFromRead({ ...fields, internal_notes: "", phoneIssue: phone_issue, secondaryPhoneIssue: secondary_phone_issue }, "image"));
+            const { lines, phone_issue, secondary_phone_issue, ...fields } = read;
+            sayFillPhones(fillFromRead({
+                ...fields,
+                internal_notes: "",
+                withLines: (have) => withNewLines(lines, have),
+                phoneIssue: phone_issue,
+                secondaryPhoneIssue: secondary_phone_issue,
+            }, "image"));
         } catch (error) {
             console.error("Error uploading image:", error);
             toast.error(t("orders.create.uploadFailed"));
@@ -529,7 +560,10 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     /**
      * «احجي الطلب»: the recording goes to Gemini, with the shop's product
      * names so it can pick the ones said, and what it heard fills the form
-     * (fillFromRead).
+     * (fillFromRead). A product already in the order gets the quantity said
+     * instead of a second line (withVoiceLines). "Paid on delivery" fills in;
+     * "already paid" only asks (prepaidHeard), however many times the order
+     * is said.
      */
     const handleVoiceOrder = async (recording: Blob) => {
         setIsAnalyzingVoice(true);
@@ -539,8 +573,14 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             body.append("audio", recording, "order");
             body.append("catalogue", JSON.stringify(catalogue.map((line) => line.label)));
             const response = await authedFetch("/api/orders/analyze-voice", { method: "POST", body });
+            const refused = await readGeminiRefusal(response);
+            if (refused) {
+                toast.error(t(GEMINI_REFUSAL_MESSAGE_KEY[refused]));
+                return;
+            }
             if (response.status === 429) {
-                toast.error(t("voice.order.limit"));
+                // The store's own allowance, which is smaller for a trial store's first day.
+                toast.error(t("voice.order.limit", { n: response.headers.get("X-RateLimit-Limit") ?? String(VOICE_ORDER_DAILY_LIMIT) }));
                 return;
             }
             if (!response.ok) {
@@ -553,15 +593,27 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 toast.warning(t("voice.order.nothing"));
                 return;
             }
+            // Only cash on delivery fills in by itself: it is the safe guess,
+            // the courier still collects the order's price.
+            const payment = heard.payment === "cod" ? "cod" : "";
+            const asksPrepaid = heard.payment === "prepaid" && latestForm.current.payment_status !== "prepaid";
             const { items, ...fields } = heard;
-            const phones = fillFromRead({
+            const fill = fillFromRead({
                 ...fields,
-                lines: catalogueOrderLines(catalogue, items),
+                payment,
+                withLines: (have) => withVoiceLines(catalogue, items, have),
                 phoneIssue: phoneIssue(heard.phone),
                 secondaryPhoneIssue: phoneIssue(heard.secondary_phone),
             }, "voice");
+            if (heard.payment === "cod") setPrepaidHeard(false);
+            else if (asksPrepaid) setPrepaidHeard(true);
+            if (!fill.filled) {
+                // Nothing in the form changed: say so, or ask the one thing heard.
+                if (!sayFillPhones(fill)) toast.warning(t(asksPrepaid ? "voice.order.prepaidConfirm" : "voice.order.unchanged"));
+                return;
+            }
             setVoiceFilled(true);
-            if (!sayFillPhones(phones)) toast.success(t("voice.order.filled"));
+            if (!sayFillPhones(fill)) toast.success(t("voice.order.filled"));
         } catch (error) {
             console.error("Error reading the voice order:", error);
             toast.error(t("voice.order.failed"));
@@ -833,6 +885,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setUploadedImage,
         isAnalyzingVoice,
         voiceFilled,
+        prepaidHeard,
+        confirmPrepaidHeard,
         handleVoiceOrder,
         voiceRecorder,
         autoFill,

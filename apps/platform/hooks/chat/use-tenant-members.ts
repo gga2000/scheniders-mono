@@ -12,27 +12,29 @@ export interface TenantMember {
 /**
  * All active members of the current tenant with their profile.
  * Authoritative source for resolving chat sender names/avatars (covers
- * offline users, unlike presence) and for @mention pickers.
+ * offline users, unlike presence), for @mention pickers and for who is
+ * shown online.
  *
- * Tenant scoping is enforced by the `tenant_members` RLS SELECT policy
- * (caller only sees rows of their own tenant); the query keys on tenantId
- * so the cache stays per-tenant.
+ * Filtered to the current tenant here, not left to RLS: the tenant_members
+ * SELECT policy returns the rows of every shop the caller belongs to
+ * (get_user_tenant_ids), so a member of two shops saw both teams. The query
+ * waits for the tenant and keys on it, so one shop's team is never shown
+ * for another.
  */
 export function useTenantMembers() {
     const { user, tenantId } = useAuth();
     return useQuery({
         queryKey: ["chat", "tenant-members", tenantId],
-        // Gate on the user, not tenantId: the tenant_members RLS SELECT policy
-        // already scopes rows to the caller's tenant, so a transient null
-        // tenantId must not blank the team directory.
-        enabled: !!user?.id,
+        enabled: !!user?.id && !!tenantId,
         staleTime: 60_000,
         queryFn: async (): Promise<TenantMember[]> => {
+            if (!tenantId) return [];
             const { data, error } = await supabase
                 .from("tenant_members")
                 // tenant_members has TWO FKs to user_profiles (user_id + invited_by),
                 // so the embed MUST name the constraint or PostgREST errors on ambiguity.
                 .select("user_id, status, user_profiles!tenant_members_user_id_fkey(display_name, avatar_url, role)")
+                .eq("tenant_id", tenantId)
                 .eq("status", "active");
             if (error) throw error;
             // The browser client is untyped here, so the embedded relation comes

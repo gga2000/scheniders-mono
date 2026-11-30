@@ -7,7 +7,7 @@ import { Textarea } from "@scheniders/ui/textarea";
 import { Label } from "@scheniders/ui/label";
 import { cn } from "@/lib/utils";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
-import { User, Phone, MapPin, Banknote, CreditCard, Clock, Ban, AlertTriangle } from "lucide-react";
+import { User, Phone, MapPin, Banknote, CreditCard, Clock, Ban, Mic, AlertTriangle } from "lucide-react";
 import { OrderCustomerRiskPanel } from "../order-customer-risk-panel";
 import { GovernorateOptions } from "../governorate-options";
 import type { CreateOrderModel } from "./use-create-order-model";
@@ -19,7 +19,7 @@ import { useTextDir } from "@/hooks/use-language";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
-    const { getBlacklistEntry, t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, secondaryPhoneInput } = m;
+    const { getBlacklistEntry, t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, secondaryPhoneInput, prepaidHeard, confirmPrepaidHeard } = m;
     const textDir = useTextDir();
     return (
         <>
@@ -244,6 +244,18 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                 </button>
                                 <FillMark field="payment_status" />
                             </div>
+                            {/* Voice heard "already paid": asked, never filled in by itself. */}
+                            {prepaidHeard && formData.payment_status !== "prepaid" && (
+                                <button
+                                    type="button"
+                                    data-prepaid-heard
+                                    onClick={confirmPrepaidHeard}
+                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-dashed border-emerald-400 bg-emerald-50/60 text-emerald-700 transition-all hover:bg-emerald-100"
+                                >
+                                    <Mic className="h-3 w-3" />
+                                    {t("voice.order.prepaidConfirm")}
+                                </button>
+                            )}
                         </div>
 
                         {/* Delivery Slot - Only for delivery orders */}

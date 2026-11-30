@@ -17,6 +17,11 @@
 // =====================================================================
 
 import type { GovernorateCode } from "../governorates";
+import type { DiscountCode } from "./discount-code";
+
+/** The largest cap a code can have: create_storefront_order takes up to nine
+ *  digits and refuses anything bigger, which would fail every order. */
+export const DISCOUNT_MAX_USES = 999_999_999;
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Locale & i18n                                                       */
@@ -359,24 +364,6 @@ export interface GovernorateShippingRate {
 export interface GovernorateShippingConfig {
   rates?: Partial<Record<GovernorateCode, GovernorateShippingRate>>;
   default_rate?: GovernorateShippingRate;
-}
-
-/** A coupon / discount code (definitions; redemption caps tracked in DB later). */
-export interface DiscountCode {
-  /** Case-insensitive code the customer enters. */
-  code: string;
-  kind: "percent" | "fixed";
-  /** percent: 0–100; fixed: IQD off. */
-  value: number;
-  /** Minimum cart subtotal (IQD) to qualify. */
-  min_subtotal_iqd?: number;
-  /** Cap (IQD) for a percent discount. */
-  max_discount_iqd?: number;
-  /** Active window (UTC ISO). */
-  starts_iso?: string;
-  ends_iso?: string;
-  /** Default true. */
-  enabled?: boolean;
 }
 
 export interface StoreCommerceConfig {
