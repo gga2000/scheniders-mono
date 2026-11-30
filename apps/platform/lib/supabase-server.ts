@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@scheniders/supabase';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { isOAuthClientToken } from '@scheniders/shared';
@@ -94,24 +95,32 @@ export function createSupabaseServerClientWithToken(accessToken: string, options
     );
 }
 
+const SERVICE_CLIENT_OPTIONS = { auth: { persistSession: false, autoRefreshToken: false } };
+
+function serviceRoleKey(): string {
+    if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+        throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
+    }
+    return env.SUPABASE_SERVICE_ROLE_KEY;
+}
+
 /**
  * Create a Supabase client with the service role key.
  * Bypasses RLS — use only for admin operations after verifying the user.
  */
 export function createSupabaseServiceClient() {
-    if (!env.SUPABASE_SERVICE_ROLE_KEY) {
-        throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
-    }
-    return createClient(
-        env.NEXT_PUBLIC_SUPABASE_URL,
-        env.SUPABASE_SERVICE_ROLE_KEY,
-        {
-            auth: {
-                persistSession: false,
-                autoRefreshToken: false,
-            },
-        }
-    );
+    return createClient(env.NEXT_PUBLIC_SUPABASE_URL, serviceRoleKey(), SERVICE_CLIENT_OPTIONS);
+}
+
+/**
+ * The same service-role client, typed with the generated schema
+ * (packages/supabase/src/database.types.ts): every table, column and value a
+ * query names is checked against it. createSupabaseServiceClient stays
+ * untyped only because most older code predates the types; code written
+ * against a table the types carry uses this one.
+ */
+export function createTypedSupabaseServiceClient(): SupabaseClient<Database> {
+    return createClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, serviceRoleKey(), SERVICE_CLIENT_OPTIONS);
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { Copy, Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
@@ -48,7 +48,7 @@ async function revealPassword(stepUpToken: string | undefined): Promise<Reveal> 
  * whoever asked for the account); it is fetched only when they press Show,
  * after "Confirm it's you" (components/auth/step-up-dialog.tsx) unless they
  * signed in with the password moments ago, and dropped from the page when
- * they press Hide. Nothing shows for a store that has none.
+ * they press Hide or leave it. Nothing shows for a store that has none.
  */
 export function PrimeSavedLogin() {
     const { t } = useLanguage();
@@ -61,7 +61,12 @@ export function PrimeSavedLogin() {
         enabled: !!tenantId,
         queryFn: () => readSaved(),
     });
-    const revealed = useMutation({ mutationFn: revealPassword });
+    // gcTime 0: TanStack keeps a finished mutation, with the plaintext
+    // password as its data, in the client's MutationCache for 5 minutes after
+    // Hide or after this card goes away. With 0 it is dropped right then.
+    const revealed = useMutation({ mutationFn: revealPassword, gcTime: 0 });
+    const forgetPassword = revealed.reset;
+    useEffect(() => () => forgetPassword(), [forgetPassword]);
 
     if (!saved.data) return null;
     const owner = saved.data.canReveal;

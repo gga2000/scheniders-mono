@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { reportOrderError } from "@/lib/order-telemetry";
-import type { createSupabaseServiceClient } from "@/lib/supabase-server";
+import type { createSupabaseServiceClient, createTypedSupabaseServiceClient } from "@/lib/supabase-server";
 import { spendFreshProof, STEP_UP_REQUIRED, type FreshProof, type StepUpSession } from "@/lib/auth/step-up";
 
 /**
@@ -17,6 +17,8 @@ import { spendFreshProof, STEP_UP_REQUIRED, type FreshProof, type StepUpSession 
  */
 
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
+/** team_admin_grants is in the generated types, so its queries are checked against them. */
+type TypedServiceClient = ReturnType<typeof createTypedSupabaseServiceClient>;
 
 const NO_PROOF_NEEDED: FreshProof = { proofId: null };
 
@@ -50,8 +52,6 @@ export function adminStepUpRequired(): NextResponse {
     return NextResponse.json({ error: "قبل ما تخلّي أحد مسؤول بالمتجر، لازم نتأكد انه انت.", code: STEP_UP_REQUIRED }, { status: 403 });
 }
 
-const grantRows = z.array(z.object({ id: z.uuid() }));
-
 export interface AdminGrant {
     tenantId: string;
     /** The member being made admin. */
@@ -68,7 +68,7 @@ export interface AdminGrant {
  * the change, after clearing the shop's expired ones; answers its id for
  * withdrawAdminGrant.
  */
-export async function allowAdminGrant(service: ServiceClient, grant: AdminGrant): Promise<string> {
+export async function allowAdminGrant(service: TypedServiceClient, grant: AdminGrant): Promise<string> {
     const { error: sweepError } = await service.from("team_admin_grants").delete().eq("tenant_id", grant.tenantId).lt("expires_at", new Date().toISOString());
     if (sweepError) throw new Error(`expired admin grants not cleared: ${sweepError.message}`);
     const { data, error } = await service
@@ -76,7 +76,7 @@ export async function allowAdminGrant(service: ServiceClient, grant: AdminGrant)
         .insert({ tenant_id: grant.tenantId, user_id: grant.userId, granted_by: grant.grantedBy })
         .select("id");
     if (error) throw new Error(`admin grant not written: ${error.message}`);
-    const [row] = grantRows.parse(data);
+    const [row] = data;
     if (!row) throw new Error("admin grant not written: no row came back");
     return row.id;
 }
@@ -86,7 +86,7 @@ export async function allowAdminGrant(service: ServiceClient, grant: AdminGrant)
  * not, so an unused one does not wait out its 60 seconds. A failure is only
  * reported: the row runs out by itself.
  */
-export async function withdrawAdminGrant(service: ServiceClient, grantId: string): Promise<void> {
+export async function withdrawAdminGrant(service: TypedServiceClient, grantId: string): Promise<void> {
     const { error } = await service.from("team_admin_grants").delete().eq("id", grantId);
     if (error) reportOrderError(new Error(`admin grant not withdrawn: ${error.message}`), { operation: "team-admin-grant-withdraw" });
 }

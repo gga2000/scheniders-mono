@@ -4,11 +4,9 @@ import { withFailureReport } from "@/lib/job-monitor";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { bearerStepUpSession, bearerTokenOf, withSpentProof } from "@/lib/auth/step-up";
 import { adminStepUpRequired, allowAdminGrant, proofToGiveRole, withdrawAdminGrant } from "@/lib/auth/step-up-admin";
-import { createSupabaseServerClientWithToken, createSupabaseServiceClient } from "@/lib/supabase-server";
+import { createSupabaseServerClientWithToken, createSupabaseServiceClient, createTypedSupabaseServiceClient } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
-
-type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 
 const bodySchema = z.object({
     userId: z.uuid(),
@@ -34,9 +32,9 @@ interface RoleChange {
  * for admin, the permission written just before (migration 20261130100399).
  * The bell names the admin who did it (log_team_notification reads auth.uid()).
  */
-async function changeRole(service: ServiceClient, change: RoleChange): Promise<NextResponse> {
-    const grantId =
-        change.role === "admin" ? await allowAdminGrant(service, { tenantId: change.tenantId, userId: change.userId, grantedBy: change.callerId }) : null;
+async function changeRole(change: RoleChange): Promise<NextResponse> {
+    const grants = change.role === "admin" ? createTypedSupabaseServiceClient() : null;
+    const grantId = grants ? await allowAdminGrant(grants, { tenantId: change.tenantId, userId: change.userId, grantedBy: change.callerId }) : null;
     try {
         const asAdmin = createSupabaseServerClientWithToken(change.accessToken);
         const { data, error } = await asAdmin
@@ -54,7 +52,7 @@ async function changeRole(service: ServiceClient, change: RoleChange): Promise<N
         }
         return NextResponse.json({ success: true, data: { userId: change.userId, role: change.role } }, { headers: { "Cache-Control": "no-store" } });
     } finally {
-        if (grantId) await withdrawAdminGrant(service, grantId);
+        if (grants && grantId) await withdrawAdminGrant(grants, grantId);
     }
 }
 
@@ -83,7 +81,7 @@ async function handlePOST(request: Request): Promise<NextResponse> {
     const service = createSupabaseServiceClient();
     const proof = await proofToGiveRole(service, bearerStepUpSession(request, caller.userId), role, stepUpToken);
     if (!proof) return adminStepUpRequired();
-    return withSpentProof(service, proof, () => changeRole(service, { tenantId: caller.tenantId, callerId: caller.userId, accessToken, userId, role }));
+    return withSpentProof(service, proof, () => changeRole({ tenantId: caller.tenantId, callerId: caller.userId, accessToken, userId, role }));
 }
 
 export const POST = withFailureReport("api/team/member-role POST", handlePOST);

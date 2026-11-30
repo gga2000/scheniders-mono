@@ -22,6 +22,7 @@ const tokensUsed: string[] = [];
 vi.mock("@/lib/auth/require-request-caller", () => ({ requireRequestCaller: async () => callerAnswer }));
 vi.mock("@/lib/supabase-server", () => ({
     createSupabaseServiceClient: () => service.client,
+    createTypedSupabaseServiceClient: () => service.client,
     createSupabaseServerClientWithToken: (token: string) => {
         tokensUsed.push(token);
         return asAdmin.client;
