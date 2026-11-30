@@ -23,7 +23,7 @@ const bodySchema = z.object({
  * itself is remove_team_member run as the caller (their access token), which
  * checks the caller administers `tenantId` and keeps the last admin; the
  * database refuses an active admin's removal from the browser without the
- * grant written here (migration 20261130151500). Answers step_up_required
+ * grant written here (migration 20261130151323). Answers step_up_required
  * (403) until the proof comes.
  */
 async function handlePOST(request: Request): Promise<NextResponse> {

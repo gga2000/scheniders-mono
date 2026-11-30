@@ -19,7 +19,7 @@ import { spendFreshProof, STEP_UP_REQUIRED, type FreshProof, type StepUpSession 
  * access away, by demoting them (/api/team/member-role) or removing them
  * (/api/team/remove-member), needs the same proof, so a stolen session cannot
  * lock the real admins out. The database holds that too, with the same grant
- * (migration 20261130151500).
+ * (migration 20261130151323).
  */
 
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
