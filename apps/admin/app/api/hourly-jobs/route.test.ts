@@ -31,7 +31,9 @@ const shop = (id: string, status: string, pausedUntil: unknown, kind: Row = {}):
   restrictions: { paused_until: pausedUntil, blocks: { new_orders: true } },
   ...kind,
 });
-const ran = (jobname: string, minutes: number, status = "succeeded"): Row => ({
+let nextJobId = 1;
+const ran = (jobname: string | null, minutes: number, status = "succeeded", jobid = nextJobId++): Row => ({
+  jobid,
   jobname,
   last_start: minutesAgo(minutes),
   last_status: status,
@@ -111,6 +113,21 @@ describe("GET /api/hourly-jobs", () => {
     });
     expect((await (await check()).json()).jobs).toEqual([
       { job: "promote-abandoned-carts", problem: "failed", last_run: minutesAgo(1), message: "ERROR: something" },
+    ]);
+  });
+
+  // pg_cron allows a job with no name; one such job made this route answer
+  // 500 for every check, so the bell could not say anything else either.
+  it("names a failed job with no name by its jobid, and still checks the rest", async () => {
+    stub.state.functions.staff_cron_latest_runs = () => ({
+      data: [ran(null, 2, "failed", 12), ran("lift-ended-pauses", 80), ran("refresh-lead-scores", 13)],
+      error: null,
+    });
+    const res = await check();
+    expect(res.status).toBe(200);
+    expect((await res.json()).jobs).toEqual([
+      { job: "lift-ended-pauses", problem: "stopped", last_run: minutesAgo(80), message: null },
+      { job: "#12", problem: "failed", last_run: minutesAgo(2), message: "ERROR: something" },
     ]);
   });
 

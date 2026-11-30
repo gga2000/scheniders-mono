@@ -34,6 +34,12 @@ describe("the hourly jobs row", () => {
     ).toBe("The database job promote-abandoned-carts failed at Tue 17 Nov, 17:39. It said: ERROR: permission denied");
   });
 
+  it("names a database job with no name by its jobid", () => {
+    expect(jobLine({ job: "#12", problem: "failed", last_run: "2026-11-17T14:39:00Z", message: null }, NOW)).toBe(
+      "The database job with no name (jobid 12) failed at Tue 17 Nov, 17:39.",
+    );
+  });
+
   // Round 14 (Reliability new 4): the run's own words, which the route sends to every staff role.
   it("adds what a failed run said", () => {
     const failed = { job: "refresh-lead-scores", problem: "failed", last_run: "2026-11-17T14:27:00Z" } as const;

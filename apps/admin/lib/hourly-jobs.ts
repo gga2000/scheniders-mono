@@ -24,14 +24,31 @@ export function isHourlyJob(job: string): job is HourlyJob {
   return hourlyJobSchema.safeParse(job).success;
 }
 
-/** A job's name as staff read it: an hourly job by what it does, any other by its pg_cron name. */
+/** How a job with no name is keyed: `#` and its pg_cron jobid. */
+const UNNAMED_JOB = /^#(\d+)$/;
+
+/**
+ * A job as JobProblem keys it: its pg_cron name, or `#<jobid>` for a job
+ * scheduled without one (cron.job.jobname is nullable: cron.schedule with no
+ * name makes such a job).
+ */
+export function jobKey(run: Pick<JobRun, "jobid" | "jobname">): string {
+  return run.jobname ?? `#${run.jobid}`;
+}
+
+/** A job's name as staff read it: an hourly job by what it does, any other by its pg_cron name, or its jobid when it has no name. */
 export function jobLabel(job: string): string {
-  return isHourlyJob(job) ? HOURLY_JOBS[job] : `The database job ${job}`;
+  if (isHourlyJob(job)) return HOURLY_JOBS[job];
+  const unnamed = UNNAMED_JOB.exec(job);
+  return unnamed ? `The database job with no name (jobid ${unnamed[1]})` : `The database job ${job}`;
 }
 
 /** One row of staff_cron_latest_runs: an active pg_cron job's newest run. */
 export const jobRunSchema = z.object({
-  jobname: z.string(),
+  /** pg_cron's id for the job (cron.job.jobid). */
+  jobid: z.number().int(),
+  /** Null for a job scheduled without a name: one such job must not stop the whole check. */
+  jobname: z.string().nullable(),
   last_start: z.string().nullable(),
   last_status: z.string().nullable(),
   last_message: z.string().nullable(),
@@ -39,7 +56,7 @@ export const jobRunSchema = z.object({
 export type JobRun = z.infer<typeof jobRunSchema>;
 
 export const jobProblemSchema = z.object({
-  /** The pg_cron job: an hourly job, or any other active job whose newest run failed. */
+  /** The pg_cron job (jobKey): an hourly job, or any other active job whose newest run failed. */
   job: z.string(),
   /** failed: its newest run failed. stopped: no run within the hour. not_scheduled: pg_cron has no such active job. */
   problem: z.enum(["failed", "stopped", "not_scheduled"]),
@@ -61,7 +78,7 @@ export type JobProblem = z.infer<typeof jobProblemSchema>;
  * two hourly jobs were watched, so a broken abandoned-cart promote, which
  * runs every minute, would have shown only in cron.job_run_details). Their
  * schedules run from every minute to weekly, so a missed run is not judged
- * here.
+ * here. A job with no name is named by its jobid (jobKey).
  */
 export function jobProblems(runs: readonly JobRun[], nowMs: number): JobProblem[] {
   const hourly = hourlyJobSchema.options.flatMap((job): JobProblem[] => {
@@ -74,8 +91,8 @@ export function jobProblems(runs: readonly JobRun[], nowMs: number): JobProblem[
     return [];
   });
   const others = runs.flatMap((run): JobProblem[] =>
-    !isHourlyJob(run.jobname) && run.last_status === "failed"
-      ? [{ job: run.jobname, problem: "failed", last_run: run.last_start, message: run.last_message }]
+    !isHourlyJob(jobKey(run)) && run.last_status === "failed"
+      ? [{ job: jobKey(run), problem: "failed", last_run: run.last_start, message: run.last_message }]
       : [],
   );
   return [...hourly, ...others];

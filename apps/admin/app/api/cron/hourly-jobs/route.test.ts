@@ -23,7 +23,9 @@ const run = () => GET(new Request("https://console.test/api/cron/hourly-jobs"));
 
 const NOW = Date.parse("2026-11-17T14:40:00Z");
 const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
-const ran = (jobname: string, minutes: number, status = "succeeded"): Row => ({
+let nextJobId = 1;
+const ran = (jobname: string | null, minutes: number, status = "succeeded", jobid = nextJobId++): Row => ({
+  jobid,
   jobname,
   last_start: minutesAgo(minutes),
   last_status: status,
@@ -90,6 +92,24 @@ describe("GET /api/cron/hourly-jobs", () => {
       [
         "Error: Database job promote-abandoned-carts failed",
         { fingerprint: ["hourly-job", "failed", "promote-abandoned-carts"], extra: { last_run: minutesAgo(1), message: "ERROR: something" } },
+      ],
+    ]);
+  });
+
+  // pg_cron allows a job with no name: its row threw on the parse, so the
+  // whole check failed every hour. It is read, and named by its jobid.
+  it("reads a job with no name, and sends its failed run named by its jobid", async () => {
+    stub.state.functions.staff_cron_latest_runs = () => ({
+      data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13), ran(null, 2, "failed", 12), ran(null, 2, "succeeded", 13)],
+      error: null,
+    });
+    const res = await run();
+    expect(res.status).toBe(200);
+    expect((await res.json()).jobs).toBe(1);
+    expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
+      [
+        "Error: Database job #12 failed",
+        { fingerprint: ["hourly-job", "failed", "#12"], extra: { last_run: minutesAgo(2), message: "ERROR: something" } },
       ],
     ]);
   });

@@ -83,13 +83,34 @@ describe("every screen that shows the courier's cash reads it from doorCashAmoun
         "components/orders/prime-transit-row.tsx",
     ];
 
+    // A Prime reader goes through primeCollectIqd (lib/prime/pay-placeholder),
+    // which reads doorCashAmounts and also counts 0 for the 1 IQD placeholder
+    // on a parcel where the driver pays the customer (Money N-04).
     it.each(readers)("%s", (file) => {
         const src = source(file);
-        expect(src).toMatch(/doorCashAmounts\(\w+\)\.collect/);
+        expect(src).toMatch(/doorCashAmounts\(\w+\)\.collect|primeCollectIqd\(/);
         expect(src).not.toMatch(/computeCodAmount/);
     });
 
-    it("the Prime board reads the refund flag doorCashAmounts needs", () => {
-        expect(source("hooks/use-prime-board.ts")).toMatch(/const ORDER_COLUMNS = "[^"]*\bis_return\b/);
+    it("primeCollectIqd reads the cash at the door from doorCashAmounts", () => {
+        expect(source("lib/prime/pay-placeholder.ts")).toMatch(/doorCashAmounts\(\w+\)/);
+    });
+
+    it("every Prime reader that sums or shows Prime's receipt amount counts it through primeCollectIqd", () => {
+        for (const file of [
+            "hooks/use-prime-board.ts",
+            "components/orders/card/prime-parcel-panel.tsx",
+            "components/orders/prime-transit-row.tsx",
+            "hooks/use-prime-month-report.ts",
+            "lib/prime/money-watch.ts",
+        ]) {
+            expect(source(file), file).toMatch(/primeCollectIqd\(/);
+        }
+    });
+
+    it("the Prime board, month report and daily summary read the refund flags doorCashAmounts needs", () => {
+        expect(source("hooks/use-prime-board.ts")).toMatch(/const ORDER_COLUMNS = "[^"]*\bis_return\b[^"]*\bis_replacement\b/);
+        expect(source("hooks/use-prime-month-report.ts")).toMatch(/const ORDER_COLUMNS = "[^"]*\bis_return\b[^"]*\bis_replacement\b/);
+        expect(source("lib/prime/money-watch.ts")).toMatch(/orders!inner\([^)]*\bis_return\b[^)]*\bis_replacement\b/);
     });
 });

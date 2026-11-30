@@ -13,10 +13,17 @@
 --
 -- Newest run by runid, the order pg_cron starts runs in; a run still starting
 -- (no start time yet) is passed over, as staff_job_runs does. The message is
--- cut at 300 characters.
+-- cut at 300 characters. Each row carries the job's jobid: cron.job.jobname
+-- is nullable (cron.schedule with no name), and the console names such a job
+-- by its jobid.
+--
+-- No deployed code calls this function, so the DROP only clears an earlier
+-- draft of its row shape (CREATE OR REPLACE cannot change a return type).
 
-CREATE OR REPLACE FUNCTION public.staff_cron_latest_runs()
-RETURNS TABLE(jobname text, schedule text, last_start timestamptz, last_status text, last_message text)
+DROP FUNCTION IF EXISTS public.staff_cron_latest_runs();
+
+CREATE FUNCTION public.staff_cron_latest_runs()
+RETURNS TABLE(jobid bigint, jobname text, schedule text, last_start timestamptz, last_status text, last_message text)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
@@ -28,7 +35,7 @@ BEGIN
     END IF;
 
     RETURN QUERY
-    SELECT j.jobname::text, j.schedule::text, r.start_time, r.status::text, left(r.return_message, 300)
+    SELECT j.jobid, j.jobname::text, j.schedule::text, r.start_time, r.status::text, left(r.return_message, 300)
       FROM cron.job j
       LEFT JOIN LATERAL (
             SELECT d.start_time, d.status, d.return_message
@@ -39,7 +46,7 @@ BEGIN
              LIMIT 1
       ) r ON true
      WHERE j.active
-     ORDER BY j.jobname;
+     ORDER BY j.jobname, j.jobid;
 END;
 $function$;
 
