@@ -120,10 +120,16 @@ BEGIN
     -- Three months back: the shop paid ten days before its end and the
     -- outreach shop's old month; not the one that lapsed before.
     IF (ends->0->>'payers')::int <> 2 THEN RAISE EXCEPTION 'three months back: %', ends; END IF;
-    -- Two months back: no month covers its end, unless last month was
-    -- shorter than 30 days (February), when the two months that end around
-    -- last month's end began before it.
-    IF (ends->1->>'payers')::int <> (CASE WHEN e.e1 - e.e2 < interval '30 days' THEN 2 ELSE 0 END) THEN
+    -- Two months back: a paid month counts for an end only if it was paid
+    -- strictly before that end and still runs to it. The two shops paid
+    -- 30 days (and 30 days and a second) before last month's end, so it
+    -- depends on how long last month was: under 30 days (February) both
+    -- were paid before that end; exactly 30 days (April, June, September,
+    -- November) only the one paid a second earlier was, since the other was
+    -- paid at the very moment the month ended; longer, neither.
+    IF (ends->1->>'payers')::int <> (CASE WHEN e.e1 - e.e2 < interval '30 days' THEN 2
+                                          WHEN e.e1 - e.e2 = interval '30 days' THEN 1
+                                          ELSE 0 END) THEN
         RAISE EXCEPTION 'two months back: %', ends;
     END IF;
 
