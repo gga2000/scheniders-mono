@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
+import { createFakeSupabase, type FakeSupabaseOptions, type Row } from "@/lib/testing/fake-supabase";
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceClient: vi.fn(),
@@ -7,6 +7,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import * as route from "./route";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { phoneBucket } from "@/lib/rate-limit";
 
 const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const OTHER_TENANT = "0e0e0e0e-b5a6-4789-8f12-cd34ef567890";
@@ -28,15 +29,20 @@ const owns: RpcHandler = (args) => ({
   error: null,
 });
 
-function install(rpc: Record<string, RpcHandler> = {}) {
+function install(
+  rpc: Record<string, RpcHandler> = {},
+  rateLimitRows: Row[] = [],
+  options: Omit<FakeSupabaseOptions, "rpc"> = {},
+) {
   const fake = createFakeSupabase(
     {
       customer_points: [
         { tenant_id: TENANT, phone: PHONE, balance: 40 },
         { tenant_id: OTHER_TENANT, phone: PHONE, balance: 900 },
       ],
+      api_rate_limits: rateLimitRows,
     },
-    { rpc: { consume_rate_limit: allowed, lookup_order: owns, ...rpc } },
+    { ...options, rpc: { consume_rate_limit: allowed, lookup_order: owns, ...rpc } },
   );
   vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
   return fake;
@@ -168,5 +174,65 @@ describe("/api/loyalty/balance", () => {
     expect((await route.POST(req({ tenant_id: "nope", phone: PHONE, order_number: ORDER_NUMBER }))).status).toBe(400);
     expect((await route.POST(req(body({ order_number: "   " })))).status).toBe(400);
     expect((await route.POST(req(body({ phone: "12345" })))).status).toBe(400);
+  });
+
+  describe("the day's wrong guesses (round 3, G#7)", () => {
+    const IP = "203.0.113.7";
+    const PHONE_MISSES = `proof-miss:phone:${phoneBucket(TENANT, PHONE)}`.toLowerCase();
+    const IP_MISSES = `proof-miss:ip:${TENANT}:${IP}`;
+    const startedAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
+    const missSpends = (fake: ReturnType<typeof install>) =>
+      fake.rpcCalls
+        .filter((c) => c.fn === "consume_rate_limit" && String(c.args._key).startsWith("proof-miss:"))
+        .map((c) => c.args);
+
+    it("spends one of the phone's and the address's day budget on a wrong order number", async () => {
+      const fake = install();
+      const res = await route.POST(req(body({ order_number: "4260910008" }), { "x-forwarded-for": IP }));
+      expect(res.status).toBe(404);
+      expect(missSpends(fake)).toEqual([
+        { _key: PHONE_MISSES, _limit: 20, _window_seconds: 86_400 },
+        { _key: IP_MISSES, _limit: 200, _window_seconds: 86_400 },
+      ]);
+    });
+
+    it("spends nothing from it on a right answer", async () => {
+      const fake = install();
+      for (let i = 0; i < 25; i += 1) {
+        expect((await route.POST(req(body(), { "x-forwarded-for": IP }))).status).toBe(200);
+      }
+      expect(missSpends(fake)).toEqual([]);
+    });
+
+    it("429s for the rest of the day, without checking ownership, once the phone has 20 wrong guesses", async () => {
+      const fake = install({}, [
+        { bucket_key: PHONE_MISSES, request_count: 20, window_start: startedAgo(3_600_000) },
+      ]);
+      const res = await route.POST(req(body(), { "x-forwarded-for": IP }));
+      expect(res.status).toBe(429);
+      const retryAfter = Number(res.headers.get("Retry-After"));
+      expect(retryAfter).toBeGreaterThan(82_000);
+      expect(retryAfter).toBeLessThanOrEqual(82_800);
+      expect(fake.rpcCalls.filter((c) => c.fn === "lookup_order")).toEqual([]);
+    });
+
+    it("429s once the address has 200 wrong guesses, whatever the phone", async () => {
+      const fake = install({}, [{ bucket_key: IP_MISSES, request_count: 200, window_start: startedAgo(60_000) }]);
+      const res = await route.POST(req(body(), { "x-forwarded-for": IP }));
+      expect(res.status).toBe(429);
+      expect(fake.rpcCalls.filter((c) => c.fn === "lookup_order")).toEqual([]);
+    });
+
+    it("forgets yesterday's wrong guesses", async () => {
+      install({}, [{ bucket_key: PHONE_MISSES, request_count: 20, window_start: startedAgo(25 * 3_600_000) }]);
+      expect((await route.POST(req(body(), { "x-forwarded-for": IP }))).status).toBe(200);
+    });
+
+    it("refuses when the day's budget cannot be read (fail-closed)", async () => {
+      const fake = install({}, [], { failingTables: ["api_rate_limits"] });
+      const res = await route.POST(req(body(), { "x-forwarded-for": IP }));
+      expect(res.status).toBe(429);
+      expect(fake.rpcCalls.filter((c) => c.fn === "lookup_order")).toEqual([]);
+    });
   });
 });

@@ -2,7 +2,8 @@
 // Page template — Iraqi-market landing
 // =====================================================================
 // Hero (WhatsApp CTA), trust strip, delivery promise, marquee with COD
-// + WhatsApp callouts, product grid.
+// + WhatsApp callouts, product grid. The marquee says only what the
+// platform itself keeps: no return or reply promise the shop has not set.
 // =====================================================================
 
 import { getManifestEntry } from "@/lib/sections-manifest";
@@ -59,8 +60,8 @@ export const iraqiMarketLandingTemplate: PageTemplate = {
                 ...defaults("marquee_strip"),
                 messages_i18n: [
                     { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
-                    { en: "WhatsApp us anytime", ar: "تواصل معنا على واتساب" },
-                    { en: "Free returns", ar: "إرجاع مجاني" },
+                    { en: "Message us on WhatsApp", ar: "تواصل معنا على واتساب" },
+                    { en: "Delivery to every governorate", ar: "توصيل لكل المحافظات" },
                 ],
             },
         },

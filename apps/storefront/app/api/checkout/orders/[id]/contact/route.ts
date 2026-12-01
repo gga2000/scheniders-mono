@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { maskIraqiMobile, normalizeIraqiMobile } from "@scheniders/shared";
-import { whatsappPurposeOf } from "@scheniders/shared/whatsapp-templates";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { SendLogReadError, confirmationsSent } from "@/lib/order-confirmation-sent";
 import {
   UPSELL_WINDOW_MS,
   upsellProofSecret,
@@ -27,7 +27,8 @@ export const runtime = "nodejs";
 //     and couriers) and the order number is sequential. The tenant comes
 //     FROM the proof and scopes every query; the request never names one.
 //   - WHAT: the phone only ever leaves masked. "WhatsApp sent" is what the
-//     platform's dispatcher logged for THIS order, never a promise.
+//     platform's dispatcher logged for THIS order, never a promise
+//     (lib/order-confirmation-sent, which the order tracker reads too).
 //   - WHEN (POST): the order still awaits its confirmation call (`new`, or
 //     `contacted`, which the WhatsApp bot sets the moment it sends), it is
 //     inside the proof window, and it has no second number yet.
@@ -106,30 +107,6 @@ function acceptsBackup(order: ContactOrder, nowMs: number): boolean {
   );
 }
 
-/** An order's sent messages are a handful (confirmation, reminder, offer, each
- *  to one or two numbers); this bounds the read without missing one. */
-const SENT_LOGS_READ = 50;
-
-/** True once the platform's dispatcher logged the confirmation as SENT for
- *  this order of this tenant. */
-async function confirmationSent(
-  svc: Svc,
-  orderId: string,
-  tenantId: string,
-): Promise<boolean> {
-  const { data, error } = await svc
-    .from("whatsapp_logs")
-    .select("template_name")
-    .eq("order_uuid", orderId)
-    .eq("tenant_id", tenantId)
-    .eq("direction", "outbound")
-    .eq("status", "sent")
-    .limit(SENT_LOGS_READ);
-  if (error) throw new ContactReadError(`send log read failed: ${error.message}`);
-  // Fermi's confirmation under any name it had, or the shop's paid custom one.
-  return (data ?? []).some((row) => whatsappPurposeOf(row.template_name) === "confirmation");
-}
-
 export async function GET(req: Request, { params }: Ctx): Promise<NextResponse> {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) return notFound();
@@ -140,7 +117,7 @@ export async function GET(req: Request, { params }: Ctx): Promise<NextResponse> 
   try {
     const order = await loadOrder(svc, id, tenantId);
     if (!order) return notFound();
-    const whatsappSent = await confirmationSent(svc, order.id, tenantId);
+    const whatsappSent = (await confirmationsSent(svc, tenantId, [order.id])).has(order.id);
     return NextResponse.json({
       success: true,
       phone_masked: maskIraqiMobile(order.phone),
@@ -149,7 +126,7 @@ export async function GET(req: Request, { params }: Ctx): Promise<NextResponse> 
       whatsapp_sent: whatsappSent,
     });
   } catch (e) {
-    if (!(e instanceof ContactReadError)) throw e;
+    if (!(e instanceof ContactReadError) && !(e instanceof SendLogReadError)) throw e;
     console.error("[order-contact] GET", e.message);
     return unavailable();
   }

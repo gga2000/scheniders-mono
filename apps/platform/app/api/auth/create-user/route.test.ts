@@ -20,20 +20,40 @@ vi.mock("@/lib/restrictions", () => ({
 
 import { POST } from "./route";
 
+const PROOF_ID = "33333333-3333-4333-8333-333333333333";
+const SESSION_ID = "5b7c1d3e-9a2f-4c6b-8e1d-2f3a4b5c6d7e";
+
+/** Whether the step-up proof the request carries is live (lib/auth/step-up.ts spends it in one update). */
+let proofHolds = true;
+
 /** The caller is an active admin of TENANT; every write succeeds unless overridden. */
 function defaultRespond(call: FakeCall): FakeResult {
     if (call.table === "tenant_members" && call.op === "select") return { data: { role: "admin" } };
     if (call.table === "user_profiles" && call.op === "select") return { data: { is_active: true } };
+    if (call.table === "auth_step_up_proofs" && call.op === "update") {
+        const releasing = (call.payload as { used_at: string | null }).used_at === null;
+        return releasing || !proofHolds ? { data: [] } : { data: [{ id: PROOF_ID }] };
+    }
     return {};
 }
 
+/** The caller's bearer token: a session that did not sign in with the password just now (a link or QR sign-in). */
+function bearer() {
+    const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    return `${part({ alg: "HS256" })}.${part({ sub: CALLER, session_id: SESSION_ID, amr: [{ method: "otp", timestamp: 1 }] })}.sig`;
+}
+
+/** Carries a step-up proof unless the body says otherwise (a login made as admin needs one). */
 function request(body: Record<string, unknown>) {
     return new Request("http://localhost/api/auth/create-user", {
         method: "POST",
-        headers: { Authorization: "Bearer t", "content-type": "application/json" },
-        body: JSON.stringify({ email: "new@example.com", password: "pw-123456", tenantId: TENANT, ...body }),
+        headers: { Authorization: `Bearer ${bearer()}`, "content-type": "application/json" },
+        body: JSON.stringify({ email: "new@example.com", password: "pw-123456", tenantId: TENANT, step_up_token: "tok", ...body }),
     });
 }
+
+const proofCalls = (released: boolean) =>
+    fake.calls.filter((c) => c.table === "auth_step_up_proofs" && ((c.payload as { used_at: string | null }).used_at === null) === released);
 
 function membershipInsert() {
     return fake.calls.find((c) => c.table === "tenant_members" && c.op === "insert")?.payload as
@@ -48,8 +68,46 @@ function profileUpdate() {
 }
 
 beforeEach(() => {
+    proofHolds = true;
     respond = defaultRespond;
     fake = fakeServiceClient((call) => respond(call));
+});
+
+describe("POST /api/auth/create-user — a new admin needs a fresh proof (round 3, R3-01)", () => {
+    it("refuses a login as admin without a step-up proof, and creates nothing", async () => {
+        const res = await POST(request({ role: "admin", step_up_token: undefined }));
+        expect(res.status).toBe(403);
+        expect(await res.json()).toMatchObject({ code: "step_up_required" });
+        expect(fake.created).toEqual([]);
+        expect(membershipInsert()).toBeUndefined();
+    });
+
+    it("refuses one whose proof is not this session's, spent or run out", async () => {
+        proofHolds = false;
+        const res = await POST(request({ role: "admin" }));
+        expect(res.status).toBe(403);
+        expect(fake.created).toEqual([]);
+    });
+
+    it("makes the admin with a proof, spent once", async () => {
+        const res = await POST(request({ role: "admin" }));
+        expect(res.status).toBe(200);
+        expect(proofCalls(false)).toHaveLength(1);
+        expect(proofCalls(true)).toEqual([]);
+    });
+
+    it("gives the proof back when the login could not be made", async () => {
+        fake = fakeServiceClient((call) => respond(call), { createUserError: { message: "exists", code: "email_exists" } });
+        const res = await POST(request({ role: "admin" }));
+        expect(res.status).toBe(409);
+        expect(proofCalls(true).map((c) => c.filters)).toEqual([[{ method: "eq", args: ["id", PROOF_ID] }]]);
+    });
+
+    it("makes an employee or a viewer with no proof, as before", async () => {
+        const res = await POST(request({ role: "viewer", step_up_token: undefined }));
+        expect(res.status).toBe(200);
+        expect(fake.calls.some((c) => c.table === "auth_step_up_proofs")).toBe(false);
+    });
 });
 
 describe("POST /api/auth/create-user — caller (F-087)", () => {

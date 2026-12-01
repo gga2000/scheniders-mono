@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import type { Order } from "@/lib/supabase";
 import { normalizeGovernorate } from "@/lib/governorate-normalize";
 import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
+import { isPrepaid } from "@/lib/order-money";
+import type { RoadParcel } from "@/lib/finance/cash-on-the-road";
 
 export interface AgingBucket {
     id: "fresh" | "aging" | "stale" | "stuck";
@@ -56,9 +58,9 @@ export interface GovernorateCollection {
 export interface CashPositionResult {
     // Headline cash figures
     cashCollected: number;        // delivered+paid
-    cashInTransit: number;        // in_transit orders
-    cashConfirmed: number;        // confirmed (not yet shipped)
-    cashAtRisk: number;           // stuck 15+ days in transit
+    cashInTransit: number;        // the parcels on the road (get_cash_on_the_road)
+    cashConfirmed: number;        // confirmed (not yet shipped, so not on the road)
+    cashAtRisk: number;           // on the road 15+ days
     netProjection: number;        // cashCollected + (in-transit × historical delivery rate)
     historicalDeliveryRate: number;
 
@@ -90,15 +92,19 @@ function ageInDays(isoDate: string | undefined, now: number): number {
     return Math.max(0, Math.floor((now - then) / MS_PER_DAY));
 }
 
-/**
- * When the order entered its current status. Real history when we have it;
- * otherwise `updated_at`, which any later edit resets, so it can understate age.
- */
-function statusReference(o: Order, inTransitSince?: ReadonlyMap<string, string>): string {
-    return inTransitSince?.get(o.id) || o.updated_at || o.created_at;
+/** Cash still to collect on an order that has not shipped: nothing when the customer paid up front. */
+function cashToCollect(o: Order): number {
+    return isPrepaid(o.payment_status) ? 0 : o.price || 0;
 }
 
 /**
+ * `road` is the shop's parcels on the road (get_cash_on_the_road, the rule the
+ * Finances strip reads too): an in-transit order counts as cash on the road,
+ * in the aging and as stuck only when it is one of them, at the cash it still
+ * has to collect (0 when prepaid) and aged from when it went out. An order the
+ * app still calls in transit that Prime delivered or is bringing back, or that
+ * a confirmed courier payment paid, is not on it.
+ *
  * `collectedWindow` limits "Collected" (and the projection built on it) to cash
  * that landed inside it, by delivery day. Without it the figure covers every
  * order that was loaded. Everything else here is the live position and never
@@ -106,7 +112,7 @@ function statusReference(o: Order, inTransitSince?: ReadonlyMap<string, string>)
  */
 export function useCashPosition(
     orders: Order[],
-    inTransitSince?: ReadonlyMap<string, string>,
+    road: ReadonlyMap<string, RoadParcel>,
     collectedWindow?: { start: Date; end: Date },
 ): CashPositionResult {
     const windowStart = collectedWindow?.start;
@@ -174,10 +180,11 @@ export function useCashPosition(
                 govMap.set(gov, g);
             }
 
-            // In-transit: age bucketing
-            if (o.status === "in_transit") {
-                cashInTransit += value;
-                const days = ageInDays(statusReference(o, inTransitSince), now);
+            // On the road: age bucketing
+            const parcel = o.status === "in_transit" ? road.get(o.id) : undefined;
+            if (parcel) {
+                cashInTransit += parcel.amount;
+                const days = ageInDays(parcel.since, now);
 
                 let bucketId: AgingBucket["id"];
                 if (days <= 3) bucketId = "fresh";
@@ -186,7 +193,7 @@ export function useCashPosition(
                 else bucketId = "stuck";
 
                 buckets[bucketId].count++;
-                buckets[bucketId].value += value;
+                buckets[bucketId].value += parcel.amount;
 
                 if (bucketId === "stale" || bucketId === "stuck") {
                     stuckList.push({
@@ -196,10 +203,10 @@ export function useCashPosition(
                         customer_name: o.customer_name || "Unknown",
                         phone: o.phone,
                         city: o.city,
-                        price: value,
+                        price: parcel.amount,
                         status: o.status,
                         created_at: o.created_at,
-                        shipped_at: statusReference(o, inTransitSince),
+                        shipped_at: parcel.since,
                         days_in_transit: days,
                         delivery_company: o.delivery_company,
                     });
@@ -208,22 +215,22 @@ export function useCashPosition(
 
                 if (bucketId === "stuck") {
                     const g = govMap.get(gov) || { attempted: 0, delivered: 0, delivered_value: 0, at_risk_value: 0 };
-                    g.at_risk_value += value;
+                    g.at_risk_value += parcel.amount;
                     govMap.set(gov, g);
                 }
 
-                const ref = new Date(statusReference(o, inTransitSince));
+                const ref = new Date(parcel.since);
                 if (ref >= earliest) {
                     const key = baghdadDayKey(ref);
                     const entry = daily.get(key) || { collected: 0, float: 0 };
-                    entry.float += value;
+                    entry.float += parcel.amount;
                     daily.set(key, entry);
                 }
             }
 
-            // Confirmed (not yet shipped)
+            // Confirmed: not shipped yet, so not on the road.
             if (o.status === "confirmed") {
-                cashConfirmed += value;
+                cashConfirmed += cashToCollect(o);
             }
 
             // Rejected/no_response already counted as attempts above (lines 116-117).
@@ -309,5 +316,5 @@ export function useCashPosition(
             byGovernorate,
             cashSeries,
         };
-    }, [orders, inTransitSince, windowStart, windowEnd]);
+    }, [orders, road, windowStart, windowEnd]);
 }

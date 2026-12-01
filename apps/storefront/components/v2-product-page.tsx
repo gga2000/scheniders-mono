@@ -72,7 +72,7 @@ export async function V2ProductPage({
   // The offer is one unit at the offer price, so the fee is the one that
   // basket pays — a free-delivery threshold the price already clears is
   // honoured here exactly as the checkout honours it.
-  const delivery = summarizeDelivery(commerce?.shipping, {
+  const delivery = summarizeDelivery(commerce, {
     subtotalIqd: product.price,
     itemCount: 1,
   });
@@ -81,7 +81,7 @@ export async function V2ProductPage({
     maxFeeIqd: delivery.fee.max,
     etaHours: delivery.eta_hours,
   });
-  const returnPolicy = returnPolicyJsonLd(commerce?.returns_policy?.window_days);
+  const returnPolicy = returnPolicyJsonLd(commerce);
   return (
     <>
       <JsonLd

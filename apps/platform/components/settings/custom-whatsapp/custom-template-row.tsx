@@ -37,9 +37,13 @@ export function CustomTemplateRow({ purpose, slot, priceIqd, canEdit, onWrite }:
     const withdraw = useWithdrawCustomTemplate();
     const switchUse = useSwitchCustomTemplate();
     const { live, open } = slot;
-    // A refusal shows until the shop asks again or a newer wording is approved; a withdrawal is the shop's own act.
+    // A refusal, or a live wording we took down, shows until the shop asks again
+    // or a newer wording is approved. The shop can take back only a request that
+    // never went live, so a withdrawn one with Meta's category is our take-down;
+    // the shop's own withdrawal needs no line.
+    const takenDown = slot.ended?.status === "withdrawn" && slot.ended.category !== null;
     const refused =
-        !open && slot.ended && slot.ended.status !== "withdrawn" && (!live || slot.ended.created_at > live.created_at)
+        !open && slot.ended && (slot.ended.status !== "withdrawn" || takenDown) && (!live || slot.ended.created_at > live.created_at)
             ? slot.ended
             : null;
     const price = formatIQD(priceIqd);
@@ -50,7 +54,11 @@ export function CustomTemplateRow({ purpose, slot, priceIqd, canEdit, onWrite }:
     if (open) lines.push({ text: t(open.status === "review" ? "customWa.state.review" : "customWa.state.atMeta"), tone: "wait" });
     if (refused) {
         const amount = formatIQD(refused.price_iqd);
-        lines.push({ text: t(refused.status === "rejected" ? "customWa.state.rejectedMeta" : "customWa.state.rejectedFermi", { amount }), tone: "bad" });
+        const key =
+            refused.status === "withdrawn"
+                ? refused.refunded_at ? "customWa.state.takenDownRefunded" : "customWa.state.takenDown"
+                : refused.status === "rejected" ? "customWa.state.rejectedMeta" : "customWa.state.rejectedFermi";
+        lines.push({ text: t(key, { amount }), tone: "bad" });
         if (refused.reason) lines.push({ text: t("customWa.reason", { reason: refused.reason }), tone: "plain" });
     }
     if (live?.category === "marketing" && customTemplateSubmitCategory(purpose) === "utility") {

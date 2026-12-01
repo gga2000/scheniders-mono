@@ -19,26 +19,49 @@ import { z } from "zod";
 import type { ContentPack } from "./store-templates/content-packs/types";
 
 /**
- * The model's reply is an external boundary, so the shape is a Zod schema
- * and the types are inferred from it. Every string must carry text: an
- * empty line would seed a blank heading into a live store.
+ * The longest each kind of field may be, in characters: about twice what the
+ * prompt asks for, so a good reply is never thrown away for a few words, and
+ * small enough that one reply cannot run to pages (audit round 4, N-01).
+ * The longest valid reply is 7,660 characters in each language.
  */
-const textSchema = z.string().refine((v) => v.trim() !== "", "empty");
-const copyI18nSchema = z.object({ ar: textSchema, en: textSchema });
+export const STORE_COPY_MAX_CHARS = {
+    /** 1–4 words: the button, a trust badge, the eyebrow over the bestsellers. */
+    label: 60,
+    /** The hero headline and the short titles. */
+    title: 100,
+    /** One sentence: a sub line, the founder's rule, a pillar, an FAQ question, the tagline. */
+    sentence: 300,
+    /** One or two sentences: the home page's about, an FAQ answer. */
+    paragraph: 600,
+    /** Two to four sentences: the about page's story. */
+    story: 1_200,
+} as const;
+
+type CopyLength = keyof typeof STORE_COPY_MAX_CHARS;
+
+/**
+ * The model's reply is an external boundary, so the shape is a Zod schema
+ * and the types are inferred from it. Every string must carry text (an
+ * empty line would seed a blank heading into a live store) and fit its
+ * length.
+ */
+const textSchema = (length: CopyLength) =>
+    z.string().max(STORE_COPY_MAX_CHARS[length]).refine((v) => v.trim() !== "", "empty");
+const copyI18nSchema = (length: CopyLength) => z.object({ ar: textSchema(length), en: textSchema(length) });
 
 export const storeCopySchema = z.object({
-    hero: z.object({ headline: copyI18nSchema, sub: copyI18nSchema, cta: copyI18nSchema }),
-    story: z.object({ title: copyI18nSchema, body: copyI18nSchema }),
-    about: z.object({ title: copyI18nSchema, body: copyI18nSchema }),
-    founder: z.object({ quote: copyI18nSchema }),
-    pillars: z.array(z.object({ title: copyI18nSchema, body: copyI18nSchema })).length(3),
-    trust: z.array(copyI18nSchema).length(4),
-    faq: z.array(z.object({ q: copyI18nSchema, a: copyI18nSchema })).length(3),
-    bestsellers: z.object({ eyebrow: copyI18nSchema, heading: copyI18nSchema, sub: copyI18nSchema }),
-    tagline: copyI18nSchema,
+    hero: z.object({ headline: copyI18nSchema("title"), sub: copyI18nSchema("sentence"), cta: copyI18nSchema("label") }),
+    story: z.object({ title: copyI18nSchema("title"), body: copyI18nSchema("story") }),
+    about: z.object({ title: copyI18nSchema("title"), body: copyI18nSchema("paragraph") }),
+    founder: z.object({ quote: copyI18nSchema("sentence") }),
+    pillars: z.array(z.object({ title: copyI18nSchema("title"), body: copyI18nSchema("sentence") })).length(3),
+    trust: z.array(copyI18nSchema("label")).length(4),
+    faq: z.array(z.object({ q: copyI18nSchema("sentence"), a: copyI18nSchema("paragraph") })).length(3),
+    bestsellers: z.object({ eyebrow: copyI18nSchema("label"), heading: copyI18nSchema("title"), sub: copyI18nSchema("sentence") }),
+    tagline: copyI18nSchema("sentence"),
 });
 
-export type CopyI18n = z.infer<typeof copyI18nSchema>;
+export type CopyI18n = z.infer<ReturnType<typeof copyI18nSchema>>;
 export type StoreCopy = z.infer<typeof storeCopySchema>;
 
 export interface StoreCopyInput {
@@ -52,33 +75,48 @@ export interface StoreCopyInput {
 
 /* ── Output schema ─────────────────────────────────────────────────── */
 
-const i18nSchema = {
-    type: "object",
-    properties: { ar: { type: "string" }, en: { type: "string" } },
-    required: ["ar", "en"],
-    additionalProperties: false,
-} as const;
+/*
+ * The Messages API's structured outputs refuse `maxLength`, and array sizes
+ * other than a `minItems` of 0 or 1, with a 400. So the schema sent says each
+ * length and count in a `description`, the way the SDK helpers move such
+ * limits, and storeCopySchema holds the reply to them (here and again in the
+ * browser).
+ */
 
-const pair = (...keys: string[]) =>
+const i18nSchema = (length: CopyLength) => {
+    const max = STORE_COPY_MAX_CHARS[length];
+    const text = { type: "string", description: `At most ${max} characters.` } as const;
+    return {
+        type: "object",
+        description: `The same line in both languages, each at most ${max} characters.`,
+        properties: { ar: text, en: text },
+        required: ["ar", "en"],
+        additionalProperties: false,
+    } as const;
+};
+
+const pair = (fields: Record<string, CopyLength>) =>
     ({
         type: "object",
-        properties: Object.fromEntries(keys.map((k) => [k, i18nSchema])),
-        required: keys,
+        properties: Object.fromEntries(Object.entries(fields).map(([key, length]) => [key, i18nSchema(length)])),
+        required: Object.keys(fields),
         additionalProperties: false,
     }) as const;
+
+const exactly = <T>(count: number, items: T) => ({ type: "array", description: `Exactly ${count} items.`, minItems: 1, items }) as const;
 
 export const STORE_COPY_SCHEMA = {
     type: "object",
     properties: {
-        hero: pair("headline", "sub", "cta"),
-        story: pair("title", "body"),
-        about: pair("title", "body"),
-        founder: pair("quote"),
-        pillars: { type: "array", minItems: 3, maxItems: 3, items: pair("title", "body") },
-        trust: { type: "array", minItems: 4, maxItems: 4, items: i18nSchema },
-        faq: { type: "array", minItems: 3, maxItems: 3, items: pair("q", "a") },
-        bestsellers: pair("eyebrow", "heading", "sub"),
-        tagline: i18nSchema,
+        hero: pair({ headline: "title", sub: "sentence", cta: "label" }),
+        story: pair({ title: "title", body: "story" }),
+        about: pair({ title: "title", body: "paragraph" }),
+        founder: pair({ quote: "sentence" }),
+        pillars: exactly(3, pair({ title: "title", body: "sentence" })),
+        trust: exactly(4, i18nSchema("label")),
+        faq: exactly(3, pair({ q: "sentence", a: "paragraph" })),
+        bestsellers: pair({ eyebrow: "label", heading: "title", sub: "sentence" }),
+        tagline: i18nSchema("sentence"),
     },
     required: ["hero", "story", "about", "founder", "pillars", "trust", "faq", "bestsellers", "tagline"],
     additionalProperties: false,
@@ -106,15 +144,16 @@ export function buildStoreCopyMessages(input: StoreCopyInput): Array<{ role: "us
         "- faq: exactly 3 questions a real customer would ask about THIS trade, with useful answers.",
         "- bestsellers: the heading over the best-selling products grid — eyebrow (1–3 words), heading, one-sentence sub.",
         "- tagline: one line for the footer.",
+        "Keep every field inside the length its description gives.",
         "",
         "Hard rules — breaking any of these makes the copy unusable:",
         "1. Invent NO facts. No delivery times, no prices, no discounts, no percentages, no years in business, no number of customers, no awards, no city names unless the merchant gave one, no brand names they did not mention.",
-        "2. Promise NOTHING specific. No warranty length, no return window, no free delivery, no guarantees. The merchant sets those elsewhere and must be able to keep them.",
+        "2. Promise NO service. No delivery time or speed (not even 'fast' or 'same day'), no reply speed (not even 'we answer fast'), no checking or trying the order at the door before paying, no return or exchange window, no free delivery, no warranty, no guarantees. The merchant sets those in their settings, and the store says them from there, only once they are set.",
         "3. Write NO customer testimonials or quotes from anyone but the owner.",
-        "4. Never write a digit next to money, a time period, or a percent sign. If you want to talk about speed or value, say it in words without a number.",
+        "4. Never write a digit next to money, a time period, or a percent sign. Talk about value in words without a number, and never about speed.",
         "5. Say only what follows from what the merchant told you. If they gave you little, write warmly and generally rather than filling the gap with invention.",
         "",
-        "Cash on delivery, and that the customer can check the order before paying, are true for every store on this platform — you may lean on those.",
+        "Cash on delivery, and delivery to every governorate, are true for every store on this platform — you may lean on those. Nothing else about delivery, payment or returns is.",
     ];
     return [{ role: "user", content: lines.join("\n") }];
 }

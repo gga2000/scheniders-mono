@@ -90,6 +90,7 @@ export function guideHiddenOn(pathname: string): boolean {
         pathname.startsWith("/forgot-password") ||
         pathname.startsWith("/reset-password") ||
         pathname.startsWith("/landing") ||
+        pathname.startsWith("/legal/") ||
         pathname.startsWith("/oauth") ||
         pathname.startsWith("/store/onboarding") ||
         pathname.startsWith("/till")

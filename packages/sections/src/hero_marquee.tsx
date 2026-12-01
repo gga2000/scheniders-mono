@@ -15,6 +15,7 @@ import {
   Section,
 } from "./helpers/primitives";
 import { i18nStringSchema } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 
@@ -39,8 +40,8 @@ type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   marquee_text_i18n: {
-    en: "★ NEW SEASON ★ FREE DELIVERY ★ CASH ON DELIVERY ★",
-    ar: "★ موسم جديد ★ توصيل مجاني ★ الدفع عند الاستلام ★",
+    en: "★ NEW SEASON ★ CASH ON DELIVERY ★ DELIVERY TO EVERY GOVERNORATE ★",
+    ar: "★ موسم جديد ★ الدفع عند الاستلام ★ توصيل لكل المحافظات ★",
   },
   cta_label_i18n: { en: "Shop the drop", ar: "تسوّق الآن" },
   cta_href: "/products",
@@ -99,6 +100,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: HeroMarquee,
+  withCurrentCopy: withPromiseCopy<Props>("hero_marquee"),
 };
 
 registerSection(definition);

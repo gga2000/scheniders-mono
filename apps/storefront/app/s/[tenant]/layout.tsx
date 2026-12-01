@@ -43,10 +43,10 @@ export default async function TenantLayout({ params, children }: Props) {
       <main className="min-h-screen flex items-center justify-center bg-zinc-50">
         <div className="text-center px-6 max-w-md">
           <h1 className="text-2xl font-bold mb-2 text-zinc-900">
-            المتجر غير متاح
+            المتجر مو متاح هسه
           </h1>
           <p className="text-zinc-600">
-            هذا المتجر متوقف مؤقتاً. يرجى المحاولة لاحقاً.
+            هذا المتجر متوقف شوية. جرّب مرة ثانية بعدين.
           </p>
         </div>
       </main>
@@ -368,7 +368,10 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
   return {
     // metadataBase lets Next resolve relative OG/canonical URLs to absolutes.
     ...(origin ? { metadataBase: new URL(origin) } : {}),
-    title,
+    // The tab reads "Shop · Fermi", on the home page and on every page below
+    // it (the template adds the suffix to their own titles). Share cards and
+    // the home-screen label below keep the shop's name alone.
+    title: { default: `${title} · Fermi`, template: "%s · Fermi" },
     description,
     icons: logoUrl
       ? {

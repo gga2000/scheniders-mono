@@ -5,11 +5,12 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 
 /**
  * Server side of passkey sign-in. Tables: user_passkeys, passkey_challenges
- * (migration 20261122175500). Both are written with the service role only,
+ * (migration 20261122175354). Both are written with the service role only,
  * after the route has verified who is asking.
  */
 
-export type PasskeyPurpose = "register" | "signin";
+/** `step_up`: a signed-in user proves it is them before a sensitive change (lib/auth/step-up.ts). */
+export type PasskeyPurpose = "register" | "signin" | "step_up";
 
 /** Who the browser is signing for. A passkey only works on the host it was made on, which the browser enforces. */
 export function passkeyRelyingParty(request: NextRequest): { rpID: string; origin: string; rpName: string } {

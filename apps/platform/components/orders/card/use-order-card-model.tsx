@@ -20,6 +20,8 @@ import type { BlacklistEntry } from "@/hooks/use-order-auxiliary";
 
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useOrderInlineEdit, type InlineEditableField } from "@/hooks/use-order-inline-edit";
+import { orderListTotal } from "@/lib/order-money";
+import { deliveryNote } from "@/lib/orders/delivery-note";
 import { OrderInlineEdit } from "@/components/orders/table/order-inline-edit";
 
 export interface OrderCardProps {
@@ -82,6 +84,11 @@ export interface OrderCardProps {
     onRemoveFromBlacklist?: (phone: string) => Promise<void>;
     // Disable layout animations (e.g. for virtualized lists)
     isVirtualized?: boolean;
+    /**
+     * The shop normally charges delivery (hooks/use-shop-delivery-habit): an
+     * order of it without a fee gets a «توصيل مجاني» line under its total.
+     */
+    shopChargesDelivery?: boolean;
     // Assignments
 }
 
@@ -125,6 +132,7 @@ export function useOrderCardModel(props: OrderCardProps) {
     blacklistEntry,
     onAddToBlacklist,
     onRemoveFromBlacklist,
+    shopChargesDelivery = false,
     } = props;
     const { t, language } = useLanguage();
     const orderStatusLabel = useStatusLabel();
@@ -223,6 +231,13 @@ export function useOrderCardModel(props: OrderCardProps) {
 
     const governorateCode = getGovernorateCode(order);
 
+    // The total is what the customer pays, delivery included (lib/order-money);
+    // struck through before the discount when there is one.
+    const listTotal = orderListTotal(order);
+    const discountAmount = isReturn ? 0 : Math.max(0, Math.round(Number(order.discount_amount) || 0));
+    const totalBeforeDiscount = discountAmount > 0 ? listTotal + discountAmount : null;
+    const delivery = deliveryNote(order, shopChargesDelivery);
+
     // WF-4: card and grid views had no inline edit at all — correcting a misheard
     // name or a wrong digit meant opening the modal, even though the field being
     // corrected is right there on the card. The table's four editable fields are
@@ -304,7 +319,7 @@ export function useOrderCardModel(props: OrderCardProps) {
     const thumbnailUrl = firstImageUrl && !failedImageUrls.has(firstImageUrl) ? firstImageUrl : null;
     const statusAvatarUrl = order.last_status_changed_by_avatar && !failedImageUrls.has(order.last_status_changed_by_avatar) ? order.last_status_changed_by_avatar : null;
 
-    return { actionDock, actionsOpen, actionsRef, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, firstImageUrl, followUp, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, hoursSinceCreated, inlineEdit, isBlacklisted, isContacted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, loadingId, localSearchQuery, markImageFailed, menuPosition, menuRef, messageTemplates, needsDiscount, needsReminder, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, setMenuPosition, statusAvatarUrl, t, thumbnailUrl };
+    return { actionDock, actionsOpen, actionsRef, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, firstImageUrl, followUp, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, hoursSinceCreated, inlineEdit, isBlacklisted, isContacted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, menuPosition, menuRef, messageTemplates, needsDiscount, needsReminder, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, setMenuPosition, statusAvatarUrl, t, thumbnailUrl, totalBeforeDiscount };
 }
 
 export type OrderCardModel = ReturnType<typeof useOrderCardModel>;

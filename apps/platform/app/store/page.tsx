@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CommandCenter } from "@/components/store-command-center";
-import type { StoreConfigV2 } from "@scheniders/shared";
+import { resolveShopIdentity, type StoreConfigV2 } from "@scheniders/shared";
 import { needsStoreOnboarding } from "@/lib/store-onboarding-state";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 
@@ -78,7 +78,14 @@ export default function StoreBuilderPage() {
 
     return (
         <CommandCenter
-            tenant={tenant}
+            // The name the live store shows, else the sign-up one (the shop-identity rule).
+            tenant={{
+                ...tenant,
+                business_name: resolveShopIdentity({
+                    identityName: tenant.store_config_v2?.brand_kit?.identity?.name,
+                    businessName: tenant.business_name,
+                }).name,
+            }}
             tenantId={tenantId!}
         />
     );

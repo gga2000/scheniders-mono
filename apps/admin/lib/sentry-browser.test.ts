@@ -131,6 +131,7 @@ describe("where Sentry is imported", () => {
     expect(importers.filter((rel) => !/^app\/api\/.+\/route\.ts$/.test(rel))).toEqual([
       "instrumentation.ts",
       "lib/activity-logger.ts",
+      "lib/password-write.ts",
       "lib/sentry-browser.ts",
       "lib/staff-rate-limit.ts",
       "next.config.ts",
@@ -139,7 +140,7 @@ describe("where Sentry is imported", () => {
     ]);
   });
 
-  it.each(["activity-logger", "staff-rate-limit"])("the server's %s, which imports the whole SDK, is used only by API routes", (name) => {
+  it.each(["activity-logger", "password-write", "staff-rate-limit"])("the server's %s, which imports the whole SDK, is used only by API routes", (name) => {
     const users = files.filter((f) => new RegExp(`from "(@/lib|\\.)/${name}"`).test(f.text)).map((f) => f.rel);
     expect(users.length).toBeGreaterThan(0);
     expect(users.filter((rel) => !rel.startsWith("app/api/"))).toEqual([]);

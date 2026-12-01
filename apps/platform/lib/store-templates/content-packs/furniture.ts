@@ -26,15 +26,15 @@ export const furniturePack: ContentPack = {
     story: {
         title_i18n: { ar: "منو احنا؟", en: "Who we are" },
         body_i18n: {
-            ar: "متجر أثاث عراقي. نجاوبك عن القياس واللون وأي تفصيل قبل ما تطلب، والدفع كاش لما توصلك.",
-            en: "An Iraqi furniture store. We answer you about the size, the colour or any detail before you order, and you pay in cash when it arrives.",
+            ar: "متجر أثاث عراقي. اسأل عن القياس واللون وأي تفصيل قبل ما تطلب، والدفع كاش لما توصلك.",
+            en: "An Iraqi furniture store. Ask about the size, the colour or any detail before you order, and you pay in cash when it arrives.",
         },
     },
     about: {
         title_i18n: { ar: "منو احنا", en: "Who we are" },
         body_i18n: {
-            ar: "نجاوبك عن أي قطعة قبل ما تطلب، والدفع كاش لما توصلك.",
-            en: "We answer you about any piece before you order, and you pay in cash when it arrives.",
+            ar: "اسأل عن أي قطعة قبل ما تطلب، والدفع كاش لما توصلك.",
+            en: "Ask about any piece before you order, and you pay in cash when it arrives.",
         },
     },
     founder: {
@@ -48,7 +48,7 @@ export const furniturePack: ContentPack = {
         },
         {
             title_i18n: { ar: "اسأل قبل ما تطلب", en: "Ask before you order" },
-            body_i18n: { ar: "عن القياس أو اللون أو أي تفصيل، راسلنا ونجاوبك.", en: "About the size, the colour or any detail, message us and we answer." },
+            body_i18n: { ar: "عن القياس أو اللون أو أي تفصيل، راسلنا.", en: "About the size, the colour or any detail, message us." },
         },
         {
             title_i18n: { ar: "سعر واضح", en: "A clear price" },
@@ -68,8 +68,8 @@ export const furniturePack: ContentPack = {
         {
             q_i18n: { ar: "شلون أعرف القطعة تجي ببيتي؟", en: "How do I know a piece fits my home?" },
             a_i18n: {
-                ar: "قيس مكانها بالبيت وقارنه بقياس القطعة. إذا القياس مو مكتوب أو عندك سؤال، راسلنا ونجاوبك.",
-                en: "Measure its spot at home and compare it with the piece's size. If the size is not listed or you have a question, message us and we answer.",
+                ar: "قيس مكانها بالبيت وقارنه بقياس القطعة. إذا القياس مو مكتوب أو عندك سؤال، راسلنا.",
+                en: "Measure its spot at home and compare it with the piece's size. If the size is not listed or you have a question, message us.",
             },
         },
         {

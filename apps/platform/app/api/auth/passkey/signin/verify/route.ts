@@ -38,6 +38,12 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const crossSite = refuseCrossSiteWrite(request);
     if (crossSite) return crossSite;
     const limit = await consumeRateLimit(`passkey-signin-verify:${requestIp(request)}`, IP_LIMIT, WINDOW_SECONDS);
+    // Open on purpose when the limiter cannot be read (audit H#9, accepted):
+    // nothing here can be guessed. A sign-in needs a single-use challenge
+    // from the options route and a signature made with a private key that
+    // never leaves the person's device, so the IP limit only slows noise.
+    // Closed, a limiter outage would lock every passkey user out. Reported,
+    // never silent.
     if (limit.error) reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "passkey-rate-limit" });
     if (!limit.allowed) {
         return NextResponse.json({ success: false, error: "too_many" }, { status: 429, headers: rateLimitHeaders(limit, IP_LIMIT) });

@@ -19,7 +19,7 @@ export function addressWithLandmark(address: string, landmark: string): string {
 }
 
 export function expressWhatsappHref(
-  m: Pick<ExpressModel, "waHref" | "ctx" | "product" | "qty" | "form" | "total" | "locale">,
+  m: Pick<ExpressModel, "waHref" | "ctx" | "product" | "qty" | "form" | "total" | "delivery" | "locale">,
   landmark: string,
 ): string | null {
   // The model's link already encodes "WhatsApp is on and the tenant has a
@@ -42,7 +42,9 @@ export function expressWhatsappHref(
           : undefined,
         address: address || undefined,
       },
-      total: formatPrice(m.total, m.locale),
+      // `delivery` is null while the total leaves it out (the model's
+      // link marks that total the same way).
+      total: { amount: formatPrice(m.total, m.locale), withDelivery: m.delivery !== null },
     },
     m.locale,
   );

@@ -13,7 +13,7 @@ import {
 } from "@/lib/supabase";
 import { createBulkActions } from "@/hooks/order-crud/bulk-actions";
 import * as orderRecords from "@/lib/orders/order-records";
-import { exportOrders as exportOrdersFromUtils } from "@/lib/order-export-utils";
+import { exportOrdersToCSV } from "@/lib/order-export-utils";
 import { calculateTotal } from "@/lib/order-utils";
 import type { CreateOrderInput, CreateOrderResult } from "@/types/order";
 import { activityLogger } from "@/lib/activity-logger";
@@ -73,7 +73,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     useLayoutEffect(() => {
         authRef.current = { user, profile, session };
     });
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const tRef = useRef(t);
     useLayoutEffect(() => {
         tRef.current = t;
@@ -879,9 +879,10 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
      * delegates, so the mobile export and the desktop export produce identical
      * files and the CSV quoting fix applies to both.
      */
-    function exportOrders(orderIds: string[], format: "csv" | "xlsx" = "csv") {
+    function exportOrders(orderIds: string[]) {
         const ordersToExport = orders.filter((o) => orderIds.includes(o.id));
-        return exportOrdersFromUtils(ordersToExport, format);
+        // The file speaks the app's language, like the orders page's report.
+        return exportOrdersToCSV(ordersToExport, { t, locale: language });
     }
 
     // =============================================

@@ -30,7 +30,7 @@ import type {
   RuntimeContext,
   SectionInstance,
 } from "@scheniders/shared";
-import { RenderSection, pageRuntime } from "@scheniders/sections";
+import { RenderSection, pageRuntime, withDefaultSections } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
@@ -161,25 +161,34 @@ export function SchneidersPreviewLiveRenderer({
           .filter((inst): inst is SectionInstance => inst !== null && isSectionEnabled(inst, runtime))
       : [];
 
-  // The page's own sections render as the live page renders them
-  // (RenderPage), knowing what else is on the page; the header and footer
-  // with the plain runtime, as storefront-globals renders them.
-  const pageSections = pageConfig.sections.filter((s) => s.enabled);
+  // The editor posts the page as the merchant built it. A page left with no
+  // sections shows shoppers the sections the store fills it with (the
+  // policy built from the shop's settings, the default order confirmation:
+  // withDefaultSections), so the preview shows them too, as stand-ins. They
+  // are not in the config, so the editor must not select or edit them: an
+  // edit would have no section to land in. The editor's empty-page card
+  // adds them to the page instead. The page's own sections render as the
+  // live page renders them (RenderPage), knowing what else is on the page;
+  // the header and footer with the plain runtime, as storefront-globals
+  // renders them.
+  const pageIsEmpty = pageConfig.sections.length === 0;
+  const pageSections = withDefaultSections(pageConfig).sections.filter((s) => s.enabled);
   const sectionRuntime = pageRuntime(runtime, pageSections);
-  const render = (instance: SectionInstance, sectionOf: RuntimeContext) => (
+  const render = (instance: SectionInstance, sectionOf: RuntimeContext, standIn: boolean): React.ReactElement => (
     <RenderSection
       key={instance.id}
       instance={instance}
       runtime={sectionOf}
       renderCtx={renderCtx}
+      standIn={standIn}
     />
   );
 
   return (
     <>
-      {chrome(TOP_SLOTS).map((instance) => render(instance, runtime))}
-      {pageSections.map((instance) => render(instance, sectionRuntime))}
-      {chrome(BOTTOM_SLOTS).map((instance) => render(instance, runtime))}
+      {chrome(TOP_SLOTS).map((instance) => render(instance, runtime, false))}
+      {pageSections.map((instance) => render(instance, sectionRuntime, pageIsEmpty))}
+      {chrome(BOTTOM_SLOTS).map((instance) => render(instance, runtime, false))}
     </>
   );
 }

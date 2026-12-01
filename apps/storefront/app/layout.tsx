@@ -1,20 +1,30 @@
 import type { Metadata } from "next";
-import { brandFontVars } from "./fonts/brand-fonts";
+import { brandFontFirstPaintVars, brandFontVars } from "./fonts/brand-fonts";
+import { brandFontNoScriptCss, brandFontReleaseScript } from "@/lib/brand-font-release";
 import "./globals.css";
 import { ICON_FONT_SUBSET_HREF } from "@scheniders/sections/helpers/icon-names";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
 
 export const metadata: Metadata = {
-  title: "Scheniders Storefront",
-  description: "E-commerce storefronts powered by Scheniders Platform",
+  // The fallback for a page with no store of its own; a store's pages name
+  // the shop (see app/s/[tenant]/layout.tsx).
+  title: "Fermi",
+  description: "فيرمي: نظام الطلبات للمتاجر الإلكترونية بالعراق. Fermi, the order system for online stores in Iraq.",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" style={brandFontVars}>
+    <html lang="ar" style={brandFontFirstPaintVars}>
       <head>
+        {/* The brand fonts start downloading once the page's scripts are in,
+            not at first layout, where they queue ahead of the scripts: see
+            lib/brand-font-release.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: brandFontReleaseScript(brandFontVars) }} />
+        <noscript>
+          <style dangerouslySetInnerHTML={{ __html: brandFontNoScriptCss(brandFontVars) }} />
+        </noscript>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

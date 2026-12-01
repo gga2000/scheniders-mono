@@ -63,7 +63,11 @@ function panel(stage: CustomerOrderStage, locale: LocaleCode = "ar"): string {
       { base: "", children: null },
       React.createElement(OrderStatusPanel, {
         order: { order_number: "4260910007", status: "placed", stage },
-        narrative: resolveNarrative(stage, locale, undefined, "0770 123 4567"),
+        narrative: resolveNarrative(stage, locale, undefined, {
+          call: "0770 123 4567",
+          whatsapp: "07701234567",
+          confirmationSent: false,
+        }),
         showTimeline: true,
         locale,
         whatsapp: "07701234567",

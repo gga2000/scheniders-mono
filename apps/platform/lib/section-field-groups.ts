@@ -115,7 +115,7 @@ function classifyKey(key: string): FieldGroup {
     // ── Essential (default) ────────────────────────────────────────────
     // Catches: *_i18n, items, image_url, video_url, poster_url, logos,
     //          images, pills, tabs, messages_i18n, paragraphs_i18n,
-    //          governorates_covered, baghdad_hours, provinces_hours, etc.
+    //          governorates_covered, own_baghdad_hours, own_provinces_hours, etc.
     return "essential";
 }
 

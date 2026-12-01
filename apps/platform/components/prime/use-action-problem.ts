@@ -14,6 +14,8 @@ export function useActionProblem() {
                 return t("prime.cash.error.conflict");
             case "prepaid":
                 return t("prime.cash.error.prepaid");
+            case "pays_customer":
+                return t("prime.cash.error.paysCustomer");
             case "not_on_payment":
                 return t("prime.cash.error.notOnPayment");
             case "unknown_payment":

@@ -3,7 +3,9 @@
 // =====================================================================
 // Order lookup + status timeline. Lookups POST `{ tenant_id, phone,
 // order_number? }` to `/api/orders/lookup`; the response's customer stage
-// picks the merchant's narrative and lights the 5-step timeline.
+// picks the merchant's narrative and lights the 5-step timeline. Its
+// `confirmation_sent` (the platform's send log, as on the thank-you call
+// card) is the one fact that lets the narrative name WhatsApp.
 //
 // Contract (P1-24, revised 2026-11-01): the phone is required, the order
 // number is optional.
@@ -38,13 +40,15 @@ import {
   coerceStage,
   resolveNarrative,
   type CustomerOrderStage,
+  type OrderStatusNarrative,
   type ResolvedNarrative,
   type TimelineStage,
+  type TrackerChannels,
   type StoreConfigV2,
 } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, MaterialIcon } from "./helpers/primitives";
-import { formatCount } from "./helpers/format";
+import { formatPieces } from "./helpers/format";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
@@ -83,7 +87,7 @@ const STRINGS = {
     ar: "اكتب رقم الموبايل اللي طلبت بيه. رقم الطلب اختياري.",
     ku: "ئەو ژمارە مۆبایلەی پێی داواکاریت کردووە بنووسە. ژمارەی داواکاری ئارەزوومەندانەیە.",
   },
-  phone: { en: "Phone number", ar: "رقم الهاتف", ku: "ژمارەی مۆبایل" },
+  phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
   orderNumber: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
   optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
   yourOrders: { en: "Your latest orders", ar: "آخر طلباتك", ku: "دوایین داواکارییەکانت" },
@@ -94,8 +98,8 @@ const STRINGS = {
     ar: "تغيّرت حالة طلبك {number}: {title}",
     ku: "دۆخی داواکاری {number} گۆڕا: {title}",
   },
-  find: { en: "Find order", ar: "ابحث عن الطلب", ku: "داواکاری بدۆزەرەوە" },
-  searching: { en: "Searching…", ar: "جارٍ البحث…", ku: "گەڕان…" },
+  find: { en: "Find order", ar: "دوّر على طلبك", ku: "داواکاری بدۆزەرەوە" },
+  searching: { en: "Searching…", ar: "دا ندوّر…", ku: "گەڕان…" },
   order: { en: "Order", ar: "رقم الطلب", ku: "داواکاری" },
   // One message per failure class so the shopper knows what to change.
   errInvalid: {
@@ -105,29 +109,43 @@ const STRINGS = {
   },
   errNotFound: {
     en: "No order matches those details.",
-    ar: "لم نجد طلباً بهذه البيانات.",
+    ar: "ماكو طلب بهذي المعلومات.",
     ku: "هیچ داواکارییەک بەم زانیارییانە نەدۆزرایەوە.",
   },
   errRate: {
     en: "Too many tries. Wait a few minutes, then try again.",
-    ar: "محاولات كثيرة. انتظر كم دقيقة وحاول مرة ثانية.",
+    ar: "جرّبت هواية مرات. انتظر كم دقيقة وجرّب مرة ثانية.",
     ku: "هەوڵدانی زۆر. چەند خولەکێک چاوەڕێ بکە، پاشان دووبارە هەوڵ بدەرەوە.",
   },
+  // The day's wrong guesses for this phone or address are used up: minutes
+  // of waiting will not help.
+  errRateDay: {
+    en: "Too many tries today. Try again tomorrow.",
+    ar: "جرّبت هواية مرات اليوم. جرّب مرة ثانية باجر.",
+    ku: "هەوڵدانی زۆر بۆ ئەمڕۆ. سبەی دووبارە هەوڵ بدەرەوە.",
+  },
   errServer: {
-    en: "We couldn't reach the server. Try again in a moment.",
-    ar: "تعذّر الاتصال بالخادم. حاول مرة أخرى بعد قليل.",
+    en: "We couldn't connect. Try again in a moment.",
+    ar: "ما كدرنا نتصل. جرّب مرة ثانية بعد شوية.",
     ku: "نەتوانرا پەیوەندی بە ڕاژەکار بکرێت. دوای کەمێک دووبارە هەوڵ بدەرەوە.",
   },
 } as const;
 
-type LookupError = "invalid" | "not_found" | "rate" | "server";
+/** rate: a ten-minute bucket; rate_day: a wait of over an hour, the day's wrong guesses. */
+export type LookupError = "invalid" | "not_found" | "rate" | "rate_day" | "server";
 
 const ERROR_STRING: Record<LookupError, { en: string; ar: string; ku: string }> = {
   invalid: STRINGS.errInvalid,
   not_found: STRINGS.errNotFound,
   rate: STRINGS.errRate,
+  rate_day: STRINGS.errRateDay,
   server: STRINGS.errServer,
 };
+
+/** The line the shopper reads for a failed lookup. */
+export function lookupErrorText(error: LookupError, locale: LocaleCode): string {
+  return resolveI18n(ERROR_STRING[error], locale);
+}
 
 export interface OrderResult {
   order_number: string;
@@ -137,6 +155,9 @@ export interface OrderResult {
   customer_name?: string;
   governorate?: string;
   review_product_slug?: string;
+  /** The platform logged this order's WhatsApp confirmation as sent.
+   *  Absent from an older lookup, which reads as not sent. */
+  confirmation_sent?: boolean;
 }
 
 /** One row of a phone-only lookup: masked, nothing that names the buyer. */
@@ -148,6 +169,8 @@ export interface PhoneOrder {
   /** ISO timestamp the order was placed. */
   placed_at: string;
   item_count: number;
+  /** As on OrderResult. */
+  confirmation_sent?: boolean;
 }
 
 /** A successful lookup: one order (phone + number) or a phone's list. */
@@ -163,9 +186,15 @@ const FINAL_STAGES: ReadonlySet<CustomerOrderStage> = new Set(["delivered", "can
  *  minutes; one every two minutes leaves the shopper five of their own. */
 const LIVE_REFRESH_MS = 120_000;
 
-/** A list row as the panel's order: the stage is all it carries. */
+/** A list row as the panel's order: its stage, and whether its WhatsApp
+ *  confirmation went out, are all it carries. */
 export function phoneOrderAsResult(row: PhoneOrder): OrderResult {
-  return { order_number: row.order_number, status: row.stage, stage: row.stage };
+  return {
+    order_number: row.order_number,
+    status: row.stage,
+    stage: row.stage,
+    ...(row.confirmation_sent !== undefined ? { confirmation_sent: row.confirmation_sent } : {}),
+  };
 }
 
 /** A list row's identity. The number is masked, so two orders can share
@@ -229,10 +258,35 @@ export function stageOf(order: OrderResult): CustomerOrderStage {
   return coerceStage(order.stage ?? order.status);
 }
 
-function classify(status: number): LookupError {
+/** The store's words for where this order is: the merchant's copy over the
+ *  shipped lines, through the channels the store has, naming WhatsApp only
+ *  for an order whose confirmation the platform sent. */
+export function orderNarrative(
+  order: OrderResult,
+  locale: LocaleCode,
+  narratives: Partial<Record<CustomerOrderStage, OrderStatusNarrative>> | null,
+  channels: Pick<TrackerChannels, "call" | "whatsapp">,
+): ResolvedNarrative {
+  return resolveNarrative(stageOf(order), locale, narratives, {
+    ...channels,
+    confirmationSent: order.confirmation_sent === true,
+  });
+}
+
+/** Past this wait a 429 is not a ten-minute bucket (at most 600 seconds)
+ *  but the day's budget of wrong order-number guesses for this phone or
+ *  address, which refills a day after it was first spent. */
+const LONG_WAIT_SECONDS = 3600;
+
+/** What went wrong, from the API's status and, on a 429, its Retry-After
+ *  (whole seconds, as /api/orders/lookup sends it). */
+export function classifyLookupFailure(status: number, retryAfter: string | null): LookupError {
   if (status === 400) return "invalid";
   if (status === 404) return "not_found";
-  if (status === 429) return "rate";
+  if (status === 429) {
+    const wait = Number(retryAfter);
+    return Number.isFinite(wait) && wait > LONG_WAIT_SECONDS ? "rate_day" : "rate";
+  }
   return "server";
 }
 
@@ -244,15 +298,15 @@ const DASHED_DIVIDER =
 /** sessionStorage key the lookup form uses to hand over the phone. */
 const TRACK_PHONE_KEY = "sch:track:phone";
 
-interface LookupQuery {
+export interface LookupQuery {
   phone: string;
   /** Null = phone-only lookup. */
   orderNumber: string | null;
 }
 
-type LookupOutcome = { ok: true; result: LookupResult } | { ok: false; error: LookupError };
+export type LookupOutcome = { ok: true; result: LookupResult } | { ok: false; error: LookupError };
 
-async function requestLookup(tenantId: string, q: LookupQuery): Promise<LookupOutcome> {
+export async function requestLookup(tenantId: string, q: LookupQuery): Promise<LookupOutcome> {
   try {
     // SEC: POST, not GET. A query string carrying the customer's phone is
     // written to edge access logs and to any referrer sent onward. The body
@@ -266,7 +320,7 @@ async function requestLookup(tenantId: string, q: LookupQuery): Promise<LookupOu
         ...(q.orderNumber ? { order_number: q.orderNumber } : {}),
       }),
     });
-    if (!res.ok) return { ok: false, error: classify(res.status) };
+    if (!res.ok) return { ok: false, error: classifyLookupFailure(res.status, res.headers.get("Retry-After")) };
     const result = parseLookup(await res.json());
     return result ? { ok: true, result } : { ok: false, error: "server" };
   } catch {
@@ -295,16 +349,6 @@ function placedDay(iso: string, locale: LocaleCode): string {
   }).format(new Date(ms));
 }
 
-function pieceCount(n: number, locale: LocaleCode): string {
-  return formatCount(n, locale, {
-    one: locale === "en" ? "1 item" : "قطعة وحدة",
-    two: locale === "en" ? "2 items" : "قطعتين",
-    few: locale === "en" ? "{count} items" : "{count} قطع",
-    many: locale === "en" ? "{count} items" : "{count} قطعة",
-    other: locale === "en" ? "{count} items" : "{count} قطعة",
-  });
-}
-
 export function OrderTrackerRender({
   props,
   ctx,
@@ -323,7 +367,7 @@ export function OrderTrackerRender({
   const phone_number = resolveTrackerContact(ctx.tenant);
   const narratives = tenant.store_config_v2?.commerce?.order_status_narratives ?? null;
   const narrative = (o: OrderResult): ResolvedNarrative =>
-    resolveNarrative(stageOf(o), locale, narratives, phone_number);
+    orderNarrative(o, locale, narratives, { call: phone_number, whatsapp });
   const errorId = useId();
   const [phone, setPhone] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
@@ -427,13 +471,13 @@ export function OrderTrackerRender({
       const outcome = await requestLookup(tenantId, query);
       if (cancelled) return;
       if (!outcome.ok) {
-        if (outcome.error === "rate") setLivePaused(true);
+        if (outcome.error === "rate" || outcome.error === "rate_day") setLivePaused(true);
         return;
       }
       const before = resultRef.current;
       const changed = before ? firstStageChange(before, outcome.result) : null;
       if (changed) {
-        const title = resolveNarrative(stageOf(changed), locale, narratives, phone_number).title;
+        const title = orderNarrative(changed, locale, narratives, { call: phone_number, whatsapp }).title;
         setAnnouncement(
           resolveI18n(STRINGS.changed, locale)
             .replace("{number}", changed.order_number)
@@ -456,7 +500,7 @@ export function OrderTrackerRender({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [live, query, tenantId, locale, narratives, phone_number]);
+  }, [live, query, tenantId, locale, narratives, phone_number, whatsapp]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -580,7 +624,7 @@ export function OrderTrackerRender({
               role="alert"
               className="font-label font-bold text-sm text-bk-danger"
             >
-              {resolveI18n(ERROR_STRING[error], locale)}
+              {lookupErrorText(error, locale)}
             </p>
           )}
         </form>
@@ -703,7 +747,7 @@ export function PhoneOrderList({
                         <span aria-hidden="true">·</span>
                       </>
                     )}
-                    <bdi>{pieceCount(row.item_count, locale)}</bdi>
+                    <bdi>{formatPieces(row.item_count, locale)}</bdi>
                   </span>
                 </span>
                 <bdi className="max-w-[45%] truncate font-body text-sm font-bold text-bk-ink">

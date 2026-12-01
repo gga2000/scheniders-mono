@@ -12,9 +12,7 @@ import {
   cn,
   IRAQ_GOVERNORATES,
   computeDeliveryFee,
-  etaForGovernorate,
   resolveI18n,
-  summarizeDelivery,
 } from "@scheniders/shared";
 import type { GovernorateShippingConfig, LocaleCode } from "@scheniders/shared";
 import { ContactLine } from "../helpers/contact-line";
@@ -31,18 +29,9 @@ import { PromiseBand } from "./promise-band";
 import { readsRtl, xs } from "./text";
 import { ExpressTrustStrip } from "./trust-strip";
 
-/** True when every governorate's computed fee is 0 for this basket. */
-/** The ETA (hours) for this basket: the chosen governorate's, else the
- *  slowest one's when every governorate declares one; null = none set. */
-function etaHoursOf(m: ExpressModel): number | null {
-  const code = IRAQ_GOVERNORATES.find((g) => g.code === m.form.governorate_code)?.code;
-  if (code) return etaForGovernorate(m.shipping, code);
-  return summarizeDelivery(m.shipping, { subtotalIqd: m.subtotal, itemCount: m.qty }).eta_hours?.max ?? null;
-}
-
 /** «الوصول المتوقع»: drawn only once the client knows today's date. */
 function ArrivalRow({ m, locale, rtl }: { m: ExpressModel; locale: LocaleCode; rtl: boolean }) {
-  const line = useArrivalDay(etaHoursOf(m), locale);
+  const line = useArrivalDay(m.arrivalHours, locale);
   if (!line) return null;
   return (
     <Row
@@ -57,6 +46,7 @@ function ArrivalRow({ m, locale, rtl }: { m: ExpressModel; locale: LocaleCode; r
   );
 }
 
+/** True when every governorate's computed fee is 0 for this basket. */
 export function isDeliveryFreeEverywhere(
   subtotal: number,
   qty: number,
@@ -377,7 +367,7 @@ export function CheckoutRow({
             "flex items-center justify-center gap-1.5 text-center font-bk-body text-[13px] text-bk-ink-soft",
             rtl && "flex-row-reverse",
           )}
-          data-i18n-field="reassurance_i18n"
+          data-i18n-field={m.reassuranceOwn ? "reassurance_i18n" : undefined}
         >
           <MaterialIcon
             name="verified_user"

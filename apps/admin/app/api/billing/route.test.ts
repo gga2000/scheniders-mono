@@ -80,6 +80,16 @@ describe("GET /api/billing", () => {
     expect(body.recentTransactions.map((t: { id: string }) => t.id)).toEqual(["t-1"]);
   });
 
+  it("leaves free days (gift rows) out of the recent money, as Wallets showed it before them", async () => {
+    stub.state.tables.tenants = [shop(1)];
+    stub.state.tables.wallet_transactions = [
+      { id: "t-1", type: "charge", amount_iqd: -55, tenants: { business_name: "Shop 1", is_demo: false, is_prospect: false } },
+      { id: "g-1", type: "gift", amount_iqd: 0, tenants: { business_name: "Shop 1", is_demo: false, is_prospect: false } },
+    ];
+    const body = await (await call()).json();
+    expect(body.recentTransactions.map((t: { id: string }) => t.id)).toEqual(["t-1"]);
+  });
+
   it.each(["tenants", "wallet_transactions"])("answers 500 when the %s read fails, not with short totals", async (table) => {
     stub.state.failing.add(table);
     expect((await call()).status).toBe(500);

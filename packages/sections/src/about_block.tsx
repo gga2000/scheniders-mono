@@ -17,6 +17,7 @@ import {
   Sticker,
 } from "./helpers/primitives";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 
@@ -34,8 +35,8 @@ const defaultProps: Props = {
   eyebrow_i18n: { en: "Our story", ar: "قصّتنا" },
   title_i18n: { en: "Schneiders, started in Baghdad.", ar: "شنايدرز، انطلقت من بغداد." },
   body_i18n: {
-    en: "We build everyday essentials for Iraq — designed locally, made to last, delivered fast.",
-    ar: "نصنع أساسيات يومية تليق بإيقاع العراق — تصميم محلي، جودة ثابتة، توصيل سريع.",
+    en: "We build everyday essentials for Iraq — designed locally, made to last, delivered to every governorate.",
+    ar: "نصنع أساسيات يومية تليق بإيقاع العراق — تصميم محلي، جودة ثابتة، وتوصيل لكل المحافظات.",
   },
   image_url: undefined,
   image_position: "right",
@@ -115,6 +116,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: AboutBlock,
+  withCurrentCopy: withPromiseCopy<Props>("about_block"),
 };
 
 registerSection(definition);

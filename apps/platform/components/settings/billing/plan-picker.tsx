@@ -53,7 +53,7 @@ export function PlanPicker({
     if (selfServe.length === 0) return null;
 
     return (
-        <section className="pastel-card p-6" data-testid="plan-picker">
+        <section className="pastel-card p-6" data-testid="plan-picker" data-setting="plans">
             <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h3 className="text-base font-semibold text-foreground">{t("plans.title")}</h3>

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useVoiceRecorder, type RecorderFailure } from "@/hooks/use-voice-recorder";
+import { readGeminiRefusal, type GeminiRefusalCode } from "@/lib/gemini-refusal";
 import { VOICE_TYPING_MAX_SECONDS } from "@/lib/voice/voice-typing-limits";
 import type { SpeechFailure } from "@/lib/voice/speech-text";
 
-export type GeminiTypingFailure = SpeechFailure | "limit";
+/** `limit`: the store's or the member's day is used up; a refusal code: the platform's Gemini budget said no. */
+export type GeminiTypingFailure = SpeechFailure | "limit" | GeminiRefusalCode;
 
 const TranscribeReply = z.object({ text: z.string() });
 
@@ -36,6 +38,11 @@ export function useGeminiTyping({ language, onText, onFailure }: {
                 body.append("audio", clip, "voice");
                 body.append("lang", language);
                 const response = await authedFetch("/api/voice/transcribe", { method: "POST", body });
+                const refused = await readGeminiRefusal(response);
+                if (refused) {
+                    handlers.current.onFailure(refused);
+                    return;
+                }
                 if (response.status === 429) {
                     handlers.current.onFailure("limit");
                     return;

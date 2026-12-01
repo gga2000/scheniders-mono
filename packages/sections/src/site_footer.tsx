@@ -10,6 +10,7 @@
 
 import { z } from "zod";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteFooterRender } from "./site_footer.client";
@@ -170,6 +171,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: SiteFooterWithoutReward,
+  withCurrentCopy: withPromiseCopy<Props>("site_footer"),
 };
 
 registerSection(definition);

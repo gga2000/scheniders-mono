@@ -22,10 +22,28 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         only: a deleted lead takes its history with it.
  *   update_settings     — also covers the industry list leads are sorted by.
  *   link_prime          — approve a shop's Prime link (the shop's own check
- *                         found the account; another shop uses it, or a Prime
- *                         shop must be picked), which tells the shop. Open to
- *                         support_staff: linking couriers is day-to-day
- *                         onboarding work.
+ *                         found the account; a Prime shop must be picked),
+ *                         which tells the shop. Open to support_staff:
+ *                         linking couriers is day-to-day onboarding work. On
+ *                         its own it links only an account the shop proved
+ *                         with its WhatsApp code and no other shop holds;
+ *                         support staff still see every request in the queue.
+ *   override_prime_link — staff decisions a code or another shop would
+ *                         otherwise make (F-01, D-01): link a shop to a Prime
+ *                         account another shop already holds, and every link
+ *                         of an existing account the shop did not prove with
+ *                         its code, whatever the reason: a code can still
+ *                         reach the owner, wrong tries locked its codes, or
+ *                         no code can reach it (needs_review: no mobile on
+ *                         the account, or the WhatsApp code switch is off,
+ *                         which makes it every request). The super admin
+ *                         phones the number on the Prime account first and
+ *                         writes who answered (10 characters or more).
+ *                         Super admins only: two shops on one Prime account
+ *                         share its payments and deliveries, and the code is
+ *                         what proves an account is the shop's.
+ *                         approve_prime_link_request checks this flag AND an
+ *                         active super admin row in admin_users itself.
  *   handle_support      — read merchant support conversations, reply, take
  *                         ownership and mark them solved. Open to both roles:
  *                         answering merchants is the support team's job.
@@ -66,10 +84,16 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         along (copy it into Interakt, mark it sent to Meta,
  *                         approved with Meta's category, or rejected / declined
  *                         with the reason the shop reads, which refunds the
- *                         shop once). Open to support_staff on purpose: it is
+ *                         shop once), and take a live one down without a
+ *                         refund. Open to support_staff on purpose: it is
  *                         day-to-day Interakt work, a refund only returns the
  *                         shop's own payment for that message, and every step
- *                         is in the staff log.
+ *                         is in the staff log. Taking a live message down
+ *                         WITH a refund also needs top_up_wallet (super
+ *                         admins): there the money goes back by staff's own
+ *                         choice, not by a rule. The route and the database
+ *                         (admin_custom_whatsapp_template_step, from
+ *                         admin_users) both check it (round 4, N4).
  */
 const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
   super_admin: new Set([
@@ -89,6 +113,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "convert_lead",
     "delete_leads",
     "link_prime",
+    "override_prime_link",
     "handle_support",
     "pause_whatsapp",
     "check_payments",

@@ -5,6 +5,7 @@ import { AlertTriangle, Copy } from "lucide-react";
 import type { Order } from "@/types/order";
 import type { DuplicateDispatchPair, DuplicateGuardAction } from "@/lib/duplicate-window";
 import { cn, formatIQD } from "@/lib/utils";
+import { orderListTotal } from "@/lib/order-money";
 import { formatPhoneGrouped } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { useStatusLabel } from "@/hooks/use-status-label";
@@ -61,7 +62,7 @@ function OrderSummary({ order, label, tone }: { order: Order; label: string; ton
                 {mergeOrderItems(order.items).map(i => `${orderItemLabel(i)} ×${i.quantity}`).join(separator) || "—"}
             </p>
             <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="font-bold text-slate-800 tabular-nums" dir="ltr">{formatIQD(order.price)}</span>
+                <span className="font-bold text-slate-800 tabular-nums" dir="ltr">{formatIQD(orderListTotal(order))}</span>
                 <span className="text-[11px] text-slate-500" dir="ltr">
                     {new Date(order.created_at).toLocaleString("en-GB", {
                         day: "2-digit",

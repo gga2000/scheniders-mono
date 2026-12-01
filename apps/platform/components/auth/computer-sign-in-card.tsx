@@ -7,8 +7,10 @@
 // (with its own camera, or the button on the phone's setup screen) and
 // presses yes; this page then receives that person's session and opens the
 // shop (lib/computer-sign-in.ts). The page keeps the secret; the code carries
-// only the request id. A code lasts a few minutes and is replaced while the
-// page stays open, up to a handful of times, then waits for a press.
+// only the request id. Next to the code is a 2-digit number the phone must
+// pick from three before its yes counts (security audit A-02). A code lasts a
+// few minutes and is replaced while the page stays open, up to a handful of
+// times, then waits for a press.
 // =====================================================================
 
 import { useEffect } from "react";
@@ -17,7 +19,7 @@ import { Loader2, RotateCw, Smartphone } from "lucide-react";
 import { z } from "zod";
 import { safeRedirectPath } from "@scheniders/shared/safe-redirect-path";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { SIGN_IN_CODE_LIFE_MS, computerSignInPath } from "@/lib/computer-sign-in";
+import { SIGN_IN_CODE_LIFE_MS, SIGN_IN_NUMBER_MAX, SIGN_IN_NUMBER_MIN, computerSignInPath } from "@/lib/computer-sign-in";
 import { cn } from "@/lib/utils";
 
 /** How often the page asks whether its code was scanned. */
@@ -34,17 +36,27 @@ const CODE_KEY = ["computer-sign-in-code"] as const;
 
 const codeSchema = z.object({
     success: z.literal(true),
-    data: z.object({ id: z.uuid(), secret: z.string(), expires_at: z.string() }),
+    data: z.object({
+        id: z.uuid(),
+        secret: z.string(),
+        expires_at: z.string(),
+        number: z.number().int().min(SIGN_IN_NUMBER_MIN).max(SIGN_IN_NUMBER_MAX),
+    }),
 });
 const waitSchema = z.object({
     success: z.literal(true),
-    data: z.object({ state: z.enum(["waiting", "approved", "declined", "expired", "used", "failed", "signed_in"]) }),
+    data: z.object({
+        state: z.enum(["waiting", "approved", "declined", "expired", "used", "failed", "signed_in"]),
+        reason: z.enum(["no", "wrong_number"]).optional(),
+    }),
 });
-type WaitState = z.infer<typeof waitSchema>["data"]["state"];
+/** The server's state, with a code closed by a wrong number told apart from «مو آني». */
+type WaitState = z.infer<typeof waitSchema>["data"]["state"] | "wrong_number";
 
 interface Code {
     id: string;
     secret: string;
+    number: number;
     image: string;
 }
 
@@ -64,7 +76,7 @@ async function requestCode(): Promise<Code> {
         errorCorrectionLevel: "M",
         color: { dark: "#1E1E1E", light: "#FFFFFF" },
     });
-    return { id: body.data.id, secret: body.data.secret, image };
+    return { id: body.data.id, secret: body.data.secret, number: body.data.number, image };
 }
 
 /** Whether the code was scanned; on "signed_in" this response carried the session cookies. */
@@ -77,7 +89,8 @@ async function askWait(code: Code): Promise<WaitState> {
     // Unknown to the server (a day old, or never made): this code is over.
     if (res.status === 404) return "expired";
     if (!res.ok) throw new Error(`computer sign-in wait: HTTP ${res.status}`);
-    return waitSchema.parse(await res.json()).data.state;
+    const { state, reason } = waitSchema.parse(await res.json()).data;
+    return state === "declined" && reason === "wrong_number" ? "wrong_number" : state;
 }
 
 function readReturnTo(): string {
@@ -125,6 +138,7 @@ export function ComputerSignInCard({ tone }: { tone: "dark" | "light" }) {
         : !code ? "loading"
         : state === "signed_in" ? "opening"
         : state === "declined" ? "declined"
+        : state === "wrong_number" ? "wrong_number"
         : state === "failed" ? "failed"
         : state === "expired" || state === "used" ? "paused"
         : "code";
@@ -132,6 +146,7 @@ export function ComputerSignInCard({ tone }: { tone: "dark" | "light" }) {
     const dark = tone === "dark";
     const message =
         showing === "declined" ? t("computerSignIn.declined")
+        : showing === "wrong_number" ? t("computerSignIn.wrongNumber")
         : showing === "failed" ? t("computerSignIn.failed")
         : showing === "error" ? t("computerSignIn.error")
         : showing === "paused" ? t("computerSignIn.paused")
@@ -175,6 +190,24 @@ export function ComputerSignInCard({ tone }: { tone: "dark" | "light" }) {
                 <p role="status" className={cn("mt-1.5 text-[13px] leading-relaxed", dark ? "text-[#C9C4B8]" : "text-[#8A847A]")}>
                     {message}
                 </p>
+                {showing === "code" && code && (
+                    <div className="mt-2.5 flex items-center gap-3">
+                        <span
+                            dir="ltr"
+                            data-testid="computer-sign-in-number"
+                            className={cn(
+                                "font-[family-name:var(--font-fermi-display),var(--font-geist-sans)] text-[34px] font-bold leading-none tracking-[0.08em] tabular-nums",
+                                dark ? "text-white" : "text-[#1E1E1E]",
+                            )}
+                        >
+                            {code.number}
+                        </span>
+                        <span className="grid gap-0.5 text-[12px] leading-snug">
+                            <span className={cn("font-semibold", dark ? "text-white" : "text-[#1E1E1E]")}>{t("computerSignIn.number.pick")}</span>
+                            <span className={dark ? "text-[#C9C4B8]" : "text-[#8A847A]"}>{t("computerSignIn.number.must")}</span>
+                        </span>
+                    </div>
+                )}
             </div>
         </section>
     );

@@ -49,8 +49,8 @@ function acquire(
     let entry = registry.get(topic);
 
     if (!entry) {
-        // Private: realtime.messages lets only members of the order's own store
-        // join presence:<orderId> (migration realtime_order_presence_private).
+        // Private: realtime.messages lets only active members of the order's
+        // own store join presence:<orderId> (realtime_order_presence_allowed).
         const channel = supabase.channel(`presence:${topic}`, {
             config: { private: true, presence: { key: identity.id } },
         });
@@ -103,8 +103,21 @@ function acquire(
     };
 }
 
+/**
+ * Who else has this resource open, on presence:<channelId>.
+ *
+ * A support look-only view never joins: staff looking at a shop must not show
+ * up as a teammate viewing an order, nor read which members have it open
+ * (the database refuses the look too, realtime_order_presence_allowed). As in
+ * useTenantPresence, the auth provider publishes the user before it knows
+ * whether the sign-in is look-only, so the channel waits for the tenant's
+ * access read (profileLoaded turns true in the same render as supportView)
+ * and for a role in the tenant (a failed access read ends loading with no
+ * role and no look-only flag).
+ */
 export function usePresence(channelId: string) {
-    const { user, profile } = useAuth();
+    const { user, profile, supportView, profileLoaded, role } = useAuth();
+    const canJoin = profileLoaded && role !== null && supportView === null;
     const [activeUsers, setActiveUsers] = useState<PresenceUser[]>([]);
     const [isConnected, setIsConnected] = useState(false);
 
@@ -120,7 +133,7 @@ export function usePresence(channelId: string) {
     const hasProfile = !!profile;
 
     useEffect(() => {
-        if (!userId || !hasProfile || !channelId) return;
+        if (!userId || !hasProfile || !channelId || !canJoin) return;
 
         const identity: PresenceUser = {
             id: userId,
@@ -140,7 +153,7 @@ export function usePresence(channelId: string) {
             release();
             setIsConnected(false);
         };
-    }, [channelId, userId, hasProfile]);
+    }, [channelId, userId, hasProfile, canJoin]);
 
     // Filter out current user from "others" list if needed, or return all
     const otherUsers = activeUsers.filter(u => u.id !== user?.id);
