@@ -11,8 +11,13 @@ vi.mock("@/lib/billing/lock-refusal", async () => {
     };
 });
 
+// consume_ai_budget, behind the real lib/anthropic-budget.
+const budget = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: vi.fn(),
+    createSupabaseServiceClient: () => ({
+        rpc: (name: string, args: Record<string, unknown>) => ({ single: async () => budget.answer(name, args) }),
+    }),
 }));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({
     resolveActiveTenant: vi.fn(async () => ({ ok: true, tenantId: "t1", role: "employee", platformAdmin: false })),
@@ -47,10 +52,25 @@ const COPY = {
     ku: { title: "مۆم", description: "پێناسە." },
 };
 
+const RESET_AT = "2026-12-01T00:00:00Z";
+const budgetSays = (refused: "store" | "never_paid" | "platform" | null) => ({
+    data: refused === null
+        ? { allowed: true, refused: null, reset_at: RESET_AT, never_paid: true, half_crossed: false }
+        : { allowed: false, refused, reset_at: RESET_AT, never_paid: true },
+    error: null,
+});
+
+const succeeds = () =>
+    vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ content: [{ type: "text", text: JSON.stringify(COPY) }] }),
+    }));
+
 beforeEach(() => {
     vi.clearAllMocks();
     process.env.ANTHROPIC_API_KEY = "test-key";
     lockState.locked = false;
+    budget.answer.mockResolvedValue(budgetSays(null));
 });
 
 describe("POST /api/ai/product-copy", () => {
@@ -163,5 +183,37 @@ describe("POST /api/ai/product-copy", () => {
         );
         const res = await POST(req({ name: "X" }) as never);
         expect(res.status).toBe(502);
+    });
+
+    /** Audit round 4, N-01: the Claude routes had per-store hourly meters and no platform day. */
+    it("spends from the same Claude day as store copy, before asking Anthropic", async () => {
+        (verifyAccessToken as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "u1" }, error: null });
+        vi.stubGlobal("fetch", succeeds());
+        expect((await POST(req({ name: "Soy Candle" }) as never)).status).toBe(200);
+        expect(budget.answer).toHaveBeenCalledWith(
+            "consume_ai_budget",
+            expect.objectContaining({ _budget: "anthropic", _tenant: "t1", _platform_cap: 200, _never_paid_cap: 100 }),
+        );
+    });
+
+    it("refuses without asking Anthropic when the day is used up or its counters cannot be read, and spends nothing on bad input", async () => {
+        (verifyAccessToken as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "u1" }, error: null });
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const fetchMock = succeeds();
+        vi.stubGlobal("fetch", fetchMock);
+        budget.answer.mockResolvedValueOnce(budgetSays("store"));
+        expect((await POST(req({ name: "X" }) as never)).status).toBe(429);
+        budget.answer.mockResolvedValueOnce(budgetSays("never_paid"));
+        expect((await POST(req({ name: "X" }) as never)).status).toBe(503);
+        budget.answer.mockResolvedValueOnce({ data: { allowed: "yes" }, error: null });
+        expect((await POST(req({ name: "X" }) as never)).status).toBe(503);
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        budget.answer.mockClear();
+        expect((await POST(req({ name: "" }) as never)).status).toBe(400);
+        expect(budget.answer).not.toHaveBeenCalled();
+        warn.mockRestore();
+        error.mockRestore();
     });
 });

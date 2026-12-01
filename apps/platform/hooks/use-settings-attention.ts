@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useBillingLock } from "@/hooks/use-billing-lock";
 import { readSetting, useSettings } from "@/hooks/use-settings";
@@ -31,24 +32,17 @@ export function useStoreSnapshot(enabled = true) {
         queryFn: async (): Promise<StoreSnapshot> => {
             const { data, error } = await supabase
                 .from("tenants")
-                .select(
-                    "business_name, city, logo:branding->>logo_url, builder_logo:store_config_v2->brand_kit->identity->>logo_url, whatsapp:store_config->contact->>whatsapp_number",
-                )
+                .select(`${SHOP_IDENTITY_COLUMNS}, city, whatsapp:store_config->contact->>whatsapp_number`)
                 .eq("id", tenantId!)
                 .maybeSingle();
             if (error) throw error;
-            const row = data as {
-                business_name: string | null;
-                city: string | null;
-                logo: string | null;
-                builder_logo: string | null;
-                whatsapp: string | null;
-            } | null;
+            const row = data as (ShopIdentityRow & { city: string | null; whatsapp: string | null }) | null;
+            // The name and logo the live store shows, else the account's (packages/shared shop-identity).
+            const identity = shopIdentityFromRow(row);
             return {
-                name: row?.business_name?.trim() ?? "",
+                name: identity.name,
                 city: row?.city?.trim() || null,
-                // Store info's logo first, else the one the store editor saved (what most shops have).
-                logoUrl: row?.logo?.trim() || row?.builder_logo?.trim() || null,
+                logoUrl: identity.logoUrl,
                 whatsappNumber: row?.whatsapp?.trim() ?? "",
             };
         },

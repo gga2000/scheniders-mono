@@ -23,8 +23,8 @@ import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Category, Product } from "./types";
 import { isBoxProduct } from "./helpers/box";
 import { cardName } from "./helpers/product-name";
-import type { MenuGroup } from "./menu_list.client";
 import { MenuListClient } from "./menu_list.lazy";
+import type { MenuGroup } from "./menu_list.client";
 
 const schema = z.object({
   /** The tab that jumps to the box builder, when the page has one. */

@@ -7,13 +7,29 @@
 // library — keeps the dependency surface tight and the output
 // deterministic. The section owns the page's h1: policy pages render
 // nothing else above it.
+//
+// On the four policy pages, a section with no text of the merchant's own
+// shows the policy written from the shop's settings (shared/policy-pages):
+// its delivery fees, cash on delivery, its door check and contact numbers,
+// per page, with no promise the shop never made. Text the merchant wrote
+// always wins, and the copy the platform once seeded on every store
+// («سياستنا») counts as none of theirs.
 // =====================================================================
 
 import { Fragment } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
+import {
+  buildPolicyPage,
+  isShippedPolicyText,
+  merchantPolicyText,
+  policyKindForPage,
+  type PolicyFacts,
+} from "@scheniders/shared/policy-pages";
 import { CenteredSectionHeader, Section } from "./helpers/primitives";
+import { StoreLink } from "./helpers/store-context";
+import { shopContactOf } from "./helpers/promise-settings";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -27,19 +43,57 @@ const schema = z.object({
   /** ISO date (YYYY-MM-DD). The "last updated" line only renders when set —
    *  a label with no date was printing "آخر تحديث" and nothing else. */
   last_updated: z.string().optional().describe("date"),
+  /** When the merchant read the policy written from their settings and
+   *  accepted it (ISO time), stamped by the editor's review card. The launch
+   *  checklist counts the page as done from then on. Never typed by hand
+   *  ("system": the form leaves it out); a bad stored value reads as unset. */
+  reviewed_at: z.string().optional().catch(undefined).describe("system"),
 });
 
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Our policy", ar: "سياستنا" },
+  // Empty on purpose: a policy page with no text of the merchant's own
+  // shows the policy written from the shop's settings (see the header).
+  heading_i18n: {},
   eyebrow_i18n: { en: "Policies", ar: "السياسات" },
-  body_md_i18n: {
-    en: "## Overview\n\nWe deliver across Iraq with cash on delivery and a free inspection on arrival.\n\n## What's included\n\n- Free inspection on delivery\n- Same-day Baghdad shipping\n- **14-day returns** on unopened items\n- Cash on delivery across every governorate\n\n## How to contact us\n\nReach out on WhatsApp or via the contact page — we reply within one business day.",
-    ar: "## نظرة عامة\n\nنوصّل في كل العراق بنظام الدفع عند الاستلام مع فحص مجاني عند الوصول.\n\n## ماذا يشمل ذلك\n\n- فحص مجاني عند التسليم\n- شحن بنفس اليوم داخل بغداد\n- **إرجاع خلال 14 يوماً** للمنتجات غير المفتوحة\n- الدفع عند الاستلام في كل المحافظات\n\n## كيف تتواصل معنا\n\nنحن متواجدون عبر واتساب أو صفحة التواصل — نردّ خلال يوم عمل واحد.",
-  },
+  body_md_i18n: {},
   last_updated_label_i18n: { en: "Last updated", ar: "آخر تحديث" },
 };
+
+const POLICY_TEXT_FIELDS = ["heading_i18n", "body_md_i18n"] as const;
+const POLICY_LOCALES = ["ar", "en", "ku"] as const;
+
+/**
+ * The props as the section reads them (its `withCurrentCopy`): a heading
+ * or body language holding no text of the merchant's (empty, or the
+ * «سياستنا» copy every store was once seeded with) is left out, the way
+ * merchantPolicyText reads it. So the editor shows no seeded text in the
+ * fields, and the template planner does not take a page nobody touched
+ * for one the merchant wrote. Returns `props` itself when nothing changes.
+ */
+function withCurrentPolicyCopy(props: Props): Props {
+  if (typeof props !== "object" || props === null) return props;
+  let next: Props | null = null;
+  for (const field of POLICY_TEXT_FIELDS) {
+    const stored = props[field];
+    if (typeof stored !== "object" || stored === null || Array.isArray(stored)) continue;
+    const shipped = POLICY_LOCALES.filter((locale) => locale in stored && isShippedPolicyText(stored[locale]));
+    if (shipped.length === 0) continue;
+    const kept = { ...stored };
+    for (const locale of shipped) delete kept[locale];
+    next = { ...(next ?? props), [field]: kept };
+  }
+  return next ?? props;
+}
+
+/** What the policy written from the shop's settings may say, read from the
+ *  tenant the way the rest of the storefront reads it: the shop name the
+ *  header shows, the delivery fees checkout charges, and the WhatsApp and
+ *  call numbers the footer shows (shopContactOf). */
+function policyFacts(ctx: SectionRenderContext): PolicyFacts {
+  return { shopName: ctx.tenant.business_name ?? "", ...shopContactOf(ctx.tenant) };
+}
 
 /** Only these link targets render as anchors — a merchant-authored
  *  `[x](javascript:…)` must never become a live link. */
@@ -60,14 +114,26 @@ function renderInline(text: string): React.ReactNode {
       const [, label, href] = link;
       if (!SAFE_HREF.test(href)) return <Fragment key={i}>{label}</Fragment>;
       const external = /^https?:\/\//i.test(href);
+      // before: layer stretches the 24px text line to a 44px tap target
+      // without changing the paragraph's line height.
+      const className =
+        "relative font-bold underline underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-['']";
+      const style = { color: "var(--bk-ink, #1a1a1a)" };
+      // A page of this store («/track», «/contact») keeps the store's base,
+      // so it stays inside the store on a /s/{slug} address.
+      if (href.startsWith("/") && !href.startsWith("//")) {
+        return (
+          <StoreLink key={i} href={href} className={className} style={style}>
+            {label}
+          </StoreLink>
+        );
+      }
       return (
         <a
           key={i}
           href={href}
-          // before: layer stretches the 24px text line to a 44px tap target
-          // without changing the paragraph's line height.
-          className="relative font-bold underline underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-['']"
-          style={{ color: "var(--bk-ink, #1a1a1a)" }}
+          className={className}
+          style={style}
           {...(external
             ? { target: "_blank", rel: "noopener noreferrer" }
             : {})}
@@ -172,9 +238,15 @@ function PolicyContentRender({
   ctx: SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
-  const heading = resolveI18n(props.heading_i18n, locale);
+  const kind = policyKindForPage(ctx.runtime.page_id);
+  const ownHeading = merchantPolicyText(props.heading_i18n, locale);
+  const ownBody = merchantPolicyText(props.body_md_i18n, locale);
+  // Built only on a policy page; about/contact show the merchant's text or
+  // nothing, as before.
+  const built = kind ? buildPolicyPage(kind, policyFacts(ctx), locale) : null;
+  const heading = ownHeading || (built?.heading ?? "");
+  const body = ownBody || (built?.body_md ?? "");
   const eyebrow = resolveI18n(props.eyebrow_i18n, locale);
-  const body = resolveI18n(props.body_md_i18n, locale);
   const lastUpdatedLabel = resolveI18n(props.last_updated_label_i18n, locale);
   const lastUpdated = props.last_updated
     ? formatLastUpdated(props.last_updated, locale)
@@ -184,21 +256,25 @@ function PolicyContentRender({
   return (
     <Section>
       <div className="mx-auto max-w-3xl">
-        <CenteredSectionHeader
-          // The policy pages are a single section, so this is their h1. On a
-          // page that already has one (the contact page leads with
-          // faq_contact_split) a second h1 would be wrong, so the level
-          // follows the page rather than the section.
-          as={ctx.runtime.page_id === "contact" ? "h2" : "h1"}
-          // The title and its chip on the reader's side, like the text under
-          // them: right in Arabic, inside this LTR document.
-          align="reading"
-          locale={locale}
-          eyebrow={eyebrow || undefined}
-          eyebrowField="eyebrow_i18n"
-          title={heading}
-          titleField="heading_i18n"
-        />
+        {heading ? (
+          <CenteredSectionHeader
+            // The policy pages are a single section, so this is their h1. On
+            // a page that already has one (the contact page leads with
+            // faq_contact_split) a second h1 would be wrong, so the level
+            // follows the page rather than the section.
+            as={ctx.runtime.page_id === "contact" ? "h2" : "h1"}
+            align="reading"
+            locale={locale}
+            eyebrow={eyebrow || undefined}
+            eyebrowField="eyebrow_i18n"
+            title={heading}
+            // Like the body: a built heading is not stored text. Click-to-
+            // edit writes the element's text back into the field on leaving
+            // it, edited or not, which would save the platform's heading as
+            // the merchant's own in this language.
+            titleField={ownHeading ? "heading_i18n" : undefined}
+          />
+        ) : null}
         <article
           className="p-bk-lg sm:p-bk-xl"
           style={{
@@ -211,7 +287,10 @@ function PolicyContentRender({
         >
           <div
             className="space-y-bk-sm font-body"
-            data-i18n-field="body_md_i18n"
+            // Click-to-edit writes the element's plain text back into the
+            // field, which would flatten the built policy into one line: the
+            // built text is edited from the section panel instead.
+            data-i18n-field={ownBody ? "body_md_i18n" : undefined}
           >
             {renderMarkdown(body)}
           </div>
@@ -247,6 +326,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: PolicyContentRender,
+  withCurrentCopy: withCurrentPolicyCopy,
 };
 
 registerSection(definition);

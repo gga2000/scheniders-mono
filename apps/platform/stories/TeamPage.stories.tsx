@@ -21,7 +21,7 @@ function TeamTab() {
     return (
         <div className="min-h-screen bg-[var(--background)]">
             <div className="min-h-screen px-4 py-5 sm:p-6 max-w-7xl mx-auto space-y-6 pb-24">
-                <TeamPageHeader isConnected refreshing={false} onRefresh={() => undefined} timeRange={range} onTimeRangeChange={setRange} />
+                <TeamPageHeader isConnected refreshing={false} onRefresh={() => undefined} timeRange={range} onTimeRangeChange={setRange} onInvite={() => undefined} />
                 <TeamViewTabs value={view} onChange={setView} />
                 <div className="space-y-6">
                     <TeamStatStrip

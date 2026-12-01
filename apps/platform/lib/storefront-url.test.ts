@@ -77,10 +77,18 @@ describe("pickPrimaryDomain", () => {
     ).toBe("www.scheniders.com");
   });
 
-  it("falls back to the vercel.app host when it is the only one", () => {
+  it("never picks a vercel.app host, so the store falls back to its subdomain", () => {
     expect(
-      pickPrimaryDomain([{ domain: "shop.vercel.app", created_at: null }]),
-    ).toBe("shop.vercel.app");
+      pickPrimaryDomain([{ domain: "scheniders-storefront.vercel.app", created_at: "2026-08-17" }]),
+    ).toBeNull();
+    expect(
+      buildStorefrontUrl({
+        slug: "scheniders",
+        customDomain: pickPrimaryDomain([{ domain: "scheniders-storefront.vercel.app", created_at: null }]),
+        rootDomain: "usefermi.com",
+        hostname: "app.usefermi.com",
+      }),
+    ).toBe("https://scheniders.usefermi.com");
   });
 
   it("returns null with no verified domain", () => {

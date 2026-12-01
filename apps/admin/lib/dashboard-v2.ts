@@ -21,6 +21,7 @@ import {
   type DashboardTenant,
 } from "@/lib/dashboard-calculations";
 import { CUSTOMER_SHOP } from "@/lib/customer-shops";
+import { SHOP_IDENTITY_PATHS, withShopIdentity } from "@/lib/shop-columns";
 import type { DashboardV2Stats } from "@/types/dashboard";
 
 const DEFAULT_BRAND_COLOR = "#1E1E1E";
@@ -45,7 +46,7 @@ export async function readDashboardV2(supabase: ReturnType<typeof createAdminCli
     everyRow((from, to) =>
       supabase
         .from("tenants")
-        .select("id, business_name, plan, status, restrictions, created_at, branding, store_config_rev, wallet(balance_iqd, total_topped_up_iqd)")
+        .select(`id, business_name, plan, status, restrictions, created_at, branding, ${SHOP_IDENTITY_PATHS}, store_config_rev, wallet(balance_iqd, total_topped_up_iqd)`)
         // The demo store and prospect stores (lib/customer-shops) are in no platform number.
         .match(CUSTOMER_SHOP)
         .order("id", { ascending: true })
@@ -96,9 +97,11 @@ export async function readDashboardV2(supabase: ReturnType<typeof createAdminCli
     memberCountByTenant[m.tenant_id] = (memberCountByTenant[m.tenant_id] || 0) + 1;
   }
 
-  const tenants: DashboardTenant[] = shopRows.map((t) => {
+  const tenants: DashboardTenant[] = shopRows.map((row) => {
+    // The name and logo the shop's storefront shows (lib/shop-columns).
+    const t = withShopIdentity(row);
     const wallet = Array.isArray(t.wallet) ? t.wallet[0] : t.wallet;
-    const branding = t.branding as { logo_url?: string; primary_color?: string } | null;
+    const branding = t.branding as { logo_url?: string | null; primary_color?: string } | null;
     const toppedUp = Number(wallet?.total_topped_up_iqd) || 0;
 
     return {

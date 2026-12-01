@@ -10,12 +10,13 @@
 
 import { ArrowLeft, Eye, EyeOff, Megaphone, PanelBottom, PanelTop } from "lucide-react";
 import { getSection } from "@scheniders/sections";
-import type {
-    AudienceSegment,
-    Experiment,
-    GlobalSections,
-    LocaleCode,
-    SectionInstance,
+import {
+    defaultGlobalSectionId,
+    type AudienceSegment,
+    type Experiment,
+    type GlobalSections,
+    type LocaleCode,
+    type SectionInstance,
 } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 import { STRINGS, t } from "@/lib/editor-i18n";
@@ -50,11 +51,6 @@ export function sitewideLabel(slot: SitewideSlot, locale: LocaleCode): string {
     return t(LABEL[slot], locale);
 }
 
-/** The id the storefront preview gives an unset slot's default section. */
-export function defaultSlotId(slot: SitewideSlot): string {
-    return `__default_${slot}__`;
-}
-
 /** The instance a slot shows: the store's own, else the built-in default. */
 export function sitewideInstance(
     globals: GlobalSections | undefined,
@@ -65,7 +61,7 @@ export function sitewideInstance(
     const def = getSection(DEFAULT_TYPE[slot]);
     if (!def) return null;
     return {
-        id: defaultSlotId(slot),
+        id: defaultGlobalSectionId(slot),
         type: DEFAULT_TYPE[slot],
         enabled: true,
         base: def.defaultProps as Record<string, unknown>,
@@ -79,7 +75,7 @@ export function slotForSectionId(
 ): SitewideSlot | null {
     if (!id) return null;
     for (const slot of SITEWIDE_SLOTS) {
-        if (globals?.[slot]?.id === id || id === defaultSlotId(slot)) return slot;
+        if (globals?.[slot]?.id === id || id === defaultGlobalSectionId(slot)) return slot;
     }
     return null;
 }
@@ -94,6 +90,10 @@ export interface SitewidePartsProps {
     activeBreakpoint?: "mobile" | "tablet" | "desktop";
     experiments?: Experiment[];
     segments?: AudienceSegment[];
+    /** A field of the open part's form to bring into view once, e.g. the
+     *  footer layout a store-health fix points at (SectionEditPanel). */
+    focusField?: string | null;
+    onFocusFieldDone?: () => void;
 }
 
 /** The compact strip shown above the page's sections. */
@@ -165,6 +165,8 @@ export function SitewideEditor({
     activeBreakpoint,
     experiments,
     segments,
+    focusField,
+    onFocusFieldDone,
 }: SitewidePartsProps): React.ReactElement | null {
     if (!editing) return null;
     const inst = sitewideInstance(globals, editing);
@@ -183,6 +185,26 @@ export function SitewideEditor({
                 </button>
                 <h3 className="mt-1.5 text-sm font-semibold">{t(LABEL[editing], locale)}</h3>
                 <p className="text-xs text-muted-foreground">{t(STRINGS.inspector.sitewide_hint, locale)}</p>
+                {inst.enabled === false && (
+                    <div
+                        data-testid="sitewide-hidden"
+                        className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/5 px-2.5 py-1.5"
+                    >
+                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            {t(STRINGS.inspector.sitewide_hidden, locale)}
+                        </span>
+                        <button
+                            type="button"
+                            data-testid="sitewide-show"
+                            onClick={() => onChange(editing, { ...inst, enabled: true })}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-(--card-border) bg-(--card-bg) px-2 py-1 text-xs font-semibold text-foreground/80 hover:text-foreground"
+                        >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t(STRINGS.inspector.sitewide_show_button, locale)}
+                        </button>
+                    </div>
+                )}
             </div>
             <div className="flex-1 overflow-y-auto">
                 <SectionEditPanel
@@ -195,6 +217,8 @@ export function SitewideEditor({
                     activeLocale={locale}
                     activeBreakpoint={activeBreakpoint}
                     inline
+                    focusField={focusField}
+                    onFocusFieldDone={onFocusFieldDone}
                 />
             </div>
         </div>

@@ -55,6 +55,7 @@ const STAFF_PAY = {
     { id: "u1", name: "Karrar" },
     { id: "u2", name: "Noor" },
   ],
+  left: [] as Array<{ id: string; name: string | null; lastMonth: string }>,
   months: [
     { month: "2026-11", payers: 2, perPersonIqd: 252_000, people: 2, totalIqd: 504_000, final: false },
     { month: "2026-10", payers: 1, perPersonIqd: 251_000, people: 2, totalIqd: 502_000, final: true },
@@ -62,11 +63,11 @@ const STAFF_PAY = {
 };
 
 /** `paying` null: the shops' read has not landed yet. `failedAgain`: these reads failed after a good one. */
-function render(as: AdminRole, paying: unknown = PAYING, failedAgain: string[][] = []): string {
+function render(as: AdminRole, paying: unknown = PAYING, failedAgain: string[][] = [], staffPay: unknown = STAFF_PAY): string {
   role = as;
   const client = new QueryClient();
   if (paying !== null) client.setQueryData(["admin", "paying-merchants"], paying);
-  client.setQueryData(["admin", "staff-bonus"], STAFF_PAY);
+  client.setQueryData(["admin", "staff-bonus"], staffPay);
   for (const queryKey of failedAgain) {
     // Read at 20:00 in Baghdad, then the next read failed.
     client.getQueryCache().find({ queryKey })?.setState({
@@ -109,8 +110,26 @@ describe("Paying shops", () => {
     expect(html).toContain("252,000 IQD");
     expect(html).toContain("504,000 IQD");
     expect(html).toMatch(/Nov 2026<span[^>]*>, so far/);
-    // Round 18: a month that ended counts who had joined by then, and says so.
-    expect(html).toContain("each month counts the people above who had joined by its end");
+    // Round 18: a month that ended counts who had joined by then, and says so;
+    // audit E-02: and who had not been switched off before it ended.
+    expect(html).toContain("each month counts the people on the team at its end: joined by then, and not switched off before it ended");
+    expect(html).not.toContain("Left the team");
+  });
+
+  // Audit E-02: a person switched off after a month ended is still paid for
+  // it, so the box names them beside today's team.
+  it("names who left but is still paid for a month in the box", () => {
+    const html = render("super_admin", PAYING, [], {
+      ...STAFF_PAY,
+      left: [{ id: "u3", name: "Zainab", lastMonth: "2026-10" }],
+      months: [
+        STAFF_PAY.months[0],
+        { month: "2026-10", payers: 1, perPersonIqd: 251_000, people: 3, totalIqd: 753_000, final: true },
+      ],
+    });
+    expect(html).toContain("2 people");
+    expect(html).toContain("Left the team, still paid for the months they were on it: Zainab (to Oct 2026)");
+    expect(html).toContain("753,000 IQD");
   });
 
   // Round 18: the box was drawn on its own read, first, then jumped 263 px down

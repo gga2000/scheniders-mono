@@ -97,7 +97,7 @@ describe("order_confirmation soft", () => {
     const steps = view.querySelector("[data-steps-style]");
     expect(steps?.querySelectorAll(".bg-bk-ink")).toHaveLength(3);
     expect(steps?.innerHTML).not.toContain("--bk-primary");
-    expect(view.querySelector("[data-soft-whatsapp]")?.textContent).toBe("تواصل معنا عبر واتساب");
+    expect(view.querySelector("[data-soft-whatsapp]")?.textContent).toBe("راسلنا واتساب");
     const track = view.querySelector<HTMLAnchorElement>('a[href="/s/fixture-store/track?order=SH-0001"]');
     expect(track?.className).toContain("rounded-bk-input");
     expect(track?.getAttribute("style")).toBeNull();

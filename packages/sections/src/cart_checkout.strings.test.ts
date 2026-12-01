@@ -2,14 +2,14 @@
 // ar, en and ku, and «اطلب عبر واتساب» is the express tile's words.
 
 import { describe, expect, it } from "vitest";
-import { CART_STRINGS, cs } from "./cart_checkout.strings";
+import { CART_STRINGS, cs, deliveryRangeText } from "./cart_checkout.strings";
 import { EXPRESS_STRINGS } from "./pdp_express/strings";
 import { COPY_ACTIONS } from "./_copy-terms";
 
 describe("cs", () => {
-  it("fills the quantity and the delivery tokens", () => {
+  it("fills the quantity and the delivery tokens, and writes a fee range", () => {
     expect(cs("lineQuantity", "ar", { count: 2 })).toBe("الكمية 2");
-    expect(cs("deliveryVaries", "en", { range: "3,000 – 5,000 IQD" })).toBe("Varies by governorate: 3,000 – 5,000 IQD");
+    expect(deliveryRangeText({ min: 3000, max: 5000 }, "en")).toBe("3,000 IQD – 5,000 IQD");
     expect(cs("deliveryWithin", "ar", { hours: "24 ساعة" })).toBe("التوصيل خلال 24 ساعة");
   });
 

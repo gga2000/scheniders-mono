@@ -329,34 +329,65 @@ describe("VariantAddWizard", () => {
         expect(v.conditions[0]).toEqual({ kind: "breakpoint", values: ["mobile"] });
     });
 
-    it("Baghdad same-day preset is visible only when sectionType=delivery_promise", () => {
-        const { unmount } = render(
+    it("no preset on a delivery promise writes a delivery time into the new version", () => {
+        // The card says the store's own delivery times, from its settings.
+        // A Baghdad preset headed its version «اليوم خلال ساعتين فقط!», a
+        // time no setting backs.
+        const wizard = (onAdd: (v: Variant) => void) => (
             <VariantAddWizard
                 open
                 onClose={() => {}}
-                onAdd={() => {}}
+                onAdd={onAdd}
                 existingVariantCount={0}
                 sectionType="delivery_promise"
-            />,
+            />
         );
-        expect(
-            screen.getByTestId("variant-add-wizard-preset-baghdad_same_day"),
-        ).toBeTruthy();
-        unmount();
+        render(wizard(() => {}));
+        const presets = screen.getByTestId("variant-add-wizard-presets");
+        const ids = Array.from(
+            presets.querySelectorAll('[data-testid^="variant-add-wizard-preset-"]'),
+            (el) => el.getAttribute("data-testid") ?? "",
+        );
+        expect(presets.textContent).not.toMatch(/same-day|faster delivery|نفس اليوم|خلال اليوم|توصيل أسرع/i);
+        cleanup();
 
-        // Not shown on a different section type
+        let submitted = 0;
+        for (const id of ids) {
+            const onAdd = vi.fn();
+            render(wizard(onAdd));
+            fireEvent.click(screen.getByTestId(id));
+            const next = screen.getByTestId("variant-add-wizard-next") as HTMLButtonElement;
+            // A preset that leaves its rule to the merchant seeds nothing.
+            if (!next.disabled) {
+                fireEvent.click(next);
+                fireEvent.click(screen.getByTestId("variant-add-wizard-submit"));
+                const v = onAdd.mock.calls[0][0] as Variant;
+                expect(JSON.stringify(v.override ?? {})).not.toMatch(/ساعة|ساعتين|hour|today|اليوم/i);
+                submitted++;
+            }
+            cleanup();
+        }
+        expect(submitted).toBeGreaterThan(0);
+    });
+
+    it("a Baghdad version comes from the governorate preset, in the merchant's own words", () => {
+        const onAdd = vi.fn();
         render(
             <VariantAddWizard
                 open
                 onClose={() => {}}
-                onAdd={() => {}}
+                onAdd={onAdd}
                 existingVariantCount={0}
-                sectionType="hero_image"
+                sectionType="delivery_promise"
             />,
         );
-        expect(
-            screen.queryByTestId("variant-add-wizard-preset-baghdad_same_day"),
-        ).toBeNull();
+        fireEvent.click(screen.getByTestId("variant-add-wizard-preset-governorate"));
+        fireEvent.click(screen.getByTestId("variant-wizard-governorate-BG"));
+        fireEvent.click(screen.getByTestId("variant-add-wizard-next"));
+        fireEvent.click(screen.getByTestId("variant-add-wizard-submit"));
+        const v = onAdd.mock.calls[0][0] as Variant;
+        expect(v.conditions[0]).toEqual({ kind: "governorate", values: ["BG"] });
+        expect(v.override).toEqual({});
     });
 
     it("Ramadan preset is always visible (any section type, no section type)", () => {

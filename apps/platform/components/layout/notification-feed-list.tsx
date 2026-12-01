@@ -187,6 +187,11 @@ export function NotificationFeedList({
                 return t(
                     payloadText(n, "by") === "meta" ? "notifications.customWa.rejectedMeta" : "notifications.customWa.rejectedFermi",
                     { message: customWaMessage(n), amount: money(payloadNumber(n, "amount")), reason: payloadText(n, "reason") ?? "" });
+            // Staff took a live message down (admin_custom_whatsapp_template_step), with or without a refund.
+            case "whatsapp.custom_withdrawn":
+                return t(
+                    n.payload.refunded === true ? "notifications.customWa.takenDownRefunded" : "notifications.customWa.takenDown",
+                    { message: customWaMessage(n), amount: money(payloadNumber(n, "amount")), reason: payloadText(n, "reason") ?? "" });
             case "customer.review_created": {
                 const rating = typeof n.payload.rating === "number" ? n.payload.rating : null;
                 return t("notifications.msgReview",
@@ -194,12 +199,21 @@ export function NotificationFeedList({
             }
             case "customer.cart_recovered":
                 return t("notifications.msgCartRecovered", "An abandoned cart was recovered");
-            case "team.member_joined":
-                return t("notifications.msgMemberJoined", "{ref} joined the team", { ref });
+            // The member's name as they had it then; a member with no name has
+            // none in the row, and the line says it without one.
+            case "team.member_joined": {
+                const name = ref.trim();
+                return name
+                    ? t("notifications.msgMemberJoined", "{ref} joined the team", { ref: name })
+                    : t("notifications.msgMemberJoinedNoName", "A new teammate joined the team");
+            }
             case "team.role_changed": {
-                const to = payloadText(n, "new_role") ?? "";
-                return t("notifications.msgRoleChanged",
-                    "{ref} is now {role}", { ref, role: to });
+                const name = ref.trim();
+                const to = payloadText(n, "new_role");
+                const role = to ? t(`team.role.${to}`, to) : "";
+                return name
+                    ? t("notifications.msgRoleChanged", "{ref}'s role is now {role}", { ref: name, role })
+                    : t("notifications.msgRoleChangedNoName", "A teammate's role is now {role}", { role });
             }
             case "chat.mention":
             case "chat.message":

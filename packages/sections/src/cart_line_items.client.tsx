@@ -18,7 +18,7 @@ import { boxSummary, giftWrapPrice, resolveI18n } from "@scheniders/shared";
 import type { CartItem, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
-import { formatCount, formatPrice } from "./helpers/format";
+import { formatPieces, formatPrice } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
 import { readsRtl } from "./helpers/reading";
 import { SOFT_RECEIPT } from "./helpers/soft-commerce";
@@ -34,24 +34,14 @@ const STRINGS = {
   heading: { en: "Your cart", ar: "سلتك", ku: "سەبەتەکەت" },
   decrease: { en: "Decrease quantity", ar: "تقليل الكمية", ku: "کەمکردنەوەی بڕ" },
   increase: { en: "Increase quantity", ar: "زيادة الكمية", ku: "زیادکردنی بڕ" },
-  remove: { en: "Remove", ar: "إزالة", ku: "لابردن" },
+  remove: { en: "Remove", ar: "شيل", ku: "لابردن" },
   quantity: { en: "Quantity", ar: "الكمية", ku: "بڕ" },
 } as const;
 
+/** «قطعتين بسلتك»: the pieces counted the way the order tracker counts them. */
 function itemCountLine(count: number, locale: LocaleCode): string {
-  return locale === "en"
-    ? formatCount(count, locale, {
-        one: "{count} item in your cart",
-        other: "{count} items in your cart",
-      })
-    : formatCount(count, locale, {
-        zero: "لا عناصر في سلتك",
-        one: "عنصر واحد في سلتك",
-        two: "عنصران في سلتك",
-        few: "{count} عناصر في سلتك",
-        many: "{count} عنصراً في سلتك",
-        other: "{count} عنصر في سلتك",
-      });
+  const pieces = formatPieces(count, locale);
+  return locale === "en" ? `${pieces} in your cart` : `${pieces} بسلتك`;
 }
 
 /** The line-item row is the raised surface on the cart page: the kit's card

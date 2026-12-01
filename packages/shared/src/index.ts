@@ -17,6 +17,7 @@ export * from "./format-hours";
 export * from "./discount";
 export * from "./discount-stack";
 export * from "./free-gift";
+export * from "./image-kind";
 export type * from "./health-rules"; // values via "@scheniders/shared/health-rules"
 export * from "./line-pricing";
 export * from "./locale";
@@ -30,6 +31,7 @@ export * from "./piece-size";
 export * from "./gift";
 export * from "./kids";
 export * from "./booking";
+export * from "./shop-identity";
 export * from "./order-bumps";
 export * from "./pixel";
 export * from "./post-purchase";

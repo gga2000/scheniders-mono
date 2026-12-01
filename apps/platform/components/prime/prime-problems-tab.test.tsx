@@ -66,6 +66,8 @@ const order = (id: string, name: string): PrimeBoardOrder => ({
     discount_amount: undefined,
     payment_status: "cod",
     address_details: undefined,
+    is_return: false,
+    is_replacement: false,
 });
 
 function data(): PrimeBoardData {

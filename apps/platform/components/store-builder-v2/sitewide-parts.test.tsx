@@ -2,14 +2,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { GlobalSections, SectionInstance } from "@scheniders/shared";
-import {
-    SitewideEditor,
-    SitewideStrip,
-    defaultSlotId,
-    sitewideInstance,
-    slotForSectionId,
-} from "./sitewide-parts";
+import { defaultGlobalSectionId, type GlobalSections, type SectionInstance } from "@scheniders/shared";
+import { SitewideEditor, SitewideStrip, sitewideInstance, slotForSectionId } from "./sitewide-parts";
 
 afterEach(cleanup);
 
@@ -19,7 +13,7 @@ describe("sitewide helpers", () => {
     it("uses the store's own section, else the storefront's built-in default", () => {
         expect(sitewideInstance({ header }, "header")).toBe(header);
         const def = sitewideInstance({}, "footer");
-        expect(def?.id).toBe(defaultSlotId("footer"));
+        expect(def?.id).toBe(defaultGlobalSectionId("footer"));
         expect(def?.type).toBe("site_footer");
         expect(def?.enabled).toBe(true);
     });
@@ -65,5 +59,62 @@ describe("SitewideEditor", () => {
         expect(screen.getByTestId("sitewide-editor-header")).toBeTruthy();
         fireEvent.click(screen.getByTestId("sitewide-back"));
         expect(onEdit).toHaveBeenCalledWith(null);
+    });
+
+    it("says when the open part is hidden, and shows it from its form", () => {
+        // Store health's «your footer is hidden» fix opens the footer's form.
+        const onChange = vi.fn();
+        const hidden: SectionInstance = { id: "ftr", type: "site_footer", enabled: false, base: {} };
+        render(
+            <SitewideEditor
+                globals={{ footer: hidden }}
+                onChange={onChange}
+                editing="footer"
+                onEdit={() => {}}
+                locale="ar"
+            />,
+        );
+        expect(screen.getByTestId("sitewide-hidden").textContent).toContain("مخفي — الزباين ما يشوفوه.");
+        fireEvent.click(screen.getByTestId("sitewide-show"));
+        expect(onChange).toHaveBeenCalledWith("footer", { ...hidden, enabled: true });
+    });
+
+    it("has no hidden note on a part shoppers see", () => {
+        render(<SitewideEditor globals={{ header }} onChange={() => {}} editing="header" onEdit={() => {}} locale="en" />);
+        expect(screen.queryByTestId("sitewide-hidden")).toBeNull();
+    });
+
+    it("brings the field a health fix points at into view, once", () => {
+        // The store health «footer shows no phone» fix opens the footer's
+        // form at its layout, the one choice that puts the phone in it.
+        const scrolled: Element[] = [];
+        const original = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(this);
+        };
+        const onDone = vi.fn();
+        const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+            cb(0);
+            return 0;
+        });
+        try {
+            render(
+                <SitewideEditor
+                    globals={{}}
+                    onChange={() => {}}
+                    editing="footer"
+                    onEdit={() => {}}
+                    locale="en"
+                    focusField="layout"
+                    onFocusFieldDone={onDone}
+                />,
+            );
+        } finally {
+            Element.prototype.scrollIntoView = original;
+            raf.mockRestore();
+        }
+        expect(scrolled).toHaveLength(1);
+        expect((scrolled[0] as HTMLElement).dataset.testid).toMatch(/^auto-form-(?:\w+\.)*layout(?:-|$)/);
+        expect(onDone).toHaveBeenCalledTimes(1);
     });
 });

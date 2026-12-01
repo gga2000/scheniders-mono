@@ -152,6 +152,40 @@ BEGIN
     PERFORM pg_temp.check('request id: same note back ' || again::text, again ->> 'id' = first_ ->> 'id' AND (again ->> 'repeat')::boolean);
 END $$;
 
+-- Security week B-08 (20261129213721): the id keeps its conversation, and the
+-- same id for another conversation is refused and writes nothing there.
+DO $$
+DECLARE
+    rid uuid := gen_random_uuid();
+    first_ jsonb := public.support_case_add_note('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000a1', 'Noor', 'For one case', rid);
+BEGIN
+    PERFORM pg_temp.check('request id: the id does not keep its conversation',
+        (SELECT target_id FROM public.support_staff_requests WHERE request_id = rid) = '00000000-0000-4000-8000-0000000000d1');
+    PERFORM pg_temp.check('request id: another conversation is not refused',
+        pg_temp.refused(format('SELECT public.support_case_add_note(%L, %L, %L, %L, %L)',
+                               '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000a1', 'Noor', 'For one case', rid),
+                        'support_request_reused'));
+    PERFORM pg_temp.check('request id: another conversation got the note',
+        NOT EXISTS (SELECT 1 FROM public.support_case_notes WHERE case_id = '00000000-0000-4000-8000-0000000000d2' AND body = 'For one case'));
+END $$;
+
+-- Security week B-01 (20261129213810): only the service role adds a note,
+-- whatever the grants say.
+DO $$
+DECLARE
+    n int := 0;
+BEGIN
+    PERFORM set_config('test.role', 'authenticated', true);
+    BEGIN
+        PERFORM public.support_case_add_note('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000a1', 'Noor', 'Not staff');
+    EXCEPTION WHEN insufficient_privilege THEN n := 1;
+    END;
+    PERFORM set_config('test.role', '', true);
+    PERFORM pg_temp.check('access: another role added a note', n = 1);
+    PERFORM pg_temp.check('access: the refused note was written',
+        NOT EXISTS (SELECT 1 FROM public.support_case_notes WHERE body = 'Not staff'));
+END $$;
+
 DO $$
 BEGIN
     IF current_setting('tt.failures') <> '' THEN

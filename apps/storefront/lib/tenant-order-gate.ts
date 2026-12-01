@@ -25,9 +25,9 @@ export function tenantOrderBlock(tenant: TenantOrderGateRow, nowMs: number = Dat
     tenant.status !== "trial" &&
     tenant.status !== "limited"
   ) {
-    return "المتجر غير نشط حالياً";
+    return "المتجر مو شغّال هسه.";
   }
-  if (tenant.is_prospect) return "هذا متجر تجريبي ولا يستقبل الطلبات";
+  if (tenant.is_prospect) return "هذا متجر تجريبي وما يستقبل طلبات.";
 
   // Tenant pause guard — when admin paused the merchant with new_orders blocked,
   // refuse the order. An expired pause window is treated as inactive.
@@ -44,7 +44,7 @@ export function tenantOrderBlock(tenant: TenantOrderGateRow, nowMs: number = Dat
       Number.isNaN(pausedUntil) ||
       pausedUntil > nowMs;
     if (stillPaused && restrictions?.blocks?.new_orders) {
-      return restrictions.reason || "المتجر متوقف مؤقتاً عن استقبال الطلبات";
+      return restrictions.reason || "المتجر موقّف الطلبات هسه.";
     }
   }
   return null;
@@ -60,5 +60,5 @@ export function billingPausedMessage(whatsappNumber: string | null | undefined):
   const wa = whatsappNumber?.trim();
   return wa
     ? `المتجر ما يستقبل طلبات جديدة هسه. راسل المتجر على واتساب ${wa} حتى يكمل طلبك.`
-    : "المتجر ما يستقبل طلبات جديدة هسه. حاول مرة ثانية بعدين.";
+    : "المتجر ما يستقبل طلبات جديدة هسه. جرّب مرة ثانية بعدين.";
 }

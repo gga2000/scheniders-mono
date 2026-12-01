@@ -45,10 +45,12 @@ import { getManifestEntry } from "@/lib/sections-manifest";
 import { isFieldRelevant } from "@/lib/section-field-visibility";
 import {
     FieldRenderer,
+    FormSectionContext,
+    type FormSection,
     type RenderFieldAdornment,
 } from "./auto-form-fields";
 import { BreakpointAdornment } from "./auto-form-breakpoints";
-import { orderTextStack, unwrap, type FieldShape } from "./auto-form-schema";
+import { isSystemField, orderTextStack, unwrap, type FieldShape } from "./auto-form-schema";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Public API                                                           */
@@ -86,6 +88,13 @@ export interface AutoFormProps<T> {
     onInstanceChange?: (next: SectionInstance) => void;
     /** Currently-active editor breakpoint — drives icon highlight. */
     activeBreakpoint?: Breakpoint;
+    /**
+     * Top-level fields the caller edits another way for now (a policy page
+     * showing the text written from the shop's settings hides its heading
+     * and body fields behind the review card). Applies to the grouped form,
+     * which every registered section gets.
+     */
+    hiddenFields?: readonly string[];
 }
 
 export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
@@ -100,6 +109,7 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
         sectionInstance,
         onInstanceChange,
         activeBreakpoint,
+        hiddenFields,
     } = props;
 
     const { mode } = useEditorMode();
@@ -140,6 +150,9 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
             logic: [],
         };
         for (const key of Object.keys(shape)) {
+            // Fields only the platform writes, and those the caller edits
+            // another way, get no control.
+            if (isSystemField(shape[key]) || hiddenFields?.includes(key)) continue;
             // Simple mode drops logic-group fields (and per-section
             // overrides) entirely — the whole Logic accordion disappears
             // because its bucket stays empty.
@@ -150,7 +163,7 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
             buckets[g] = orderTextStack(buckets[g]);
         }
         return { shape, buckets };
-    }, [schema, sectionType, mode]);
+    }, [schema, sectionType, mode, hiddenFields]);
 
     // C2: section-level "Reset to default". Defaults come from the section's
     // own definition (zero drift via the manifest). Shown only when the current
@@ -172,6 +185,16 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
             | undefined;
         return { ...sectionDefaults, ...derived };
     }, [sectionType, sectionDefaults, value]);
+    // The section every field reads its own labels and help from, and its
+    // fields the store reads by the shop's settings, for the notes under
+    // them (FieldRenderer).
+    const formSection = useMemo<FormSection | undefined>(
+        () =>
+            sectionType
+                ? { type: sectionType, promiseFields: getManifestEntry(sectionType)?.promiseFields }
+                : undefined,
+        [sectionType],
+    );
     const dirtyVsDefault = useMemo<boolean>(() => {
         if (!sectionDefaults) return false;
         try {
@@ -203,7 +226,7 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
 
     if (grouped) {
         return (
-            <>
+            <FormSectionContext.Provider value={formSection}>
                 {resetHeader}
                 <GroupedFormRenderer
                     shape={grouped.shape}
@@ -215,12 +238,12 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
                     renderAdornment={renderAdornment}
                     unsetValues={unsetValues}
                 />
-            </>
+            </FormSectionContext.Provider>
         );
     }
 
     return (
-        <>
+        <FormSectionContext.Provider value={formSection}>
             {resetHeader}
             <FieldRenderer
             schema={schema as unknown as z.ZodType<unknown>}
@@ -233,8 +256,9 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
             renderAdornment={renderAdornment}
             unsetDefault={unsetValues}
             isTopLevel
+            propPath={[]}
             />
-        </>
+        </FormSectionContext.Provider>
     );
 }
 
@@ -315,6 +339,8 @@ function GroupedFormRenderer(p: GroupedFormRendererProps): ReactElement {
                                     renderAdornment={p.renderAdornment}
                                     unsetDefault={p.unsetValues?.[key]}
                                     isTopLevel
+                                    propPath={[key]}
+                                    siblings={p.value}
                                 />
                             ))}
                         </div>

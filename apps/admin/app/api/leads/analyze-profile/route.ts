@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireBearerAdmin } from "@/lib/api-auth";
 import { staffRateLimit } from "@/lib/staff-rate-limit";
 
@@ -155,11 +156,37 @@ async function scrapeInstagram(username: string): Promise<ProfileResult> {
 
 // ── Route Handler ───────────────────────────────────────────────────────
 
+/**
+ * What the lead form sends. Checked, not cast (audit F-06): a handle that was
+ * not text answered 500, and a handle of any length went on to RapidAPI.
+ */
+const analyzeBodySchema = z.object(
+  {
+    platform: z.literal("instagram", { error: "Profile analysis is currently available for Instagram only." }),
+    handle: z
+      .string({ error: "platform and handle are required" })
+      .trim()
+      .min(1, { error: "platform and handle are required" })
+      .max(200, { error: "A handle is at most 200 characters." }),
+  },
+  { error: "platform and handle are required" },
+);
+
 export async function POST(request: NextRequest) {
   // Outside the try: its catch maps every error to an upstream-lookup status
   // (429/502/422), so an auth-server outage must not flow through it.
   const admin = await requireBearerAdmin(request);
   if (admin instanceof NextResponse) return admin;
+  // Checked before the limit is counted: a request refused anyway costs no try.
+  const parsed = analyzeBodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "platform and handle are required" }, { status: 400 });
+  }
+  // "@" alone names no account: not worth a paid look-up.
+  const username = extractUsername(parsed.data.handle);
+  if (!username) {
+    return NextResponse.json({ error: "platform and handle are required" }, { status: 400 });
+  }
   const limited = await staffRateLimit(admin.user.id, "analyze-profile");
   if (limited) return limited;
 
@@ -171,28 +198,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const { platform, handle } = body as { platform: string; handle: string };
-
-    if (!handle || !platform) {
-      return NextResponse.json({ error: "platform and handle are required" }, { status: 400 });
-    }
-
-    const username = extractUsername(handle);
-
-    let profile: ProfileResult;
-
-    switch (platform) {
-      case "instagram":
-        profile = await scrapeInstagram(username);
-        break;
-      default:
-        return NextResponse.json(
-          { error: `Profile analysis is currently available for Instagram only. "${platform}" is not yet supported.` },
-          { status: 400 },
-        );
-    }
-
+    const profile: ProfileResult = await scrapeInstagram(username);
     return NextResponse.json({ profile });
   } catch (error) {
     console.error("Analyze profile error:", error);

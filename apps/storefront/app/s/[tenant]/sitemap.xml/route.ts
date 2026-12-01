@@ -20,6 +20,7 @@
 import { NextResponse } from "next/server";
 import {
     findCustomPage,
+    isBuilderConfig,
     listArticleSummaries,
     type CustomPage,
     type StoreConfigV2,
@@ -27,6 +28,7 @@ import {
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listProductSitemapEntries, listCategories } from "@/lib/queries";
 import { getStorefrontBase } from "@/lib/seo";
+import { pickV2Page } from "@/lib/storefront-runtime";
 
 export const dynamic = "force-dynamic";
 
@@ -89,8 +91,12 @@ export async function GET(
 
     const entries: Entry[] = [{ loc: baseUrl || "/", priority: "1.0" }];
 
-    for (const path of ["/products", "/about", "/faq", "/contact"]) {
-        entries.push({ loc: `${baseUrl}${path}`, priority: "0.6" });
+    entries.push({ loc: `${baseUrl}/products`, priority: "0.6" });
+    for (const pageId of ["about", "faq", "contact"] as const) {
+        // A store builder store shows these pages only as its config holds
+        // them: an about page with no sections is not found.
+        if (isBuilderConfig(v2) && pickV2Page(v2, pageId) === null) continue;
+        entries.push({ loc: `${baseUrl}/${pageId}`, priority: "0.6" });
     }
     for (const path of [
         "/policies/shipping",
@@ -124,10 +130,13 @@ export async function GET(
 
     // Guides carry their publish date, and rank above an ordinary custom page:
     // they are written to be found, where a landing page usually is not.
-    const articles = listArticleSummaries(v2?.custom_pages, { now: new Date() });
+    // Custom pages belong to a store builder config: a store without one has
+    // none to list (pickCustomPage, which serves them).
+    const customPages = isBuilderConfig(v2) ? v2.custom_pages : undefined;
+    const articles = listArticleSummaries(customPages, { now: new Date() });
     const articleSlugs = new Set<string>();
     for (const a of articles) {
-        const page = findCustomPage(v2?.custom_pages, a.slug);
+        const page = findCustomPage(customPages, a.slug);
         if (!page || !isListable(page)) continue;
         articleSlugs.add(a.slug);
         entries.push({
@@ -136,7 +145,7 @@ export async function GET(
             priority: "0.7",
         });
     }
-    for (const page of v2?.custom_pages ?? []) {
+    for (const page of customPages ?? []) {
         if (!isListable(page) || articleSlugs.has(page.slug)) continue;
         // A scheduled article is excluded here too: `listArticleSummaries`
         // left it out, so it must not slip back in as an ordinary page.

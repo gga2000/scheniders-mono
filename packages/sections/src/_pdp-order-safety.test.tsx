@@ -166,7 +166,7 @@ describe.each(LAYOUTS)("pdp_direct_order %s — never lose the buyer", (_layout,
     expect(keys[1]).toBe(keys[0]);
     const fallback = v.view.container.querySelector<HTMLAnchorElement>("[data-wa-fallback]");
     expect(fallback?.getAttribute("href")).toMatch(/^https:\/\/wa\.me\//);
-    expect(fallback?.textContent).toContain("ابعث نفس الطلب بالواتساب");
+    expect(fallback?.textContent).toContain("دز نفس الطلب على واتساب");
     expect(v.submit().disabled).toBe(false);
     // The key survives in the draft: a reload and a tap replays this order.
     expect(readOrderDraft(TENANT, PRODUCT)?.idempotencyKey).toBe(keys[0]);

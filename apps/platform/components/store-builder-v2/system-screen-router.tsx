@@ -9,7 +9,7 @@
 // its own state; the shell owns which screen is open.
 // =====================================================================
 
-import type { PageId } from "@scheniders/shared";
+import type { PageId, TrackerChannels } from "@scheniders/shared";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { ScreenSaveStateProvider } from "./screen-save-state";
 import type { BrandKit } from "@scheniders/shared";
@@ -48,8 +48,8 @@ export interface SystemScreenRouterProps {
     /** I18n screen deep-jumps back into the canvas. */
     onI18nSelectPage: (page: PageId) => void;
     onI18nSelectSection: (page: PageId, sectionId: string) => void;
-    /** The number the storefront's order tracker fills `{contact}` with. */
-    trackingContact: string | null;
+    /** The numbers the storefront's order tracker reaches the store on. */
+    trackingChannels: Pick<TrackerChannels, "call" | "whatsapp">;
 }
 
 export function SystemScreenRouter({
@@ -61,7 +61,7 @@ export function SystemScreenRouter({
     onSelectCustomPage,
     onI18nSelectPage,
     onI18nSelectSection,
-    trackingContact,
+    trackingChannels,
 }: SystemScreenRouterProps): React.ReactElement {
     const saveState = {
         failed: builder.save_state === "error",
@@ -96,7 +96,7 @@ export function SystemScreenRouter({
             ) : screen === "shipping" ? (
                 <ShippingScreen builder={builder} onClose={onClose} />
             ) : screen === "discounts" ? (
-                <DiscountsScreen builder={builder} onClose={onClose} />
+                <DiscountsScreen builder={builder} tenantId={tenantId} onClose={onClose} />
             ) : screen === "cart_recovery" ? (
                 <CartRecoveryScreen builder={builder} onClose={onClose} />
             ) : screen === "bundles" ? (
@@ -106,7 +106,7 @@ export function SystemScreenRouter({
             ) : screen === "loyalty" ? (
                 <LoyaltyScreen builder={builder} onClose={onClose} />
             ) : screen === "order_status" ? (
-                <OrderStatusScreen builder={builder} contact={trackingContact} onClose={onClose} />
+                <OrderStatusScreen builder={builder} channels={trackingChannels} onClose={onClose} />
             ) : screen === "free_gift" ? (
                 <FreeGiftScreen builder={builder} onClose={onClose} />
             ) : screen === "delivery_times" ? (

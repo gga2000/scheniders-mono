@@ -5,7 +5,8 @@
 // runtime `onTrack` handler when provided; otherwise navigates to the
 // /track page with the values as query params. Unlike `order_tracker`,
 // this section never renders a status timeline — it is just the form.
-// Both fields are required because the lookup API needs both.
+// The phone is required; the order number is optional, because the
+// lookup API lists a phone's latest orders.
 // =====================================================================
 
 import { z } from "zod";
@@ -27,8 +28,8 @@ export type Props = z.infer<typeof schema>;
 const defaultProps: Props = {
   heading_i18n: { en: "Track your order", ar: "تتبّع طلبك" },
   subheading_i18n: {
-    en: "Enter your phone and order number to see the latest status.",
-    ar: "أدخل رقم هاتفك ورقم الطلب لمعرفة آخر حالة.",
+    en: "Enter the phone number you ordered with, and the order number if you have it, to see where your order is.",
+    ar: "اكتب رقم الموبايل اللي طلبت بيه، ورقم الطلب إذا عندك، حتى تشوف وين وصل طلبك.",
   },
   submit_label_i18n: { en: "Track", ar: "تتبّع" },
   redirect_path: "/track",

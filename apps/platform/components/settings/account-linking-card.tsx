@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { PasskeyRows } from "@/components/settings/passkey-rows";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
 
 /**
  * Sign-in methods card (Settings → General).
@@ -13,21 +14,27 @@ import { PasskeyRows } from "@/components/settings/passkey-rows";
  * Lets a logged-in employee link their Google account to their EXISTING work
  * account. Linking attaches a Google identity to the same auth user, so all
  * data is preserved — Google just becomes an additional way to sign in. The
- * work email stays the primary identity.
+ * work email stays the primary identity. The owner confirms it is them first
+ * (a stolen session must not add a way back in), unless they signed in with
+ * the password moments ago.
  */
 export function AccountLinkingCard() {
     const { user, googleLinked, linkGoogle } = useAuth();
     const { t } = useLanguage();
     const [linking, setLinking] = useState(false);
+    const [askingProof, setAskingProof] = useState(false);
 
-    const handleLink = async () => {
+    const startLink = async (stepUpToken?: string) => {
         setLinking(true);
-        const { error } = await linkGoogle();
-        // On success the browser redirects to Google; we only get here on error.
-        if (error) {
-            toast.error(t("settings.signin.linkFailed"), error.message);
-            setLinking(false);
+        const started = await linkGoogle(stepUpToken);
+        // Off to Google: the page goes with it.
+        if (started.outcome === "redirecting") return;
+        setLinking(false);
+        if (started.outcome === "step_up") {
+            setAskingProof(true);
+            return;
         }
+        toast.error(t("settings.signin.linkFailed"), started.message ?? undefined);
     };
 
     return (
@@ -75,7 +82,7 @@ export function AccountLinkingCard() {
                         </span>
                     ) : (
                         <button
-                            onClick={handleLink}
+                            onClick={() => startLink()}
                             disabled={linking}
                             className="inline-flex items-center justify-center rounded-xl border-2 border-(--card-border) bg-background px-4 h-9 text-sm font-semibold text-foreground hover:bg-(--pastel-mint) hover:text-teal-800 transition-colors disabled:opacity-50 shrink-0"
                         >
@@ -86,6 +93,16 @@ export function AccountLinkingCard() {
 
                 <PasskeyRows />
             </div>
+            {askingProof && (
+                <StepUpDialog
+                    purpose="google"
+                    onClose={() => setAskingProof(false)}
+                    onProven={(token) => {
+                        setAskingProof(false);
+                        void startLink(token);
+                    }}
+                />
+            )}
         </div>
     );
 }

@@ -242,14 +242,6 @@ export interface WhatsAppTemplatesConfig {
   support_template?: string;
 }
 
-/** #18 — Order-confirmation behaviour. */
-export interface OrderConfirmConfig {
-  call_within_min?: number;
-  send_whatsapp_confirmation?: boolean;
-  send_sms_confirmation?: boolean;
-  thank_you_subheadline?: string;
-}
-
 /** #19 — Analytics + pixel IDs (critical for ad compliance + ROAS). */
 export interface AnalyticsConfig {
   meta_pixel_id?: string;
@@ -326,7 +318,6 @@ export interface SchneidersConfig {
   cart?: CartOptions;                          // #14
   checkout?: CheckoutOptions;                  // #15
   whatsapp_templates?: WhatsAppTemplatesConfig; // #16
-  order_confirm?: OrderConfirmConfig;          // #18
   analytics?: AnalyticsConfig;                 // #19
   empty_states?: EmptyStatesConfig;            // #20
   sale_sticker?: SaleStickerConfig;            // #21
@@ -472,12 +463,6 @@ export const SCHNEIDERS_DEFAULTS: Required<Omit<SchneidersConfig, "trust_pills">
     cart_template: "Hi! I'd like to place this order:\n\n{items}\n\nTotal: {total}",
     support_template: "Hi! I have a question:",
   },
-  order_confirm: {
-    call_within_min: 30,
-    send_whatsapp_confirmation: true,
-    send_sms_confirmation: false,
-    thank_you_subheadline: "To confirm your address and delivery time. No upfront payment needed.",
-  },
   analytics: {},
   empty_states: {
     fallback_categories: [
@@ -540,7 +525,6 @@ export function resolveSchneidersConfig(
     cart: { ...SCHNEIDERS_DEFAULTS.cart, ...(c.cart ?? {}) },
     checkout: { ...SCHNEIDERS_DEFAULTS.checkout, ...(c.checkout ?? {}) },
     whatsapp_templates: { ...SCHNEIDERS_DEFAULTS.whatsapp_templates, ...(c.whatsapp_templates ?? {}) },
-    order_confirm: { ...SCHNEIDERS_DEFAULTS.order_confirm, ...(c.order_confirm ?? {}) },
     analytics: { ...SCHNEIDERS_DEFAULTS.analytics, ...(c.analytics ?? {}) },
     empty_states: { ...SCHNEIDERS_DEFAULTS.empty_states, ...(c.empty_states ?? {}) },
     sale_sticker: { ...SCHNEIDERS_DEFAULTS.sale_sticker, ...(c.sale_sticker ?? {}) },

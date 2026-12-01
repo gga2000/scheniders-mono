@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, UserPlus } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import type { TeamTimeRange } from "@/lib/team-time-window";
@@ -14,10 +14,12 @@ interface TeamPageHeaderProps {
     onRefresh: () => void;
     timeRange: TeamTimeRange;
     onTimeRangeChange: (range: TeamTimeRange) => void;
+    /** Opens the invite, the same one Settings › Team has. */
+    onInvite: () => void;
 }
 
-/** Title, live status, refresh and the time-range switch for /team. */
-export function TeamPageHeader({ isConnected, refreshing, onRefresh, timeRange, onTimeRangeChange }: TeamPageHeaderProps) {
+/** Title, live status, the invite, refresh and the time-range switch for /team. */
+export function TeamPageHeader({ isConnected, refreshing, onRefresh, timeRange, onTimeRangeChange, onInvite }: TeamPageHeaderProps) {
     const { t } = useLanguage();
     return (
         <div
@@ -32,6 +34,15 @@ export function TeamPageHeader({ isConnected, refreshing, onRefresh, timeRange, 
             </div>
 
             <div className="flex items-center gap-2">
+                <button
+                    type="button"
+                    onClick={onInvite}
+                    className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#1E1E1E] p-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:px-4 dark:bg-white dark:text-[#1E1E1E]"
+                >
+                    <UserPlus className="h-4 w-4" aria-hidden="true" />
+                    {/* A phone keeps the icon only, so the range switch still fits beside it. */}
+                    <span className="sr-only sm:not-sr-only">{t("team.page.invite")}</span>
+                </button>
                 <button
                     type="button"
                     onClick={onRefresh}

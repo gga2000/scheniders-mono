@@ -84,6 +84,23 @@ export function sectionCount(n: number, locale: LocaleCode): string {
     return n === 1 ? "1 section" : `${n} sections`;
 }
 
+/**
+ * "N times" (a discount code's uses) with the Iraqi number form: مرة وحدة,
+ * مرتين, 3–10 مرات, 11+ مرة — so «انستعمل 37 مرة من 200».
+ */
+export function timesCount(n: number, locale: LocaleCode): string {
+    if (locale === "ar") {
+        if (n === 1) return "مرة وحدة";
+        if (n === 2) return "مرتين";
+        if (n >= 3 && n <= 10) return `${n} مرات`;
+        return `${n} مرة`;
+    }
+    if (locale === "ku") return `${n} جار`;
+    if (n === 1) return "once";
+    if (n === 2) return "twice";
+    return `${n} times`;
+}
+
 /* ─────────────────────────────────────────────────────────────────── */
 /* STRINGS — grouped by editor area                                     */
 /* ─────────────────────────────────────────────────────────────────── */
@@ -185,6 +202,12 @@ export const STRINGS = {
         canvas_empty_title: { en: "This page is empty", ar: "هاي الصفحة فاضية", ku: "ئەم پەڕەیە بەتاڵە" },
         canvas_empty_hint: { en: "Add a section or start from a ready-made template — you can change everything later.", ar: "ضيف قسم أو ابدأ من قالب جاهز — تكدر تغيّر كل شي بعدين.", ku: "بەشێک زیاد بکە یان لە قاڵبێکی ئامادەوە دەستپێبکە — دەتوانی دواتر هەموو شتێک بگۆڕیت." },
         canvas_empty_hint_no_templates: { en: "Add a section to build this page — you can change everything later.", ar: "ضيف قسم حتى تبني هاي الصفحة — تكدر تغيّر كل شي بعدين.", ku: "بەشێک زیاد بکە بۆ دروستکردنی ئەم پەڕەیە — دەتوانی دواتر هەموو شتێک بگۆڕیت." },
+        // The same card on a page the store fills by itself while it has no
+        // sections (a policy page, the thank-you page): the preview shows
+        // those sections, which take no edits until they are on the page.
+        canvas_default_title: { en: "Shoppers see the default here", ar: "الزباين يشوفون هنا المحتوى الافتراضي", ku: "کڕیاران لێرە ناوەڕۆکی بنەڕەتی دەبینن" },
+        canvas_default_hint: { en: "This page has no sections, so the store shows what you see here, in the platform's words. Add it to the page to change it.", ar: "هاي الصفحة ماكو بيها أقسام، فالمتجر يطلّع اللي تشوفه هنا بكلام المنصة. ضيفه للصفحة حتى تكدر تغيّره.", ku: "ئەم پەڕەیە هیچ بەشێکی تێدا نییە، بۆیە فرۆشگاکە ئەوەی لێرە دەیبینیت پیشان دەدات، بە قسەی پلاتفۆرمەکە. زیادی بکە بۆ پەڕەکە بۆ ئەوەی بیگۆڕیت." },
+        canvas_default_add: { en: "Add it to the page", ar: "ضيفه للصفحة", ku: "زیادی بکە بۆ پەڕەکە" },
         add_button: { en: "Add section", ar: "إضافة قسم", ku: "زیادکردنی بەش" },
         // Row actions
         row_drag: { en: "Drag to reorder", ar: "اسحب حتى تغيّر الترتيب", ku: "ڕایبکێشە بۆ ڕێکخستنەوە" },
@@ -318,9 +341,6 @@ export const STRINGS = {
         preset_ab_auto_name: { en: "Test on {section}", ar: "اختبار على {section}", ku: "تاقیکردنەوە لەسەر {section}" },
 
         // Iraqi-market preset shortcuts
-        preset_baghdad_same_day_title: { en: "Baghdad same-day promise", ar: "وعد التوصيل خلال اليوم في بغداد", ku: "بەڵێنی گەیاندنی هەمان ڕۆژ لە بەغدا" },
-        preset_baghdad_same_day_desc: { en: "Show a faster delivery promise to shoppers in Baghdad.", ar: "اعرض وعد توصيل أسرع لزوار بغداد.", ku: "بەڵێنی گەیاندنی خێراتر بۆ کڕیارانی بەغدا پیشان بدە." },
-        preset_baghdad_same_day_label: { en: "Baghdad same-day", ar: "بغداد — نفس اليوم", ku: "بەغدا — هەمان ڕۆژ" },
         preset_ramadan_title: { en: "Ramadan banner", ar: "لافتة رمضان", ku: "بانەری ڕەمەزان" },
         preset_ramadan_desc: { en: "Activate a Ramadan-themed version during the holy month.", ar: "شغّل نسخة بطابع رمضاني طول الشهر.", ku: "وەشانێکی بە تەمای ڕەمەزان لە مانگی پیرۆزدا چالاک بکە." },
         preset_ramadan_label: { en: "Ramadan banner", ar: "لافتة رمضان", ku: "بانەری ڕەمەزان" },
@@ -685,6 +705,11 @@ export const STRINGS = {
             ku: "هیچ ژمارەیەکی پەیوەندی بۆ ئەم فرۆشگایە دانەنراوە، بۆیە هەموو دێڕێک کە {contact} تێدایە شاراوە دەبێت.",
         },
         off_path: { en: "Exception", ar: "حالة شاذة", ku: "حاڵەتی تایبەت" },
+        when_whatsapp_sent: {
+            en: "Once the WhatsApp confirmation has gone out:",
+            ar: "لمن تندز رسالة التأكيد بواتساب:",
+            ku: "کاتێک پەیامی پشتڕاستکردنەوە لە واتسئاپ نێردرا:",
+        },
         edited: { en: "Edited", ar: "معدّل", ku: "دەستکاریکراو" },
         field_title: { en: "Headline", ar: "العنوان", ku: "سەردێڕ" },
         field_body: { en: "What is happening", ar: "شنو دا يصير", ku: "چی ڕوودەدات" },
@@ -1013,6 +1038,9 @@ export const STRINGS = {
         sitewide_hint: { en: "Changes here show on every page of the store.", ar: "أي تعديل هنا يطلع بكل صفحات المتجر.", ku: "هەر گۆڕانکارییەک لێرە لە هەموو پەڕەکانی فرۆشگا دەردەکەوێت." },
         sitewide_back: { en: "Back to page sections", ar: "ارجع لأقسام الصفحة", ku: "گەڕانەوە بۆ بەشەکانی پەڕە" },
         sitewide_show: { en: "Show on store", ar: "يطلع بالمتجر", ku: "لە فرۆشگا پیشان بدە" },
+        // The open part's form, while the part is hidden from the store.
+        sitewide_hidden: { en: "Hidden — shoppers don't see it.", ar: "مخفي — الزباين ما يشوفوه.", ku: "شاراوەیە — کڕیاران نایبینن." },
+        sitewide_show_button: { en: "Show on store", ar: "طلّعه بالمتجر", ku: "لە فرۆشگا پیشانی بدە" },
         sitewide_edit: { en: "Edit", ar: "تعديل", ku: "دەستکاری" },
         // Style tab routes to the full-screen Brand Kit — the full editor
         // is a two-pane layout that cannot fit in the 380px rail.
@@ -1118,7 +1146,6 @@ export const STRINGS = {
         area_whatsapp: { en: "WhatsApp", ar: "واتساب", ku: "واتسئاپ" },
         area_socials: { en: "Social links", ar: "روابط التواصل الاجتماعي", ku: "بەستەرە کۆمەڵایەتییەکان" },
         area_returns: { en: "Returns policy", ar: "سياسة الإرجاع", ku: "سیاسەتی گەڕاندنەوە" },
-        area_delivery_promise: { en: "Delivery promise", ar: "وعد التوصيل", ku: "بەڵێنی گەیاندن" },
         area_contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
         area_referral: { en: "Referrals", ar: "الإحالات", ku: "ناساندن" },
         key_default_rate: { en: "Standard fee", ar: "الأجرة العادية", ku: "کرێی ئاسایی" },
@@ -1144,6 +1171,8 @@ export const STRINGS = {
         key_value: { en: "Value", ar: "القيمة", ku: "بەها" },
         key_min_subtotal_iqd: { en: "Minimum order", ar: "أقل مبلغ للطلب", ku: "کەمترین داواکاری" },
         key_max_discount_iqd: { en: "Maximum discount", ar: "أقصى خصم", ku: "زۆرترین داشکاندن" },
+        key_once_per_phone: { en: "Once per customer", ar: "مرة وحدة لكل زبون", ku: "یەک جار بۆ هەر کڕیارێک" },
+        key_max_uses: { en: "Most uses", ar: "أكثر شي مرات", ku: "زۆرترین جار" },
     },
 
     /* ── Scheduled changes ────────────────────────────────────── */
@@ -1203,7 +1232,7 @@ export const STRINGS = {
         launch_step_logo: { en: "Upload your logo", ar: "ارفع شعارك", ku: "لۆگۆکەت باربکە" },
         launch_step_whatsapp: { en: "Add your WhatsApp number", ar: "ضيف رقم الواتساب", ku: "ژمارەی واتساپەکەت زیاد بکە" },
         launch_step_home: { en: "Build your home page", ar: "ابني صفحتك الرئيسية", ku: "پەڕەی سەرەکیت دروست بکە" },
-        launch_step_policies: { en: "Fill your policy pages", ar: "كمّل صفحات السياسات", ku: "پەڕەکانی ڕێساکان تەواو بکە" },
+        launch_step_policies: { en: "Read and accept your policy pages", ar: "راجع صفحات السياسات واعتمدها", ku: "پەڕەکانی ڕێساکان بخوێنەوە و پەسەندیان بکە" },
         launch_step_publish: { en: "Publish your store", ar: "انشر متجرك", ku: "فرۆشگاکەت بڵاوبکەرەوە" },
         launch_step_publish_hint: { en: "Use the Publish button at the top when the steps above are done.", ar: "استعمل زر «نشر» فوق بعد ما تكمّل الخطوات.", ku: "دوگمەی «بڵاوکردنەوە» لە سەرەوە بەکاربهێنە دوای تەواوکردنی هەنگاوەکان." },
         launch_fix: { en: "Do it", ar: "كمّلها", ku: "تەواوی بکە" },
@@ -1222,7 +1251,7 @@ export const STRINGS = {
         launch_done_whatsapp: { en: "WhatsApp number added", ar: "رقم الواتساب انضاف", ku: "ژمارەی واتساپ زیادکرا" },
         launch_done_delivery: { en: "Delivery fee set", ar: "أجور التوصيل انحددت", ku: "کرێی گەیاندن دیاریکرا" },
         launch_done_home: { en: "Home page built", ar: "الصفحة الرئيسية جاهزة", ku: "پەڕەی سەرەکی ئامادەیە" },
-        launch_done_policies: { en: "Policy pages filled", ar: "صفحات السياسات كاملة", ku: "پەڕەکانی ڕێساکان تەواون" },
+        launch_done_policies: { en: "Policy pages ready", ar: "صفحات السياسات جاهزة", ku: "پەڕەکانی ڕێساکان ئامادەن" },
         launch_done_publish: { en: "Store published", ar: "المتجر منشور", ku: "فرۆشگاکە بڵاوکراوەتەوە" },
         launch_delivery_placeholder: { en: "5000", ar: "5000", ku: "5000" },
         launch_delivery_invalid: { en: "Enter the fee in whole dinars, e.g. 5000, or 0 for free delivery.", ar: "اكتب الأجرة بالدينار، مثل 5000، أو 0 للتوصيل المجاني.", ku: "کرێیەکە بە دینار بنووسە، وەک 5000، یان 0 بۆ گەیاندنی بێبەرامبەر." },
@@ -1808,6 +1837,16 @@ export const STRINGS = {
         disc_code_label: { en: "Code", ar: "الكود", ku: "کۆد" },
         disc_kind_label: { en: "Type", ar: "النوع", ku: "جۆر" },
         disc_remove_aria: { en: "Remove code", ar: "شيل الكود", ku: "لابردنی کۆد" },
+        // Use limits (security week #7): once per phone, a total cap, and the count.
+        disc_once_per_phone: { en: "Each customer once (by phone)", ar: "كل زبون يستعمله مرة وحدة (حسب الرقم)", ku: "هەر کڕیارێک یەک جار (بەپێی ژمارە)" },
+        disc_max_uses: { en: "Most uses for everyone (empty = no limit)", ar: "أكثر شي مرات للكل (فارغ = بلا حد)", ku: "زۆرترین جار بۆ هەمووان (بەتاڵ = بێ سنوور)" },
+        disc_usage_none: { en: "Not used yet", ar: "ما انستعمل بعد", ku: "هێشتا بەکارنەهاتووە" },
+        disc_usage_count: { en: "Used {times}", ar: "انستعمل {times}", ku: "{times} بەکارهاتووە" },
+        disc_usage_of: { en: "Used {count} of {max}", ar: "انستعمل {times} من {max}", ku: "{count} لە {max} جار بەکارهاتووە" },
+        disc_usage_full: { en: "used up, customers can't use it now", ar: "خلص، الزباين ما يكدرون يستعملوه هسه", ku: "تەواو بوو، کڕیاران ئێستا ناتوانن بەکاری بهێنن" },
+        disc_usage_error: { en: "Couldn't load how many times the codes were used.", ar: "ما كدرنا نجيب شكد انستعملت الأكواد.", ku: "نەمانتوانی ژمارەی بەکارهێنانی کۆدەکان بهێنین." },
+        disc_usage_retry: { en: "Try again", ar: "جرّب مرة ثانية", ku: "دووبارە هەوڵ بدەرەوە" },
+        disc_code_too_long: { en: "This code is longer than {max} characters, so checkout can't take it. Shorten it.", ar: "هذا الكود أطول من {max} حرف، فالطلب ما يكدر يستعمله. قصّره.", ku: "ئەم کۆدە لە {max} پیت درێژترە، بۆیە لە داواکردندا وەرناگیرێت. کورتی بکەرەوە." },
 
         /* Shipping rates — the delivery fee a customer is quoted at checkout. */
         ship_heading: { en: "Delivery fees", ar: "أجور التوصيل", ku: "کرێی گەیاندن" },
@@ -1829,14 +1868,14 @@ export const STRINGS = {
         ship_door_heading: { en: "Promise at the door", ar: "وعد عند الباب", ku: "بەڵێن لەبەردەم دەرگا" },
         ship_door_label: { en: "Customers may open and check the parcel before paying", ar: "الزبون يكدر يفتح الطلب ويفحصه قبل ما يدفع", ku: "کڕیار دەتوانێت پاکەتەکە بکاتەوە و بیپشکنێت پێش پارەدان" },
         ship_door_help: {
-            en: "Shown on the product page and delivery promise as «افتح الطلب وتأكد قبل ما تدفع». Only turn this on if your courier honours it.",
-            ar: "تطلع بصفحة المنتج ووعد التوصيل بجملة «افتح الطلب وتأكد قبل ما تدفع». شغّلها بس إذا شركة التوصيل تلتزم بيها.",
-            ku: "لە پەڕەی بەرهەم و بەڵێنی گەیاندن وەک «افتح الطلب وتأكد قبل ما تدفع» دەردەکەوێت. تەنها هەڵیبکە ئەگەر کۆمپانیای گەیاندنەکەت پابەندی بێت.",
+            en: "While on, your store promises it on the product page, at checkout, in the delivery promise and on the template's badges and cards that say it («افتح الطلب وتأكد قبل ما تدفع»). Only turn it on if your courier honours it.",
+            ar: "لما تكون مشغّلة، متجرك يوعد بيها بصفحة المنتج وبصفحة الطلب وبوعد التوصيل وبشارات وبطاقات القالب اللي تذكرها («افتح الطلب وتأكد قبل ما تدفع»). شغّلها بس إذا شركة التوصيل تلتزم بيها.",
+            ku: "کاتێک هەڵکرابێت، فرۆشگاکەت لە پەڕەی بەرهەم، لە کاتی داواکردن، لە بەڵێنی گەیاندن و لەو نیشانە و کارتانەی قاڵبەکە کە باسی دەکەن بەڵێنی پێدەدات («افتح الطلب وتأكد قبل ما تدفع»). تەنها هەڵیبکە ئەگەر کۆمپانیای گەیاندنەکەت پابەندی بێت.",
         },
         ship_door_off_note: {
-            en: "Off: we add nothing. Lines you wrote yourself in your sections and pages still show as written.",
-            ar: "طافي: ما نضيف شي. النصوص اللي كتبتها انت بالأقسام والصفحات تبقى مثل ما كتبتها.",
-            ku: "کوژاوە: هیچ زیاد ناکەین. ئەو دەقانەی خۆت لە بەشەکان و پەڕەکاندا نووسیوتن وەک خۆیان دەمێننەوە.",
+            en: "Off: your store promises it nowhere, and the template's lines that say it are hidden. Lines you wrote yourself in your sections and pages still show as written.",
+            ar: "طافي: متجرك ما يوعد بيها بأي مكان، وجمل القالب اللي تذكرها ما تطلع. النصوص اللي كتبتها انت بالأقسام والصفحات تبقى مثل ما كتبتها.",
+            ku: "کوژاوە: فرۆشگاکەت لە هیچ شوێنێک بەڵێنی پێنادات، و ئەو دێڕانەی قاڵبەکە کە باسی دەکەن دەرناکەون. ئەو دەقانەی خۆت لە بەشەکان و پەڕەکاندا نووسیوتن وەک خۆیان دەمێننەوە.",
         },
         ship_door_on: { en: "Promised open-before-paying", ar: "شغّل الفحص قبل الدفع", ku: "چالاککردنی پشکنین پێش پارەدان" },
         ship_door_off: { en: "Removed open-before-paying", ar: "طفّي الفحص قبل الدفع", ku: "لابردنی پشکنین پێش پارەدان" },
@@ -1844,6 +1883,26 @@ export const STRINGS = {
         ship_preview_free: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
         ship_preview_free_everywhere: { en: "Delivery is free to every governorate, whatever the basket.", ar: "التوصيل مجاني لكل المحافظات مهما كانت قيمة السلة.", ku: "گەیاندن بۆ هەموو پارێزگاکان بەخۆڕاییە، بەهەر بڕێکی سەبەتە." },
         ship_preview_basket: { en: "For a basket of {n} IQD", ar: "على سلة بـ {n} د.ع", ku: "لەسەر سەبەتەی {n} IQD" },
+        // «وقت التوصيل»: the store-wide times every delivery line of the
+        // store says (commerce.delivery_promise), whatever the fees.
+        ship_time_heading: { en: "Delivery time", ar: "وقت التوصيل", ku: "کاتی گەیاندن" },
+        ship_time_baghdad: { en: "Baghdad", ar: "بغداد", ku: "بەغدا" },
+        ship_time_provinces: { en: "Other governorates", ar: "باقي المحافظات", ku: "پارێزگاکانی تر" },
+        // Each time with its unit, where it shows as a number: a version's
+        // changes, and the delivery card's own times.
+        ship_time_baghdad_hours: { en: "Delivery time to Baghdad (hours)", ar: "وقت التوصيل لبغداد (بالساعات)", ku: "کاتی گەیاندن بۆ بەغدا (کاتژمێر)" },
+        ship_time_provinces_hours: {
+            en: "Delivery time to the other governorates (hours)",
+            ar: "وقت التوصيل لباقي المحافظات (بالساعات)",
+            ku: "کاتی گەیاندن بۆ پارێزگاکانی تر (کاتژمێر)",
+        },
+        ship_time_none: { en: "Not set", ar: "ما محدد", ku: "دیاری نەکراوە" },
+        ship_time_preview: { en: "Customers read:", ar: "الزبون يقرا:", ku: "کڕیار ئەمە دەخوێنێتەوە:" },
+        ship_time_unset: {
+            en: "No delivery time is set, so your store doesn't tell customers when an order arrives.",
+            ar: "ماكو وقت توصيل محدد، فمتجرك ما يكول للزبون إيمتى يوصله الطلب.",
+            ku: "هیچ کاتێکی گەیاندن دیاری نەکراوە، بۆیە فرۆشگاکەت بە کڕیار ناڵێت داواکاری کەی دەگات.",
+        },
 
         // Redirects screen
         redir_close_aria: { en: "Close redirects", ar: "سدّ إعادة التوجيه", ku: "داخستنی ئاراستەکردنەکان" },
@@ -2143,6 +2202,55 @@ export const STRINGS = {
             ku: "ڕێنماییەکان لە بەشی «لیستی ڕێنماییەکان» دەردەکەون، نوێترین یەکەم. بەروارێکی داهاتوو پەڕەکە بەردەست دەهێڵێتەوە بەڵام تا ئەو کاتە لە لیستەکەدا نییە.",
         },
     },
+    /* ── Policy page review card (policy_content on a policy page) ── */
+    policy_review: {
+        built_title: { en: "Written from your shop's settings", ar: "مكتوبة من إعدادات متجرك", ku: "لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە" },
+        built_body: {
+            en: "Shoppers see this page written from your delivery fees, cash on delivery and contact numbers. It updates by itself when you change them.",
+            ar: "الزباين يشوفون هاي الصفحة مكتوبة من أجور التوصيل والدفع عند الاستلام وأرقام تواصلك. تتحدّث وحدها لما تغيّرها.",
+            ku: "کڕیاران ئەم پەڕەیە دەبینن کە لە کرێی گەیاندن و پارەدان لە کاتی وەرگرتن و ژمارەکانی پەیوەندیت نووسراوە. کاتێک دەیانگۆڕیت خۆی نوێ دەبێتەوە.",
+        },
+        // Shipping page, while some governorate has no fee of the shop's.
+        // tFormat: {fee} {free}, the platform's flat fee and the order total
+        // it is free from (FLAT_DELIVERY_FEE_IQD, FREE_DELIVERY_THRESHOLD_IQD).
+        default_fees: {
+            en: "Where you have not set a delivery fee, this page states the platform's defaults, the ones the checkout applies there: delivery costs {fee} IQD, and it is free on orders of {free} IQD or more. Set your own under «Delivery fees».",
+            ar: "المحافظات اللي ما حددت إلها أجرة توصيل، هاي الصفحة تكتب إلها أجور المنصة الافتراضية، وهي نفسها اللي تنحسب على الزبون بالسلة: أجرة التوصيل {fee} د.ع، ويصير مجاني إذا مجموع الطلب {free} د.ع أو أكثر. حدد أجورك من «أجور التوصيل».",
+            ku: "بۆ ئەو پارێزگایانەی کرێی گەیاندنت بۆ دیاری نەکردوون، ئەم پەڕەیە کرێ بنەڕەتییەکانی پلاتفۆرمەکە دەنووسێت، هەمان ئەوانەی لە سەبەتەکەدا لە کڕیار وەردەگیرێن: کرێی گەیاندن {fee} د.ع، و بەخۆڕاییە ئەگەر کۆی داواکاری {free} د.ع یان زیاتر بێت. کرێکانی خۆت لە «کرێی گەیاندن» دیاری بکە.",
+        },
+        returns_no_window: {
+            en: "This page names no return window. If you take orders back, write your own text and say for how long.",
+            ar: "هاي الصفحة ما تذكر مدة إرجاع. إذا تقبل ترجيع الطلبات، اكتب نصّك وحدد بيه المدة.",
+            ku: "ئەم پەڕەیە ماوەی گەڕاندنەوە ناڵێت. ئەگەر داواکاری وەردەگریتەوە، دەقی خۆت بنووسە و ماوەکەی تێدا دیاری بکە.",
+        },
+        status_pending: { en: "Not reviewed yet", ar: "بعدك ما راجعتها", ku: "هێشتا نەتپشکنیوە" },
+        status_accepted: { en: "You accepted it", ar: "اعتمدتها", ku: "پەسەندت کرد" },
+        pending_hint: {
+            en: "Read it in the preview. Once you accept it, Store health counts it as done.",
+            ar: "اقراها بالمعاينة. لما تعتمدها، تنحسب جاهزة بصحة المتجر.",
+            ku: "لە پێشبینینەکەدا بیخوێنەوە. کاتێک پەسەندی دەکەیت، تەندروستی فرۆشگا بە تەواوبووی دەژمێرێت.",
+        },
+        accept: { en: "Accept this policy", ar: "اعتمد هاي السياسة", ku: "ئەم سیاسەتە پەسەند بکە" },
+        write_own: { en: "Write my own", ar: "اكتب نصّك", ku: "دەقی خۆت بنووسە" },
+        write_own_hint: {
+            en: "Copies this text into the fields so you can change it. From then on it no longer follows your settings.",
+            ar: "ينسخ هذا النص للحقول حتى تعدّل عليه. بعدها ما يتحدّث وحده من إعداداتك.",
+            ku: "ئەم دەقە بۆ خانەکان کۆپی دەکات تا بیگۆڕیت. لەوە بەدواوە بەپێی ڕێکخستنەکانت نوێ نابێتەوە.",
+        },
+        own_title: { en: "Your own text", ar: "هذا نصّك", ku: "ئەمە دەقی خۆتە" },
+        own_body: {
+            en: "Shoppers see the text you wrote. It does not change when your settings do.",
+            ar: "الزباين يشوفون النص اللي كتبته. ما يتغيّر لما تغيّر إعداداتك.",
+            ku: "کڕیاران ئەو دەقە دەبینن کە نووسیوتە. کاتێک ڕێکخستنەکانت دەگۆڕیت ناگۆڕێت.",
+        },
+        use_built: { en: "Go back to the automatic text", ar: "رجّع النص التلقائي", ku: "دەقە خۆکارەکە بگەڕێنەوە" },
+        use_built_hint: {
+            en: "Your text is removed and the page follows your settings again.",
+            ar: "نصّك ينشال والصفحة ترجع تتحدّث من إعداداتك.",
+            ku: "دەقەکەت لادەبرێت و پەڕەکە دیسان بەپێی ڕێکخستنەکانت نوێ دەبێتەوە.",
+        },
+    },
+
     common: {
         // Preview toolbar over the selected section.
         section_edit: { en: "Edit section", ar: "تعديل القسم", ku: "دەستکاری بەش" },

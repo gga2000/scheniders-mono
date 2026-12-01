@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { formatBaghdadDate } from "@/lib/customer-format";
+import { stockNoteLabel } from "@/lib/products/stock-count";
 
 export interface InventoryHistoryFormData {
     change_type: (typeof HISTORY_TYPES)[number];
@@ -204,8 +205,9 @@ export function InventoryTimeline({ entries }: InventoryTimelineProps) {
                                         {(entry.notes || entry.changed_by || entry.reference_id) && (
                                             <div className="flex items-center gap-2 flex-wrap mt-1.5">
                                                 {entry.notes && (
-                                                    <span className="text-sm text-muted italic">
-                                                        {entry.notes}
+                                                    // auto: an Arabic note with a Latin size («جرد المخزون · M») reads right to left.
+                                                    <span dir="auto" className="text-sm text-muted italic">
+                                                        {stockNoteLabel(entry.notes, t)}
                                                     </span>
                                                 )}
                                                 {entry.changed_by && (

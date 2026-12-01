@@ -7,7 +7,29 @@ const insert = vi.fn((rows: unknown) => {
   inserted.push(rows);
   return Promise.resolve({ error: null });
 });
-const from = vi.fn(() => ({ insert }));
+/** The rows already on record for a log-once lookup, and the filters each lookup used. */
+let onRecord: { id: string }[] = [];
+const lookups: Record<string, unknown>[] = [];
+function lookup() {
+  const filters: Record<string, unknown> = {};
+  const chain = {
+    eq: (column: string, value: unknown) => {
+      filters[column] = value;
+      return chain;
+    },
+    in: (column: string, value: unknown) => {
+      filters[column] = value;
+      return chain;
+    },
+    gte: () => chain,
+    limit: () => {
+      lookups.push(filters);
+      return Promise.resolve({ data: onRecord, error: null });
+    },
+  };
+  return chain;
+}
+const from = vi.fn(() => ({ insert, select: () => lookup() }));
 
 vi.mock("./admin-supabase", () => ({
   createAdminClient: () => ({ from }),
@@ -16,7 +38,7 @@ vi.mock("./admin-supabase", () => ({
 const captureException = vi.fn();
 vi.mock("@sentry/nextjs", () => ({ captureException }));
 
-const { logAdminAction, logAdminActivity, logAdminActivityBatch } = await import("./activity-logger");
+const { logAdminAction, logAdminActionOnce, logAdminActivity, logAdminActivityBatch } = await import("./activity-logger");
 
 const UUID = "11111111-2222-3333-4444-555555555555";
 
@@ -36,6 +58,8 @@ const COLUMNS = [
 
 beforeEach(() => {
   inserted.length = 0;
+  onRecord = [];
+  lookups.length = 0;
   insert.mockClear();
   from.mockClear();
   captureException.mockClear();
@@ -155,6 +179,44 @@ describe("logAdminAction", () => {
       action: "update_tags",
       details: { tags: ["vip"] },
     });
+  });
+});
+
+describe("logAdminActionOnce", () => {
+  const RECEIPT = "44444444-4444-4444-8444-444444444444";
+  const PRESS = "99999999-9999-4999-8999-999999999999";
+  const admin = { user: { id: UUID, email: "noor@fermi.iq" } };
+
+  it("logs a first send with its id, under press_id when request_id already names the receipt", async () => {
+    await logAdminActionOnce(admin, "claim_topup_request", { requestId: PRESS, repeat: false, idKey: "press_id" }, {
+      details: { request_id: RECEIPT },
+    });
+    expect(lookups).toEqual([]);
+    expect(inserted[0]).toMatchObject({ action: "claim_topup_request", details: { request_id: RECEIPT, press_id: PRESS } });
+  });
+
+  it("on a repeat, writes the row the first send lost, and only that once", async () => {
+    await logAdminActionOnce(
+      admin,
+      "claim_topup_request",
+      { requestId: PRESS, repeat: true, idKey: "press_id", sameSend: ["take_over_topup_request"] },
+      { details: { request_id: RECEIPT } },
+    );
+    expect(lookups).toEqual([
+      { admin_user_id: UUID, action: ["claim_topup_request", "take_over_topup_request"], "details->>press_id": PRESS },
+    ]);
+    expect(inserted).toHaveLength(1);
+    onRecord = [{ id: "row-1" }];
+    await logAdminActionOnce(admin, "claim_topup_request", { requestId: PRESS, repeat: true, idKey: "press_id" }, {
+      details: { request_id: RECEIPT },
+    });
+    expect(inserted).toHaveLength(1);
+  });
+
+  it("keeps the id under request_id by default", async () => {
+    await logAdminActionOnce(admin, "money_reminder", { requestId: PRESS, repeat: true }, { details: { reason: "debt" } });
+    expect(lookups[0]).toMatchObject({ "details->>request_id": PRESS, action: ["money_reminder"] });
+    expect(inserted[0]).toMatchObject({ details: { reason: "debt", request_id: PRESS } });
   });
 });
 

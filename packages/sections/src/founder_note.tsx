@@ -14,6 +14,7 @@ import {
   Sticker,
 } from "./helpers/primitives";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 
@@ -129,6 +130,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: FounderNote,
+  withCurrentCopy: withPromiseCopy<Props>("founder_note"),
 };
 
 registerSection(definition);

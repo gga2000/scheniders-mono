@@ -82,7 +82,10 @@ export interface ExpressModel {
   delivery: number | null;
   total: number;
   shipping: GovernorateShippingConfig | null | undefined;
-  returnsDays: number | undefined;
+  /** The delivery time «الوصول المتوقع» counts from, in promised hours: the
+   *  picked governorate's, else the slowest when every governorate has one
+   *  (governorateDeliveryHours); null = the shop set none. */
+  arrivalHours: number | null;
   reviewCount: number;
   avgRating: number;
   form: FormState;
@@ -127,7 +130,12 @@ export interface ExpressModel {
    *  picker (this form's pills, or the picker section that owns the
    *  choice). What a submit does while a choice is still owed. */
   focusVariantChoice: () => void;
+  /** The reassurance as the door-check slot rule decides it
+   *  (doorCheckSlot); "" = none. */
   reassurance: string;
+  /** The reassurance is the merchant's words (editable in place), not the
+   *  platform's door-check line. */
+  reassuranceOwn: boolean;
   /** Promise band row 1's return line (`return_promise_i18n`); "" = none. */
   returnPromise: string;
   /** Promise band row 1's «الشروط» target id; undefined = no link. */
@@ -136,10 +144,17 @@ export interface ExpressModel {
    *  the contact line (`show_contact_line`) or the express promise band's
    *  row 3 (`promise_layout: "band"`); undefined = neither. */
   contactConfig: StoreContactConfig | undefined;
+  /** The delivery time: the merchant's words (`delivery_sla_i18n`), else
+   *  the time they set in the settings; "" = none. */
   deliverySla: string;
+  /** The delivery time is the merchant's words, not the settings' line. */
+  deliverySlaOwn: boolean;
   featureCards: { image_url?: string; title: string; body: string }[];
   featureCardsTitle: string;
-  trustChips: NonNullable<Props["trust_chips"]>;
+  /** The trust chips the store shows, each label decided by its settings
+   *  (shownLabel). `field` names the label inline editing writes back;
+   *  unset for a line the store writes from its settings. */
+  trustChips: { icon: string; label: string; field: string | undefined }[];
   /** The consent line under the phone field, or null when the merchant has
    *  not opted in to half-filled phone capture. */
   captureConsent: string | null;

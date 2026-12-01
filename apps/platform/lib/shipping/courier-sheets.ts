@@ -2,7 +2,7 @@ import type * as XLSXTypes from "xlsx";
 import { deliveryContact, toLatinDigits } from "@scheniders/shared";
 import type { Order } from "@/types/order";
 import { extractGovernorate } from "@/lib/address-validator";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
 
@@ -92,10 +92,25 @@ export const productType = (order: CourierSheetOrder) =>
         .join(" + ") || "ملابس";
 
 // Prepaid orders: courier must not collect COD, so the amount is 0
-// (computeCodAmount) and a note flags it as already paid for the courier.
+// (doorCashAmounts) and a note flags it as already paid for the courier.
 export function courierNotes(order: CourierSheetOrder): string {
     const isPrepaid = order.payment_status === "prepaid" || order.payment_status === "paid";
     return isPrepaid ? [PREPAID_NOTE, order.notes].filter(Boolean).join(" - ") : order.notes || "";
+}
+
+const payAmount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+/**
+ * The notes cell of the Prime and Al-Waseet files. Where the courier pays the
+ * customer (a refund, or a replacement for a cheaper item) the amount column
+ * says 0 to collect, so what to pay leads the note, as on the label and in
+ * the Prime API's remark: «ادفع للزبون 29,750 د.ع».
+ */
+export function sheetNotes(order: CourierSheetOrder): string {
+    const { pay } = doorCashAmounts(order);
+    const notes = courierNotes(order);
+    if (pay <= 0) return notes;
+    return [`ادفع للزبون ${payAmount.format(pay)} د.ع`, notes].filter(Boolean).join(" - ");
 }
 
 /** The order's governorate code (BGD, BAS…), read from the city text when the order has none. */
@@ -166,7 +181,7 @@ export function primeSheet(orders: CourierSheetOrder[]): CourierSheet {
         // A gift goes to the receiver; the sender is the second number.
         const contact = deliveryContact(order);
         return {
-            "ملاحظات": courierNotes(order),
+            "ملاحظات": sheetNotes(order),
             "عدد القطع": totalQuantity(order),
             "يحتوي على ارجاع بضاعة؟": order.is_return || order.is_replacement ? "Y" : "N",
             "هاتف المستلم": cleanPhoneForExport(contact.phone),
@@ -175,7 +190,8 @@ export function primeSheet(orders: CourierSheetOrder[]): CourierSheet {
             "أسم المستلم": contact.name,
             // `price` excludes delivery (see lib/order-money) — the courier must
             // collect price + delivery_fee, or the merchant eats the delivery.
-            "المبلغ عراقي": computeCodAmount(order),
+            // A refund collects nothing: the label tells the driver what to pay.
+            "المبلغ عراقي": doorCashAmounts(order).collect,
             "رقم الوصل": cleanOrderId,
             "كود الشحنة": "",
             "هاتف المستلم 2": cleanPhoneForExport(contact.secondary),
@@ -219,9 +235,10 @@ export function waseetSheet(orders: CourierSheetOrder[]): CourierSheet {
             "المنطقة": order.address_details || "",
             "نوع البضاعه": productType(order),
             "عدد القطع": totalQuantity(order),
-            "السعر مع التوصيل": computeCodAmount(order),
+            // What the courier collects; 0 on a refund, as on the label.
+            "السعر مع التوصيل": doorCashAmounts(order).collect,
             "حجم الطلب": "عادي",
-            "الملاحظات": courierNotes(order),
+            "الملاحظات": sheetNotes(order),
             "نوع الطلب": "طلب جديد",
         };
     });

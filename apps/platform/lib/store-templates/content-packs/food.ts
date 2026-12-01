@@ -10,18 +10,18 @@ export const foodPack: ContentPack = {
         en: "Food and grocery",
     },
     description_i18n: {
-        ar: "طازج وبتاريخ واضح، يوصل بنفس اليوم داخل بغداد.",
-        en: "Fresh with clear dates, same-day in Baghdad.",
+        ar: "طازج وبتاريخ واضح، والدفع عند الاستلام.",
+        en: "Fresh with clear dates, cash on delivery.",
     },
     match: [/food|beverage|grocery|snack|طعام|بقالة|مشروبات|أكل|مؤن/i],
     hero: {
         headline_i18n: {
-            ar: "طازج، يوصل اليوم",
-            en: "Fresh, delivered today",
+            ar: "طازج، وبتاريخ واضح",
+            en: "Fresh, clearly dated",
         },
         sub_i18n: {
-            ar: "مؤن وأكل مختار، تاريخ الإنتاج مكتوب على كل شي، وتوصيل بنفس اليوم داخل بغداد.",
-            en: "Chosen food and groceries, production date on everything, same-day delivery inside Baghdad.",
+            ar: "مؤن وأكل مختار، وتاريخ الإنتاج مكتوب على كل شي. توصل لبابك وتدفع لما تستلم.",
+            en: "Chosen food and groceries, with the production date on everything. Delivered to your door, paid on arrival.",
         },
         cta_label_i18n: {
             ar: "اطلب هسة",
@@ -34,8 +34,8 @@ export const foodPack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "متجر أكل ومؤن عراقي. نشتري من موردين معروفين، نكتب تاريخ الإنتاج والانتهاء على كل منتج، ونوصل بنفس اليوم داخل بغداد.",
-            en: "An Iraqi food and grocery store. We buy from known suppliers, list production and expiry dates on every product, and deliver same-day inside Baghdad.",
+            ar: "متجر أكل ومؤن عراقي. نشتري من موردين معروفين، ونكتب تاريخ الإنتاج والانتهاء على كل منتج.",
+            en: "An Iraqi food and grocery store. We buy from known suppliers and list production and expiry dates on every product.",
         },
     },
     about: {
@@ -44,8 +44,8 @@ export const foodPack: ContentPack = {
             en: "Fresh with clear dates",
         },
         body_i18n: {
-            ar: "تاريخ الإنتاج والانتهاء مكتوب على كل منتج، وتفحصه قبل ما تدفع.",
-            en: "Production and expiry dates on every product — check them before you pay.",
+            ar: "تاريخ الإنتاج والانتهاء مكتوب على كل منتج قبل ما تطلب.",
+            en: "Production and expiry dates are on every product before you order.",
         },
     },
     founder: {
@@ -70,14 +70,13 @@ export const foodPack: ContentPack = {
             },
         },
         {
+            // The store's delivery time: written under it from the times
+            // the shop set, and the card is not shown until it sets one.
             title_i18n: {
-                ar: "يوصل اليوم",
-                en: "Delivered today",
+                ar: "مدة التوصيل",
+                en: "Delivery time",
             },
-            body_i18n: {
-                ar: "داخل بغداد يوصل بنفس اليوم، والمحافظات خلال 1–2 يوم.",
-                en: "Same-day inside Baghdad, 1–2 days for other governorates.",
-            },
+            body_i18n: {},
         },
         {
             title_i18n: {
@@ -91,9 +90,10 @@ export const foodPack: ContentPack = {
         },
     ],
     trust: [
+        // The store's delivery time, from the times the shop set.
         {
-            ar: "يوصل بنفس اليوم",
-            en: "Same-day delivery",
+            ar: "مدة التوصيل",
+            en: "Delivery time",
         },
         {
             ar: "تواريخ واضحة",
@@ -115,8 +115,8 @@ export const foodPack: ContentPack = {
                 en: "How do you keep things cold?",
             },
             a_i18n: {
-                ar: "المبرّدات توصل بصناديق مبرّدة وبنفس اليوم داخل بغداد.",
-                en: "Chilled items travel in cool boxes and arrive same-day inside Baghdad.",
+                ar: "المبرّدات توصل بصناديق مبرّدة.",
+                en: "Chilled items travel in cool boxes.",
             },
         },
         {
@@ -135,8 +135,8 @@ export const foodPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد منه.",
-                en: "Yes — you pay the courier in cash after opening and checking the order.",
+                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
     ],
@@ -147,8 +147,8 @@ export const foodPack: ContentPack = {
                 en: "How do I cancel an order?",
             },
             a_i18n: {
-                ar: "تكدر تلغي خلال أول 12 ساعة من الطلب عبر واتساب. بعدها الطلب غالباً انشحن.",
-                en: "You can cancel within the first 12 hours over WhatsApp. After that the order has usually shipped.",
+                ar: "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+                en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
             },
         },
         {
@@ -156,10 +156,8 @@ export const foodPack: ContentPack = {
                 ar: "متى يوصل طلبي؟",
                 en: "When will my order arrive?",
             },
-            a_i18n: {
-                ar: "بغداد عادة خلال يوم، وبقية المحافظات خلال 1–3 أيام من تثبيت الطلب.",
-                en: "Baghdad usually within a day; other governorates within 1–3 days of confirmation.",
-            },
+            // The store answers from the delivery times the shop set.
+            a_i18n: {},
         },
         {
             q_i18n: {
@@ -173,10 +171,6 @@ export const foodPack: ContentPack = {
         },
     ],
     delivery: {
-        sla_i18n: {
-            ar: "بغداد بنفس اليوم، والمحافظات خلال 1–2 يوم",
-            en: "Same-day in Baghdad, 1–2 days elsewhere",
-        },
         inspection_i18n: {
             ar: "افتح الطلب وتأكد قبل ما تدفع",
             en: "Open and check your order before you pay",
@@ -193,8 +187,8 @@ export const foodPack: ContentPack = {
                 en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد منه. ما تدفع ولا دينار مقدماً.",
-                en: "Pay the courier in cash after you open and check the order. Nothing is paid up front.",
+                ar: "تدفع كاش للمندوب لما يوصلك الطلب. ما تدفع ولا دينار مقدماً.",
+                en: "Pay the courier in cash when your order arrives. Nothing is paid up front.",
             },
         },
         {
@@ -202,20 +196,18 @@ export const foodPack: ContentPack = {
                 ar: "التوصيل",
                 en: "Delivery",
             },
-            body_i18n: {
-                ar: "داخل بغداد بنفس اليوم، والمحافظات خلال 1–2 يوم. المبرّدات بصناديق مبرّدة.",
-                en: "Same-day inside Baghdad, 1–2 days elsewhere. Chilled items in cool boxes.",
-            },
+            // The store writes it from its settings: the delivery time the
+            // shop set, and where the fee shows.
+            body_i18n: {},
         },
         {
             title_i18n: {
                 ar: "الإرجاع",
                 en: "Returns",
             },
-            body_i18n: {
-                ar: "إذا وصل شي مو طازج أو مختلف عن الطلب، ترجعه للمندوب بنفس اللحظة وما تدفع عليه.",
-                en: "If anything arrives not fresh or not as ordered, hand it back to the courier on the spot and pay nothing for it.",
-            },
+            // The store writes it from its settings (returnsLine): the return
+            // window the shop set, else what the shopper can do without one.
+            body_i18n: {},
         },
         {
             title_i18n: {
@@ -223,8 +215,8 @@ export const foodPack: ContentPack = {
                 en: "Customer care",
             },
             body_i18n: {
-                ar: "راسلنا على واتساب بأي وقت — نرد بسرعة ونتابع طلبك لحد ما يوصل.",
-                en: "Message us on WhatsApp any time — we answer fast and follow your order until it arrives.",
+                ar: "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
+                en: "Message us on WhatsApp and we follow your order with you until it arrives.",
             },
         },
     ],
@@ -316,8 +308,8 @@ export const foodPack: ContentPack = {
         },
     ],
     tagline_i18n: {
-        ar: "طازج بتاريخ واضح، يوصل اليوم",
-        en: "Fresh with clear dates, delivered today",
+        ar: "طازج بتاريخ واضح، تدفع لما تستلم",
+        en: "Fresh with clear dates, paid on delivery",
     },
     testimonials: [],
     categories: [
