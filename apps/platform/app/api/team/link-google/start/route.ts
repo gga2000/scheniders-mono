@@ -10,6 +10,31 @@ import { stepUpTokenOf } from "@/lib/auth/step-up-admin";
 
 const TTL_MINUTES = 20;
 
+type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
+
+/** Writes the bell line "a Google sign-in link was made for <member>", naming the admin who made it. False when it could not be written. */
+async function noticeLinkMade(admin: ServiceDb, link: { tenantId: string; adminId: string; targetUserId: string; linkHash: string }): Promise<boolean> {
+    const { data: people } = await admin.from("user_profiles").select("id, display_name, email").in("id", [link.adminId, link.targetUserId]);
+    const nameOf = (id: string) => {
+        const person = people?.find((p) => p.id === id);
+        return person?.display_name?.trim() || person?.email || null;
+    };
+    const { error } = await admin.from("notifications").insert({
+        tenant_id: link.tenantId,
+        type: "team.google_link_made",
+        category: "team",
+        audience: "tenant",
+        actor_name: nameOf(link.adminId) ?? "Automation",
+        entity_type: "user",
+        entity_id: link.targetUserId,
+        entity_label: nameOf(link.targetUserId),
+        payload: {},
+        priority: "high",
+        group_key: `google-link:${link.linkHash.slice(0, 16)}`,
+    });
+    return !error;
+}
+
 /**
  * Admin endpoint (Flow A): generate a single-use, short-lived link that lets an
  * EXISTING member attach their Google account. The admin sends the returned URL
@@ -77,6 +102,14 @@ async function handlePOST(request: Request) {
                 expires_at: expiresAt,
             });
             if (insertErr) return NextResponse.json({ error: insertErr.message }, { status: 400 });
+
+            // The bell tells the store's admins a link was made, and by whom
+            // (R4-AUTH-02). A link nobody was told of is undone, not kept.
+            const noticed = await noticeLinkMade(admin, { tenantId, adminId: user.id, targetUserId, linkHash: hash });
+            if (!noticed) {
+                await admin.from("account_link_tokens").delete().eq("token_hash", hash);
+                return NextResponse.json({ error: "Could not record the link" }, { status: 500 });
+            }
 
             const origin = new URL(request.url).origin;
             const claimUrl = `${origin}/link-google/claim?token=${linkToken}`;
