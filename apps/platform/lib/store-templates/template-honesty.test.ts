@@ -58,7 +58,6 @@ describe("template honesty", () => {
     it("no template's policy pages promise a return window, delivery time or door check nobody set", () => {
         const policyPages = ["policy_shipping", "policy_returns", "policy_privacy", "policy_terms"] as const;
         for (const tpl of STORE_TEMPLATES) {
-            const headings = new Set<string>();
             for (const id of policyPages) {
                 const section = tpl.pages[id]?.find((s) => s.type === "policy_content");
                 expect(section, `${tpl.id} → ${id}`).toBeDefined();
@@ -66,10 +65,13 @@ describe("template honesty", () => {
                 expect(text, `${tpl.id} → ${id}`).not.toMatch(
                     /same.day|بنفس اليوم|بغداد|Baghdad|\d+.day returns|خلال \d+|business day|يوم عمل|inspection|فحص/i,
                 );
-                headings.add(JSON.stringify((section?.base as { heading_i18n?: unknown }).heading_i18n));
+                // The page is written from the shop's settings: the template
+                // seeds no text of the platform's, so no heading or body is
+                // stored for a promise to hide in.
+                const base = section?.base as { heading_i18n?: unknown; body_md_i18n?: unknown };
+                expect(base.heading_i18n, `${tpl.id} → ${id}`).toEqual({});
+                expect(base.body_md_i18n, `${tpl.id} → ${id}`).toEqual({});
             }
-            // Each page under its own title, not one "Our policy" four times.
-            expect(headings.size, tpl.id).toBe(policyPages.length);
         }
     });
 });
