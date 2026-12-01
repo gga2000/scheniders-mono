@@ -48,8 +48,8 @@ describe("getFieldGroup — essential (content) fields", () => {
         "gift_image_url",
         // Data payload fields
         "governorates_covered",
-        "baghdad_hours",
-        "provinces_hours",
+        "own_baghdad_hours",
+        "own_provinces_hours",
         "founder_name_i18n",
         "founder_role_i18n",
     ])("classifies '%s' as essential", (key) => {

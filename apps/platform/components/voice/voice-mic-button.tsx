@@ -5,6 +5,7 @@ import { Loader2, Mic, Square } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { toast } from "@/hooks/use-toast";
 import { useGeminiTyping, type GeminiTypingFailure } from "@/hooks/use-gemini-typing";
+import { GEMINI_REFUSAL_MESSAGE_KEY } from "@/lib/gemini-refusal";
 import { useSpeechToText } from "@/hooks/use-speech-to-text";
 import { appendSpoken, heardText, SPEECH_LANG, type HeardPiece } from "@/lib/voice/speech-text";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ const FAILURE_KEY: Record<GeminiTypingFailure, string> = {
     offline: "voice.offline",
     failed: "voice.failed",
     limit: "voice.limit",
+    ...GEMINI_REFUSAL_MESSAGE_KEY,
 };
 
 /**

@@ -39,14 +39,38 @@ export async function passwordIsLeaked(password: string, signal?: AbortSignal): 
     }
 }
 
+/** Letters and digits that cannot be misread: no 0/O, 1/l/I. */
+const LOWER = "abcdefghjkmnpqrstuvwxyz";
+const UPPER = "ABCDEFGHJKMNPQRSTUVWXYZ";
+const DIGITS = "23456789";
+const SUGGESTION_ALPHABET = LOWER + UPPER + DIGITS;
+const GROUPS = 4;
+const GROUP_LENGTH = 4;
+
+/** A uniform whole number in [0, n), from the browser's (or Node's) cryptographic random source. */
+export function cryptoRandomBelow(n: number): number {
+    // The top of the 32-bit range that is a whole multiple of n: values above it would favour small results.
+    const limit = Math.floor(0x1_0000_0000 / n) * n;
+    const value = new Uint32Array(1);
+    for (;;) {
+        crypto.getRandomValues(value);
+        if (value[0] < limit) return value[0] % n;
+    }
+}
+
 /**
- * The one-tap way out the leak note offers: the same password with the shop's
- * address on the end (ahmead11 -> ahmead11lmi), still easy to remember. None
- * when there is no address yet, or the result would pass the length limit.
+ * The one-tap way out the leak note offers: a new random password such as
+ * Kp7q-2mZx-9rTa-B4wn (about 90 bits), never a variation of the leaked one.
+ * Adding something to a leaked password (the shop's public address, a year)
+ * is the first thing a guesser tries (audit A-07, 29 Nov 2026). It always
+ * holds both cases and a digit, so the strength meter calls it strong.
  */
-export function leakedPasswordFix(password: string, shopAddress: string, maxLength: number): string | null {
-    const tail = shopAddress.trim().toLowerCase();
-    if (tail.length === 0 || password.toLowerCase().endsWith(tail)) return null;
-    const fixed = `${password}${tail}`;
-    return fixed.length <= maxLength ? fixed : null;
+export function strongPasswordSuggestion(randomBelow: (n: number) => number = cryptoRandomBelow): string {
+    for (;;) {
+        const groups = Array.from({ length: GROUPS }, () =>
+            Array.from({ length: GROUP_LENGTH }, () => SUGGESTION_ALPHABET[randomBelow(SUGGESTION_ALPHABET.length)]).join(""),
+        );
+        const suggestion = groups.join("-");
+        if (/[a-z]/.test(suggestion) && /[A-Z]/.test(suggestion) && /\d/.test(suggestion)) return suggestion;
+    }
 }

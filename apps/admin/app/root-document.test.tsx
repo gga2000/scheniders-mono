@@ -74,8 +74,8 @@ describe("admin root document", () => {
   });
 
   it("sets no title, so the top bar's page name stays on the browser tab", () => {
-    // A root title is applied after the page mounts and wrote "Scheniders Admin"
-    // over "Wallets · Scheniders Admin" on every page but a shop's.
+    // A root title is applied after the page mounts and wrote "Fermi Admin"
+    // over "Wallets · Fermi Admin" on every page but a shop's.
     expect(metadata.title).toBeUndefined();
   });
 

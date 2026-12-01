@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dashboardMetricsKey, readDashboardMetrics } from "@/lib/analytics/dashboard-metrics-read";
 import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } from "@/lib/orders/aggregates-read";
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
+import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
 import { openingSummaryDays, StoredPeriodSchema, type StoredPeriod } from "@/lib/finance/period";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { BootSessionSchema, bootDashboardRange, type BootPayload, type BootRequest, type BootSession } from "@/lib/boot/schema";
@@ -56,14 +57,17 @@ async function readPageQueries(client: SupabaseClient, tenantId: string, request
         }));
     } else if (request.path === "/finances") {
         const { current, compare } = openingSummaryDays(storedFinancePeriod(request.financePeriod), "last30");
+        // The road is "now", the same for both periods: read it once for the two.
+        let road: Promise<CashOnTheRoad> | null = null;
+        const roadNow = () => (road ??= readCashOnTheRoad(client, tenantId));
         reads.push(queryClient.prefetchQuery({
             queryKey: financeSummaryKey(tenantId, current),
-            queryFn: () => readFinanceSummary(client, tenantId, current),
+            queryFn: () => readFinanceSummary(client, tenantId, current, roadNow()),
         }));
         if (compare) {
             reads.push(queryClient.prefetchQuery({
                 queryKey: financeSummaryKey(tenantId, compare),
-                queryFn: () => readFinanceSummary(client, tenantId, compare),
+                queryFn: () => readFinanceSummary(client, tenantId, compare, roadNow()),
             }));
         }
     }

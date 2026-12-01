@@ -29,6 +29,7 @@ import type { ConvFilter } from "@/lib/chat/filter-conversations";
 import { useLinkedOrders } from "@/hooks/chat/use-linked-orders";
 import type { Order } from "@/types/order";
 import { formatIQD } from "@/lib/utils";
+import { orderListTotal } from "@/lib/order-money";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { PIPELINE_STAGE_REGISTRY, PIPELINE_STAGE_IDS } from "@/lib/order-pipeline";
 import type { PipelineStageId } from "@/lib/order-pipeline";
@@ -215,7 +216,7 @@ function OrderSection({
             const order = orderMap.get(c.order_id);
             if (!order) return statusFilter === "all"; // not loaded → pass status filter only
             if (statusFilter !== "all" && order.status !== statusFilter) return false;
-            if (minNum !== null && minValueValid && order.price < minNum) return false;
+            if (minNum !== null && minValueValid && orderListTotal(order) < minNum) return false;
             return true;
         });
     }, [items, showSubFilter, statusFilter, minNum, minValueValid, orderMap]);
@@ -315,7 +316,7 @@ function OrderSection({
                                                 {PIPELINE_STAGE_REGISTRY[linkedOrder.status as PipelineStageId]?.fallback ?? linkedOrder.status}
                                             </span>
                                             <span className="text-[10px] tabular-nums text-muted-foreground">
-                                                {formatIQD(linkedOrder.price)}
+                                                {formatIQD(orderListTotal(linkedOrder))}
                                             </span>
                                         </span>
                                     )}

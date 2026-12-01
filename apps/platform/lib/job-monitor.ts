@@ -1,4 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
+import { NextResponse } from "next/server";
+import { recordCronRun } from "@/lib/cron-run-log";
 
 /**
  * Sentry cron monitors for every scheduled job.
@@ -22,38 +24,42 @@ export interface CronMonitor {
     maxRuntime: number;
     /** Consecutive failed runs before an issue opens. Frequent jobs tolerate one blip. */
     failureIssueThreshold: number;
+    /** Minutes between runs. Written with each run so the console can tell a job has stopped (cron_last_runs). */
+    everyMinutes: number;
 }
 
-const daily = (slug: string, schedule: string, maxRuntime: number): CronMonitor => ({
+const daily = (slug: string, schedule: string, maxRuntime: number, everyMinutes = 24 * 60): CronMonitor => ({
     slug,
     schedule,
     checkinMargin: 30,
     maxRuntime,
     failureIssueThreshold: 1,
+    everyMinutes,
 });
 
-const frequent = (slug: string, schedule: string, maxRuntime: number): CronMonitor => ({
+const frequent = (slug: string, schedule: string, maxRuntime: number, everyMinutes: number): CronMonitor => ({
     slug,
     schedule,
     checkinMargin: 5,
     maxRuntime,
     failureIssueThreshold: 2,
+    everyMinutes,
 });
 
 export const CRON_MONITORS = {
     backup: daily("backup", "0 0 * * *", 5),
     waseetSync: daily("waseet-sync", "0 12 * * *", 1),
-    billingLock: frequent("billing-lock", "17 * * * *", 1),
+    billingLock: frequent("billing-lock", "17 * * * *", 1, 60),
     subscriptionRenew: daily("subscription-renew", "0 3 * * *", 1),
     cleanupDeletedOrders: daily("cleanup-deleted-orders", "0 1 * * *", 5),
-    abandonedCartRecovery: frequent("abandoned-cart-recovery", "*/10 * * * *", 1),
+    abandonedCartRecovery: frequent("abandoned-cart-recovery", "*/10 * * * *", 1, 10),
     metaAdsSync: daily("meta-ads-sync", "30 3 * * *", 1),
     // Ali's QStash schedule (Upstash console), every 5 minutes. Not in vercel.json.
-    metaAdsSyncQstash: frequent("meta-ads-sync-qstash", "*/5 * * * *", 1),
-    primeSync: frequent("prime-sync", "*/5 * * * *", 1),
-    waseetLocations: daily("waseet-locations", "0 3 * * 1", 5),
-    qiAutoRefill: frequent("qi-auto-refill", "*/10 * * * *", 2),
-    whatsappWatch: frequent("whatsapp-watch", "*/15 * * * *", 1),
+    metaAdsSyncQstash: frequent("meta-ads-sync-qstash", "*/5 * * * *", 1, 5),
+    primeSync: frequent("prime-sync", "*/5 * * * *", 1, 5),
+    waseetLocations: daily("waseet-locations", "0 3 * * 1", 5, 7 * 24 * 60),
+    qiAutoRefill: frequent("qi-auto-refill", "*/10 * * * *", 2, 10),
+    whatsappWatch: frequent("whatsapp-watch", "*/15 * * * *", 1, 15),
     supportFilesCleanup: daily("support-files-cleanup", "40 1 * * *", 1),
 } as const satisfies Record<string, CronMonitor>;
 
@@ -149,16 +155,43 @@ export function withCronMonitor<A extends [Request, ...unknown[]]>(monitor: Cron
         } catch (err) {
             Sentry.captureException(err, { tags: { job: monitor.slug } });
             checkIn("error");
+            await recordCronRun(monitor, false, err instanceof Error ? err.message : String(err));
             await Sentry.flush(2000);
             throw err;
         }
         if (response.status === 401) return response;
         const failed = await reportRun(monitor.slug, response);
         checkIn(failed ? "error" : "ok");
+        await recordCronRun(monitor, !failed, failed ? await failureDetail(response) : null);
         // Serverless: send before the function freezes, or the check-in is lost.
         await Sentry.flush(2000);
         return response;
     };
+}
+
+/** The answers notConfigured made: withFailureReport passes them over. */
+const setupStateAnswers = new WeakSet<Response>();
+/** The setup states this server instance has already logged. */
+const setupStatesSaid = new Set<string>();
+
+/**
+ * The 503 of a public endpoint whose secret or key is not set on this server
+ * (a webhook before its signing key is configured). That is a setup state,
+ * not a failed run: anyone can call the address, so reporting it per call
+ * would let a stranger fill Sentry and hold the function for each flush. It
+ * is logged once per server instance (console.error, so Sentry still hears
+ * of it once), as the console's cron guard does (apps/admin/lib/cron-auth.ts),
+ * and withFailureReport sends nothing for it. The caller still gets the 503,
+ * so a real sender such as Qi keeps retrying until the key is set.
+ */
+export function notConfigured(logLine: string, body: { error: string }): Response {
+    if (!setupStatesSaid.has(logLine)) {
+        setupStatesSaid.add(logLine);
+        console.error(logLine);
+    }
+    const response = NextResponse.json(body, { status: 503 });
+    setupStateAnswers.add(response);
+    return response;
 }
 
 /**
@@ -166,7 +199,8 @@ export function withCronMonitor<A extends [Request, ...unknown[]]>(monitor: Cron
  * QStash messages sent per order, and every app route handler): raise an
  * issue on a 5xx or a throw, without a cron monitor. A handler that catches
  * its own error and answers 500 is invisible to Next's onRequestError, so
- * this is what makes those failures reach Sentry.
+ * this is what makes those failures reach Sentry. A setup state's 503
+ * (notConfigured) is not a failure and raises nothing.
  */
 export function withFailureReport<A extends [Request, ...unknown[]]>(job: string, handler: Handler<A>): Handler<A> {
     return async (...args) => {
@@ -178,6 +212,7 @@ export function withFailureReport<A extends [Request, ...unknown[]]>(job: string
             await Sentry.flush(2000);
             throw err;
         }
+        if (setupStateAnswers.has(response)) return response;
         if (await reportRun(job, response)) await Sentry.flush(2000);
         return response;
     };

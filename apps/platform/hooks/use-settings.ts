@@ -40,12 +40,15 @@ interface SettingValues {
     }>;
     /** Written by /api/settings/staff-alert (lib/staff-alerts.ts); read here for the Settings overview. */
     staff_alert_numbers: Loose<{ enabled?: boolean; numbers?: unknown[] }>;
+    /** Who delivers the shop's orders (hooks/use-dispatch-courier.ts); set on the guide's courier stop and the ship dialog. */
+    dispatch: Loose<{ courier?: "prime" | "other" }>;
 }
 const SETTING_SCHEMAS: { [K in keyof SettingValues]: z.ZodType<SettingValues[K]> } = {
     print_settings: z
         .looseObject({ fragile_warning: flag, no_open_warning: flag, no_open_text: text, no_open_subtext: text, customer_note: text, shop_logo: flag })
         .catch({}),
     staff_alert_numbers: z.looseObject({ enabled: flag, numbers: z.array(z.unknown()).optional().catch(undefined) }).catch({}),
+    dispatch: z.looseObject({ courier: z.enum(["prime", "other"]).optional().catch(undefined) }).catch({}),
 };
 export type SettingValue<K extends keyof SettingValues> = SettingValues[K];
 

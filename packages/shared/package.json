@@ -14,6 +14,7 @@
     "./preview-token": "./src/preview-token.ts",
     "./consent-version": "./src/consent-version.ts",
     "./health-rules": "./src/health-rules.ts",
+    "./policy-pages": "./src/policy-pages.ts",
     "./provider-base-url": "./src/provider-base-url.ts",
     "./font-stack": "./src/font-stack.ts",
     "./ad-attribution": "./src/ad-attribution.ts",
@@ -27,11 +28,13 @@
     "./plans": "./src/plans.ts",
     "./support-hours": "./src/support-hours.ts",
     "./signup-whatsapp": "./src/signup-whatsapp.ts",
+    "./prime-merchant-key": "./src/prime-merchant-key.ts",
     "./trial-report": "./src/trial-report.ts",
     "./ssrf": "./src/ssrf.ts",
     "./public-fetch": "./src/public-fetch.ts",
     "./refund-words": "./src/refund-words.ts",
-    "./same-origin": "./src/same-origin.ts"
+    "./same-origin": "./src/same-origin.ts",
+    "./service-promises": "./src/service-promises.ts"
   },
   "scripts": {
     "test": "vitest run"

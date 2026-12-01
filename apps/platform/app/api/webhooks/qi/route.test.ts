@@ -11,6 +11,7 @@ import { recordingSupabase, respond, resetRecording, queriesOn, type RecordedQue
  */
 
 const captureMessage = vi.hoisted(() => vi.fn());
+const flush = vi.hoisted(() => vi.fn(async () => true));
 const env = vi.hoisted(() => ({
     QI_API_BASE_URL: "https://qi.test/api/v1",
     QI_TERMINAL_ID: "237984",
@@ -20,7 +21,7 @@ const env = vi.hoisted(() => ({
     QI_TOKEN_KEY: undefined as string | undefined,
 }));
 vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => recordingSupabase }));
-vi.mock("@sentry/nextjs", async (importOriginal) => ({ ...(await importOriginal<object>()), captureMessage }));
+vi.mock("@sentry/nextjs", async (importOriginal) => ({ ...(await importOriginal<object>()), captureMessage, flush }));
 vi.mock("@/lib/env", () => ({ env }));
 
 const { POST } = await import("./route");
@@ -45,12 +46,22 @@ const row = (over: Record<string, unknown> = {}) => ({
     id: ROW, tenant_id: TENANT, qi_payment_id: PAYMENT, status: "created", amount_iqd: 25_000, save_card: false,
     kind: "topup", card_saved: null, created_at: new Date().toISOString(), ...over,
 });
-const webhook = (body: unknown, headers: Record<string, string> = {}) =>
-    new NextRequest("https://app.test/api/webhooks/qi", {
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const QI_PUBLIC_KEY = publicKey.export({ type: "spki", format: "pem" }).toString();
+const sign = (body: ReturnType<typeof message>) => {
+    const signer = createSign("sha256");
+    signer.update(qiSignedString(body));
+    return signer.sign(privateKey).toString("base64");
+};
+/** Qi's message, signed by Qi unless `signature` says otherwise (null: no X-Signature header). */
+const webhook = (body: ReturnType<typeof message> | string, { signature }: { signature?: string | null } = {}) => {
+    const sent = signature === undefined ? (typeof body === "string" ? null : sign(body)) : signature;
+    return new NextRequest("https://app.test/api/webhooks/qi", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
+        headers: { "Content-Type": "application/json", ...(sent === null ? {} : { "x-signature": sent }) },
         body: typeof body === "string" ? body : JSON.stringify(body),
     });
+};
 
 const isOp = (q: RecordedQuery, op: string) => q.ops.some((o) => o.op === op);
 
@@ -61,7 +72,8 @@ let qiAnswer: () => Response;
 beforeEach(() => {
     resetRecording();
     captureMessage.mockReset();
-    env.QI_WEBHOOK_PUBLIC_KEY = undefined;
+    flush.mockClear();
+    env.QI_WEBHOOK_PUBLIC_KEY = QI_PUBLIC_KEY;
     found = row();
     qiAnswer = () => json(200, qiRecord());
     respond((q) => {
@@ -171,33 +183,63 @@ describe("Qi webhook", () => {
         });
     });
 
-    describe("with Qi's signing key set", () => {
-        const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-        const sign = (body: ReturnType<typeof message>) => {
-            const signer = createSign("sha256");
-            signer.update(qiSignedString(body));
-            return signer.sign(privateKey).toString("base64");
-        };
-
-        beforeEach(() => {
-            env.QI_WEBHOOK_PUBLIC_KEY = publicKey.export({ type: "spki", format: "pem" }).toString();
-        });
-
+    describe("Qi's signature", () => {
         it("acts on a message Qi signed", async () => {
-            const body = message();
-            const res = await POST(webhook(body, { "x-signature": sign(body) }));
+            const res = await POST(webhook(message()));
             expect(res.status).toBe(200);
             expect(settles()).toHaveLength(1);
         });
 
         it.each([
-            ["no signature", {}],
-            ["a signature of another message", { "x-signature": sign(message({ amount: 1_000 })) }],
-        ])("refuses a message with %s before touching anything", async (_name, headers) => {
-            const res = await POST(webhook(message(), headers));
+            ["no signature", () => null],
+            ["a signature of another message", () => sign(message({ amount: 1_000 }))],
+        ])("refuses a message with %s before touching anything", async (_name, signature) => {
+            const res = await POST(webhook(message(), { signature: signature() }));
             expect(res.status).toBe(401);
             expect(fetchMock).not.toHaveBeenCalled();
             expect(queriesOn("qi_payments")).toEqual([]);
+        });
+
+        // An unsigned hint is never acted on, not even before the key is set
+        // up. Nothing is lost: the return page and the cron settle from Qi's API.
+        it.each([
+            ["an unsigned message", null],
+            ["a signed message", undefined],
+        ])("refuses %s while QI_WEBHOOK_PUBLIC_KEY is unset, before touching anything", async (_name, signature) => {
+            env.QI_WEBHOOK_PUBLIC_KEY = undefined;
+            const res = await POST(webhook(message(), { signature }));
+            expect(res.status).toBe(503);
+            expect(await res.json()).toEqual({ error: "qi_webhook_key_missing" });
+            expect(fetchMock).not.toHaveBeenCalled();
+            expect(queriesOn("qi_payments")).toEqual([]);
+            expect(settles()).toEqual([]);
+        });
+
+        // R3-WH-01: a missing key is a setup state, not a failed run. Anyone can
+        // post here, so a report per call would let a stranger fill Sentry and
+        // hold the function 2 s for each flush. It is logged once per instance.
+        it.each([
+            ["the webhook key", { QI_WEBHOOK_PUBLIC_KEY: undefined }, "qi_webhook_key_missing", "QI_WEBHOOK_PUBLIC_KEY is not set"],
+            ["Qi itself", { QI_TERMINAL_ID: undefined }, "qi_not_configured", "Qi is not configured"],
+        ])("answers 503 while %s is not set, logs it once and reports nothing", async (_name, unset, error, logged) => {
+            vi.resetModules();
+            const { POST: fresh } = await import("./route");
+            const saved = { ...env };
+            Object.assign(env, unset);
+            try {
+                for (let i = 0; i < 3; i++) {
+                    const res = await fresh(webhook(message(), { signature: null }));
+                    expect(res.status).toBe(503);
+                    expect(await res.json()).toEqual({ error });
+                }
+            } finally {
+                Object.assign(env, saved);
+            }
+            const said = vi.mocked(console.error).mock.calls.filter(([line]) => String(line).includes(logged));
+            expect(said).toHaveLength(1);
+            expect(captureMessage).not.toHaveBeenCalled();
+            expect(flush).not.toHaveBeenCalled();
+            expect(fetchMock).not.toHaveBeenCalled();
         });
     });
 });

@@ -11,6 +11,8 @@ import { tenantMemberRoleFor } from "@/lib/tenant-member-role";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
 import { isTeamLimitError, teamLimitResponse } from "@/lib/team-invites";
+import { bearerStepUpSession, withSpentProof } from "@/lib/auth/step-up";
+import { adminStepUpRequired, proofToGiveRole } from "@/lib/auth/step-up-admin";
 
 const createUserSchema = z.object({
     email: z.string().trim().toLowerCase().email().max(254),
@@ -20,7 +22,20 @@ const createUserSchema = z.object({
     // mint a platform-level role such as super_admin.
     role: z.enum(["admin", "employee", "viewer"]).optional(),
     tenantId: z.string().uuid().optional(),
+    /** From /api/auth/step-up: a login made as admin needs the admin's fresh proof. */
+    step_up_token: z.string().min(1).max(200).optional(),
 });
+
+type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
+
+interface NewMember {
+    email: string;
+    password: string;
+    name: string;
+    role: "admin" | "employee" | "viewer" | undefined;
+    tenantId: string;
+    invitedBy: string;
+}
 
 async function handlePOST(request: Request) {
     try {
@@ -49,7 +64,7 @@ async function handlePOST(request: Request) {
                       : "البريد الإلكتروني وكلمة المرور مطلوبان";
             return NextResponse.json({ error: message }, { status: 400 });
         }
-        const { email: normalizedEmail, password, role, tenantId } = parsed.data;
+        const { email: normalizedEmail, password, role, tenantId, step_up_token: stepUpToken } = parsed.data;
         const name = parsed.data.displayName || normalizedEmail.split("@")[0];
 
         // Resolve tenant: use provided tenantId or fall back to inviting user's tenant
@@ -98,78 +113,93 @@ async function handlePOST(request: Request) {
             return teamLimitResponse();
         }
 
-        const { data, error: createError } = await supabaseAdmin.auth.admin.createUser({
-            email: normalizedEmail,
-            password,
-            email_confirm: true,
-            user_metadata: {
-                display_name: name,
-            },
-        });
-
-        if (createError) {
-            // The login already exists (maybe in another store). Never attach an
-            // existing account to this store from here: that person has to be
-            // invited by email so they accept it themselves.
-            if (createError.code === "email_exists") {
-                return NextResponse.json(
-                    { error: "هذا الإيميل مسجّل من قبل. استعمل دعوة بالإيميل بداله." },
-                    { status: 409 },
-                );
-            }
-            return NextResponse.json({ error: createError.message }, { status: 400 });
-        }
-
-        const newUserId = data.user?.id;
-        if (!newUserId) {
-            return NextResponse.json({ error: "صار خطأ مو متوقع" }, { status: 500 });
-        }
-
-        const profileRole = role ?? "employee";
-
-        // No database trigger creates the profile row for a new login, so it is
-        // written here. The membership below has a foreign key to it.
-        const { error: profileError } = await supabaseAdmin.from("user_profiles").upsert({
-            id: newUserId,
-            email: normalizedEmail,
-            role: profileRole,
-            display_name: name,
-            is_active: true,
-            current_tenant_id: resolvedTenantId,
-        });
-
-        // The membership grants access through RLS; its role is admin |
-        // employee | viewer (tenant_members_role_check), never a platform role.
-        const { error: memberError } = profileError
-            ? { error: null }
-            : await supabaseAdmin.from("tenant_members").insert({
-                  tenant_id: resolvedTenantId,
-                  user_id: newUserId,
-                  role: tenantMemberRoleFor(profileRole),
-                  invited_by: user.id,
-                  status: "active",
-                  joined_at: new Date().toISOString(),
-              });
-
-        // A login with no profile or no membership reaches no store data, so
-        // this is a failure: undo the login rather than leave an orphan the
-        // admin cannot see or reuse.
-        if (profileError || memberError) {
-            console.error("[create-user] provisioning failed:", (profileError ?? memberError)?.message);
-            await supabaseAdmin.from("user_profiles").delete().eq("id", newUserId);
-            const { error: rollbackError } = await supabaseAdmin.auth.admin.deleteUser(newUserId);
-            if (rollbackError) {
-                console.error("[create-user] rollback failed:", rollbackError.message);
-            }
-            if (isTeamLimitError(memberError)) return teamLimitResponse();
-            return NextResponse.json({ error: "ما كدرنا نسوّي المستخدم. جرّب مرة ثانية." }, { status: 500 });
-        }
-
-        return NextResponse.json({ success: true, userId: newUserId });
+        // A login made as admin is a new admin of the store: the admin making
+        // it proves it is them first (lib/auth/step-up-admin.ts).
+        const proof = await proofToGiveRole(supabaseAdmin, bearerStepUpSession(request, user.id), role ?? "employee", stepUpToken);
+        if (!proof) return adminStepUpRequired();
+        return await withSpentProof(supabaseAdmin, proof, () =>
+            createMember(supabaseAdmin, { email: normalizedEmail, password, name, role, tenantId: resolvedTenantId, invitedBy: user.id }),
+        );
     } catch (err) {
         console.error("[create-user] unexpected error:", err);
         return NextResponse.json({ error: "صار خطأ مو متوقع" }, { status: 500 });
     }
+}
+
+/**
+ * The login, its profile and its membership. A failure part way undoes the
+ * login, so no orphan is left that the admin can neither see nor reuse.
+ */
+async function createMember(supabaseAdmin: ServiceClient, member: NewMember): Promise<NextResponse> {
+    const { email: normalizedEmail, password, name, role, tenantId: resolvedTenantId } = member;
+    const { data, error: createError } = await supabaseAdmin.auth.admin.createUser({
+        email: normalizedEmail,
+        password,
+        email_confirm: true,
+        user_metadata: {
+            display_name: name,
+        },
+    });
+
+    if (createError) {
+        // The login already exists (maybe in another store). Never attach an
+        // existing account to this store from here: that person has to be
+        // invited by email so they accept it themselves.
+        if (createError.code === "email_exists") {
+            return NextResponse.json(
+                { error: "هذا الإيميل مسجّل من قبل. استعمل دعوة بالإيميل بداله." },
+                { status: 409 },
+            );
+        }
+        return NextResponse.json({ error: createError.message }, { status: 400 });
+    }
+
+    const newUserId = data.user?.id;
+    if (!newUserId) {
+        return NextResponse.json({ error: "صار خطأ مو متوقع" }, { status: 500 });
+    }
+
+    const profileRole = role ?? "employee";
+
+    // No database trigger creates the profile row for a new login, so it is
+    // written here. The membership below has a foreign key to it.
+    const { error: profileError } = await supabaseAdmin.from("user_profiles").upsert({
+        id: newUserId,
+        email: normalizedEmail,
+        role: profileRole,
+        display_name: name,
+        is_active: true,
+        current_tenant_id: resolvedTenantId,
+    });
+
+    // The membership grants access through RLS; its role is admin |
+    // employee | viewer (tenant_members_role_check), never a platform role.
+    const { error: memberError } = profileError
+        ? { error: null }
+        : await supabaseAdmin.from("tenant_members").insert({
+              tenant_id: resolvedTenantId,
+              user_id: newUserId,
+              role: tenantMemberRoleFor(profileRole),
+              invited_by: member.invitedBy,
+              status: "active",
+              joined_at: new Date().toISOString(),
+          });
+
+    // A login with no profile or no membership reaches no store data, so
+    // this is a failure: undo the login rather than leave an orphan the
+    // admin cannot see or reuse.
+    if (profileError || memberError) {
+        console.error("[create-user] provisioning failed:", (profileError ?? memberError)?.message);
+        await supabaseAdmin.from("user_profiles").delete().eq("id", newUserId);
+        const { error: rollbackError } = await supabaseAdmin.auth.admin.deleteUser(newUserId);
+        if (rollbackError) {
+            console.error("[create-user] rollback failed:", rollbackError.message);
+        }
+        if (isTeamLimitError(memberError)) return teamLimitResponse();
+        return NextResponse.json({ error: "ما كدرنا نسوّي المستخدم. جرّب مرة ثانية." }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, userId: newUserId });
 }
 
 export const POST = withFailureReport("api/auth/create-user POST", handlePOST);

@@ -1,6 +1,8 @@
 "use client";
 
 import { variantChanges } from "@/lib/variant-changes";
+import { bySizeOrder } from "@/lib/products/size-stock";
+import { COUNT_NOTE } from "@/lib/products/stock-count";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -459,7 +461,8 @@ function calculateVariantDiff(
     };
 }
 
-function productToFormData(product: Product): ProductEditorFormData {
+/** A saved product as the editor's form holds it. Sizes come in the merchant's order (bySizeOrder), as in the stock count and the order picker. */
+export function productToFormData(product: Product): ProductEditorFormData {
     return {
         name: product.name,
         short_name: product.short_name || "",
@@ -496,7 +499,7 @@ function productToFormData(product: Product): ProductEditorFormData {
         age_min_years: product.age_min_years ?? null,
         age_max_years: product.age_max_years ?? null,
         variant_options: [], // loaded separately from product_options table
-        variants: (product.variants || []).map((v) => ({
+        variants: [...(product.variants ?? [])].sort(bySizeOrder).map((v) => ({
             id: v.id,
             name: v.name,
             // A variant without its own price sells at the product price.
@@ -1325,7 +1328,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     await productRepository.setCountedStock({
                         productId: product.id,
                         counted: formData.stock_quantity,
-                        notes: "Product editor",
+                        notes: COUNT_NOTE.productPage,
                     });
                 }
                 const loadedVariantStock = new Map(
@@ -1368,7 +1371,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                                 productId: product.id,
                                 variantId: variant.id,
                                 counted: variant.stock_quantity,
-                                notes: "Product editor",
+                                notes: COUNT_NOTE.productPage,
                             });
                         }
                         savedVariants.push(variant);

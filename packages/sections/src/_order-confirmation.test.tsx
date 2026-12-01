@@ -68,9 +68,10 @@ describe("order_confirmation", () => {
     expect(html).toMatch(/<code[^>]*tabular-nums[^>]*>SCH-1042<\/code>/);
     expect(html).toContain("رقم الطلب");
     expect(html).toContain("<h1");
-    expect(html).toContain("تم استلام طلبك");
-    // Neutral promise — no invented minutes.
-    expect(html).toContain("سنتصل بك لتأكيد الطلب والعنوان قبل الشحن.");
+    expect(html).toContain("طلبك وصلنا");
+    // Neutral promise — no invented minutes, and no channel the shop may
+    // not use (a shop with WhatsApp auto-send confirms by WhatsApp).
+    expect(html).toContain("راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.");
     expect(html).not.toMatch(/دقيقة/);
     // Three default steps.
     expect((html.match(/<li\b/g) ?? []).length).toBe(3);
@@ -86,11 +87,11 @@ describe("order_confirmation", () => {
 
   it("hides the ETA unless the merchant sets one — never a fabricated date", () => {
     const without = render();
-    expect(without).not.toContain("موعد التوصيل المتوقع");
+    expect(without).not.toContain("وقت التوصيل");
     const withEta = render({
       eta_i18n: { ar: "٢–٤ أيام عمل", en: "2–4 business days" },
     });
-    expect(withEta).toContain("موعد التوصيل المتوقع");
+    expect(withEta).toContain("وقت التوصيل");
     expect(withEta).toContain("٢–٤ أيام عمل");
   });
 
@@ -104,8 +105,8 @@ describe("order_confirmation", () => {
     const href = (wa as RegExpMatchArray)[1].replace(/&amp;/g, "&");
     expect(href.startsWith("https://wa.me/9647701234567?text=")).toBe(true);
     const text = decodeURIComponent(href.split("text=")[1]);
-    expect(text).toBe("مرحباً! عندي استفسار عن طلبي رقم SCH-1042");
-    expect(html).toContain("تواصل معنا عبر واتساب");
+    expect(text).toBe("هلا، عندي سؤال عن طلبي رقم SCH-1042");
+    expect(html).toContain("راسلنا واتساب");
   });
 
   it("drops the {order} token from the WhatsApp text when no number is known", () => {
@@ -113,7 +114,7 @@ describe("order_confirmation", () => {
     const wa = html.match(/href="(https:\/\/wa\.me\/[^"]+)"/);
     const href = (wa as RegExpMatchArray)[1].replace(/&amp;/g, "&");
     expect(decodeURIComponent(href.split("text=")[1])).toBe(
-      "مرحباً! عندي استفسار عن طلبي رقم",
+      "هلا، عندي سؤال عن طلبي رقم",
     );
   });
 
@@ -147,13 +148,13 @@ describe("order_confirmation", () => {
       {},
       { runtime: { ...runtime, locale: "en", order_number: "A1" } },
     );
-    expect(en).toContain("Order received");
+    expect(en).toContain("We have your order");
     expect(en).toContain("What happens next");
     const ku = render(
       {},
       { runtime: { ...runtime, locale: "ku", order_number: "A1" } },
     );
-    expect(ku).toContain("تم استلام طلبك");
+    expect(ku).toContain("طلبك وصلنا");
   });
 
   it("uses brand tokens, never the Candy palette", () => {
@@ -165,7 +166,7 @@ describe("order_confirmation", () => {
 
   it("keeps the generic heading on the server (the name only ever comes from the client stash)", () => {
     const html = render({}, { runtime: { ...runtime, order_number: "A1" } });
-    expect(html).toContain("شكراً لك على طلبك");
+    expect(html).toContain("شكراً على طلبك");
     expect(html).not.toContain("{name}");
   });
 
@@ -194,8 +195,8 @@ describe("resolveGreeting", () => {
   });
 
   it("falls back to the generic heading without a name (or a blank one)", () => {
-    expect(resolveGreeting(props, "ar")).toBe("شكراً لك على طلبك");
-    expect(resolveGreeting(props, "ar", "   ")).toBe("شكراً لك على طلبك");
+    expect(resolveGreeting(props, "ar")).toBe("شكراً على طلبك");
+    expect(resolveGreeting(props, "ar", "   ")).toBe("شكراً على طلبك");
     expect(resolveGreeting(props, "en", "")).toBe("Thank you for your order");
   });
 
@@ -206,7 +207,7 @@ describe("resolveGreeting", () => {
         "ar",
         "علي",
       ),
-    ).toBe("شكراً لك على طلبك");
+    ).toBe("شكراً على طلبك");
   });
 
   it("trims the name and resolves merchant copy per locale", () => {

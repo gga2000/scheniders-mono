@@ -56,6 +56,7 @@ const NO_STAFF_LOG: Record<string, string> = {
   "support/push/route.ts POST": "a person's own device for support alerts; the row names its owner",
   "support/push/route.ts DELETE": "a person's own device for support alerts",
   "merchants/[id]/notes/route.ts POST": "the note row is the record: it names its author and the shop",
+  "wallet-topup-requests/[id]/notes/route.ts POST": "the note row is the record: it names its author and the receipt",
   "leads/route.ts POST": "a new sales lead; the lead row records who created it",
   "leads/[id]/activities/route.ts POST": "is the lead's own history",
   "leads/[id]/follow-ups/route.ts POST": "a sales reminder on a lead",

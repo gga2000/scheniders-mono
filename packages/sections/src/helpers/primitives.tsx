@@ -2,6 +2,12 @@
 
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
+import {
+  DOOR_CHECK_LINE,
+  deliveryTimeLine,
+  doorCheckOn,
+  type PromiseSettings,
+} from "@scheniders/shared/service-promises";
 import { cn } from "./utils";
 import { IconFontFallback } from "./icon-font-fallback.client";
 import { isListedIcon } from "./icon-names";
@@ -399,23 +405,30 @@ export function TrustPill({
 
 /**
  * Glorified Cash-on-Delivery card — the recurring butter hero that sells COD
- * as a feature (24h delivery + pay-cash + inspect-before-paying), used on the
- * PDP, checkout, thank-you, and tracking screens. Self-contained i18n so any
- * surface can drop it in. Copy is overridable for page-specific phrasing.
+ * as a feature (delivery to every governorate + pay-cash, and the door check
+ * when the shop offers it). Self-contained i18n so any surface can drop it
+ * in. The promises are the store's, decided by its settings with the shared
+ * rules: the delivery time only when the merchant set one, the door check
+ * only while it is on (commerce.returns_policy.inspect_before_paying).
+ *
+ * `settings` has no default: every caller passes the store's settings
+ * rather than promising the door check or a delivery time to every shopper.
  */
 export function CodCard({
   locale = "en",
   rotate = 1,
-  showInspect = true,
+  settings,
   className,
 }: {
   locale?: "ar" | "en" | "ku";
   rotate?: number;
-  showInspect?: boolean;
+  /** The store's settings (helpers/promise-settings). */
+  settings: PromiseSettings;
   className?: string;
 }) {
   const t = locale !== "en";
-  const Row = ({ icon, title, sub }: { icon: string; title: string; sub: string }) => (
+  const deliveryTime = deliveryTimeLine(settings, locale);
+  const Row = ({ icon, title, sub }: { icon: string; title: string; sub: string | null }) => (
     <div className="flex items-start gap-3">
       <MaterialIcon
         name={icon}
@@ -425,9 +438,11 @@ export function CodCard({
         <p className="font-display font-black bk-caps text-sm leading-tight">
           {title}
         </p>
-        <p className="font-body text-xs leading-snug" style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}>
-          {sub}
-        </p>
+        {sub && (
+          <p className="font-body text-xs leading-snug" style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}>
+            {sub}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -440,21 +455,21 @@ export function CodCard({
     >
       <Row
         icon="local_shipping"
-        title={t ? "التوصيل خلال ٢٤ ساعة" : "Delivered in 24h"}
-        sub={t ? "إلى بغداد والمحافظات الرئيسية" : "To Baghdad & major cities"}
+        title={t ? "التوصيل لكل المحافظات" : "Delivery to every governorate"}
+        sub={deliveryTime}
       />
       <Row
         icon="payments"
         title={t ? "الدفع عند الاستلام" : "Pay cash on delivery"}
         sub={t ? "آمن ١٠٠٪، بدون رسوم خفية" : "100% secure, no hidden fees"}
       />
-      {showInspect && (
+      {doorCheckOn(settings) && (
         <TrustPill
           bg="white"
           rotate={-2}
           icon={<MaterialIcon name="visibility" className="text-base" />}
         >
-          {t ? "افحص قبل الدفع" : "Inspect before paying"}
+          {DOOR_CHECK_LINE[locale]}
         </TrustPill>
       )}
     </BentoCard>

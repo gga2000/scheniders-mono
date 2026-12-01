@@ -13,6 +13,7 @@ import { PRIME_LIMITS, type PrimeShipmentPayload, type PrimeShipmentUpdate } fro
 import { primePhone } from "@/lib/prime/phone";
 import { primeDistrictIdFor } from "@/lib/prime/district";
 import { deliveryContact } from "@scheniders/shared";
+import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
 
 /** The Prime merchant + shop a tenant ships as (prime_connections). */
 export interface PrimeMerchant {
@@ -57,13 +58,6 @@ function numericCaseId(orderId: string): number | undefined {
 export function primeReadyStatus(order: { is_return?: boolean | null }): "return_pending" | "confirmed" {
     return order.is_return ? "return_pending" : "confirmed";
 }
-
-/**
- * What Prime's receipt carries when the driver pays the customer. Prime takes
- * no negative amount (it refuses the parcel), so such a parcel goes as 1 IQD
- * and the money to hand over leads the note (primePayNote).
- */
-export const PRIME_PAY_PLACEHOLDER_IQD = 1;
 
 const iqd = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 

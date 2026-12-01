@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toSectionTenant } from "./section-tenant";
+import type { PageConfig } from "@scheniders/shared";
 import type { SectionTenant } from "../types";
 
 // The signup row: `business_name` is whatever the merchant typed at signup
@@ -37,5 +38,20 @@ describe("toSectionTenant brand identity", () => {
 
   it("trims the identity name", () => {
     expect(toSectionTenant(signupTenant, { name: "  بيت الحقائب " }).business_name).toBe("بيت الحقائب");
+  });
+});
+
+describe("toSectionTenant config", () => {
+  const contactPage: PageConfig = {
+    page_id: "contact",
+    sections: [{ id: "c1", type: "faq_contact_split", enabled: true, base: {} }],
+  };
+  const withPages = (pages: PageConfig[]) => ({
+    ...signupTenant,
+    store_config_v2: { commerce: {}, enabled_locales: ["ar" as const], pages },
+  });
+
+  it("does not pass the pages on to sections", () => {
+    expect(toSectionTenant(withPages([contactPage])).store_config_v2).toEqual({ commerce: {}, enabled_locales: ["ar"] });
   });
 });

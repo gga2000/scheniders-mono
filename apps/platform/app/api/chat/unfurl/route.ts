@@ -191,9 +191,14 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
     const cached = cacheGet(rawUrl);
     if (cached) return NextResponse.json(cached);
 
-    // Each miss makes the server fetch an outside URL: cap it per store.
+    // Each miss makes the server fetch an outside URL: cap it per store. When
+    // the limiter itself is down there is no cap, so no fetch either: the
+    // message shows without a preview.
     const limit = await consumeRateLimit(`chat-unfurl:${caller.tenantId}`, UNFURLS_PER_STORE_PER_MINUTE, 60);
-    if (limit.error) console.error(`[chat/unfurl] rate limiter unavailable: ${limit.error}`);
+    if (limit.error) {
+        console.error(`[chat/unfurl] rate limiter unavailable, preview skipped: ${limit.error}`);
+        return NextResponse.json(empty(rawUrl));
+    }
     if (!limit.allowed) {
         return NextResponse.json(empty(rawUrl), { headers: rateLimitHeaders(limit, UNFURLS_PER_STORE_PER_MINUTE) });
     }

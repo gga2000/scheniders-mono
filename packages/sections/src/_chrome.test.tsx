@@ -286,7 +286,11 @@ describe("heading ownership", () => {
   });
 
   it("policy_content steps down on the contact page, which already has one", () => {
-    const html = renderOn(policy_content, "contact");
+    // Off the policy pages the section shows only the merchant's own text.
+    const html = renderOn(policy_content, "contact", {
+      heading_i18n: { ar: "معلومات التواصل" },
+      body_md_i18n: { ar: "راسلنا على واتساب." },
+    });
     expect(html).not.toContain("<h1");
     expect(html).toContain("<h2");
   });
@@ -312,6 +316,8 @@ describe("WhatsApp CTAs use the brand's success green, not Candy mint", () => {
         StoreBaseProvider,
         { base: "", children: null },
         React.createElement(sticky_cta_bar.render, {
+          // The default bar: its button to the checkout waits for the cart,
+          // which is empty on the server, and its WhatsApp shows regardless.
           props: { ...sticky_cta_bar.defaultProps, secondary_kind: "whatsapp" },
           ctx: {
             tenant: {

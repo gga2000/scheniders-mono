@@ -1,7 +1,7 @@
 // order_tracker: the status panel is pure, so every stage can be rendered
 // statically and its promises checked. (No DOM lib in this package.)
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -15,9 +15,13 @@ import { resolveTrackerContact } from "./helpers/whatsapp";
 import {
   OrderStatusPanel,
   PhoneOrderList,
+  classifyLookupFailure,
   firstStageChange,
   isLive,
+  lookupErrorText,
+  orderNarrative,
   parseLookup,
+  requestLookup,
   phoneOrderAsResult,
   phoneRowKey,
   safeLinkTarget,
@@ -28,11 +32,18 @@ import {
 
 const ORDER: OrderResult = { order_number: "4260910007", status: "placed", review_product_slug: "فيوجن" };
 
+/** The store's channels the panel is drawn with, unless a test says otherwise. */
+const CHANNELS = { call: "0770 123 4567", whatsapp: "07701234567" };
+
 function panel(
   stage: CustomerOrderStage,
   over: Partial<Parameters<typeof OrderStatusPanel>[0]> = {},
 ): string {
-  const narrative = resolveNarrative(stage, "ar", over.narrative ? undefined : undefined, over.phone ?? "0770 123 4567");
+  const narrative = resolveNarrative(stage, "ar", undefined, {
+    call: over.phone === undefined ? CHANNELS.call : over.phone,
+    whatsapp: over.whatsapp === undefined ? CHANNELS.whatsapp : over.whatsapp,
+    confirmationSent: false,
+  });
   return renderToStaticMarkup(
     React.createElement(
       StoreBaseProvider,
@@ -116,6 +127,43 @@ describe("OrderStatusPanel", () => {
     for (const stage of CUSTOMER_ORDER_STAGES) {
       expect(panel(stage), stage).not.toMatch(/\d+\s*(دقيقة|ساعة|minute|hour)/);
     }
+  });
+});
+
+describe("the words for an order of this store", () => {
+  // mithal, read from prod (SELECT only): no number anywhere, commerce null.
+  // Staff move its orders to contacted by hand; it has never sent a WhatsApp.
+  const NO_NUMBER = { call: null, whatsapp: null };
+  const contacted: OrderResult = { order_number: "4261100001", status: "confirmed", stage: "awaiting_confirmation" };
+
+  it("names WhatsApp only for an order whose confirmation the send log shows went out", () => {
+    const quiet = orderNarrative(contacted, "ar", null, CHANNELS);
+    expect([quiet.title, quiet.body, quiet.next].join(" ")).not.toContain("واتساب");
+    const sent = orderNarrative({ ...contacted, confirmation_sent: true }, "ar", null, CHANNELS);
+    expect(sent.body).toContain("دزينالك رسالة على واتساب");
+    expect(sent.cta?.label).toBe("أكّد على واتساب");
+  });
+
+  it("keeps the send log's answer for each order of a phone's list", () => {
+    const row: PhoneOrder = { order_number: "•••", stage: "awaiting_confirmation", placed_at: "2026-11-29T09:00:00+00:00", item_count: 1, confirmation_sent: true };
+    expect(phoneOrderAsResult(row).confirmation_sent).toBe(true);
+    expect(parseLookup({ orders: [row] })).toEqual({ kind: "list", orders: [row] });
+  });
+
+  it("leaves a store with no number no dead end: no WhatsApp it never sent, no ask to write in, no button", () => {
+    const html = panel("awaiting_confirmation", { phone: null, whatsapp: null });
+    expect(html).toContain("تواصلنا وياك على رقمك حتى نأكد الطلب. ردّ علينا حتى نكمل.");
+    expect(html).not.toContain("واتساب");
+    expect(html).not.toContain("اكتبلنا");
+    expect(html).not.toMatch(/wa\.me|tel:/);
+    expect(orderNarrative(contacted, "ar", null, NO_NUMBER).cta).toBeNull();
+  });
+
+  it("rings a store that has a number but no WhatsApp", () => {
+    const html = panel("no_response", { whatsapp: null });
+    expect(html).toContain('href="tel:07701234567"');
+    expect(html).toContain("اتصل بينا");
+    expect(html).not.toContain("واتساب");
   });
 });
 
@@ -215,7 +263,7 @@ describe("phone-only lookup", () => {
         selected: phoneRowKey(ROWS[0]),
         onSelect: () => undefined,
         locale: "ar",
-        titleOf: (row) => resolveNarrative(stageOf(phoneOrderAsResult(row)), "ar", null, null).title,
+        titleOf: (row) => orderNarrative(phoneOrderAsResult(row), "ar", null, { call: null, whatsapp: null }).title,
       }),
     );
     expect(html).toContain("•••0012");
@@ -234,5 +282,43 @@ describe("phone-only lookup", () => {
       order: { order_number: "1", status: "shipped", customer_name: "علي", governorate: "BGD" },
     });
     expect(html).toContain("علي — بغداد");
+  });
+});
+
+// Round 3, G#7: wrong order-number guesses spend a day's budget per phone and
+// per IP, and its 429 says so in Retry-After. "Wait a few minutes" was wrong
+// for that one: the shopper is told to try again tomorrow.
+describe("too many tries", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("tells a ten-minute bucket from the day's budget by Retry-After", () => {
+    expect(classifyLookupFailure(429, "600")).toBe("rate");
+    expect(classifyLookupFailure(429, "3600")).toBe("rate");
+    expect(classifyLookupFailure(429, "3601")).toBe("rate_day");
+    expect(classifyLookupFailure(429, "86400")).toBe("rate_day");
+    expect(classifyLookupFailure(429, null)).toBe("rate");
+    expect(classifyLookupFailure(429, "soon")).toBe("rate");
+    expect(classifyLookupFailure(404, "86400")).toBe("not_found");
+  });
+
+  it("says to wait a few minutes for a bucket, and to try again tomorrow for the day's budget", () => {
+    expect(lookupErrorText("rate", "ar")).toBe("جرّبت هواية مرات. انتظر كم دقيقة وجرّب مرة ثانية.");
+    expect(lookupErrorText("rate_day", "ar")).toBe("جرّبت هواية مرات اليوم. جرّب مرة ثانية باجر.");
+    expect(lookupErrorText("rate", "en")).toBe("Too many tries. Wait a few minutes, then try again.");
+    expect(lookupErrorText("rate_day", "en")).toBe("Too many tries today. Try again tomorrow.");
+  });
+
+  it("reads Retry-After from the lookup's 429", async () => {
+    const answer = (wait: string) =>
+      vi.fn(async () => new Response(JSON.stringify({ error: "Too many requests" }), { status: 429, headers: { "Retry-After": wait } }));
+    const query = { phone: "07701234567", orderNumber: "4260910007" };
+
+    vi.stubGlobal("fetch", answer("43200"));
+    expect(await requestLookup("tenant", query)).toEqual({ ok: false, error: "rate_day" });
+
+    vi.stubGlobal("fetch", answer("540"));
+    expect(await requestLookup("tenant", query)).toEqual({ ok: false, error: "rate" });
   });
 });

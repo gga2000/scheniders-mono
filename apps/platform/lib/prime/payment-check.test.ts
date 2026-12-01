@@ -202,6 +202,17 @@ describe("acceptPrimePrice", () => {
         expect(calls.find((c) => c.table === "orders" && c.op === "update")?.payload).toEqual({ price: 30_000, delivery_note: "door 2 | Prime payment #88014: price 36000 → 30000" });
     });
 
+    it("never takes Prime's 1 IQD placeholder as the price of a refund or a cheaper replacement (M4-01)", async () => {
+        useRows([row({ kind: "different", primeCollect: 1, collect: -44_750, diff: 1 })]);
+        const refund = fakeDb({ orders: order({ price: -44_750, delivery_fee: 0, is_return: true }) });
+        expect(await acceptPrimePrice(refund.db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "pays_customer" });
+        expect(refund.calls.find((c) => c.table === "orders" && c.op === "update")).toBeUndefined();
+
+        const cheaper = fakeDb({ orders: order({ price: -10_000, delivery_fee: 0, is_replacement: true }) });
+        expect(await acceptPrimePrice(cheaper.db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "pays_customer" });
+        expect(cheaper.calls.find((c) => c.table === "orders" && c.op === "update")).toBeUndefined();
+    });
+
     it("refuses an order that is not on the payment, already matches, is prepaid, or just changed", async () => {
         useRows([row({ orderId: "other" })]);
         expect(await acceptPrimePrice(fakeDb({ orders: order() }).db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "not_on_payment" });

@@ -11,6 +11,7 @@ import { queriesOn, recorded, recordingSupabase, resetRecording, respond } from 
  */
 
 const captureMessage = vi.fn();
+vi.mock("@/lib/cron-run-log", () => ({ recordCronRun: vi.fn(async () => undefined) }));
 vi.mock("@sentry/nextjs", () => ({
     captureMessage,
     captureException: vi.fn(),

@@ -84,8 +84,8 @@ type CountLocale = "ar" | "en" | "ku";
 /**
  * Plural forms keyed by CLDR category. `other` is mandatory (every locale has
  * it); the rest are optional so English callers pass `{ one, other }` while
- * Arabic callers can spell out `zero/one/two/few/many` ("عنصر", "عنصران",
- * "عناصر", "عنصراً"). `{count}` inside a form is replaced with the Latin-digit
+ * Arabic callers can spell out `zero/one/two/few/many` ("قطعة وحدة",
+ * "قطعتين", "3 قطع", "11 قطعة"). `{count}` inside a form is replaced with the Latin-digit
  * count — the storefront never prints Arabic-Indic digits (prices don't).
  */
 export type CountForms = Partial<Record<Intl.LDMLPluralRule, string>> & {
@@ -108,6 +108,23 @@ export function formatCount(
   const category = rules.select(count);
   const form = forms[category] ?? forms.other;
   return form.replace("{count}", String(count));
+}
+
+/**
+ * A count of pieces in the shopper's words: «قطعة وحدة», «قطعتين», «3 قطع»,
+ * «11 قطعة» ("1 item", "2 items" in English), never «عنصر». The cart, the
+ * sticky bar's total and the order tracker count this way.
+ */
+export function formatPieces(count: number, locale: CountLocale): string {
+  return locale === "en"
+    ? formatCount(count, locale, { one: "{count} item", other: "{count} items" })
+    : formatCount(count, locale, {
+        one: "قطعة وحدة",
+        two: "قطعتين",
+        few: "{count} قطع",
+        many: "{count} قطعة",
+        other: "{count} قطعة",
+      });
 }
 
 /**

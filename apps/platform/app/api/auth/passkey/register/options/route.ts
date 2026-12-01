@@ -5,6 +5,7 @@ import { withFailureReport } from "@/lib/job-monitor";
 import { knownTransports, passkeyRelyingParty, savePasskeyChallenge } from "@/lib/passkey-server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { isSupportViewer, refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
+import { readSignedInSession, signedInWithPasswordJustNow, STEP_UP_REQUIRED, stepUpProofHolds } from "@/lib/auth/step-up";
 
 export const dynamic = "force-dynamic";
 
@@ -13,21 +14,31 @@ const MAX_PASSKEYS = 10;
 
 const existingRows = z.array(z.object({ credential_id: z.string(), transports: z.array(z.string()) }));
 
+/** No body at all is the same as no proof (the passkey offer right after a password sign-in sends none). */
+const bodySchema = z.object({ step_up_token: z.string().min(1).max(200).optional() }).nullable();
+
 /**
- * POST /api/auth/passkey/register/options: what the browser needs to create a
- * passkey for the signed-in user. Signed-in only: a passkey is added to an
- * account its owner has already opened another way.
+ * POST /api/auth/passkey/register/options { step_up_token? }: what the
+ * browser needs to create a passkey for the signed-in user. Signed-in only: a
+ * passkey is added to an account its owner has already opened another way,
+ * and only after proving it is them moments ago (lib/auth/step-up.ts), so a
+ * stolen session cannot add a way back in. The proof is spent by verify.
  */
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const crossSite = refuseCrossSiteWrite(request);
     if (crossSite) return crossSite;
-    const session = await createSupabaseServerClient();
-    const { data: auth } = await session.auth.getUser();
-    const user = auth.user;
-    if (!user?.email) return NextResponse.json({ success: false, error: "unauthorized" }, { status: 401 });
+    const body = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!body.success) return NextResponse.json({ success: false, error: "bad_request" }, { status: 422 });
+    const session = await readSignedInSession(await createSupabaseServerClient());
+    const user = session?.user;
+    if (!session || !user?.email) return NextResponse.json({ success: false, error: "unauthorized" }, { status: 401 });
     if (isSupportViewer(user)) return NextResponse.json({ success: false, error: "support_view" }, { status: 403 });
 
     const service = createSupabaseServiceClient();
+    const token = body.data?.step_up_token;
+    const proven = signedInWithPasswordJustNow(session) || (token !== undefined && (await stepUpProofHolds(service, session, token)));
+    if (!proven) return NextResponse.json({ success: false, error: STEP_UP_REQUIRED }, { status: 403 });
+
     const existing = await service.from("user_passkeys").select("credential_id, transports").eq("user_id", user.id);
     if (existing.error) throw new Error(`passkey list failed: ${existing.error.message}`);
     const rows = existingRows.parse(existing.data);

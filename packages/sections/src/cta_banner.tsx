@@ -20,6 +20,7 @@ import {
   i18nStringOptional,
   urlString,
 } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 
@@ -51,8 +52,8 @@ const defaultProps: Props = {
     ar: "خذها قبل أن تنتهي",
   },
   sub_i18n: {
-    en: "Free Baghdad delivery on orders over 50,000 IQD.",
-    ar: "توصيل بغداد مجاني للطلبات فوق 50,000 د.ع.",
+    en: "Cash on delivery, to every governorate.",
+    ar: "الدفع عند الاستلام، والتوصيل لكل المحافظات.",
   },
   eyebrow_i18n: { en: "Limited time", ar: "وقت محدود" },
   cta_label_i18n: { en: "Shop now", ar: "تسوّق الآن" },
@@ -218,6 +219,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: CtaBannerRender,
+  withCurrentCopy: withPromiseCopy<Props>("cta_banner"),
 };
 
 registerSection(definition);

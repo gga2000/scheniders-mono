@@ -37,6 +37,7 @@ import { PoStatusChip, type PoStatusInfo } from "./po-status-chip";
 import { SupplierInitialsBadge } from "./supplier-initials-badge";
 import { ConsumptionSparkline } from "./consumption-sparkline";
 import { formatBaghdadDate } from "@/lib/customer-format";
+import { stockNoteLabel } from "@/lib/products/stock-count";
 
 type TabKey = "overview" | "suppliers" | "history" | "recipe";
 
@@ -670,7 +671,7 @@ function HistoryRow({ entry }: { entry: InventoryHistoryEntry }) {
                     </span>
                 </div>
                 {entry.notes && (
-                    <p className="mt-1 text-[11px] text-muted line-clamp-2">{entry.notes}</p>
+                    <p dir="auto" className="text-left mt-1 text-[11px] text-muted line-clamp-2">{stockNoteLabel(entry.notes, t)}</p>
                 )}
                 {entry.quantity_before != null && entry.quantity_after != null && (
                     <p className="mt-0.5 text-[10px] text-muted tabular-nums">

@@ -3,12 +3,13 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2 } from "lucide-react";
-import type { StoreConfigV2 } from "@scheniders/shared";
+import { SHOP_NAME_MAX, type StoreConfigV2 } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { foundationDoneCount, FOUNDATION_STEPS, type FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { lineText, type GuideLocale } from "@/lib/merchant-guide/script";
 import { FOUNDATION_LABELS } from "@/lib/merchant-guide/steps";
+import { ShopIdentitySaveError } from "@/lib/shop-identity";
 import { LOGO_TYPES, logoProblem, uploadTenantAsset } from "@/lib/tenant-asset-upload";
 import { cn } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
@@ -28,8 +29,9 @@ const NAME_MAX = 80;
  * It used to walk the merchant to the store editor through the «المتجر»
  * tab, but on a brand-new shop that tab opens the store picker, where the
  * guide is hidden, and the guide seemed to vanish (Ali, 29 Nov). One upload
- * doesn't need a page: it saves into the store draft, the same place the
- * editor writes, and ticks the step there and then.
+ * doesn't need a page: it saves through the shop's one name-and-logo save
+ * (the live store, the editor's draft when there is one, and the shop's own
+ * name), and ticks the step there and then.
  */
 export function GuideShopStep({
     tenantId,
@@ -138,13 +140,16 @@ export function GuideShopStep({
         ...(picked?.url && picked.url !== savedLogo ? { logoUrl: picked.url } : {}),
         ...(trimmed && trimmed !== businessName.trim() ? { businessName: trimmed } : {}),
     };
-    const changed = change.name !== undefined || change.logoUrl !== undefined;
+    // A logo still uploading is a change on its way: on a visit back the
+    // button reads Save and waits for it, so «Next» never leaves the step
+    // with the new logo unsaved.
+    const changed = change.name !== undefined || change.logoUrl !== undefined || uploading;
     const ready = trimmed.length > 0 && (savedLogo !== "" || picked?.url != null);
 
     const save = async (after?: () => void): Promise<void> => {
         setSaving(true);
         try {
-            await saveShopDetails(tenantId, working, change);
+            await saveShopDetails(queryClient, tenantId, change);
             // The step ticks from the shop itself: read it again now, not in a few seconds.
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) }),
@@ -153,8 +158,16 @@ export function GuideShopStep({
                     : []),
             ]);
             after?.();
-        } catch {
-            toast.error(t("guide.shop.saveFailed"));
+        } catch (err) {
+            // The one save says why it refused: a shop with no store yet, or a name too long.
+            const reason = err instanceof ShopIdentitySaveError ? err.reason : null;
+            toast.error(
+                reason === "no_store_config"
+                    ? t("guide.shop.noStore")
+                    : reason === "name_too_long"
+                      ? t("guide.shop.nameTooLong", { max: SHOP_NAME_MAX })
+                      : t("guide.shop.saveFailed"),
+            );
         } finally {
             setSaving(false);
         }

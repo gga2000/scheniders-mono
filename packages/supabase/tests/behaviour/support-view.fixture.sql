@@ -29,7 +29,24 @@ $$;
 CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb
 $$;
-CREATE TABLE auth.users (id uuid PRIMARY KEY);
+-- The console calls start and end with the service key; staff_actor_email
+-- (20261130031531) is service-role only.
+CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
+$$;
+-- app_metadata as the auth server keeps it: the console flags a viewer
+-- account support_viewer (20261129211707 signs out only such accounts).
+CREATE TABLE auth.users (
+    id uuid PRIMARY KEY,
+    raw_app_meta_data jsonb
+);
+-- Sign-in sessions, as live: support_view_start and support_view_end end the
+-- viewer's, and support_view_tenant needs the token's own (20261129211707).
+CREATE TABLE auth.sessions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL
+);
+CREATE INDEX sessions_user_id_idx ON auth.sessions (user_id);
 
 CREATE SCHEMA storage;
 CREATE TABLE storage.objects (
@@ -43,9 +60,14 @@ CREATE TABLE public.tenants (
     business_name text NOT NULL
 );
 
+-- Staff as live: start and end take the staff member, and the email in the
+-- log, from here (20261130031531).
 CREATE TABLE public.admin_users (
     user_id uuid PRIMARY KEY,
-    display_name text
+    display_name text,
+    admin_role text NOT NULL DEFAULT 'support_staff',
+    is_active boolean NOT NULL DEFAULT true,
+    email text
 );
 
 CREATE TABLE public.user_profiles (

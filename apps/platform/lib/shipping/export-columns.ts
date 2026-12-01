@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { deliveryContact, normalizeIraqiMobile } from "@scheniders/shared";
-import { computeCodAmount } from "@/lib/order-money";
+import { doorCashAmounts } from "@/lib/order-money";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import {
@@ -210,7 +210,8 @@ export function exportCellValue(order: CourierSheetOrder, key: ExportColumnKey, 
         case "item_count":
             return totalQuantity(order);
         case "cod_amount":
-            return computeCodAmount(order);
+            // Cash the courier collects: 0 on a refund, which pays the customer instead.
+            return doorCashAmounts(order).collect;
         case "delivery_fee":
             return Math.round(Number(order.delivery_fee) || 0);
         case "notes":

@@ -6,18 +6,23 @@
 //
 //   shop      the store has a name and a logo
 //   product   at least one live product has a photo, a price and stock
-//   open      the store is published, and the published store passes
-//             `shop` too, so what shoppers see has a name and a logo
+//   open      the merchant published the store, and the published store
+//             passes `shop` too, so what shoppers see has a name and a logo
 //
 // Delivery prices are not part of it (Ali, 28 Nov: not important at the
 // start). Until a shop sets them, checkout charges the platform's default
 // fee; the follow-up delivery tour shows where to set them (tours.ts).
 //
 // `shop` reads the draft, because the editor saves there as the merchant
-// types; `open` reads what is live.
+// types; `open` reads what is live. Every store is published once at
+// sign-up, with the default look stamped "signup", and the guide's shop step
+// saves the name and logo straight onto that live store
+// (PATCH /api/tenant/identity). So a live store still carrying the stamp is
+// not open yet: the merchant's own publish from the editor drops it.
 // =====================================================================
 
 import type { StoreConfigV2 } from "@scheniders/shared";
+import { isSignupDefault } from "@/lib/store-onboarding-state";
 
 export const FOUNDATION_STEPS = ["shop", "product", "open"] as const;
 export type FoundationStep = (typeof FOUNDATION_STEPS)[number];
@@ -27,7 +32,7 @@ export type FoundationStatus = Record<FoundationStep, boolean>;
 export interface FoundationInput {
     /** What the editor holds now (draft, else the live config). */
     working: StoreConfigV2 | null;
-    /** What shoppers see. Null until the first publish. */
+    /** What shoppers see: the sign-up default (stamped "signup") until the merchant publishes. */
     published: StoreConfigV2 | null;
     /** Live products that have a photo, a price above zero and stock. */
     readyProducts: number;
@@ -42,7 +47,7 @@ export function foundationStatus(input: FoundationInput): FoundationStatus {
     return {
         shop: hasShopDetails(input.working),
         product: input.readyProducts > 0,
-        open: input.published !== null && hasShopDetails(input.published),
+        open: input.published !== null && !isSignupDefault(input.published) && hasShopDetails(input.published),
     };
 }
 

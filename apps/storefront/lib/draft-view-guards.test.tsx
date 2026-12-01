@@ -15,6 +15,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { signPreviewToken } from "@scheniders/shared/preview-token";
+import { flushAfter } from "@/lib/testing/after-tasks";
 import type { PageConfig, RuntimeContext, StoreConfigV2 } from "@scheniders/shared";
 
 vi.mock("next/headers", () => ({
@@ -40,13 +41,6 @@ vi.mock("@/lib/capi-config", () => ({
 vi.mock("@/lib/capi-context", () => ({
   capiRequestContext: vi.fn(async () => ({})),
   visitorExternalIdHash: vi.fn(async () => null),
-}));
-// The CAPI send runs after the response; run it inline so the count holds.
-vi.mock("next/server", async (orig) => ({
-  ...(await orig<typeof import("next/server")>()),
-  after: (task: () => unknown) => {
-    void task();
-  },
 }));
 vi.mock("@/lib/tenant", () => ({
   getTenantBySlug: vi.fn(),
@@ -220,6 +214,8 @@ describe("submitCheckout in draft view", () => {
     const fake = install();
     const res = await checkout();
     expect(res.success).toBe(true);
+    // The CAPI send runs after the response.
+    await flushAfter();
     expect(sendPurchaseCapi).toHaveBeenCalledTimes(1);
     expect(orderWrites(fake)).toEqual([]);
     expect(isTest(fake, TENANT_ID)).toBe(false);
@@ -230,6 +226,7 @@ describe("submitCheckout in draft view", () => {
     const fake = install();
     const res = await checkout();
     expect(res.success).toBe(true);
+    await flushAfter();
     expect(sendPurchaseCapi).not.toHaveBeenCalled();
     expect(orderWrites(fake)).toEqual([
       { table: "orders", op: "update", payload: { is_test: true }, matched: 1 },

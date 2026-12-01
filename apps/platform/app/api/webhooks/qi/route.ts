@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { env } from "@/lib/env";
-import { withFailureReport } from "@/lib/job-monitor";
+import { notConfigured, withFailureReport } from "@/lib/job-monitor";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { getQiPaymentStatus, qiConfigFromEnv, qiWebhookSchema, verifyQiSignature, type QiPayment } from "@/lib/qi/client";
 import { QI_PAYMENT_COLUMNS, attachQiPaymentId, qiMoneyAlarm, qiPaymentRowSchema, settleQiPayment } from "@/lib/qi/settle";
@@ -13,25 +13,39 @@ export const dynamic = "force-dynamic";
  *
  * The body is only a hint about which payment changed. We never act on its
  * status: settleQiPayment asks Qi's status API with our own credentials and
- * credits the wallet from that answer. When QI_WEBHOOK_PUBLIC_KEY is set, a
- * message without Qi's valid signature is refused before anything else.
+ * credits the wallet from that answer. A message without Qi's valid
+ * signature is refused before anything else, and so is every message while
+ * QI_WEBHOOK_PUBLIC_KEY is unset: an unsigned hint is never acted on.
+ * While the key is unset, open payments still settle without this message:
+ * the shop's return from Qi's page (POST /api/billing/qi/:id) and the
+ * qi-auto-refill cron's sweep of rows still 'created' both ask Qi's status
+ * API. What is lost is the alarm below for a payment we already closed as not
+ * paid that Qi took anyway: only this webhook raises it (the cron does not
+ * re-check closed rows), so until the key is set such a charge goes unseen
+ * and the wallet stays uncredited until someone finds it by hand.
  *
  * Qi repeats a message until it gets a 200, so known-final and unknown
  * payments answer 200; only our own failures answer 5xx to get a retry.
  */
 async function handlePOST(request: NextRequest) {
+    // Our setup fault, not Qi's: 503 so Qi keeps repeating the message until
+    // it is set. A setup state, not a failed run: anyone can post here, so it
+    // is logged once per instance and raises no Sentry report per call.
     const config = qiConfigFromEnv();
-    if (!config) return NextResponse.json({ error: "qi_not_configured" }, { status: 503 });
+    if (!config) return notConfigured("[qi] webhook refused: Qi is not configured", { error: "qi_not_configured" });
+
+    const publicKey = env.QI_WEBHOOK_PUBLIC_KEY;
+    if (!publicKey) {
+        return notConfigured("[qi] webhook refused: QI_WEBHOOK_PUBLIC_KEY is not set", { error: "qi_webhook_key_missing" });
+    }
 
     const parsed = qiWebhookSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "bad_body" }, { status: 400 });
 
-    if (env.QI_WEBHOOK_PUBLIC_KEY) {
-        const signature = request.headers.get("x-signature") ?? "";
-        if (!verifyQiSignature(parsed.data, signature, env.QI_WEBHOOK_PUBLIC_KEY)) {
-            console.error("[qi] webhook signature refused", { paymentId: parsed.data.paymentId });
-            return NextResponse.json({ error: "bad_signature" }, { status: 401 });
-        }
+    const signature = request.headers.get("x-signature") ?? "";
+    if (!verifyQiSignature(parsed.data, signature, publicKey)) {
+        console.error("[qi] webhook signature refused", { paymentId: parsed.data.paymentId });
+        return NextResponse.json({ error: "bad_signature" }, { status: 401 });
     }
 
     const id = z.string().uuid().safeParse(parsed.data.requestId);

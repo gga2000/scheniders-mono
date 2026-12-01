@@ -225,7 +225,6 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false }: Pr
                             <DigitalFieldsSection
                                 formData={editor.formData}
                                 updateField={editor.updateField}
-                                productId={product?.id}
                             />
                         )}
 

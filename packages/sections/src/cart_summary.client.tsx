@@ -17,13 +17,13 @@
 import { useState } from "react";
 import {
   resolveI18n,
-  computeDeliveryFee,
   computeDiscount,
   computeBundleDiscounts,
+  quoteDelivery,
   summarizeDelivery,
   formatHours,
 } from "@scheniders/shared";
-import type { DiscountCode, StoreConfigV2 } from "@scheniders/shared";
+import type { DeliveryQuote, DiscountCode, StoreConfigV2 } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
@@ -41,7 +41,7 @@ import {
 } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
 import { whatsappCartLink } from "./helpers/whatsapp";
-import { cs } from "./cart_checkout.strings";
+import { cs, deliveryRangeText } from "./cart_checkout.strings";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_summary";
 
@@ -81,18 +81,14 @@ export function CartSummaryRender({
   const commerce = (
     ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
   )?.store_config_v2?.commerce;
-  // Cart estimate: governorate isn't chosen yet, so the default_rate applies
-  // (falls back to the legacy flat fee when unconfigured). The exact per-gov
-  // fee resolves at checkout.
-  const delivery = computeDeliveryFee(subtotal, items.length, {
-    shipping: commerce?.shipping,
-  });
-  // Whether that estimate is the whole truth. "varies" only when the config
-  // holds different numbers per governorate; ETA only when the merchant set one.
-  const deliverySummary = summarizeDelivery(commerce?.shipping, {
-    subtotalIqd: subtotal,
-    itemCount: items.length,
-  });
+  // No governorate on the cart page: the fee every governorate pays for this
+  // basket, «مجاني» only when every one is free; else the range they span,
+  // and the total before delivery. The checkout prices the chosen
+  // governorate by the same rule (quoteDelivery), the shipping policy too.
+  const basket = { subtotalIqd: subtotal, itemCount: items.length };
+  const delivery = quoteDelivery(commerce, basket, null);
+  // A delivery time only when the merchant set one for every governorate.
+  const eta = summarizeDelivery(commerce, basket).eta_hours;
   // Discount: a client-side PREVIEW of the applied coupon (the server
   // re-validates + records the authoritative amount at checkout).
   const discount = computeDiscount(subtotal, couponCode, coupon ? [coupon] : null);
@@ -103,7 +99,9 @@ export function CartSummaryRender({
     commerce?.bundles,
   ).total_amount_iqd;
   const discountAmount = couponAmount + bundleAmount;
-  const total = subtotal - discountAmount + delivery;
+  const total = subtotal - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
+  /** The default style's chrome: Arabic in every locale but English. */
+  const chrome: LocaleCode = t ? "ar" : "en";
 
   async function applyPromo(): Promise<void> {
     const typed = promoCode.trim();
@@ -140,16 +138,16 @@ export function CartSummaryRender({
             variant: i.variant_name,
             quantity: i.quantity,
           })),
-          total: formatPrice(total, locale),
+          // Marked «بدون التوصيل» while the governorates' fees differ, as
+          // the total row is.
+          total: { amount: formatPrice(total, locale), withDelivery: delivery.known },
         },
         locale,
       );
 
   if (props.style === "soft") {
-    const fee = deliverySummary.kind === "varies" ? deliverySummary.fee : null;
-    const eta = deliverySummary.eta_hours;
     const note = [
-      fee ? cs("deliveryVaries", locale, { range: `${formatPrice(fee.min, locale)} – ${formatPrice(fee.max, locale)}` }) : null,
+      delivery.known ? null : cs("deliveryVaries", locale),
       eta
         ? cs("deliveryWithin", locale, {
             hours:
@@ -222,7 +220,9 @@ export function CartSummaryRender({
           <div className="flex justify-between">
             <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
             <dd className="font-display font-black text-bk-ink">
-              {delivery === 0 ? (
+              {!delivery.known ? (
+                <bdi>{deliveryRangeText(delivery.range, chrome)}</bdi>
+              ) : delivery.fee_iqd === 0 ? (
                 <span
                   className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs bk-caps"
                   style={{
@@ -236,22 +236,19 @@ export function CartSummaryRender({
                   {t ? "مجاني" : "Free"}
                 </span>
               ) : (
-                <bdi>{formatPrice(delivery, locale)}</bdi>
+                <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>
               )}
             </dd>
           </div>
-          {(deliverySummary.kind === "varies" || deliverySummary.eta_hours) && (
+          {(!delivery.known || eta) && (
             <div className="-mt-1 text-xs text-bk-ink-soft" data-delivery-note>
               {[
-                deliverySummary.kind === "varies"
-                  ? (t ? "يختلف حسب المحافظة: " : "Varies by governorate: ") +
-                    `${formatPrice(deliverySummary.fee.min, locale)} – ${formatPrice(deliverySummary.fee.max, locale)}`
-                  : null,
-                deliverySummary.eta_hours
+                delivery.known ? null : cs("deliveryVaries", chrome),
+                eta
                   ? (t ? "التوصيل خلال " : "Delivery in ") +
-                    (deliverySummary.eta_hours.min === deliverySummary.eta_hours.max
-                      ? formatHours(deliverySummary.eta_hours.min, locale)
-                      : `${formatHours(deliverySummary.eta_hours.min, locale)} – ${formatHours(deliverySummary.eta_hours.max, locale)}`)
+                    (eta.min === eta.max
+                      ? formatHours(eta.min, locale)
+                      : `${formatHours(eta.min, locale)} – ${formatHours(eta.max, locale)}`)
                   : null,
               ]
                 .filter(Boolean)
@@ -275,6 +272,11 @@ export function CartSummaryRender({
           >
             <dt className="font-display font-black bk-caps text-bk-ink">
               {t ? "المجموع" : "Total"}
+              {!delivery.known && (
+                <span className="ms-1 font-body text-xs font-normal normal-case text-bk-ink-soft">
+                  {cs("totalBeforeDelivery", chrome)}
+                </span>
+              )}
             </dt>
             <dd className="font-display font-black text-xl text-bk-primary">
               <bdi>{formatPrice(total, locale)}</bdi>
@@ -310,7 +312,7 @@ export function CartSummaryRender({
                   borderRadius: "var(--bk-radius-input, 0.75rem)",
                   color: "var(--bk-ink, #1a1a1a)",
                 }}
-                placeholder={t ? "أدخل الكود" : "Enter code"}
+                placeholder={t ? "اكتب الكود" : "Enter code"}
               />
               <ChunkyButton
                 type="button"
@@ -327,7 +329,7 @@ export function CartSummaryRender({
                 role="alert"
                 className="font-label font-bold text-xs text-bk-danger"
               >
-                {t ? "الكود غير صالح" : "Code not valid"}
+                {t ? "الكود مو صحيح" : "Code not valid"}
               </p>
             )}
             {promoStatus === "applied" && (
@@ -335,7 +337,7 @@ export function CartSummaryRender({
                 id="cart-promo-status"
                 className="font-label font-bold text-xs text-bk-ink"
               >
-                {t ? "تم تطبيق الكود" : "Code applied"}
+                {t ? "انطبق الكود" : "Code applied"}
               </p>
             )}
           </div>
@@ -361,8 +363,8 @@ export function CartSummaryRender({
           )}
           <p className="mt-bk-xs text-center font-body text-xs text-bk-ink-soft">
             {t
-              ? "الدفع عند الاستلام متاح • لا دفع مسبق"
-              : "Cash on delivery available • No upfront payment"}
+              ? "تدفع نقداً للمندوب، وما تدفع شي قبلها."
+              : "You pay the courier in cash, nothing upfront."}
           </p>
         </div>
 
@@ -421,7 +423,7 @@ function SoftCartSummary({
   /** Null while the cart is empty: the action is a disabled button. */
   checkoutHref: string | null;
   subtotal: number;
-  delivery: number;
+  delivery: DeliveryQuote;
   deliveryNote: string;
   discountAmount: number;
   discountCode: string | null;
@@ -444,7 +446,15 @@ function SoftCartSummary({
           <ReceiptRow
             rtl={rtl}
             label={cs("delivery", locale)}
-            value={delivery === 0 ? cs("deliveryFree", locale) : <bdi>{formatPrice(delivery, locale)}</bdi>}
+            value={
+              !delivery.known ? (
+                <bdi>{deliveryRangeText(delivery.range, locale)}</bdi>
+              ) : delivery.fee_iqd === 0 ? (
+                cs("deliveryFree", locale)
+              ) : (
+                <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>
+              )
+            }
           />
           {deliveryNote && (
             <p
@@ -463,7 +473,13 @@ function SoftCartSummary({
             />
           )}
         </div>
-        <ReceiptRow rtl={rtl} strong label={cs("total", locale)} value={<bdi>{formatPrice(total, locale)}</bdi>} />
+        <ReceiptRow
+          rtl={rtl}
+          strong
+          label={cs("total", locale)}
+          note={delivery.known ? undefined : cs("totalBeforeDelivery", locale)}
+          value={<bdi>{formatPrice(total, locale)}</bdi>}
+        />
       </div>
       {promo && (
         <div className="mt-bk-sm space-y-1">

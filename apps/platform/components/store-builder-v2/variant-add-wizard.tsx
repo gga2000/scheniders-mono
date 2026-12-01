@@ -33,7 +33,6 @@ import {
     Search,
     Smartphone,
     Tablet,
-    Truck,
     X,
 } from "lucide-react";
 import {
@@ -385,7 +384,6 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
                 | "mobile"
                 | "governorate"
                 | "ab_test"
-                | "baghdad_same_day"
                 | "ramadan"
                 | "whatsapp_first",
         ): void => {
@@ -411,20 +409,6 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
                     setState(initialKindState("governorate"));
                     setOverrideSeed({});
                     setLabel("");
-                    setStep(2);
-                    return;
-                }
-                case "baghdad_same_day": {
-                    setKind("governorate");
-                    setState({ values: ["BG"] } as KindStateMap["governorate"]);
-                    setOverrideSeed({
-                        heading_i18n: {
-                            en: "Today within 2 hours!",
-                            ar: "اليوم خلال ساعتين فقط!",
-                            ku: "ئەمڕۆ لە ماوەی دوو کاتژمێردا!",
-                        },
-                    });
-                    setLabel(t(STRINGS.variant.preset_baghdad_same_day_label, locale));
                     setStep(2);
                     return;
                 }
@@ -692,7 +676,6 @@ interface Step1Props {
             | "mobile"
             | "governorate"
             | "ab_test"
-            | "baghdad_same_day"
             | "ramadan"
             | "whatsapp_first",
     ) => void;
@@ -711,12 +694,16 @@ const WHATSAPP_FIRST_SECTION_TYPES: readonly string[] = [
  * scenarios. Section-type-specific presets only appear when relevant.
  * The legacy 9-kind picker is kept behind an "Advanced — choose any rule"
  * disclosure for power users.
+ *
+ * No preset writes a service promise into the version it makes: the
+ * delivery promise card says the store's own delivery times, from its
+ * settings, and shows a Baghdad visitor Baghdad's. A version for one
+ * governorate comes from the governorate preset, in the merchant's words.
  */
 function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElement {
     const locale = useEditorLocale();
     const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
 
-    const showBaghdadPreset = sectionType === "delivery_promise";
     const showWhatsappPreset =
         sectionType !== undefined && WHATSAPP_FIRST_SECTION_TYPES.includes(sectionType);
 
@@ -763,22 +750,6 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                     description={t(STRINGS.variant.preset_ab_desc, locale)}
                     onClick={() => onPickPreset("ab_test")}
                 />
-                {showBaghdadPreset && (
-                    <PresetCard
-                        testId="variant-add-wizard-preset-baghdad_same_day"
-                        Icon={Truck}
-                        tone="emerald"
-                        title={t(
-                            STRINGS.variant.preset_baghdad_same_day_title,
-                            locale,
-                        )}
-                        description={t(
-                            STRINGS.variant.preset_baghdad_same_day_desc,
-                            locale,
-                        )}
-                        onClick={() => onPickPreset("baghdad_same_day")}
-                    />
-                )}
                 <PresetCard
                     testId="variant-add-wizard-preset-ramadan"
                     Icon={Moon}

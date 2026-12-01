@@ -4,7 +4,8 @@
 // The signature direction titles its sections ("Why shop with us?",
 // "Shop by category", …) and puts a contact card beside its FAQs. A pack
 // may word these for its niche; one that doesn't gets these — copy that
-// names no store, no niche and no promise, so it is true for any merchant.
+// names no store, no niche and no promise (no reply speed, and no "any
+// time" either), so it is true for any merchant.
 //
 // Before this existed the fallback was the perfume pack's headings, which
 // were Scheniders' own ("ليش شنايدر؟" / "Why Scheniders?"), so every
@@ -39,16 +40,16 @@ export const NEUTRAL_HEADINGS: PackHeadings = {
         title_i18n: { ar: "الأسئلة الأكثر شيوعاً", en: "Frequently asked questions" },
         sub_i18n: { ar: "أجوبة أكثر الأسئلة اللي توصلنا", en: "Answers to the questions we hear most" },
         sub_more_i18n: {
-            ar: "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاج شي ثاني راسلنا بأي وقت.",
-            en: "Answers to the questions we hear most — and you can always message us for more.",
+            ar: "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاج شي ثاني راسلنا.",
+            en: "Answers to the questions we hear most — message us for anything else.",
         },
     },
     contact_page: {
         eyebrow_i18n: { ar: "تواصل ويانا", en: "Contact us" },
         title_i18n: { ar: "عندك سؤال؟ خلّي نساعدك", en: "Questions? Let us help" },
         sub_i18n: {
-            ar: "راسلنا بأي سؤال ونرد عليك بأسرع وقت، وتكدر تشوف الأسئلة الشائعة هم.",
-            en: "Send us any question and we'll get back to you as soon as we can — the FAQ may help too.",
+            ar: "راسلنا بأي سؤال، وتكدر تشوف الأسئلة الشائعة هم.",
+            en: "Send us any question — the FAQ may help too.",
         },
     },
     catalog_i18n: { ar: "منتجاتنا", en: "Our products" },
@@ -60,12 +61,12 @@ export const NEUTRAL_HEADINGS: PackHeadings = {
 export const NEUTRAL_CONTACT: PackContact = {
     home: {
         title_i18n: { ar: "عندك سؤال؟", en: "Have a question?" },
-        sub_i18n: { ar: "راسلنا على واتساب ونرد عليك بسرعة", en: "Message us on WhatsApp and we'll answer fast" },
+        sub_i18n: { ar: "اكتبلنا سؤالك على واتساب", en: "Send us your question on WhatsApp" },
         cta_label_i18n: { ar: "راسلنا على واتساب", en: "Chat on WhatsApp" },
     },
     more: {
         title_i18n: { ar: "عندك أسئلة ثانية؟", en: "More questions?" },
-        sub_i18n: { ar: "إذا تحتاج معلومات أكثر، راسلنا بأي وقت.", en: "If you need anything else, message us any time." },
+        sub_i18n: { ar: "إذا تحتاج معلومات أكثر، راسلنا.", en: "If you need anything else, message us." },
         cta_label_i18n: { ar: "تواصل ويانا", en: "Contact us" },
     },
 };

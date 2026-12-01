@@ -31,10 +31,14 @@ beforeEach(() => {
     layout.phone = false;
     layout.collapsed = false;
     useGuideSetup.setState({ productDraft: null });
+    // jsdom has no matchMedia, and the caption's voice reads it 300 ms after each
+    // line (use-guide-voice). Reduced motion lights the caption at once.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("prefers-reduced-motion"), media: query }) as MediaQueryList);
 });
 afterEach(() => {
     cleanup();
     HTMLElement.prototype.getBoundingClientRect = realRect;
+    vi.unstubAllGlobals();
 });
 
 const OPEN: FoundationStatus = { shop: false, product: false, open: false };

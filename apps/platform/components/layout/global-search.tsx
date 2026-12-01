@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatIQD, getBaseOrderId } from "@/lib/utils";
+import { orderListTotal } from "@/lib/order-money";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useServerOrderSearch } from "@/hooks/use-server-order-search";
 import { useProductNameSearch } from "@/hooks/use-product-name-search";
@@ -119,7 +120,8 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                     id: order.id,
                     title: `#${getBaseOrderId(order.order_id)} - ${order.customer_name ?? ""}`,
                     subtitle: formatPhoneGrouped(order.phone),
-                    meta: formatIQD(Number(order.price)),
+                    // What the customer pays, delivery included, as the order card lists it.
+                    meta: formatIQD(orderListTotal(order)),
                     // The orders page honours ?search= and ranks the exact order
                     // number first, without touching its date filter.
                     href: `/orders?search=${encodeURIComponent(order.order_id)}`,

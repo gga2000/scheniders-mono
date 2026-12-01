@@ -9,6 +9,8 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { Mail, Phone, UserPlus, Trash2, Clock, Copy, Check, RotateCw, MessageCircle, Users } from "lucide-react";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
+import { asksForStepUp, withStepUpToken } from "@/lib/team-admin-client";
 
 interface Invite {
     id: string;
@@ -38,6 +40,9 @@ interface Share {
 
 type Channel = "phone" | "email";
 
+/** What waits for "Confirm it's you": an invite as admin, or sending an admin invite again. */
+type StepUpFor = { kind: "invite" } | { kind: "resend"; invite: Invite };
+
 const ROLES = ["employee", "viewer", "admin"] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -52,14 +57,22 @@ function formatPhone(phone: string): string {
  * phone the owner sends it on WhatsApp or copies it; an email invite is also
  * emailed. Pending invites can be sent again (new link, old one stops) or
  * cancelled. The plan's seat cap is shown here and enforced by the database.
+ * An invite as admin asks the admin to confirm it is them first
+ * (lib/auth/step-up-admin.ts).
  */
 export function GoogleInvitesCard({
     onMembersChanged,
     memberCount,
+    inDialog = false,
 }: {
     onMembersChanged?: () => void;
     /** Active members on the page; when it changes the seat count is read again. */
     memberCount?: number;
+    /**
+     * Inside a dialog that already shows the title and the explanation (the
+     * invite on /team): no card frame and no heading of its own.
+     */
+    inDialog?: boolean;
 }) {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
@@ -74,6 +87,7 @@ export function GoogleInvitesCard({
     const [copied, setCopied] = useState(false);
     /** When the list was read; days left are counted from it. */
     const [loadedAt, setLoadedAt] = useState(0);
+    const [stepUpFor, setStepUpFor] = useState<StepUpFor | null>(null);
 
     const load = useCallback(async () => {
         if (!tenantId) return;
@@ -101,17 +115,19 @@ export function GoogleInvitesCard({
         setShare({ inviteId, who, link: json.link, whatsappUrl: json.whatsappUrl ?? null });
     };
 
-    const handleInvite = async (e: React.FormEvent) => {
-        e.preventDefault();
+    /** An invite as admin is answered step_up_required until the admin proves it is them; then it goes again with the token. */
+    const sendInvite = async (stepUpToken?: string) => {
         setBusy(true);
         try {
             const res = await authedFetch("/api/team/invite", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(channel === "phone" ? { phone: contact, role } : { email: contact, role }),
+                body: JSON.stringify(withStepUpToken(channel === "phone" ? { phone: contact, role } : { email: contact, role }, stepUpToken)),
             });
             const json = await res.json().catch(() => ({}));
-            if (!res.ok) {
+            if (!res.ok && asksForStepUp(json)) {
+                setStepUpFor({ kind: "invite" });
+            } else if (!res.ok) {
                 toast.error(t("team.invite.failed"), json.error || t("team.invite.tryAgain"));
                 if (json.code === "team_limit") load();
             } else if (json.reactivated) {
@@ -132,11 +148,25 @@ export function GoogleInvitesCard({
         }
     };
 
-    const handleResend = async (invite: Invite) => {
+    const handleInvite = (e: React.FormEvent) => {
+        e.preventDefault();
+        void sendInvite();
+    };
+
+    const handleResend = async (invite: Invite, stepUpToken?: string) => {
         setBusyId(invite.id);
         try {
-            const res = await authedFetch(`/api/team/invite?id=${invite.id}`, { method: "PATCH" });
+            const res = await authedFetch(
+                `/api/team/invite?id=${invite.id}`,
+                stepUpToken === undefined
+                    ? { method: "PATCH" }
+                    : { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(withStepUpToken({}, stepUpToken)) },
+            );
             const json = await res.json().catch(() => ({}));
+            if (!res.ok && asksForStepUp(json)) {
+                setStepUpFor({ kind: "resend", invite });
+                return;
+            }
             if (!res.ok) {
                 toast.error(t("team.invite.failed"), json.error || t("team.invite.tryAgain"));
                 return;
@@ -178,29 +208,33 @@ export function GoogleInvitesCard({
     };
 
     return (
-        <div className="rounded-2xl border border-border bg-(--card-bg) shadow-(--card-shadow) p-6">
-            <div className="flex items-center justify-between gap-3 mb-1">
-                <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--pastel-mint)] flex items-center justify-center">
-                        <UserPlus className="h-4 w-4 text-teal-700" />
-                    </div>
-                    <h3 className="text-base font-semibold text-foreground">{t("team.invite.cardTitle")}</h3>
+        <div className={inDialog ? undefined : "rounded-2xl border border-border bg-(--card-bg) shadow-(--card-shadow) p-6"}>
+            {(!inDialog || seats) && (
+                <div className={cn("flex items-center gap-3", inDialog ? "mb-4" : "justify-between mb-1")}>
+                    {!inDialog && (
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-[var(--pastel-mint)] flex items-center justify-center">
+                                <UserPlus className="h-4 w-4 text-teal-700" />
+                            </div>
+                            <h3 className="text-base font-semibold text-foreground">{t("team.invite.cardTitle")}</h3>
+                        </div>
+                    )}
+                    {seats && (
+                        <span
+                            className={cn(
+                                "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full shrink-0",
+                                full ? "bg-amber-50 text-amber-800" : "bg-(--pastel-mint) text-teal-800",
+                            )}
+                        >
+                            <Users className="w-3.5 h-3.5" />
+                            {seats.limit === null
+                                ? t("team.invite.seatsNoLimit", { used: seats.used })
+                                : t("team.invite.seats", { used: seats.used, limit: seats.limit })}
+                        </span>
+                    )}
                 </div>
-                {seats && (
-                    <span
-                        className={cn(
-                            "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full shrink-0",
-                            full ? "bg-amber-50 text-amber-800" : "bg-(--pastel-mint) text-teal-800",
-                        )}
-                    >
-                        <Users className="w-3.5 h-3.5" />
-                        {seats.limit === null
-                            ? t("team.invite.seatsNoLimit", { used: seats.used })
-                            : t("team.invite.seats", { used: seats.used, limit: seats.limit })}
-                    </span>
-                )}
-            </div>
-            <p className="text-sm text-muted-foreground mb-5">{t("team.invite.cardDesc")}</p>
+            )}
+            {!inDialog && <p className="text-sm text-muted-foreground mb-5">{t("team.invite.cardDesc")}</p>}
 
             {full && (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
@@ -355,6 +389,18 @@ export function GoogleInvitesCard({
                         );
                     })}
                 </div>
+            )}
+            {stepUpFor && (
+                <StepUpDialog
+                    purpose="admin"
+                    onClose={() => setStepUpFor(null)}
+                    onProven={(token) => {
+                        const waiting = stepUpFor;
+                        setStepUpFor(null);
+                        if (waiting.kind === "invite") void sendInvite(token);
+                        else void handleResend(waiting.invite, token);
+                    }}
+                />
             )}
         </div>
     );

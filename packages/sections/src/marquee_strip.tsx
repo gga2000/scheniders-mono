@@ -4,13 +4,19 @@
 // Slim mid-page scrolling text strip. Distinct from `hero_marquee` —
 // this one is a thin horizontal band suitable between sections, or
 // stacked on top of the cart / checkout. Accepts multiple messages
-// separated by a star glyph in the ticker.
+// separated by a star glyph in the ticker. A message that promises a
+// service is decided by the store's settings (shownLabel, as
+// trust_strip): the door check only while it is on, the delivery-time
+// label as the store's delivery time.
 // =====================================================================
 
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { shownLabel } from "@scheniders/shared/service-promises";
 import { Section } from "./helpers/primitives";
+import { promiseSettingsOf } from "./helpers/promise-settings";
 import { i18nStringSchema } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 
@@ -70,9 +76,11 @@ function MarqueeStrip({
   ctx: import("./_types").SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
-  const messages = props.messages_i18n
-    .map((m) => resolveI18n(m, locale))
-    .filter((m) => m.length > 0);
+  const settings = promiseSettingsOf(ctx.tenant);
+  const messages = props.messages_i18n.flatMap((m) => {
+    const shown = shownLabel(resolveI18n(m, locale), settings, locale);
+    return shown ? [shown.text] : [];
+  });
 
   if (!messages.length) return null;
 
@@ -126,6 +134,8 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: MarqueeStrip,
+  withCurrentCopy: withPromiseCopy<Props>("marquee_strip"),
+  promiseFields: { "messages_i18n[]": { kind: "label" } },
 };
 
 registerSection(definition);

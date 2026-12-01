@@ -162,6 +162,28 @@ describe("change requests in the inbox", () => {
     expect(dbCalls.some((c) => c.method === "in")).toBe(false);
   });
 
+  it("names each conversation's shop as its storefront does", async () => {
+    dbQueue.push(
+      {
+        data: [
+          { ...listed[0], tenants: { business_name: "lm", identity_name: "بيت الحقائب", display_id: 100167, plan: "starter", status: "trial" } },
+          { ...listed[1], tenants: { business_name: "متجر نور", identity_name: null, display_id: 100123, plan: "pro", status: "active" } },
+        ],
+        error: null,
+      },
+      { data: null, error: null, count: 1 },
+      { data: [], error: null },
+    );
+    const { GET } = await import("./route");
+    const body = await (await GET(req("/api/support/cases", "GET", "support"))).json();
+    expect(body.cases.map((c: { tenants: unknown }) => c.tenants)).toEqual([
+      { business_name: "بيت الحقائب", display_id: 100167, plan: "starter", status: "trial" },
+      { business_name: "متجر نور", display_id: 100123, plan: "pro", status: "active" },
+    ]);
+    const shopRead = "tenants(business_name, identity_name:store_config_v2->brand_kit->identity->>name,";
+    expect(dbCalls.some((c) => c.method === "select" && String(c.args[0]).includes(shopRead))).toBe(true);
+  });
+
   it("asks only about the listed ids for the solved view", async () => {
     dbQueue.push({ data: [listed[0]], error: null }, { data: null, error: null, count: 0 }, { data: [], error: null });
     const { GET } = await import("./route");
@@ -1253,8 +1275,9 @@ describe("one conversation and its shop card", () => {
       { data: { id: CASE_ID, tenant_id: TENANT, status: "waiting_us", reason: null }, error: null },
       { data: [], error: null },
       { data: [], error: null },
-      // The shop card's reads, in the route's order.
-      { data: { id: TENANT, business_name: "Kut Perfumes", plan: "starter", status: "limited", is_demo: false }, error: null },
+      // The shop card's reads, in the route's order. Sign-up named the shop
+      // "kut"; its storefront shows "Kut Perfumes".
+      { data: { id: TENANT, business_name: "kut", identity_name: "Kut Perfumes", plan: "starter", status: "limited", is_demo: false }, error: null },
       { data: { balance_iqd: "12000" }, error: null },
       { data: SUBSCRIPTION, error: null },
       { data: null, error: null, count: 3 },
@@ -1269,6 +1292,8 @@ describe("one conversation and its shop card", () => {
     expect(res.status).toBe(200);
     const { shop } = await res.json();
     expect(shop.subscription).toEqual(SUBSCRIPTION);
+    expect(shop.tenant.business_name).toBe("Kut Perfumes");
+    expect(shop.tenant).not.toHaveProperty("identity_name");
     expect(shop.tenant.is_demo).toBe(false);
     expect(shop.walletBalanceIqd).toBe(12000);
     expect(shop.ordersLast7Days).toBe(3);
@@ -1376,10 +1401,11 @@ describe("support writes carry their send's id (round 22, N8)", () => {
     expect(dbCalls.filter((c) => c.method === "eq").map((c) => c.args)).toEqual(
       expect.arrayContaining([
         ["admin_user_id", SUPPORT_ID],
-        ["action", action],
         ["details->>request_id", SEND_ID],
       ]),
     );
+    // The action is looked up as a list: one press can be logged under more than one name.
+    expect(dbCalls.find((c) => c.method === "in")?.args).toEqual(["action", [action]]);
     expect(dbCalls.some((c) => c.method === "insert")).toBe(false);
   });
 
