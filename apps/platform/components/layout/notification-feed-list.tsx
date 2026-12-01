@@ -215,6 +215,12 @@ export function NotificationFeedList({
                     ? t("notifications.msgRoleChanged", "{ref}'s role is now {role}", { ref: name, role })
                     : t("notifications.msgRoleChangedNoName", "A teammate's role is now {role}", { role });
             }
+            case "team.google_link_made": {
+                const name = ref.trim();
+                return name
+                    ? t("notifications.msgGoogleLinkMade", "A Google sign-in link was made for {ref}", { ref: name })
+                    : t("notifications.msgGoogleLinkMadeNoName", "A Google sign-in link was made for a teammate");
+            }
             case "chat.mention":
             case "chat.message":
                 return payloadText(n, "preview") ?? t("notifications.mentions");
