@@ -5,7 +5,7 @@ import { StickyNote, Plus, Trash2, ArrowUp, ArrowDown, Upload, X, Loader2 } from
 import { supabase } from "@/lib/supabase";
 import type { NoteCardFormData } from "@/hooks/use-product-editor";
 import { useLanguage } from "@/hooks/use-language";
-import { env } from "@/lib/env";
+import { publicEnv as env } from "@/lib/env-public";
 import { storefrontAssetUrl } from "@/lib/storefront-url";
 
 // Re-exported so ProductCMSTabs can import the row type from its tab file.
