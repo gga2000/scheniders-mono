@@ -1,10 +1,11 @@
 "use client";
 
 import { CheckCircle2, Clock, Inbox, Lightbulb, ThumbsDown, ThumbsUp } from "lucide-react";
-import { SUPPORT_REPLY_MINUTES, supportWaitMinutes } from "@scheniders/shared/support-hours";
+import { supportWaitMinutes } from "@scheniders/shared/support-hours";
 import { cn } from "@/lib/utils";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { formatDayTime } from "@/lib/format";
+import { waitTone } from "@/lib/wait-tone";
 import { changeRequestClock, changeRequestDueAt, formatWait, SUPPORT_REASON_LABELS, type SupportInboxRow } from "@/lib/support";
 
 interface SupportCaseListProps {
@@ -13,17 +14,6 @@ interface SupportCaseListProps {
   onSelect: (id: string) => void;
   isLoading: boolean;
   emptyLabel: string;
-}
-
-/**
- * Wait colour, counted in support hours (a night message starts at 9 AM):
- * calm inside the 5-minute promise, amber once it is broken, red after 15.
- */
-function waitTone(since: string, now: number): string {
-  const minutes = supportWaitMinutes(Date.parse(since), now);
-  if (minutes >= 15) return "bg-red-500/15 text-[var(--ink-red)]";
-  if (minutes >= SUPPORT_REPLY_MINUTES) return "bg-amber-500/15 text-[var(--ink-amber)]";
-  return "bg-foreground/5 text-foreground/70";
 }
 
 /**
@@ -92,7 +82,7 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
                 <span
                   className={cn(
                     "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
-                    waitTone(c.waiting_since, now),
+                    waitTone(supportWaitMinutes(Date.parse(c.waiting_since), now)),
                   )}
                 >
                   <Clock className="h-3 w-3" />

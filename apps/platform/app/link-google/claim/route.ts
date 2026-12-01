@@ -1,6 +1,7 @@
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { NextResponse, type NextRequest } from "next/server";
 import { linkTargetAllowed } from "@/lib/auth/link-target";
+import { hashAccountLinkToken } from "@/lib/auth/account-link-token";
 
 /**
  * Flow A claim route. Opened by an employee from an admin-generated link.
@@ -20,11 +21,12 @@ export async function GET(request: NextRequest) {
     const admin = createSupabaseServiceClient();
 
     // Consume the token first, in one statement: unused AND unexpired, so two
-    // parallel opens of the same link cannot both get a session.
+    // parallel opens of the same link cannot both get a session. Found by
+    // its hash: the table keeps no plain token (lib/auth/account-link-token).
     const { data: row } = await admin
         .from("account_link_tokens")
         .update({ used_at: new Date().toISOString() })
-        .eq("token", token)
+        .eq("token_hash", hashAccountLinkToken(token))
         .is("used_at", null)
         .gt("expires_at", new Date().toISOString())
         .select("id, target_user_id, tenant_id")

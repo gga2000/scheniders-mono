@@ -33,12 +33,16 @@ import type {
 interface RenderSectionCall {
   instance: SectionInstance;
   runtime: RuntimeContext;
+  standIn: boolean;
 }
 
 const renderSectionCalls: RenderSectionCall[] = [];
 
-vi.mock("@scheniders/sections", () => ({
+vi.mock("@scheniders/sections", async (importOriginal) => ({
   getSection: (type: string) => ({ type, defaultProps: {} }),
+  // The page rule itself is the real one: what the preview shows for a
+  // page with no sections is what the store shows.
+  withDefaultSections: (await importOriginal<typeof import("@scheniders/sections")>()).withDefaultSections,
   // As the real one: the page's section types added to the runtime.
   pageRuntime: (runtime: RuntimeContext, sections: readonly SectionInstance[]) => ({
     ...runtime,
@@ -47,18 +51,21 @@ vi.mock("@scheniders/sections", () => ({
   RenderSection: ({
     instance,
     runtime,
+    standIn = false,
   }: {
     instance: SectionInstance;
     runtime: RuntimeContext;
     renderCtx: unknown;
+    standIn?: boolean;
   }) => {
-    renderSectionCalls.push({ instance, runtime });
+    renderSectionCalls.push({ instance, runtime, standIn });
     return React.createElement(
       "div",
       {
         "data-testid": "rs",
         "data-section-id": instance.id,
         "data-section-type": instance.type,
+        "data-stand-in": standIn ? "true" : "false",
         "data-locale": runtime.locale,
         "data-breakpoint": runtime.breakpoint,
       },
@@ -288,6 +295,107 @@ describe("SchneidersPreviewLiveRenderer", () => {
     expect(nodes.length).toBe(3);
     expect(nodes[0].getAttribute("data-section-id")).toBe("new1");
     expect(nodes[2].getAttribute("data-section-id")).toBe("new3");
+  });
+
+  it("shows the built policy on a policy page with no sections, as the store does, until the merchant adds one", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={{ page_id: "policy_returns", sections: [] }}
+          initialRuntime={{ ...INITIAL_RUNTIME, page_id: "policy_returns" }}
+          renderCtx={RENDER_CTX}
+        />,
+      );
+    });
+    const shown = (): Array<[string | null, string | null, string | null]> =>
+      Array.from(container.querySelectorAll('[data-testid="rs"]')).map((n) => [
+        n.getAttribute("data-section-id"),
+        n.getAttribute("data-section-type"),
+        n.getAttribute("data-stand-in"),
+      ]);
+    // Not in the config: a stand-in, which the editor does not select or edit.
+    expect(shown()).toEqual([["policy_returns-built", "policy_content", "true"]]);
+
+    // The editor's own update of the still-empty page keeps it shown…
+    fireEditorMessage({
+      source: "schn-editor",
+      type: "page_config_update",
+      payload: { page_id: "policy_returns", sections: [] },
+    });
+    expect(shown()).toEqual([["policy_returns-built", "policy_content", "true"]]);
+
+    // …and the section the merchant adds takes its place.
+    fireEditorMessage({
+      source: "schn-editor",
+      type: "page_config_update",
+      payload: { page_id: "policy_returns", sections: [makeSection("mine", "policy_content")] },
+    });
+    expect(shown()).toEqual([["mine", "policy_content", "false"]]);
+  });
+
+  it("shows the default order confirmation on a thank-you page with no sections, as the store does", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={{ page_id: "checkout_success", sections: [] }}
+          initialRuntime={{ ...INITIAL_RUNTIME, page_id: "checkout_success" }}
+          renderCtx={RENDER_CTX}
+        />,
+      );
+    });
+    const shown = (): Array<[string | null, string | null, string | null]> =>
+      Array.from(container.querySelectorAll('[data-testid="rs"]')).map((n) => [
+        n.getAttribute("data-section-id"),
+        n.getAttribute("data-section-type"),
+        n.getAttribute("data-stand-in"),
+      ]);
+    // Not in the config: a stand-in, which the editor does not select or
+    // edit (an edit there had no section to land in and was dropped).
+    expect(shown()).toEqual([["checkout_success-default-order_confirmation", "order_confirmation", "true"]]);
+
+    // The section the merchant adds takes its place.
+    fireEditorMessage({
+      source: "schn-editor",
+      type: "page_config_update",
+      payload: { page_id: "checkout_success", sections: [makeSection("mine", "product_grid")] },
+    });
+    expect(shown()).toEqual([["mine", "product_grid", "false"]]);
+  });
+
+  it("keeps the site-wide parts editable around the stand-ins of an empty page", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={{ page_id: "checkout_success", sections: [] }}
+          initialRuntime={{ ...INITIAL_RUNTIME, page_id: "checkout_success" }}
+          renderCtx={RENDER_CTX}
+          initialGlobals={{ header: makeSection("hdr", "site_header") }}
+        />,
+      );
+    });
+    const flags = Array.from(container.querySelectorAll('[data-testid="rs"]')).map((n) => [
+      n.getAttribute("data-section-id"),
+      n.getAttribute("data-stand-in"),
+    ]);
+    expect(flags).toEqual([
+      ["__default_promo_bar__", "false"],
+      ["hdr", "false"],
+      ["checkout_success-default-order_confirmation", "true"],
+      ["__default_footer__", "false"],
+    ]);
+  });
+
+  it("leaves any other empty page empty", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={makePage([])}
+          initialRuntime={INITIAL_RUNTIME}
+          renderCtx={RENDER_CTX}
+        />,
+      );
+    });
+    expect(container.querySelectorAll('[data-testid="rs"]').length).toBe(0);
   });
 
   it("forwards new runtime locale on `runtime_update`", () => {

@@ -7,18 +7,22 @@ import {
     EXTRA_DATE_PRESETS,
     MAIN_DATE_PRESETS,
     formatDayNumbers,
-    ordersIn,
     presetRange,
     type DatePreset,
 } from "@/lib/orders/date-presets";
+import { listOrdersIn, type OrderListDays } from "@/lib/orders/list-days";
 
 interface PresetRailProps {
     today: string;
     weekStart: number;
     /** The pick the chosen days are, lit. */
     active: DatePreset | null;
-    /** Orders per day once loaded (expanded picker only), and the first day they cover. */
-    counts: Readonly<Record<string, number>> | null;
+    /**
+     * The list's orders by (day placed, day scheduled) once loaded (expanded
+     * picker only), and the first day they cover. A pick counts each order
+     * once, even one on the list of two of its days.
+     */
+    listDays: OrderListDays | null;
     countsFrom: string;
     /** Counts are on their way: each pick shows a placeholder for its number. */
     countsLoading: boolean;
@@ -33,14 +37,14 @@ interface PresetRailProps {
  * when the picker is expanded, its orders. The eight everyday picks always
  * show; the rest open under «المزيد».
  */
-export function PresetRail({ today, weekStart, active, counts, countsFrom, countsLoading, wide, moreOpen, onToggleMore, onPick }: PresetRailProps) {
+export function PresetRail({ today, weekStart, active, listDays, countsFrom, countsLoading, wide, moreOpen, onToggleMore, onPick }: PresetRailProps) {
     const { t } = useLanguage();
     const extrasShown = moreOpen;
 
     const row = (preset: DatePreset) => {
         const range = presetRange(preset, today, weekStart);
         const on = preset === active;
-        const count = counts !== null && range[0] >= countsFrom ? ordersIn(counts, range) : null;
+        const count = listDays !== null && range[0] >= countsFrom ? listOrdersIn(listDays, range) : null;
         return (
             <button
                 key={preset}

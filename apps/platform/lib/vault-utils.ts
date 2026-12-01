@@ -14,7 +14,7 @@ import {
     restoreVaultExtrasAction,
     type CloudVaultEntry,
 } from "@/app/actions/vault";
-import { VAULT_BUCKET, MAX_RESTORE_FILE_BYTES, isVaultKeyLongEnough } from "./vault-paths";
+import { VAULT_BUCKET, MAX_RESTORE_FILE_BYTES, backupFileNames, isVaultKeyLongEnough, restoreFileKind } from "./vault-paths";
 import {
     EXTRA_TABLES,
     EXTRAS_AFTER_CUSTOMERS,
@@ -162,7 +162,7 @@ export async function generateVaultBackup(
         throw new VaultError("weakKey", "Vault key is too short");
     }
     const vaultData = await fetchAllData(opts, onProgress);
-    const timestamp = new Date().toISOString().split("T")[0];
+    const names = backupFileNames(new Date().toISOString().split("T")[0]);
     await recordVaultEvent("VAULT_EXPORT", { format, ...vaultData.metadata.counts });
 
     if (format === "vault") {
@@ -172,13 +172,13 @@ export async function generateVaultBackup(
         const blob = await encryptVaultData(vaultData, password);
 
         if (onProgress) onProgress({ step: "finalizing" });
-        downloadBlob(blob, `scheniders_vault_${timestamp}.scheniders`);
+        downloadBlob(blob, names.vault);
     } else if (format === "excel") {
         if (onProgress) onProgress({ step: "excel" });
-        exportToExcel(vaultData, `scheniders_backup_${timestamp}.xlsx`);
+        exportToExcel(vaultData, names.excel);
     } else if (format === "csv") {
         if (onProgress) onProgress({ step: "csv" });
-        exportToCSV(vaultData, `scheniders_backup_${timestamp}`);
+        exportToCSV(vaultData, names.csvPrefix);
     }
 }
 
@@ -270,16 +270,18 @@ function validateVaultData(raw: unknown): VaultData {
 }
 
 /**
- * Parses and decrypts a .scheniders vault file
+ * Reads a backup for a restore: decrypts a vault file (`.fermi`, or `.scheniders`
+ * from before the Fermi name) or reads an Excel backup.
  */
 export async function parseVaultFile(file: File, password?: string): Promise<VaultData> {
     if (file.size > MAX_RESTORE_FILE_BYTES) throw new VaultError("fileTooLarge", "Restore file is too large");
-    if (file.name.endsWith(".scheniders")) {
+    const kind = restoreFileKind(file.name);
+    if (kind === "vault") {
         if (!password) throw new VaultError("passwordRequired", "Vault Key required to unlock this file");
         const decryptedData = await decryptVaultData(file, password);
 
         return validateVaultData(decryptedData);
-    } else if (file.name.endsWith(".xlsx")) {
+    } else if (kind === "excel") {
         const arrayBuffer = await file.arrayBuffer();
         const wb = XLSX.read(arrayBuffer, { type: "array" });
 
@@ -314,7 +316,7 @@ export async function parseVaultFile(file: File, password?: string): Promise<Vau
             data: { orders, products: productsRaw, customers: customersRaw, ...extras },
         });
     } else {
-        throw new VaultError("unsupportedFormat", "Unsupported file format for restore. Please use a .scheniders or .xlsx file.");
+        throw new VaultError("unsupportedFormat", "Unsupported file format for restore. Please use a .fermi or .xlsx file.");
     }
 }
 

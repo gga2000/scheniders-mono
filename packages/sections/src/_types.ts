@@ -13,6 +13,7 @@ import type { ComponentType } from "react";
 import type { z } from "zod";
 import type { PageId, RuntimeContext } from "@scheniders/shared";
 import type { Tenant, Product, Category } from "./types";
+import type { PromiseField } from "./helpers/promise-fields";
 
 /**
  * Context handed to a section's render component at request time.
@@ -159,6 +160,27 @@ export interface SectionDefinition<Props> {
    * whose unset meaning never changes belong in `defaultProps` instead.
    */
   unsetReads?: (props: Props) => Partial<Props>;
+  /**
+   * The props as the section shows them, read from what a store stored.
+   * Templates bake defaultProps into every store's config, so a store keeps
+   * the copy it was created with: a field still holding copy the platform
+   * once shipped reads as today's words (helpers/shipped-copy), and text
+   * the merchant wrote comes back as stored. The editor's form reads a
+   * stored base through it, so the merchant sees and edits the words
+   * shoppers see, and so does the template upgrade planner, so a section
+   * nobody touched is not listed as edited. It is handed stored data as it
+   * is, not yet validated: it rewrites only text it recognises and returns
+   * anything else untouched.
+   */
+  withCurrentCopy?: (props: Props) => Props;
+  /**
+   * The fields whose text the render decides from the store's settings
+   * (helpers/promise-fields), keyed by their path in the props, a list
+   * written `[]` after its name: `pills[].label_i18n`, `messages_i18n[]`.
+   * Each names the rule the render applies to that field, so the editor
+   * says under it what the store does with what it holds (promiseNote).
+   */
+  promiseFields?: Readonly<Record<string, PromiseField>>;
 }
 
 /** Convenience alias for the registry — props are erased to `unknown`. */

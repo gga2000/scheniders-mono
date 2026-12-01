@@ -21,7 +21,7 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
+import { isPlausiblePhone, resolveI18n } from "@scheniders/shared";
 import { StoreLink } from "./helpers/store-context";
 import {
   ChunkyLink,
@@ -31,13 +31,10 @@ import {
 } from "./helpers/primitives";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
-import {
-  isPlausiblePhone,
-  resolveTenantWhatsapp,
-  whatsappDigits,
-} from "./helpers/whatsapp";
+import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { isOptimizableImageHost } from "./helpers/image";
 import { discountPercent, formatPercent } from "./helpers/format";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 
@@ -499,6 +496,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: HeroCardFloatRender,
+  withCurrentCopy: withPromiseCopy<Props>("hero_card_float"),
 };
 
 registerSection(definition);

@@ -119,7 +119,7 @@ export default function LoginPage() {
             <Shield className="w-7 h-7" />
           </div>
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-[#1E1E1E]">Scheniders Admin</h1>
+            <h1 className="text-2xl font-bold text-[#1E1E1E]">Fermi Admin</h1>
             <p className="text-sm text-[#6B6B6B] mt-1">
               Sign in to the admin console
             </p>
@@ -142,7 +142,7 @@ export default function LoginPage() {
             <input
               id="email"
               type="email"
-              placeholder="admin@scheniders.com"
+              placeholder="admin@usefermi.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { clientIp, consumeRateLimit, phoneBucket, type RateLimitResult } from "@/lib/rate-limit";
+import { proofGuessRefusal, recordProofMiss } from "@/lib/loyalty-proof";
+import { SendLogReadError, confirmationsSentByNumber } from "@/lib/order-confirmation-sent";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +59,31 @@ const MASKED_ORDER_NUMBER = "•••";
 // PostgREST, around the limiter below, and walk a known phone's sequential
 // order numbers (or a known order's phones) without bound. This route and
 // /api/loyalty/balance are therefore its only callers, each rate-limited.
-// The service role reads nothing else here: the function is the whole query.
+// Beside the functions, the service role reads one thing here: whether the
+// orders they just returned had their WhatsApp confirmation sent
+// (lib/order-confirmation-sent), for those orders of that tenant only.
+
+type Svc = ReturnType<typeof createSupabaseServiceClient>;
+
+/**
+ * The returned orders, by number, whose WhatsApp confirmation the platform
+ * logged as sent: the tracker names WhatsApp for those alone. Unknown is
+ * "not sent": the tracker then names no channel, which is true either way,
+ * so a send log that cannot be read never takes tracking down.
+ */
+async function confirmationsShown(
+  svc: Svc,
+  tenantId: string,
+  orderNumbers: readonly string[],
+): Promise<ReadonlySet<string>> {
+  try {
+    return await confirmationsSentByNumber(svc, tenantId, orderNumbers);
+  } catch (e) {
+    if (!(e instanceof SendLogReadError)) throw e;
+    console.error("[api/orders/lookup] confirmation sent", e.message);
+    return new Set();
+  }
+}
 
 /** Lookup windows. A shopper checks an order a handful of times; these
  *  only bite on guessing. The per-IP cap is loose because Iraqi mobile
@@ -152,9 +178,34 @@ export async function POST(request: Request): Promise<NextResponse> {
       if (rows.data.length === 0) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
       }
+      const sent = await confirmationsShown(
+        supabase,
+        tenant_id,
+        rows.data.map((row) => row.order_number),
+      );
       return NextResponse.json({
-        orders: rows.data.map((row) => ({ ...row, order_number: MASKED_ORDER_NUMBER })),
+        orders: rows.data.map((row) => ({
+          ...row,
+          order_number: MASKED_ORDER_NUMBER,
+          confirmation_sent: sent.has(row.order_number),
+        })),
       });
+    }
+
+    // Phone + number answers the same pair the loyalty proof does, so it
+    // shares that proof's daily budget of wrong guesses per phone and per IP
+    // (lib/loyalty-proof.ts): without it, the ten-minute buckets above let a
+    // known day's ~1,000 order numbers through in hours. Fail-closed, unlike
+    // the buckets above: an outage stops number lookups only, and the
+    // phone-only list above still answers. A right answer spends nothing, so
+    // the tracker's live refresh of the shopper's own order never runs it down.
+    const guess = { tenantId: tenant_id, phone, ip: clientIp(request.headers) };
+    const guessWait = await proofGuessRefusal(guess);
+    if (guessWait !== null) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: { "Retry-After": String(guessWait) } },
+      );
     }
 
     const { data, error } = await supabase.rpc("lookup_order", {
@@ -173,10 +224,13 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     const rows = z.array(lookupRowSchema).safeParse(data);
     if (!rows.success || rows.data.length === 0) {
+      // No order of that number with that phone: a wrong guess.
+      if (rows.success) await recordProofMiss(guess);
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     const row = rows.data[0];
+    const sent = await confirmationsShown(supabase, tenant_id, [row.order_number]);
     return NextResponse.json({
       order_number: row.order_number,
       status: row.status,
@@ -184,6 +238,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       governorate: row.governorate ?? undefined,
       stage: row.stage ?? undefined,
       review_product_slug: row.review_product_slug ?? undefined,
+      confirmation_sent: sent.has(row.order_number),
     });
   } catch (e) {
     console.error("[api/orders/lookup]", e);

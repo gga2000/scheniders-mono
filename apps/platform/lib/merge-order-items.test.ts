@@ -4,6 +4,7 @@ import { mergeOrderItems, orderUnitCount } from "./merge-order-items";
 import { getItemsDisplay } from "./order-format-utils";
 import { shippingLabelHTML } from "./shipping-labels";
 import { formatOrderRow, formatDeliveryRow } from "./order-export-utils";
+import { translations } from "./i18n";
 import { mapOrderToWaseet } from "./waseet-api";
 import type { WaseetCityMapping } from "@/types/waseet";
 
@@ -205,8 +206,9 @@ describe("display, print and export surfaces show one line × 3", () => {
     });
 
     it("CSV / Excel and courier export rows", () => {
-        expect(formatOrderRow(split)).toEqual(formatOrderRow(clean));
-        expect(formatOrderRow(split)[5]).toBe("انفوي x3");
+        const arabic = { t: (key: string) => translations.ar[key] ?? key, locale: "ar" as const };
+        expect(formatOrderRow(split, arabic)).toEqual(formatOrderRow(clean, arabic));
+        expect(formatOrderRow(split, arabic)[5]).toBe("انفوي x3");
         expect(formatDeliveryRow(split, 0)).toEqual(formatDeliveryRow(clean, 0));
     });
 

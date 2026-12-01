@@ -17,6 +17,8 @@ interface MonthGridProps {
     counts: Readonly<Record<string, number>> | null;
     /** The first day `counts` covers: earlier days get no bar rather than an empty one. */
     countsFrom: string;
+    /** The last day `counts` covers: a later day with orders postponed to it gets a bar, up to here. */
+    countsTo: string;
     /** The busiest day on screen, which gets the longest bar. */
     max: number;
     onPick: (day: string) => void;
@@ -30,9 +32,10 @@ const BAND_PREVIEW = "bg-[color-mix(in_srgb,var(--nav-accent)_15%,transparent)] 
 /**
  * One month of the orders date picker: the chosen days as one band with the
  * two ends filled in the accent, today ringed, Fridays and days still to come
- * softer. With `counts`, a short bar under each past day grows with its orders.
+ * softer. With `counts`, a short bar under each past day grows with its orders;
+ * a day still to come gets one only when orders are postponed to it.
  */
-export function MonthGrid({ month, weekStart, today, weekdays, range, preview, counts, countsFrom, max, onPick, onApplyDay, onHover }: MonthGridProps) {
+export function MonthGrid({ month, weekStart, today, weekdays, range, preview, counts, countsFrom, countsTo, max, onPick, onApplyDay, onHover }: MonthGridProps) {
     const cells = monthCells(month, weekStart);
     const friday = (5 - weekStart + 7) % 7;
     const bars = counts !== null;
@@ -67,6 +70,7 @@ export function MonthGrid({ month, weekStart, today, weekdays, range, preview, c
                         <button
                             key={day}
                             type="button"
+                            data-day={day}
                             aria-pressed={end}
                             onClick={() => onPick(day)}
                             onDoubleClick={() => onApplyDay(day)}
@@ -104,14 +108,15 @@ export function MonthGrid({ month, weekStart, today, weekdays, range, preview, c
                             >
                                 {Number(day.slice(8))}
                             </span>
-                            {bars && !future && day >= countsFrom && (
+                            {bars && day >= countsFrom && day <= countsTo && (
                                 n > 0 ? (
                                     <span
                                         aria-hidden
+                                        data-count-bar
                                         className="absolute bottom-[7px] left-1/2 z-[1] h-[3px] -translate-x-1/2 rounded-full bg-[var(--nav-accent-deep)] dark:bg-[var(--nav-accent)]"
                                         style={{ width: Math.round(4 + 18 * n / max), opacity: 0.45 + 0.55 * n / max }}
                                     />
-                                ) : (
+                                ) : !future && (
                                     <span aria-hidden className="absolute bottom-[7px] left-1/2 z-[1] size-[3px] -translate-x-1/2 rounded-full bg-black/10 dark:bg-white/15" />
                                 )
                             )}

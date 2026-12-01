@@ -47,6 +47,71 @@ export interface PracticeOrder {
     print_count: number | null;
     /** "storefront" for the order the merchant placed on their own store. */
     source: string | null;
+    /** The row's server version (a trigger bumps it on every update): the newer copy wins. */
+    version: number;
+}
+
+/** An order row as the Orders page or the desk holds it in its own cache. */
+interface CachedOrderRow {
+    id: string;
+    status: string;
+    version: number;
+    print_count?: number | null;
+}
+
+function isCachedOrderRow(row: unknown): row is CachedOrderRow {
+    if (typeof row !== "object" || row === null) return false;
+    const r = row as Record<string, unknown>;
+    const print = r.print_count;
+    return typeof r.id === "string" && typeof r.status === "string" && typeof r.version === "number" && (print === undefined || print === null || typeof print === "number");
+}
+
+/**
+ * The practice orders with what the app's own caches already know: a status
+ * or print count the Orders page or the desk holds in a newer version of the
+ * same row. The guide's re-read every few seconds then only covers what those
+ * caches don't carry (the store order arriving, binning), so a confirm ticks
+ * as soon as its save comes back, not on the next re-read (new-merchant test,
+ * 29 Nov: about 8 s). A status shown before its save comes back never ticks:
+ * an order with an Orders-page write in flight (`saving`) is skipped, because
+ * its optimistic status keeps the row's version, which can already be newer
+ * than the guide's read, and an equal version never wins. Only rows of the
+ * guide's own read are patched, so a binned order never comes back.
+ */
+export function withNewerRows(polled: readonly PracticeOrder[], caches: readonly unknown[], saving: ReadonlySet<string>): readonly PracticeOrder[] {
+    if (polled.length === 0) return polled;
+    const ids = new Set(polled.map((o) => o.id));
+    // Each field from the newest row that carries it: the Orders page's rows
+    // carry no print count, so a newer one must not hide the desk's.
+    const newestStatus = new Map<string, { status: string; version: number }>();
+    const newestPrint = new Map<string, { print_count: number | null; version: number }>();
+    for (const rows of caches) {
+        if (!Array.isArray(rows)) continue;
+        for (const row of rows) {
+            if (!isCachedOrderRow(row) || !ids.has(row.id)) continue;
+            const status = newestStatus.get(row.id);
+            if (!saving.has(row.id) && (!status || row.version > status.version)) newestStatus.set(row.id, { status: row.status, version: row.version });
+            if (row.print_count === undefined) continue;
+            const print = newestPrint.get(row.id);
+            if (!print || row.version > print.version) newestPrint.set(row.id, { print_count: row.print_count, version: row.version });
+        }
+    }
+    let changed = false;
+    const next = polled.map((o) => {
+        const status = newestStatus.get(o.id);
+        const print = newestPrint.get(o.id);
+        const newStatus = status !== undefined && status.version > o.version;
+        const newPrint = print !== undefined && print.version > o.version;
+        if (!newStatus && !newPrint) return o;
+        changed = true;
+        return {
+            ...o,
+            status: newStatus ? status.status : o.status,
+            print_count: newPrint ? print.print_count : o.print_count,
+            version: Math.max(o.version, newStatus ? status.version : 0, newPrint ? print.version : 0),
+        };
+    });
+    return changed ? next : polled;
 }
 
 /** What the shop has switched on, read beside the orders. */
@@ -141,14 +206,14 @@ export function guideConfirmTarget(order: { status: string; guide_practice?: boo
 }
 
 /**
- * Where the dispatch stop points. With another company the labels come off
- * the printer button: the ship button makes a Prime file, which that
- * merchant has no use for (new-merchant test, 29 Nov).
+ * Where the dispatch stop points: the ship button for every shop. With
+ * another company it makes the labels PDF alone (the courier pick is the
+ * shop's dispatch setting), so its line names the merchant's own company,
+ * not Prime (new-merchant test, 29 Nov).
  */
 export function dispatchPlace(courier: FirstOrderCourier | undefined): { selector: string; line: GuideLineId } {
-    return courier === "other"
-        ? { selector: '[data-guide="desk-print-only"]', line: "fo.dispatchOther" }
-        : { selector: FIRST_ORDER_PLACES.dispatch.selector ?? '[data-guide="desk-print"]', line: FIRST_ORDER_PLACES.dispatch.line };
+    const selector = FIRST_ORDER_PLACES.dispatch.selector ?? '[data-guide="desk-print"]';
+    return { selector, line: courier === "other" ? "fo.dispatchOther" : FIRST_ORDER_PLACES.dispatch.line };
 }
 
 export function practiceConfirmed(orders: readonly PracticeOrder[]): boolean {

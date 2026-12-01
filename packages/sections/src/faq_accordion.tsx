@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { i18nStringSchema } from "./_schema";
+import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { FaqAccordionRender } from "./faq_accordion.lazy";
@@ -26,30 +27,29 @@ export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   heading_i18n: { en: "Frequently asked", ar: "الأسئلة الشائعة" },
+  // The questions in the shopper's own words, as the templates ask them.
   items: [
     {
       q_i18n: {
         en: "How long does delivery take?",
-        ar: "كم تستغرق مدة التوصيل؟",
+        ar: "شكد يطول التوصيل؟",
       },
-      a_i18n: {
-        en: "Same-day inside Baghdad, 1–3 days for other governorates.",
-        ar: "نفس اليوم داخل بغداد، 1-3 أيام للمحافظات الأخرى.",
-      },
+      // The store answers from the delivery times the shop set, and
+      // leaves the question out until it sets one.
+      a_i18n: {},
     },
     {
-      q_i18n: { en: "Can I pay on delivery?", ar: "هل يمكن الدفع عند الاستلام؟" },
+      q_i18n: { en: "Can I pay on delivery?", ar: "أكدر أدفع عند الاستلام؟" },
       a_i18n: {
         en: "Yes — cash on delivery is supported across Iraq.",
-        ar: "نعم — الدفع عند الاستلام متاح في جميع المحافظات.",
+        ar: "إي، تدفع نقداً للمندوب لما يوصلك الطلب، بكل محافظات العراق.",
       },
     },
     {
-      q_i18n: { en: "What is the return policy?", ar: "ما هي سياسة الإرجاع؟" },
-      a_i18n: {
-        en: "14-day free returns on unopened items.",
-        ar: "إرجاع مجاني خلال 14 يوماً للمنتجات غير المفتوحة.",
-      },
+      q_i18n: { en: "What is the return policy?", ar: "شنو سياسة الإرجاع؟" },
+      // The store answers from its settings (returnsLine): the return
+      // window the shop set, else what the shopper can do without one.
+      a_i18n: {},
     },
   ],
 };
@@ -67,6 +67,8 @@ const def: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: withClientContext(FaqAccordionRender),
+  withCurrentCopy: withPromiseCopy<Props>("faq_accordion"),
+  promiseFields: { "items[].a_i18n": { kind: "answer", question: "q_i18n" } },
 };
 
 registerSection(def);

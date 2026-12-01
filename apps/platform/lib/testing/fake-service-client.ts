@@ -8,6 +8,8 @@
 export interface FakeResult {
     data?: unknown;
     error?: { message: string; code?: string; hint?: string } | null;
+    /** What a `select(…, { count: "exact", head: true })` answers. */
+    count?: number | null;
 }
 
 export interface FakeCall {

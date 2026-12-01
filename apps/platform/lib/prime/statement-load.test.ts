@@ -5,12 +5,21 @@ import { matchPrimeCases, pickReceiptOrder, receiptCollect } from "./statement-l
 
 type Row = Record<string, unknown>;
 
-/** Answers the two orders reads: exact numbers (`in`) and refund/replacement numbers (`or` of likes). */
-function fakeDb(orders: Row[]) {
+/** Only the columns a select names, as PostgREST answers. */
+const pick = (row: Row, columns: string): Row =>
+    Object.fromEntries(columns.split(",").map((c) => c.trim()).filter((c) => c in row).map((c) => [c, row[c]]));
+
+/**
+ * Answers the orders reads (exact numbers with `in`, refund and replacement
+ * numbers with an `or` of likes) and the shipments read by case id, with its
+ * order embedded (`orders!inner(...)`), each with only the columns selected.
+ */
+function fakeDb(orders: Row[], shipments: Row[] = []) {
     const from = (table: string) => {
-        let rows: Row[] = table === "orders" ? orders : [];
+        let rows: Row[] = table === "orders" ? orders : table === "prime_shipments" ? shipments : [];
+        let columns = "";
         const builder = {
-            select: () => builder,
+            select: (selected: string) => ((columns = selected), builder),
             eq: () => builder,
             is: () => builder,
             in: (col: string, values: unknown[]) => ((rows = rows.filter((r) => values.includes(r[col]))), builder),
@@ -19,7 +28,13 @@ function fakeDb(orders: Row[]) {
                 rows = rows.filter((r) => prefixes.some((p) => String(r.order_id).startsWith(p)));
                 return builder;
             },
-            then: (resolve: (r: unknown) => void) => resolve({ data: rows, error: null }),
+            then: (resolve: (r: unknown) => void) => {
+                const embed = /^(.*?),?\s*orders!inner\((.*)\)$/.exec(columns);
+                const data = embed
+                    ? rows.map((r) => ({ ...pick(r, embed[1] ?? ""), orders: pick(r.orders as Row, embed[2] ?? "") }))
+                    : rows.map((r) => pick(r, columns));
+                resolve({ data, error: null });
+            },
         };
         return builder;
     };
@@ -88,5 +103,18 @@ describe("matchPrimeCases", () => {
             ["7365", "7365", "match"],
         ]);
         expect(summary).toEqual(expect.objectContaining({ matched: 2, unknown: 0 }));
+    });
+
+    it("reconciles a refund trip matched by case id against the same signed figure as by receipt", async () => {
+        const refund = order({ order_id: "RTN-3907-1", price: -44_750, delivery_fee: 5_000, is_return: true });
+        const db = fakeDb([], [{ case_id: 21, shipment_charge: 5_000, orders: refund }]);
+        const cases = [{ caseid: 21, custReceiptNoOri: "3907", receiptAmtIqd: -39_750, shipmentCharge: 5_000 }] as PrimeManifestCase[];
+        const { rows, summary } = await matchPrimeCases(db, "t1", cases);
+
+        expect(rows[0]?.ours).toMatchObject({ orderNumber: "RTN-3907-1", collect: -39_750, linked: true });
+        expect(rows[0]?.kind).toBe("match");
+        expect(summary).toEqual(expect.objectContaining({ matched: 1, different: 0, diff: 0 }));
+        const byReceipt = await matchPrimeCases(fakeDb([refund]), "t1", [{ ...cases[0], caseid: 99 }] as PrimeManifestCase[]);
+        expect(byReceipt.rows[0]?.ours?.collect).toBe(rows[0]?.ours?.collect);
     });
 });

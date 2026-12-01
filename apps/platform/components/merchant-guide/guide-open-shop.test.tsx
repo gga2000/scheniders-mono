@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GUIDE_LINES } from "@/lib/merchant-guide/script";
@@ -13,7 +13,15 @@ const TENANT = "11111111-1111-4111-8111-111111111111";
 const READY: FoundationStatus = { shop: true, product: true, open: false };
 const PRODUCT = { name: "Oud Royal", imageUrl: "https://cdn.example/oud.jpg", price: 35000 };
 
-afterEach(cleanup);
+beforeEach(() => {
+    // jsdom has no matchMedia, and the caption's voice reads it 300 ms after each
+    // line (use-guide-voice). Reduced motion lights the caption at once.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("prefers-reduced-motion"), media: query }) as MediaQueryList);
+});
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 function renderOpen(publish: GuideOpenRequest["publish"], more: { onBack?: () => void; onOpened?: () => void } = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

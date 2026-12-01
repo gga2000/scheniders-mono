@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories, listProducts } from "@/lib/queries";
+import { isBuilderConfig } from "@scheniders/shared";
 import { pickV2Page, buildRuntimeContext, resolveV2PageMetadata } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { pageNeedsProductAttributes } from "@scheniders/sections";
@@ -52,6 +53,11 @@ export default async function AboutPage({ params }: { params: Promise<{ tenant: 
     const runtime = buildRuntimeContext({ pageId: "about", locale: v2.default_locale ?? "ar", now: new Date() });
     return <V2Page v2={v2} page={v2Page} runtime={runtime} renderCtx={{ tenant, products, categories }} />;
   }
+  // A builder store's about page is the shop's own story: with no sections
+  // there is none. The pre-builder page in its place tells every shop's
+  // shoppers "Same-day Baghdad. 48h provinces." and that 10K+ customers
+  // rate it 4.9★.
+  if (isBuilderConfig(v2)) notFound();
 
   const categories = await listCategories(tenant.id);
   // EC4: `about.body` is merchant-authored config rendered on a public page.

@@ -57,6 +57,7 @@ const rowSchema = z.object({
             fee: z.number().nullable(),
             status: z.string(),
             linked: z.boolean(),
+            paysCustomer: z.boolean().optional(),
         })
         .nullable(),
     primeCollect: z.number(),
@@ -118,7 +119,7 @@ const actionAnswer = z.union([
     }),
     z.object({
         success: z.literal(false),
-        reason: z.enum(["prime_unreachable", "prime_rejected", "not_connected", "unknown_payment", "not_on_payment", "conflict", "prepaid"]),
+        reason: z.enum(["prime_unreachable", "prime_rejected", "not_connected", "unknown_payment", "not_on_payment", "conflict", "prepaid", "pays_customer"]),
         message: z.string().optional(),
     }),
 ]);

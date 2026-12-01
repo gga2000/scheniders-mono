@@ -141,6 +141,14 @@ export type {
 export { toSectionTenant } from "./helpers/section-tenant";
 /** Lets a page emit structured data for the exact products a grid renders. */
 export { selectProducts } from "./product_grid";
+/** A page with no sections that the store fills: the built policy, the
+ *  default checkout, cart, tracking and thank-you sections, and the store's
+ *  own questions on the contact and FAQ pages. */
+export { withDefaultSections, hasDefaultSections } from "./default-pages";
+/** Lets a page emit FAQ structured data for the answers its FAQ shows,
+ *  decided by the settings the sections read them with. */
+export { shownFaqItems, type FaqItemText, type ShownFaqItem } from "./helpers/faq-items";
+export { promiseSettingsOf } from "./helpers/promise-settings";
 
 /** All built-in section definitions, in registration order. */
 export const BUILTIN_SECTIONS = [

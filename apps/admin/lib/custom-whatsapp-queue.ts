@@ -15,7 +15,8 @@ import {
  * 20261126142528_custom_whatsapp_templates) as the staff console reads them,
  * and what staff type into Interakt for one. Staff submit each by hand: copy
  * it in, mark it sent to Meta, then approved (with the category Meta chose)
- * or rejected with the reason the shop reads, which refunds the shop.
+ * or rejected with the reason the shop reads, which refunds the shop. A live
+ * message can be taken down later, with or without a refund.
  */
 
 export const CUSTOM_WA_QUEUE_KEY = ["admin", "custom-whatsapp"] as const;
@@ -52,6 +53,10 @@ export const customWaStepSchema = z.discriminatedUnion("step", [
   z.object({ step: z.literal("live"), category: z.enum(["utility", "marketing"]) }),
   z.object({ step: z.literal("rejected"), reason: z.string().trim().min(3).max(500) }),
   z.object({ step: z.literal("declined"), reason: z.string().trim().min(3).max(500) }),
+  // Take a live message down (Meta paused it, or it breaks a rule found
+  // later): the shop's sends go back to Fermi's message. Staff say whether
+  // the shop gets its money back; the database refuses the step without it.
+  z.object({ step: z.literal("withdrawn"), reason: z.string().trim().min(3).max(500), refund: z.boolean() }),
 ]);
 export type CustomWaStep = z.infer<typeof customWaStepSchema>;
 
@@ -97,6 +102,17 @@ export function interaktFields(item: Pick<CustomWaItem, "purpose" | "body" | "te
     },
     { label: "Quick reply buttons", value: `${first}\n${second}` },
   ];
+}
+
+/**
+ * Whether staff took this message down after it went live, and if so whether
+ * the shop got its money back. The shop can only take back a request that
+ * never went live, so a withdrawn message with Meta's category is a staff
+ * take-down.
+ */
+export function customWaTakenDown(item: Pick<CustomWaItem, "status" | "category" | "refunded_at">): "refunded" | "kept" | null {
+  if (item.status !== "withdrawn" || item.category === null) return null;
+  return item.refunded_at ? "refunded" : "kept";
 }
 
 /** Open requests first (waiting on us, then on Meta), oldest first within each; then the rest, newest first. */

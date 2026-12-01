@@ -52,7 +52,11 @@ export async function findForeignCatalogRefs(
     return foreign;
 }
 
-/** Lines with a negative quantity (they would invert the stock movement). */
-export function hasNegativeQuantity(items: readonly Pick<OrderItem, "quantity">[]): boolean {
-    return items.some((item) => item.quantity < 0);
+/**
+ * Lines with a quantity below 1. A negative one would invert the stock
+ * movement, and the database refuses 0 too (tg_orders_items_tenant_guard,
+ * 23514), so the server says it plainly before the insert.
+ */
+export function hasQuantityBelowOne(items: readonly Pick<OrderItem, "quantity">[]): boolean {
+    return items.some((item) => item.quantity < 1 || Number.isNaN(item.quantity));
 }

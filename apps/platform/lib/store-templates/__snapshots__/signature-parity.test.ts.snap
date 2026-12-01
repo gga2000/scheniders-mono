@@ -762,27 +762,6 @@ exports[`scheniders_signature parity > produces the same config as before the di
                   "en": "Cash on delivery",
                 },
               },
-              {
-                "icon": "verified",
-                "label_i18n": {
-                  "ar": "منتجات أصلية",
-                  "en": "Original products",
-                },
-              },
-              {
-                "icon": "workspace_premium",
-                "label_i18n": {
-                  "ar": "ضمان الجودة",
-                  "en": "Quality guarantee",
-                },
-              },
-              {
-                "icon": "support_agent",
-                "label_i18n": {
-                  "ar": "خدمة عملاء",
-                  "en": "Customer service",
-                },
-              },
             ],
             "urgency_max_stock": 10,
             "whatsapp_label_i18n": {
@@ -1139,8 +1118,9 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "empty_state_message_i18n": {
-              "ar": "سلتك فارغة — تابع التسوّق.",
-              "en": "Your cart is empty — keep shopping.",
+              "ar": "ماكو شي بسلتك.",
+              "en": "Your cart is empty.",
+              "ku": "سەبەتەکە بەتاڵە.",
             },
             "show_thumbnails": true,
           },
@@ -1151,8 +1131,9 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "checkout_label_i18n": {
-              "ar": "متابعة الدفع",
-              "en": "Continue to checkout",
+              "ar": "كمّل طلبك",
+              "en": "Finish your order",
+              "ku": "داواکارییەکەت تەواو بکە",
             },
             "heading_i18n": {
               "ar": "ملخّص الطلب",
@@ -1193,8 +1174,8 @@ You may keep and test the perfume for a full week from delivery; if the experien
           "base": {
             "primary_href": "/checkout",
             "primary_label_i18n": {
-              "ar": "متابعة",
-              "en": "Continue",
+              "ar": "كمّل طلبك",
+              "en": "Finish your order",
             },
             "secondary_kind": "whatsapp",
             "secondary_label_i18n": {
@@ -1216,38 +1197,19 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "call_promise_i18n": {
-              "ar": "سنتصل بك لتأكيد الطلب",
-              "en": "We'll call to confirm your order",
+              "ar": "راح نتواصل وياك حتى نأكد طلبك",
+              "en": "We'll contact you to confirm your order",
             },
             "call_promise_note_i18n": {
-              "ar": "لا حاجة لأي دفع مسبق.",
-              "en": "No upfront payment needed.",
+              "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
+              "en": "Nothing to pay now. You pay the courier when your order arrives.",
             },
             "payment_methods": [
               "cod",
             ],
-            "reassurance_text_i18n": {
-              "ar": "فحص مجاني عند الاستلام — لا تدفع إلا إذا أعجبتك القطعة.",
-              "en": "Free inspection on delivery — pay only if you're happy.",
-            },
             "require_email": false,
             "require_notes": false,
-            "trust_pills": [
-              {
-                "icon": "verified_user",
-                "label_i18n": {
-                  "ar": "طلب آمن",
-                  "en": "Secure order",
-                },
-              },
-              {
-                "icon": "storefront",
-                "label_i18n": {
-                  "ar": "بائع موثّق",
-                  "en": "Verified seller",
-                },
-              },
-            ],
+            "trust_pills": [],
           },
           "enabled": true,
           "id": "<id>",
@@ -1256,8 +1218,8 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "cod_note_i18n": {
-              "ar": "الدفع عند الاستلام — لا تدفع إلا بعد فحص الطلب.",
-              "en": "Cash on delivery — pay only after inspection.",
+              "ar": "تدفع نقداً لما يوصلك الطلب.",
+              "en": "You pay cash when your order arrives.",
             },
             "heading_i18n": {
               "ar": "ملخّص الطلب",
@@ -1303,31 +1265,31 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "call_promise_i18n": {
-              "ar": "سنتصل بك لتأكيد الطلب والعنوان قبل الشحن.",
-              "en": "We'll call you to confirm your order and address before shipping.",
+              "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
+              "en": "We'll contact you on your number to confirm your order and address before it ships.",
             },
             "continue_label_i18n": {
-              "ar": "متابعة التسوّق",
+              "ar": "كمّل التسوّق",
               "en": "Continue shopping",
             },
             "copied_label_i18n": {
-              "ar": "تم النسخ",
+              "ar": "انتسخ",
               "en": "Copied",
             },
             "copy_label_i18n": {
-              "ar": "نسخ",
+              "ar": "انسخ",
               "en": "Copy",
             },
             "eta_label_i18n": {
-              "ar": "موعد التوصيل المتوقع",
+              "ar": "وقت التوصيل",
               "en": "Estimated delivery",
             },
             "eyebrow_i18n": {
-              "ar": "تم استلام طلبك",
-              "en": "Order received",
+              "ar": "طلبك وصلنا",
+              "en": "We have your order",
             },
             "heading_i18n": {
-              "ar": "شكراً لك على طلبك",
+              "ar": "شكراً على طلبك",
               "en": "Thank you for your order",
             },
             "heading_named_i18n": {
@@ -1355,25 +1317,25 @@ You may keep and test the perfume for a full week from delivery; if the experien
               "en": "Share on WhatsApp",
             },
             "referral_share_message_i18n": {
-              "ar": "اطلب من {store} واستخدم رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+              "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
               "en": "Order from {store} with my code {code} for {discount} off your first order: {link}",
             },
             "show_order_recap": true,
             "steps": [
               {
                 "body_i18n": {
-                  "ar": "نراجع معك الطلب والعنوان.",
+                  "ar": "نراجع وياك الطلب والعنوان.",
                   "en": "We double-check your order and address with you.",
                 },
                 "title_i18n": {
-                  "ar": "نتصل بك للتأكيد",
-                  "en": "We call to confirm",
+                  "ar": "نتواصل وياك حتى نأكد",
+                  "en": "We contact you to confirm",
                 },
               },
               {
                 "body_i18n": {
-                  "ar": "يُغلّف طلبك بعناية ويُسلّم للمندوب.",
-                  "en": "Your order is packed with care and handed to the courier.",
+                  "ar": "نغلّف طلبك زين ونسلّمه للمندوب.",
+                  "en": "We pack it with care and hand it to the courier.",
                 },
                 "title_i18n": {
                   "ar": "نجهّز طلبك",
@@ -1382,8 +1344,8 @@ You may keep and test the perfume for a full week from delivery; if the experien
               },
               {
                 "body_i18n": {
-                  "ar": "افحص طلبك ثم ادفع للمندوب نقداً.",
-                  "en": "Check your order, then pay the courier in cash.",
+                  "ar": "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
+                  "en": "You pay the courier in cash, nothing upfront.",
                 },
                 "title_i18n": {
                   "ar": "تستلم وتدفع عند الباب",
@@ -1392,7 +1354,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
               },
             ],
             "steps_heading_i18n": {
-              "ar": "ماذا يحدث الآن؟",
+              "ar": "شنو يصير هسه؟",
               "en": "What happens next",
             },
             "total_label_i18n": {
@@ -1404,11 +1366,11 @@ You may keep and test the perfume for a full week from delivery; if the experien
               "en": "Track your order",
             },
             "whatsapp_label_i18n": {
-              "ar": "تواصل معنا عبر واتساب",
+              "ar": "راسلنا واتساب",
               "en": "Message us on WhatsApp",
             },
             "whatsapp_message_i18n": {
-              "ar": "مرحباً! عندي استفسار عن طلبي رقم {order}",
+              "ar": "هلا، عندي سؤال عن طلبي رقم {order}",
               "en": "Hi! I have a question about my order {order}",
             },
           },
@@ -1864,10 +1826,7 @@ Address: Iraq - Baghdad - Zayouna",
               "ar": "السياسات",
               "en": "Policies",
             },
-            "heading_i18n": {
-              "ar": "سياستنا",
-              "en": "Our policy",
-            },
+            "heading_i18n": {},
             "last_updated_label_i18n": {
               "ar": "آخر تحديث",
               "en": "Last updated",

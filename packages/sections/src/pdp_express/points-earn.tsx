@@ -10,7 +10,7 @@
 // Redeem: a quiet «عندك نقاط من طلب سابق؟» link. A phone alone never shows a
 // balance (helpers/loyalty-balance), so the link opens one field for an
 // earlier order number; once the store confirms the pair, the balance shows
-// with «استخدمها», and the receipt's «خصم نقاطك» line carries the discount.
+// with «استعملها», and the receipt's «خصم نقاطك» line carries the discount.
 // Nothing here is drawn while the store's points programme is off.
 //
 // It sits after the total, the receipt's last child, so every block above

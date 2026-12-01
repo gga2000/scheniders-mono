@@ -52,9 +52,9 @@ const TAGLINE: I18nString = {
 const STORY: ContentPack["story"] = {
     title_i18n: { ar: "منو احنا؟", en: "Who we are", ku: "ئێمە کێین؟" },
     body_i18n: {
-        ar: "نعرض كل قطعة بصورها، ونجاوبك عن القياس واللون وأي تفصيل قبل ما تطلب. والدفع كاش لما توصلك.",
-        en: "We show every piece in its photos and answer you about the size, the colour or any detail before you order. You pay in cash when it arrives.",
-        ku: "هەموو پارچەیەک بە وێنەکانییەوە پیشان دەدەین و پێش داواکردن وەڵامی پرسیارەکانت دەدەینەوە دەربارەی قەبارە و ڕەنگ. پارەکە کاتێک دەگات بە کاش دەدەیت.",
+        ar: "نعرض كل قطعة بصورها، واسأل عن القياس واللون وأي تفصيل قبل ما تطلب. والدفع كاش لما توصلك.",
+        en: "We show every piece in its photos. Ask about the size, the colour or any detail before you order. You pay in cash when it arrives.",
+        ku: "هەموو پارچەیەک بە وێنەکانییەوە پیشان دەدەین. پێش داواکردن دەربارەی قەبارە و ڕەنگ بپرسە. پارەکە کاتێک دەگات بە کاش دەدەیت.",
     },
 };
 

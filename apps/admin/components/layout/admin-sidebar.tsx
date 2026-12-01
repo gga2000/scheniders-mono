@@ -194,7 +194,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
       <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-fg)]">
         <Shield className="h-5 w-5" />
       </div>
-      {!collapsed && <span className="whitespace-nowrap text-lg font-bold tracking-tight">Scheniders Admin</span>}
+      {!collapsed && <span className="whitespace-nowrap text-lg font-bold tracking-tight">Fermi Admin</span>}
     </div>
   );
 }

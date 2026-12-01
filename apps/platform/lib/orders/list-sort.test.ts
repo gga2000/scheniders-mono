@@ -29,6 +29,15 @@ describe("list sorts", () => {
         expect(ids(sortDesktopList(rows(), [{ key: "order_id", direction: "desc" }], NOW))).toEqual(["pinned", "due", "old", "new", "parked"]);
     });
 
+    it("desktop amount sort reads what the customer pays, delivery included, as the column shows it", () => {
+        // 30,000 of items and 15,000 of delivery is the bigger order: 45,000 against 40,000.
+        const mixed = [
+            o("items-only", "2026-10-20T07:00:00.000Z", { price: 40000, delivery_fee: 0 }),
+            o("with-delivery", "2026-10-20T06:00:00.000Z", { price: 30000, delivery_fee: 15000 }),
+        ];
+        expect(ids(sortDesktopList(mixed, [{ key: "amount", direction: "desc" }], NOW))).toEqual(["with-delivery", "items-only"]);
+    });
+
     it("desktop sort by danger: lowest Trust first inside the pinned / parked bands, the rest as usual", () => {
         const danger = new Map([["old", 30], ["due", 60], ["parked", 10]]);
         expect(ids(sortDesktopList(rows(), [], NOW, danger))).toEqual(["pinned", "old", "due", "new", "parked"]);

@@ -1,9 +1,10 @@
 // =====================================================================
 // Arrival day — «الوصول المتوقع» in the express receipt
 // =====================================================================
-// The day an order placed NOW should arrive: now + the merchant's delivery
-// ETA (hours, from the shipping config), read as a Baghdad calendar day.
-// Nothing is claimed without an ETA the merchant set.
+// The day an order placed NOW should arrive: now + the delivery time the
+// shop set (hours, by the one rule every delivery line follows:
+// governorateDeliveryHours), read as a Baghdad calendar day. Nothing is
+// claimed without a time the shop set.
 //
 // The day depends on the moment the shopper looks, never on when the page
 // was rendered: product pages are cached, so a server-drawn date could be a

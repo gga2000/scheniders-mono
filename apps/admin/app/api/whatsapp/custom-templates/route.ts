@@ -7,9 +7,9 @@ import { CUSTOM_WA_HEADER_PATHS, customWaItemSchema, queueOrder } from "@/lib/cu
 
 export const dynamic = "force-dynamic";
 
-/** How far back the page shows requests that ended (approved, rejected, withdrawn…). */
+/** How far back the page shows requests that ended (rejected, withdrawn, replaced…). */
 const ENDED_DAYS = 30;
-/** Ended requests shown at most; open ones are always all shown. */
+/** Ended requests shown at most; open and live ones are always all shown. */
 const ENDED_LIMIT = 50;
 
 const COLUMNS =
@@ -17,9 +17,10 @@ const COLUMNS =
 
 /**
  * GET /api/whatsapp/custom-templates — shops' paid custom WhatsApp messages:
- * every open one (waiting for us to submit it in Interakt, or for Meta), and
- * those decided in the last 30 days. Read by every active admin; moving one
- * along needs `review_whatsapp_templates`.
+ * every open one (waiting for us to submit it in Interakt, or for Meta), every
+ * live one (staff may take one down however old it is; a shop has at most one
+ * per message), and those that ended in the last 30 days. Read by every
+ * active admin; moving one along needs `review_whatsapp_templates`.
  */
 export async function GET(request: NextRequest) {
   const auth = await requireAdminFromRequest(request);
@@ -29,11 +30,11 @@ export async function GET(request: NextRequest) {
     const supabase = createAdminClient();
     const since = new Date(Date.now() - ENDED_DAYS * 24 * 60 * 60 * 1000).toISOString();
     const [open, ended] = await Promise.all([
-      supabase.from("whatsapp_custom_templates").select(COLUMNS).in("status", ["review", "at_meta"]),
+      supabase.from("whatsapp_custom_templates").select(COLUMNS).in("status", ["review", "at_meta", "live"]),
       supabase
         .from("whatsapp_custom_templates")
         .select(COLUMNS)
-        .not("status", "in", "(review,at_meta)")
+        .not("status", "in", "(review,at_meta,live)")
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(ENDED_LIMIT),

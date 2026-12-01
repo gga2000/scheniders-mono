@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   computeDeliveryFee,
+  deliveryCharge,
   resolveShippingRate,
   FREE_DELIVERY_THRESHOLD_IQD,
   FLAT_DELIVERY_FEE_IQD,
@@ -77,5 +78,38 @@ describe("per-governorate shipping engine", () => {
     expect(resolveShippingRate(shipping, "ER")?.fee_iqd).toBe(6_000);
     expect(resolveShippingRate(null, "BA")).toBeNull();
     expect(resolveShippingRate({ rates: {} }, "ER")).toBeNull();
+  });
+});
+
+describe("deliveryCharge: what one governorate pays, as the policy states it", () => {
+  it("is the governorate's own rate, else the default rate, else the platform's flat fee", () => {
+    expect(deliveryCharge(undefined, "BG")).toEqual({ fee_iqd: FLAT_DELIVERY_FEE_IQD, free_from_iqd: FREE_DELIVERY_THRESHOLD_IQD });
+    expect(deliveryCharge({ rates: { BG: { fee_iqd: 3_000 } } }, "BG")).toEqual({ fee_iqd: 3_000, free_from_iqd: null });
+    // A governorate with no rate of its own in a shop with no default rate.
+    expect(deliveryCharge({ rates: { BG: { fee_iqd: 3_000 } } }, "BA")).toEqual({
+      fee_iqd: FLAT_DELIVERY_FEE_IQD,
+      free_from_iqd: FREE_DELIVERY_THRESHOLD_IQD,
+    });
+    expect(deliveryCharge({ default_rate: { fee_iqd: 6_000, free_threshold_iqd: 100_000 } }, "BA")).toEqual({
+      fee_iqd: 6_000,
+      free_from_iqd: 100_000,
+    });
+  });
+
+  it("names no threshold for a free governorate, and rounds a threshold up to the dinar", () => {
+    expect(deliveryCharge({ default_rate: { fee_iqd: 0, free_threshold_iqd: 50_000 } }, "BG")).toEqual({
+      fee_iqd: 0,
+      free_from_iqd: null,
+    });
+    expect(deliveryCharge({ default_rate: { fee_iqd: 5_000, free_threshold_iqd: 74_999.5 } }, "BG")).toEqual({
+      fee_iqd: 5_000,
+      free_from_iqd: 75_000,
+    });
+  });
+
+  it("is what the checkout charges: nothing from the threshold up", () => {
+    const shipping: GovernorateShippingConfig = { default_rate: { fee_iqd: 5_000, free_threshold_iqd: 74_999.5 } };
+    expect(computeDeliveryFee(74_999.7, 1, { shipping, governorate: "BG" })).toBe(5_000);
+    expect(computeDeliveryFee(75_000, 1, { shipping, governorate: "BG" })).toBe(0);
   });
 });

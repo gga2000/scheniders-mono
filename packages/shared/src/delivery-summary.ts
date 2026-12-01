@@ -15,8 +15,9 @@
 // override says 10,000" is NOT "10,000 everywhere".
 //
 // Nothing here is a guess. "Varies" only appears when the engine really
-// prices governorates differently; an ETA only when the merchant set one
-// for every governorate.
+// prices governorates differently; a delivery time only when the shop set
+// one for every governorate, the way every line of the store says it
+// (governorateDeliveryHours: the store-wide times, else the rates' times).
 // =====================================================================
 
 import {
@@ -25,6 +26,7 @@ import {
   resolveShippingRate,
 } from "./delivery";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "./governorates";
+import { governorateDeliveryHours, type PromiseSettings } from "./service-promises";
 import type { GovernorateShippingConfig } from "./types/store-config-v2";
 
 export interface Range {
@@ -41,31 +43,30 @@ export interface DeliverySummary {
   /** Free-delivery threshold (IQD) when every governorate's rate agrees on
    *  one; else null. */
   free_threshold_iqd: number | null;
-  /** Hours, when every governorate's rate declares an ETA; else null. */
+  /** The delivery time, fastest and slowest across governorates, when the
+   *  shop set one for every governorate; else null. Promised hours, from
+   *  the one rule every delivery line follows (governorateDeliveryHours),
+   *  so no line promises sooner than the shipping policy. */
   eta_hours: Range | null;
 }
 
-/** The rate the engine applies to a governorate, legacy fallback included. */
-function effectiveRate(
+/** The free-delivery threshold the engine applies to a governorate, legacy
+ *  fallback included; null when its rate has none. */
+function freeThreshold(
   shipping: GovernorateShippingConfig | null | undefined,
   code: GovernorateCode,
-): { free_threshold_iqd: number | null; eta_hours: number | null } {
+): number | null {
   const rate = resolveShippingRate(shipping, code);
-  if (!rate) {
-    return { free_threshold_iqd: FREE_DELIVERY_THRESHOLD_IQD, eta_hours: null };
-  }
+  if (!rate) return FREE_DELIVERY_THRESHOLD_IQD;
   const threshold = rate.free_threshold_iqd;
-  const eta = rate.eta_hours;
-  return {
-    free_threshold_iqd: typeof threshold === "number" && threshold > 0 ? threshold : null,
-    eta_hours: typeof eta === "number" && eta > 0 ? eta : null,
-  };
+  return typeof threshold === "number" && threshold > 0 ? threshold : null;
 }
 
 export function summarizeDelivery(
-  shipping: GovernorateShippingConfig | null | undefined,
+  settings: PromiseSettings,
   basket: { subtotalIqd: number; itemCount: number },
 ): DeliverySummary {
+  const shipping = settings?.shipping;
   const codes = IRAQ_GOVERNORATES.map((g) => g.code);
   const fees = codes.map((governorate) =>
     computeDeliveryFee(basket.subtotalIqd, basket.itemCount, { shipping, governorate }),
@@ -73,11 +74,10 @@ export function summarizeDelivery(
   const min = Math.min(...fees);
   const max = Math.max(...fees);
 
-  const rates = codes.map((code) => effectiveRate(shipping, code));
-  const thresholds = new Set(rates.map((r) => r.free_threshold_iqd));
+  const thresholds = new Set(codes.map((code) => freeThreshold(shipping, code)));
   const onlyThreshold = thresholds.size === 1 ? [...thresholds][0] : null;
 
-  const etas = rates.map((r) => r.eta_hours);
+  const etas = codes.map((code) => governorateDeliveryHours(settings, code));
   const eta_hours = etas.every((h): h is number => h !== null)
     ? { min: Math.min(...etas), max: Math.max(...etas) }
     : null;
@@ -91,11 +91,33 @@ export function summarizeDelivery(
   };
 }
 
-/** ETA for ONE governorate, when its rate declares one. */
-export function etaForGovernorate(
-  shipping: GovernorateShippingConfig | null | undefined,
+/** The delivery line of a page that prices a basket: the cart, the
+ *  checkout's summary and order button, the product page's order form. */
+export type DeliveryQuote =
+  /** One fee: the chosen governorate's, or the one every governorate pays
+   *  for this basket (0 = free everywhere). The total counts it. */
+  | { known: true; fee_iqd: number }
+  /** No governorate chosen, and governorates pay differently: the fees this
+   *  basket would pay span `range`. The total is before delivery. */
+  | { known: false; range: Range };
+
+/**
+ * What a page can say about delivery for this basket. Once a governorate is
+ * chosen, its fee. Before, the fee only when every governorate would pay it
+ * (asked of the engine, governorate by governorate), so «مجاني» means free
+ * wherever the shopper lives; else the range, and nothing is guessed.
+ */
+export function quoteDelivery(
+  settings: PromiseSettings,
+  basket: { subtotalIqd: number; itemCount: number },
   governorate: GovernorateCode | null | undefined,
-): number | null {
-  if (!governorate) return null;
-  return effectiveRate(shipping, governorate).eta_hours;
+): DeliveryQuote {
+  if (governorate) {
+    return {
+      known: true,
+      fee_iqd: computeDeliveryFee(basket.subtotalIqd, basket.itemCount, { shipping: settings?.shipping, governorate }),
+    };
+  }
+  const { fee } = summarizeDelivery(settings, basket);
+  return fee.min === fee.max ? { known: true, fee_iqd: fee.min } : { known: false, range: fee };
 }

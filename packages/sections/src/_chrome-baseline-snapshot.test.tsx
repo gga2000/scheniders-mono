@@ -137,6 +137,10 @@ describe("site_header baseline", () => {
 });
 
 describe("sticky_cta_bar baseline", () => {
+  // The defaults link to the checkout, and on the server the cart is still
+  // empty: that button waits for something in the cart, so both default
+  // renders hold the store's WhatsApp alone, across the bar
+  // (_cart-copy.test.tsx renders both buttons once the cart holds something).
   it("defaults on the product page", () => {
     expect(
       render(sticky_cta_bar, sticky_cta_bar.defaultProps, saleProduct),

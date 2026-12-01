@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const state = vi.hoisted(() => ({ secret: undefined as string | undefined, touched: false }));
 
+vi.mock("@/lib/cron-run-log", () => ({ recordCronRun: vi.fn(async () => undefined) }));
 vi.mock("@/lib/env", () => ({
     env: {
         get CRON_SECRET() {

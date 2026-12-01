@@ -73,7 +73,7 @@ function photosAttachedLabel(count: number, locale: Locale): string {
   if (locale === "ku") return count === 1 ? "1 وێنە هاوپێچ کراوە" : `${count} وێنە هاوپێچ کراوە`;
   return formatCount(count, locale, {
     one: locale === "en" ? "1 photo attached" : "صورة واحدة مرفقة",
-    two: "صورتان مرفقتان",
+    two: "صورتين مرفقة",
     few: "{count} صور مرفقة",
     other: locale === "en" ? "{count} photos attached" : "{count} صورة مرفقة",
   });
@@ -289,8 +289,8 @@ export function ProductReviewsRender({
     if (picked.length > MAX_PHOTOS) {
       setPhotoError(
         t(
-          `You can attach up to ${MAX_PHOTOS} photos.`,
-          `يمكنك إرفاق ${MAX_PHOTOS} صور كحد أقصى.`,
+          `You can add up to ${MAX_PHOTOS} photos.`,
+          `تكدر تضيف لحد ${MAX_PHOTOS} صور بس.`,
         ),
       );
       return;
@@ -302,7 +302,7 @@ export function ProductReviewsRender({
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
     if (rating < 1) {
-      setError(t("Please pick a rating.", "يرجى اختيار تقييم."));
+      setError(t("Pick a rating first.", "اختار التقييم أول."));
       return;
     }
     setSubmitting(true);
@@ -320,7 +320,7 @@ export function ProductReviewsRender({
       const res = await fetch("/api/reviews", { method: "POST", body: fd });
       if (!res.ok) {
         setError(
-          t("Could not submit. Try again.", "تعذّر الإرسال. حاول مجددًا."),
+          t("We couldn't send your review. Try again.", "ما كدرنا ندز تقييمك. جرّب مرة ثانية."),
         );
         return;
       }
@@ -334,7 +334,7 @@ export function ProductReviewsRender({
       setRefresh((n) => n + 1);
     } catch {
       setError(
-        t("Could not submit. Try again.", "تعذّر الإرسال. حاول مجددًا."),
+        t("We couldn't send your review. Try again.", "ما كدرنا ندز تقييمك. جرّب مرة ثانية."),
       );
     } finally {
       setSubmitting(false);
@@ -360,14 +360,14 @@ export function ProductReviewsRender({
           className="font-label font-bold text-bk-ink"
         >
           {t(
-            "Thanks! Your review is pending approval.",
-            "شكرًا! تقييمك قيد المراجعة.",
+            "Thanks! Your review shows here once we approve it.",
+            "شكراً! تقييمك يطلع هنا بعد ما نوافق عليه.",
           )}
         </p>
       ) : (
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-bk-sm">
           <p className="font-display font-bold text-bk-ink">
-            {t("Write a review", "اكتب تقييمًا")}
+            {t("Write your review", "اكتب تقييمك")}
           </p>
           <div
             className="flex items-center gap-1"
@@ -429,7 +429,7 @@ export function ProductReviewsRender({
               tabIndex={-1}
               aria-label={t(
                 `Add photos (up to ${MAX_PHOTOS})`,
-                `أضف صور (حتى ${MAX_PHOTOS})`,
+                `ضيف صور (لحد ${MAX_PHOTOS})`,
               )}
               onChange={handlePickPhotos}
               className="sr-only"
@@ -446,7 +446,7 @@ export function ProductReviewsRender({
               <MaterialIcon name="add_a_photo" className="text-base" />
               {t(
                 `Add photos (up to ${MAX_PHOTOS})`,
-                `أضف صور (حتى ${MAX_PHOTOS})`,
+                `ضيف صور (لحد ${MAX_PHOTOS})`,
               )}
             </button>
             {files.length > 0 && (
@@ -467,7 +467,7 @@ export function ProductReviewsRender({
                       onClick={() =>
                         setFiles((prev) => prev.filter((_, j) => j !== i))
                       }
-                      aria-label={t(`Remove ${f.name}`, `إزالة ${f.name}`)}
+                      aria-label={t(`Remove ${f.name}`, `شيل ${f.name}`)}
                       className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-bk-ink/10"
                     >
                       <MaterialIcon name="close" className="text-sm" />
@@ -495,8 +495,8 @@ export function ProductReviewsRender({
           )}
           <ChunkyButton type="submit" disabled={submitting}>
             {submitting
-              ? t("Sending…", "جارٍ الإرسال…")
-              : t("Submit review", "إرسال التقييم")}
+              ? t("Sending…", "دا ندز…")
+              : t("Send review", "دز التقييم")}
           </ChunkyButton>
         </form>
       )}
@@ -664,7 +664,7 @@ export function ProductReviewsRender({
         </div>
       ) : (
         <p className="mt-bk-md font-body text-base text-bk-ink-soft text-pretty">
-          {t("Be the first to review", "كن أول من يقيّم هذا المنتج")}
+          {t("Be the first to review", "كون أول واحد يقيّم هذا المنتج")}
         </p>
       )}
 
@@ -677,8 +677,11 @@ export function ProductReviewsRender({
               className="rounded-bk-card border-2 border-bk-ink/10 bg-bk-surface p-bk-md"
             >
               <div className="flex items-center justify-between gap-bk-sm">
+                {/* A review left without a name is a customer's, as on the
+                    quiet and highlights cards: no review is tied to an
+                    order, so none is called a verified buyer's. */}
                 <span className="font-label font-bold text-bk-ink">
-                  {r.author_name?.trim() || t("Verified buyer", "مشترٍ موثّق")}
+                  {r.author_name?.trim() || rs("anonymous", locale)}
                 </span>
                 <Stars value={r.rating} size={16} label={`${r.rating} / 5`} />
               </div>

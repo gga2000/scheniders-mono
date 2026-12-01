@@ -11,9 +11,18 @@
 //    the Publish button on `blocks_publish` failures)
 // =====================================================================
 
-import type { LocaleCode, PageId, SectionInstance, StoreConfigV2 } from "./types/store-config-v2";
-import { SUPPORTED_LOCALES } from "./types/store-config-v2";
+import type { I18nString, LocaleCode, PageId, SectionInstance, StoreConfigV2 } from "./types/store-config-v2";
+import { defaultGlobalSectionId, resolveI18n, SUPPORTED_LOCALES } from "./types/store-config-v2";
 import { brandKitContrast } from "./brand-kit-vars";
+import { firstPlausiblePhone, isPlausiblePhone } from "./phone";
+import { policyReviewState } from "./policy-pages";
+import {
+    baghdadAndProvincesHours,
+    deliveryCardOwnHours,
+    deliveryTimeLine,
+    hasOwnDeliveryLine,
+    shownAnswer,
+} from "./service-promises";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Public types                                                        */
@@ -43,7 +52,9 @@ export interface FixAction {
                   | "experiments"
                   | "segments"
                   | "health"
-                  | "pixels";
+                  | "pixels"
+                  /** Delivery fees, where the store's delivery time is set too. */
+                  | "shipping";
           }
         /** `tab: "seo"` opens the page's SEO panel instead of its sections;
          *  `open: "add_section"` lands on the page with the section picker
@@ -55,6 +66,19 @@ export interface FixAction {
         | { kind: "external"; href: string };
 }
 
+/** Why a check is in its state, when one status covers cases the merchant
+ *  fixes differently. `no_section`: the page has no section that shows what
+ *  the check looks for, so the merchant first adds one: a policy page with
+ *  no section (to review the built policy), a product page with none that
+ *  states the delivery time the shop set, a contact page with nothing that
+ *  shows the store's number. `no_number`: the contact page shows shoppers
+ *  no number to reach the shop by, and the store has none, which the
+ *  merchant adds in Settings, not on the page. `not_in_footer`: the store
+ *  has a call number and its footer's lockup has no phone line, which the
+ *  merchant changes in the footer's layout. `footer_hidden`: the store has
+ *  a call number and its footer is hidden, which shows none. */
+export type CheckReason = "no_section" | "no_number" | "not_in_footer" | "footer_hidden";
+
 export interface CheckResult {
     status: RuleStatus;
     /** Short message (English; can localize later). */
@@ -63,6 +87,8 @@ export interface CheckResult {
     fix_action?: FixAction;
     /** Hard block on publish (only allowed when status === "fail"). */
     blocks_publish?: boolean;
+    /** Set when the localized copy must say which case this is. */
+    reason?: CheckReason;
 }
 
 /**
@@ -71,12 +97,14 @@ export interface CheckResult {
  * first and then from older tenant fields (Settings, signup), so a check that
  * reads only the config warns about a number the store is already showing.
  * Callers resolve these with the storefront's own helpers
- * (`resolveTenantWhatsapp` / `resolveTenantPhone`) and pass them in.
+ * (`resolveTenantWhatsapp` / `resolveTenantPhone`) and pass them in; a
+ * check given neither reads the config's own number (storeNumbers).
  */
 export interface HealthContext {
-    /** The WhatsApp number the storefront will show, or null. */
+    /** The store's WhatsApp number as the storefront resolves it for every
+     *  button that opens it, or null when a shopper can reach none. */
     whatsapp?: string | null;
-    /** The call number the storefront footer will show, or null. */
+    /** The store's call number as the storefront resolves it, or null. */
     phone?: string | null;
     /** A share image the storefront uses from outside the config (older
      *  stores keep it in the legacy SEO settings), or null. */
@@ -147,13 +175,6 @@ const SOCIAL_PROOF_SECTION_TYPES: ReadonlySet<string> = new Set([
 /** Footer lockups that render the footer's newsletter row (bento has none). */
 const FOOTER_LAYOUTS_WITH_NEWSLETTER: ReadonlySet<string> = new Set(["info_panel", "boutique"]);
 
-function hasI18nText(value: unknown): boolean {
-    if (!value || typeof value !== "object") return false;
-    return Object.values(value as Record<string, unknown>).some(
-        (v) => typeof v === "string" && v.trim().length > 0,
-    );
-}
-
 /** True when the shopper can sign up for news somewhere on the store. */
 function hasNewsletterCapture(cfg: StoreConfigV2): boolean {
     if (livePageSections(cfg, "home").some((s) => s.type === "newsletter_inline")) return true;
@@ -168,14 +189,30 @@ function hasNewsletterCapture(cfg: StoreConfigV2): boolean {
     );
 }
 
-/** True when the product page states a delivery time: the dedicated section,
- *  or an order card whose delivery line is filled in. */
+/**
+ * True when the product page says when an order arrives, as the storefront
+ * shows it (service-promises): the delivery card with a time the shop set
+ * in its settings or the merchant's own, an order card with the merchant's
+ * own delivery line or, left empty, the time set in the settings, or the
+ * buy box's cash-on-delivery card, which says the time set in the
+ * settings. A card or line still holding a time the templates once seeded
+ * says none. A product page with no sections shows the product's photos
+ * and the store's own buy box (withDefaultSections), with that card.
+ */
 function productPageHasDeliveryPromise(cfg: StoreConfigV2): boolean {
-    return livePageSections(cfg, "product").some(
-        (s) =>
-            s.type === "delivery_promise" ||
-            hasI18nText((s.base as { delivery_sla_i18n?: unknown }).delivery_sla_i18n),
-    );
+    const settings = cfg.commerce;
+    const card = baghdadAndProvincesHours(settings);
+    const settingsLine = deliveryTimeLine(settings, cfg.default_locale) !== null;
+    if (pageSections(cfg, "product").length === 0) return settingsLine;
+    return livePageSections(cfg, "product").some((s) => {
+        if (s.type === "delivery_promise") {
+            const own = deliveryCardOwnHours(s.base);
+            return [card.baghdad, card.provinces, own.baghdad, own.provinces].some((hours) => hours !== null);
+        }
+        if (hasOwnDeliveryLine((s.base as { delivery_sla_i18n?: unknown }).delivery_sla_i18n)) return true;
+        if (s.type === "pdp_buy_box") return settingsLine && (s.base as { show_cod_card?: unknown }).show_cod_card !== false;
+        return s.type === "pdp_direct_order" && settingsLine;
+    });
 }
 
 function allEnabledSections(cfg: StoreConfigV2): SectionInstance[] {
@@ -376,8 +413,30 @@ function check(
     return { id, category, weight, evaluate };
 }
 
+/**
+ * A policy page counts as written when every policy section the shopper
+ * sees holds the merchant's own text or a policy they accepted. A section
+ * with neither shows the policy written from the shop's settings
+ * (policy-pages): honest, but nobody has read it yet — a warning that
+ * opens the section, where the merchant accepts it or writes their own.
+ * A page with no sections at all shows that same built policy on the store
+ * and in the preview (withBuiltPolicy), so it warns too; the merchant
+ * reviews a policy in its section, so this warning (reason `no_section`)
+ * asks for the policy section and lands on the page with the section
+ * picker open. Hidden sections show the shopper
+ * nothing, so they never count: a page whose sections are all hidden is
+ * blank on the store and fails.
+ */
 function policyHasContent(cfg: StoreConfigV2, page_id: PageId, label: string): CheckResult {
-    const sections = pageSections(cfg, page_id);
+    if (pageSections(cfg, page_id).length === 0) {
+        return {
+            status: "warn",
+            message: `${label} page shows the policy written from your settings — add the policy section to read it, then accept it or write your own.`,
+            fix_action: fixAddSection(page_id, "Add policy section"),
+            reason: "no_section",
+        };
+    }
+    const sections = livePageSections(cfg, page_id);
     if (sections.length === 0) {
         return {
             status: "fail",
@@ -386,7 +445,125 @@ function policyHasContent(cfg: StoreConfigV2, page_id: PageId, label: string): C
             fix_action: fixPage(page_id, `Edit ${label}`),
         };
     }
+    const unread = sections.find(
+        (s) => s.type === "policy_content" && policyReviewState(s.base) === "pending",
+    );
+    if (unread) {
+        return {
+            status: "warn",
+            message: `${label} page shows the policy written from your settings — read it, then accept it or write your own.`,
+            fix_action: {
+                label: `Review ${label}`,
+                go_to: { kind: "section", page_id, section_id: unread.id },
+            },
+        };
+    }
     return { status: "pass" };
+}
+
+/** A shop's WhatsApp and call numbers, each null when a shopper can reach
+ *  none. */
+interface ShopNumbers {
+    whatsapp: string | null;
+    phone: string | null;
+}
+
+/**
+ * The store's own WhatsApp and call numbers, as every button that offers
+ * them opens them: ctx, resolved by the storefront's helpers from the
+ * config and the older tenant fields. A caller that resolved none leaves
+ * the config's WhatsApp number, the one field both resolvers read from the
+ * config. Either way a placeholder is no number (isPlausiblePhone), so no
+ * check says a number is set that no button opens.
+ */
+function storeNumbers(cfg: StoreConfigV2, ctx: HealthContext): ShopNumbers {
+    const own = firstPlausiblePhone(cfg.commerce?.whatsapp_number);
+    return {
+        whatsapp: ctx.whatsapp === undefined ? own : ctx.whatsapp,
+        phone: ctx.phone === undefined ? own : ctx.phone,
+    };
+}
+
+/** Footer lockups with a call number (site_footer): info_panel in its
+ *  contact lines, boutique on its call button. The default bento footer
+ *  has none. */
+const FOOTER_LAYOUTS_WITH_PHONE: ReadonlySet<string> = new Set(["info_panel", "boutique"]);
+
+/** The footer lockup with a WhatsApp button (the store's number). */
+const FOOTER_LAYOUTS_WITH_WHATSAPP: ReadonlySet<string> = new Set(["boutique"]);
+
+/** True when the footer is shown, in one of `layouts`. A store without a
+ *  footer of its own shows the default one, in the bento lockup. */
+function footerLayoutIn(cfg: StoreConfigV2, layouts: ReadonlySet<string>): boolean {
+    const footer = cfg.globals?.footer;
+    if (!footer || footer.enabled === false) return false;
+    const layout = (footer.base as { layout?: unknown }).layout;
+    return typeof layout === "string" && layouts.has(layout);
+}
+
+/** The call number a footer lockup with a phone line shows: the footer's
+ *  own when a shopper can reach it, else the store's — as the footer
+ *  resolves it (resolveTenantPhone with the footer's number). */
+function footerPhone(cfg: StoreConfigV2, store: ShopNumbers): string | null {
+    const contact = (cfg.globals?.footer?.base as { contact?: { phone?: unknown } } | undefined)?.contact;
+    const own = typeof contact?.phone === "string" ? contact.phone : null;
+    return firstPlausiblePhone(own, store.phone);
+}
+
+/** The numbers the footer shows, on every page, the contact page too. */
+function footerNumbers(cfg: StoreConfigV2, store: ShopNumbers): ShopNumbers {
+    return {
+        whatsapp: footerLayoutIn(cfg, FOOTER_LAYOUTS_WITH_WHATSAPP) ? store.whatsapp : null,
+        phone: footerLayoutIn(cfg, FOOTER_LAYOUTS_WITH_PHONE) ? footerPhone(cfg, store) : null,
+    };
+}
+
+/** The store's WhatsApp the header shows, on every page: only the floating
+ *  pill on the overlay surface has one, in its menu drawer. */
+function headerWhatsapp(cfg: StoreConfigV2, store: ShopNumbers): string | null {
+    const header = cfg.globals?.header;
+    if (!header || header.enabled === false) return null;
+    const base = header.base as { layout?: unknown; surface?: unknown };
+    return base.layout === "floating_pill" && base.surface === "overlay" ? store.whatsapp : null;
+}
+
+/** An I18n field as stored: a string, a per-locale map, or neither. */
+function i18nOf(v: unknown): I18nString | string | undefined {
+    return typeof v === "string" || (v !== null && typeof v === "object") ? (v as I18nString | string) : undefined;
+}
+
+/**
+ * The WhatsApp a contact card on the contact page opens (faq_contact_split):
+ * the card's own number when a shopper can reach it, else the store's (as
+ * the card resolves it: resolveTenantWhatsapp with the card's number). The
+ * section shows only beside a question it shows (shownFaqItems leaves out
+ * a promise question the shop has nothing true to answer), and the card
+ * only with a button label; both read in the store's language. A contact
+ * page with no sections shows the store's own card (withDefaultSections),
+ * which always asks about paying on delivery and opens the store's number.
+ */
+function contactCardWhatsapp(cfg: StoreConfigV2, store: ShopNumbers): string | null {
+    if (pageSections(cfg, "contact").length === 0) return store.whatsapp;
+    const locale = cfg.default_locale;
+    for (const s of livePageSections(cfg, "contact")) {
+        if (s.type !== "faq_contact_split") continue;
+        const base = s.base as {
+            items?: unknown;
+            contact?: { whatsapp_number?: unknown; cta_label_i18n?: unknown };
+        };
+        const items: unknown[] = Array.isArray(base.items) ? base.items : [];
+        const asks = items.some((item) => {
+            const { q_i18n, a_i18n } = (item ?? {}) as { q_i18n?: unknown; a_i18n?: unknown };
+            const question = resolveI18n(i18nOf(q_i18n), locale);
+            return shownAnswer(question, resolveI18n(i18nOf(a_i18n), locale), cfg.commerce, locale) !== null;
+        });
+        if (!asks) continue;
+        if (resolveI18n(i18nOf(base.contact?.cta_label_i18n), locale) === "") continue;
+        const own = base.contact?.whatsapp_number;
+        const number = firstPlausiblePhone(typeof own === "string" ? own : null, store.whatsapp);
+        if (number !== null) return number;
+    }
+    return null;
 }
 
 export const HEALTH_CHECKS: HealthCheck[] = [
@@ -404,13 +581,38 @@ export const HEALTH_CHECKS: HealthCheck[] = [
         policyHasContent(cfg, "policy_terms", "Terms & conditions"),
     ),
     check("contact_phone_set", "ad_compliance", 1, (cfg, ctx) => {
-        // The footer shows its own phone prop, else the store's call number
-        // (ctx.phone, resolved exactly as the footer resolves it).
-        if ((ctx.phone ?? "").trim().length > 0) return { status: "pass" };
-        const footer = cfg.globals?.footer;
-        const phone = footer ? findKey(footer.base, (k) => /phone|contact_phone/.test(k)) : undefined;
-        if (phone && resolveStr(phone).trim().length > 0) {
-            return { status: "pass" };
+        const store = storeNumbers(cfg, ctx);
+        if (footerNumbers(cfg, store).phone !== null) return { status: "pass" };
+        const own = cfg.globals?.footer;
+        if (footerPhone(cfg, store) !== null && own?.enabled === false) {
+            // A number to show, and a footer that shows nothing.
+            return {
+                status: "warn",
+                message: "Your footer is hidden, so your phone number doesn't show.",
+                fix_action: {
+                    label: "Show footer",
+                    go_to: { kind: "section", page_id: "home", section_id: own.id },
+                },
+                reason: "footer_hidden",
+            };
+        }
+        if (footerPhone(cfg, store) !== null) {
+            // A number to show, and a footer lockup with no phone line (the
+            // default bento one). The footer's layout is where that changes.
+            return {
+                status: "warn",
+                message: "Your footer doesn't show your phone number — its Light panel and Boutique layouts do.",
+                fix_action: {
+                    label: "Change footer layout",
+                    go_to: {
+                        kind: "section",
+                        page_id: "home",
+                        section_id: own?.id ?? defaultGlobalSectionId("footer"),
+                        field: "layout",
+                    },
+                },
+                reason: "not_in_footer",
+            };
         }
         return {
             status: "warn",
@@ -424,19 +626,17 @@ export const HEALTH_CHECKS: HealthCheck[] = [
         };
     }),
     check("whatsapp_number_set", "ad_compliance", 1, (cfg, ctx) => {
-        // The store-level commerce config (what the onboarding wizard writes),
-        // else the number the storefront falls back to (ctx.whatsapp: older
-        // Settings/signup fields). Section-level numbers count too.
-        if ((cfg.commerce?.whatsapp_number ?? "").trim().length > 0) {
-            return { status: "pass" };
-        }
-        if ((ctx.whatsapp ?? "").trim().length > 0) return { status: "pass" };
+        // The number the store's WhatsApp buttons open (storeNumbers: the
+        // commerce config the onboarding wizard writes, else the older
+        // Settings/signup fields), else a section's own number. Only one a
+        // shopper can reach counts: a placeholder opens no chat.
+        if (storeNumbers(cfg, ctx).whatsapp !== null) return { status: "pass" };
         for (const s of allEnabledSections(cfg)) {
             const w = findKey(
                 s.base,
                 (k) => /^wa_number$|^whatsapp_number$|^whatsapp$/.test(k),
             );
-            if (w && resolveStr(w).trim().length > 0) return { status: "pass" };
+            if (isPlausiblePhone(resolveStr(w))) return { status: "pass" };
         }
         return {
             status: "warn",
@@ -735,10 +935,20 @@ export const HEALTH_CHECKS: HealthCheck[] = [
     }),
     check("pdp_has_delivery_promise", "conversion", 1, (cfg) => {
         if (productPageHasDeliveryPromise(cfg)) return { status: "pass" };
+        // No time set: the store's delivery time is set on Delivery fees.
+        if (deliveryTimeLine(cfg.commerce, cfg.default_locale) === null) {
+            return {
+                status: "warn",
+                message: "Product page does not say when an order arrives — boosts conversion.",
+                fix_action: fixSettings("shipping", "Set a delivery time"),
+            };
+        }
+        // A time is set and no section of the product page states it.
         return {
             status: "warn",
-            message: "Product page has no delivery promise — boosts conversion.",
-            fix_action: fixPage("product", "Edit Product page"),
+            message: "Product page has no section that states the delivery time you set.",
+            fix_action: fixAddSection("product", "Add to Product page"),
+            reason: "no_section",
         };
     }),
     check("cart_has_promo_or_upsell", "conversion", 1, (cfg) => {
@@ -790,13 +1000,43 @@ export const HEALTH_CHECKS: HealthCheck[] = [
             fix_action: fixSettings("brand_kit", "Edit footer"),
         };
     }),
-    check("contact_page_populated", "trust", 1, (cfg) => {
-        const c = pageSections(cfg, "contact");
-        if (c.length > 0) return { status: "pass" };
+    check("contact_page_populated", "trust", 1, (cfg, ctx) => {
+        // What a shopper finds at /contact. A contact page with no sections
+        // shows the store's own questions (withDefaultSections), so it is
+        // not empty; one whose sections are all hidden is.
+        if (pageSections(cfg, "contact").length > 0 && livePageSections(cfg, "contact").length === 0) {
+            return {
+                status: "warn",
+                message: "Every section on your contact page is hidden, so shoppers see an empty page.",
+                fix_action: fixPage("contact", "Edit contact page"),
+            };
+        }
+        // The page helps only while it shows a number to reach the shop by:
+        // its contact card's WhatsApp, the header menu's, or the footer's
+        // WhatsApp or call number (the header and footer are on every page).
+        const store = storeNumbers(cfg, ctx);
+        const footer = footerNumbers(cfg, store);
+        const shown = contactCardWhatsapp(cfg, store) ?? headerWhatsapp(cfg, store) ?? footer.whatsapp ?? footer.phone;
+        if (shown !== null) return { status: "pass" };
+        if (store.whatsapp !== null || store.phone !== null) {
+            // The store has a number; nothing on the page shows it. A
+            // contact card does, with the store's WhatsApp.
+            return {
+                status: "warn",
+                message: "Your store has a number, but nothing on your contact page shows it, so shoppers can't reach you from there.",
+                fix_action: fixAddSection("contact", "Add a contact card"),
+                reason: "no_section",
+            };
+        }
+        // Both numbers are set in Settings → Business.
         return {
             status: "warn",
-            message: "Contact page is empty.",
-            fix_action: fixPage("contact", "Edit contact"),
+            message: "No WhatsApp or phone number shows on your store, so shoppers can't reach you from your contact page.",
+            fix_action: {
+                label: "Add your number",
+                go_to: { kind: "external", href: "/settings?section=business" },
+            },
+            reason: "no_number",
         };
     }),
 

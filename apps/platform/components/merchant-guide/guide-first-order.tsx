@@ -13,12 +13,15 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useIsMutating } from "@tanstack/react-query";
 import { CheckCheck, ExternalLink, FlaskConical, Loader2, MessageCircle, Truck } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAutoSend } from "@/hooks/use-auto-send";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
+import { shipsWithPrime, useDispatchCourier } from "@/hooks/use-dispatch-courier";
+import { ORDERS_LIST_MUTATION_KEY } from "@/hooks/orders-list-coverage";
 import { toast } from "@/hooks/use-toast";
 import {
     FIRST_ORDER_PLACES,
@@ -73,6 +76,7 @@ export function GuideFirstOrder({
     const actions = usePracticeOrderActions(tenantId);
     const autoSend = useAutoSend();
     const prime = usePrimeConnection();
+    const dispatch = useDispatchCourier();
     // Captured once per render pass for the "Later" check; a day-long wait needs no ticking clock.
     const [now] = useState(() => Date.now());
     // A finished stop the merchant went back to with the back arrow.
@@ -80,7 +84,7 @@ export function GuideFirstOrder({
     // Both switches are read before a stop shows, so a done stop never flashes.
     const facts: FirstOrderFacts | null =
         autoSend.isLoading || !(prime.checked || prime.failed) ? null : { autoSendOn: autoSend.enabled, primeLinked: prime.connected };
-    const view = firstOrderView(record, ordersQ.isSuccess ? ordersQ.data : null, facts, pathname.startsWith("/orders"), now);
+    const view = firstOrderView(record, ordersQ.isSuccess ? (ordersQ.data ?? null) : null, facts, pathname.startsWith("/orders"), now);
 
     const start = async (): Promise<void> => {
         try {
@@ -91,6 +95,13 @@ export function GuideFirstOrder({
         } catch {
             toast.error(t("guide.fo.startFailed"));
         }
+    };
+    // The pick is the guide's (which stops follow) and the shop's: the desk
+    // hands a shop on another company the labels PDF without a Prime file.
+    const pickCourier = async (courier: FirstOrderCourier): Promise<void> => {
+        onPatch({ courier });
+        const saved = await dispatch.setCourier(courier);
+        if (!saved.success) toast.error(t("guide.fo.courierSaveFailed"));
     };
     const finish = async (): Promise<void> => {
         try {
@@ -161,8 +172,8 @@ export function GuideFirstOrder({
                     onToggleSound={onToggleSound}
                     pillLeft={pillLeft}
                     onSeen={(stop) => onPatch({ seen: [...(record?.seen ?? []), stop] })}
-                    courier={record?.courier}
-                    onCourier={(courier) => onPatch({ courier })}
+                    deskCourier={shipsWithPrime(prime, dispatch.courier) ? "prime" : "other"}
+                    onCourier={(courier) => void pickCourier(courier)}
                 />
             );
         }
@@ -180,7 +191,7 @@ function FirstOrderStopCard({
     onToggleSound,
     pillLeft,
     onSeen,
-    courier,
+    deskCourier,
     onCourier,
 }: {
     stop: FirstOrderStop;
@@ -196,8 +207,8 @@ function FirstOrderStopCard({
     onToggleSound: () => void;
     pillLeft: number;
     onSeen: (stop: FirstOrderReadStop) => void;
-    /** Who delivers, as picked on the courier stop. */
-    courier: FirstOrderCourier | undefined;
+    /** Who the dispatch desk will ship with: the shop's setting, or Prime when linked. */
+    deskCourier: FirstOrderCourier;
     onCourier: (courier: FirstOrderCourier) => void;
 }) {
     const { t } = useLanguage();
@@ -209,12 +220,18 @@ function FirstOrderStopCard({
     const sidebarCollapsed = useSidebarCollapsed();
     const [minimized, setMinimized] = useState(false);
     const place = FIRST_ORDER_PLACES[stop];
-    const target = stop === "dispatch" ? dispatchPlace(courier) : { selector: place.selector, line: place.line };
+    const target = stop === "dispatch" ? dispatchPlace(deskCourier) : { selector: place.selector, line: place.line };
+
+    // While a confirm is being saved, the clicked card's button is gone and
+    // the next practice card's would light up, inviting a second confirm: the
+    // light waits until the save comes back and the stop ticks.
+    const statusSaving = useIsMutating({ mutationKey: [...ORDERS_LIST_MUTATION_KEY, "status"] }) > 0;
+    const lightSelector = stop === "confirm" && !review && statusSaving ? null : target.selector;
 
     // A stop with nothing to light up (the store order, the courier) happens on any page.
     const onPage = target.selector === null || pathname.startsWith(place.path);
-    const box = useTargetBox(onPage && !minimized ? target.selector : null);
-    const missing = useMissingAfterGrace(target.selector, box !== null);
+    const box = useTargetBox(onPage && !minimized ? lightSelector : null);
+    const missing = useMissingAfterGrace(lightSelector, box !== null);
 
     // Off the stop's page, the light walks there through the menu, the way
     // the basics do: the merchant clicks it and learns where it lives
