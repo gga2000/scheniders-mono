@@ -742,6 +742,13 @@ export interface RuntimeContext {
    * after hydration.
    */
   search_query?: string;
+  /**
+   * The types of the sections shown on this page, set by the page renderer,
+   * so a section can tell what sits beside it before the browser runs: the
+   * add-to-cart button leaves out its own option list when a variant
+   * picker is on the page, instead of drawing it until the picker loads.
+   */
+  page_section_types?: string[];
   /** Current server time — used for time_window matching. */
   now: Date;
 }

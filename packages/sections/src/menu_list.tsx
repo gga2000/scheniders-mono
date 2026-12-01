@@ -21,6 +21,7 @@ import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Category, Product } from "./types";
+import { isBoxProduct } from "./helpers/box";
 import { cardName } from "./helpers/product-name";
 import { MenuListClient } from "./menu_list.lazy";
 import type { MenuGroup } from "./menu_list.client";
@@ -57,10 +58,6 @@ function pickDescription(c: Category, locale: "ar" | "en" | "ku"): string {
   return c.description ?? "";
 }
 
-function isBox(p: Product): boolean {
-  return typeof p.box_slots === "number" && p.box_slots >= 1 && !!p.box_category_id;
-}
-
 /** One line under the name: the product's short line, else its description's first. */
 function dishLine(p: Product): string {
   const short = p.short_description?.trim();
@@ -72,9 +69,9 @@ function dishLine(p: Product): string {
 export function resolveMenu(props: Props, ctx: SectionRenderContext): { groups: MenuGroup[]; hasBoxes: boolean } {
   const locale = ctx.runtime.locale;
   const live = ctx.products.filter((p) => !p.is_archived && p.is_visible !== false);
-  const boxes = live.filter(isBox);
+  const boxes = live.filter(isBoxProduct);
   const pieceCategories = new Set(boxes.map((b) => b.box_category_id).filter((c): c is string => !!c));
-  const dishes = live.filter((p) => !isBox(p));
+  const dishes = live.filter((p) => !isBoxProduct(p));
   const placed = new Set<string>();
   const groups: MenuGroup[] = [];
   const categories = [...ctx.categories]

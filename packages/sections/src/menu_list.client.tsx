@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { pixelContentsFromItems, type LocaleCode } from "@scheniders/shared";
+import { BOX_BUILDER_ANCHOR } from "./helpers/box";
 import { useCart } from "./helpers/cart-store";
 import { formatPriceParts } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -10,6 +11,7 @@ import { menuString } from "./helpers/menu-strings";
 import { MaterialIcon } from "./helpers/primitives";
 import { trackPixel } from "./helpers/pixels";
 import { StoreLink } from "./helpers/store-context";
+import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
 
 export interface MenuRow {
@@ -30,9 +32,6 @@ export interface MenuGroup {
   description: string;
   rows: MenuRow[];
 }
-
-/** The box builder's anchor (box_builder.client). */
-const BOX_ANCHOR = "box-builder";
 
 function calm(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -81,7 +80,7 @@ function QuickAdd({ row, locale }: { row: MenuRow; locale: LocaleCode }) {
         aria-label={row.name}
         className={cn("grid size-10 place-items-center rounded-full bg-bk-ink text-bk-surface", PRESSABLE)}
       >
-        <MaterialIcon name="chevron_left" className="text-xl rtl:rotate-0 ltr:rotate-180" />
+        <MaterialIcon name="chevron_left" className={cn("text-xl", !readsRtl(locale) && "rotate-180")} />
       </StoreLink>
     );
   }
@@ -132,11 +131,18 @@ function QuickAdd({ row, locale }: { row: MenuRow; locale: LocaleCode }) {
 }
 
 function Row({ row, locale }: { row: MenuRow; locale: LocaleCode }) {
+  // The document is LTR in every locale, so the row runs the reading way by
+  // class: photo on the reading side, the add button at the far end.
+  const rtl = readsRtl(locale);
   return (
     <div
       data-menu-row={row.id}
       data-sold-out={row.soldOut ? "true" : undefined}
-      className={cn("group mt-3 flex items-center gap-3.5 rounded-[1.75rem] bg-bk-surface-alt p-2.5", row.soldOut && "opacity-55 grayscale")}
+      className={cn(
+        "group mt-3 flex items-center gap-3.5 rounded-[1.75rem] bg-bk-surface-alt p-2.5",
+        rtl && "flex-row-reverse",
+        row.soldOut && "opacity-55 grayscale",
+      )}
     >
       {row.image && (
         <StoreLink href={row.href} tabIndex={-1} aria-hidden className="relative size-[116px] flex-none overflow-hidden rounded-[1.25rem]">
@@ -151,11 +157,15 @@ function Row({ row, locale }: { row: MenuRow; locale: LocaleCode }) {
         </StoreLink>
       )}
       <div className="min-w-0 flex-1 leading-normal">
-        <StoreLink href={row.href} className="block font-bk-display text-[19px] font-bold text-bk-ink">
+        <StoreLink href={row.href} data-i18n-field className="block font-bk-display text-[19px] font-bold text-bk-ink">
           {row.name}
         </StoreLink>
-        {row.line && <span className="line-clamp-2 block font-bk-body text-[12.5px] text-bk-ink-soft">{row.line}</span>}
-        <span className="mt-2 flex items-center justify-between gap-2">
+        {row.line && (
+          <span data-i18n-field className="line-clamp-2 block font-bk-body text-[12.5px] text-bk-ink-soft">
+            {row.line}
+          </span>
+        )}
+        <span className={cn("mt-2 flex items-center justify-between gap-2", rtl && "flex-row-reverse")}>
           <Price amount={row.price} locale={locale} />
           <QuickAdd row={row} locale={locale} />
         </span>
@@ -179,9 +189,9 @@ export function MenuListClient({
   // The box tab shows only when a box builder is on the page with it.
   const [hasBuilder, setHasBuilder] = useState(false);
   useEffect(() => {
-    setHasBuilder(boxTab !== "" && document.getElementById(BOX_ANCHOR) !== null);
+    setHasBuilder(boxTab !== "" && document.getElementById(BOX_BUILDER_ANCHOR) !== null);
   }, [boxTab]);
-  const tabs = [...(hasBuilder ? [{ id: BOX_ANCHOR, name: boxTab }] : []), ...groups.map((g) => ({ id: `menu-${g.id}`, name: g.name }))];
+  const tabs = [...(hasBuilder ? [{ id: BOX_BUILDER_ANCHOR, name: boxTab }] : []), ...groups.map((g) => ({ id: `menu-${g.id}`, name: g.name }))];
   const [active, setActive] = useState(tabs[0]?.id ?? "");
   const tabIds = tabs.map((t) => t.id).join(" ");
 
@@ -205,13 +215,17 @@ export function MenuListClient({
     return () => observer.disconnect();
   }, [tabIds, headerOffset]);
 
-  // Keep the lit tab in view inside the bar.
+  // Keep the lit tab in the middle of the bar. Measured on screen and
+  // scrolled by the difference, which holds in either reading direction
+  // (a right-to-left bar counts its scroll position the other way).
   useEffect(() => {
     const bar = tabsRef.current;
     const tab = bar?.querySelector<HTMLElement>(`[data-menu-tab="${active}"]`);
     if (!bar || !tab) return;
-    const left = tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
-    bar.scrollTo({ left, behavior: calm() ? "auto" : "smooth" });
+    const barBox = bar.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    const delta = tabBox.left + tabBox.width / 2 - (barBox.left + barBox.width / 2);
+    bar.scrollBy({ left: delta, behavior: calm() ? "auto" : "smooth" });
   }, [active]);
 
   const jump = (id: string) => {
@@ -229,7 +243,15 @@ export function MenuListClient({
           ref={tabsRef}
           aria-label={menuString("sections", locale)}
           data-menu-tabs
-          className="sticky z-20 mx-3.5 mt-bk-md flex gap-1.5 overflow-x-auto rounded-full bg-bk-surface/80 p-1.5 shadow-bk-card backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className={cn(
+            // As wide as the menu under it on a wide screen, not the page.
+            "sticky z-20 mx-3.5 mt-bk-md flex gap-1.5 overflow-x-auto rounded-full bg-bk-surface/80 p-1.5 shadow-bk-card backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-auto md:max-w-3xl",
+            // The reader's direction, so the first tab sits on the right in
+            // Arabic and the rest scroll in from the left. A reversed row
+            // would push its overflow past the start of the scroll, where
+            // no swipe can reach it.
+            readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]",
+          )}
           style={{ top: headerOffset + 8 }}
         >
           {tabs.map((t) => {
@@ -242,7 +264,9 @@ export function MenuListClient({
                 aria-pressed={on}
                 onClick={() => jump(t.id)}
                 className={cn(
-                  "h-[38px] flex-[1_0_auto] whitespace-nowrap rounded-full px-3.5 font-bk-body text-[13.5px] font-semibold transition-colors duration-300",
+                  // Shared out across a phone's bar; their own width on a
+                  // wide one, so two tabs are not each half the menu.
+                  "h-[38px] flex-[1_0_auto] whitespace-nowrap rounded-full px-3.5 font-bk-body text-[13.5px] font-semibold transition-colors duration-300 md:flex-none md:px-5",
                   on ? "bg-bk-primary text-bk-on-primary" : "text-bk-ink",
                 )}
               >

@@ -12,8 +12,11 @@ const STRINGS = {
   filled: { ar: "{n} من {total}", en: "{n} of {total}", ku: "{n} لە {total}" },
   finish: { ar: "كمّلها إلي", en: "Fill the rest for me", ku: "بۆم پڕبکەرەوە" },
   left: { ar: "باقي {pieces}", en: "{pieces} to go", ku: "{pieces} ماوە" },
-  add_box: { ar: "أضف العلبة للطلب", en: "Add the box to the order", ku: "قوتووەکە زیاد بکە" },
-  added: { ar: "انضافت للطلب", en: "Added to the order", ku: "زیادکرا" },
+  // The cart is «السلة» everywhere else (the cart bar, the cart page).
+  add_box: { ar: "أضف العلبة للسلة", en: "Add the box to the cart", ku: "قوتووەکە بخە ناو سەبەتە" },
+  added: { ar: "انضافت للسلة", en: "Added to the cart", ku: "خرایە ناو سەبەتە" },
+  // A box's own page sends the shopper to the builder (helpers/box).
+  fill_box: { ar: "عبّي العلبة", en: "Fill the box", ku: "قوتووەکە پڕبکەرەوە" },
   slot: { ar: "خانة {n}", en: "Slot {n}", ku: "شوێنی {n}" },
   take_out: { ar: "شيل {name} من الخانة {n}", en: "Take {name} out of slot {n}", ku: "{name} لە شوێنی {n} دەربهێنە" },
   put_in: { ar: "حط {name} بالعلبة", en: "Put {name} in the box", ku: "{name} بخە ناو قوتووەکە" },

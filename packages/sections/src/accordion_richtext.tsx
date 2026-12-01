@@ -41,6 +41,7 @@ import { ChapterHeading } from "./helpers/chapter-heading";
 import { shownPanels } from "./helpers/faq-items";
 import { promiseSettingsOf } from "./helpers/promise-settings";
 import { whatsappDigits } from "./helpers/whatsapp";
+import { narrowColumnClass } from "./helpers/buy-column";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
@@ -224,7 +225,7 @@ function AccordionRichtextRender({
     return (
       <AccordionRichtextQuiet
         heading={heading}
-        column={props.column === true}
+        column={props.column === true ? narrowColumnClass(ctx.runtime) : undefined}
         chapterLocale={props.heading_style === "chapter" ? locale : undefined}
         items={panels.map(({ i, title, body }) => ({ index: i, title, body: body.text, bodyOwn: body.own }))}
         exclusive={!props.allow_multiple}

@@ -263,7 +263,8 @@ function PolicyContentRender({
             // faq_contact_split) a second h1 would be wrong, so the level
             // follows the page rather than the section.
             as={ctx.runtime.page_id === "contact" ? "h2" : "h1"}
-            align="start"
+            align="reading"
+            locale={locale}
             eyebrow={eyebrow || undefined}
             eyebrowField="eyebrow_i18n"
             title={heading}

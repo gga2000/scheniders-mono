@@ -227,5 +227,5 @@ export const BUILTIN_SECTIONS = [
   hero_menu,
 ];
 
-export { RenderSection, RenderPage } from "./RenderSection";
+export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";
 export { setFunnelSink, type FunnelEvent, type FunnelEventType } from "./helpers/pixels";

@@ -19,6 +19,7 @@ import type { Bundle } from "@scheniders/shared";
 import { trackPixel } from "./helpers/pixels";
 import { Section, SectionHeader, ChunkyButton, MaterialIcon } from "./helpers/primitives";
 import { formatPrice } from "./helpers/format";
+import { isBoxProduct } from "./helpers/box";
 import { useCart } from "./helpers/cart-store";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
@@ -160,10 +161,10 @@ export function ProductBundlesRender({
     b.enabled !== false &&
     b.product_ids.length >= 2 &&
     // "Add all" adds one variant-less unit of each product, which a
-    // product sold by variant cannot be bought as.
+    // product sold by variant cannot be bought as, nor a box bought empty.
     b.product_ids.every((id) => {
       const p = productMap.get(id);
-      return p !== undefined && !p.sold_by_variant;
+      return p !== undefined && !p.sold_by_variant && !isBoxProduct(p);
     });
 
   if (props.layout === "routine" || !product) {

@@ -106,6 +106,17 @@ export function useSelectedVariant(product: Product | null | undefined): Selecte
   };
 }
 
+/** The sections that show a product's options and register as its picker. */
+const PICKER_SECTIONS = new Set(["pdp_variants", "pdp_buy_box"]);
+
+/** True when the page carries a picker section. Known on the server from the
+ *  page's sections (`runtime.page_section_types`), before any picker has
+ *  mounted, so a buying section leaves its own option list out of the first
+ *  paint instead of drawing it until the picker loads. */
+export function pickerOnPage(runtime: { page_section_types?: string[] }): boolean {
+  return runtime.page_section_types?.some((t) => PICKER_SECTIONS.has(t)) ?? false;
+}
+
 /** Units left for a variant, or for the product when it has none. */
 export function stockLeftFor(product: Product, variant: ProductVariant | null): number {
   if (variant) return (variant.stock_quantity ?? 0) - (variant.reserved_quantity ?? 0);

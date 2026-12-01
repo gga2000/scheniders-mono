@@ -224,7 +224,9 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     other: { en: "Heading for uncategorised items", ar: "عنوان الأصناف بدون قسم", ku: "سەردێڕی بەرهەمی بێ پۆل" },
     show_piece_categories: { en: "List box pieces on their own too", ar: "اعرض قطع العلبة بالمنيو هم", ku: "پارچەکانی قوتووش لە مێنیو پیشان بدە" },
     per_category: { en: "Items per section", ar: "عدد الأصناف بكل قسم", ku: "ژمارەی بەرهەم لە هەر بەشێک" },
-    products_fallback: { en: "Show product photos until you add your own", ar: "اعرض صور المنتجات لحد ما تضيف صورك", ku: "وێنەی بەرهەمەکان پیشان بدە تا خۆت وێنە زیاد دەکەیت" },
+    // One label for Menu's hero and Boutique's stories: both stand in
+    // the store's own product photos until the merchant adds theirs.
+    products_fallback: { en: "Use product photos until you add yours", ar: "استخدم صور المنتجات لحد ما تضيف صورك", ku: "تا وێنەی خۆت زیاد دەکەیت وێنەی بەرهەمەکان بەکاربهێنە" },
     product_faq: { en: "Product questions", ar: "أسئلة المنتج", ku: "پرسیارەکانی بەرهەم" },
     contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
     trust_chips: { en: "Trust badges", ar: "شارات الثقة", ku: "نیشانەکانی متمانە" },
@@ -282,7 +284,8 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     see_all_href: { en: "“See all” link", ar: "رابط «عرض الكل»", ku: "بەستەری «هەموو ببینە»" },
     primary_href: { en: "Main button link", ar: "رابط الزر الرئيسي", ku: "بەستەری دوگمەی سەرەکی" },
     product_id: { en: "Product", ar: "المنتج", ku: "بەرهەم" },
-    review_id: { en: "Review", ar: "التقييم", ku: "هەڵسەنگاندن" },    // Souq template sections (catalogue, product page, quiz).
+    review_id: { en: "Review", ar: "التقييم", ku: "هەڵسەنگاندن" },
+    // Souq template sections (catalogue, product page, quiz).
     accent_image_url: { en: "Accent picture", ar: "صورة جانبية", ku: "وێنەی لاتەنیشت" },
     manual_category_ids: { en: "Categories to show", ar: "الأقسام المعروضة", ku: "بەشە پیشاندراوەکان" },
     baghdad_hours: { en: "Hours to Baghdad", ar: "ساعات التوصيل لبغداد", ku: "کاتژمێری گەیاندن بۆ بەغدا" },
