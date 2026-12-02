@@ -27,7 +27,7 @@
 // or free delivery.
 // =====================================================================
 
-import type { GiftOccasionId, I18nString } from "@scheniders/shared";
+import type { GiftOccasionId, I18nString, SizeChart } from "@scheniders/shared";
 
 export interface PackFaqItem {
     q_i18n: I18nString;
@@ -174,4 +174,8 @@ export interface ContentPack {
     /** Ready card messages per occasion (the gift flow's chips). Absent →
      *  the gift flow keeps its own neutral set. */
     gift_messages?: { occasion: GiftOccasionId; text_i18n: I18nString }[];
+    /** A starting size chart (age → size) seeded into commerce.size_charts
+     *  UNREVIEWED: it suggests nothing until the merchant checks it against
+     *  their own stock and turns it on. */
+    size_charts?: SizeChart[];
 }

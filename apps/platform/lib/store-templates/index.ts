@@ -27,6 +27,7 @@ import { boutiqueTemplate } from "./boutique";
 import { menuTemplate } from "./menu";
 import { showroomTemplate } from "./showroom";
 import { giftsTemplate } from "./gifts";
+import { kidsTemplate } from "./kids";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
@@ -42,6 +43,7 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
     menuTemplate,
     showroomTemplate,
     giftsTemplate,
+    kidsTemplate,
     kineticInkTemplate,
     auroraGlassTemplate,
     cobaltBroadsheetTemplate,

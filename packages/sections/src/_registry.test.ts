@@ -107,12 +107,15 @@ const EXPECTED_TYPES = [
   "ask_pill",
   "occasion_picker",
   "gift_flow",
+  "age_picker",
+  "age_grid",
+  "kids_buy",
 ];
 
 describe("section registry", () => {
-  it("registers exactly 83 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(83);
-    expect(listSections()).toHaveLength(83);
+  it("registers exactly 86 built-in sections", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(86);
+    expect(listSections()).toHaveLength(86);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
@@ -167,9 +170,9 @@ describe("section registry", () => {
     expect(home.map((s) => s.type)).toContain("hero_image");
   });
 
-  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu, the box builder, the fit preview, the occasion picker and the gift flow", () => {
+  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu, the box builder, the fit preview, the occasion picker, the gift flow, the age picker, the age grid and the kids buy panel", () => {
     const products = listSections({ category: "products" });
-    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview", "occasion_picker", "gift_flow"]);
+    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview", "occasion_picker", "gift_flow", "age_picker", "age_grid", "kids_buy"]);
   });
 
   it("listSections() filters compose (for_page AND category)", () => {

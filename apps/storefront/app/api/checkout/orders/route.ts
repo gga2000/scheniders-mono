@@ -50,6 +50,8 @@ export const checkoutOrderBodySchema = z.object({
           .array(z.object({ product_id: z.string().uuid(), name: z.string().max(500) }))
           .max(60)
           .optional(),
+        /** Gift wrap on the line (Kids template); the server prices it. */
+        gift_wrap: z.boolean().optional(),
       }),
     )
     .min(1),
@@ -159,6 +161,7 @@ export async function POST(req: Request): Promise<NextResponse> {
         price: i.price,
         quantity: i.quantity,
         ...(i.box_pieces ? { box_pieces: i.box_pieces.map((p) => p.product_id) } : {}),
+        ...(i.gift_wrap === true ? { gift_wrap: true } : {}),
       })),
     };
 

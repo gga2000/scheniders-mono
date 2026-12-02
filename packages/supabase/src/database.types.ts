@@ -5864,6 +5864,8 @@ export type Database = {
           booking_enabled: boolean
           box_category_id: string | null
           box_slots: number | null
+          age_max_years: number | null
+          age_min_years: number | null
           lead_days_max: number | null
           lead_days_min: number | null
           made_to_order: boolean
@@ -5921,6 +5923,8 @@ export type Database = {
           booking_enabled?: boolean
           box_category_id?: string | null
           box_slots?: number | null
+          age_max_years?: number | null
+          age_min_years?: number | null
           lead_days_max?: number | null
           lead_days_min?: number | null
           made_to_order?: boolean
@@ -5978,6 +5982,8 @@ export type Database = {
           booking_enabled?: boolean
           box_category_id?: string | null
           box_slots?: number | null
+          age_max_years?: number | null
+          age_min_years?: number | null
           lead_days_max?: number | null
           lead_days_min?: number | null
           made_to_order?: boolean

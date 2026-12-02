@@ -111,6 +111,9 @@ import order_timeline from "./order_timeline";
 import ask_pill from "./ask_pill";
 import occasion_picker from "./occasion_picker";
 import gift_flow from "./gift_flow";
+import age_picker from "./age_picker";
+import age_grid from "./age_grid";
+import kids_buy from "./kids_buy";
 
 // One Product family (single-product funnel: colour block, pinned story)
 import hero_color_block from "./hero_color_block";
@@ -235,6 +238,9 @@ export const BUILTIN_SECTIONS = [
   ask_pill,
   occasion_picker,
   gift_flow,
+  age_picker,
+  age_grid,
+  kids_buy,
 ];
 
 export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";

@@ -13,7 +13,8 @@
 "use client";
 
 import Image from "next/image";
-import { boxSummary, resolveI18n } from "@scheniders/shared";
+import type { ReactNode } from "react";
+import { boxSummary, giftWrapPrice, resolveI18n } from "@scheniders/shared";
 import type { CartItem, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
@@ -23,6 +24,7 @@ import { readsRtl } from "./helpers/reading";
 import { SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
 import { EmptyCartState } from "./helpers/empty-cart";
+import { GiftWrapToggle } from "./helpers/gift-wrap-toggle.client";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_line_items";
 
@@ -60,6 +62,21 @@ export function CartLineItemsRender({
   const items = useCart((s) => s.items);
   const updateQuantity = useCart((s) => s.updateQuantity);
   const removeItem = useCart((s) => s.removeItem);
+  const setGiftWrap = useCart((s) => s.setGiftWrap);
+  // Gift wrap per line, only while the store wraps. A box line has its own
+  // key and is never wrapped here.
+  const wrapPrice = giftWrapPrice(ctx.tenant.store_config_v2?.commerce?.gift_wrap);
+  const wrapToggle = (item: CartItem) =>
+    wrapPrice !== null && !(item.box_pieces && item.box_pieces.length > 0) ? (
+      <GiftWrapToggle
+        on={item.gift_wrap === true}
+        onToggle={() => setGiftWrap(item.product_id, item.variant_id, item.line_key, item.gift_wrap === true ? null : wrapPrice)}
+        wrapPrice={wrapPrice}
+        locale={locale}
+        testId="cart"
+        className="mt-2 py-2"
+      />
+    ) : null;
   const emptyMessage = resolveI18n(props.empty_state_message_i18n, locale);
 
   if (props.style === "soft") {
@@ -71,6 +88,7 @@ export function CartLineItemsRender({
         showThumbnails={props.show_thumbnails}
         onQuantity={(item, qty) => updateQuantity(item.product_id, item.variant_id, qty, item.line_key)}
         onRemove={(item) => removeItem(item.product_id, item.variant_id, item.line_key)}
+        wrapToggle={wrapToggle}
       />
     );
   }
@@ -150,6 +168,7 @@ export function CartLineItemsRender({
                 <p className="mt-bk-2xs font-display font-black text-sm tabular-nums text-bk-primary">
                   <bdi>{formatPrice(lineTotal, locale)}</bdi>
                 </p>
+                {wrapToggle(item)}
               </div>
               <div className="flex flex-col items-end gap-bk-xs">
                 <div
@@ -228,6 +247,7 @@ function SoftCartLines({
   showThumbnails,
   onQuantity,
   onRemove,
+  wrapToggle,
 }: {
   items: CartItem[];
   locale: LocaleCode;
@@ -235,6 +255,7 @@ function SoftCartLines({
   showThumbnails: boolean;
   onQuantity: (item: CartItem, qty: number) => void;
   onRemove: (item: CartItem) => void;
+  wrapToggle: (item: CartItem) => ReactNode;
 }) {
   const rtl = readsRtl(locale);
   if (items.length === 0) {
@@ -310,9 +331,16 @@ function SoftCartLines({
                 </button>
               </div>
             </div>
+            <WrapRow toggle={wrapToggle(item)} />
           </li>
         ))}
       </ul>
     </section>
   );
+}
+
+/** The soft list's wrap switch sits under the row, inside the same hairline. */
+function WrapRow({ toggle }: { toggle: ReactNode }) {
+  if (!toggle) return null;
+  return <div className="pb-3">{toggle}</div>;
 }

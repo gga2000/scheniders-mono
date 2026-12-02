@@ -240,19 +240,10 @@ const TOYS_TEMPLATE: AttributeTemplate = {
     name_i18n: { ar: "ألعاب", en: "Toys" },
     attributes: [
         {
-            key: "age_from",
-            name_i18n: { ar: "العمر من", en: "Age from" },
-            kind: "range",
-            range_min: 0,
-            range_max: 14,
-            unit_i18n: { ar: "سنة", en: "years" },
-            display_order: 1,
-        },
-        {
             key: "needs_batteries",
             name_i18n: { ar: "يحتاج بطاريات", en: "Needs batteries" },
             kind: "boolean",
-            display_order: 2,
+            display_order: 1,
         },
     ],
 };
@@ -360,9 +351,9 @@ export const BUSINESS_TYPES: BusinessType[] = [
         id: "toys",
         label_i18n: { ar: "ألعاب وأطفال", en: "Toys & kids" },
         icon: "Baby",
-        pack_id: "general",
-        industry: /kid|baby|toy|أطفال/i,
-        examples: examples(["مكعبات بناء 100 قطعة", "Building blocks, 100 pieces"], ["ألعاب تعليمية، دمى", "Learning toys, dolls"], "learning-toys", ["العمر", "Age"]),
+        pack_id: "kids",
+        industry: /kid|baby|toy|أطفال|ألعاب|بيبي/i,
+        examples: examples(["مكعبات بناء 100 قطعة", "Building blocks, 100 pieces"], ["ألعاب تعليمية، دمى", "Learning toys, dolls"], "learning-toys", ["يحتاج بطاريات", "Needs batteries"]),
         presets: [COLOURS],
         template: TOYS_TEMPLATE,
     },

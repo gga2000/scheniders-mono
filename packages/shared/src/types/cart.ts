@@ -40,6 +40,15 @@ export interface CartItem {
    */
   box_pieces?: Array<{ product_id: string; name: string }>;
   /**
+   * Gift wrap (Kids template): every unit of this line goes wrapped. `price`
+   * already includes `gift_wrap_price` per unit; the server re-adds the
+   * store's own wrap price (`giftWrapPrice`) and reports a change. A wrapped
+   * line carries `line_key: GIFT_WRAP_LINE_KEY`, so the same product wrapped
+   * and unwrapped are two lines.
+   */
+  gift_wrap?: boolean;
+  gift_wrap_price?: number;
+  /**
    * Tells apart two lines of the same product and variant: two boxes with
    * different contents are two lines (`boxLineKey`). Absent on every other
    * line, which stays keyed by product and variant as before.

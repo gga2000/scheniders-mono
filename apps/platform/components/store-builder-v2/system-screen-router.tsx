@@ -29,6 +29,7 @@ import { LoyaltyScreen } from "./loyalty-screen";
 import { OrderStatusScreen } from "./order-status-screen";
 import { FreeGiftScreen } from "./free-gift-screen";
 import { DeliveryTimesScreen } from "./delivery-times-screen";
+import { KidsSizesScreen } from "./kids-sizes-screen";
 import { SingleProductScreen } from "./single-product-screen";
 import { TemplateUpdatesScreen } from "./template-updates-screen";
 import { CustomPagesScreen } from "./custom-pages-screen";
@@ -109,6 +110,8 @@ export function SystemScreenRouter({
                 <FreeGiftScreen builder={builder} onClose={onClose} />
             ) : screen === "delivery_times" ? (
                 <DeliveryTimesScreen builder={builder} onClose={onClose} />
+            ) : screen === "kids_sizes" ? (
+                <KidsSizesScreen builder={builder} onClose={onClose} />
             ) : screen === "single_product" ? (
                 <SingleProductScreen builder={builder} onClose={onClose} />
             ) : screen === "template_updates" ? (

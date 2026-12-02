@@ -68,6 +68,9 @@ export interface Product extends BaseProduct {
   lead_days_max?: number | null;
   /** Gift occasions this product fits (occasion_picker ids). */
   occasions?: GiftOccasionId[];
+  /** Kids: the ages it suits, whole years (read by `ageRangeOf`). */
+  age_min_years?: number | null;
+  age_max_years?: number | null;
   /** Offered as an extra in the gift flow. */
   gift_addon?: boolean;
   display_order?: number;
@@ -175,6 +178,12 @@ export interface ProductOptionSummary {
 /** A variant as a listing needs it: which options it is, whether it can be
  *  bought, and its own photo. Listings only; the PDP carries full variants. */
 export interface VariantSummary {
+  /** The variant row, so a listing that has a picker (the Kids sheet) can
+   *  add it to the cart. The checkout re-reads it tenant-scoped. */
+  id?: string;
+  name?: string | null;
+  /** What it sells at: its own price, else the product's. */
+  price?: number;
   option_values: Record<string, string> | null;
   /** Units the storefront sells against (real stock, or the keep-selling
    *  allowance); 0 only when the merchant closed it. */

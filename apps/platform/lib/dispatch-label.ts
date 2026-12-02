@@ -184,7 +184,11 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     const giftTo = giftBox && isGiftDelivery(order);
     const contact = deliveryContact(order);
     const altPhone = giftTo ? "" : order.secondary_phone;
-    const items = mergeOrderItems(order.items).map((i) => ({ name: orderItemLabel(i), qty: i.quantity }));
+    // A wrapped line says so: whoever packs it wraps it.
+    const items = mergeOrderItems(order.items).map((i) => ({
+        name: i.gift_wrap === true ? `${orderItemLabel(i)} · تغليف هدية` : orderItemLabel(i),
+        qty: i.quantity,
+    }));
     const pieces = items.reduce((sum, i) => sum + i.qty, 0);
     const e = (value: string | null | undefined) => escapeHtml(value ?? "");
     const courierLogo = !options.courierLogo?.show || leftWithOtherCourier(order)

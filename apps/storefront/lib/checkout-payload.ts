@@ -74,6 +74,9 @@ export const submitCheckoutPayloadSchema = z.object({
         /** Build-your-own box: the piece product ids in slot order. Checked
          *  against the box product and each piece (shared `checkBoxLine`). */
         box_pieces: z.array(z.string().uuid()).max(60).optional(),
+        /** Gift wrap on every unit of the line; priced by the server from
+         *  the store's own wrap price (`giftWrapPrice`). */
+        gift_wrap: z.boolean().optional(),
       }),
     )
     // Empty carts are answered by the action with a specific message.

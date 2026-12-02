@@ -17,6 +17,7 @@
 // =====================================================================
 
 import type { GovernorateCode } from "../governorates";
+import type { StoreGiftWrapConfig, StoreSizeChartsConfig } from "../kids";
 import type { DiscountCode } from "./discount-code";
 
 /** The largest cap a code can have: create_storefront_order takes up to nine
@@ -421,6 +422,11 @@ export interface StoreCommerceConfig {
   /** The days and times a local seller delivers (Menu template). Read by
    *  `parseDeliverySchedule`; off unless enabled. */
   delivery_schedule?: StoreDeliveryScheduleConfig;
+  /** Gift wrap per line (Kids template). Read by `giftWrapPrice`; off unless enabled. */
+  gift_wrap?: StoreGiftWrapConfig;
+  /** Age → size charts for suggesting a size (Kids template). Read by
+   *  `activeSizeCharts`; nothing shows until the merchant reviews them. */
+  size_charts?: StoreSizeChartsConfig;
   /**
    * One-product store: the store's home address renders this product's page
    * (the product page stack, same URL, no redirect), so an ad that links to

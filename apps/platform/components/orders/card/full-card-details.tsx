@@ -7,7 +7,7 @@ import { HighlightedText } from "@scheniders/ui/highlighted-text";
 import { HighlightedPhone } from "../highlighted-phone";
 import { cn } from "@/lib/utils";
 import { validatePhoneDetailed } from "@/lib/order-utils";
-import { MessageCircle, MapPin, Phone, Package, AlertTriangle, FileText, ClipboardCopy } from "lucide-react";
+import { MessageCircle, MapPin, Phone, Package, AlertTriangle, FileText, ClipboardCopy, Gift } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
 import { boxSummary } from "@scheniders/shared";
@@ -107,6 +107,12 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
                                             {Array.isArray(item.box_pieces) && item.box_pieces.length > 0 && (
                                                 <span className="text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-box">
                                                     {boxSummary(item.box_pieces)}
+                                                </span>
+                                            )}
+                                            {item.gift_wrap && (
+                                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-wrap">
+                                                    <Gift className="w-3 h-3" aria-hidden="true" />
+                                                    {t("orders.card.giftWrap")}
                                                 </span>
                                             )}
                                             <span className={`px-1.5 py-0.5 rounded-md text-xs font-bold border ${quantityColor}`}>

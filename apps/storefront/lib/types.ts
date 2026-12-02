@@ -60,6 +60,9 @@ export interface Product extends BaseProduct {
   lead_days_max?: number | null;
   /** Gift occasions (products.occasions, known ids only). */
   occasions?: GiftOccasionId[];
+  /** Kids: the ages it suits, whole years (read by `ageRangeOf`). */
+  age_min_years?: number | null;
+  age_max_years?: number | null;
   /** Offered as an extra in the gift flow. */
   gift_addon?: boolean;
   display_order?: number;
