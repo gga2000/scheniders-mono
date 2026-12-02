@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseProviderBaseUrls, providerBaseUrlSchema, type RawEnv } from "@scheniders/shared/provider-base-url";
-import { STORE_ROOT_DOMAIN } from "@scheniders/shared/store-address";
+import { publicEnv } from "@/lib/env-public";
 
 /**
  * Environment Variable Validation
@@ -14,31 +14,6 @@ import { STORE_ROOT_DOMAIN } from "@scheniders/shared/store-address";
  *   import { env } from "@/lib/env";
  *   const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
  */
-
-// =============================================
-// CLIENT ENV (exposed to browser via NEXT_PUBLIC_)
-// =============================================
-
-const clientSchema = z.object({
-    NEXT_PUBLIC_SUPABASE_URL: z
-        .string()
-        .url("NEXT_PUBLIC_SUPABASE_URL must be a valid URL"),
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: z
-        .string()
-        .min(1, "NEXT_PUBLIC_SUPABASE_ANON_KEY is required"),
-    NEXT_PUBLIC_SITE_URL: z
-        .string()
-        .url("NEXT_PUBLIC_SITE_URL must be a valid URL")
-        .optional(),
-    // Stores live at <slug>.<this> (Fermi A4: usefermi.com).
-    NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN: z
-        .string()
-        .min(1)
-        .default(STORE_ROOT_DOMAIN),
-    // Cloudflare Turnstile site key (public). Unset = no CAPTCHA box; only
-    // safe while Supabase Auth CAPTCHA protection is off.
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
-});
 
 // =============================================
 // SERVER ENV (only available server-side)
@@ -153,24 +128,6 @@ const serverSchema = z.object({
 // =============================================
 
 function validateEnv() {
-    const clientResult = clientSchema.safeParse({
-        NEXT_PUBLIC_SUPABASE_URL: (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim(),
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim(),
-        NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL?.trim() || undefined,
-        NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN: process.env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN?.trim() || undefined,
-        NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || undefined,
-    });
-
-    if (!clientResult.success) {
-        const formatted = clientResult.error.flatten().fieldErrors;
-        const messages = Object.entries(formatted)
-            .map(([key, errors]) => `  ${key}: ${errors?.join(", ")}`)
-            .join("\n");
-        throw new Error(
-            `❌ Invalid environment variables:\n${messages}\n\nPlease check your .env.local file.`
-        );
-    }
-
     // Server vars are only validated on the server side
     let serverVars: z.infer<typeof serverSchema> = {};
     if (typeof window === "undefined") {
@@ -232,7 +189,7 @@ function validateEnv() {
     }
 
     return {
-        ...clientResult.data,
+        ...publicEnv,
         ...serverVars,
     };
 }
