@@ -63,7 +63,23 @@ function zipItems<T extends Base>(existing: unknown, fresh: T[]): Base[] {
     return fresh.map((f, i) => ({ ...(old[i] ?? {}), ...f }));
 }
 
-const trustPill = (label: I18nString, i: number) => ({ label_i18n: label, icon: ["payments", "local_shipping", "verified", "chat"][i] ?? "verified" });
+/**
+ * The icon a promise is drawn with, from what it says. By meaning, not by
+ * slot: packs list their promises in different orders, so the second
+ * slot is "cash on delivery" in one pack and "written warranty" in
+ * another, and a fixed icon per slot put a truck beside the payment line.
+ */
+export function trustIcon(label: I18nString): string {
+    const en = (label.en ?? "").toLowerCase();
+    // Cash first: "cash on delivery" is about paying, not the courier.
+    if (/cash|pay after|pay on/.test(en)) return "payments";
+    if (/deliver|same.day/.test(en)) return "local_shipping";
+    if (/whatsapp|reply|answer/.test(en)) return "chat";
+    if (/check|try|open|inspect/.test(en)) return "fact_check";
+    return "verified";
+}
+
+const trustPill = (label: I18nString) => ({ label_i18n: label, icon: trustIcon(label) });
 
 /**
  * Overlay a pack onto every page of a config IN PLACE, by section type.
@@ -155,9 +171,20 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                 });
                 break;
             case "accordion_richtext":
-                if (pageId === "product") b.items = pack.pdp_policies.map((p) => ({ ...p }));
+                // Only an accordion the direction seeded with policies takes the
+                // pack's: one left empty on purpose (Souq's warranty card, which
+                // waits for the merchant's own terms) stays empty, so it never
+                // shows delivery and payment under a «الضمان» heading.
+                if (pageId === "product" && Array.isArray(b.items) && b.items.length > 0) {
+                    b.items = pack.pdp_policies.map((p) => ({ ...p }));
+                }
                 break;
             case "product_grid":
+                // The catalogue grid is the whole catalogue (or the product
+                // page's "goes with it" row), not a best-sellers shelf: its
+                // heading is the direction's, and "what our customers came back
+                // for" would be a claim no new store can make.
+                if (b.card_style === "catalog") break;
                 if (pageId === "home" || pageId === "product") {
                     const copy = pageId === "product" ? (pack.bestsellers_pdp ?? pack.bestsellers) : pack.bestsellers;
                     Object.assign(b, { eyebrow_i18n: copy.eyebrow_i18n, heading_i18n: copy.heading_i18n, subheading_i18n: copy.sub_i18n });

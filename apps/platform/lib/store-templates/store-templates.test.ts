@@ -20,10 +20,10 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly eight directions with unique ids", () => {
+    it("ships exactly nine directions with unique ids", () => {
         // Eighth: One Product (T1), the first of the "how the store sells"
-        // templates.
-        expect(STORE_TEMPLATES).toHaveLength(8);
+        // templates. Ninth: Souq (T4), search-first for shops with many products.
+        expect(STORE_TEMPLATES).toHaveLength(9);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -126,13 +126,20 @@ describe("store templates", () => {
     it("every home page can be ordered from: WhatsApp CTA plus a product grid", () => {
         for (const tpl of STORE_TEMPLATES) {
             const home = tpl.pages.home ?? [];
+            expect(home.some((s) => s.type === "product_grid")).toBe(true);
+            // A search-first home opens on the search and the catalogue,
+            // where every card adds straight to the cart: no hero to wire.
+            if (home[0]?.type === "search_bar_live") {
+                const grid = home.find((s) => s.type === "product_grid");
+                expect((grid?.base as Record<string, unknown>).card_style, `${tpl.id} grid`).toBe("catalog");
+                continue;
+            }
             const hero = home.find((s) => s.type.startsWith("hero_"));
             expect(hero, `${tpl.id} has no hero`).toBeDefined();
             expect(
                 (hero!.base as Record<string, unknown>).secondary_cta_kind,
                 `${tpl.id} hero is not wired to WhatsApp`,
             ).toBe("whatsapp");
-            expect(home.some((s) => s.type === "product_grid")).toBe(true);
         }
     });
 });

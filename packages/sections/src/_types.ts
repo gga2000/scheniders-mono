@@ -25,6 +25,12 @@ export interface SectionRenderContext {
   runtime: RuntimeContext;
   /** All visible products for this tenant (resolved upstream). */
   products: Product[];
+  /**
+   * True when `products` is a capped sample of the catalogue (the home
+   * page loads the first few), so a search over it cannot claim to be a
+   * search of the store. Absent means the list is the whole catalogue.
+   */
+  products_partial?: boolean;
   /** All visible categories for this tenant. */
   categories: Category[];
   /** Single product when on PDP. */
@@ -141,7 +147,7 @@ export interface SectionDefinition<Props> {
    * `pageNeedsProductAttributes` before it fetches products — without
    * this, a section that depends on them silently renders nothing.
    */
-  needsProductAttributes?: boolean;
+  needsProductAttributes?: boolean | ((rawProps: unknown) => boolean);
   /**
    * What some unset settings read as when that depends on other settings,
    * so the editor shows a switch the way the render treats it. Settings

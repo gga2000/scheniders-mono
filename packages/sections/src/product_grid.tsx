@@ -24,12 +24,14 @@ import { FilterableProductGrid } from "./helpers/filterable-grid";
 import { PricePillCard } from "./helpers/price-pill-card";
 import { RevealMore } from "./helpers/reveal-more";
 import { CatalogGrid } from "./helpers/catalog-grid";
+import { CatalogCard } from "./helpers/catalog-card";
 import { ProductRow } from "./product_grid.row";
 import { resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { readsRtl } from "./helpers/reading";
 import type { Product } from "./types";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
@@ -79,7 +81,10 @@ const schema = z.object({
   /** "standard" = the original bento card grid (default, zero visual change).
    *  "price_pill" = soft rounded photo card, surface price pill overlaid at
    *  the photo bottom, product name centered below the card. */
-  card_style: z.enum(["standard", "price_pill"]).default("standard"),
+  card_style: z.enum(["standard", "price_pill", "catalog"]).default("standard"),
+  /** "catalog" cards: the attribute (by key) whose value shows under the
+   *  product name, e.g. battery life. Empty = no spec line. */
+  key_spec_attribute: z.string().optional(),
   /**
    * "row" = a compact horizontal snap row (maker / audience tags, orderable
    * first when paired with `query.sold_out_last`), built for the foot of a
@@ -121,6 +126,13 @@ const schema = z.object({
    * need one, so it is opt-in rather than implied by `catalog_controls`.
    */
   catalog_search: z.boolean().optional(),
+  /** Catalogue mode: take the search text from the page's sticky search
+   *  bar (`search_bar_live`) instead of drawing a search field here. */
+  catalog_page_search: z.boolean().optional(),
+  /** Catalogue mode: a «متوفر هسه» chip (real stock) after «الكل». */
+  catalog_stock_chip: z.boolean().optional(),
+  /** Catalogue mode: keep the chip rail on screen under the search bar. */
+  catalog_sticky_rail: z.boolean().optional(),
   /** Cards revealed per page in catalogue mode. Defaults to 12. */
   catalog_page_size: z.number().int().positive().optional(),
   /** Percentage-off chip on the photo, for products with a real saving. */
@@ -343,7 +355,8 @@ function ProductGridRender({
   // ---- price_pill branch ------------------------------------------------
   // Separate early return so the "standard" branch below stays byte-for-byte
   // identical for every existing store (card_style defaults to "standard").
-  if (props.card_style === "price_pill") {
+  if (props.card_style === "price_pill" || props.card_style === "catalog") {
+    const catalogCards = props.card_style === "catalog";
     const eyebrow = resolveI18n(props.eyebrow_i18n, locale);
     const subheading = resolveI18n(props.subheading_i18n, locale);
     const seeAllLabel = resolveI18n(props.see_all_label_i18n, locale);
@@ -352,8 +365,12 @@ function ProductGridRender({
     // `query.limit` caps the first paint; the rest reveals on "show more".
     const pillItems = category ? ctx.products : items;
     const pageSize = props.query?.limit;
-    const gridCls =
+    const pillGridCls =
       "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    // Catalog cards fill from the reading side in Arabic; price_pill grids
+    // keep their frozen markup.
+    const gridCls =
+      catalogCards && readsRtl(locale) ? `${pillGridCls} [direction:rtl]` : pillGridCls;
 
     // Category shortcuts. A shelf of six is a sample of the shop; without
     // these the only way onward is one "see all" link under the fold.
@@ -371,7 +388,17 @@ function ProductGridRender({
           .filter((c) => c.count > 0)
           .slice(0, props.category_links_limit ?? 6)
       : [];
-    const cards = pillItems.map((product, i) => (
+    const cards = pillItems.map((product, i) =>
+      catalogCards ? (
+        <CatalogCard
+          key={product.id}
+          product={product}
+          locale={locale}
+          keySpecKey={props.key_spec_attribute}
+          lowStockThreshold={props.low_stock_threshold}
+          priority={cardPriority(i)}
+        />
+      ) : (
       <PricePillCard
         key={product.id}
         product={product}
@@ -381,10 +408,11 @@ function ProductGridRender({
         showDiscountBadge={props.show_discount_badge === true}
         lowStockThreshold={props.low_stock_threshold}
       />
-    ));
+      ),
+    );
 
-    return (
-      <Section>
+    const content = (
+      <>
         {category ? (
           <div className="mb-bk-lg">
             <p className="font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-sm">
@@ -430,6 +458,17 @@ function ProductGridRender({
               )}
             </div>
           </div>
+        ) : catalogCards ? (
+          // The catalogue reads as a list to search, not a showcase: a plain
+          // start-aligned title, with the live count beside the chips below.
+          heading && (
+            <h2
+              className="mb-bk-sm font-bk-display text-2xl font-black text-bk-ink"
+              style={{ fontFamily: "var(--bk-font-display, inherit)" }}
+            >
+              {heading}
+            </h2>
+          )
         ) : (
           (eyebrow || heading || subheading) && (
             <CenteredSectionHeader
@@ -493,6 +532,10 @@ function ProductGridRender({
               pageSize={props.catalog_page_size ?? 12}
               showSearch={props.catalog_search === true}
               showFacets={props.enable_filters === true}
+              queryFromPage={props.catalog_page_search === true}
+              stockChip={props.catalog_stock_chip === true}
+              stickyRail={props.catalog_sticky_rail === true}
+              partial={!category && ctx.products_partial === true}
             />
           </div>
         ) : props.enable_filters ? (
@@ -553,6 +596,21 @@ function ProductGridRender({
               <MaterialIcon name="arrow_forward" className="text-base" />
             </StoreLink>
           </div>
+        )}
+      </>
+    );
+
+    return (
+      <Section>
+        {catalogCards ? (
+          // On a wide screen the catalogue keeps to the page's content box,
+          // the same one as the search bar, the category tiles and the
+          // footer, instead of running to the screen's edges.
+          <div data-catalog-width className="mx-auto max-w-6xl">
+            {content}
+          </div>
+        ) : (
+          content
         )}
       </Section>
     );
@@ -666,6 +724,12 @@ const def: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: ProductGridRender,
+  // Only a catalog card with a key spec line reads attributes; every other
+  // grid keeps the home page free of the extra query.
+  needsProductAttributes: (raw) => {
+    const p = raw as { card_style?: unknown; key_spec_attribute?: unknown } | null;
+    return p?.card_style === "catalog" && typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "";
+  },
 };
 
 registerSection(def);

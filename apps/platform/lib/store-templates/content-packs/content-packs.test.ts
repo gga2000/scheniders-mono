@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2, productAttributeDefSchema, type SectionInstance } from "@scheniders/shared";
 import { applyStoreTemplate, STORE_TEMPLATES, getStoreTemplate } from "../index";
-import { CONTENT_PACKS, applyContentPack, packCategoryRows, resolveContentPack, resolvePackHeadings } from "./index";
+import { CONTENT_PACKS, applyContentPack, packCategoryRows, resolveContentPack, resolvePackHeadings, trustIcon } from "./index";
 import { perfumePack } from "./perfume";
 import { buildStarterStoreConfigV2, STARTER_TEMPLATES } from "@/lib/starter-store";
 import { schenidersSignatureTemplate } from "../scheniders-signature";
@@ -189,5 +189,17 @@ describe("content packs", () => {
             const pillars = baseOf(required(home.sections.find((s) => s.type === "pillars_grid"), "pillars_grid"));
             expect(pillars.title_i18n).toEqual(resolvePackHeadings(resolveContentPack("coffee")).pillars.title_i18n);
         });
+    });
+});
+
+describe("trust icons", () => {
+    it("pick the icon by what the promise says, not by its slot", () => {
+        // "Cash on delivery" is about paying; packs list it in different
+        // slots, and a slot-based icon put a truck beside it.
+        expect(trustIcon({ en: "Cash on delivery" })).toBe("payments");
+        expect(trustIcon({ en: "Delivery to every governorate" })).toBe("local_shipping");
+        expect(trustIcon({ en: "Fast WhatsApp replies" })).toBe("chat");
+        expect(trustIcon({ en: "Check before you pay" })).toBe("fact_check");
+        expect(trustIcon({ en: "Original and sealed" })).toBe("verified");
     });
 });

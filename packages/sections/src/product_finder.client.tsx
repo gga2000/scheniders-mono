@@ -10,9 +10,14 @@ import {
 import type { Props } from "./product_finder";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
-import { Section, SectionHeader, ChunkyButton } from "./helpers/primitives";
+import { Section, SectionHeader, ChunkyButton, MaterialIcon } from "./helpers/primitives";
 import { PricePillCard } from "./helpers/price-pill-card";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { BottomSheet } from "./helpers/bottom-sheet";
+import { souqString } from "./helpers/souq-strings";
+import { CatalogCard } from "./helpers/catalog-card";
+import { finderReasons } from "./helpers/finder-reasons";
+import { readsRtl } from "./helpers/reading";
 
 export function ProductFinderRender({
   props,
@@ -22,6 +27,9 @@ export function ProductFinderRender({
   ctx: SectionRenderContext;
 }) {
   const locale = ctx.runtime.locale;
+  // The document is LTR in every locale, so the quiz flips by class: in
+  // Arabic its words, answers and progress start on the right.
+  const rtl = readsRtl(locale);
 
   // Only ask about attributes the catalogue can actually answer. A question
   // no product can respond to wastes a step and makes the result look
@@ -61,25 +69,18 @@ export function ProductFinderRender({
 
   const restart = () => {
     setAnswers([]);
-    setStep(-1);
+    // The sheet has no intro screen: starting over is the first question.
+    setStep(props.presentation === "invite" ? 0 : -1);
   };
 
-  return (
-    <Section>
-      <div className="mx-auto max-w-2xl">
-        <SectionHeader title={heading} subtitle={step === -1 ? t(props.intro_i18n) : undefined} />
-
-        {step === -1 && (
-          <ChunkyButton type="button" bg="butter" size="lg" onClick={() => setStep(0)}>
-            {t(props.start_label_i18n)}
-          </ChunkyButton>
-        )}
-
+  // The questions and the results, shared by both presentations.
+  const steps = (
+    <>
         {step >= 0 && step < questions.length && (
           <div>
             {/* Progress reads as "2 / 3", which tells the shopper how much
                 is left — the single biggest reason people abandon a quiz. */}
-            <p className="mb-bk-xs font-label text-xs uppercase tracking-[0.15em] text-bk-ink-soft tabular-nums">
+            <p className={cn("mb-bk-xs font-label text-xs tracking-[0.15em] text-bk-ink-soft tabular-nums", rtl && "text-right")}>
               {step + 1} / {questions.length}
             </p>
             <div
@@ -90,13 +91,23 @@ export function ProductFinderRender({
               aria-valuemax={questions.length}
             >
               <div
-                className="h-full rounded-bk-pill bg-bk-primary transition-[width] duration-bk-base motion-reduce:transition-none"
+                className={cn(
+                  "h-full rounded-bk-pill bg-bk-primary transition-[width] duration-bk-base motion-reduce:transition-none",
+                  rtl && "ml-auto",
+                )}
                 style={{ width: `${((step + 1) / questions.length) * 100}%` }}
               />
             </div>
 
             <fieldset>
-              <legend className="mb-bk-sm font-display text-xl font-black text-bk-ink text-balance">
+              {/* A legend is not one of the elements the store's CSS lets
+                  take their direction from their own words. */}
+              <legend
+                className={cn(
+                  "mb-bk-sm w-full font-display text-xl font-black text-bk-ink text-balance [unicode-bidi:plaintext]",
+                  rtl ? "text-right" : "text-left",
+                )}
+              >
                 {t(questions[step].prompt_i18n)}
               </legend>
               {questions[step].help_i18n && (
@@ -111,7 +122,8 @@ export function ProductFinderRender({
                     type="button"
                     onClick={() => answer(questions[step].attribute_key, a.value, a.weight)}
                     className={cn(
-                      "w-full rounded-bk-input border border-bk-divider bg-bk-surface px-bk-md py-bk-sm text-start font-body text-base text-bk-ink hover:border-bk-ink min-h-11",
+                      "w-full rounded-bk-input border border-bk-divider bg-bk-surface px-bk-md py-bk-sm font-body text-base text-bk-ink hover:border-bk-ink min-h-11",
+                      rtl ? "text-right" : "text-left",
                       PRESSABLE,
                     )}
                   >
@@ -123,7 +135,10 @@ export function ProductFinderRender({
                 <button
                   type="button"
                   onClick={() => answer(questions[step].attribute_key, null)}
-                  className="mt-bk-2xs self-start px-1 font-label text-sm text-bk-ink-soft underline hover:text-bk-ink min-h-11"
+                  className={cn(
+                    "mt-bk-2xs px-1 font-label text-sm text-bk-ink-soft underline hover:text-bk-ink min-h-11",
+                    rtl ? "self-end" : "self-start",
+                  )}
                 >
                   {t(props.skip_label_i18n)}
                 </button>
@@ -133,11 +148,31 @@ export function ProductFinderRender({
         )}
 
         {step >= questions.length && (
-          <div>
+          <div className={cn(rtl && "text-right")}>
             <h3 className="mb-bk-md font-display text-xl font-black text-bk-ink">
               {t(props.result_heading_i18n)}
             </h3>
-            {results.length > 0 ? (
+            {results.length > 0 && props.presentation === "invite" ? (
+              // In the sheet: the pick as a card the shopper can add from
+              // right here, each under the answers it actually matched.
+              <div className="flex flex-col gap-bk-sm">
+                {results.map((product, i) => {
+                  const reasons = finderReasons(product.attributes ?? [], answers, questions, locale);
+                  return (
+                    <div key={product.id} data-finder-pick>
+                      {reasons.length > 0 && (
+                        <p className="mb-bk-xs font-body text-sm text-bk-ink-soft">
+                          {souqString("finder_reason", locale, { reasons: reasons.join("، ") })}
+                        </p>
+                      )}
+                      <div className={cn("max-w-[14rem]", rtl && "ml-auto")}>
+                        <CatalogCard product={product} locale={locale} priority={i === 0} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : results.length > 0 ? (
               <div className="grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-4">
                 {results.map((product, i) => (
                   <PricePillCard
@@ -158,6 +193,64 @@ export function ProductFinderRender({
             </button>
           </div>
         )}
+    </>
+  );
+
+  if (props.presentation === "invite") {
+    // A small card that opens the quiz in a sheet: the shopper who knows
+    // what they want scrolls past it; the one who does not taps it.
+    return (
+      <div data-finder-invite className="px-bk-md py-bk-xs">
+        <div className="mx-auto max-w-3xl">
+          <BottomSheet
+            locale={locale}
+            title={heading}
+            closeLabel={souqString("finder_close", locale)}
+            // The sheet has no intro screen: it opens on the first question.
+            onOpen={() => setStep((s) => (s === -1 ? 0 : s))}
+            triggerClassName={cn(
+              "flex w-full items-center gap-bk-sm rounded-bk-card border border-bk-divider bg-bk-surface-alt p-bk-sm",
+              rtl ? "text-right" : "text-left",
+              PRESSABLE,
+            )}
+            trigger={
+              <span className={cn("flex w-full items-center gap-bk-sm", rtl && "flex-row-reverse")}>
+                <span
+                  aria-hidden="true"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-bk-input font-bk-display text-2xl font-black"
+                  style={{ backgroundColor: "var(--bk-primary-soft, #e6edff)", color: "var(--bk-primary, #1f5bff)" }}
+                >
+                  {rtl ? "؟" : "?"}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bk-display text-base font-black text-bk-ink">{heading}</span>
+                  {props.intro_i18n && (
+                    <span className="block font-bk-body text-sm text-bk-ink-soft">{t(props.intro_i18n)}</span>
+                  )}
+                </span>
+                <MaterialIcon name={rtl ? "chevron_left" : "chevron_right"} className="text-2xl text-bk-ink-soft" />
+              </span>
+            }
+            className="sm:mx-auto sm:max-w-lg"
+          >
+            <div className="pt-bk-sm">{steps}</div>
+          </BottomSheet>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Section>
+      <div className="mx-auto max-w-2xl">
+        <SectionHeader title={heading} subtitle={step === -1 ? t(props.intro_i18n) : undefined} />
+
+        {step === -1 && (
+          <ChunkyButton type="button" bg="butter" size="lg" onClick={() => setStep(0)}>
+            {t(props.start_label_i18n)}
+          </ChunkyButton>
+        )}
+        {steps}
       </div>
     </Section>
   );

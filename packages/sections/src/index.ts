@@ -95,6 +95,8 @@ import pdp_direct_order from "./pdp_direct_order";
 import post_purchase_offer from "./post_purchase_offer";
 import product_attributes from "./product_attributes";
 import product_finder from "./product_finder";
+import search_bar_live from "./search_bar_live";
+import cart_bar from "./cart_bar";
 
 // One Product family (single-product funnel: colour block, pinned story)
 import hero_color_block from "./hero_color_block";
@@ -200,6 +202,8 @@ export const BUILTIN_SECTIONS = [
   product_finder,
   hero_color_block,
   scroll_story,
+  search_bar_live,
+  cart_bar,
 ];
 
 export { RenderSection, RenderPage } from "./RenderSection";

@@ -25,6 +25,8 @@ export interface CatalogOpts {
   query?: string;
   /** Shopper's locale: lets search read attribute labels, as /search does. */
   locale?: LocaleCode;
+  /** Only products a shopper can order right now (real stock). */
+  inStockOnly?: boolean;
 }
 
 /** Buyable now — drives the unbuyable-last rule, not visibility. */
@@ -70,6 +72,8 @@ export function applyCatalog(products: Product[], opts: CatalogOpts): Product[] 
     const members = new Set(opts.categoryProductIds?.[opts.categoryId] ?? []);
     out = out.filter((p) => members.has(p.id));
   }
+
+  if (opts.inStockOnly) out = out.filter(inStock);
 
   // Search before the price split, so the "under / over" counts describe the
   // searched set rather than the whole catalogue.

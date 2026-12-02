@@ -91,12 +91,14 @@ const EXPECTED_TYPES = [
   "product_finder",
   "hero_color_block",
   "scroll_story",
+  "search_bar_live",
+  "cart_bar",
 ];
 
 describe("section registry", () => {
-  it("registers exactly 67 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(67);
-    expect(listSections()).toHaveLength(67);
+  it("registers exactly 69 built-in sections", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(69);
+    expect(listSections()).toHaveLength(69);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
