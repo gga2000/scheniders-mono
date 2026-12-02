@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { Check, Globe, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { storeAddress } from "@scheniders/shared/store-address";
-import { env } from "@/lib/env";
+import { publicEnv as env } from "@/lib/env-public";
 import { normalizeSlug, slugRejection, suggestSlug } from "@/lib/tenant-slug";
 
 const verdictSchema = z.object({

@@ -23,7 +23,10 @@ const LOCAL_CHROME_PATHS = [
 async function getLocalChromePath(): Promise<string> {
     const fs = await import("fs");
     for (const p of LOCAL_CHROME_PATHS) {
-        if (fs.existsSync(p)) return p;
+        // p is an absolute Mac path outside the repo. Without the ignore hint the
+        // file tracer cannot tell what p is and packs the whole merchant app
+        // (about 25 MB) into this route's function on every deploy.
+        if (fs.existsSync(/* turbopackIgnore: true */ p)) return p;
     }
     throw new Error("No local Chrome/Chromium found. Install Google Chrome for local PDF generation.");
 }

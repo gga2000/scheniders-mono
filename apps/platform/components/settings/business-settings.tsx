@@ -22,7 +22,7 @@ import {
 import { storeAddress } from "@scheniders/shared/store-address";
 import { normalizeShopName, resolveShopIdentity, SHOP_NAME_MAX, type ShopIdentity } from "@scheniders/shared";
 import { supabase } from "@/lib/supabase";
-import { env } from "@/lib/env";
+import { publicEnv as env } from "@/lib/env-public";
 import { useAuth } from "@/components/auth/auth-provider";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
