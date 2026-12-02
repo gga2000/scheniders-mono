@@ -23,6 +23,7 @@ import { softLightTemplate } from "./soft-light";
 import { oneProductTemplate } from "./one-product";
 import { souqTemplate } from "./souq";
 import { beautyTemplate } from "./beauty";
+import { boutiqueTemplate } from "./boutique";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
@@ -33,6 +34,7 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
     oneProductTemplate,
     souqTemplate,
     beautyTemplate,
+    boutiqueTemplate,
     kineticInkTemplate,
     auroraGlassTemplate,
     cobaltBroadsheetTemplate,

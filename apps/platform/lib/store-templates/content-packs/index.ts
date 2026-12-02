@@ -180,11 +180,15 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                 }
                 break;
             case "product_grid":
-                // The catalogue grid is the whole catalogue (or the product
-                // page's "goes with it" row), not a best-sellers shelf: its
-                // heading is the direction's, and "what our customers came back
-                // for" would be a claim no new store can make.
-                if (b.card_style === "catalog") break;
+                // A grid in a direction's own card (the catalogue, the
+                // editorial pieces) is the whole catalogue, the new pieces or
+                // the product page's row, not a best-sellers shelf: its
+                // heading is the direction's. "Best sellers" over the newest
+                // pieces would be untrue, and "what our customers came back
+                // for" a claim no new store can make. The best-sellers copy
+                // stays with the older directions' shelves (standard and
+                // price-pill cards).
+                if (b.card_style !== undefined && b.card_style !== "standard" && b.card_style !== "price_pill") break;
                 if (pageId === "home" || pageId === "product") {
                     const copy = pageId === "product" ? (pack.bestsellers_pdp ?? pack.bestsellers) : pack.bestsellers;
                     Object.assign(b, { eyebrow_i18n: copy.eyebrow_i18n, heading_i18n: copy.heading_i18n, subheading_i18n: copy.sub_i18n });

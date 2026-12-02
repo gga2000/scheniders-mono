@@ -314,6 +314,14 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     stage_tint: { en: "Photos on the product's colour", ar: "الصور على لون المنتج", ku: "وێنەکان لەسەر ڕەنگی بەرهەم" },
     bundle_id: { en: "Bundle shown", ar: "الباقة المعروضة", ku: "پاکێجی پیشاندراو" },
     card_tint: { en: "Cards on the product's colour", ar: "الكروت على لون المنتج", ku: "کارتەکان لەسەر ڕەنگی بەرهەم" },
+    // Boutique (T2)
+    card_stagger: { en: "Staggered cards", ar: "كروت متدرّجة", ku: "کارتی پلەپلە" },
+    interval_seconds: { en: "Seconds per story", ar: "ثواني لكل ستوري", ku: "چرکە بۆ هەر ستۆرییەک" },
+    products_fallback: { en: "Show products until photos are added", ar: "اعرض المنتجات لحد ما تنضاف صور", ku: "بەرهەمەکان پیشان بدە تا وێنە زیاد دەکرێت" },
+    hint: { en: "Hint", ar: "تلميح", ku: "ئاماژە" },
+    hotspots: { en: "Dots on the photo", ar: "النقاط على الصورة", ku: "خاڵەکان لەسەر وێنە" },
+    x: { en: "Across (% from the left)", ar: "بالعرض (% من اليسار)", ku: "بە پانی (% لە چەپەوە)" },
+    y: { en: "Down (% from the top)", ar: "بالطول (% من فوق)", ku: "بە درێژی (% لە سەرەوە)" },
     morning_key: { en: "Morning steps from", ar: "خطوات الصبح من", ku: "هەنگاوەکانی بەیانی لە" },
     night_key: { en: "Night steps from", ar: "خطوات الليل من", ku: "هەنگاوەکانی شەو لە" },
     look: { en: "Look", ar: "الشكل", ku: "شێوە" },
@@ -434,4 +442,6 @@ export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
     clay: { en: "Clay", ar: "طيني", ku: "قوڕی" },
     rings: { en: "Rings (percent)", ar: "دوائر (نسبة مئوية)", ku: "بازنە (لەسەدا)" },
     routine: { en: "Routine, step by step", ar: "روتين خطوة بخطوة", ku: "ڕۆتین هەنگاو بە هەنگاو" },
+    axes: { en: "Colour swatches and size chips", ar: "ألوان ومقاسات", ku: "ڕەنگ و قەبارە" },
+    editorial: { en: "Editorial (sizes and colours)", ar: "كروت الأزياء (مقاسات وألوان)", ku: "کارتی جل (قەبارە و ڕەنگ)" },
 };

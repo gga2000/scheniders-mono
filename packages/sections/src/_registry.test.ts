@@ -96,12 +96,14 @@ const EXPECTED_TYPES = [
   "hero_color_field",
   "need_tiles",
   "usage_steps",
+  "hero_stories",
+  "shop_the_look",
 ];
 
 describe("section registry", () => {
-  it("registers exactly 72 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(72);
-    expect(listSections()).toHaveLength(72);
+  it("registers exactly 74 built-in sections", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(74);
+    expect(listSections()).toHaveLength(74);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
@@ -126,7 +128,7 @@ describe("section registry", () => {
     expect(getSection("about_block")).toBeTruthy();
   });
 
-  it("listSections({ category: 'hero' }) returns 7 hero sections", () => {
+  it("listSections({ category: 'hero' }) returns 8 hero sections", () => {
     const hero = listSections({ category: "hero" });
     const types = hero.map((s) => s.type).sort();
     expect(types).toEqual(
@@ -138,9 +140,10 @@ describe("section registry", () => {
         "hero_card_float",
         "hero_color_field",
         "hero_color_block",
+        "hero_stories",
       ].sort(),
     );
-    expect(hero).toHaveLength(7);
+    expect(hero).toHaveLength(8);
   });
 
   it("listSections({ for_page: 'about' }) returns at least 5 sections", () => {
@@ -154,9 +157,9 @@ describe("section registry", () => {
     expect(home.map((s) => s.type)).toContain("hero_image");
   });
 
-  it("listSections({ category: 'products' }) returns the product_grid and the need tiles that filter it", () => {
+  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it and the shoppable look", () => {
     const products = listSections({ category: "products" });
-    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles"]);
+    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look"]);
   });
 
   it("listSections() filters compose (for_page AND category)", () => {

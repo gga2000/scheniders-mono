@@ -102,6 +102,6 @@ describe("business types («شنو تبيع؟»)", () => {
     it("templates follow the trades ticked, and a key two sets share is written once", () => {
         expect(attributeTemplatesFor(["perfume", "electronics", "clothing"]).map((t) => t.id)).toEqual(["electronics", "clothing"]);
         const merged = mergeAttributeSets(getContentPack("fashion")?.attributes ?? [], ...attributeTemplatesFor(["clothing"]).map((t) => t.attributes));
-        expect(merged.map((a) => a.key)).toEqual(["material", "fit", "season", "size_chart"]);
+        expect(merged.map((a) => a.key)).toEqual(["material", "fit", "season", "size_chart", "model_wears"]);
     });
 });

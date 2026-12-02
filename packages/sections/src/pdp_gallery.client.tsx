@@ -27,10 +27,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { BentoCard, MaterialIcon, Sticker } from "./helpers/primitives";
 import { productTint } from "./helpers/product-tint";
+import { useVariantStore } from "./helpers/variant-store";
 import { formatCount, formatPrice } from "./helpers/format";
 import type { CountForms } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -270,6 +271,33 @@ function gatherImages(product: SectionRenderContext["product"]): string[] {
   return all;
 }
 
+/* ─── Colour wipe ───────────────────────────────────────────────────── */
+
+/** A newly picked colour paints itself up from the foot of the photo; with
+ *  reduced motion it fades in instead. */
+const WIPE_CSS = `
+@keyframes bk-colour-wipe{from{clip-path:circle(0% at 50% 100%)}to{clip-path:circle(150% at 50% 100%)}}
+@keyframes bk-colour-fade{from{opacity:0}to{opacity:1}}
+.bk-colour-wipe{animation:bk-colour-wipe .7s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){.bk-colour-wipe{animation:bk-colour-fade .2s ease both}}
+`;
+
+/** Wraps the lead photo so the wipe can run on it; any other photo renders
+ *  as it always has. Keyed by the photo at the call site, so a new colour
+ *  restarts the wipe. */
+function Wipe({ on, auto, children }: { on: boolean; auto: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return <span className={cn(auto ? "block" : "absolute inset-0 block", "bk-colour-wipe")}>{children}</span>;
+}
+
+function WipeStyle() {
+  return (
+    <style href="bk-colour-wipe" precedence="bk-sections">
+      {WIPE_CSS}
+    </style>
+  );
+}
+
 /* ─── Render ────────────────────────────────────────────────────────── */
 
 export function PdpGalleryRender({
@@ -279,8 +307,20 @@ export function PdpGalleryRender({
   props: Props;
   ctx: ClientSectionContext;
 }) {
-  const images = useMemo(() => gatherImages(ctx.product), [ctx.product]);
+  // A colour picked on the page (pdp_variants "axes") leads the gallery
+  // with that colour's photo; a full choice leads with the variant's own.
+  const productId = ctx.product?.id ?? "";
+  const preview = useVariantStore((s) => s.preview[productId] ?? null);
+  const selectedId = useVariantStore((s) => s.selected[productId] ?? null);
+  const lead = ctx.product?.variants?.find((v) => v.id === selectedId)?.image_url ?? preview;
+  const images = useMemo(() => {
+    const base = gatherImages(ctx.product);
+    return lead ? [lead, ...base.filter((u) => u !== lead)] : base;
+  }, [ctx.product, lead]);
   const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (lead) setActive(0);
+  }, [lead]);
   const [zoomed, setZoomed] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
@@ -394,6 +434,7 @@ export function PdpGalleryRender({
   if (props.layout === "carousel") {
     return (
       <section className="py-6">
+        {lead && <WipeStyle />}
         <div
           className={
             plain
@@ -412,13 +453,15 @@ export function PdpGalleryRender({
                 aspectClass,
               )}
             >
-              <FramedImage
-                src={src}
-                alt={productName}
-                aspect={props.aspect}
-                sizes="(max-width: 768px) 85vw, 45vw"
-                fit="cover"
-              />
+              <Wipe key={src} on={i === 0 && lead === src} auto={props.aspect === "auto"}>
+                <FramedImage
+                  src={src}
+                  alt={productName}
+                  aspect={props.aspect}
+                  sizes="(max-width: 768px) 85vw, 45vw"
+                  fit="cover"
+                />
+              </Wipe>
             </BentoCard>
           ))}
         </div>
@@ -429,6 +472,7 @@ export function PdpGalleryRender({
   // Stacked — main image with optional thumbnail rail.
   const mainSrc = images[active] ?? images[0];
   const mainImage = (
+    <Wipe key={mainSrc} on={lead === mainSrc} auto={props.aspect === "auto"}>
     <FramedImage
       src={mainSrc}
       alt={productName}
@@ -440,9 +484,11 @@ export function PdpGalleryRender({
       fit="contain"
       priority
     />
+    </Wipe>
   );
   return (
     <section className="px-4 py-6">
+      {lead && <WipeStyle />}
       <BentoCard
         bg="white"
         style={stage}

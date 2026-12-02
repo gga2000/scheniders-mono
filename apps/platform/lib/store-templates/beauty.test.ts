@@ -116,6 +116,6 @@ describe("beauty template", () => {
 
     it("is the recommended look for beauty stores", () => {
         expect(recommendedTemplateForVertical("beauty")).toBe("beauty");
-        expect(recommendedTemplateForVertical("fashion")).toBe("soft_light");
+        expect(recommendedTemplateForVertical("fashion")).toBe("boutique");
     });
 });
