@@ -20,12 +20,13 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly eleven directions with unique ids", () => {
+    it("ships exactly twelve directions with unique ids", () => {
         // Eighth: One Product (T1), the first of the "how the store sells"
         // templates. Ninth: Souq (T4), search-first for shops with many products.
         // Tenth: Beauty (T3), each product on its own colour.
         // Eleventh: Boutique (T2), clothing picked by colour and size.
-        expect(STORE_TEMPLATES).toHaveLength(11);
+        // Twelfth: Menu (T6), one scrolling menu for food sellers.
+        expect(STORE_TEMPLATES).toHaveLength(12);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -128,6 +129,12 @@ describe("store templates", () => {
     it("every home page can be ordered from: WhatsApp CTA plus a product grid", () => {
         for (const tpl of STORE_TEMPLATES) {
             const home = tpl.pages.home ?? [];
+            // A menu home lists every dish with its own quick add, so the
+            // menu is the grid and the hero only jumps down to it.
+            if (home[0]?.type === "hero_menu") {
+                expect(home.some((s) => s.type === "menu_list"), `${tpl.id} menu`).toBe(true);
+                continue;
+            }
             expect(home.some((s) => s.type === "product_grid")).toBe(true);
             // A search-first home opens on the search and the catalogue,
             // and a colour-field hero opens on the products themselves; in

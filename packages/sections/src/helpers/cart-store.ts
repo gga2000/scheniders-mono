@@ -21,12 +21,13 @@ interface CartState {
   coupon: DiscountCode | null;
   setCoupon: (coupon: DiscountCode | null) => void;
   addItem: (item: CartItem) => void;
-  removeItem: (productId: string, variantId: string | null) => void;
+  /** `lineKey` picks one box line; leave it out for every other line. */
+  removeItem: (productId: string, variantId: string | null, lineKey?: string) => void;
   /** Drop every line of one product, whatever its variant. */
   removeProduct: (productId: string) => void;
-  updateQuantity: (productId: string, variantId: string | null, qty: number) => void;
+  updateQuantity: (productId: string, variantId: string | null, qty: number, lineKey?: string) => void;
   /** EC24: correct a line's unit price after the server reports a reprice. */
-  updatePrice: (productId: string, variantId: string | null, price: number) => void;
+  updatePrice: (productId: string, variantId: string | null, price: number, lineKey?: string) => void;
   clearCart: () => void;
   getTotal: () => number;
   getItemCount: () => number;
@@ -61,6 +62,11 @@ function repriced(item: CartItem, quantity: number): CartItem {
       null,
     )[0],
   };
+}
+
+/** One cart line: product, variant and, for a box, its contents key. */
+function sameLine(i: CartItem, productId: string, variantId: string | null, lineKey: string | undefined): boolean {
+  return i.product_id === productId && i.variant_id === variantId && i.line_key === lineKey;
 }
 
 /**
@@ -127,8 +133,8 @@ export const useCart = create<CartState>()(
       setCoupon: (coupon) => set({ coupon, couponCode: coupon?.code ?? null }),
       addItem: (item) =>
         set((state) => {
-          const existing = state.items.find(
-            (i) => i.product_id === item.product_id && i.variant_id === item.variant_id,
+          const existing = state.items.find((i) =>
+            sameLine(i, item.product_id, item.variant_id, item.line_key),
           );
           if (existing) {
             // Adding more of something already in the cart can cross a
@@ -142,32 +148,24 @@ export const useCart = create<CartState>()(
           }
           return { items: [...state.items, item] };
         }),
-      removeItem: (productId, variantId) =>
+      removeItem: (productId, variantId, lineKey) =>
         set((state) => ({
-          items: state.items.filter(
-            (i) => !(i.product_id === productId && i.variant_id === variantId),
-          ),
+          items: state.items.filter((i) => !sameLine(i, productId, variantId, lineKey)),
         })),
       removeProduct: (productId) =>
         set((state) => ({
           items: state.items.filter((i) => i.product_id !== productId),
         })),
-      updateQuantity: (productId, variantId, qty) =>
+      updateQuantity: (productId, variantId, qty, lineKey) =>
         set((state) => ({
           items: state.items
-            .map((i) =>
-              i.product_id === productId && i.variant_id === variantId
-                ? repriced(i, Math.max(0, qty))
-                : i,
-            )
+            .map((i) => (sameLine(i, productId, variantId, lineKey) ? repriced(i, Math.max(0, qty)) : i))
             .filter((i) => i.quantity > 0),
         })),
-      updatePrice: (productId, variantId, price) =>
+      updatePrice: (productId, variantId, price, lineKey) =>
         set((state) => ({
           items: state.items.map((i) =>
-            i.product_id === productId && i.variant_id === variantId
-              ? { ...i, price: Math.max(0, Math.round(price)) }
-              : i,
+            sameLine(i, productId, variantId, lineKey) ? { ...i, price: Math.max(0, Math.round(price)) } : i,
           ),
         })),
       clearCart: () => set({ items: [] }),

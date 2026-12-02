@@ -218,6 +218,15 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     catalog_search: { en: "Search box", ar: "خانة البحث", ku: "خانەی گەڕان" },
     catalog_toolbar: { en: "Category chips and filters", ar: "أزرار الفئات والفلاتر", ku: "دوگمەی پۆل و فلتەرەکان" },
     single_wide: { en: "One photo at full width", ar: "صورة وحدة بكامل العرض", ku: "یەک وێنە بە پانی تەواو" },
+    show_cutoff: { en: "Show today's order cut-off", ar: "إظهار آخر وقت لطلبات اليوم", ku: "کۆتا کاتی داواکاری ئەمڕۆ پیشان بدە" },
+    show_finish: { en: "Offer \"fill the rest for me\"", ar: "زر «كمّلها إلي»", ku: "دوگمەی «بۆم پڕبکەرەوە»" },
+    box_tab: { en: "Box tab label", ar: "اسم تبويب العلبة", ku: "ناوی تابی قوتوو" },
+    other: { en: "Heading for uncategorised items", ar: "عنوان الأصناف بدون قسم", ku: "سەردێڕی بەرهەمی بێ پۆل" },
+    show_piece_categories: { en: "List box pieces on their own too", ar: "اعرض قطع العلبة بالمنيو هم", ku: "پارچەکانی قوتووش لە مێنیو پیشان بدە" },
+    per_category: { en: "Items per section", ar: "عدد الأصناف بكل قسم", ku: "ژمارەی بەرهەم لە هەر بەشێک" },
+    // One label for Menu's hero and Boutique's stories: both stand in
+    // the store's own product photos until the merchant adds theirs.
+    products_fallback: { en: "Use product photos until you add yours", ar: "استخدم صور المنتجات لحد ما تضيف صورك", ku: "تا وێنەی خۆت زیاد دەکەیت وێنەی بەرهەمەکان بەکاربهێنە" },
     product_faq: { en: "Product questions", ar: "أسئلة المنتج", ku: "پرسیارەکانی بەرهەم" },
     contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
     trust_chips: { en: "Trust badges", ar: "شارات الثقة", ku: "نیشانەکانی متمانە" },
@@ -275,7 +284,8 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     see_all_href: { en: "“See all” link", ar: "رابط «عرض الكل»", ku: "بەستەری «هەموو ببینە»" },
     primary_href: { en: "Main button link", ar: "رابط الزر الرئيسي", ku: "بەستەری دوگمەی سەرەکی" },
     product_id: { en: "Product", ar: "المنتج", ku: "بەرهەم" },
-    review_id: { en: "Review", ar: "التقييم", ku: "هەڵسەنگاندن" },    // Souq template sections (catalogue, product page, quiz).
+    review_id: { en: "Review", ar: "التقييم", ku: "هەڵسەنگاندن" },
+    // Souq template sections (catalogue, product page, quiz).
     accent_image_url: { en: "Accent picture", ar: "صورة جانبية", ku: "وێنەی لاتەنیشت" },
     manual_category_ids: { en: "Categories to show", ar: "الأقسام المعروضة", ku: "بەشە پیشاندراوەکان" },
     baghdad_hours: { en: "Hours to Baghdad", ar: "ساعات التوصيل لبغداد", ku: "کاتژمێری گەیاندن بۆ بەغدا" },
@@ -317,7 +327,6 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     // Boutique (T2)
     card_stagger: { en: "Staggered cards", ar: "كروت متدرّجة", ku: "کارتی پلەپلە" },
     interval_seconds: { en: "Seconds per story", ar: "ثواني لكل ستوري", ku: "چرکە بۆ هەر ستۆرییەک" },
-    products_fallback: { en: "Show products until photos are added", ar: "اعرض المنتجات لحد ما تنضاف صور", ku: "بەرهەمەکان پیشان بدە تا وێنە زیاد دەکرێت" },
     hint: { en: "Hint", ar: "تلميح", ku: "ئاماژە" },
     hotspots: { en: "Dots on the photo", ar: "النقاط على الصورة", ku: "خاڵەکان لەسەر وێنە" },
     x: { en: "Across (% from the left)", ar: "بالعرض (% من اليسار)", ku: "بە پانی (% لە چەپەوە)" },

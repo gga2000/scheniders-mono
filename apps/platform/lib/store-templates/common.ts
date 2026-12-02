@@ -59,11 +59,21 @@ export function commercePages(
          *  no catalogue card: a catalogue template seeds its own search
          *  page from its catalogue grid. */
         productCardStyle?: "price_pill" | "catalog" | "editorial";
+        /** The promises under the cart and the order form, as one calm
+         *  row; the section's own two pills by default. */
+        trust?: I18nString[];
     } = {},
 ): Partial<Record<PageId, SectionInstance[]>> {
     const cardStyle = opts.productCardStyle
         ? { card_style: opts.productCardStyle }
         : undefined;
+    const trust = () =>
+        s(
+            "trust_strip",
+            opts.trust
+                ? { style: "soft", wide: "row", pills: opts.trust.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })) }
+                : undefined,
+        );
     return {
         search: [
             s(
@@ -78,13 +88,13 @@ export function commercePages(
         cart: [
             s("cart_line_items"),
             s("cart_summary"),
-            s("trust_strip"),
+            trust(),
             s("sticky_cta_bar"),
         ],
         checkout: [
             s("checkout_form"),
             s("checkout_order_summary"),
-            s("trust_strip"),
+            trust(),
         ],
         // The thank-you page leads with the confirmation (order number,
         // "we'll call you", next steps, WhatsApp) — the tracker with its

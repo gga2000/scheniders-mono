@@ -5844,6 +5844,8 @@ export type Database = {
           barcode: string | null
           bestseller_rank: number | null
           booking_enabled: boolean
+          box_category_id: string | null
+          box_slots: number | null
           brand: string | null
           category_id: string | null
           compare_at_price: number | null
@@ -5894,6 +5896,8 @@ export type Database = {
           barcode?: string | null
           bestseller_rank?: number | null
           booking_enabled?: boolean
+          box_category_id?: string | null
+          box_slots?: number | null
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null
@@ -5944,6 +5948,8 @@ export type Database = {
           barcode?: string | null
           bestseller_rank?: number | null
           booking_enabled?: boolean
+          box_category_id?: string | null
+          box_slots?: number | null
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null

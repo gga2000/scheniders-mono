@@ -31,6 +31,14 @@ export const submitCheckoutPayloadSchema = z.object({
   loyaltyOrderNumber: z.string().trim().min(1).max(40).optional(),
   /** Referral: a friend's code; eligibility + amount are re-resolved server-side. */
   referralCode: z.string().min(1).max(32).optional(),
+  /** The delivery day and window the shopper chose (Menu template). Checked
+   *  again against the store's schedule at submit (`findDeliveryOption`). */
+  delivery: z
+    .object({
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      window_id: z.string().min(1).max(40),
+    })
+    .optional(),
   customer: z.object({
     customer_name: z.string().trim().min(1).max(200),
     phone: z.string().trim().min(1).max(32),
@@ -50,6 +58,9 @@ export const submitCheckoutPayloadSchema = z.object({
         variant_name: z.string().max(500).nullable(),
         price: z.number().finite(),
         quantity: z.number().int(),
+        /** Build-your-own box: the piece product ids in slot order. Checked
+         *  against the box product and each piece (shared `checkBoxLine`). */
+        box_pieces: z.array(z.string().uuid()).max(60).optional(),
       }),
     )
     // Empty carts are answered by the action with a specific message.

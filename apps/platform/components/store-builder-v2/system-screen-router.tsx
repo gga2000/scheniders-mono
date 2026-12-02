@@ -28,6 +28,7 @@ import { PixelsScreen } from "./pixels-screen";
 import { LoyaltyScreen } from "./loyalty-screen";
 import { OrderStatusScreen } from "./order-status-screen";
 import { FreeGiftScreen } from "./free-gift-screen";
+import { DeliveryTimesScreen } from "./delivery-times-screen";
 import { SingleProductScreen } from "./single-product-screen";
 import { TemplateUpdatesScreen } from "./template-updates-screen";
 import { CustomPagesScreen } from "./custom-pages-screen";
@@ -106,6 +107,8 @@ export function SystemScreenRouter({
                 <OrderStatusScreen builder={builder} channels={trackingChannels} onClose={onClose} />
             ) : screen === "free_gift" ? (
                 <FreeGiftScreen builder={builder} onClose={onClose} />
+            ) : screen === "delivery_times" ? (
+                <DeliveryTimesScreen builder={builder} onClose={onClose} />
             ) : screen === "single_product" ? (
                 <SingleProductScreen builder={builder} onClose={onClose} />
             ) : screen === "template_updates" ? (

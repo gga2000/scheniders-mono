@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Build your own box section preview">
+  <rect width="320" height="200" fill="#fff9ef"/>
+  <rect x="20" y="12" width="280" height="178" rx="26" fill="#f6ecd9"/>
+  <rect x="34" y="24" width="122" height="26" rx="12" fill="#3b2416"/>
+  <rect x="164" y="24" width="122" height="26" rx="12" fill="#fff9ef"/>
+  <rect x="104" y="58" width="112" height="84" rx="18" fill="#fff9ef"/>
+  <circle cx="126" cy="76" r="10" fill="#c98a3a"/>
+  <circle cx="160" cy="76" r="10" fill="#8a5a2b"/>
+  <circle cx="194" cy="76" r="10" fill="#c98a3a"/>
+  <circle cx="126" cy="100" r="10" fill="#d8b56a"/>
+  <rect x="150" y="90" width="20" height="20" rx="6" fill="none" stroke="#5f7f22" stroke-width="2"/>
+  <rect x="184" y="90" width="20" height="20" rx="6" fill="#3b2416" opacity="0.06"/>
+  <rect x="116" y="114" width="20" height="20" rx="6" fill="#3b2416" opacity="0.06"/>
+  <rect x="150" y="114" width="20" height="20" rx="6" fill="#3b2416" opacity="0.06"/>
+  <rect x="184" y="114" width="20" height="20" rx="6" fill="#3b2416" opacity="0.06"/>
+  <rect x="34" y="152" width="252" height="26" rx="13" fill="#5f7f22"/>
+  <rect x="50" y="161" width="90" height="8" rx="4" fill="#fff9ef"/>
+</svg>

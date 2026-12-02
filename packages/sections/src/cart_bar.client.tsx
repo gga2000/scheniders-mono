@@ -8,7 +8,7 @@ import { formatPrice } from "./helpers/format";
 import { MaterialIcon } from "./helpers/primitives";
 import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
-import { souqString } from "./helpers/souq-strings";
+import { itemsLabel, souqString } from "./helpers/souq-strings";
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -49,7 +49,7 @@ export function CartBarRender({ props, ctx }: { props: Props; ctx: ClientSection
         <span
           className="flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-bk-body text-sm font-bold tabular-nums"
           style={{ backgroundColor: "rgb(255 255 255 / 0.2)" }}
-          aria-label={souqString("items", locale, { count })}
+          aria-label={itemsLabel(count, locale)}
         >
           {count}
         </span>

@@ -43,6 +43,11 @@ vi.mock("@scheniders/sections", async (importOriginal) => ({
   // The page rule itself is the real one: what the preview shows for a
   // page with no sections is what the store shows.
   withDefaultSections: (await importOriginal<typeof import("@scheniders/sections")>()).withDefaultSections,
+  // As the real one: the page's section types added to the runtime.
+  pageRuntime: (runtime: RuntimeContext, sections: readonly SectionInstance[]) => ({
+    ...runtime,
+    page_section_types: [...new Set(sections.map((s) => s.type))],
+  }),
   RenderSection: ({
     instance,
     runtime,
@@ -214,6 +219,24 @@ describe("SchneidersPreviewLiveRenderer", () => {
     );
     // Unset slots fall back to the built-in default, exactly as on the store.
     expect(ids).toEqual(["__default_promo_bar__", "hdr", "s1", "s2", "__default_footer__"]);
+  });
+
+  it("tells the page's sections what else is on the page, as the live page does", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={INITIAL_PAGE}
+          initialRuntime={INITIAL_RUNTIME}
+          renderCtx={RENDER_CTX}
+          initialGlobals={{ header: makeSection("hdr", "site_header") }}
+        />,
+      );
+    });
+    const runtimeOf = (id: string) => renderSectionCalls.find((c) => c.instance.id === id)?.runtime;
+    expect(runtimeOf("s1")?.page_section_types).toEqual(["hero_image", "trust_strip"]);
+    expect(runtimeOf("s2")?.page_section_types).toEqual(["hero_image", "trust_strip"]);
+    // The header and footer render with the plain runtime, as on the store.
+    expect(runtimeOf("hdr")?.page_section_types).toBeUndefined();
   });
 
   it("updates the site-wide sections on `globals_update` and hides disabled ones", () => {

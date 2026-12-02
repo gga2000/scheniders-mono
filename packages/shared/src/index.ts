@@ -25,6 +25,8 @@ export * from "./loyalty";
 export * from "./referral";
 export * from "./cod-risk";
 export * from "./contact-line";
+export * from "./delivery-schedule";
+export * from "./box-fill";
 export * from "./shop-identity";
 export * from "./order-bumps";
 export * from "./pixel";

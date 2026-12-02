@@ -70,6 +70,10 @@ export interface ProductEditorFormData {
     website_price: number | null;
     storefront_stock: number | null;
     storefront_sold_out: boolean;
+    /** Build-your-own box: piece count (null = not a box) and the category
+     *  whose products are its pieces. */
+    box_slots: number | null;
+    box_category_id: string | null;
 
     // Variant options & variants
     variant_options: ProductOptionFormData[];
@@ -263,6 +267,8 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     website_price: null,
     storefront_stock: null,
     storefront_sold_out: false,
+    box_slots: null,
+    box_category_id: null,
     variant_options: [],
     variants: [],
     product_type: "physical",
@@ -466,6 +472,8 @@ export function productToFormData(product: Product): ProductEditorFormData {
         website_price: product.website_price ?? null,
         storefront_stock: product.storefront_stock ?? null,
         storefront_sold_out: product.storefront_sold_out ?? false,
+        box_slots: product.box_slots ?? null,
+        box_category_id: product.box_category_id ?? null,
         variant_options: [], // loaded separately from product_options table
         variants: [...(product.variants ?? [])].sort(bySizeOrder).map((v) => ({
             id: v.id,
@@ -508,6 +516,20 @@ export function productToFormData(product: Product): ProductEditorFormData {
  */
 function storeOverride(websitePrice: number | null, price: number): number | null {
     return websitePrice && websitePrice > 0 && websitePrice !== price ? websitePrice : null;
+}
+
+/**
+ * The box columns as saved: a box needs both a piece count (1–60) and a
+ * piece category, so half a setting is stored as no box at all rather
+ * than a box the storefront cannot build.
+ */
+export function boxColumns(f: Pick<ProductEditorFormData, "box_slots" | "box_category_id">): {
+    box_slots: number | null;
+    box_category_id: string | null;
+} {
+    const slots = f.box_slots;
+    const ok = typeof slots === "number" && Number.isInteger(slots) && slots >= 1 && slots <= 60 && !!f.box_category_id;
+    return ok ? { box_slots: slots, box_category_id: f.box_category_id } : { box_slots: null, box_category_id: null };
 }
 
 /** Variant writes inside one editor save: the row is re-read once when the save ends. */
@@ -1097,6 +1119,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     website_price: storeOverride(formData.website_price, formData.price),
                     storefront_stock: formData.storefront_stock,
                     storefront_sold_out: formData.storefront_sold_out,
+                    ...boxColumns(formData),
                     short_description: formData.short_description || undefined,
                     status: formData.status,
                     product_type: formData.product_type,
@@ -1212,6 +1235,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     website_price: storeOverride(formData.website_price, formData.price),
                     storefront_stock: formData.storefront_stock,
                     storefront_sold_out: formData.storefront_sold_out,
+                    ...boxColumns(formData),
                     short_description: formData.short_description,
                     status: formData.status,
                     product_type: formData.product_type,
@@ -1375,6 +1399,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 // A copy starts as a draft with no stock; the store follows that until set.
                 storefront_stock: null,
                 storefront_sold_out: false,
+                ...boxColumns(formData),
                 short_description: formData.short_description || undefined,
                 status: "draft" as const,
                 product_type: formData.product_type,

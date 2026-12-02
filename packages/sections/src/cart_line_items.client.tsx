@@ -13,7 +13,7 @@
 "use client";
 
 import Image from "next/image";
-import { resolveI18n } from "@scheniders/shared";
+import { boxSummary, resolveI18n } from "@scheniders/shared";
 import type { CartItem, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
@@ -69,8 +69,8 @@ export function CartLineItemsRender({
         locale={locale}
         emptyMessage={emptyMessage}
         showThumbnails={props.show_thumbnails}
-        onQuantity={(item, qty) => updateQuantity(item.product_id, item.variant_id, qty)}
-        onRemove={(item) => removeItem(item.product_id, item.variant_id)}
+        onQuantity={(item, qty) => updateQuantity(item.product_id, item.variant_id, qty, item.line_key)}
+        onRemove={(item) => removeItem(item.product_id, item.variant_id, item.line_key)}
       />
     );
   }
@@ -95,7 +95,7 @@ export function CartLineItemsRender({
           const lineTotal = item.price * item.quantity;
           return (
             <li
-              key={`${item.product_id}-${item.variant_id ?? "default"}`}
+              key={`${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`}
               className="p-bk-sm flex gap-bk-sm items-center"
               style={{
                 backgroundColor: RAISED_CARD_BG,
@@ -142,6 +142,11 @@ export function CartLineItemsRender({
                     {item.variant_name}
                   </p>
                 )}
+                {item.box_pieces && item.box_pieces.length > 0 && (
+                  <p data-cart-box className="font-label text-xs leading-snug text-bk-ink-soft">
+                    {boxSummary(item.box_pieces)}
+                  </p>
+                )}
                 <p className="mt-bk-2xs font-display font-black text-sm tabular-nums text-bk-primary">
                   <bdi>{formatPrice(lineTotal, locale)}</bdi>
                 </p>
@@ -166,6 +171,7 @@ export function CartLineItemsRender({
                         item.product_id,
                         item.variant_id,
                         item.quantity - 1,
+                        item.line_key,
                       )
                     }
                     aria-label={resolveI18n(STRINGS.decrease, locale)}
@@ -186,6 +192,7 @@ export function CartLineItemsRender({
                         item.product_id,
                         item.variant_id,
                         item.quantity + 1,
+                        item.line_key,
                       )
                     }
                     aria-label={resolveI18n(STRINGS.increase, locale)}
@@ -196,7 +203,7 @@ export function CartLineItemsRender({
                 </div>
                 <button
                   type="button"
-                  onClick={() => removeItem(item.product_id, item.variant_id)}
+                  onClick={() => removeItem(item.product_id, item.variant_id, item.line_key)}
                   className="min-h-11 font-label font-bold text-[11px] bk-caps tracking-[0.15em] text-bk-ink-soft hover:text-bk-primary"
                 >
                   {resolveI18n(STRINGS.remove, locale)}
@@ -239,7 +246,7 @@ function SoftCartLines({
       <ChapterHeading as="h1" locale={locale} title={resolveI18n(STRINGS.heading, locale)} sub={itemCountLine(itemCount, locale)} />
       <ul className={cn(SOFT_RECEIPT, "divide-y divide-bk-divider px-3")}>
         {items.map((item) => (
-          <li key={`${item.product_id}-${item.variant_id ?? "default"}`}>
+          <li key={`${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`}>
             <div className={cn("flex items-center gap-3 py-3", rtl && "flex-row-reverse")}>
               {showThumbnails && (
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-bk-input bg-bk-surface-alt">
@@ -258,6 +265,11 @@ function SoftCartLines({
                 </p>
                 {item.variant_name && (
                   <p className="font-bk-body text-xs text-bk-ink-soft">{item.variant_name}</p>
+                )}
+                {item.box_pieces && item.box_pieces.length > 0 && (
+                  <p data-cart-box className="font-bk-body text-xs leading-snug text-bk-ink-soft">
+                    {boxSummary(item.box_pieces)}
+                  </p>
                 )}
                 <p className="mt-1 font-bk-display text-base font-black tabular-nums text-bk-ink">
                   <bdi>{formatPrice(item.price * item.quantity, locale)}</bdi>

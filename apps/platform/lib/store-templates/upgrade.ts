@@ -31,7 +31,7 @@
 import type { I18nString, PageId, SectionInstance, StoreConfigV2 } from "@scheniders/shared";
 import { rehashSections } from "@/lib/section-ids";
 import { baseAsShown } from "@/lib/sections-manifest";
-import { getStoreTemplate, applyStoreTemplate } from "./index";
+import { getStoreTemplate, applyStoreTemplate, packForTemplate } from "./index";
 import { applyContentPack, resolveContentPack } from "./content-packs";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
 
@@ -87,7 +87,7 @@ function buildReference(directionId: string, packId: string | undefined): StoreC
     const direction = getStoreTemplate(directionId);
     if (!direction) return null;
     const ref = applyStoreTemplate(emptyStoreConfigV2(), direction);
-    applyContentPack(ref, resolveContentPack(packId));
+    applyContentPack(ref, packForTemplate(direction, resolveContentPack(packId)));
     return ref;
 }
 

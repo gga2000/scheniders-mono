@@ -67,6 +67,9 @@ export interface Product {
     storefront_stock?: number | null;
     // Merchant switch: true = out of stock on the public store (never set by inventory).
     storefront_sold_out?: boolean;
+    // Build-your-own box: piece count (null = not a box) and the category of its pieces.
+    box_slots?: number | null;
+    box_category_id?: string | null;
     short_description?: string | null;
     // Funnel PDP note-highlight cards (products.feature_cards jsonb).
     // Rendered by the storefront pdp_direct_order section; empty/null = feature off.

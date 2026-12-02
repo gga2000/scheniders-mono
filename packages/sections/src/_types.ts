@@ -149,6 +149,12 @@ export interface SectionDefinition<Props> {
    */
   needsProductAttributes?: boolean | ((rawProps: unknown) => boolean);
   /**
+   * The section lays out the whole menu (every product the store sells,
+   * not the home page's first few), so a route consults
+   * `pageNeedsFullCatalogue` and loads up to its menu cap instead.
+   */
+  needsFullCatalogue?: boolean;
+  /**
    * What some unset settings read as when that depends on other settings,
    * so the editor shows a switch the way the render treats it. Settings
    * whose unset meaning never changes belong in `defaultProps` instead.

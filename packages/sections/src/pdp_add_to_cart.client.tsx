@@ -14,10 +14,13 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice } from "@scheniders/shared";
-import { stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
+import { pickerOnPage, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
 import { trackPixel } from "./helpers/pixels";
 import { ChunkyButton, ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
+import { boxBuilderPath, isBoxProduct } from "./helpers/box";
 import { useCart } from "./helpers/cart-store";
+import { menuString } from "./helpers/menu-strings";
+import { useStoreBase } from "./helpers/store-context";
 import { VariantSelect } from "./helpers/variant-select";
 import { formatPrice } from "./helpers/format";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
@@ -43,6 +46,7 @@ export function PdpAddToCartRender({
   // buy box on this page may have chosen it, and the inline select below
   // (shown only when no picker is on the page) writes to the same place.
   const chosen = useSelectedVariant(product);
+  const base = useStoreBase();
 
   // The pinned bar is the same button as the inline one, so it stays down
   // while the inline one is on screen and rises once it scrolls away.
@@ -57,7 +61,8 @@ export function PdpAddToCartRender({
     return () => io.disconnect();
   }, [props.sticky_on_mobile]);
   // The end of the page keeps room for the pinned bar.
-  useReserveBottom(barRef, props.sticky_on_mobile && product != null);
+  const box = product != null && isBoxProduct(product);
+  useReserveBottom(barRef, props.sticky_on_mobile && product != null && !box);
 
   if (!product) return null;
   const rtl = readsRtl(locale);
@@ -73,6 +78,30 @@ export function PdpAddToCartRender({
     { name: product.name, price: formatPrice(product.price, locale) },
     locale,
   );
+  const whatsappButton = whatsappHref && (
+    // One link styled as the button, not a button inside a link: one
+    // stop for the keyboard and one name for a screen reader.
+    <ChunkyLink href={whatsappHref} target="_blank" rel="noopener noreferrer" bg="mint" size="lg" fullWidth>
+      <WhatsAppIcon className="w-5 h-5" />
+      {whatsappLabel}
+    </ChunkyLink>
+  );
+
+  // A box is bought only full, so its page sends the shopper to the box
+  // builder with this box chosen; the checkout refuses a box added empty.
+  if (box) {
+    return (
+      <section className="px-4 py-4">
+        <div data-box-cta className="mx-auto flex max-w-xl flex-col gap-bk-sm">
+          <ChunkyLink href={`${base}${boxBuilderPath(product.id)}`} bg="pink" size="lg" fullWidth>
+            <MaterialIcon name="grid_view" />
+            {menuString("fill_box", locale)}
+          </ChunkyLink>
+          {whatsappButton}
+        </div>
+      </section>
+    );
+  }
 
   // Before a variant is chosen there is no stock to count — the product row's
   // own stock is not what a variant product sells — so the button reads as
@@ -119,7 +148,10 @@ export function PdpAddToCartRender({
 
   const ctaCluster = (
     <div className="flex flex-col gap-bk-sm">
-      {chosen.soldByVariant && !chosen.pickerMounted && (
+      {/* Its own option list only when the page has no picker: the server
+          knows the page's sections, so the list is not drawn first and
+          then dropped once the picker loads. */}
+      {chosen.soldByVariant && !chosen.pickerMounted && !pickerOnPage(ctx.runtime) && (
         <VariantSelect
           id={variantSelectId}
           variants={chosen.variants}
@@ -185,14 +217,7 @@ export function PdpAddToCartRender({
             : "Out of stock"
           : primaryLabel}
       </ChunkyButton>
-      {whatsappHref && (
-        // One link styled as the button, not a button inside a link: one
-        // stop for the keyboard and one name for a screen reader.
-        <ChunkyLink href={whatsappHref} target="_blank" rel="noopener noreferrer" bg="mint" size="lg" fullWidth>
-          <WhatsAppIcon className="w-5 h-5" />
-          {whatsappLabel}
-        </ChunkyLink>
-      )}
+      {whatsappButton}
     </div>
   );
 

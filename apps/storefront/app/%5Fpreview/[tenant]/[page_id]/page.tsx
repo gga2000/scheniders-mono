@@ -62,12 +62,13 @@ import {
   getMaxDiscountPercent,
 } from "@/lib/queries";
 import { StoreBaseProvider } from "@/lib/store-context";
+import { pickV2Page } from "@/lib/storefront-runtime";
 // Import from the barrel (not RenderSection directly) so the section
 // registry's side-effect registrations execute on this route.
 // (We render via SchneidersPreviewLiveRenderer, which uses RenderSection
 // internally and supports postMessage updates from the editor; the
 // barrel import below also runs the side-effect registry registrations.)
-import { hasDefaultSections, toSectionTenant } from "@scheniders/sections"; // also registers all built-in sections (barrel side effect)
+import { hasDefaultSections, pageNeedsFullCatalogue, toSectionTenant } from "@scheniders/sections"; // also registers all built-in sections (barrel side effect)
 import { SchneidersPreviewBridge } from "@/components/schneiders-preview-bridge";
 import { SchneidersPreviewLiveRenderer } from "@/components/schneiders-preview-live-renderer";
 import { PreviewSampleCart } from "@/components/preview-sample-cart";
@@ -373,7 +374,12 @@ export default async function PreviewPage({
     }
     case "home":
     case "search":
-      products = await listProducts(tenant.id, { limit: 24, withAttributes: true });
+      // A menu home lays out the whole menu, as the live home does; a menu
+      // section added after load sees the first 24 until the next reload.
+      products = await listProducts(tenant.id, {
+        limit: pageId === "home" && pageNeedsFullCatalogue(pickV2Page(v2, "home")?.sections) ? 150 : 24,
+        withAttributes: true,
+      });
       break;
     case "about":
       // Mirrors the live about route, which loads products only for the finder.

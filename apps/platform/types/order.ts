@@ -72,6 +72,8 @@ export interface OrderItem {
     tag_color?: string;
     is_open_box?: boolean;
     is_ai_extracted?: boolean;
+    /** Build-your-own box from the store: what the shopper put in, slot by slot. */
+    box_pieces?: Array<{ product_id: string; name: string }>;
 }
 
 /** One line the picker hands back: a product, or one size or colour of it. */

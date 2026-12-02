@@ -18,7 +18,7 @@ import { buildRuntimeContext, pickV2Page, resolveV2PageMetadata } from "@/lib/st
 import { V2Page } from "@/components/v2-page";
 import { V2ProductPage } from "@/components/v2-product-page";
 import type { Tenant } from "@/lib/types";
-import { pageNeedsProductAttributes } from "@scheniders/sections";
+import { pageNeedsFullCatalogue, pageNeedsProductAttributes } from "@scheniders/sections";
 import { JsonLd } from "@/components/json-ld";
 import {
   buildGridItemList,
@@ -35,6 +35,9 @@ import {
 
 /** Products the home page loads; sections show a slice of the store. */
 const HOME_PRODUCT_LIMIT = 24;
+/** A menu home (menu_list, box_builder) lays out everything the store
+ *  sells; a food seller's whole menu fits well under this. */
+const MENU_PRODUCT_LIMIT = 150;
 
 const TEMPLATE_NAMES = new Set<TemplateName>([
   "schneiders",
@@ -132,21 +135,21 @@ export default async function StorefrontHome({
 
   // Attributes are an extra query, so ask for them only when a home
   // section reads them (the product finder renders nothing without).
-  const withAttributes = pageNeedsProductAttributes(
-    pickV2Page(tenant.store_config_v2, "home")?.sections,
-  );
+  const homeSections = pickV2Page(tenant.store_config_v2, "home")?.sections;
+  const withAttributes = pageNeedsProductAttributes(homeSections);
+  const productLimit = pageNeedsFullCatalogue(homeSections) ? MENU_PRODUCT_LIMIT : HOME_PRODUCT_LIMIT;
   // One past the cap tells whether the home holds the whole catalogue: a
   // live search over a capped list then hands over to the results page.
   const [loaded, categories, categoryProductIds, publicStats, maxDiscountPct] =
     await Promise.all([
-      listProducts(tenant.id, { limit: HOME_PRODUCT_LIMIT + 1, withAttributes }),
+      listProducts(tenant.id, { limit: productLimit + 1, withAttributes }),
       listCategories(tenant.id),
       listCategoryProductIds(tenant.id),
       getTenantPublicStats(tenant.id),
       getMaxDiscountPercent(tenant.id),
     ]);
-  const products = loaded.slice(0, HOME_PRODUCT_LIMIT);
-  const productsPartial = loaded.length > HOME_PRODUCT_LIMIT;
+  const products = loaded.slice(0, productLimit);
+  const productsPartial = loaded.length > productLimit;
 
   // Allow ?preview_template=<name> to temporarily override the saved template
   // (used by the admin template picker's live preview iframe).

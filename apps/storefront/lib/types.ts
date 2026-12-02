@@ -49,6 +49,9 @@ export interface Product extends BaseProduct {
   slug?: string | null;
   is_visible?: boolean;
   category_id?: string | null;
+  /** Build-your-own box (products.box_slots / box_category_id). */
+  box_slots?: number | null;
+  box_category_id?: string | null;
   display_order?: number;
   images?: string[];
   /** Ordered gallery photo URLs from products.gallery_urls (jsonb, coerced to

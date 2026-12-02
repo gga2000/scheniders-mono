@@ -418,6 +418,9 @@ export interface StoreCommerceConfig {
   /** Who contacts the buyer after an order, and when (the "who contacts
    *  you" line). Absent = no line anywhere. */
   contact?: StoreContactConfig;
+  /** The days and times a local seller delivers (Menu template). Read by
+   *  `parseDeliverySchedule`; off unless enabled. */
+  delivery_schedule?: StoreDeliveryScheduleConfig;
   /**
    * One-product store: the store's home address renders this product's page
    * (the product page stack, same URL, no redirect), so an ad that links to
@@ -426,6 +429,30 @@ export interface StoreCommerceConfig {
    */
   single_product_id?: string;
 }
+
+/** One delivery window: the weekdays it runs and its hours, 24-hour. */
+export interface DeliveryWindow {
+  /** Stable id, so a saved choice survives the merchant reordering windows. */
+  id: string;
+  days: ContactWeekday[];
+  /** "HH:mm", before `to` (no overnight windows). */
+  from: string;
+  to: string;
+}
+
+export interface StoreDeliveryScheduleConfig {
+  /** Off unless the merchant turns it on. */
+  enabled?: boolean;
+  windows?: DeliveryWindow[];
+  /** "HH:mm": after this, today is not offered. Absent = a window is open
+   *  for today until it starts. */
+  same_day_cutoff?: string;
+  /** "YYYY-MM-DD" dates the store does not deliver (holidays, a day off). */
+  closed_dates?: string[];
+  /** How many days ahead the shopper may choose, today included. Default 3. */
+  days_ahead?: number;
+}
+
 
 /** Weekday codes for call hours, Sunday first (matches `Date#getUTCDay`). */
 export type ContactWeekday = "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat";
@@ -715,6 +742,13 @@ export interface RuntimeContext {
    * after hydration.
    */
   search_query?: string;
+  /**
+   * The types of the sections shown on this page, set by the page renderer,
+   * so a section can tell what sits beside it before the browser runs: the
+   * add-to-cart button leaves out its own option list when a variant
+   * picker is on the page, instead of drawing it until the picker loads.
+   */
+  page_section_types?: string[];
   /** Current server time — used for time_window matching. */
   now: Date;
 }

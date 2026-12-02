@@ -9,12 +9,13 @@
 // Stock words come from real stock only: «باقي 3» at or under the
 // merchant's threshold, «خلص» when nothing is left (photo greyed, no add).
 // A product sold by variant cannot be added without a choice, so its
-// button opens the product page instead.
+// button opens the product page instead; a box opens the box builder.
 // =====================================================================
 
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
+import { boxBuilderPath, isBoxProduct } from "./box";
 import { CatalogCardAdd } from "./catalog-card-add";
 import { formatPrice } from "./format";
 import { isOptimizableImageHost } from "./image";
@@ -53,6 +54,8 @@ export function CatalogCard({
   const compareAt = product.compare_at_price;
   const onSale = compareAt != null && compareAt > product.price;
   const rtl = readsRtl(locale);
+  // A box is filled in the builder, never added empty.
+  const box = isBoxProduct(product);
 
   return (
     <article
@@ -106,7 +109,15 @@ export function CatalogCard({
         </StoreLink>
         {soldOut ? null : (
           <div className="absolute bottom-2 end-2">
-            {product.sold_by_variant ? (
+            {box ? (
+              <StoreLink
+                href={boxBuilderPath(product.id)}
+                className={cn("inline-flex min-h-11 items-center rounded-full px-4 font-bk-body text-sm font-bold", PRESSABLE)}
+                style={{ backgroundColor: "var(--bk-primary, #1f5bff)", color: "var(--bk-on-primary, #ffffff)" }}
+              >
+                {souqString("fill_box", locale)}
+              </StoreLink>
+            ) : product.sold_by_variant ? (
               <StoreLink
                 href={href}
                 className={cn("inline-flex min-h-11 items-center rounded-full px-4 font-bk-body text-sm font-bold", PRESSABLE)}

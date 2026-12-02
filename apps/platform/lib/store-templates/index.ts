@@ -24,9 +24,11 @@ import { oneProductTemplate } from "./one-product";
 import { souqTemplate } from "./souq";
 import { beautyTemplate } from "./beauty";
 import { boutiqueTemplate } from "./boutique";
+import { menuTemplate } from "./menu";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
+export { packForTemplate } from "./types";
 
 /** First is the default: sign-up publishes it and the wizard starts on it. */
 export const STORE_TEMPLATES: StoreTemplate[] = [
@@ -35,6 +37,7 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
     souqTemplate,
     beautyTemplate,
     boutiqueTemplate,
+    menuTemplate,
     kineticInkTemplate,
     auroraGlassTemplate,
     cobaltBroadsheetTemplate,

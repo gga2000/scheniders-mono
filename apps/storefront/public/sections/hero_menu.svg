@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Menu hero section preview">
+  <rect width="320" height="200" fill="#fff9ef"/>
+  <path d="M0 80 H320 V176 Q320 196 300 196 H20 Q0 196 0 176 Z" fill="#d8b56a"/>
+  <ellipse cx="160" cy="150" rx="120" ry="34" fill="#c98a3a"/>
+  <circle cx="110" cy="140" r="14" fill="#8a5a2b"/><circle cx="150" cy="150" r="14" fill="#5f7f22"/><circle cx="194" cy="140" r="14" fill="#8a5a2b"/>
+  <rect x="0" y="0" width="320" height="96" fill="#fff9ef" opacity="0.85"/>
+  <rect x="150" y="26" width="146" height="16" rx="8" fill="#3b2416"/>
+  <rect x="200" y="50" width="96" height="16" rx="8" fill="#5f7f22"/>
+  <rect x="176" y="74" width="120" height="7" rx="3" fill="#3b2416" opacity="0.7"/>
+  <rect x="20" y="168" width="280" height="22" rx="11" fill="#fff9ef" opacity="0.85"/>
+  <circle cx="34" cy="179" r="8" fill="#5f7f22"/>
+</svg>

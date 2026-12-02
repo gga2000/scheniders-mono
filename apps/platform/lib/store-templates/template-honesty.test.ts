@@ -54,4 +54,24 @@ describe("template honesty", () => {
         const text = JSON.stringify(props.messages_i18n);
         expect(text).not.toMatch(/%|٪|off|خصم|hour|ساعة/i);
     });
+
+    it("no template's policy pages promise a return window, delivery time or door check nobody set", () => {
+        const policyPages = ["policy_shipping", "policy_returns", "policy_privacy", "policy_terms"] as const;
+        for (const tpl of STORE_TEMPLATES) {
+            for (const id of policyPages) {
+                const section = tpl.pages[id]?.find((s) => s.type === "policy_content");
+                expect(section, `${tpl.id} → ${id}`).toBeDefined();
+                const text = JSON.stringify(section?.base);
+                expect(text, `${tpl.id} → ${id}`).not.toMatch(
+                    /same.day|بنفس اليوم|بغداد|Baghdad|\d+.day returns|خلال \d+|business day|يوم عمل|inspection|فحص/i,
+                );
+                // The page is written from the shop's settings: the template
+                // seeds no text of the platform's, so no heading or body is
+                // stored for a promise to hide in.
+                const base = section?.base as { heading_i18n?: unknown; body_md_i18n?: unknown };
+                expect(base.heading_i18n, `${tpl.id} → ${id}`).toEqual({});
+                expect(base.body_md_i18n, `${tpl.id} → ${id}`).toEqual({});
+            }
+        }
+    });
 });

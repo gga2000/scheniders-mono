@@ -53,6 +53,10 @@ export interface Product extends BaseProduct {
   slug?: string | null;
   is_visible?: boolean;
   category_id?: string | null;
+  /** Build-your-own box: the number of pieces (products.box_slots). Null =
+   *  not a box. The pieces are the products of `box_category_id`. */
+  box_slots?: number | null;
+  box_category_id?: string | null;
   display_order?: number;
   images?: string[];
   /** Short marketing line (per-product promo notice on the funnel PDP). */

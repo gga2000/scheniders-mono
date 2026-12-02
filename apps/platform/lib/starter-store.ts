@@ -20,11 +20,12 @@ import type {
     SectionInstance,
     StoreConfigV2,
 } from "@scheniders/shared";
-import { STORE_TEMPLATES, applyStoreTemplate, getStoreTemplate } from "./store-templates";
+import { STORE_TEMPLATES, applyStoreTemplate, getStoreTemplate, packForTemplate } from "./store-templates";
 import { SOFT_LIGHT_ID } from "./store-templates/soft-light";
 import { SOUQ_ID } from "./store-templates/souq";
 import { BEAUTY_ID } from "./store-templates/beauty";
 import { BOUTIQUE_ID } from "./store-templates/boutique";
+import { MENU_ID } from "./store-templates/menu";
 import { applyContentPack, packCategoryRows, resolveContentPack } from "./store-templates/content-packs";
 import type { ContentPack, PackAttribute } from "./store-templates/content-packs";
 import { applyStoreCopy, type StoreCopy } from "./store-copy";
@@ -49,7 +50,7 @@ export const STARTER_VERTICALS: StarterVertical[] = [
     { id: "fashion", label: "Fashion & apparel", recommendedTemplateId: BOUTIQUE_ID },
     { id: "beauty", label: "Beauty & cosmetics", recommendedTemplateId: BEAUTY_ID },
     { id: "electronics", label: "Electronics & gadgets", recommendedTemplateId: SOUQ_ID },
-    { id: "food", label: "Food & grocery", recommendedTemplateId: SOFT_LIGHT_ID },
+    { id: "food", label: "Food & grocery", recommendedTemplateId: MENU_ID },
     { id: "home_goods", label: "Home & furniture", recommendedTemplateId: SOUQ_ID },
     { id: "general", label: "Something else", recommendedTemplateId: SOUQ_ID },
 ];
@@ -220,7 +221,9 @@ export function buildStarterStoreConfigV2(
     // ── Content pack (UX-11 / W6.1) ─────────────────────────────────
     // After the direction so it overlays every seeded section; before
     // name-personalization so the brand-label stamp always wins.
-    const basePack = resolveContentPack(input.packId ?? input.industryId);
+    // The pack as this direction can truthfully use it, then the
+    // merchant's own voice over it.
+    const basePack = packForTemplate(template, resolveContentPack(input.packId ?? input.industryId));
     const pack = input.copy ? applyStoreCopy(basePack, input.copy) : basePack;
     applyContentPack(cfg, pack);
     // Stamped with the direction's OWN version, so a store seeded today is
