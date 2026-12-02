@@ -97,8 +97,11 @@ export function ResetRecentAdmins() {
                                     <p dir={dir} className="text-[12px] text-[#6B6760]">{t("pwreset.done.adminsShop", { shop: admin.shop })}</p>
                                 )}
                                 <p dir={dir} className="text-[12px] text-[#8A847A]">
-                                    {t("pwreset.done.adminsAdded", { date: formatDate(admin.addedAt) })}
+                                    {t(`team.role.${admin.role}`, admin.role)} · {t("pwreset.done.adminsAdded", { date: formatDate(admin.addedAt) })}
                                 </p>
+                                {admin.extraPermissions > 0 && (
+                                    <p dir={dir} className="text-[12px] text-[#8A847A]">{t("pwreset.done.adminsGrants", { count: String(admin.extraPermissions) })}</p>
+                                )}
                             </div>
                             {gone ? (
                                 <p dir={dir} className="max-w-[9rem] shrink-0 text-[12px] text-[#8A847A]">{t("pwreset.done.adminsRemoved")}</p>

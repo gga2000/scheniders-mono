@@ -8,7 +8,7 @@ import { proveWithPasskey } from "@/lib/passkey-client";
 import { loadStepUpMethods, proveWithPassword, sendStepUpEmailLink, type StepUpMethods } from "@/lib/step-up-client";
 
 /** What the owner is about to do, said at the top. */
-export type StepUpPurpose = "passkey" | "password" | "google" | "admin" | "primePassword" | "passkeyRemove" | "adminRevoke" | "memberGoogleLink";
+export type StepUpPurpose = "passkey" | "password" | "google" | "admin" | "primePassword" | "passkeyRemove" | "adminRevoke" | "memberGoogleLink" | "accessApprove";
 
 const WHY: Record<StepUpPurpose, string> = {
     passkey: "stepup.why.passkey",
@@ -19,6 +19,7 @@ const WHY: Record<StepUpPurpose, string> = {
     passkeyRemove: "stepup.why.passkeyRemove",
     adminRevoke: "stepup.why.adminRevoke",
     memberGoogleLink: "stepup.why.memberGoogleLink",
+    accessApprove: "stepup.why.accessApprove",
 };
 
 const PRIMARY =
