@@ -7657,6 +7657,8 @@ export const ar: Record<string, string> = {
     "notifications.msgCartRecovered": "سلة متروكة رجعت",
     "notifications.msgMemberJoined": "{ref} انضم للفريق",
     "notifications.msgMemberJoinedNoName": "زميل جديد انضم للفريق",
+    "notifications.msgGoogleLinkMade": "انسوّى رابط دخول بـ Google لـ {ref}",
+    "notifications.msgGoogleLinkMadeNoName": "انسوّى رابط دخول بـ Google لأحد الفريق",
     "notifications.msgRoleChanged": "دور {ref} صار {role}",
     "notifications.msgRoleChangedNoName": "دور واحد من الفريق صار {role}",
     "notifications.markReadFailed": "ما كدرنا نعلّمها مقروءة",
