@@ -63,6 +63,11 @@ export interface Product extends BaseProduct {
   /** Kids: the ages it suits, whole years (read by `ageRangeOf`). */
   age_min_years?: number | null;
   age_max_years?: number | null;
+  /** Booking (T10): a service is booked for a time, not shipped. Bookable
+   *  when product_type is "service", booking is on and it has minutes. */
+  product_type?: string | null;
+  duration_minutes?: number | null;
+  booking_enabled?: boolean | null;
   /** Offered as an extra in the gift flow. */
   gift_addon?: boolean;
   display_order?: number;

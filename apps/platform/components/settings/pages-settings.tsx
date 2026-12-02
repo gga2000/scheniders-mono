@@ -9,6 +9,7 @@ import { TENANT_ROLES } from "@/lib/permissions";
 export const ROUTE_LABEL_KEYS: Readonly<Record<string, string>> = {
     "/orders": "nav.orders",
     "/customers": "nav.customers",
+    "/bookings": "nav.bookings",
     "/products": "nav.products",
     "/printing": "nav.printing",
     "/prime": "nav.prime",

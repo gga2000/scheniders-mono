@@ -114,6 +114,13 @@ import gift_flow from "./gift_flow";
 import age_picker from "./age_picker";
 import age_grid from "./age_grid";
 import kids_buy from "./kids_buy";
+import booking_hero from "./booking_hero";
+import service_picker from "./service_picker";
+import staff_picker from "./staff_picker";
+import booking_slots from "./booking_slots";
+import booking_info from "./booking_info";
+import booking_bar from "./booking_bar";
+import booking_service from "./booking_service";
 
 // One Product family (single-product funnel: colour block, pinned story)
 import hero_color_block from "./hero_color_block";
@@ -241,6 +248,13 @@ export const BUILTIN_SECTIONS = [
   age_picker,
   age_grid,
   kids_buy,
+  booking_hero,
+  service_picker,
+  staff_picker,
+  booking_slots,
+  booking_info,
+  booking_bar,
+  booking_service,
 ];
 
 export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";

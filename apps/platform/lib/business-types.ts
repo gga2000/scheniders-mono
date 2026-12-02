@@ -32,6 +32,7 @@ export const BUSINESS_TYPE_IDS = [
     "accessories",
     "food",
     "gifts",
+    "booking",
     "other",
 ] as const;
 
@@ -393,6 +394,15 @@ export const BUSINESS_TYPES: BusinessType[] = [
         industry: /flower|gift|ورد|هدايا/i,
         examples: examples(["باقة جوري وردي", "Pink rose bouquet"], ["باقات، علب هدايا", "Bouquets, gift boxes"], "bouquets", ["اللون", "Colour"]),
         presets: [COLOURS],
+    },
+    {
+        id: "booking",
+        label_i18n: { ar: "صالون أو عيادة (مواعيد)", en: "Salon or clinic (appointments)" },
+        icon: "Scissors",
+        pack_id: "booking",
+        industry: /salon|clinic|barber|صالون|عيادة|حلاق/i,
+        examples: examples(["قص وتصفيف، 60 دقيقة", "Cut and style, 60 minutes"], ["شعر، عناية", "Hair, care"], "hair", ["المدة", "Length"]),
+        presets: [],
     },
     {
         id: "other",

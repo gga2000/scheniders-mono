@@ -52,6 +52,17 @@ export interface FakeSupabase {
   client: ReturnType<typeof createSupabaseServiceClient>;
 }
 
+/** Numbers as numbers; strings as timestamps when both parse, else as text. */
+function compare(a: unknown, b: string | number): number {
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  const as = String(a);
+  const bs = String(b);
+  const at = Date.parse(as);
+  const bt = Date.parse(bs);
+  if (!Number.isNaN(at) && !Number.isNaN(bt)) return at - bt;
+  return as < bs ? -1 : as > bs ? 1 : 0;
+}
+
 export function createFakeSupabase(
   tables: Record<string, Row[]>,
   options: FakeSupabaseOptions = {},
@@ -99,6 +110,15 @@ export function createFakeSupabase(
       },
       in: (col: string, values: readonly unknown[]) => {
         predicates.push((r) => values.includes(r[col]));
+        return chain;
+      },
+      // Range filters on ISO timestamps and numbers (bookings ahead).
+      lt: (col: string, value: string | number) => {
+        predicates.push((r) => compare(r[col], value) < 0);
+        return chain;
+      },
+      gt: (col: string, value: string | number) => {
+        predicates.push((r) => compare(r[col], value) > 0);
         return chain;
       },
       is: (col: string, value: unknown) => {

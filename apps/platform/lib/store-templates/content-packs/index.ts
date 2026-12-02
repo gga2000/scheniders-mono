@@ -14,6 +14,7 @@ import { servicesPack } from "./services";
 import { furniturePack } from "./furniture";
 import { giftsPack } from "./gifts";
 import { kidsPack } from "./kids";
+import { bookingPack } from "./booking";
 import { resolvePackContact, resolvePackHeadings } from "./headings";
 
 export type { ContentPack, PackAttribute, PackCategory, PackContact, PackHeadings } from "./types";
@@ -22,6 +23,8 @@ export { NEUTRAL_CONTACT, NEUTRAL_HEADINGS, resolvePackContact, resolvePackHeadi
 export const CONTENT_PACKS: ContentPack[] = [
     // First: "kids clothes" and «ألعاب بنات» are a kids store, not fashion or coffee.
     kidsPack,
+    // Before beauty and services: a salon or clinic sells times, not products.
+    bookingPack,
     perfumePack,
     coffeePack,
     fashionPack,

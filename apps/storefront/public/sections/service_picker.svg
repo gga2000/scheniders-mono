@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Service picker section preview">
+  <rect width="320" height="200" fill="#f6f8f5"/>
+  <circle cx="284" cy="24" r="10" fill="#0f766e"/>
+  <rect x="160" y="17" width="112" height="14" rx="7" fill="#142624"/>
+  <rect x="24" y="44" width="272" height="50" rx="20" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <rect x="236" y="51" width="52" height="36" rx="12" fill="#cde7e0"/>
+  <rect x="150" y="56" width="78" height="9" rx="4.5" fill="#142624"/>
+  <rect x="176" y="72" width="52" height="10" rx="5" fill="#e4f0eb"/>
+  <circle cx="44" cy="69" r="10" fill="#0f766e"/>
+  <rect x="24" y="102" width="272" height="50" rx="20" fill="#ffffff" stroke="#d7e4df" stroke-width="1.5"/>
+  <rect x="236" y="109" width="52" height="36" rx="12" fill="#f3ece2"/>
+  <rect x="160" y="114" width="68" height="9" rx="4.5" fill="#142624"/>
+  <rect x="176" y="130" width="52" height="10" rx="5" fill="#e4f0eb"/>
+  <circle cx="44" cy="127" r="10" fill="none" stroke="#bcd3cc" stroke-width="2"/>
+  <rect x="24" y="162" width="272" height="24" rx="12" fill="#f3ece2"/>
+  <rect x="200" y="171" width="84" height="7" rx="3.5" fill="#142624"/>
+</svg>

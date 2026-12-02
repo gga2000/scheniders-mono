@@ -21,6 +21,7 @@ import {
     ArrowLeft,
     ArrowRight,
     Baby,
+    Scissors,
     BookOpen,
     Car,
     Check,
@@ -81,6 +82,7 @@ interface OnboardingWizardProps {
  */
 const ICON_REGISTRY: Record<string, LucideIcon> = {
     Baby,
+    Scissors,
     BookOpen,
     Car,
     Dumbbell,

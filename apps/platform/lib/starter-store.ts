@@ -29,6 +29,7 @@ import { MENU_ID } from "./store-templates/menu";
 import { SHOWROOM_ID } from "./store-templates/showroom";
 import { GIFTS_ID } from "./store-templates/gifts";
 import { KIDS_ID } from "./store-templates/kids";
+import { BOOKING_ID } from "./store-templates/booking";
 import { applyContentPack, packCategoryRows, resolveContentPack } from "./store-templates/content-packs";
 import type { ContentPack, PackAttribute } from "./store-templates/content-packs";
 import { applyStoreCopy, type StoreCopy } from "./store-copy";
@@ -57,6 +58,7 @@ export const STARTER_VERTICALS: StarterVertical[] = [
     { id: "home_goods", label: "Home & furniture", recommendedTemplateId: SHOWROOM_ID },
     { id: "gifts", label: "Flowers & gifts", recommendedTemplateId: GIFTS_ID },
     { id: "kids", label: "Toys & kids", recommendedTemplateId: KIDS_ID },
+    { id: "booking", label: "Salons & clinics", recommendedTemplateId: BOOKING_ID },
     { id: "general", label: "Something else", recommendedTemplateId: SOUQ_ID },
 ];
 

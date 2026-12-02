@@ -18,6 +18,7 @@
 
 import type { GovernorateCode } from "../governorates";
 import type { StoreGiftWrapConfig, StoreSizeChartsConfig } from "../kids";
+import type { StoreBookingConfig } from "../booking";
 import type { DiscountCode } from "./discount-code";
 
 /** The largest cap a code can have: create_storefront_order takes up to nine
@@ -427,6 +428,9 @@ export interface StoreCommerceConfig {
   /** Age → size charts for suggesting a size (Kids template). Read by
    *  `activeSizeCharts`; nothing shows until the merchant reviews them. */
   size_charts?: StoreSizeChartsConfig;
+  /** Booking template (T10): opening hours and booking rules. No hours, no
+   *  times offered. */
+  booking?: StoreBookingConfig;
   /**
    * One-product store: the store's home address renders this product's page
    * (the product page stack, same URL, no redirect), so an ad that links to

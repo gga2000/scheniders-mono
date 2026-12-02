@@ -97,8 +97,9 @@ const schema = z.object({
   card_tint: z.boolean().optional(),
   /** Catalog cards: "gift" = the corner says «أهديها» and opens the
    *  product's page, where the gift is written and sent (Gifts); nothing
-   *  goes to a cart. Unset = the add button, unchanged. */
-  card_action: z.enum(["gift"]).optional().catch(undefined),
+   *  goes to a cart. "book" (Booking): the corner says «احجز» and opens the
+   *  booking with that service chosen. Unset = the add button, unchanged. */
+  card_action: z.enum(["gift", "book"]).optional().catch(undefined),
   /** Editorial cards: every second card sits lower, like a magazine page. */
   card_stagger: z.boolean().optional(),
   /**
@@ -489,7 +490,7 @@ function ProductGridRender({
           lowStockThreshold={props.low_stock_threshold}
           priority={cardPriority(i)}
           tinted={props.card_tint === true}
-          action={props.card_action === "gift" ? "gift" : "add"}
+          action={props.card_action ?? "add"}
         />
       ) : (
       <PricePillCard
