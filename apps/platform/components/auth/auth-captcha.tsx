@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { TurnstileBox, type TurnstileHandle } from "@scheniders/ui/turnstile";
 import type { TurnstileErrorKind } from "@scheniders/shared/turnstile-errors";
-import { env } from "@/lib/env";
+import { publicEnv as env } from "@/lib/env-public";
 import { reportError } from "@/lib/report-error";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 
