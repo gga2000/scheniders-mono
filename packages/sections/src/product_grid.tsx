@@ -85,6 +85,8 @@ const schema = z.object({
   /** "catalog" cards: the attribute (by key) whose value shows under the
    *  product name, e.g. battery life. Empty = no spec line. */
   key_spec_attribute: z.string().optional(),
+  /** Catalog cards: each photo on the product's own tint (Beauty). */
+  card_tint: z.boolean().optional(),
   /**
    * "row" = a compact horizontal snap row (maker / audience tags, orderable
    * first when paired with `query.sold_out_last`), built for the foot of a
@@ -133,6 +135,9 @@ const schema = z.object({
   catalog_stock_chip: z.boolean().optional(),
   /** Catalogue mode: keep the chip rail on screen under the search bar. */
   catalog_sticky_rail: z.boolean().optional(),
+  /** Catalogue mode without its own chips, sort and filters: the grid still
+   *  answers the page's search bar and need tiles. Unset = drawn. */
+  catalog_toolbar: z.boolean().optional(),
   /** Cards revealed per page in catalogue mode. Defaults to 12. */
   catalog_page_size: z.number().int().positive().optional(),
   /** Percentage-off chip on the photo, for products with a real saving. */
@@ -274,6 +279,15 @@ function productCountLabel(count: number, locale: LocaleCode): string {
 
 /* ---- render ----------------------------------------------------------- */
 
+
+/** Column counts and widths for a short row of catalogue cards, so each
+ *  card stays about the width it has in the full catalogue. */
+const SHORT_ROW: Record<number, { grid: string; width: string } | undefined> = {
+  1: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md", width: "max-w-xl" },
+  2: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md", width: "max-w-xl" },
+  3: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3", width: "max-w-4xl" },
+  4: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-4", width: "max-w-6xl" },
+};
 function ProductGridRender({
   props,
   ctx,
@@ -367,10 +381,17 @@ function ProductGridRender({
     const pageSize = props.query?.limit;
     const pillGridCls =
       "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    // A short row of catalogue cards (the product page's "goes with it", the
+    // thank-you page) keeps its cards at card size on a wide screen instead
+    // of leaving empty columns beside them: two sit in the buy column, three
+    // or four fill a box of their own width.
+    const shortRow = catalogCards && !category ? SHORT_ROW[pillItems.length] : undefined;
     // Catalog cards fill from the reading side in Arabic; price_pill grids
     // keep their frozen markup.
-    const gridCls =
-      catalogCards && readsRtl(locale) ? `${pillGridCls} [direction:rtl]` : pillGridCls;
+    const gridCls = cn(
+      shortRow ? shortRow.grid : pillGridCls,
+      catalogCards && readsRtl(locale) && "[direction:rtl]",
+    );
 
     // Category shortcuts. A shelf of six is a sample of the shop; without
     // these the only way onward is one "see all" link under the fold.
@@ -397,6 +418,7 @@ function ProductGridRender({
           keySpecKey={props.key_spec_attribute}
           lowStockThreshold={props.low_stock_threshold}
           priority={cardPriority(i)}
+          tinted={props.card_tint === true}
         />
       ) : (
       <PricePillCard
@@ -536,6 +558,7 @@ function ProductGridRender({
               stockChip={props.catalog_stock_chip === true}
               stickyRail={props.catalog_sticky_rail === true}
               partial={!category && ctx.products_partial === true}
+              toolbar={props.catalog_toolbar !== false}
             />
           </div>
         ) : props.enable_filters ? (
@@ -606,7 +629,7 @@ function ProductGridRender({
           // On a wide screen the catalogue keeps to the page's content box,
           // the same one as the search bar, the category tiles and the
           // footer, instead of running to the screen's edges.
-          <div data-catalog-width className="mx-auto max-w-6xl">
+          <div data-catalog-width className={cn("mx-auto", shortRow ? shortRow.width : "max-w-6xl")}>
             {content}
           </div>
         ) : (
@@ -727,8 +750,10 @@ const def: SectionDefinition<Props> = {
   // Only a catalog card with a key spec line reads attributes; every other
   // grid keeps the home page free of the extra query.
   needsProductAttributes: (raw) => {
-    const p = raw as { card_style?: unknown; key_spec_attribute?: unknown } | null;
-    return p?.card_style === "catalog" && typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "";
+    const p = raw as { card_style?: unknown; key_spec_attribute?: unknown; card_tint?: unknown } | null;
+    if (p?.card_style !== "catalog") return false;
+    // A merchant-picked tint, like a key spec, lives on an attribute.
+    return p.card_tint === true || (typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "");
   },
 };
 

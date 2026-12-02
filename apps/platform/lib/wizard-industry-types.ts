@@ -25,7 +25,7 @@ export interface WizardIndustry {
  */
 export const FALLBACK_INDUSTRIES: WizardIndustry[] = [
     { id: "fashion",     name: "Fashion & apparel",     name_ar: null, icon: "Shirt",          color: "#FF8899", recommended_template_id: "soft_light" },
-    { id: "beauty",      name: "Beauty & cosmetics",    name_ar: null, icon: "Sparkles",        color: "#FF69B4", recommended_template_id: "soft_light" },
+    { id: "beauty",      name: "Beauty & cosmetics",    name_ar: null, icon: "Sparkles",        color: "#FF69B4", recommended_template_id: "beauty" },
     { id: "electronics", name: "Electronics & gadgets", name_ar: null, icon: "Smartphone",      color: "#60A5FA", recommended_template_id: "souq" },
     { id: "food",        name: "Food & grocery",        name_ar: null, icon: "UtensilsCrossed", color: "#F59E0B", recommended_template_id: "soft_light" },
     { id: "home_goods",  name: "Home & furniture",      name_ar: null, icon: "Sofa",            color: "#8B5CF6", recommended_template_id: "souq" },

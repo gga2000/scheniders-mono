@@ -1,7 +1,11 @@
 // Beauty content pack — copy, starter categories and the
 // attributes shoppers filter by. No invented reviews: testimonials stay
 // empty until the merchant has real ones (the section then renders nothing).
+// The Arabic speaks to a woman throughout («اطلبي», «راسلينا», «تدفعين»),
+// as the Beauty template does, so one screen never mixes the two.
 import type { ContentPack } from "./types";
+import { BEAUTY_SHOWCASE_ATTRIBUTES } from "./beauty-showcase";
+import { NEUTRAL_HEADINGS } from "./headings";
 
 export const beautyPack: ContentPack = {
     id: "beauty",
@@ -100,8 +104,8 @@ export const beautyPack: ContentPack = {
             en: "Cash on delivery",
         },
         {
-            ar: "افتح وتأكد قبل ما تدفع",
-            en: "Check before you pay",
+            ar: "تفتحين وتتأكدين",
+            en: "Open and check",
         },
         {
             ar: "توصيل لكل المحافظات",
@@ -135,7 +139,7 @@ export const beautyPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                ar: "نعم — الدفع كاش عند الاستلام، وما تدفعين شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -143,11 +147,11 @@ export const beautyPack: ContentPack = {
     faq_orders: [
         {
             q_i18n: {
-                ar: "كيف ألغي طلبي؟",
+                ar: "شلون ألغي طلبي؟",
                 en: "How do I cancel an order?",
             },
             a_i18n: {
-                ar: "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+                ar: "تريدين تلغين طلبك؟ راسلينا على واتساب بأسرع وقت.",
                 en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
             },
         },
@@ -165,18 +169,18 @@ export const beautyPack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلينا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
     ],
     delivery: {
         inspection_i18n: {
-            ar: "افتح الطلب وتأكد قبل ما تدفع",
+            ar: "افتحي الطلب وتأكدي قبل ما تدفعين",
             en: "Open and check your order before you pay",
         },
         reassurance_i18n: {
-            ar: "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام",
+            ar: "تفتحين وتتأكدين قبل ما تدفعين — الدفع عند الاستلام",
             en: "Open and check before you pay — cash on delivery",
         },
     },
@@ -187,7 +191,7 @@ export const beautyPack: ContentPack = {
                 en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "تدفع كاش للمندوب لما يوصلك الطلب. ما تدفع ولا دينار مقدماً.",
+                ar: "تدفعين كاش للمندوب لما يوصلك الطلب. ما تدفعين ولا دينار مقدماً.",
                 en: "Pay the courier in cash when your order arrives. Nothing is paid up front.",
             },
         },
@@ -215,7 +219,7 @@ export const beautyPack: ContentPack = {
                 en: "Customer care",
             },
             body_i18n: {
-                ar: "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
+                ar: "راسلينا على واتساب ونتابع طلبك لحد ما يوصل.",
                 en: "Message us on WhatsApp and we follow your order with you until it arrives.",
             },
         },
@@ -272,7 +276,7 @@ export const beautyPack: ContentPack = {
                 en: "Shampoo, oils and masks",
             },
             cta_label_i18n: {
-                ar: "شوفهم",
+                ar: "شوفيهم",
                 en: "See them",
             },
         },
@@ -287,7 +291,7 @@ export const beautyPack: ContentPack = {
                 en: "Original fragrances",
             },
             cta_label_i18n: {
-                ar: "شوفهم",
+                ar: "شوفيهم",
                 en: "See them",
             },
         },
@@ -302,11 +306,52 @@ export const beautyPack: ContentPack = {
                 en: "Ready-to-gift sets",
             },
             cta_label_i18n: {
-                ar: "شوفهم",
+                ar: "شوفيهم",
                 en: "See them",
             },
         },
     ],
+    // The neutral titles, with every line that speaks to the shopper in the
+    // feminine.
+    headings: {
+        ...NEUTRAL_HEADINGS,
+        spotlights: {
+            eyebrow_i18n: NEUTRAL_HEADINGS.spotlights.eyebrow_i18n,
+            title_i18n: { ar: "تسوّقي حسب القسم", en: "Shop by category" },
+        },
+        pillars: {
+            eyebrow_i18n: NEUTRAL_HEADINGS.pillars.eyebrow_i18n,
+            title_i18n: { ar: "ليش تشترين منّا؟", en: "Why shop with us?" },
+        },
+        faq: {
+            ...NEUTRAL_HEADINGS.faq,
+            sub_more_i18n: {
+                ar: "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاجين شي ثاني راسلينا.",
+                en: "Answers to the questions we hear most, and you can always message us for more.",
+            },
+        },
+        contact_page: {
+            eyebrow_i18n: { ar: "تواصلي ويانا", en: "Contact us" },
+            title_i18n: { ar: "عندج سؤال؟ خلّي نساعدج", en: "Questions? Let us help" },
+            sub_i18n: {
+                ar: "راسلينا بأي سؤال، وتكدرين تشوفين الأسئلة الشائعة هم.",
+                en: "Send us any question. The FAQ may help too.",
+            },
+        },
+        see_all_i18n: { ar: "شوفيهم كلهم", en: "See them all" },
+    },
+    contact: {
+        home: {
+            title_i18n: { ar: "عندج سؤال؟", en: "Have a question?" },
+            sub_i18n: { ar: "اكتبي سؤالج على واتساب", en: "Write your question on WhatsApp" },
+            cta_label_i18n: { ar: "راسلينا على واتساب", en: "Chat on WhatsApp" },
+        },
+        more: {
+            title_i18n: { ar: "عندج أسئلة ثانية؟", en: "More questions?" },
+            sub_i18n: { ar: "إذا تحتاجين معلومات أكثر، راسلينا.", en: "If you need anything else, message us." },
+            cta_label_i18n: { ar: "تواصلي ويانا", en: "Contact us" },
+        },
+    },
     tagline_i18n: {
         ar: "عناية ومكياج أصلي، توصل لبابك",
         en: "Original skincare and makeup, delivered to your door",
@@ -491,5 +536,6 @@ export const beautyPack: ContentPack = {
             kind: "boolean",
             display_order: 5,
         },
+        ...BEAUTY_SHOWCASE_ATTRIBUTES,
     ],
 };

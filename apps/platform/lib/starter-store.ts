@@ -23,6 +23,7 @@ import type {
 import { STORE_TEMPLATES, applyStoreTemplate, getStoreTemplate } from "./store-templates";
 import { SOFT_LIGHT_ID } from "./store-templates/soft-light";
 import { SOUQ_ID } from "./store-templates/souq";
+import { BEAUTY_ID } from "./store-templates/beauty";
 import { applyContentPack, packCategoryRows, resolveContentPack } from "./store-templates/content-packs";
 import type { ContentPack, PackAttribute } from "./store-templates/content-packs";
 import { applyStoreCopy, type StoreCopy } from "./store-copy";
@@ -45,7 +46,7 @@ export interface StarterVertical {
 
 export const STARTER_VERTICALS: StarterVertical[] = [
     { id: "fashion", label: "Fashion & apparel", recommendedTemplateId: SOFT_LIGHT_ID },
-    { id: "beauty", label: "Beauty & cosmetics", recommendedTemplateId: SOFT_LIGHT_ID },
+    { id: "beauty", label: "Beauty & cosmetics", recommendedTemplateId: BEAUTY_ID },
     { id: "electronics", label: "Electronics & gadgets", recommendedTemplateId: SOUQ_ID },
     { id: "food", label: "Food & grocery", recommendedTemplateId: SOFT_LIGHT_ID },
     { id: "home_goods", label: "Home & furniture", recommendedTemplateId: SOUQ_ID },

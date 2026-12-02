@@ -19,6 +19,7 @@ import { CatalogCardAdd } from "./catalog-card-add";
 import { formatPrice } from "./format";
 import { isOptimizableImageHost } from "./image";
 import { keySpecLine } from "./key-spec";
+import { productTint } from "./product-tint";
 import { cardName } from "./product-name";
 import { souqString } from "./souq-strings";
 import { readsRtl } from "./reading";
@@ -32,6 +33,7 @@ export function CatalogCard({
   keySpecKey,
   lowStockThreshold,
   priority = false,
+  tinted = false,
 }: {
   product: Product;
   locale: LocaleCode;
@@ -39,6 +41,8 @@ export function CatalogCard({
   keySpecKey?: string;
   lowStockThreshold?: number;
   priority?: boolean;
+  /** The photo sits on the product's own tint (Beauty) instead of grey. */
+  tinted?: boolean;
 }) {
   const href = `/products/${encodeURIComponent(product.slug ?? product.id)}`;
   const left = unitsLeft(product);
@@ -68,7 +72,7 @@ export function CatalogCard({
           href={href}
           className="relative block aspect-square overflow-hidden"
           style={{
-            backgroundColor: "var(--bk-surface, #f2f4f8)",
+            backgroundColor: tinted ? productTint(product) : "var(--bk-surface, #f2f4f8)",
             borderRadius: "calc(var(--bk-radius-card, 1.375rem) - 0.375rem)",
           }}
         >

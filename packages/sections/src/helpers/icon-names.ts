@@ -122,6 +122,7 @@ export const ICON_NAMES = [
   "verified",
   "verified_user",
   "visibility",
+  "water_drop",
   "waving_hand",
   "wc",
   "woman",

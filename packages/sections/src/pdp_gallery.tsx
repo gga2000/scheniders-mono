@@ -38,6 +38,9 @@ const schema = z.object({
   aspect: aspectSchema.default("square"),
   /** "Last N in stock" flag shows when 0 < stock ≤ this. Additive. */
   low_stock_threshold: z.number().int().min(1).max(99).default(5),
+  /** Sit the photos on the product's own soft colour (its `tint`
+   *  attribute, or a steady one picked from its id) instead of white. */
+  stage_tint: z.boolean().optional(),
   /** "plain": the calm catalogue gallery (Souq). No stickers on the photo
    *  (the plain product header says the saving and the stock), quiet
    *  thumbnails kept to the photo's column, and the thumbnails and the

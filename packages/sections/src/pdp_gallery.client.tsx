@@ -30,6 +30,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { BentoCard, MaterialIcon, Sticker } from "./helpers/primitives";
+import { productTint } from "./helpers/product-tint";
 import { formatCount, formatPrice } from "./helpers/format";
 import type { CountForms } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -300,6 +301,7 @@ export function PdpGalleryRender({
   const stockLeft =
     (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0);
   const aspectClass = ASPECT_CLASS[props.aspect];
+  const stage = props.stage_tint ? { backgroundColor: productTint(product) } : undefined;
   // The plain look reads from the reader's side: the document is LTR in
   // every locale, so the rows take a right-to-left direction in Arabic.
   const plain = props.look === "plain";
@@ -345,6 +347,7 @@ export function PdpGalleryRender({
               <BentoCard
                 key={`${i}-${src}`}
                 bg="white"
+                style={stage}
                 size="sm"
                 className={cn("p-0 overflow-hidden relative", aspectClass)}
               >
@@ -402,6 +405,7 @@ export function PdpGalleryRender({
             <BentoCard
               key={`${i}-${src}`}
               bg="white"
+              style={stage}
               size="md"
               className={cn(
                 "p-0 overflow-hidden shrink-0 snap-center w-[85%] md:w-[55%] lg:w-[45%] relative",
@@ -441,6 +445,7 @@ export function PdpGalleryRender({
     <section className="px-4 py-6">
       <BentoCard
         bg="white"
+        style={stage}
         size="md"
         className={cn(
           "p-0 overflow-hidden relative mx-auto w-full max-w-xl",

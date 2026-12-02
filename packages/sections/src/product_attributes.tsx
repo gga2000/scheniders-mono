@@ -28,6 +28,7 @@ import {
   type ResolvedProductAttribute,
 } from "@scheniders/shared";
 import { MaterialIcon, Section, SectionHeader } from "./helpers/primitives";
+import { TINT_ATTRIBUTE_KEY } from "./helpers/product-tint";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
@@ -39,7 +40,9 @@ const schema = z.object({
   /** How the block is arranged. Controls come from each attribute's kind. */
   /** "tiles": up to four key specs as big numbers (40 / ساعة / البطارية).
    *  "table_folded": the full table inside a block that opens on tap. */
-  layout: z.enum(["stacked", "table", "accordion", "tiles", "table_folded"]),
+  /** "rings": every attribute measured in percent (10% vitamin C) as a
+   *  ring that fills to its value, with its name under it. */
+  layout: z.enum(["stacked", "table", "accordion", "tiles", "table_folded", "rings"]),
   /**
    * Which attributes to show, by key, in this order. Empty = every
    * attribute the product has, in the merchant's own display order.
@@ -201,6 +204,66 @@ function tableValue(attr: ResolvedProductAttribute, locale: LocaleCode): string 
   }
 }
 
+/** A range measured in percent: its unit reads "%" (or "٪") in any language. */
+function isPercent(attr: ResolvedProductAttribute): attr is Extract<ResolvedProductAttribute, { kind: "range" }> {
+  if (attr.kind !== "range") return false;
+  return Object.values(attr.def.unit_i18n ?? {}).some((u) => /[%٪]/.test(u ?? ""));
+}
+
+const RING_R = 26;
+const RING_C = 2 * Math.PI * RING_R;
+
+/** One ingredient as a ring filled to its share (10% → a tenth). */
+function PercentRing({
+  attr,
+  locale,
+}: {
+  attr: Extract<ResolvedProductAttribute, { kind: "range" }>;
+  locale: LocaleCode;
+}) {
+  const pct = Math.max(0, Math.min(100, attr.value));
+  const shown = Number.isInteger(attr.value) ? String(attr.value) : attr.value.toFixed(1);
+  return (
+    <div
+      data-attribute-ring={attr.def.key}
+      className="flex flex-col items-center gap-bk-xs rounded-bk-card bg-bk-surface-alt p-bk-sm text-center"
+    >
+      {/* The name comes first for a screen reader and shows under the ring. */}
+      <dt className="order-last font-bk-body text-xs font-bold leading-snug text-bk-ink">
+        {resolveI18n(attr.def.name_i18n, locale) || attr.def.key}
+      </dt>
+      <dd className="relative h-16 w-16">
+        <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90" aria-hidden="true">
+          <circle cx="32" cy="32" r={RING_R} fill="none" stroke="var(--bk-divider, rgb(43 31 35 / 0.12))" strokeWidth="6" />
+          <circle
+            cx="32"
+            cy="32"
+            r={RING_R}
+            fill="none"
+            stroke="var(--bk-primary, #b4375a)"
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={`${(pct / 100) * RING_C} ${RING_C}`}
+          />
+        </svg>
+        <bdi className="absolute inset-0 flex items-center justify-center font-bk-display text-sm font-black tabular-nums text-bk-ink">
+          {shown}%
+        </bdi>
+      </dd>
+    </div>
+  );
+}
+
+/** The tiles' and the rings' title: the product page's quiet heading, on
+ *  the reading side (the document is LTR in every locale). */
+function QuietHeading({ title, rtl }: { title: string; rtl: boolean }) {
+  return (
+    <h2 className={cn("mb-bk-sm font-bk-display text-xl font-black text-bk-ink text-balance", rtl && "text-right")}>
+      {title}
+    </h2>
+  );
+}
+
 /** A tile's big value and its small unit. */
 function tileValue(attr: ResolvedProductAttribute, locale: LocaleCode): { value: string; unit: string } {
   if (attr.kind === "range") {
@@ -215,7 +278,8 @@ function tileValue(attr: ResolvedProductAttribute, locale: LocaleCode): { value:
 /* ─────────────────────────────────────────────────────────────────── */
 
 function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
-  const all = ctx.product?.attributes ?? [];
+  // The product's tint is how it is drawn, not something it is.
+  const all = (ctx.product?.attributes ?? []).filter((a) => a.def.key !== TINT_ATTRIBUTE_KEY);
   if (all.length === 0) return null;
 
   // An explicit key list is both a filter and an ordering.
@@ -233,11 +297,35 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
   // on the right and a value reads before its unit (٤٠ ساعة).
   const readingDir = readsRtl(locale) ? "[direction:rtl]" : undefined;
 
+  if (props.layout === "rings") {
+    const rings = attrs.filter(isPercent).slice(0, 4);
+    if (rings.length === 0) return null;
+    return (
+      <Section density="dense">
+        {/* The buy column, like the tiles: the first ring on the reading side. */}
+        <div className="mx-auto max-w-xl">
+          {heading ? <QuietHeading title={heading} rtl={readsRtl(locale)} /> : null}
+          <dl data-attribute-rings className={cn("grid grid-cols-2 gap-bk-xs sm:grid-cols-4", readingDir)}>
+            {rings.map((attr) => (
+              <PercentRing key={attr.def.key} attr={attr} locale={locale} />
+            ))}
+          </dl>
+        </div>
+      </Section>
+    );
+  }
+
   if (props.layout === "tiles") {
     // Big-number tiles read best for values a shopper compares; a yes/no or
-    // a grouped list has no single number, so it stays in the full table.
+    // a grouped list has no single number, so it stays in the full table,
+    // and neither does prose over several lines (a how-to is not a spec).
     const tiles = attrs
-      .filter((a) => a.kind === "range" || a.kind === "enum" || a.kind === "text")
+      .filter(
+        (a) =>
+          a.kind === "range" ||
+          a.kind === "enum" ||
+          (a.kind === "text" && !/\n/.test(resolveI18n(a.value, locale))),
+      )
       .slice(0, 4);
     if (tiles.length === 0) return null;
     return (
@@ -245,7 +333,7 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
         {/* The product page's buy column: the tiles line up with the price
             and the buttons above them. */}
         <div className="mx-auto max-w-xl">
-          {heading ? <SectionHeader title={heading} /> : null}
+          {heading ? <QuietHeading title={heading} rtl={readsRtl(locale)} /> : null}
           <dl data-spec-tiles className={cn("grid grid-cols-2 gap-bk-xs sm:grid-cols-4", readingDir)}>
             {tiles.map((attr) => {
               const { value, unit } = tileValue(attr, locale);

@@ -216,6 +216,8 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     pinned_product_ids: { en: "Products shown first", ar: "منتجات تظهر أولاً", ku: "بەرهەمی یەکەم" },
     catalog_controls: { en: "Sort and filter bar", ar: "شريط الترتيب والفلترة", ku: "شریتی ڕیزکردن و فلتەر" },
     catalog_search: { en: "Search box", ar: "خانة البحث", ku: "خانەی گەڕان" },
+    catalog_toolbar: { en: "Category chips and filters", ar: "أزرار الفئات والفلاتر", ku: "دوگمەی پۆل و فلتەرەکان" },
+    single_wide: { en: "One photo at full width", ar: "صورة وحدة بكامل العرض", ku: "یەک وێنە بە پانی تەواو" },
     product_faq: { en: "Product questions", ar: "أسئلة المنتج", ku: "پرسیارەکانی بەرهەم" },
     contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
     trust_chips: { en: "Trust badges", ar: "شارات الثقة", ku: "نیشانەکانی متمانە" },
@@ -305,6 +307,15 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     catalog_page_search: { en: "Search from the top bar", ar: "البحث من الشريط اللي فوك", ku: "گەڕان لە شریتی سەرەوە" },
     catalog_stock_chip: { en: "“In stock now” filter", ar: "فلتر «متوفر هسه»", ku: "فلتەری «ئێستا هەیە»" },
     catalog_sticky_rail: { en: "Keep filters on screen", ar: "تثبيت الفلاتر بالشاشة", ku: "فلتەرەکان لەسەر شاشە بهێڵەوە" },
+    // Beauty (T3)
+    benefit: { en: "One line under the name", ar: "سطر تحت الاسم", ku: "دێڕێک لە ژێر ناو" },
+    attribute_value: { en: "Value it matches", ar: "القيمة اللي تطابقها", ku: "ئەو بەهایەی دەگونجێت" },
+    fallback_limit: { en: "Categories shown when no need fits", ar: "عدد الأقسام إذا ما كو حاجة تنطبق", ku: "ژمارەی بەشەکان" },
+    stage_tint: { en: "Photos on the product's colour", ar: "الصور على لون المنتج", ku: "وێنەکان لەسەر ڕەنگی بەرهەم" },
+    bundle_id: { en: "Bundle shown", ar: "الباقة المعروضة", ku: "پاکێجی پیشاندراو" },
+    card_tint: { en: "Cards on the product's colour", ar: "الكروت على لون المنتج", ku: "کارتەکان لەسەر ڕەنگی بەرهەم" },
+    morning_key: { en: "Morning steps from", ar: "خطوات الصبح من", ku: "هەنگاوەکانی بەیانی لە" },
+    night_key: { en: "Night steps from", ar: "خطوات الليل من", ku: "هەنگاوەکانی شەو لە" },
     look: { en: "Look", ar: "الشكل", ku: "شێوە" },
 };
 
@@ -416,4 +427,11 @@ export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
     table: { en: "Table", ar: "جدول", ku: "خشتە" },
     accordion: { en: "Fold-out list", ar: "قائمة قابلة للطي", ku: "لیستی نووشتاوە" },
     fast: { en: "Fast", ar: "سريع", ku: "خێرا" },
+    // Beauty (T3): the product tints and the new layouts
+    peach: { en: "Peach", ar: "خوخي", ku: "قەیسی" },
+    blush: { en: "Blush", ar: "وردي", ku: "پەمەیی" },
+    sage: { en: "Sage", ar: "أخضر فاتح", ku: "سەوزی کاڵ" },
+    clay: { en: "Clay", ar: "طيني", ku: "قوڕی" },
+    rings: { en: "Rings (percent)", ar: "دوائر (نسبة مئوية)", ku: "بازنە (لەسەدا)" },
+    routine: { en: "Routine, step by step", ar: "روتين خطوة بخطوة", ku: "ڕۆتین هەنگاو بە هەنگاو" },
 };

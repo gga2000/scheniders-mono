@@ -19,7 +19,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Category, Product } from "../types";
-import { applyCatalog, priceSplitFrom, SORTS } from "./catalog-filter";
+import { applyCatalog, matchesNeed, priceSplitFrom, SORTS } from "./catalog-filter";
 import { filterByQuery } from "./product-search";
 import type { CatalogSort } from "./catalog-filter";
 import { buildFacets, matchesFacets, type FacetId } from "./attribute-facets";
@@ -171,6 +171,7 @@ export function CatalogGrid({
   stockChip = false,
   stickyRail = false,
   partial = false,
+  toolbar = true,
 }: {
   items: CatalogItem[];
   categories: Category[];
@@ -201,6 +202,9 @@ export function CatalogGrid({
    * describes the sample.
    */
   partial?: boolean;
+  /** Draw the chips, sort and filter controls. Off, the grid still answers
+   *  the page's search and need tiles (Beauty), with nothing of its own. */
+  toolbar?: boolean;
 }) {
   const allProducts = useMemo(() => items.map((i) => i.product), [items]);
   const cardById = useMemo(
@@ -235,12 +239,19 @@ export function CatalogGrid({
     () => (showFacets ? buildFacets(allProducts, locale) : []),
     [showFacets, allProducts, locale],
   );
+  // A need tile above the grid (`need_tiles`) narrows the whole catalogue
+  // first, like a facet: every chip count below then describes the need.
+  const pageNeed = useCatalogQuery((st) => st.need);
+  const setPageNeed = useCatalogQuery((st) => st.setNeed);
+  const need = queryFromPage ? pageNeed : null;
   const products = useMemo(
     () =>
-      selectedFacets.size === 0
-        ? allProducts
-        : allProducts.filter((p) => matchesFacets(p, selectedFacets, facets)),
-    [allProducts, selectedFacets, facets],
+      allProducts.filter(
+        (p) =>
+          (selectedFacets.size === 0 || matchesFacets(p, selectedFacets, facets)) &&
+          (need === null || matchesNeed(p, need, categoryProductIds)),
+      ),
+    [allProducts, selectedFacets, facets, need, categoryProductIds],
   );
   const toggleFacet = (id: FacetId) =>
     setSelectedFacets((prev) => {
@@ -397,7 +408,7 @@ export function CatalogGrid({
     pageSize,
     query.trim(),
     selectedFacets,
-  )}|${inStockOnly ? "stock" : ""}`;
+  )}|${inStockOnly ? "stock" : ""}|${need?.id ?? ""}`;
   if (shownFor !== key) {
     setShownFor(key);
     setShown(pageSize);
@@ -418,6 +429,7 @@ export function CatalogGrid({
     price !== null ||
     query.trim() !== "" ||
     inStockOnly ||
+    need !== null ||
     selectedFacets.size > 0;
   const searchAllHref =
     partial && query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : null;
@@ -428,6 +440,7 @@ export function CatalogGrid({
     setSelectedFacets(new Set());
     setInStockOnly(false);
     setQuery("");
+    if (queryFromPage) setPageNeed(null);
   };
   const page = visible.slice(0, shown);
 
@@ -437,6 +450,7 @@ export function CatalogGrid({
     // the right, the rail scrolls from there, the first card is top right).
     <div data-catalog-grid className={readsRtl(locale) ? "[direction:rtl]" : undefined}>
       {/* Controls. Quiet by design — the grid below is the content. */}
+      {toolbar && (
       <div className="mb-bk-md flex flex-col gap-3">
         {showSearch && !queryFromPage && (
           <div className="relative">
@@ -760,6 +774,7 @@ export function CatalogGrid({
           </dialog>
         )}
       </div>
+      )}
 
       {page.length === 0 ? (
         <div data-catalog-empty className="flex flex-col items-center gap-3 py-bk-lg text-center">
