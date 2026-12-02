@@ -6,6 +6,8 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { Inbox, Check, X } from "lucide-react";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
+import { asksForStepUp } from "@/lib/team-admin-client";
 
 interface Req {
     id: string;
@@ -33,6 +35,8 @@ export function AccessRequestsCard() {
     const [tenants, setTenants] = useState<Tenant[]>([]);
     const [sel, setSel] = useState<Record<string, { tenantId: string; role: string }>>({});
     const [busyId, setBusyId] = useState<string | null>(null);
+    // The request whose approval waits for "Confirm it's you".
+    const [confirming, setConfirming] = useState<string | null>(null);
 
     const authHeader = async (): Promise<Record<string, string>> => {
         const { data } = await supabase.auth.getSession();
@@ -56,7 +60,7 @@ export function AccessRequestsCard() {
     const setReq = (id: string, patch: Partial<{ tenantId: string; role: string }>) =>
         setSel((s) => ({ ...s, [id]: { ...(s[id] ?? { tenantId: "", role: "employee" }), ...patch } }));
 
-    const approve = async (id: string) => {
+    const approve = async (id: string, stepUpToken?: string) => {
         const s = sel[id];
         if (!s?.tenantId) { toast.error(t("team.access.pickWorkspace")); return; }
         setBusyId(id);
@@ -64,10 +68,11 @@ export function AccessRequestsCard() {
             const res = await fetch("/api/admin/access-requests", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...(await authHeader()) },
-                body: JSON.stringify({ requestId: id, tenantId: s.tenantId, role: s.role || "employee" }),
+                body: JSON.stringify({ requestId: id, tenantId: s.tenantId, role: s.role || "employee", ...(stepUpToken === undefined ? {} : { step_up_token: stepUpToken }) }),
             });
             const j = await res.json().catch(() => ({}));
             if (res.ok) { toast.success(t("team.access.approved")); load(); }
+            else if (asksForStepUp(j)) setConfirming(id);
             else toast.error(t("team.access.approveFailed"), j.error || t("team.invite.tryAgain"));
         } finally { setBusyId(null); }
     };
@@ -124,7 +129,7 @@ export function AccessRequestsCard() {
                             </select>
                             <div className="flex items-center gap-1.5">
                                 <button
-                                    onClick={() => approve(r.id)}
+                                    onClick={() => void approve(r.id)}
                                     disabled={busyId === r.id}
                                     className="h-9 px-3 rounded-lg text-sm font-semibold text-white bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] disabled:opacity-50 flex items-center gap-1.5 transition-colors"
                                 >
@@ -142,6 +147,17 @@ export function AccessRequestsCard() {
                         </div>
                     ))}
                 </div>
+            )}
+            {confirming && (
+                <StepUpDialog
+                    purpose="accessApprove"
+                    onClose={() => setConfirming(null)}
+                    onProven={(token) => {
+                        const id = confirming;
+                        setConfirming(null);
+                        void approve(id, token);
+                    }}
+                />
             )}
         </div>
     );

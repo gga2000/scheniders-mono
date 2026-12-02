@@ -3,24 +3,31 @@ import { NextResponse } from "next/server";
 import { tenantMemberRoleFor } from "@/lib/tenant-member-role";
 import { withFailureReport } from "@/lib/job-monitor";
 import { isTeamLimitError, teamLimitResponse } from "@/lib/team-invites";
+import { bearerStepUpSession, spendFreshProof, STEP_UP_REQUIRED, withSpentProof } from "@/lib/auth/step-up";
 
 type Admin = ReturnType<typeof createSupabaseServiceClient>;
 
 const ALLOWED_ROLES = new Set(["admin", "employee", "viewer"]);
 
-/** Verify the caller is a super-admin. Returns { admin, userId } or an error response. */
+/**
+ * Verify the caller is a super-admin: an active admin_users row with the
+ * super_admin role, the staff list that only the service role writes. The
+ * profile's own role is not read: it is a column an admin-granting path could
+ * set, and a platform administrator is whoever the staff list says
+ * (security review round 4, R4-ST-02). Returns { admin, userId } or an error response.
+ */
 async function requireSuperAdmin(request: Request) {
     const token = request.headers.get("Authorization")?.replace("Bearer ", "");
     if (!token) return { error: NextResponse.json({ error: "Not authorized" }, { status: 401 }) };
     const { user, error: authError } = await verifyAccessToken(token);
     if (authError || !user) return { error: NextResponse.json({ error: "Not authorized" }, { status: 401 }) };
     const admin = createSupabaseServiceClient();
-    const { data: profile } = await admin.from("user_profiles").select("role, is_active").eq("id", user.id).single();
-    // A deactivated profile keeps its session, so is_active is checked here too (F-087).
-    if (profile?.role !== "super_admin" || profile.is_active === false) {
+    const { data: staff } = await admin.from("admin_users").select("admin_role, is_active").eq("user_id", user.id).maybeSingle();
+    // A deactivated row keeps its session, so is_active is checked here too (F-087).
+    if (staff?.admin_role !== "super_admin" || staff.is_active !== true) {
         return { error: NextResponse.json({ error: "Super-admins only" }, { status: 403 }) };
     }
-    return { admin: admin as Admin, userId: user.id };
+    return { admin: admin as Admin, userId: user.id, session: bearerStepUpSession(request, user.id) };
 }
 
 /** List pending access requests + all tenants (for the approve picker). */
@@ -37,16 +44,29 @@ async function handleGET(request: Request) {
     return NextResponse.json({ requests: requests ?? [], tenants: tenants ?? [] });
 }
 
-/** Approve a request: provision the user into a tenant with a role. */
+/**
+ * Approve a request: provision the user into a tenant with a role. Letting
+ * someone into a shop is what a stolen session would do to plant a way in, so
+ * the super admin proves it is them first (step-up, R4-ST-03): a password
+ * sign-in of moments ago, or a proof from /api/auth/step-up.
+ */
 async function handlePOST(request: Request) {
     const ctx = await requireSuperAdmin(request);
     if (ctx.error) return ctx.error;
-    const { admin, userId } = ctx;
+    const { admin, userId, session } = ctx;
 
     const body = await request.json().catch(() => ({}));
+    const proof = session ? await spendFreshProof(admin, session, typeof body.step_up_token === "string" ? body.step_up_token : undefined) : null;
+    if (!proof) {
+        return NextResponse.json({ error: "قبل ما نوافق على الطلب، لازم نتأكد انه انت.", code: STEP_UP_REQUIRED }, { status: 403 });
+    }
+    return withSpentProof(admin, proof, () => approveRequest(admin, userId, body));
+}
+
+async function approveRequest(admin: Admin, userId: string, body: Record<string, unknown>): Promise<NextResponse> {
     const requestId = String(body.requestId ?? "");
     const tenantId = String(body.tenantId ?? "");
-    const role = ALLOWED_ROLES.has(body.role) ? body.role : "employee";
+    const role = typeof body.role === "string" && ALLOWED_ROLES.has(body.role) ? body.role : "employee";
     if (!requestId || !tenantId) return NextResponse.json({ error: "Missing requestId or tenantId" }, { status: 400 });
 
     const { data: req } = await admin.from("access_requests")

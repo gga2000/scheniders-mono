@@ -22,6 +22,11 @@
 --     * an unknown order, and a topic the policies' pattern lets through that
 --       is no uuid, are refused and never error;
 --     * anon cannot run the check; a signed-in caller can.
+--   The store editor's co-editor channel, presence:store-editor:<shop> (after
+--   20261201145729_store_editor_presence_members_only, TI-R4-04): an active
+--   member of the shop joins and broadcasts; the support viewer, another
+--   shop's member, an invited member, a member whose profile is off and a
+--   signed-out caller cannot; look-alike topics are refused without an error.
 --
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
 -- failed check.
@@ -109,6 +114,14 @@ INSERT INTO realtime.messages (topic, extension, event, payload) VALUES
     ('presence:40000000-0000-4000-8000-0000000000ff', 'presence', 'track', '{}'),
     ('presence:------------------------------------', 'presence', 'track', '{}');
 
+-- Someone is already in each shop's store editor.
+INSERT INTO realtime.messages (topic, extension, event, payload) VALUES
+    ('presence:store-editor:10000000-0000-4000-8000-00000000000a', 'presence', 'track', '{}'),
+    ('presence:store-editor:10000000-0000-4000-8000-00000000000b', 'presence', 'track', '{}'),
+    ('presence:store-editor:not-a-shop', 'presence', 'track', '{}'),
+    ('presence:store-editor:10000000-0000-4000-8000-00000000000a:x', 'presence', 'track', '{}'),
+    ('presence:store-editor:------------------------------------', 'presence', 'track', '{}');
+
 DO $t$
 DECLARE
     a_topic constant text := 'chat:tenant:10000000-0000-4000-8000-00000000000a:presence';
@@ -191,6 +204,34 @@ BEGIN
 
     PERFORM pg_temp.check('order grants: anon cannot run the check', NOT has_function_privilege('anon', 'public.realtime_order_presence_allowed(text)', 'EXECUTE'));
     PERFORM pg_temp.check('order grants: a signed-in caller runs the check', has_function_privilege('authenticated', 'public.realtime_order_presence_allowed(text)', 'EXECUTE'));
+END
+$t$;
+
+-- The store editor's co-editor channel.
+DO $t$
+DECLARE
+    ea constant text := 'presence:store-editor:10000000-0000-4000-8000-00000000000a';
+    eb constant text := 'presence:store-editor:10000000-0000-4000-8000-00000000000b';
+    viewer_jwt constant text := '{"app_metadata":{"support_viewer":true},"session_id":"5e550000-0000-4000-8000-000000000001"}';
+BEGIN
+    PERFORM pg_temp.check('editor: member joins', pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}', ea));
+    PERFORM pg_temp.check('editor: member broadcasts', pg_temp.broadcasts('20000000-0000-4000-8000-00000000000a', '{}', ea));
+    PERFORM pg_temp.check('editor: member not on another shop''s editor', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}', eb));
+    PERFORM pg_temp.check('editor: no broadcast on another shop''s editor', NOT pg_temp.broadcasts('20000000-0000-4000-8000-00000000000a', '{}', eb));
+    PERFORM pg_temp.check('editor: viewer does not join', NOT pg_temp.joins('30000000-0000-4000-8000-000000000001', viewer_jwt, ea));
+    PERFORM pg_temp.check('editor: viewer does not broadcast', NOT pg_temp.broadcasts('30000000-0000-4000-8000-000000000001', viewer_jwt, ea));
+    PERFORM pg_temp.check('editor: other shop does not join A', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000b', '{}', ea));
+    PERFORM pg_temp.check('editor: other shop joins its own', pg_temp.joins('20000000-0000-4000-8000-00000000000b', '{}', eb));
+    PERFORM pg_temp.check('editor: invited does not join', NOT pg_temp.joins('20000000-0000-4000-8000-000000000001', '{}', ea));
+    PERFORM pg_temp.check('editor: profile off does not join', NOT pg_temp.joins('20000000-0000-4000-8000-000000000d15', '{}', ea));
+    PERFORM pg_temp.check('editor: signed out does not join', NOT pg_temp.joins('', '{}', ea));
+    PERFORM pg_temp.check('editor: signed out does not broadcast', NOT pg_temp.broadcasts('', '{}', ea));
+    PERFORM pg_temp.check('editor shape: no shop id', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}', 'presence:store-editor:not-a-shop'));
+    PERFORM pg_temp.check('editor shape: a longer name', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}', ea || ':x'));
+    PERFORM pg_temp.check('editor shape: 36 dashes', NOT pg_temp.joins('20000000-0000-4000-8000-00000000000a', '{}',
+        'presence:store-editor:------------------------------------'));
+    PERFORM pg_temp.check('editor grants: anon cannot run the check', NOT has_function_privilege('anon', 'public.realtime_editor_presence_allowed(text)', 'EXECUTE'));
+    PERFORM pg_temp.check('editor grants: a signed-in caller runs the check', has_function_privilege('authenticated', 'public.realtime_editor_presence_allowed(text)', 'EXECUTE'));
 END
 $t$;
 
