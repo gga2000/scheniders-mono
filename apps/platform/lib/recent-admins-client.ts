@@ -3,8 +3,8 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { removeTeamMember } from "@/lib/team-admin-client";
 
 /**
- * Browser side of the post-reset admins list (components/auth/reset-recent-admins.tsx):
- * the admins added to the owner's shops in the last 30 days
+ * Browser side of the post-reset list (components/auth/reset-recent-admins.tsx):
+ * the members added to the owner's shops in the last 30 days
  * (GET /api/team/recent-admins), and their removal through the same route as
  * Settings › Team's Remove (POST /api/team/remove-member).
  */
@@ -13,9 +13,12 @@ const recentAdmin = z.object({
     tenantId: z.string(),
     shop: z.string(),
     userId: z.string(),
+    role: z.string(),
+    /** Extra permissions granted to them in the last 30 days. */
+    extraPermissions: z.number().int().nonnegative(),
     name: z.string().nullable(),
     email: z.string().nullable(),
-    /** When they joined as admin, or were made admin: the latest within the 30 days. */
+    /** When they joined, were made admin or were given extra access: the latest within the 30 days. */
     addedAt: z.string(),
 });
 export type RecentAdmin = z.infer<typeof recentAdmin>;

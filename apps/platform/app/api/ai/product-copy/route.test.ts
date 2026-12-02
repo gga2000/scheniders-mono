@@ -52,7 +52,8 @@ const COPY = {
     ku: { title: "مۆم", description: "پێناسە." },
 };
 
-const RESET_AT = "2026-12-01T00:00:00Z";
+// Always ahead of the clock: the refusal answers Retry-After only for a reset still to come.
+const RESET_AT = new Date(Date.now() + 3_600_000).toISOString();
 const budgetSays = (refused: "store" | "never_paid" | "platform" | null) => ({
     data: refused === null
         ? { allowed: true, refused: null, reset_at: RESET_AT, never_paid: true, half_crossed: false }

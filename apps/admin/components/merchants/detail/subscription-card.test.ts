@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
 import { cleanup, fireEvent, render as draw, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AdminRole } from "@/types/admin";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import type { BillingLockSnapshot } from "@/lib/billing-lock-tools";
@@ -18,6 +18,17 @@ const send = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: send }));
 
 const { SubscriptionCard } = await import("./subscription-card");
+
+// The card reads whether the month has ended from the clock, and the month
+// below is a fixed one: without a fixed "today" these tests broke the day the
+// month ended (1 December). Only Date is faked, so waitFor still polls.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-20T09:00:00+00:00"));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 afterEach(() => {
   cleanup();

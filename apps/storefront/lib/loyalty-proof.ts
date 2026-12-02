@@ -49,6 +49,15 @@ const LIMIT_PER_PHONE = 10;
  *  place) allowed per day, across the loyalty proof and order tracking. */
 const MISS_WINDOW_SECONDS = 86_400;
 const MISSES_PER_PHONE = 20;
+/**
+ * And per week for one phone (security review round 4, IA-R4-02): a day's
+ * budget alone lets a guesser who knows a phone try 20 numbers every day for
+ * as long as they like, and the day's order numbers are few. Used up, the phone
+ * is locked for the rest of the week, so a stranger gets 30 tries a week, and
+ * a shopper who really placed an order never misses that often.
+ */
+const MISS_WEEK_SECONDS = 604_800;
+const MISSES_PER_PHONE_WEEK = 30;
 /** Loose per IP, as above: many shoppers share one CGNAT address. Kept per store, so one store's busy carrier address does not lock the same address out of every other store. */
 const MISSES_PER_IP = 200;
 
@@ -60,12 +69,13 @@ export interface ProofGuess {
   ip: string;
 }
 
-/** The day's wrong-guess buckets for a guess, with their limits. */
-function missBuckets(guess: ProofGuess): { key: string; limit: number }[] {
+/** The wrong-guess buckets for a guess, with their limits and windows. */
+function missBuckets(guess: ProofGuess): { key: string; limit: number; windowSeconds: number }[] {
   return [
-    { key: `proof-miss:phone:${phoneBucket(guess.tenantId, guess.phone)}`, limit: MISSES_PER_PHONE },
+    { key: `proof-miss:phone:${phoneBucket(guess.tenantId, guess.phone)}`, limit: MISSES_PER_PHONE, windowSeconds: MISS_WINDOW_SECONDS },
+    { key: `proof-miss:phone-week:${phoneBucket(guess.tenantId, guess.phone)}`, limit: MISSES_PER_PHONE_WEEK, windowSeconds: MISS_WEEK_SECONDS },
     // "unknown" is off the edge (local dev): one shared bucket would hold every such caller together.
-    ...(guess.ip !== "unknown" ? [{ key: `proof-miss:ip:${guess.tenantId}:${guess.ip}`, limit: MISSES_PER_IP }] : []),
+    ...(guess.ip !== "unknown" ? [{ key: `proof-miss:ip:${guess.tenantId}:${guess.ip}`, limit: MISSES_PER_IP, windowSeconds: MISS_WINDOW_SECONDS }] : []),
   ];
 }
 
@@ -76,7 +86,7 @@ function missBuckets(guess: ProofGuess): { key: string; limit: number }[] {
  */
 export async function proofGuessRefusal(guess: ProofGuess): Promise<number | null> {
   const buckets = missBuckets(guess);
-  const reads = await Promise.all(buckets.map(({ key }) => rateLimitSpent(key, MISS_WINDOW_SECONDS)));
+  const reads = await Promise.all(buckets.map(({ key, windowSeconds }) => rateLimitSpent(key, windowSeconds)));
   let wait: number | null = null;
   for (const [i, read] of reads.entries()) {
     if (read === null) return MISS_WINDOW_SECONDS;
@@ -85,10 +95,10 @@ export async function proofGuessRefusal(guess: ProofGuess): Promise<number | nul
   return wait;
 }
 
-/** Spend one of the day's wrong guesses for this phone and this address. */
+/** Spend one wrong guess for this phone (day and week) and this address. */
 export async function recordProofMiss(guess: ProofGuess): Promise<void> {
   await Promise.all(
-    missBuckets(guess).map(({ key, limit }) => consumeRateLimit(key, limit, MISS_WINDOW_SECONDS, "fail-closed")),
+    missBuckets(guess).map(({ key, limit, windowSeconds }) => consumeRateLimit(key, limit, windowSeconds, "fail-closed")),
   );
 }
 
