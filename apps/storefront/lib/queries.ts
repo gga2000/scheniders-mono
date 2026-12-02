@@ -5,7 +5,7 @@ import { createSupabasePublicClient } from "./supabase/server";
 import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock";
 import type { Tables } from "@scheniders/supabase";
 import type { PriceTier, ProductReview, ProductAttributeDef } from "@scheniders/shared";
-import { parseProductAttributeDefs, resolveProductAttributes } from "@scheniders/shared";
+import { parseProductAttributeDefs, pieceSizeFromDimensions, pieceSizeFromMeta, resolveProductAttributes } from "@scheniders/shared";
 import type { Product, Category, ProductVariant, ProductOptionSummary, VariantSummary } from "./types";
 
 type PublicClient = ReturnType<typeof createSupabasePublicClient>;
@@ -215,7 +215,8 @@ export function parseOption(o: {
         if (!m || typeof m !== "object") return [];
         const { label, hex } = m as { label?: unknown; hex?: unknown };
         if (typeof label !== "string") return [];
-        return [typeof hex === "string" ? { label, hex } : { label }];
+        const size = pieceSizeFromMeta(m);
+        return [{ label, ...(typeof hex === "string" ? { hex } : {}), ...(size ? { size } : {}) }];
       })
     : null;
   return { name: o.name, option_type: o.option_type ?? "custom", values, values_metadata: meta };
@@ -228,7 +229,7 @@ export function parseOption(o: {
  *  20260817125055_anon_products_column_lockdown.sql and later grants) —
  *  an ungranted column fails the whole anon select. */
 export const PRODUCT_COLUMNS =
-  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id";
+  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max";
 
 /**
  * Add-on offers attached to one product. PDP only, like tiers — and like
@@ -901,6 +902,7 @@ function normalizeProduct(row: Record<string, unknown>): Product {
     gallery_urls: coerceGalleryUrls(row.gallery_urls),
     feature_cards: coerceFeatureCards(row.feature_cards),
     gender: coerceGender(row.gender),
+    dimensions: pieceSizeFromDimensions(row.dimensions_json),
   };
 }
 

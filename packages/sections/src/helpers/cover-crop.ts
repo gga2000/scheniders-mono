@@ -9,8 +9,10 @@
 // (percent of the photo, as the merchant set it) no longer sits on its
 // piece if it is placed by the box's. This works out where the photo is
 // cut, keeping every dot in view when the box can hold them all (else as
-// many as it can), and where each dot then lands in the box. Without a
-// dot the photo is cut evenly, as object-fit: cover does.
+// many as it can), and where each dot then lands in the box. Each dot
+// keeps its whole tap target inside the box when there is room, else its
+// whole disc, else its centre. Without a dot the photo is cut evenly, as
+// object-fit: cover does.
 // =====================================================================
 
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
@@ -29,6 +31,8 @@ export interface CoverCrop {
 
 /** Room kept between a dot and the box's edge, px (half a 44px target). */
 const EDGE = 22;
+/** The least room that still shows a dot's disc whole (18px on the room, 16px on the look). */
+const DOT = 12;
 
 /**
  * One axis: how much of the scaled photo is cut before the box starts
@@ -40,11 +44,11 @@ function axis(points: number[], photo: number, box: number): { cut: number; at: 
   return { cut, at: points.map((p) => p - cut) };
 }
 
-/** The cut nearest the middle that keeps every point in the box: EDGE inside it if it can, else just inside. */
+/** The cut nearest the middle that keeps every point in the box: EDGE inside it if it can, else DOT, else just inside. */
 function cutAround(points: number[], over: number, box: number): number {
   const lo = Math.min(...points);
   const hi = Math.max(...points);
-  for (const edge of [EDGE, 0]) {
+  for (const edge of [EDGE, DOT, 0]) {
     const from = Math.max(0, hi + edge - box);
     const to = Math.min(over, lo - edge);
     if (from <= to) return Math.min(Math.max(over / 2, from), to);

@@ -70,6 +70,9 @@ export interface Product {
     // Build-your-own box: piece count (null = not a box) and the category of its pieces.
     box_slots?: number | null;
     box_category_id?: string | null;
+    made_to_order?: boolean;
+    lead_days_min?: number | null;
+    lead_days_max?: number | null;
     short_description?: string | null;
     // Funnel PDP note-highlight cards (products.feature_cards jsonb).
     // Rendered by the storefront pdp_direct_order section; empty/null = feature off.
@@ -148,6 +151,10 @@ export interface OptionValueMetadata {
     label: string;
     hex?: string;         // for color type
     measurement?: string; // for size type
+    /** A size's own outer size in cm (Showroom fit preview). */
+    width_cm?: number;
+    depth_cm?: number;
+    height_cm?: number;
     description?: string; // for material type
 }
 

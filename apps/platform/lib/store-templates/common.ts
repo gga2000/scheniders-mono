@@ -58,7 +58,7 @@ export function commercePages(
          *  to the Candy Bento card on these two pages. The search grid has
          *  no catalogue card: a catalogue template seeds its own search
          *  page from its catalogue grid. */
-        productCardStyle?: "price_pill" | "catalog" | "editorial";
+        productCardStyle?: "price_pill" | "catalog" | "editorial" | "showroom";
         /** The promises under the cart and the order form, as one calm
          *  row; the section's own two pills by default. */
         trust?: I18nString[];

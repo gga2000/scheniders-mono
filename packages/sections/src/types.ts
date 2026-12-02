@@ -17,6 +17,7 @@ import type {
   ResolvedProductAttribute,
   BaseProductVariant,
   Category,
+  PieceSize,
   ProductReview,
   StoreConfigV2,
 } from "@scheniders/shared";
@@ -57,6 +58,13 @@ export interface Product extends BaseProduct {
    *  not a box. The pieces are the products of `box_category_id`. */
   box_slots?: number | null;
   box_category_id?: string | null;
+  /** The piece's outer size seen from the front (products.dimensions_json,
+   *  read by `pieceSizeFromDimensions`). Null/absent = not given. */
+  dimensions?: PieceSize | null;
+  /** Made after the order, in the merchant's own days (`leadTimeLine`). */
+  made_to_order?: boolean | null;
+  lead_days_min?: number | null;
+  lead_days_max?: number | null;
   display_order?: number;
   images?: string[];
   /** Short marketing line (per-product promo notice on the funnel PDP). */
@@ -154,8 +162,9 @@ export interface ProductOptionSummary {
   option_type: string;
   /** The merchant's values, in the merchant's order. */
   values: string[];
-  /** Per value extras; a colour carries its swatch `hex`. */
-  values_metadata?: Array<{ label: string; hex?: string }> | null;
+  /** Per value extras; a colour carries its swatch `hex`, a size its own
+   *  outer `size` when the merchant gave one. */
+  values_metadata?: Array<{ label: string; hex?: string; size?: PieceSize }> | null;
 }
 
 /** A variant as a listing needs it: which options it is, whether it can be

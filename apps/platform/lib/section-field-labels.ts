@@ -227,6 +227,10 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     // One label for Menu's hero and Boutique's stories: both stand in
     // the store's own product photos until the merchant adds theirs.
     products_fallback: { en: "Use product photos until you add yours", ar: "استخدم صور المنتجات لحد ما تضيف صورك", ku: "تا وێنەی خۆت زیاد دەکەیت وێنەی بەرهەمەکان بەکاربهێنە" },
+    photos: { en: "Workshop photos", ar: "صور الورشة", ku: "وێنەکانی کارگە" },
+    lead_step: { en: "Add the making time as a step", ar: "أضف مدة الصنع كخطوة", ku: "ماوەی دروستکردن وەک هەنگاوێک زیاد بکە" },
+    same_category: { en: "Only pieces from the same category", ar: "بس قطع من نفس القسم", ku: "تەنها پارچەی هەمان پۆل" },
+    ask_label: { en: "Ask button text", ar: "نص زر السؤال", ku: "دەقی دوگمەی پرسیار" },
     product_faq: { en: "Product questions", ar: "أسئلة المنتج", ku: "پرسیارەکانی بەرهەم" },
     contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
     trust_chips: { en: "Trust badges", ar: "شارات الثقة", ku: "نیشانەکانی متمانە" },
@@ -453,4 +457,10 @@ export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
     routine: { en: "Routine, step by step", ar: "روتين خطوة بخطوة", ku: "ڕۆتین هەنگاو بە هەنگاو" },
     axes: { en: "Colour swatches and size chips", ar: "ألوان ومقاسات", ku: "ڕەنگ و قەبارە" },
     editorial: { en: "Editorial (sizes and colours)", ar: "كروت الأزياء (مقاسات وألوان)", ku: "کارتی جل (قەبارە و ڕەنگ)" },
+    rooms: { en: "Room cards", ar: "كروت الغرف", ku: "کارتی ژوورەکان" },
+    showroom: { en: "Showroom pieces (size and making time)", ar: "قطع المعرض (القياس ومدة الصنع)", ku: "پارچەی پیشانگا (قەبارە و ماوەی دروستکردن)" },
+    calm: { en: "Calm", ar: "هادئ", ku: "ئارام" },
+    hero: { en: "Full photo at the top", ar: "صورة كاملة بالبداية", ku: "وێنەی تەواو لە سەرەوە" },
+    dark: { en: "Dark", ar: "غامق", ku: "تاریک" },
+    light: { en: "Light", ar: "فاتح", ku: "ڕووناک" },
 };

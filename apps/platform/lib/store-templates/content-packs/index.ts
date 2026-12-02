@@ -11,6 +11,7 @@ import { beautyPack } from "./beauty";
 import { electronicsPack } from "./electronics";
 import { foodPack } from "./food";
 import { servicesPack } from "./services";
+import { furniturePack } from "./furniture";
 import { resolvePackContact, resolvePackHeadings } from "./headings";
 
 export type { ContentPack, PackAttribute, PackCategory, PackContact, PackHeadings } from "./types";
@@ -24,6 +25,7 @@ export const CONTENT_PACKS: ContentPack[] = [
     electronicsPack,
     foodPack,
     servicesPack,
+    furniturePack,
     generalPack,
 ];
 
@@ -74,7 +76,7 @@ export function trustIcon(label: I18nString): string {
     // Cash first: "cash on delivery" is about paying, not the courier.
     if (/cash|pay after|pay on/.test(en)) return "payments";
     if (/deliver|same.day/.test(en)) return "local_shipping";
-    if (/whatsapp|reply|answer/.test(en)) return "chat";
+    if (/whatsapp|reply|answer|\bask\b/.test(en)) return "chat";
     if (/track/.test(en)) return "location_on";
     if (/check|try|open|inspect/.test(en)) return "fact_check";
     return "verified";
@@ -190,6 +192,9 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                 // stays with the older directions' shelves (standard and
                 // price-pill cards).
                 if (b.card_style !== undefined && b.card_style !== "standard" && b.card_style !== "price_pill") break;
+                // A list or a row of other pieces under a product (Showroom's
+                // «ممكن يعجبك») is the direction's own too.
+                if (b.layout === "list" || b.layout === "row") break;
                 if (pageId === "home" || pageId === "product") {
                     const copy = pageId === "product" ? (pack.bestsellers_pdp ?? pack.bestsellers) : pack.bestsellers;
                     Object.assign(b, { eyebrow_i18n: copy.eyebrow_i18n, heading_i18n: copy.heading_i18n, subheading_i18n: copy.sub_i18n });

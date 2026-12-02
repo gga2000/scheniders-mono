@@ -20,13 +20,14 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly twelve directions with unique ids", () => {
+    it("ships exactly thirteen directions with unique ids", () => {
         // Eighth: One Product (T1), the first of the "how the store sells"
         // templates. Ninth: Souq (T4), search-first for shops with many products.
         // Tenth: Beauty (T3), each product on its own colour.
         // Eleventh: Boutique (T2), clothing picked by colour and size.
         // Twelfth: Menu (T6), one scrolling menu for food sellers.
-        expect(STORE_TEMPLATES).toHaveLength(12);
+        // Thirteenth: Showroom (T5), furniture shown in a room and to size.
+        expect(STORE_TEMPLATES).toHaveLength(13);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -150,6 +151,16 @@ describe("store templates", () => {
             if (home[0]?.type === "hero_stories") {
                 const grid = home.find((s) => s.type === "product_grid");
                 expect((grid?.base as Record<string, unknown>).card_style, `${tpl.id} grid`).toBe("editorial");
+                continue;
+            }
+            // A room hero opens on the merchant's own room photo: each dot
+            // and every showroom card leads to the piece's page, and the
+            // question goes to WhatsApp from «اسألنا» in the header.
+            if (home[0]?.type === "shop_the_look") {
+                expect((home[0].base as Record<string, unknown>).layout, `${tpl.id} room hero`).toBe("hero");
+                const grid = home.find((s) => s.type === "product_grid");
+                expect((grid?.base as Record<string, unknown>).card_style, `${tpl.id} grid`).toBe("showroom");
+                expect((tpl.globals.header?.base as Record<string, unknown> | undefined)?.ask_label_i18n, `${tpl.id} ask`).toBeDefined();
                 continue;
             }
             const hero = home.find((s) => s.type.startsWith("hero_"));

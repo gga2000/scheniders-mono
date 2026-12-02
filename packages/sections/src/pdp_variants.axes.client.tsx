@@ -37,6 +37,7 @@ export function VariantAxes({
   const select = useVariantStore((s) => s.select);
   const setPreview = useVariantStore((s) => s.setPreview);
   const registerPicker = useVariantStore((s) => s.registerPicker);
+  const sharePicks = useVariantStore((s) => s.setPicks);
 
   // Start from a choice made elsewhere on the page (the buy box), never from a default.
   const [picks, setPicks] = useState<Record<string, string | null>>(() => {
@@ -45,6 +46,9 @@ export function VariantAxes({
   });
 
   const rows = useMemo(() => optionRows(product, picks), [product, picks]);
+  useEffect(() => {
+    sharePicks(productId, picks);
+  }, [productId, picks, sharePicks]);
   const showsOptions = rows.length > 0;
 
   useEffect(() => {

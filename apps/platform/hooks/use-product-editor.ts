@@ -74,6 +74,10 @@ export interface ProductEditorFormData {
      *  whose products are its pieces. */
     box_slots: number | null;
     box_category_id: string | null;
+    /** Made after the order (Showroom), with the merchant's making days. */
+    made_to_order: boolean;
+    lead_days_min: number | null;
+    lead_days_max: number | null;
 
     // Variant options & variants
     variant_options: ProductOptionFormData[];
@@ -269,6 +273,9 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     storefront_sold_out: false,
     box_slots: null,
     box_category_id: null,
+    made_to_order: false,
+    lead_days_min: null,
+    lead_days_max: null,
     variant_options: [],
     variants: [],
     product_type: "physical",
@@ -474,6 +481,9 @@ export function productToFormData(product: Product): ProductEditorFormData {
         storefront_sold_out: product.storefront_sold_out ?? false,
         box_slots: product.box_slots ?? null,
         box_category_id: product.box_category_id ?? null,
+        made_to_order: product.made_to_order ?? false,
+        lead_days_min: product.lead_days_min ?? null,
+        lead_days_max: product.lead_days_max ?? null,
         variant_options: [], // loaded separately from product_options table
         variants: [...(product.variants ?? [])].sort(bySizeOrder).map((v) => ({
             id: v.id,
@@ -530,6 +540,23 @@ export function boxColumns(f: Pick<ProductEditorFormData, "box_slots" | "box_cat
     const slots = f.box_slots;
     const ok = typeof slots === "number" && Number.isInteger(slots) && slots >= 1 && slots <= 60 && !!f.box_category_id;
     return ok ? { box_slots: slots, box_category_id: f.box_category_id } : { box_slots: null, box_category_id: null };
+}
+
+/**
+ * The made-to-order columns as saved. The switch is kept as set; the days
+ * are kept only as a real range (1–365, from ≤ to; one day alone is both),
+ * so the store never shows a making time the merchant did not finish.
+ */
+export function madeToOrderColumns(f: Pick<ProductEditorFormData, "made_to_order" | "lead_days_min" | "lead_days_max">): {
+    made_to_order: boolean;
+    lead_days_min: number | null;
+    lead_days_max: number | null;
+} {
+    const day = (n: number | null) => (typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 365 ? n : null);
+    const lo = day(f.lead_days_min);
+    const hi = day(f.lead_days_max) ?? lo;
+    const ok = f.made_to_order && lo !== null && hi !== null && lo <= hi;
+    return { made_to_order: f.made_to_order, lead_days_min: ok ? lo : null, lead_days_max: ok ? hi : null };
 }
 
 /** Variant writes inside one editor save: the row is re-read once when the save ends. */
@@ -1120,6 +1147,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     storefront_stock: formData.storefront_stock,
                     storefront_sold_out: formData.storefront_sold_out,
                     ...boxColumns(formData),
+                    ...madeToOrderColumns(formData),
                     short_description: formData.short_description || undefined,
                     status: formData.status,
                     product_type: formData.product_type,
@@ -1236,6 +1264,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     storefront_stock: formData.storefront_stock,
                     storefront_sold_out: formData.storefront_sold_out,
                     ...boxColumns(formData),
+                    ...madeToOrderColumns(formData),
                     short_description: formData.short_description,
                     status: formData.status,
                     product_type: formData.product_type,
@@ -1400,6 +1429,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 storefront_stock: null,
                 storefront_sold_out: false,
                 ...boxColumns(formData),
+                ...madeToOrderColumns(formData),
                 short_description: formData.short_description || undefined,
                 status: "draft" as const,
                 product_type: formData.product_type,

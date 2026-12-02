@@ -6,6 +6,7 @@ import { souqTemplate } from "@/lib/store-templates/souq";
 import { beautyTemplate } from "@/lib/store-templates/beauty";
 import { boutiqueTemplate } from "@/lib/store-templates/boutique";
 import { menuTemplate } from "@/lib/store-templates/menu";
+import { showroomTemplate } from "@/lib/store-templates/showroom";
 import {
     humanizeFieldKey,
     resolveEnumValueLabel,
@@ -64,7 +65,7 @@ function collect(schema: unknown, fields: Set<string>, options: Set<string>): vo
 
 function templateSectionTypes(): string[] {
     const types = new Set<string>();
-    for (const tpl of [schenidersSignatureTemplate, oneProductTemplate, souqTemplate, beautyTemplate, boutiqueTemplate, menuTemplate]) {
+    for (const tpl of [schenidersSignatureTemplate, oneProductTemplate, souqTemplate, beautyTemplate, boutiqueTemplate, menuTemplate, showroomTemplate]) {
         for (const sections of Object.values(tpl.pages)) {
             for (const s of sections ?? []) types.add(s.type);
         }
@@ -73,7 +74,7 @@ function templateSectionTypes(): string[] {
     return [...types].sort();
 }
 
-describe("section field labels — signature, one-product, souq, beauty, boutique and menu template sections", () => {
+describe("section field labels — signature, one-product, souq, beauty, boutique, menu and showroom template sections", () => {
     const fields = new Set<string>();
     const options = new Set<string>();
     for (const type of templateSectionTypes()) {

@@ -26,6 +26,7 @@ import { SOUQ_ID } from "./store-templates/souq";
 import { BEAUTY_ID } from "./store-templates/beauty";
 import { BOUTIQUE_ID } from "./store-templates/boutique";
 import { MENU_ID } from "./store-templates/menu";
+import { SHOWROOM_ID } from "./store-templates/showroom";
 import { applyContentPack, packCategoryRows, resolveContentPack } from "./store-templates/content-packs";
 import type { ContentPack, PackAttribute } from "./store-templates/content-packs";
 import { applyStoreCopy, type StoreCopy } from "./store-copy";
@@ -51,7 +52,7 @@ export const STARTER_VERTICALS: StarterVertical[] = [
     { id: "beauty", label: "Beauty & cosmetics", recommendedTemplateId: BEAUTY_ID },
     { id: "electronics", label: "Electronics & gadgets", recommendedTemplateId: SOUQ_ID },
     { id: "food", label: "Food & grocery", recommendedTemplateId: MENU_ID },
-    { id: "home_goods", label: "Home & furniture", recommendedTemplateId: SOUQ_ID },
+    { id: "home_goods", label: "Home & furniture", recommendedTemplateId: SHOWROOM_ID },
     { id: "general", label: "Something else", recommendedTemplateId: SOUQ_ID },
 ];
 

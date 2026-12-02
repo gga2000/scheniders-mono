@@ -57,6 +57,21 @@ describe("coverCrop: the merchant's dots on a photo that covers its box", () => 
     expect(crop.objectPosition.startsWith("50% ")).toBe(true);
   });
 
+  it("keeps every dot whole when a phone photo's dots spread too far for their full targets", () => {
+    // A 4:5 room on a 1280 × 672 screen: 1280 × 1600 drawn, 672 shown. The
+    // dots span 640 px, more than the box less a 22 px margin each side.
+    const crop = coverCrop({ width: 896, height: 1120 }, { width: 1280, height: 672 }, [
+      { x: 40, y: 52 },
+      { x: 72, y: 78 },
+      { x: 68, y: 38 },
+    ]);
+    expect(crop.points.every(Boolean)).toBe(true);
+    for (const p of crop.points) {
+      expect((p?.y ?? 0) * 6.72).toBeGreaterThanOrEqual(12 - 0.1);
+      expect((p?.y ?? 0) * 6.72).toBeLessThanOrEqual(672 - 12 + 0.1);
+    }
+  });
+
   it("cuts evenly with no dot, as object-fit: cover does", () => {
     expect(coverCrop({ width: 1500, height: 1000 }, { width: 390, height: 700 }, []).objectPosition).toBe("50% 50%");
   });

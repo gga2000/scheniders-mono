@@ -16,6 +16,7 @@ import {
   SectionHeader,
 } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
+import { SHOWROOM_WARM_PANEL } from "./helpers/showroom-card";
 import { isOptimizableImageHost } from "./helpers/image";
 import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
@@ -32,8 +33,12 @@ const schema = z.object({
   limit: z.number().int().positive().max(24),
   /** "bento" (default): big photo cards. "tiles": one row of small tiles,
    *  the photo on a soft tint with the name under it, that scrolls
-   *  sideways on a phone (the Souq category row). */
-  layout: z.enum(["bento", "tiles"]).optional().catch(undefined),
+   *  sideways on a phone (the Souq category row). "rooms": tall photo
+   *  cards that swipe sideways, the name and the category's description
+   *  over the foot of the photo (the Showroom's rooms). */
+  layout: z.enum(["bento", "tiles", "rooms"]).optional().catch(undefined),
+  /** rooms only: a small brand-coloured line over the heading. */
+  kicker_i18n: i18nStringOptional.catch(undefined),
 });
 
 type Props = z.infer<typeof schema>;
@@ -102,6 +107,99 @@ function CategoryGridRender({
   const items = selectCategories(props, ctx);
   if (items.length === 0) return null;
   const heading = resolveI18n(props.heading_i18n, locale);
+
+  if (props.layout === "rooms") {
+    const kicker = resolveI18n(props.kicker_i18n, locale);
+    // A room's own photo fills the card; without one, its first piece
+    // stands whole on the warm panel (a cut-out would crop badly).
+    const byId = new Map(ctx.products.map((p) => [p.id, p]));
+    const pieceOf = (c: Category): string | null =>
+      (ctx.category_product_ids?.[c.id] ?? []).map((id) => byId.get(id)?.image_url).find((u): u is string => !!u) ?? null;
+    // Desktop: every room at once in the content box, three across (four
+    // on a wide screen when there are four or more), starting on the
+    // reading side; a phone swipes through them.
+    const columns = items.length >= 4 ? "md:grid-cols-3 lg:grid-cols-4" : "md:grid-cols-3";
+    return (
+      <section data-category-rooms className="py-bk-md">
+        <div className="px-5 md:px-4">
+          <div className="mx-auto max-w-6xl">
+            {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
+            {heading && <h2 className="font-bk-display text-[31px] font-semibold leading-[1.4] text-bk-ink">{heading}</h2>}
+          </div>
+        </div>
+        <div className="md:px-4">
+          <div
+            data-rooms-row
+            className={cn(
+              "mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]",
+              "md:mx-auto md:grid md:max-w-6xl md:snap-none md:overflow-visible md:px-0 md:pb-0",
+              columns,
+              // LTR document: the row takes the reading direction, so the
+              // first room sits on the right in Arabic and the rest scroll
+              // in from the left (a reversed row would hide its overflow).
+              readsRtl(locale) && "[direction:rtl]",
+            )}
+          >
+          {items.map((c, i) => {
+            const name = pickName(c, locale);
+            const photo = c.image_url ?? null;
+            const piece = photo ? null : pieceOf(c);
+            return (
+              <StoreLink
+                key={c.id}
+                href={`/categories/${c.slug}`}
+                data-room={c.slug}
+                data-room-photo={photo ? "room" : piece ? "piece" : "none"}
+                className={cn(
+                  "group relative block aspect-[3/4] w-[74%] max-w-[300px] shrink-0 snap-center overflow-hidden rounded-[2rem] bg-bk-surface-alt md:w-auto md:max-w-none",
+                  PRESSABLE,
+                )}
+                style={photo ? undefined : { background: SHOWROOM_WARM_PANEL }}
+              >
+                {photo && (
+                  <Image
+                    src={photo}
+                    alt=""
+                    fill
+                    priority={i === 0}
+                    sizes="(max-width: 767px) 74vw, (max-width: 1279px) 34vw, 380px"
+                    unoptimized={!isOptimizableImageHost(photo)}
+                    className="object-cover transition-transform duration-1000 motion-reduce:transition-none group-hover:scale-[1.06] group-active:scale-[1.06]"
+                  />
+                )}
+                {photo && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-0"
+                    style={{ background: "linear-gradient(180deg, transparent 50%, color-mix(in srgb, var(--bk-ink) 60%, transparent))" }}
+                  />
+                )}
+                {piece && (
+                  <span className="absolute inset-x-4 bottom-[34%] top-6">
+                    <Image
+                      src={piece}
+                      alt=""
+                      fill
+                      sizes="(max-width: 767px) 66vw, (max-width: 1279px) 30vw, 340px"
+                      unoptimized={!isOptimizableImageHost(piece)}
+                      className="object-contain drop-shadow-[0_14px_16px_color-mix(in_srgb,var(--bk-ink)_22%,transparent)] transition-transform duration-1000 motion-reduce:transition-none group-hover:scale-[1.04] group-active:scale-[1.04]"
+                    />
+                  </span>
+                )}
+                <span data-i18n-field className={cn("absolute inset-x-[18px] bottom-4 font-bk-display text-2xl font-semibold leading-[1.4]", photo ? "text-bk-surface" : "text-bk-ink")}>
+                  {name}
+                  {c.description && (
+                    <small data-i18n-field className="block font-bk-body text-[12.5px] font-medium opacity-90">{c.description}</small>
+                  )}
+                </span>
+              </StoreLink>
+            );
+          })}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (props.layout === "tiles") {
     return (
