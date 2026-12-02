@@ -6825,6 +6825,8 @@ export const en: Record<string, string> = {
     "notifications.msgCartRecovered": "An abandoned cart was recovered",
     "notifications.msgMemberJoined": "{ref} joined the team",
     "notifications.msgMemberJoinedNoName": "A new teammate joined the team",
+    "notifications.msgGoogleLinkMade": "A Google sign-in link was made for {ref}",
+    "notifications.msgGoogleLinkMadeNoName": "A Google sign-in link was made for a teammate",
     "notifications.msgRoleChanged": "{ref}'s role is now {role}",
     "notifications.msgRoleChangedNoName": "A teammate's role is now {role}",
     "notifications.markReadFailed": "Couldn't mark as read",

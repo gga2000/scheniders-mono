@@ -192,6 +192,7 @@ describe("/api/loyalty/balance", () => {
       expect(res.status).toBe(404);
       expect(missSpends(fake)).toEqual([
         { _key: PHONE_MISSES, _limit: 20, _window_seconds: 86_400 },
+        { _key: PHONE_MISSES.replace("proof-miss:phone:", "proof-miss:phone-week:"), _limit: 30, _window_seconds: 604_800 },
         { _key: IP_MISSES, _limit: 200, _window_seconds: 86_400 },
       ]);
     });

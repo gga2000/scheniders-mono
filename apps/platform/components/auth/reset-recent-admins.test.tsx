@@ -21,8 +21,8 @@ vi.mock("@/lib/recent-admins-client", () => ({
 
 import { ResetRecentAdmins } from "./reset-recent-admins";
 
-const SARA: RecentAdmin = { tenantId: "t1", shop: "متجر سارة", userId: "u1", name: "سارة", email: "sara@shop.iq", addedAt: "2026-11-27T10:00:00Z" };
-const OMAR: RecentAdmin = { tenantId: "t2", shop: "Shop B", userId: "u2", name: null, email: "omar@shop.iq", addedAt: "2026-11-20T10:00:00Z" };
+const SARA: RecentAdmin = { tenantId: "t1", shop: "متجر سارة", userId: "u1", role: "admin", extraPermissions: 0, name: "سارة", email: "sara@shop.iq", addedAt: "2026-11-27T10:00:00Z" };
+const OMAR: RecentAdmin = { tenantId: "t2", shop: "Shop B", userId: "u2", role: "employee", extraPermissions: 3, name: null, email: "omar@shop.iq", addedAt: "2026-11-20T10:00:00Z" };
 
 afterEach(() => {
     cleanup();

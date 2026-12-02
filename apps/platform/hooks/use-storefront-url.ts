@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { env } from "@/lib/env";
+import { publicEnv as env } from "@/lib/env-public";
 import { buildStorefrontUrl, pickPrimaryDomain } from "@/lib/storefront-url";
 
 export function useStorefrontUrl(slug: string, tenantId: string | null): string {

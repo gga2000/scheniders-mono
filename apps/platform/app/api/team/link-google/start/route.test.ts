@@ -40,8 +40,17 @@ function start(extra: Record<string, unknown> = {}, token = bearer(Date.now() - 
     );
 }
 
+/** The admin's own row (current shop), and the names read for the bell line. */
+function profiles(call: FakeCall): FakeResult {
+    if (call.table !== "user_profiles") return {};
+    const names = call.filters.some((f) => f.method === "in");
+    return names
+        ? { data: [{ id: ADMIN, display_name: "Ali", email: "ali@example.com" }, { id: STAFF, display_name: "Sara", email: "sara@example.com" }] }
+        : { data: { current_tenant_id: TENANT } };
+}
+
 beforeEach(() => {
-    answer = (call) => (call.table === "user_profiles" ? { data: { current_tenant_id: TENANT } } : {});
+    answer = profiles;
     fake = fakeServiceClient((call) => answer(call));
 });
 
@@ -71,11 +80,26 @@ describe("POST /api/team/link-google/start", () => {
 
     it("says so when the link could not be written", async () => {
         answer = (call) => {
-            if (call.table === "user_profiles") return { data: { current_tenant_id: TENANT } };
             if (call.table === "account_link_tokens") return { error: { message: "boom" } };
-            return {};
+            return profiles(call);
         };
         const res = await start({}, bearer(Date.now() - 60_000));
         expect(res.status).toBe(400);
+    });
+
+    it("writes a bell line naming the admin and the member, and undoes the link when it cannot (R4-AUTH-02)", async () => {
+        const res = await start();
+        expect(res.status).toBe(200);
+        const notice = fake.calls.find((c) => c.table === "notifications");
+        expect(notice?.op).toBe("insert");
+        expect(notice?.payload).toMatchObject({ tenant_id: TENANT, type: "team.google_link_made", category: "team", audience: "tenant", entity_id: STAFF, actor_name: "Ali", entity_label: "Sara" });
+
+        answer = (call) => {
+            if (call.table === "notifications") return { error: { message: "boom" } };
+            return profiles(call);
+        };
+        const failed = await start();
+        expect(failed.status).toBe(500);
+        expect(fake.calls.some((c) => c.table === "account_link_tokens" && c.op === "delete")).toBe(true);
     });
 });
