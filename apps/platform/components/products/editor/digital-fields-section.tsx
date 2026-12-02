@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import { Download, Key, FileText, Upload, Loader2, ExternalLink } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { env } from "@/lib/env";
+import { publicEnv as env } from "@/lib/env-public";
 import {
     DIGITAL_FILES_BUCKET,
     DIGITAL_FILE_MAX_BYTES,

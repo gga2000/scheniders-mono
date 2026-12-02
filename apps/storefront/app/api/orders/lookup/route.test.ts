@@ -170,6 +170,7 @@ describe("POST /api/orders/lookup", () => {
       expect(res.status).toBe(404);
       expect(missCalls()).toEqual([
         [PHONE_KEY, 20, 86_400, "fail-closed"],
+        [PHONE_KEY.replace("proof-miss:phone:", "proof-miss:phone-week:"), 30, 604_800, "fail-closed"],
         [`proof-miss:ip:${TENANT}:198.51.100.2`, 200, 86_400, "fail-closed"],
       ]);
     });
@@ -191,6 +192,18 @@ describe("POST /api/orders/lookup", () => {
       expect(res.headers.get("Retry-After")).toBe("50000");
       expect(rpc).not.toHaveBeenCalled();
       expect(rateLimitSpent).toHaveBeenCalledWith(PHONE_KEY, 86_400);
+    });
+
+    it("429s for the rest of the week once the phone's week is used up, though its day is not (IA-R4-02)", async () => {
+      const WEEK_KEY = PHONE_KEY.replace("proof-miss:phone:", "proof-miss:phone-week:");
+      rateLimitSpent.mockImplementation(async (key: string) =>
+        key === WEEK_KEY ? { spent: 30, retryAfterSeconds: 400_000 } : { spent: 0, retryAfterSeconds: 0 },
+      );
+      const res = await POST(req({ tenant_id: TENANT, order_number: "4260910009", phone: "0770 123 4567" }, { "x-real-ip": "198.51.100.2" }));
+      expect(res.status).toBe(429);
+      expect(res.headers.get("Retry-After")).toBe("400000");
+      expect(rpc).not.toHaveBeenCalled();
+      expect(rateLimitSpent).toHaveBeenCalledWith(WEEK_KEY, 604_800);
     });
 
     it("429s once the address's day is used up, whatever the phone", async () => {
