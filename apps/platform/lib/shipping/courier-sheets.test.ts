@@ -22,6 +22,14 @@ const order = (extra: Partial<CourierSheetOrder> = {}): CourierSheetOrder => ({
 });
 
 describe("courier sheets", () => {
+    it("a gift goes to its receiver, the sender is the second number, and a sender-paid gift collects nothing", () => {
+        const gift = order({ is_gift: true, recipient_name: "سارة", recipient_phone: "07803334444", payer: "sender" });
+        const [prime] = primeSheet([gift]).rows;
+        expect(prime).toMatchObject({ "أسم المستلم": "سارة", "هاتف المستلم": "7803334444", "هاتف المستلم 2": "7701234567", "المبلغ عراقي": 0 });
+        const [waseet] = waseetSheet([{ ...gift, payer: "recipient" }]).rows;
+        expect(waseet).toMatchObject({ "اسم الزبون": "سارة", "السعر مع التوصيل": 55000 });
+    });
+
     it("Prime: COD is price plus delivery, the receipt number is the base order number", () => {
         const [row] = primeSheet([order({ order_id: "CHK-1001" })]).rows;
         expect(row).toMatchObject({

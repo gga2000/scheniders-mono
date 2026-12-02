@@ -26,6 +26,7 @@ import {
     Check,
     Dumbbell,
     Gem,
+    Gift,
     Heart,
     ImagePlus,
     Loader2,
@@ -76,7 +77,7 @@ interface OnboardingWizardProps {
 
 /**
  * Lucide icon registry keyed on the icon name stored in the `industries` DB
- * table. Covers all 13 seeded rows plus common extras for newly-added rows.
+ * table. Covers all 14 seeded rows plus common extras for newly-added rows.
  */
 const ICON_REGISTRY: Record<string, LucideIcon> = {
     Baby,
@@ -84,6 +85,7 @@ const ICON_REGISTRY: Record<string, LucideIcon> = {
     Car,
     Dumbbell,
     Gem,
+    Gift,
     Heart,
     Package,
     Shirt,

@@ -12,6 +12,7 @@ import { electronicsPack } from "./electronics";
 import { foodPack } from "./food";
 import { servicesPack } from "./services";
 import { furniturePack } from "./furniture";
+import { giftsPack } from "./gifts";
 import { resolvePackContact, resolvePackHeadings } from "./headings";
 
 export type { ContentPack, PackAttribute, PackCategory, PackContact, PackHeadings } from "./types";
@@ -26,6 +27,7 @@ export const CONTENT_PACKS: ContentPack[] = [
     foodPack,
     servicesPack,
     furniturePack,
+    giftsPack,
     generalPack,
 ];
 
@@ -79,6 +81,9 @@ export function trustIcon(label: I18nString): string {
     if (/whatsapp|reply|answer|\bask\b/.test(en)) return "chat";
     if (/track/.test(en)) return "location_on";
     if (/check|try|open|inspect/.test(en)) return "fact_check";
+    // A gift's card in the sender's words; the order confirmed with them.
+    if (/\bcard\b/.test(en)) return "edit_note";
+    if (/confirm/.test(en)) return "verified_user";
     return "verified";
 }
 
@@ -220,6 +225,9 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
             case "numbers_stat_strip":
                 // Fabricated press and statistics never ship; the merchant adds real ones.
                 b.items = [];
+                break;
+            case "gift_flow":
+                if (pack.gift_messages) b.messages = pack.gift_messages.map((m) => ({ ...m }));
                 break;
             case "site_footer":
                 if (pack.tagline_i18n) b.tagline_i18n = pack.tagline_i18n;

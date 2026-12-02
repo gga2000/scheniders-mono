@@ -114,6 +114,7 @@ export const DOOR_CHECK_SLOT_LINES: readonly I18nString[] = [
   { ar: "افتح الطلب وتأكد من العطر والختم قبل ما تدفع", en: "Open your order and check the perfume and its seal before you pay" },
   { ar: "تدفع بعد ما تشوف الشغل", en: "Pay after you see the work" },
   { ar: "تشوف القطعة قبل ما تدفع", en: "See the piece before you pay" },
+  { ar: "تشوف الهدية قبل ما تدفع", en: "See the gift before you pay" },
   { ar: "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام", en: "Open and check before you pay — cash on delivery" },
   { ar: "تشغّله وتفحصه عند المندوب — تدفع بعدها", en: "Power it on and check it with the courier — pay after" },
   { ar: "تجرّبها عند المندوب — تدفع إذا عجبتك", en: "Try it with the courier — pay only if you like it" },

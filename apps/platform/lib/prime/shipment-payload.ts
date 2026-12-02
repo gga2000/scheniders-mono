@@ -12,6 +12,7 @@ import {
 import { PRIME_LIMITS, type PrimeShipmentPayload, type PrimeShipmentUpdate } from "@/lib/prime/client";
 import { primePhone } from "@/lib/prime/phone";
 import { primeDistrictIdFor } from "@/lib/prime/district";
+import { deliveryContact } from "@scheniders/shared";
 import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
 
 /** The Prime merchant + shop a tenant ships as (prime_connections). */
@@ -94,7 +95,9 @@ export function buildPrimeShipment(order: CourierSheetOrder, merchant: PrimeMerc
     const state = toOmsGovernorateCode(courierGovernorateCode(order));
     if (!state) return { ok: false, reason: "no_governorate" };
 
-    const phone = primePhone(order.phone);
+    // A gift goes to the receiver; the sender is the second number.
+    const contact = deliveryContact(order);
+    const phone = primePhone(contact.phone);
     if (!phone) return { ok: false, reason: "bad_phone" };
 
     const receipt = labelReceiptNumber(order.order_id);
@@ -113,7 +116,7 @@ export function buildPrimeShipment(order: CourierSheetOrder, merchant: PrimeMerc
     const items = productType(order);
     const notes = courierNotes(order);
 
-    const secondPhone = primePhone(order.secondary_phone);
+    const secondPhone = primePhone(contact.secondary);
     const numericId = numericCaseId(order.order_id);
     const district = primeDistrictIdFor(order.prime_district, state);
     return {
@@ -124,7 +127,7 @@ export function buildPrimeShipment(order: CourierSheetOrder, merchant: PrimeMerc
             custReceiptNoOri: receipt,
             senderSystemCaseIdWithCharacters: order.order_id,
             ...(numericId ? { senderSystemCaseId: numericId } : {}),
-            receiverName: clip(order.customer_name, PRIME_LIMITS.receiverName),
+            receiverName: clip(contact.name, PRIME_LIMITS.receiverName),
             receiverHp1: phone,
             ...(secondPhone && secondPhone !== phone ? { receiverHp2: secondPhone } : {}),
             state,

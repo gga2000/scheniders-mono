@@ -33,6 +33,7 @@ import type {
     WaseetCityMapping,
 } from "@/types/waseet";
 import { PROVIDER_TIMEOUT_MS, requestNeverSent } from "@/lib/request-never-sent";
+import { deliveryContact } from "@scheniders/shared";
 
 // =============================================
 // CONSTANTS
@@ -474,16 +475,18 @@ export function mapOrderToWaseet(
     }
 
     const errors: string[] = [];
+    // A gift goes to the receiver; the sender is the second number.
+    const contact = deliveryContact(order);
 
     // 1. Phone: 07XXXXXXXXX → +9647XXXXXXXXX
-    const clientMobile = formatPhoneToStandard(order.phone);
+    const clientMobile = formatPhoneToStandard(contact.phone);
     if (!clientMobile.startsWith("+964") || clientMobile.length !== 14) {
-        errors.push(`Invalid primary phone: "${order.phone}" → "${clientMobile}" (expected +964XXXXXXXXXX, 14 chars)`);
+        errors.push(`Invalid primary phone: "${contact.phone}" → "${clientMobile}" (expected +964XXXXXXXXXX, 14 chars)`);
     }
 
     let clientMobile2: string | undefined;
-    if (order.secondary_phone) {
-        const converted = formatPhoneToStandard(order.secondary_phone);
+    if (contact.secondary) {
+        const converted = formatPhoneToStandard(contact.secondary);
         if (converted.startsWith("+964") && converted.length === 14) {
             clientMobile2 = converted;
         }
@@ -548,7 +551,7 @@ export function mapOrderToWaseet(
     const replacement: 0 | 1 = order.is_replacement ? 1 : 0;
 
     // 8. Customer name
-    if (!order.customer_name || order.customer_name.trim().length === 0) {
+    if (!contact.name || contact.name.trim().length === 0) {
         errors.push("Missing customer name");
     }
 
@@ -557,7 +560,7 @@ export function mapOrderToWaseet(
     }
 
     const body: WaseetCreateOrderBody = {
-        client_name: order.customer_name,
+        client_name: contact.name,
         client_mobile: clientMobile,
         city_id: cityId!,
         region_id: regionId!,

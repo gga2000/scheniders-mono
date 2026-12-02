@@ -5,7 +5,7 @@ import { createSupabasePublicClient } from "./supabase/server";
 import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock";
 import type { Tables } from "@scheniders/supabase";
 import type { PriceTier, ProductReview, ProductAttributeDef } from "@scheniders/shared";
-import { parseProductAttributeDefs, pieceSizeFromDimensions, pieceSizeFromMeta, resolveProductAttributes } from "@scheniders/shared";
+import { cleanOccasions, parseProductAttributeDefs, pieceSizeFromDimensions, pieceSizeFromMeta, resolveProductAttributes } from "@scheniders/shared";
 import type { Product, Category, ProductVariant, ProductOptionSummary, VariantSummary } from "./types";
 
 type PublicClient = ReturnType<typeof createSupabasePublicClient>;
@@ -229,7 +229,7 @@ export function parseOption(o: {
  *  20260817125055_anon_products_column_lockdown.sql and later grants) —
  *  an ungranted column fails the whole anon select. */
 export const PRODUCT_COLUMNS =
-  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max";
+  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max, occasions, gift_addon";
 
 /**
  * Add-on offers attached to one product. PDP only, like tiers — and like
@@ -903,6 +903,8 @@ function normalizeProduct(row: Record<string, unknown>): Product {
     feature_cards: coerceFeatureCards(row.feature_cards),
     gender: coerceGender(row.gender),
     dimensions: pieceSizeFromDimensions(row.dimensions_json),
+    occasions: cleanOccasions(row.occasions),
+    gift_addon: row.gift_addon === true,
   };
 }
 

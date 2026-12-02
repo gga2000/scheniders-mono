@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeIraqiMobile } from "@scheniders/shared";
+import { deliveryContact, normalizeIraqiMobile } from "@scheniders/shared";
 import { doorCashAmounts } from "@/lib/order-money";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
@@ -190,12 +190,13 @@ export function exportCellValue(order: CourierSheetOrder, key: ExportColumnKey, 
     switch (key) {
         case "order_number":
             return (order.order_id || "").replace(/^CHK-/, "");
+        // A gift goes to the receiver; the sender is the second number.
         case "customer_name":
-            return order.customer_name || "";
+            return deliveryContact(order).name;
         case "phone":
-            return formatPhoneForCourier(order.phone, ctx.phoneFormat);
+            return formatPhoneForCourier(deliveryContact(order).phone, ctx.phoneFormat);
         case "secondary_phone":
-            return formatPhoneForCourier(order.secondary_phone, ctx.phoneFormat);
+            return formatPhoneForCourier(deliveryContact(order).secondary, ctx.phoneFormat);
         case "governorate":
             return governorateNameAr(order);
         case "area":

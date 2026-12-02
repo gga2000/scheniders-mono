@@ -4164,6 +4164,12 @@ export type Database = {
           internal_notes: string | null
           is_archived: boolean | null
           is_gift: boolean | null
+          gift_message: string | null
+          gift_anonymous: boolean
+          gift_surprise: boolean
+          recipient_name: string | null
+          recipient_phone: string | null
+          payer: string | null
           is_pinned: boolean | null
           is_replacement: boolean | null
           is_return: boolean | null
@@ -4265,6 +4271,12 @@ export type Database = {
           internal_notes?: string | null
           is_archived?: boolean | null
           is_gift?: boolean | null
+          gift_message?: string | null
+          gift_anonymous?: boolean
+          gift_surprise?: boolean
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          payer?: string | null
           is_pinned?: boolean | null
           is_replacement?: boolean | null
           is_return?: boolean | null
@@ -4366,6 +4378,12 @@ export type Database = {
           internal_notes?: string | null
           is_archived?: boolean | null
           is_gift?: boolean | null
+          gift_message?: string | null
+          gift_anonymous?: boolean
+          gift_surprise?: boolean
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          payer?: string | null
           is_pinned?: boolean | null
           is_replacement?: boolean | null
           is_return?: boolean | null
@@ -5849,6 +5867,8 @@ export type Database = {
           lead_days_max: number | null
           lead_days_min: number | null
           made_to_order: boolean
+          occasions: string[]
+          gift_addon: boolean
           brand: string | null
           category_id: string | null
           compare_at_price: number | null
@@ -5904,6 +5924,8 @@ export type Database = {
           lead_days_max?: number | null
           lead_days_min?: number | null
           made_to_order?: boolean
+          occasions?: string[]
+          gift_addon?: boolean
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null
@@ -5959,6 +5981,8 @@ export type Database = {
           lead_days_max?: number | null
           lead_days_min?: number | null
           made_to_order?: boolean
+          occasions?: string[]
+          gift_addon?: boolean
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null

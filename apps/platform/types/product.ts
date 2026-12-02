@@ -73,6 +73,10 @@ export interface Product {
     made_to_order?: boolean;
     lead_days_min?: number | null;
     lead_days_max?: number | null;
+    /** Gift occasions this product fits (occasion_picker ids). */
+    occasions?: string[];
+    /** Offered as an extra in the gift flow. */
+    gift_addon?: boolean;
     short_description?: string | null;
     // Funnel PDP note-highlight cards (products.feature_cards jsonb).
     // Rendered by the storefront pdp_direct_order section; empty/null = feature off.

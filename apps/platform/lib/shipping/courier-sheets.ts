@@ -1,5 +1,5 @@
 import type * as XLSXTypes from "xlsx";
-import { toLatinDigits } from "@scheniders/shared";
+import { deliveryContact, toLatinDigits } from "@scheniders/shared";
 import type { Order } from "@/types/order";
 import { extractGovernorate } from "@/lib/address-validator";
 import { doorCashAmounts } from "@/lib/order-money";
@@ -37,12 +37,17 @@ export type CourierSheetOrder = Pick<
     | "is_replacement"
     | "prime_district"
     | "is_test"
+    | "is_gift"
+    | "recipient_name"
+    | "recipient_phone"
+    | "payer"
 >;
 
 /** The columns the sheets read, for a select. */
 export const COURIER_SHEET_COLUMNS =
     "id, order_id, customer_name, phone, secondary_phone, city, governorate_code, validated_governorate_code, " +
-    "address_details, items, notes, price, delivery_fee, discount_amount, payment_status, is_return, is_replacement, prime_district, is_test";
+    "address_details, items, notes, price, delivery_fee, discount_amount, payment_status, is_return, is_replacement, prime_district, is_test, " +
+    "is_gift, recipient_name, recipient_phone, payer";
 
 export type CourierSheet = {
     sheetName: string;
@@ -173,21 +178,23 @@ export function primeSheet(orders: CourierSheetOrder[]): CourierSheet {
             }
         }
 
+        // A gift goes to the receiver; the sender is the second number.
+        const contact = deliveryContact(order);
         return {
             "ملاحظات": sheetNotes(order),
             "عدد القطع": totalQuantity(order),
             "يحتوي على ارجاع بضاعة؟": order.is_return || order.is_replacement ? "Y" : "N",
-            "هاتف المستلم": cleanPhoneForExport(order.phone),
+            "هاتف المستلم": cleanPhoneForExport(contact.phone),
             "تفاصيل العنوان": order.address_details || order.city || "",
             "شفرة المحافظة": govCode,
-            "أسم المستلم": order.customer_name || "",
+            "أسم المستلم": contact.name,
             // `price` excludes delivery (see lib/order-money) — the courier must
             // collect price + delivery_fee, or the merchant eats the delivery.
             // A refund collects nothing: the label tells the driver what to pay.
             "المبلغ عراقي": doorCashAmounts(order).collect,
             "رقم الوصل": cleanOrderId,
             "كود الشحنة": "",
-            "هاتف المستلم 2": cleanPhoneForExport(order.secondary_phone || ""),
+            "هاتف المستلم 2": cleanPhoneForExport(contact.secondary),
             "نوع البضاعة": productType(order),
         };
     });
@@ -218,10 +225,12 @@ export function waseetSheet(orders: CourierSheetOrder[]): CourierSheet {
     ];
 
     const rows = orders.map((order) => {
+        // A gift goes to the receiver; the sender is the second number.
+        const contact = deliveryContact(order);
         return {
-            "اسم الزبون": order.customer_name || "",
-            "رقم الهاتف الاساسي": cleanPhoneForExport(order.phone),
-            "رقم الهاتف الثانوي": cleanPhoneForExport(order.secondary_phone || ""),
+            "اسم الزبون": contact.name,
+            "رقم الهاتف الاساسي": cleanPhoneForExport(contact.phone),
+            "رقم الهاتف الثانوي": cleanPhoneForExport(contact.secondary),
             "المحافظة": governorateNameAr(order),
             "المنطقة": order.address_details || "",
             "نوع البضاعه": productType(order),

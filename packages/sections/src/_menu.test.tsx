@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Category, PageConfig } from "@scheniders/shared";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { deliveryDayLabel, deliveryTimeLabel, choiceFor } from "./helpers/delivery-choice";
+import { DeliveryChips } from "./helpers/delivery-chips.client";
 import { piecesLabel } from "./helpers/menu-strings";
 import { itemsLabel } from "./helpers/souq-strings";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
@@ -148,6 +149,20 @@ describe("delivery_when", () => {
       },
     } as never;
     expect(renderSection(delivery_when, delivery_when.defaultProps, { tenant })).not.toContain("data-delivery-chip");
+  });
+
+  it("lays the chips out from the reader's side", () => {
+    const options = [
+      { date: "2026-11-29", window_id: "noon", from: "10:00", to: "13:00", offset: 0, weekday: "sun" as const },
+      { date: "2026-11-30", window_id: "noon", from: "10:00", to: "13:00", offset: 1, weekday: "mon" as const },
+    ];
+    const chips = (locale: "ar" | "en") =>
+      renderToStaticMarkup(<DeliveryChips tenantId="t1" options={options} selected={null} locale={locale} />);
+    // Arabic: today on the right and the later days scrolling in from the
+    // left (a reversed row would hide them), each chip reading from its right.
+    expect(chips("ar")).toMatch(/data-delivery-chips[^>]*class="[^"]*\[direction:rtl\]/);
+    expect(chips("ar")).not.toContain("flex-row-reverse");
+    expect(chips("en")).not.toContain("[direction:rtl]");
   });
 
   it("says the day and the window the way people say them", () => {

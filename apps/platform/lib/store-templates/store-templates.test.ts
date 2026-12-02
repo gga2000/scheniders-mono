@@ -20,14 +20,15 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly thirteen directions with unique ids", () => {
+    it("ships exactly fourteen directions with unique ids", () => {
         // Eighth: One Product (T1), the first of the "how the store sells"
         // templates. Ninth: Souq (T4), search-first for shops with many products.
         // Tenth: Beauty (T3), each product on its own colour.
         // Eleventh: Boutique (T2), clothing picked by colour and size.
         // Twelfth: Menu (T6), one scrolling menu for food sellers.
         // Thirteenth: Showroom (T5), furniture shown in a room and to size.
-        expect(STORE_TEMPLATES).toHaveLength(13);
+        // Fourteenth: Gifts (T8), a card written for someone else.
+        expect(STORE_TEMPLATES).toHaveLength(14);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -131,9 +132,11 @@ describe("store templates", () => {
         for (const tpl of STORE_TEMPLATES) {
             const home = tpl.pages.home ?? [];
             // A menu home lists every dish with its own quick add, so the
-            // menu is the grid and the hero only jumps down to it.
+            // menu is the grid and the hero only jumps down to it. A gifts
+            // home does the same with its row of gifts under the occasions,
+            // each with «أهديها».
             if (home[0]?.type === "hero_menu") {
-                expect(home.some((s) => s.type === "menu_list"), `${tpl.id} menu`).toBe(true);
+                expect(home.some((s) => s.type === "menu_list" || s.type === "occasion_picker"), `${tpl.id} menu`).toBe(true);
                 continue;
             }
             expect(home.some((s) => s.type === "product_grid")).toBe(true);

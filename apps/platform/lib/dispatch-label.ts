@@ -19,6 +19,7 @@ import { escapeHtml } from "@/lib/html-escape";
 import { FERMI_WORDMARK_SVG, PRIME_LOGO_SVG } from "@/lib/label-brand";
 import type { AfterSalePickup } from "@/lib/after-sale/label-pickups";
 import { deliverySlotParts, formatDeliverySlot, parseDeliverySlot, type DeliverySlot } from "@/lib/orders/delivery-slot";
+import { deliveryContact, isGiftDelivery } from "@scheniders/shared";
 
 const WARNING_SIGN = `<svg viewBox="0 0 24 22" class="dl-ico" aria-hidden="true"><path d="M12 1.2 23 20.8H1z" fill="#000"/><path d="M12 4.6 19.9 18.8H4.1z" fill="#fff"/><rect x="10.7" y="8.4" width="2.6" height="6" rx=".6" fill="#000"/><rect x="10.7" y="15.6" width="2.6" height="2.4" rx=".6" fill="#000"/></svg>`;
 const GLASS_SIGN = `<svg viewBox="0 0 20 24" class="dl-ico" aria-hidden="true"><path d="M3 1h14l-.6 6.2c-.4 4-3 6.4-6.4 6.6-3.4-.2-6-2.6-6.4-6.6z" fill="#000"/><path d="M10.6 1.6 8.8 5.4l2.4 1.6-2 4.2" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/><rect x="9" y="13.4" width="2" height="7" fill="#000"/><rect x="5" y="20.4" width="10" height="2.2" rx=".8" fill="#000"/></svg>`;
@@ -177,6 +178,12 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     // A gift parcel never prints its price: the recipient sees the label, and the
     // courier reads the amount to collect from the delivery company's app.
     const giftBox = Boolean(order.is_gift) && !afterSale;
+    // A gift is addressed to its receiver. The sender's number never goes on
+    // the parcel (they may have asked to stay anonymous); the courier has it
+    // as the second number in the delivery company's app.
+    const giftTo = giftBox && isGiftDelivery(order);
+    const contact = deliveryContact(order);
+    const altPhone = giftTo ? "" : order.secondary_phone;
     const items = mergeOrderItems(order.items).map((i) => ({ name: orderItemLabel(i), qty: i.quantity }));
     const pieces = items.reduce((sum, i) => sum + i.qty, 0);
     const e = (value: string | null | undefined) => escapeHtml(value ?? "");
@@ -198,7 +205,7 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     const noteLines = Math.max(
         1,
         (afterSale ? 3 : 2) -
-            Number((order.customer_name ?? "").length > DENSE_NAME_CHARS) -
+            Number(contact.name.length > DENSE_NAME_CHARS) -
             Number((order.address_details ?? "").length > DENSE_ADDRESS_CHARS) -
             Number(Boolean(order.is_replacement)),
     );
@@ -207,7 +214,7 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     const dense =
         afterSale ||
         Boolean(order.notes) ||
-        (order.customer_name ?? "").length > DENSE_NAME_CHARS ||
+        contact.name.length > DENSE_NAME_CHARS ||
         (order.address_details ?? "").length > DENSE_ADDRESS_CHARS;
     // With two logos beside it, a long number steps down a size so the logos keep a readable width.
     const shopLogo = Boolean(options.shopLogo);
@@ -231,9 +238,9 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     ${afterSale ? afterSaleLines(order, items, options.pickup) : ""}
     <div class="dl-cust">
         <div class="dl-who">
-            <div class="dl-nm"><div class="dl-k">اسم الزبون</div><div class="dl-name">${e(order.customer_name)}</div></div>
-            <div class="dl-tel dl-main"><span class="dl-lb">${PHONE_SIGN}<span class="dl-k">الهاتف</span></span><span class="dl-num">${e(formatLabelPhone(order.phone))}</span></div>
-            ${order.secondary_phone ? `<div class="dl-tel dl-alt"><span class="dl-lb"><span class="dl-k">احتياط</span></span><span class="dl-num">${e(formatLabelPhone(order.secondary_phone))}</span></div>` : ""}
+            <div class="dl-nm"><div class="dl-k">${giftTo ? "اسم المستلم" : "اسم الزبون"}</div><div class="dl-name">${e(contact.name)}</div></div>
+            <div class="dl-tel dl-main"><span class="dl-lb">${PHONE_SIGN}<span class="dl-k">الهاتف</span></span><span class="dl-num">${e(formatLabelPhone(contact.phone))}</span></div>
+            ${altPhone ? `<div class="dl-tel dl-alt"><span class="dl-lb"><span class="dl-k">احتياط</span></span><span class="dl-num">${e(formatLabelPhone(altPhone))}</span></div>` : ""}
         </div>
         ${giftBox
             ? `<div class="dl-cod dl-cod-gift"><div class="dl-k">${door.direction === "prepaid" ? CASH_LABEL.prepaid : "المبلغ في تطبيق المندوب"}</div><div class="dl-v">هدية</div><div class="dl-c">لا يُكتب السعر</div></div>`

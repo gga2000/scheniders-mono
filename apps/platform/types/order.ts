@@ -181,6 +181,15 @@ export interface Order {
     print_count?: number;
     last_batch_id?: string;
     is_gift?: boolean;
+    /** Gift (Gifts template): the card, and the receiver the courier meets.
+     *  The order's own customer is the sender. */
+    gift_message?: string | null;
+    gift_anonymous?: boolean;
+    gift_surprise?: boolean;
+    recipient_name?: string | null;
+    recipient_phone?: string | null;
+    /** Who pays a gift: "sender" (transfer first, collect 0) or "recipient". */
+    payer?: "sender" | "recipient" | null;
     /**
      * The Prime district picked on the new-order form, from Prime's own list for
      * the governorate; `state` is the Prime state code it belongs to. Sent to

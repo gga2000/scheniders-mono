@@ -29,5 +29,6 @@ export const FALLBACK_INDUSTRIES: WizardIndustry[] = [
     { id: "electronics", name: "Electronics & gadgets", name_ar: null, icon: "Smartphone",      color: "#60A5FA", recommended_template_id: "souq" },
     { id: "food",        name: "Food & grocery",        name_ar: null, icon: "UtensilsCrossed", color: "#F59E0B", recommended_template_id: "menu" },
     { id: "home_goods",  name: "Home & furniture",      name_ar: null, icon: "Sofa",            color: "#8B5CF6", recommended_template_id: "showroom" },
+    { id: "gifts",       name: "Flowers & gifts",       name_ar: null, icon: "Gift",            color: "#6F4AA8", recommended_template_id: "gifts" },
     { id: "general",     name: "Something else",        name_ar: null, icon: "Package",         color: "#6B7280", recommended_template_id: "souq" },
 ];

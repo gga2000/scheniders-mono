@@ -109,6 +109,8 @@ import hero_menu from "./hero_menu";
 import fit_preview from "./fit_preview";
 import order_timeline from "./order_timeline";
 import ask_pill from "./ask_pill";
+import occasion_picker from "./occasion_picker";
+import gift_flow from "./gift_flow";
 
 // One Product family (single-product funnel: colour block, pinned story)
 import hero_color_block from "./hero_color_block";
@@ -231,6 +233,8 @@ export const BUILTIN_SECTIONS = [
   fit_preview,
   order_timeline,
   ask_pill,
+  occasion_picker,
+  gift_flow,
 ];
 
 export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";

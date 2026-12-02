@@ -17,11 +17,16 @@
  * from this one function.
  */
 
+import { giftPaidBySender } from "@scheniders/shared";
+
 type OrderMoneyFields = {
     price?: number | null;
     delivery_fee?: number | null;
     discount_amount?: number | null;
     payment_status?: string | null;
+    /** A gift the sender pays for by transfer: the receiver pays nothing. */
+    is_gift?: boolean | null;
+    payer?: string | null;
 };
 
 /** Payment states where the customer has already paid — courier collects nothing. */
@@ -35,6 +40,9 @@ export function isPrepaid(paymentStatus?: string | null): boolean {
  */
 export function computeCodAmount(order: OrderMoneyFields): number {
     if (isPrepaid(order.payment_status)) return 0;
+    // A gift the sender pays for by transfer: the courier collects nothing
+    // from the receiver, paid yet or not (the shop confirms the transfer).
+    if (giftPaidBySender(order)) return 0;
 
     const price = Number(order.price) || 0;
     const deliveryFee = Number(order.delivery_fee) || 0;

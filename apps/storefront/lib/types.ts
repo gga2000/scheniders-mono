@@ -3,7 +3,7 @@
  * Base types come from @scheniders/shared; storefront extends them.
  */
 
-import type { BaseTenant, BaseProduct, BaseProductVariant, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize } from "@scheniders/shared";
+import type { BaseTenant, BaseProduct, BaseProductVariant, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId } from "@scheniders/shared";
 import type { ProductOptionSummary, VariantSummary } from "@scheniders/sections";
 
 // Re-export shared types used directly
@@ -58,6 +58,10 @@ export interface Product extends BaseProduct {
   made_to_order?: boolean | null;
   lead_days_min?: number | null;
   lead_days_max?: number | null;
+  /** Gift occasions (products.occasions, known ids only). */
+  occasions?: GiftOccasionId[];
+  /** Offered as an extra in the gift flow. */
+  gift_addon?: boolean;
   display_order?: number;
   images?: string[];
   /** Ordered gallery photo URLs from products.gallery_urls (jsonb, coerced to

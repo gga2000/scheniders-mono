@@ -18,6 +18,7 @@ import type {
   BaseProductVariant,
   Category,
   PieceSize,
+  GiftOccasionId,
   ProductReview,
   StoreConfigV2,
 } from "@scheniders/shared";
@@ -65,6 +66,10 @@ export interface Product extends BaseProduct {
   made_to_order?: boolean | null;
   lead_days_min?: number | null;
   lead_days_max?: number | null;
+  /** Gift occasions this product fits (occasion_picker ids). */
+  occasions?: GiftOccasionId[];
+  /** Offered as an extra in the gift flow. */
+  gift_addon?: boolean;
   display_order?: number;
   images?: string[];
   /** Short marketing line (per-product promo notice on the funnel PDP). */

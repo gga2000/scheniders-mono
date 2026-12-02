@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Occasion picker section preview">
+  <rect width="320" height="200" fill="#fcf8f5"/>
+  <rect x="176" y="22" width="120" height="14" rx="7" fill="#2b2233"/>
+  <circle cx="272" cy="70" r="20" fill="#f1e9f5" stroke="#6f4aa8" stroke-width="3"/>
+  <circle cx="214" cy="70" r="20" fill="#f9e4e6"/>
+  <circle cx="156" cy="70" r="20" fill="#f1e9f5"/>
+  <circle cx="98" cy="70" r="20" fill="#f9e4e6"/>
+  <rect x="232" y="100" width="64" height="7" rx="3" fill="#7a6d82"/>
+  <rect x="186" y="118" width="110" height="70" rx="22" fill="#f1e9f5"/>
+  <rect x="200" y="166" width="40" height="8" rx="4" fill="#2b2233"/>
+  <rect x="250" y="161" width="34" height="18" rx="9" fill="#2b2233"/>
+  <rect x="68" y="118" width="110" height="70" rx="22" fill="#f9e4e6"/>
+  <rect x="82" y="166" width="40" height="8" rx="4" fill="#2b2233"/>
+  <rect x="132" y="161" width="34" height="18" rx="9" fill="#2b2233"/>
+  <rect x="-50" y="118" width="110" height="70" rx="22" fill="#f1e9f5"/>
+</svg>

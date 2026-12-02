@@ -68,6 +68,17 @@ describe("labelCash", () => {
 });
 
 describe("generateDispatchLabelHTML", () => {
+    it("addresses a gift to its receiver and never prints the sender's number", () => {
+        const html = generateDispatchLabelHTML(
+            order({ is_gift: true, recipient_name: "سارة", recipient_phone: "07803334444", payer: "sender", secondary_phone: "07827008306" }),
+            { showBarcode: false },
+        );
+        expect(html).toContain("اسم المستلم");
+        expect(html).toContain("سارة");
+        expect(html).toContain("0780 333 4444");
+        expect(html).not.toContain("احتياط");
+    });
+
     it("escapes customer text", () => {
         const html = generateDispatchLabelHTML(
             order({ customer_name: '<img src=x onerror="alert(1)">', notes: "<b>x</b>", address_details: "a & b" }),

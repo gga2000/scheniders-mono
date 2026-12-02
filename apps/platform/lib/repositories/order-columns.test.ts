@@ -16,7 +16,8 @@ import {
  * (sduvpgqwhxragxtxztur), pulled 2026-10-12 (plus confirmation_dispatched_at,
  * 20261021130000, live 2026-10-22, and the abandoned_cart_* columns,
  * 20261027230000, live 2026-10-27, prime_district, 20261104003155, live
- * 2026-11-04, and courier_name, 20261116192057, live 2026-11-16) with:
+ * 2026-11-04, and courier_name, 20261116192057, live 2026-11-16, and the gift
+ * columns gift_message .. payer, 20261129120000, to apply before deploy) with:
  *
  *   select column_name from information_schema.columns
  *   where table_schema = 'public' and table_name = 'orders'
@@ -33,6 +34,7 @@ const ORDERS_TABLE_COLUMNS = new Set([
     "delivery_fee", "discount_amount", "is_return", "original_order_id", "is_archived",
     "secondary_phone", "delivery_slot", "source", "sequence_number", "delivered_at",
     "cancelled_at", "printed_at", "print_count", "last_batch_id", "is_gift", "tag_color",
+    "gift_message", "gift_anonymous", "gift_surprise", "recipient_name", "recipient_phone", "payer",
     "is_pinned", "delivery_order_id", "is_reviewed", "is_verified_customer",
     "contact_count", "address_status", "address_issues", "validated_governorate_code",
     "internal_notes", "assigned_to", "assigned_at", "product_cost", "item_unit_costs", "net_profit",

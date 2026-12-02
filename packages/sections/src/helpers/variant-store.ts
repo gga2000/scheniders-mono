@@ -60,8 +60,12 @@ export const useVariantStore = create<VariantState>()((set) => ({
   },
 }));
 
+/** What the choice reads from a product: its id, its variants and its
+ *  own stock. A section that holds a reduced product passes just these. */
+export type VariantSource = Pick<Product, "id" | "variants" | "sold_by_variant" | "stock_quantity" | "reserved_quantity">;
+
 /** Variants a shopper can actually pick: enabled, with a usable price. */
-export function sellableVariants(product: Product | null | undefined): ProductVariant[] {
+export function sellableVariants(product: VariantSource | null | undefined): ProductVariant[] {
   return (product?.variants ?? []).filter((v) => v && typeof v.id === "string");
 }
 
@@ -92,7 +96,7 @@ export interface SelectedVariant {
  * variant, even one with a single variant, waits for an explicit choice, and
  * the buying section asks for it.
  */
-export function useSelectedVariant(product: Product | null | undefined): SelectedVariant {
+export function useSelectedVariant(product: VariantSource | null | undefined): SelectedVariant {
   const productId = product?.id ?? "";
   const variants = sellableVariants(product);
   const chosenId = useVariantStore((s) => s.selected[productId] ?? null);
@@ -124,9 +128,14 @@ export function pickerOnPage(runtime: { page_section_types?: string[] }): boolea
   return runtime.page_section_types?.some((t) => PICKER_SECTIONS.has(t)) ?? false;
 }
 
+/** Units left of one variant: its stock less what unpaid orders hold. */
+export function variantStockLeft(variant: Pick<ProductVariant, "stock_quantity" | "reserved_quantity">): number {
+  return (variant.stock_quantity ?? 0) - (variant.reserved_quantity ?? 0);
+}
+
 /** Units left for a variant, or for the product when it has none. */
-export function stockLeftFor(product: Product, variant: ProductVariant | null): number {
-  if (variant) return (variant.stock_quantity ?? 0) - (variant.reserved_quantity ?? 0);
+export function stockLeftFor(product: Pick<Product, "stock_quantity" | "reserved_quantity">, variant: ProductVariant | null): number {
+  if (variant) return variantStockLeft(variant);
   return (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0);
 }
 
