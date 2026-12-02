@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { summarizeDelivery } from "@scheniders/shared";
 import { resolveStoreTenant, requireProduct } from "@/lib/route-guards";
 import {
   getProductBySlug,
-  getTenantPublicStats,
   getProductImages,
   getProductVariants,
-  listApprovedReviews,
   listCategories,
   listProducts,
 } from "@/lib/queries";
@@ -17,18 +14,9 @@ import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { SchneidersProductDetailClient } from "@/components/schneiders/product-detail-client";
 import { SchneidersProductCard } from "@/components/schneiders/product-card";
 import { ScribbleHeading } from "@/components/schneiders/primitives";
-import { pickV2Page, buildRuntimeContext } from "@/lib/storefront-runtime";
-import { V2Page } from "@/components/v2-page";
-import { JsonLd } from "@/components/json-ld";
-import {
-  getStorefrontBase,
-  productJsonLd,
-  breadcrumbJsonLd,
-  shippingDetailsJsonLd,
-  returnPolicyJsonLd,
-  metaDescription,
-  storeDisplayName,
-} from "@/lib/seo";
+import { pickV2Page } from "@/lib/storefront-runtime";
+import { V2ProductPage } from "@/components/v2-product-page";
+import { getStorefrontBase, metaDescription, storeDisplayName } from "@/lib/seo";
 
 interface Props {
   params: Promise<{ tenant: string; slug: string }>;
@@ -89,84 +77,17 @@ export default async function ProductPage({ params }: Props) {
   const v2 = tenant.store_config_v2 ?? null;
   const v2Page = pickV2Page(v2, "product");
   if (v2 && v2Page) {
-    const locale = v2.default_locale ?? "ar";
-    const runtime = buildRuntimeContext({
-      pageId: "product",
-      locale,
-      now: new Date(),
-      productId: product.id,
-    });
-    // P1-13: approved reviews ride in on the product so product_reviews
-    // renders its list in the SSR HTML (the client fetch is revalidation only).
-    const [related, reviews, publicStats] = await Promise.all([
-      listProducts(tenant.id, { limit: 24, withAttributes: true }),
-      listApprovedReviews(tenant.id, product.id),
-      getTenantPublicStats(tenant.id),
-    ]);
-    // A variant row without its own price sells at the product's price.
-    const pricedVariants = variants.map((v) => ({ ...v, price: v.price ?? product.price }));
-    const hydratedProduct = { ...product, images: allImages, variants: pricedVariants, reviews };
-
-    const { baseUrl } = await getStorefrontBase(tenantParam);
-    const ar = locale === "ar";
-    const productUrl = `${baseUrl}/products/${encodeURIComponent(product.slug ?? product.id)}`;
-    const inStock =
-      (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0) > 0;
-    // Delivery and returns in the rich result come from the SAME config the
-    // checkout charges and the product page shows — never a default. Both are
-    // omitted when the merchant has not configured them.
-    const commerce = v2.commerce;
-    // The offer is one unit at the offer price, so the fee is the one that
-    // basket pays — a free-delivery threshold the price already clears is
-    // honoured here exactly as the checkout honours it.
-    const delivery = summarizeDelivery(commerce, {
-      subtotalIqd: product.price,
-      itemCount: 1,
-    });
-    const shippingDetails = shippingDetailsJsonLd({
-      minFeeIqd: delivery.fee.min,
-      maxFeeIqd: delivery.fee.max,
-      etaHours: delivery.eta_hours,
-    });
-    const returnPolicy = returnPolicyJsonLd(commerce);
     return (
-      <>
-        <JsonLd
-          data={[
-            productJsonLd({
-              name: product.name,
-              url: productUrl,
-              image: allImages.length > 0 ? allImages : product.image_url,
-              description: product.description ?? null,
-              price: product.price,
-              inStock,
-              brand: product.brand?.trim() || storeDisplayName(tenant),
-              ratingAverage: product.avg_rating ?? null,
-              ratingCount: product.review_count ?? null,
-              sku: product.sku ?? null,
-              ...(shippingDetails ? { shippingDetails } : {}),
-              ...(returnPolicy ? { returnPolicy } : {}),
-            }),
-            breadcrumbJsonLd([
-              { name: ar ? "الرئيسية" : "Home", url: baseUrl || "/" },
-              { name: ar ? "المنتجات" : "Products", url: `${baseUrl}/products` },
-              { name: product.name, url: productUrl },
-            ]),
-          ]}
-        />
-        <V2Page
-          v2={v2}
-          page={v2Page}
-          runtime={runtime}
-          renderCtx={{
-            tenant,
-            products: related,
-            categories,
-            product: hydratedProduct,
-            public_stats: publicStats ?? undefined,
-          }}
-        />
-      </>
+      <V2ProductPage
+        tenantParam={tenantParam}
+        tenant={tenant}
+        product={product}
+        v2={v2}
+        page={v2Page}
+        images={allImages}
+        variants={variants}
+        categories={categories}
+      />
     );
   }
 

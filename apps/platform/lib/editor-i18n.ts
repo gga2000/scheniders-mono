@@ -171,6 +171,7 @@ export const STRINGS = {
         setting_loyalty: { en: "Loyalty points", ar: "نقاط الولاء", ku: "خاڵی دڵسۆزی" },
         setting_order_status: { en: "Order tracking messages", ar: "رسائل تتبّع الطلب", ku: "پەیامەکانی شوێنکەوتنی داواکاری" },
         setting_free_gift: { en: "Free gift", ar: "الهدية المجانية", ku: "دیاری بەخۆڕایی" },
+        setting_single_product: { en: "One-product home", ar: "واجهة منتج واحد", ku: "سەرەکی یەک بەرهەم" },
         setting_template_updates: { en: "Template updates", ar: "تحديثات القالب", ku: "نوێکارییەکانی ڕووکار" },
         setting_custom_pages: { en: "Custom pages", ar: "صفحات مخصّصة", ku: "پەڕە تایبەتەکان" },
         setting_nav: { en: "Navigation", ar: "التنقّل", ku: "ڕێنیشاندان" },
@@ -748,6 +749,20 @@ export const STRINGS = {
         threshold: { en: "Spend at least (IQD)", ar: "أقل مبلغ للطلب (د.ع)", ku: "لانیکەم بخەرجێنە (دینار)" },
         threshold_hint: { en: "Item subtotal, before delivery. The gift itself never counts toward it.", ar: "مجموع المنتجات قبل التوصيل. الهدية نفسها ما تنحسب.", ku: "کۆی کاڵاکان پێش گەیاندن." },
         incomplete: { en: "Not live yet — the store will not promise a gift until all three are set.", ar: "بعدها مو شغّالة. المتجر ما يعرض الهدية حتى تكمّل الحقول الثلاثة.", ku: "هێشتا کارا نییە — فرۆشگا بەڵێنی دیاری نادات هەتا هەرسێکیان دانەنرێن." },
+    },
+    single_product: {
+        intro: {
+            en: "For a store that sells one product. Your home address opens straight on that product's page, so an ad that links to your store lands on the offer and the order form. Leave it empty to keep your normal home page.",
+            ar: "لمتجر يبيع منتج واحد. رابط متجرك يفتح مباشرة على صفحة هذا المنتج، فالإعلان اللي يودّي لمتجرك ينزل الزبون على العرض واستمارة الطلب. اتركه فارغ حتى تبقى صفحتك الرئيسية العادية.",
+            ku: "بۆ فرۆشگایەک کە یەک بەرهەم دەفرۆشێت. ناونیشانی سەرەکیت ڕاستەوخۆ پەڕەی ئەو بەرهەمە دەکاتەوە. بەتاڵی بهێڵە بۆ پەڕەی سەرەکی ئاسایی.",
+        },
+        product: { en: "The product your home shows", ar: "المنتج اللي تعرضه الواجهة", ku: "ئەو بەرهەمەی سەرەکی پیشانی دەدات" },
+        product_hint: {
+            en: "The home uses your product page's sections. A hidden or deleted product is ignored and the normal home shows instead.",
+            ar: "الواجهة تستخدم أقسام صفحة المنتج. إذا المنتج مخفي أو محذوف تظهر الصفحة الرئيسية العادية.",
+            ku: "سەرەکی بەشەکانی پەڕەی بەرهەم بەکاردەهێنێت. بەرهەمی شاراوە یان سڕاوە پشتگوێ دەخرێت.",
+        },
+        clear: { en: "Show my normal home page", ar: "رجّع الصفحة الرئيسية العادية", ku: "پەڕەی سەرەکی ئاسایی پیشان بدە" },
     },
     picker: {
         choose_product: { en: "Choose a product", ar: "اختار منتج", ku: "بەرهەمێک هەڵبژێرە" },

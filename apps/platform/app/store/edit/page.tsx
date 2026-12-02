@@ -35,6 +35,7 @@ const DEEP_LINK_SCREENS: readonly SettingsSectionId[] = [
     "loyalty",
     "order_status",
     "free_gift",
+    "single_product",
     "template_updates",
     "custom_pages",
     "nav",

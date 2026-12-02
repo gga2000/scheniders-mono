@@ -27,6 +27,7 @@ import { EXPRESS_GUTTER } from "./gutter";
 import { HeroStage } from "./hero-stage";
 import { IdentityLabel, displayNameOf } from "./identity-label";
 import type { ExpressModel } from "./model";
+import { OfferCards } from "./offer-cards";
 import { OfferClock } from "./offer-clock";
 import { OrderLine } from "./order-line";
 import { phoneDigits, phoneIssue } from "./phone";
@@ -151,7 +152,23 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
           onFocusCapture={m.onFormFocus}
           className="scroll-mt-24 space-y-bk-md pt-bk-xs"
         >
-          {m.oos ? null : <ExpressForm m={m} landmark={landmark} setLandmark={setLandmark} />}
+          {/* The offer cards share the form's slot (on only when asked for),
+              so every config without them keeps the same tree and ids. */}
+          {m.oos ? null : props.offer_cards ? (
+            <>
+              <OfferCards
+                product={product}
+                basePrice={m.price}
+                maxQty={m.maxQty}
+                qty={m.qty}
+                setQty={m.setQty}
+                locale={locale}
+              />
+              <ExpressForm m={m} landmark={landmark} setLandmark={setLandmark} />
+            </>
+          ) : (
+            <ExpressForm m={m} landmark={landmark} setLandmark={setLandmark} />
+          )}
 
           {m.chosen.variants.length > 1 && !m.chosen.pickerMounted && (
             <div

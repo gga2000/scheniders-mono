@@ -20,6 +20,7 @@ import { chromeNightTemplate } from "./chrome-night";
 import { sunbleachTemplate } from "./sunbleach";
 import { signatureDirection } from "./scheniders-signature";
 import { softLightTemplate } from "./soft-light";
+import { oneProductTemplate } from "./one-product";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
@@ -33,6 +34,7 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
     chromeNightTemplate,
     sunbleachTemplate,
     signatureDirection,
+    oneProductTemplate,
 ];
 
 /**
