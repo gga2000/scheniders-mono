@@ -3,7 +3,7 @@
     <string name="setup_title">New orders ring on this phone</string>
     <string name="setup_body">Every new order rings with Fermi\'s sound, and keeps ringing until you open it.</string>
     <string name="setup_test">Test ring</string>
-    <string name="setup_heard">If you heard it, you\'re all set. Open the notification to stop it.</string>
+    <string name="setup_heard">If you heard it, you\'re all set. A real order keeps ringing until you open it; this test stops by itself.</string>
     <string name="setup_blocked">Notifications are off for this app. Turn them on in Settings so it can ring.</string>
     <string name="setup_open_settings">Open Settings</string>
     <string name="setup_continue">Continue and sign in</string>

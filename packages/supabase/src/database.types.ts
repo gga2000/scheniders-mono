@@ -819,6 +819,42 @@ export type Database = {
         }
         Relationships: []
       }
+      app_crash_reports: {
+        Row: {
+          android_sdk: number
+          app_version: number
+          device_id: string
+          device_label: string | null
+          happened_at: string
+          id: number
+          received_at: string
+          stack: string
+          thread: string
+        }
+        Insert: {
+          android_sdk: number
+          app_version: number
+          device_id: string
+          device_label?: string | null
+          happened_at: string
+          id?: never
+          received_at?: string
+          stack: string
+          thread: string
+        }
+        Update: {
+          android_sdk?: number
+          app_version?: number
+          device_id?: string
+          device_label?: string | null
+          happened_at?: string
+          id?: never
+          received_at?: string
+          stack?: string
+          thread?: string
+        }
+        Relationships: []
+      }
       app_devices: {
         Row: {
           alerts_on: boolean

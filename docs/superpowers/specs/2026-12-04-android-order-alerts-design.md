@@ -48,8 +48,16 @@ The web push path (`dispatch_notification` → `send-order-push`) is untouched.
 - A new order rings with `FLAG_INSISTENT` until the person opens the shade or the order. After 3 minutes
   with nobody opening it, the ring stops by itself and the order stays in the shade on a silent
   "not opened yet" channel (`RingTimeoutReceiver`), so a phone left on a desk does not ring all night.
+  A test ring (setup screen or Settings) rings 8 seconds and removes itself.
 - Package `com.usefermi.app`. Firebase is initialised from build config, so the app builds and runs
   before the Firebase project exists; alerts start once it does.
+- Crashes reach us: the app saves a crash's stack before Android closes it and posts it to
+  `/api/app/crash` on the next start (`app_crash_reports`, staff read it with SQL). Chrome's TWA
+  quality reports (a 404 or 5xx page, a page failing offline, a failed app link check) go the same
+  way as thread `chrome-quality`; androidbrowserhelper's default is to crash the app on purpose,
+  the likely cause of 1.0 closing mid-sign-in on the first phone test (4 Dec).
+- The setup screen opens the merchant app in a new task, as the home screen icon does; otherwise the
+  TWA launcher restarts itself and the restarted copy can close as "already open".
 
 ### Linking a phone to a person
 

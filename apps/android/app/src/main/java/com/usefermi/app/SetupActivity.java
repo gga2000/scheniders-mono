@@ -36,7 +36,13 @@ public final class SetupActivity extends Activity {
         openSettings.setOnClickListener(v -> openNotificationSettings());
         findViewById(R.id.continue_button).setOnClickListener(v -> {
             Device.markSetupDone(this);
-            startActivity(new Intent(this, FermiLauncherActivity.class));
+            // Opened exactly as the home screen icon opens it: in a new task.
+            // Without NEW_TASK the TWA launcher restarts itself in one, and the
+            // restarted copy, seeing the first copy not yet gone, takes the TWA
+            // for already open and closes, so the app vanishes instead of
+            // showing the sign-in page.
+            startActivity(new Intent(this, FermiLauncherActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             finish();
         });
     }

@@ -8,13 +8,18 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
 
-/** Makes the alert channels and starts push before any screen or message is handled. */
+/**
+ * Catches crashes, makes the alert channels and starts push before any screen
+ * or message is handled.
+ */
 public final class FermiApp extends Application {
     private static final String TAG = "FermiApp";
 
     @Override
     public void onCreate() {
         super.onCreate();
+        CrashReports.install(this);
+        CrashReports.sendPending(this);
         Alerts.createChannels(this);
         startPush(this);
     }
