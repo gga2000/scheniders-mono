@@ -403,6 +403,82 @@ BEGIN
     PERFORM pg_temp.check('authenticated: ran the dashboard stats', _n = 0);
 END $$;
 
+-- Running all-time totals per shop (orders trigger) ----------------------------
+DO $$
+DECLARE
+    _t uuid;
+    _o1 uuid;
+    _o2 uuid;
+    _bad int;
+    _n bigint;
+    _first timestamptz;
+BEGIN
+    -- After every order the suites above wrote, the totals equal a full count.
+    SELECT count(*) INTO _bad FROM (
+        SELECT tenant_id, count(*) AS n, min(created_at) AS first_at
+          FROM public.orders o
+         WHERE o.deleted_at IS NULL AND o.status <> 'pending_checkout'
+           AND NOT coalesce(o.is_test, false) AND NOT coalesce(o.guide_practice, false)
+           AND o.take_kind IS NULL
+         GROUP BY tenant_id
+    ) full_count
+    FULL JOIN (SELECT * FROM public.admin_shop_order_totals WHERE orders_all > 0) t
+      USING (tenant_id)
+    WHERE full_count.n IS DISTINCT FROM t.orders_all
+       OR full_count.first_at IS DISTINCT FROM t.first_order_at;
+    PERFORM pg_temp.check('totals: match a full count for every shop', _bad = 0);
+
+    INSERT INTO public.tenants (business_name, slug) VALUES ('tt totals', 'tt-totals') RETURNING id INTO _t;
+    INSERT INTO public.orders (tenant_id, order_id, customer_name, phone, items, price, status, created_at)
+    VALUES (_t, 'TT-TOT-1', 'tt', '0', '[]', 1000, 'pending', '2026-01-01 10:00:00+03')
+    RETURNING id INTO _o1;
+    INSERT INTO public.orders (tenant_id, order_id, customer_name, phone, items, price, status, created_at)
+    VALUES (_t, 'TT-TOT-2', 'tt', '0', '[]', 1000, 'pending', '2026-02-01 10:00:00+03')
+    RETURNING id INTO _o2;
+    SELECT orders_all, first_order_at INTO _n, _first FROM public.admin_shop_order_totals WHERE tenant_id = _t;
+    PERFORM pg_temp.check('totals: two new orders count', _n = 2 AND _first = '2026-01-01 10:00:00+03');
+
+    UPDATE public.orders SET status = 'delivered' WHERE id = _o1;
+    SELECT orders_all INTO _n FROM public.admin_shop_order_totals WHERE tenant_id = _t;
+    PERFORM pg_temp.check('totals: a status change leaves the count alone', _n = 2);
+
+    UPDATE public.orders SET deleted_at = now() WHERE id = _o1;
+    SELECT orders_all, first_order_at INTO _n, _first FROM public.admin_shop_order_totals WHERE tenant_id = _t;
+    PERFORM pg_temp.check('totals: deleting the first order moves first order to the next',
+        _n = 1 AND _first = '2026-02-01 10:00:00+03');
+
+    UPDATE public.orders SET deleted_at = NULL WHERE id = _o1;
+    SELECT orders_all, first_order_at INTO _n, _first FROM public.admin_shop_order_totals WHERE tenant_id = _t;
+    PERFORM pg_temp.check('totals: restoring it brings it back', _n = 2 AND _first = '2026-01-01 10:00:00+03');
+
+    UPDATE public.orders SET is_test = true WHERE id = _o2;
+    UPDATE public.orders SET created_at = '2025-12-01 10:00:00+03' WHERE id = _o1;
+    SELECT orders_all, first_order_at INTO _n, _first FROM public.admin_shop_order_totals WHERE tenant_id = _t;
+    PERFORM pg_temp.check('totals: a test order leaves, an earlier date moves first order',
+        _n = 1 AND _first = '2025-12-01 10:00:00+03');
+
+    UPDATE public.orders SET status = 'pending_checkout' WHERE id = _o1;
+    DELETE FROM public.orders WHERE id = _o2;
+    SELECT orders_all, first_order_at INTO _n, _first FROM public.admin_shop_order_totals WHERE tenant_id = _t;
+    PERFORM pg_temp.check('totals: no real orders left gives 0 and no first order', _n = 0 AND _first IS NULL);
+
+    UPDATE public.orders SET status = 'pending' WHERE id = _o1;
+    UPDATE public.tenants SET is_demo = true WHERE id = _t;
+    PERFORM pg_temp.check('totals: a demo shop is left out of the Home numbers',
+        NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_dashboard_stats()->'shops') e
+                     WHERE (e->>'tenantId')::uuid = _t));
+
+    SET LOCAL ROLE authenticated;
+    BEGIN
+        PERFORM 1 FROM public.admin_shop_order_totals;
+        _n := 1;
+    EXCEPTION WHEN insufficient_privilege THEN
+        _n := 0;
+    END;
+    RESET ROLE;
+    PERFORM pg_temp.check('totals: a signed-in shop cannot read the totals', _n = 0);
+END $$;
+
 -- Every failed check is collected, then raised together, so psql -v ON_ERROR_STOP=1
 -- (and with it run.sh) fails and names all of them at once.
 DO $$
