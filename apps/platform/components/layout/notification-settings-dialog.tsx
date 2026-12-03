@@ -10,6 +10,7 @@ import {
     type DigestMode,
 } from "@/hooks/use-notification-settings";
 import { useNotificationPush } from "@/hooks/use-notification-push";
+import { AndroidAppSettings } from "@/components/android/android-app-settings";
 import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
 import { Monitor, BellRing, Volume2, Moon, Layers, AlertTriangle } from "lucide-react";
@@ -86,6 +87,9 @@ export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
                         </span>
                     </div>
                 )}
+
+                {/* The Android app: this phone's ringing switch, or a QR to get it. */}
+                <AndroidAppSettings />
 
                 {/* Category × channel */}
                 <section className="mt-2">

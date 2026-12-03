@@ -54,7 +54,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         pathname?.startsWith('/join/') ||
         pathname?.startsWith('/pair/') ||
         pathname?.startsWith('/landing') ||
-        pathname?.startsWith('/legal/');
+        pathname?.startsWith('/legal/') ||
+        // The Android app's install page: opened from a QR on a phone that may not be signed in.
+        pathname === '/android';
 
     if (isAuthPage) {
         return (

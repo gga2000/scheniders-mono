@@ -1,0 +1,33 @@
+name: Android app
+
+# Builds the Fermi Android app (apps/android) whenever it changes, so a change
+# that breaks the app is caught on the pull request. The signed APK people
+# download is built with the upload key and committed to
+# apps/platform/public/downloads/fermi.apk (see apps/android/README.md).
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["apps/android/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/android/**", ".github/workflows/android.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build android app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # The runner image has JDK 17 and the Android SDK; the wrapper pins Gradle.
+      - name: Build the release app (shrunk, unsigned)
+        working-directory: apps/android
+        run: ./gradlew --no-daemon assembleRelease

@@ -819,6 +819,53 @@ export type Database = {
         }
         Relationships: []
       }
+      app_devices: {
+        Row: {
+          alerts_on: boolean
+          app_version: number | null
+          created_at: string
+          device_label: string | null
+          fcm_token: string | null
+          id: string
+          last_seen_at: string
+          secret_hash: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          alerts_on?: boolean
+          app_version?: number | null
+          created_at?: string
+          device_label?: string | null
+          fcm_token?: string | null
+          id: string
+          last_seen_at?: string
+          secret_hash: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          alerts_on?: boolean
+          app_version?: number | null
+          created_at?: string
+          device_label?: string | null
+          fcm_token?: string | null
+          id?: string
+          last_seen_at?: string
+          secret_hash?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_devices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           description: string | null
@@ -1682,6 +1729,7 @@ export type Database = {
       }
       chat_push_config: {
         Row: {
+          app_function_url: string | null
           edge_secret: string | null
           function_url: string | null
           id: number
@@ -1689,6 +1737,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          app_function_url?: string | null
           edge_secret?: string | null
           function_url?: string | null
           id?: number
@@ -1696,6 +1745,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          app_function_url?: string | null
           edge_secret?: string | null
           function_url?: string | null
           id?: number
@@ -10604,6 +10654,7 @@ export type Database = {
         }
         Returns: Json
       }
+      send_app_test_ring: { Args: { p_device_id: string }; Returns: boolean }
       send_notification_digests: { Args: { p_mode: string }; Returns: number }
       send_renewal_reminders: { Args: never; Returns: number }
       settle_qi_payment: {

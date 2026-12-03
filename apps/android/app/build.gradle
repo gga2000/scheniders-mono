@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Public Firebase identifiers from gradle.properties (see the note there).
+def firebase = { String key -> (project.findProperty(key) ?: '').toString() }
+
+// Release signing comes from the environment, never from the repo:
+// FERMI_KEYSTORE_FILE (path to the .jks) and FERMI_KEYSTORE_PASSWORD.
+def keystoreFile = System.getenv('FERMI_KEYSTORE_FILE')
+def keystorePassword = System.getenv('FERMI_KEYSTORE_PASSWORD')
+def canSign = keystoreFile && keystorePassword && file(keystoreFile).exists()
+
+android {
+    namespace 'com.usefermi.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.usefermi.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+
+        buildConfigField 'String', 'FIREBASE_APP_ID', "\"${firebase('fermiFirebaseAppId')}\""
+        buildConfigField 'String', 'FIREBASE_API_KEY', "\"${firebase('fermiFirebaseApiKey')}\""
+        buildConfigField 'String', 'FIREBASE_PROJECT_ID', "\"${firebase('fermiFirebaseProjectId')}\""
+        buildConfigField 'String', 'FIREBASE_SENDER_ID', "\"${firebase('fermiFirebaseSenderId')}\""
+    }
+
+    signingConfigs {
+        if (canSign) {
+            release {
+                storeFile file(keystoreFile)
+                storePassword keystorePassword
+                keyAlias 'fermi'
+                keyPassword keystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (canSign) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    implementation 'com.google.firebase:firebase-messaging:26.0.2'
+}

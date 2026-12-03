@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fermi_red">#E5243B</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#111214</color>
+    <color name="muted">#5F6368</color>
+    <color name="line">#E3E4E6</color>
+</resources>
