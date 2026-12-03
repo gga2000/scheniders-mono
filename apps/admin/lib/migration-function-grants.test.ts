@@ -28,6 +28,7 @@ const CHECKED_FROM = "20261025173233";
 /** Functions with no revoke from PUBLIC, each with why that is right. */
 const NO_REVOKE: Record<string, string> = {
   "abandoned_cart_junk_reason(text,text,text,text)": "created under the no-auto-execute default: live grants are postgres and service_role only",
+  "admin_order_counts(timestamptz,text,bool,bool,text)": "created under the no-auto-execute default: live grants are postgres and service_role only; its callers are the owner's security definer trigger and staff functions",
   "get_orders_aggregates(uuid,date,date,text,text,text,text,bool,text)": "created under the no-auto-execute default; granted to authenticated on purpose",
   "order_is_billable(orders)": "created under the no-auto-execute default: live grants are postgres and service_role only",
   "review_photo_paths_ok(uuid,text[])": "a storage policy calls it for every caller, so it is granted to anon and authenticated on purpose",
