@@ -25,6 +25,7 @@ const shop = (facts: Partial<ShopFacts> = {}): ShopFacts => ({
   subscriptionRunning: true,
   demo: false,
   prospect: false,
+  deletable: false,
   ...facts,
 });
 
@@ -70,6 +71,19 @@ describe("More", () => {
   it("shows support staff only what their login may do", () => {
     expect(moreActions(shop(), as("support_staff"))).toEqual(["note"]);
     expect(moreActions(shop({ status: "trial", locked: true }), as("support_staff"))).toEqual(["orders", "note"]);
+  });
+});
+
+// Ali, 3 Dec 2026: super admins delete a shop for good, from the last line of More.
+describe("Delete shop for good", () => {
+  it("is the last line for a super admin, on a shop that may go", () => {
+    expect(moreActions(shop({ deletable: true }), as("super_admin"))).toEqual(["plan", "pause", "hold", "note", "delete"]);
+    expect(moreActions(shop({ deletable: true, status: "suspended" }), as("super_admin")).at(-1)).toBe("delete");
+  });
+
+  it("is not there for a shop that never goes (the record read says), or for support staff", () => {
+    expect(moreActions(shop({ deletable: false }), as("super_admin"))).not.toContain("delete");
+    expect(moreActions(shop({ deletable: true }), as("support_staff"))).toEqual(["note"]);
   });
 });
 

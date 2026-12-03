@@ -74,6 +74,8 @@ export function MerchantCard({
       // The list holds customer shops only (lib/customer-shops), never the demo store or a lead's store.
       demo: false,
       prospect: false,
+      // The card offers no delete: only the shop page does, from More.
+      deletable: false,
     },
     can,
   );

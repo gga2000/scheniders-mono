@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useIsMutating } from "@tanstack/react-query";
-import { CalendarPlus, ChevronDown, ChevronLeft, Wallet } from "lucide-react";
+import { CalendarPlus, ChevronDown, ChevronLeft, Trash2, Wallet } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { hasPermission } from "@/lib/admin-permissions";
@@ -24,6 +24,7 @@ import { PlanForm } from "./plan-form";
 import { PauseForm } from "./pause-form";
 import { HoldForm } from "./hold-form";
 import { ConvertTrialForm } from "./convert-trial-form";
+import { DeleteShopDialog } from "./delete-shop-dialog";
 import { useRereadShop } from "./action-ui";
 
 const MORE_LABEL: Record<MoreAction, string> = {
@@ -34,6 +35,7 @@ const MORE_LABEL: Record<MoreAction, string> = {
   reactivate: "Reactivate",
   convert: CONVERT_ACTION,
   note: "Add a note",
+  delete: "Delete shop for good",
 };
 
 const PANEL = "w-80 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 shadow-xl";
@@ -93,6 +95,7 @@ export function ShopActions({
   const rereadShop = useRereadShop(shopId);
   const [open, setOpen] = useState<ShopForm | "more" | null>(startOpen);
   const [view, setView] = useState<MoreAction | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [requestIds] = useState(() => ({
     money: keptRequestIds("topup"),
     days: keptRequestIds("free-days"),
@@ -118,6 +121,11 @@ export function ShopActions({
     setView(null);
   };
   const pick = (action: MoreAction) => {
+    if (action === "delete") {
+      setOpen(null);
+      setDeleting(true);
+      return;
+    }
     if (action === "orders" || action === "note") {
       setOpen(null);
       if (action === "orders") onGiveOrders();
@@ -225,21 +233,40 @@ export function ShopActions({
               </>
             ) : (
               <ul className="-m-1.5">
-                {more.map((action) => (
-                  <li key={action}>
-                    <button
-                      type="button"
-                      onClick={() => pick(action)}
-                      className="w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium text-foreground hover:bg-foreground/[0.05]"
-                    >
-                      {MORE_LABEL[action]}
-                    </button>
-                  </li>
-                ))}
+                {more.map((action) =>
+                  action === "delete" ? (
+                    // Last, set apart and red: it cannot be undone.
+                    <li key={action} className="mt-1.5 border-t border-[var(--card-border)] pt-1.5">
+                      <button
+                        type="button"
+                        onClick={() => pick(action)}
+                        className="flex w-full items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-left text-[13px] font-semibold text-rose-800 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                        {MORE_LABEL[action]}
+                      </button>
+                    </li>
+                  ) : (
+                    <li key={action}>
+                      <button
+                        type="button"
+                        onClick={() => pick(action)}
+                        className="w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium text-foreground hover:bg-foreground/[0.05]"
+                      >
+                        {MORE_LABEL[action]}
+                      </button>
+                    </li>
+                  ),
+                )}
               </ul>
             )}
           </PopoverContent>
         </Popover>
+      )}
+
+      {/* Drawn only while open, so each opening reads what goes afresh. */}
+      {more.includes("delete") && deleting && (
+        <DeleteShopDialog shopId={shopId} shopName={shopName} open onClose={() => setDeleting(false)} />
       )}
     </div>
   );

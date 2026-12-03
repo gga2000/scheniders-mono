@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest, requireAdminPermission } from "@/lib/api-auth";
 import { hasPermission } from "@/lib/admin-permissions";
 import { readBillingLock } from "@/lib/billing-lock-tools";
+import { readDeleteBlock } from "@/lib/shop-delete";
 import { logActor } from "@/lib/shop-timeline";
 import { readStaffProfiles, staffNames } from "@/lib/staff-names";
 import { updateShop } from "@/lib/shop-update";
@@ -123,6 +124,8 @@ export async function GET(
 
   try {
     const supabase = createAdminClient();
+    // Only a login that may delete shops asks which shops never go.
+    const mayDelete = hasPermission(auth.role, "delete_shops");
 
     const [
       tenantResult,
@@ -135,6 +138,7 @@ export async function GET(
       planLimitsResult,
       billingLock,
       paidPlan,
+      deleteBlock,
     ] = await Promise.all([
       // The health parts, as the list reads them; the score is their sum (lib/shop-health-score).
       supabase
@@ -172,6 +176,8 @@ export async function GET(
       // The lock the shop sees (Fermi A1), for the staff tools card.
       readBillingLock(supabase, id),
       readPaidPlan(supabase, id),
+      // The demo store, the internal plan and kept shops are never deleted (shop_delete_block).
+      mayDelete ? readDeleteBlock(supabase, id) : null,
     ]);
 
     if (tenantResult.error) {
@@ -215,6 +221,8 @@ export async function GET(
       paidPlan,
       // A free unlock grants paid time without a payment: super admins only.
       canForceUnlock: hasPermission(auth.role, "manage_subscription"),
+      // Delete shop for good shows only where it can work: super admins, a shop that may go.
+      canDeleteShop: mayDelete && deleteBlock === null,
       stoppedBy,
     });
   } catch (error) {

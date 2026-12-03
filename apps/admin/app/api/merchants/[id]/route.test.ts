@@ -84,10 +84,19 @@ function paidPlanMonths(): unknown {
   });
   return chain;
 }
+/** What shop_delete_block answers: why the shop is never deleted, or null. */
+const deleteBlock: { answer: Answer; calls: number } = { answer: { data: null, error: null }, calls: 0 };
 vi.mock("@/lib/admin-supabase", () => ({
   createAdminClient: () => ({
     from: (name: string) => table(name),
-    rpc: (fn: string, args?: unknown) => (fn === "paid_plan_months" ? paidPlanMonths() : rpc(fn, args)),
+    rpc: (fn: string, args?: unknown) => {
+      if (fn === "paid_plan_months") return paidPlanMonths();
+      if (fn === "shop_delete_block") {
+        deleteBlock.calls += 1;
+        return Promise.resolve(deleteBlock.answer);
+      }
+      return rpc(fn, args);
+    },
   }),
 }));
 
@@ -114,6 +123,8 @@ beforeEach(() => {
   rpc.mockReset();
   paid.answer = { data: [], error: null };
   paid.filters.length = 0;
+  deleteBlock.answer = { data: null, error: null };
+  deleteBlock.calls = 0;
   for (const name of Object.keys(TABLES)) delete TABLES[name];
   Object.assign(TABLES, ORIGINAL);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -139,6 +150,30 @@ describe("GET /api/merchants/[id] billing lock", () => {
     rpc.mockResolvedValue({ data: LOCKED, error: null });
     const body = await (await call()).json();
     expect(body.canForceUnlock).toBe(can);
+  });
+
+  it.each([
+    ["super_admin", null, true],
+    ["super_admin", "demo", false],
+    ["super_admin", "internal", false],
+    ["super_admin", "kept", false],
+    ["support_staff", null, false],
+  ] as const)("%s may delete a shop whose block is %s: %s", async (role, block, can) => {
+    state.role = role;
+    rpc.mockResolvedValue({ data: LOCKED, error: null });
+    deleteBlock.answer = { data: block, error: null };
+    const body = await (await call()).json();
+    expect(body.canDeleteShop).toBe(can);
+    // Support staff may not delete, so the blocks are not read for them.
+    expect(deleteBlock.calls).toBe(role === "super_admin" ? 1 : 0);
+  });
+
+  it("fails the record when the delete block cannot be read, instead of offering the button", async () => {
+    rpc.mockResolvedValue({ data: LOCKED, error: null });
+    deleteBlock.answer = { data: null, error: { code: "42883", message: "function does not exist" } };
+    expect((await call()).status).toBe(500);
+    deleteBlock.answer = { data: "maybe", error: null };
+    expect((await call()).status).toBe(500);
   });
 
   it("carries whether renewal is off, and fails the record on a snapshot that does not say", async () => {

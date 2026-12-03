@@ -210,6 +210,23 @@ const SUPER_ADMIN_ONLY: Case[] = [
     },
   },
   {
+    name: "GET /api/merchants/[id]/delete (delete_shops)",
+    call: async (t) => {
+      const { GET } = await import("./merchants/[id]/delete/route");
+      return GET(req(`/api/merchants/${TENANT}/delete`, "GET", t), idParams);
+    },
+  },
+  {
+    name: "POST /api/merchants/[id]/delete (delete_shops)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/delete/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/delete`, "POST", t, { confirm_number: 100166, reason: "test shop", force: false }),
+        idParams,
+      );
+    },
+  },
+  {
     name: "POST /api/team/commissions (manage_commissions)",
     call: async (t) => {
       const { POST } = await import("./team/commissions/route");
