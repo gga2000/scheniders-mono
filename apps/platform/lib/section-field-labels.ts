@@ -264,6 +264,8 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     trust_pills: { en: "Trust badges", ar: "شارات الثقة", ku: "نیشانەکانی متمانە" },
     offer_clock: { en: "Offer timer", ar: "عداد العرض", ku: "کاتژمێری ئۆفەر" },
     ends_at: { en: "Ends at", ar: "ينتهي في", ku: "کۆتایی دێت لە" },
+    deal_spotlight: { en: "Dated deal ticket", ar: "تذكرة العرض المحدد بتاريخ", ku: "بلیتی ئۆفەری بەروارداری" },
+    clock_label: { en: "Text beside the clock", ar: "النص جنب العداد", ku: "دەق لە تەنیشت کاتژمێر" },
     scent_journey: { en: "Scent journey", ar: "رحلة العطر", ku: "گەشتی بۆن" },
     scent_card: { en: "Scent card", ar: "بطاقة العطر", ku: "کارتی بۆن" },
     pyramid_key: { en: "Scent notes field", ar: "حقل طبقات العطر", ku: "خانەی چینەکانی بۆن" },

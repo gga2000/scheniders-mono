@@ -10,7 +10,7 @@
 // changes the markup.
 // =====================================================================
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { cn, resolveI18n } from "@scheniders/shared";
 import { ChapterHeading } from "../helpers/chapter-heading";
 import { EXPRESS_VARIANTS_ID, useFormWatched } from "../helpers/express-order-store";
@@ -20,6 +20,7 @@ import { stockLeftFor } from "../helpers/variant-store";
 import { DEFAULT_DECK_ROTATE_MS } from "../pdp_constants";
 import { DIRECT_ORDER_FORM_ID } from "../pdp_direct_order.client";
 import { CheckoutRow } from "./checkout-row";
+import { DealTicket, dealEndMs } from "./deal-ticket";
 import { DescriptionBlock } from "./description-block";
 import { ExpressForm } from "./express-form";
 import { ExpressMotion } from "./express-motion";
@@ -50,6 +51,20 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
   const variantsWatched = useFormWatched(product.id);
   const showGallery = props.show_gallery !== false;
   const clock = props.offer_clock;
+  // deal_spotlight: the dated deal ticket takes the plate's and the clock's
+  // slots while the product is on sale and the end is a real date; when its
+  // clock reaches zero the page shows today's plate again.
+  const deal = props.deal_spotlight;
+  const dealEnd = dealEndMs(deal?.ends_at);
+  const [dealOver, setDealOver] = useState(false);
+  const endDeal = useCallback(() => setDealOver(true), []);
+  const dealOn =
+    deal !== undefined &&
+    dealEnd !== null &&
+    !dealOver &&
+    m.onSale &&
+    m.compareAt !== null &&
+    m.discountPct !== null;
   // Express owns the landmark, so it builds the WhatsApp link: the message
   // carries the same "<address> - <landmark>" the order posts.
   const waHref = expressWhatsappHref(m, landmark);
@@ -107,20 +122,40 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
 
         {props.show_price_row && (
           <div className="space-y-2">
-            <PricePlate
-              price={m.price}
-              compareAt={m.compareAt}
-              discountPct={m.discountPct}
-              qty={m.qty}
-              showSavings={props.show_savings === true}
-              compareLabel={resolveI18n(props.compare_label_i18n, locale)}
-              priceLabel={resolveI18n(props.price_label_i18n, locale)}
-              locale={locale}
-              flash={m.priceFlashAt !== null}
-              plateRef={m.priceRowRef}
-              colorLock={props.color_lock === true}
-            />
-            {clock && m.onSale && m.discountPct !== null && (
+            {/* The ticket and the plate share one slot (and the clock keeps
+                its own), so every config without a deal keeps the same tree. */}
+            {dealOn && deal && dealEnd !== null && m.compareAt !== null && m.discountPct !== null ? (
+              <DealTicket
+                title={resolveI18n(deal.title_i18n, locale)}
+                endMs={dealEnd}
+                clockLabel={resolveI18n(deal.clock_label_i18n, locale) || xs("dealEndsIn", locale)}
+                compareLabel={resolveI18n(deal.compare_label_i18n, locale) || xs("dealBefore", locale)}
+                price={m.price}
+                compareAt={m.compareAt}
+                discountPct={m.discountPct}
+                qty={m.qty}
+                showSavings={props.show_savings === true}
+                locale={locale}
+                flash={m.priceFlashAt !== null}
+                plateRef={m.priceRowRef}
+                onEnd={endDeal}
+              />
+            ) : (
+              <PricePlate
+                price={m.price}
+                compareAt={m.compareAt}
+                discountPct={m.discountPct}
+                qty={m.qty}
+                showSavings={props.show_savings === true}
+                compareLabel={resolveI18n(props.compare_label_i18n, locale)}
+                priceLabel={resolveI18n(props.price_label_i18n, locale)}
+                locale={locale}
+                flash={m.priceFlashAt !== null}
+                plateRef={m.priceRowRef}
+                colorLock={props.color_lock === true}
+              />
+            )}
+            {clock && !dealOn && m.onSale && m.discountPct !== null && (
               <OfferClock clock={clock} locale={locale} colorLock={props.color_lock === true} />
             )}
             {props.orders_proof === "week" && (
