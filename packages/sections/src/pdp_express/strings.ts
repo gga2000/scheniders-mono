@@ -223,6 +223,18 @@ export const EXPRESS_STRINGS = {
   offerMany: { en: "{count} pieces", ar: "{count} قطع", ku: "{count} دانە" },
   offerEach: { en: "{price} each", ar: "القطعة بـ {price}", ku: "هەر دانەیەک {price}" },
   offerSaves: { en: "Save {amount}", ar: "توفّر {amount}", ku: "{amount} پاشەکەوت دەکەیت" },
+  // Deal poster (deal_spotlight): the dated deal drawn as one sale poster.
+  dealBefore: { en: "Was", ar: "كان", ku: "پێشتر" },
+  dealEndsIn: { en: "Deal ends in", ar: "العرض يخلص بعد", ku: "ئۆفەرەکە کۆتایی دێت دوای" },
+  dealDays: { en: "days", ar: "يوم", ku: "ڕۆژ" },
+  dealHours: { en: "hrs", ar: "ساعة", ku: "کاتژمێر" },
+  dealMinutes: { en: "min", ar: "دقيقة", ku: "خولەک" },
+  dealSeconds: { en: "sec", ar: "ثانية", ku: "چرکە" },
+  dealClockAria: {
+    en: "{label} {d} days {h} hours {m} minutes",
+    ar: "{label} {d} يوم و{h} ساعة و{m} دقيقة",
+    ku: "{label} {d} ڕۆژ و {h} کاتژمێر و {m} خولەک",
+  },
 } as const;
 
 export type ExpressStringKey = keyof typeof EXPRESS_STRINGS;
