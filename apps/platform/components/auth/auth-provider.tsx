@@ -14,6 +14,7 @@ import { sentryIdentityFor } from "@/lib/sentry-identity";
 import { setReportIdentity } from "@/lib/report-error";
 import type { UserRole } from "@/lib/permissions";
 import { revokeDevicePush } from "@/lib/chat/revoke-device-push";
+import { unlinkAppDevice } from "@/lib/android-app-client";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { hydrateBootQueries, takeBoot, type TakenBoot } from "@/lib/boot/take";
 import { getQueryClient } from "@/lib/query-client";
@@ -62,7 +63,14 @@ function forgetDeviceData(): void {
 async function signOutDevice(): Promise<void> {
     try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (session) await revokeDevicePush(session.access_token);
+        if (session) {
+            // Each revoke stands alone: a failed web-push revoke must not keep
+            // the Android app ringing for someone who signed out of it.
+            await revokeDevicePush(session.access_token).catch((err: unknown) =>
+                reportOrderError(err, { operation: "push-revoke-on-signout" }));
+            await unlinkAppDevice(session.access_token).catch((err: unknown) =>
+                reportOrderError(err, { operation: "android-app-unlink-on-signout" }));
+        }
     } catch (err) {
         reportOrderError(err, { operation: "push-revoke-on-signout" });
     } finally {

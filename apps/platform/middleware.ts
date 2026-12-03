@@ -62,7 +62,8 @@ export const config = {
         // Run on page navigations only. Exclude API routes (they authenticate via
         // the Authorization header), static assets, and the Sentry tunnel
         // (/monitoring), which must accept error reports from signed-out pages,
-        // and the Vercel Analytics / Speed Insights endpoints (/_vercel).
-        '/((?!api|monitoring|_vercel|_next/static|_next/image|favicon.ico|favicon-|icons|manifest.json|till.webmanifest|sw.js|whatsapp).*)',
+        // the Vercel Analytics / Speed Insights endpoints (/_vercel), and the
+        // Android app's APK (/downloads) and asset links (/.well-known).
+        '/((?!api|monitoring|_vercel|_next/static|_next/image|favicon.ico|favicon-|icons|manifest.json|till.webmanifest|sw.js|whatsapp|downloads|\\.well-known).*)',
     ],
 };

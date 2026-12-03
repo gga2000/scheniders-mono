@@ -12,6 +12,7 @@ import { MerchantGuide } from "@/components/merchant-guide/merchant-guide";
 import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { NewOrderAlerts } from "@/components/orders/new-order-alerts";
+import { AppDeviceLink } from "@/components/android/app-device-link";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
@@ -102,6 +103,8 @@ export default function RootLayout({
                   mount <OrdersProvider> in their own layouts. Only the
                   new-order alert stays app-wide. */}
               <NewOrderAlerts />
+              {/* Inside the Fermi Android app: links the phone so new orders ring it. */}
+              <AppDeviceLink />
               <PWAProvider>
                 <ThemeProvider
                   attribute="class"

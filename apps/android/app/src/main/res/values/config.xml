@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The merchant app this shell opens. Not translated. -->
+<resources>
+    <string name="origin" translatable="false">https://app.usefermi.com</string>
+    <string name="launch_url" translatable="false">https://app.usefermi.com/orders</string>
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {\"namespace\": \"web\", \"site\": \"https://app.usefermi.com\"}
+        }]
+    </string>
+</resources>

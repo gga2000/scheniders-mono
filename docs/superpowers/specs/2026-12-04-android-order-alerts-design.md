@@ -1,0 +1,98 @@
+# Fermi Android app: new orders ring on the phone (round 1)
+
+Owner decision (Ali, 2026-12-04): a Fermi Android app, shipped as an APK first and on Play later.
+Every teammate with the app rings for a new order and can mute their own phone. A customer
+confirming or cancelling on WhatsApp plays one short sound. Everything else stays silent on the phone.
+
+## Why
+
+Measured on production, 2026-12-03:
+
+- One browser on the whole platform had web push on. None of shop #100012's six teammates had it.
+- 18% of the pushes that browser got in 30 days were new orders; status changes and carts buried them.
+- 36 of 201 "new order" notifications in 30 days were `pending_checkout` rows (abandoned checkouts).
+- Web push cannot play our own sound or keep ringing.
+
+## Shape
+
+```
+order row ─► notifications row ─► trg_dispatch_app_alert (new, SQL)
+                                      │ classifies: new_order | customer_confirmed | customer_cancelled
+                                      │ picks phones: app_devices of active members, alerts_on, not the actor
+                                      ▼
+                         edge fn send-app-alert ─► FCM HTTP v1 (data message, priority HIGH)
+                                      │                     ▼
+                                      ▼            Android app: FermiMessagingService
+                         notification_deliveries   builds the notification on its own channel:
+                         (channel 'app')           new_orders  = order.mp3, rings until opened (FLAG_INSISTENT)
+                                                   order_confirmed / order_cancelled = one short sound
+```
+
+The web push path (`dispatch_notification` → `send-order-push`) is untouched.
+
+### Which events ring
+
+| Kind | Notification | Rule |
+|---|---|---|
+| `new_order` | `order.created` | `payload.new_status` in (`new`, `confirmed`) — never `pending_checkout` |
+| `customer_confirmed` | `order.status_changed` | actor `Automation`, `new → confirmed` from `new`, `contacted`, `no_response` |
+| `customer_cancelled` | `order.status_changed` | actor `Automation`, `→ cancelled` from the same three |
+
+### The app
+
+- Trusted Web Activity (androidbrowserhelper): the merchant app runs in Chrome's engine, so Google
+  sign-in, passkeys, label printing and `wa.me` links behave exactly as in Chrome. A WebView would break
+  Google sign-in and passkeys.
+- Native Java part: Firebase Messaging service, three notification channels with our sounds, a first-run
+  screen (notification permission + test ring), and token refresh.
+- A new order rings with `FLAG_INSISTENT` until the person opens the shade or the order. After 3 minutes
+  with nobody opening it, the ring stops by itself and the order stays in the shade on a silent
+  "not opened yet" channel (`RingTimeoutReceiver`), so a phone left on a desk does not ring all night.
+- Package `com.usefermi.app`. Firebase is initialised from build config, so the app builds and runs
+  before the Firebase project exists; alerts start once it does.
+
+### Linking a phone to a person
+
+The phone makes an install id and a 256-bit secret once. Every launch opens
+`https://app.usefermi.com/orders#fermi-app=<id>.<secret>&fcm=<token>&v=<version>`. The fragment never
+reaches a server. The web app reads it, removes it from the address, and posts it with the signed-in
+user's bearer token to `POST /api/app/devices`. The server stores the secret's SHA-256, never the secret.
+The tenant is the caller's resolved active store, never a client value.
+
+Token refresh while the app is closed: `POST /api/app/devices/token` with the install id and secret.
+
+### Data
+
+`app_devices` (RLS on): id, user_id, tenant_id, secret_hash, fcm_token, app_version, device_label,
+alerts_on, created_at, last_seen_at. Members can read their own phones' safe columns only; every write
+goes through the server routes. A token belongs to one install (unique). `notification_deliveries.channel`
+gains `app`.
+
+### Muting and testing
+
+Settings → notifications shows, inside the app, a switch "رنّ الطلبات الجديدة على هذا الموبايل" that flips
+`alerts_on` for this phone. Android's own per-channel settings also work.
+
+Next to it, "جرّب الرنة" calls `send_app_test_ring(device)` (SQL, the caller's own phone only), which
+posts `{kind: "test"}` to `send-app-alert`: the ring comes through the server and Firebase exactly like a
+real order. The app's first-run test ring is local and only proves the speaker.
+
+### Install
+
+`/android` (public): download button, three-step picture guide for "allow installs from Chrome", and a
+test-ring promise. Settings shows a QR to `/android` for scanning from the computer. The APK is served
+from `app.usefermi.com/downloads/fermi.apk`.
+
+## Not in round 1
+
+- Confirm from the lock screen. Confirming must run as the person, through the same checks as the Orders
+  page; round 1 opens the order (`/orders?order=<id>`) and the person confirms there.
+- First-to-open stops the others, five-minute re-ring, battery-saver check, icon badge, update prompt,
+  phone list (round 2). Play Store listing (round 3, Play build hides payment pages).
+
+## Verification
+
+- SQL: classification and recipient rules checked against the last 30 days of notifications.
+- Unit tests for the fragment parser and the server routes' validation.
+- APK builds locally; installed check of channels and test ring is Ali's Samsung test.
+- `pnpm type-check`, `pnpm lint`, relevant vitest.

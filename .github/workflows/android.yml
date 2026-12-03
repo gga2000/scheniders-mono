@@ -1,0 +1,39 @@
+name: Android app
+
+# Builds the Fermi Android app (apps/android) whenever it changes, so a change
+# that breaks the app is caught on the pull request. The signed APK people
+# download is built with the upload key and committed to
+# apps/platform/public/downloads/fermi.apk (see apps/android/README.md).
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["apps/android/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/android/**", ".github/workflows/android.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build android app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # The runner image has the Android SDK and several JDKs. Its default JDK
+      # (25) is newer than Gradle 8.14 can run on, so use the image's JDK 21
+      # (17 as a fallback); the wrapper pins Gradle.
+      - name: Build the release app (shrunk, unsigned)
+        working-directory: apps/android
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME_17_X64}"
+          test -n "$JAVA_HOME" || { echo "No JDK 21 or 17 on this runner image"; exit 1; }
+          "$JAVA_HOME/bin/java" -version
+          ./gradlew --no-daemon assembleRelease

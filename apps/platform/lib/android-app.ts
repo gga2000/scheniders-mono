@@ -1,0 +1,83 @@
+// apps/platform/lib/android-app.ts
+//
+// The Fermi Android app (apps/android): a Trusted Web Activity around this app,
+// plus a native part that rings for new orders. This file holds what both the
+// browser and the server need to agree on: the package, where the APK lives,
+// and the shape of the launch fragment that links a phone to a person.
+//
+// docs/superpowers/specs/2026-12-04-android-order-alerts-design.md
+
+import { z } from "zod";
+
+export const ANDROID_PACKAGE = "com.usefermi.app";
+
+/** Served by this app from public/, so the download stays on our own address. */
+export const ANDROID_APK_PATH = "/downloads/fermi.apk";
+
+/** The public install page the Settings QR points at. */
+export const ANDROID_INSTALL_PATH = "/android";
+
+/**
+ * SHA-256 fingerprints of the keys that sign the app, for Digital Asset Links
+ * (/.well-known/assetlinks.json). Public by design: Android checks the
+ * installed app's signature against this list before hiding Chrome's address
+ * bar. Not secret, and it changes only when the signing key does.
+ */
+export const ANDROID_SIGNING_SHA256: readonly string[] = [
+    // Upload key, created 2026-12-04. Play App Signing adds Google's key here later.
+    "7B:CA:9B:66:6E:50:2A:FC:86:C1:36:D9:B0:6B:FF:1A:08:3D:4D:5F:14:28:5A:FC:12:1A:6D:DD:72:99:6E:2E",
+];
+
+/** The phone's install id and secret, as the app hands them over on launch. */
+export const AppDeviceLinkSchema = z.object({
+    deviceId: z.string().uuid(),
+    /** 32 random bytes, hex. Only its SHA-256 is ever stored. */
+    secret: z.string().regex(/^[0-9a-f]{64}$/),
+    fcmToken: z.string().min(1).max(4096).nullable(),
+    appVersion: z.number().int().min(1).max(1_000_000),
+    label: z.string().trim().max(80).nullable(),
+});
+export type AppDeviceLink = z.infer<typeof AppDeviceLinkSchema>;
+
+const FRAGMENT_KEY = "fermi-app";
+
+/**
+ * Reads `#fermi-app=<id>.<secret>&fcm=<token>&v=<version>&label=<label>` from a
+ * location hash. Returns null for any other hash, so an ordinary `#section`
+ * link is left alone.
+ */
+export function parseAppLaunchFragment(hash: string): AppDeviceLink | null {
+    const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+    if (!raw.includes(`${FRAGMENT_KEY}=`)) return null;
+    const params = new URLSearchParams(raw);
+    const [deviceId, secret] = (params.get(FRAGMENT_KEY) ?? "").split(".");
+    const parsed = AppDeviceLinkSchema.safeParse({
+        deviceId,
+        secret,
+        fcmToken: params.get("fcm") || null,
+        appVersion: Number(params.get("v")),
+        label: params.get("label") || null,
+    });
+    return parsed.success ? parsed.data : null;
+}
+
+/** True when the hash carries the app's fragment, valid or not, so it can be wiped. */
+export const hasAppLaunchFragment = (hash: string): boolean => hash.includes(`${FRAGMENT_KEY}=`);
+
+/** Body of POST /api/app/devices/token: the phone refreshing its push token on its own. */
+export const AppDeviceTokenSchema = z.object({
+    deviceId: z.string().uuid(),
+    secret: z.string().regex(/^[0-9a-f]{64}$/),
+    fcmToken: z.string().min(1).max(4096),
+});
+
+/** Body of POST /api/app/devices/alerts: the person muting or unmuting this phone. */
+export const AppDeviceAlertsSchema = z.object({
+    deviceId: z.string().uuid(),
+    on: z.boolean(),
+});
+
+/** Body of DELETE /api/app/devices: this phone stops ringing for the person signing out. */
+export const AppDeviceUnlinkSchema = z.object({
+    deviceId: z.string().uuid(),
+});

@@ -46,6 +46,7 @@ vi.mock("@/components/merchant-guide/merchant-guide", () => ({ MerchantGuide: No
 vi.mock("@/components/pwa/pwa-provider", () => ({ PWAProvider: Passthrough }));
 vi.mock("@/components/auth/auth-provider", () => ({ AuthProvider: Passthrough }));
 vi.mock("@/components/orders/new-order-alerts", () => ({ NewOrderAlerts: Nothing }));
+vi.mock("@/components/android/app-device-link", () => ({ AppDeviceLink: Nothing }));
 vi.mock("@/components/providers/query-provider", () => ({ QueryProvider: Passthrough }));
 vi.mock("@/components/providers/theme-provider", () => ({ ThemeProvider: Passthrough }));
 vi.mock("@/components/providers/language-provider", () => ({ LanguageProvider: Passthrough }));
