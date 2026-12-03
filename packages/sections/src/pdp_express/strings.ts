@@ -223,8 +223,8 @@ export const EXPRESS_STRINGS = {
   offerMany: { en: "{count} pieces", ar: "{count} قطع", ku: "{count} دانە" },
   offerEach: { en: "{price} each", ar: "القطعة بـ {price}", ku: "هەر دانەیەک {price}" },
   offerSaves: { en: "Save {amount}", ar: "توفّر {amount}", ku: "{amount} پاشەکەوت دەکەیت" },
-  // Deal ticket (deal_spotlight): the dated deal drawn as one ticket.
-  dealBefore: { en: "Before the deal", ar: "قبل العرض", ku: "پێش ئۆفەرەکە" },
+  // Deal poster (deal_spotlight): the dated deal drawn as one sale poster.
+  dealBefore: { en: "Was", ar: "كان", ku: "پێشتر" },
   dealEndsIn: { en: "Deal ends in", ar: "العرض يخلص بعد", ku: "ئۆفەرەکە کۆتایی دێت دوای" },
   dealDays: { en: "days", ar: "يوم", ku: "ڕۆژ" },
   dealHours: { en: "hrs", ar: "ساعة", ku: "کاتژمێر" },

@@ -1,4 +1,4 @@
-// Express deal ticket (deal_spotlight): what it prints, its clock maths,
+// Express deal poster (deal_spotlight): what it prints, its clock maths,
 // and that the express view only swaps the plate for it on a real, dated
 // deal for a product that is genuinely on sale.
 
@@ -10,15 +10,16 @@ import pdp_direct_order from "../pdp_direct_order";
 import type { Props } from "../pdp_direct_order";
 import { EXPRESS_IRAQ_DRAFT_PDP_PROPS, productCtx, saleProduct } from "../_pdp-fixtures";
 import type { Product } from "../types";
-import { DealTicket, dealEndMs, splitDealCountdown } from "./deal-ticket";
+import { DealPoster, dealEndMs, splitDealCountdown } from "./deal-poster";
 
 function ticket(qty = 1, showSavings = true): string {
   return renderToStaticMarkup(
-    <DealTicket
+    <DealPoster
       title="عرض نهاية السنة"
       endMs={Date.parse("2099-12-31T20:59:59Z")}
       clockLabel="العرض يخلص بعد"
-      compareLabel="قبل العرض"
+      tag="لحد ٣١ كانون الأول"
+      compareLabel="كان"
       price={24000}
       compareAt={42000}
       discountPct={43}
@@ -32,13 +33,14 @@ function ticket(qty = 1, showSavings = true): string {
   );
 }
 
-describe("DealTicket", () => {
-  it("prints the deal name, both prices, the seal and the saving", () => {
+describe("DealPoster", () => {
+  it("prints the deal name and tag, both prices, the sticker and the saving", () => {
     const html = ticket();
-    expect(html).toContain("data-deal-ticket");
+    expect(html).toContain("data-deal-poster");
     expect(html).toContain("data-price-row");
     expect(html).toContain("عرض نهاية السنة");
-    expect(html).toContain("قبل العرض");
+    expect(html).toContain("لحد ٣١ كانون الأول");
+    expect(html).toContain("كان");
     expect(html).toContain("42,000");
     expect(html).toContain("24,000");
     expect(html).toContain("43٪");
@@ -47,6 +49,28 @@ describe("DealTicket", () => {
 
   it("multiplies the saving by the quantity", () => {
     expect(ticket(2)).toContain("توفّر 36,000 د.ع على 2 قطع");
+  });
+
+  it("leaves the tag out when it is empty", () => {
+    const html = renderToStaticMarkup(
+      <DealPoster
+        title="عرض نهاية السنة"
+        tag=""
+        endMs={Date.parse("2099-12-31T20:59:59Z")}
+        clockLabel="العرض يخلص بعد"
+        compareLabel="كان"
+        price={24000}
+        compareAt={42000}
+        discountPct={43}
+        qty={1}
+        showSavings
+        locale="ar"
+        flash={false}
+        plateRef={createRef<HTMLDivElement>()}
+        onEnd={() => {}}
+      />,
+    );
+    expect(html).not.toContain("deal_spotlight.tag_i18n");
   });
 
   it("leaves the saving out unless show_savings is on", () => {
@@ -86,6 +110,7 @@ describe("splitDealCountdown", () => {
 
 const DEAL: NonNullable<Props["deal_spotlight"]> = {
   title_i18n: { ar: "عرض نهاية السنة", en: "Year-end deal" },
+  tag_i18n: { ar: "لحد ٣١ كانون الأول", en: "Until 31 Dec" },
   ends_at: "2099-12-31T20:59:59Z",
 };
 
@@ -98,24 +123,26 @@ function page(props: Props, product: Product = saleProduct): string {
 }
 
 describe("express view with deal_spotlight", () => {
-  it("swaps the price plate and the offer clock for the ticket", () => {
+  it("swaps the price plate and the offer clock for the poster", () => {
     const html = page({ ...EXPRESS_IRAQ_DRAFT_PDP_PROPS, deal_spotlight: DEAL });
-    expect(html).toContain("data-deal-ticket");
+    expect(html).toContain("data-deal-poster");
     expect(html.match(/data-price-row/g)).toHaveLength(1);
     expect(html).not.toContain("offer_clock.label_i18n");
     expect(html).toContain("العرض يخلص بعد");
+    expect(html).toContain("لحد ٣١ كانون الأول");
+    expect(html).toContain("كان");
   });
 
   it("keeps today's plate when the end is not a date", () => {
     const html = page({ ...EXPRESS_IRAQ_DRAFT_PDP_PROPS, deal_spotlight: { ...DEAL, ends_at: "soon" } });
-    expect(html).not.toContain("data-deal-ticket");
+    expect(html).not.toContain("data-deal-poster");
     expect(html).toContain("data-price-row");
   });
 
   it("keeps today's plate for a product that is not on sale", () => {
     const full: Product = { ...saleProduct, compare_at_price: null };
     const html = page({ ...EXPRESS_IRAQ_DRAFT_PDP_PROPS, deal_spotlight: DEAL }, full);
-    expect(html).not.toContain("data-deal-ticket");
+    expect(html).not.toContain("data-deal-poster");
   });
 
   it("is byte-identical to today without the prop", () => {

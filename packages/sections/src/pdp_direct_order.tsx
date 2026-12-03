@@ -367,21 +367,23 @@ const schema = z.object({
     .catch(undefined),
 
   // ── Dated deal (opt-in, express only) ───────────────────────────────
-  /** Express: a dated deal (e.g. «عرض نهاية السنة») drawn as one espresso
-   *  ticket in place of the price plate and the offer clock: the deal's
-   *  name on a tab, the struck and paid prices, the discount seal, the
-   *  saving (with `show_savings`) and a days-to-seconds clock to
-   *  `ends_at`. Draws only while the product is genuinely discounted and
+  /** Express: a dated deal (e.g. «عرض نهاية السنة») drawn as one
+   *  brand-yellow sale poster in place of the price plate and the offer
+   *  clock: the deal's name and tag, the struck and paid prices, a tilted
+   *  discount sticker, the saving (with `show_savings`) and an espresso
+   *  strip with a days-to-seconds clock to `ends_at`. Draws only while the product is genuinely discounted and
    *  `ends_at` is a real date; once it passes, the page shows today's
    *  plate again. Absent = today's markup, byte-identical. Classic
    *  ignores it. */
   deal_spotlight: z
     .object({
       title_i18n: i18nStringSchema,
+      /** Short tag beside the title (e.g. «لحد ٣١ كانون الأول»). Empty = none. */
+      tag_i18n: i18nStringOptional,
       ends_at: z.string().describe("datetime"),
       /** Beside the clock. Empty = «العرض يخلص بعد». */
       clock_label_i18n: i18nStringOptional,
-      /** Beside the struck price. Empty = «قبل العرض». */
+      /** Beside the struck price. Empty = «كان». */
       compare_label_i18n: i18nStringOptional,
     })
     .optional()

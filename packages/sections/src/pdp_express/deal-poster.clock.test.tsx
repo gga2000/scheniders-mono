@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-// Express deal ticket clock: once mounted it counts down to the real end
+// Express deal poster clock: once mounted it counts down to the real end
 // in days, hours, minutes and seconds, and when the end passes it calls
 // `onEnd` once so the page can show today's plate again.
 
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { DealTicket } from "./deal-ticket";
+import { DealPoster } from "./deal-poster";
 
 const NOW = Date.UTC(2026, 11, 3, 21, 0, 0);
 
@@ -22,11 +22,12 @@ afterEach(() => {
 
 function mount(endMs: number, onEnd: () => void) {
   return render(
-    <DealTicket
+    <DealPoster
       title="عرض نهاية السنة"
       endMs={endMs}
       clockLabel="العرض يخلص بعد"
-      compareLabel="قبل العرض"
+      tag="لحد ٣١ كانون الأول"
+      compareLabel="كان"
       price={24000}
       compareAt={42000}
       discountPct={43}
@@ -45,7 +46,7 @@ function digits(container: HTMLElement): string[] {
   return Array.from(timer?.querySelectorAll("span.tabular-nums") ?? []).map((n) => n.textContent ?? "");
 }
 
-describe("DealTicket clock", () => {
+describe("DealPoster clock", () => {
   it("counts days, hours, minutes and seconds to the end", () => {
     const end = NOW + ((27 * 24 + 23) * 3600 + 59 * 60 + 59) * 1000;
     const { container } = mount(end, () => {});
