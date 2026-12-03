@@ -1,5 +1,5 @@
-import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreateOrderInput } from "@/types/order";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
@@ -19,6 +19,12 @@ vi.mock("@/lib/authed-fetch", () => fetched);
 
 import { useCreateOrderModel } from "./use-create-order-model";
 import { NO_FILL } from "./fill-effect";
+
+// Vitest runs without globals here, so Testing Library cannot unmount on its
+// own: each test's hook is unmounted when it ends. A hook left mounted kept
+// rendering after the file's last test, once jsdom was gone (CI, 3 Dec 2026:
+// "window is not defined" from react-dom after teardown).
+afterEach(cleanup);
 
 /**
  * Audit R2 N1: a lost response followed by a second press of Create must not

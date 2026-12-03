@@ -34,13 +34,21 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { governorateLabel, IRAQ_GOVERNORATES, isValidIraqiMobile, resolveI18n, toLatinDigits } from "@scheniders/shared";
+import { governorateLabel, IRAQ_GOVERNORATES, isValidIraqiMobile, normalizeIraqiMobile, resolveI18n, toLatinDigits } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUSINESS_TYPES, type BusinessTypeId } from "@/lib/business-types";
 import type { SignupHandover } from "@/lib/signup-handover";
 import { supabase } from "@/lib/supabase";
 import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
 import { SignupPhoneCheck, useSignupPhoneCodeSwitch } from "@/components/auth/signup-phone-check";
+import {
+    SignupDetailsFix,
+    signupFixSavingLabel,
+    useSignupFix,
+    type SignupDetails,
+    type SignupFixChange,
+    type SignupFixField,
+} from "@/components/auth/signup-details-fix";
 import { StoreAddressField, storeAddressSendable, useStoreAddress } from "@/components/auth/store-address-field";
 import { PasswordRule } from "@/components/auth/password-rule";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
@@ -92,6 +100,9 @@ function SectionHeader({ step, title }: { step: number; title: string }) {
         </div>
     );
 }
+
+/** How the parts of the form that are already the store's look while its owner fixes the email or phone. */
+const LOCKED = "opacity-55 select-none";
 
 /** A field the form can point at: its mistake shows under it and the page scrolls to it. */
 type SignupField = "sells" | "businessName" | "storeAddress" | "email" | "password" | "phone";
@@ -175,6 +186,10 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
     const [waitTicket, setWaitTicket] = useState<{ userId: string; ticket: string } | null>(null);
     /** The email was confirmed on another device: this page signs in and opens the app. */
     const [confirmedElsewhere, setConfirmedElsewhere] = useState(false);
+    /** What the new account holds now; its owner may fix the email and phone until the email is confirmed. */
+    const [savedDetails, setSavedDetails] = useState<SignupDetails | null>(null);
+    /** Back on the form to fix the email or phone: everything else is already the store's, and locked. */
+    const [fixing, setFixing] = useState(false);
     const captcha = useAuthCaptcha();
     // While the console's switch is on, the owner proves their WhatsApp number with a code (B11).
     const phoneCode = useSignupPhoneCodeSwitch();
@@ -353,6 +368,87 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         };
     }, [waitTicket, confirmedElsewhere, continueHere]);
 
+    const signupFix = useSignupFix({ ticket: waitTicket, captcha, details: savedDetails });
+
+    /** A fix was saved: the page shows what the account holds now, and where the new link went. */
+    const onFixed = (details: SignupDetails, field: SignupFixField) => {
+        setSavedDetails(details);
+        setSentTo(details.email);
+        setEmail(details.email);
+        setContactPhone(details.phone ?? "");
+        setError(null);
+        setSuccess(field === "email" ? t("signup.fix.emailSaved", { email: details.email }) : t("signup.fix.phoneSaved"));
+    };
+
+    // Back on the form, the cursor goes to the email, the field most often mistyped.
+    useEffect(() => {
+        if (!fixing) return;
+        const field = document.getElementById(FIELD_IDS.email);
+        if (!field) return;
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        field.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+        field.focus({ preventScroll: true });
+    }, [fixing]);
+
+    const startFixing = () => {
+        setError(null);
+        setSuccess(null);
+        setFieldError(null);
+        setFixing(true);
+    };
+
+    /** Leaves the form as it was saved. */
+    const stopFixing = () => {
+        if (savedDetails) {
+            setEmail(savedDetails.email);
+            setContactPhone(savedDetails.phone ?? "");
+        }
+        setError(null);
+        setFieldError(null);
+        setFixing(false);
+    };
+
+    /** The form's button while fixing: only what changed is sent. */
+    const handleFixSubmit = async () => {
+        if (!savedDetails) return;
+        setError(null);
+        setSuccess(null);
+        const change: SignupFixChange = {};
+        if (email.trim().toLowerCase() !== savedDetails.email.toLowerCase()) change.email = email;
+        const typedPhone = contactPhone.trim();
+        if (typedPhone.length === 0) {
+            // A number the store already has can be fixed, not taken away here.
+            if (savedDetails.phone) {
+                setFieldError({ field: "phone", message: t("signup.err.phoneInvalid") });
+                return;
+            }
+        } else if (normalizeIraqiMobile(typedPhone) !== savedDetails.phone) {
+            change.phone = typedPhone;
+            change.phoneProof = phoneCode.on === true ? phoneProof : undefined;
+            if (phoneCode.on === true && phoneProof === null) {
+                setFieldError({ field: "phone", message: t("signup.fix.phoneUnverified") });
+                return;
+            }
+        }
+        if (change.email === undefined && change.phone === undefined) {
+            setFixing(false);
+            return;
+        }
+        const outcome = await signupFix.save(change);
+        if (outcome.ok) {
+            onFixed(outcome.details, change.email !== undefined ? "email" : "phone");
+            setFixing(false);
+            return;
+        }
+        // The email may have moved even though the phone was refused.
+        if (outcome.details) {
+            setSavedDetails(outcome.details);
+            setSentTo(outcome.details.email);
+        }
+        if (outcome.field) setFieldError({ field: outcome.field, message: t(outcome.messageKey) });
+        else setError(t(outcome.messageKey));
+    };
+
     const toggleSells = (id: BusinessTypeId) => {
         clearError("sells");
         setSells((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -400,6 +496,10 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (fixing) {
+            await handleFixSubmit();
+            return;
+        }
         setError(null);
         setSuccess(null);
         const mistake = firstMistake();
@@ -482,6 +582,8 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
             const address = email.trim();
             const sent = await sendConfirmMail(address);
             setSentTo(address);
+            // As the server saved them: the email in small letters, the mobile as 07XXXXXXXXX.
+            setSavedDetails({ email: address.toLowerCase(), phone: normalizeIraqiMobile(contactPhone) });
             if (typeof data.user_id === "string" && typeof data.wait_ticket === "string") {
                 setWaitTicket({ userId: data.user_id, ticket: data.wait_ticket });
             }
@@ -507,7 +609,8 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                     data-testid="signup-governorate"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className={`w-full h-[52px] appearance-none pl-10 pr-9 rounded-2xl bg-white border border-[#E2DCCF] text-[15.5px] ${city === "" ? "text-[#C2BCB0]" : "text-[#1E1E1E]"} shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition cursor-pointer`}
+                    disabled={fixing}
+                    className={`w-full h-[52px] disabled:cursor-not-allowed disabled:opacity-55 appearance-none pl-10 pr-9 rounded-2xl bg-white border border-[#E2DCCF] text-[15.5px] ${city === "" ? "text-[#C2BCB0]" : "text-[#1E1E1E]"} shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:border-[#CFC8B9] focus:border-[#1E1E1E] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition cursor-pointer`}
                 >
                     <option value="" disabled>
                         {t("signup.cityPlaceholder")}
@@ -532,7 +635,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
             </h1>
             <p dir={dir} className="mt-2 text-left text-[15px] text-[#8A847A]">{t("signup.subtitle", { count: TRIAL_DAYS })}</p>
 
-                {sentTo ? (
+                {sentTo && !fixing ? (
                     <div className="mt-8 space-y-4">
                         <div className="flex items-start gap-3 px-4 py-4 rounded-2xl bg-white border border-[#E2DCCF]">
                             <Mail className="w-5 h-5 mt-0.5 text-[#1E1E1E] flex-shrink-0" />
@@ -543,6 +646,31 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 </p>
                             </div>
                         </div>
+                        {/* A mistyped email or phone is fixed here, or back on the form, until the email is confirmed. */}
+                        {waitTicket && savedDetails && !confirmedElsewhere && (
+                            <div className="space-y-2.5">
+                                <SignupDetailsFix
+                                    ticket={waitTicket}
+                                    details={savedDetails}
+                                    onFixed={onFixed}
+                                    captcha={captcha}
+                                    phoneCodeOn={phoneCode.on === true}
+                                    t={t}
+                                    dir={dir}
+                                />
+                                <p dir={dir} className="text-center text-[13px] text-[#8A847A]">
+                                    {t("signup.fix.backLead")}{" "}
+                                    <button
+                                        type="button"
+                                        onClick={startFixing}
+                                        data-testid="signup-fix-back-to-form"
+                                        className="font-semibold text-[#1E1E1E] underline decoration-[#E5243B] decoration-2 underline-offset-4 hover:decoration-[#1E1E1E]"
+                                    >
+                                        {t("signup.fix.backToForm")}
+                                    </button>
+                                </p>
+                            </div>
+                        )}
                         {waitTicket &&
                             (confirmedElsewhere ? (
                                 <div role="status" data-testid="signup-confirmed-elsewhere" className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-[#E8F8E0]">
@@ -618,67 +746,78 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                     </div>
                 ) : (
                 <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
-                    <SectionHeader step={1} title={t("signup.section.store")} />
-
-                    {/* What do you sell (B10) */}
-                    <fieldset id="signup-sells" aria-describedby={errorFor("sells") ? "signup-sells-error" : undefined}>
-                        <legend className="block text-[13px] font-semibold text-[#1E1E1E]">{t("signup.sells")}</legend>
-                        <p dir={dir} className="mt-1 mb-2.5 text-left text-xs text-[#8A847A]">{t("signup.sellsHint")}</p>
-                        <div className="grid grid-cols-2 gap-2">
-                            {BUSINESS_TYPES.map((type) => {
-                                const Icon = BUSINESS_TYPE_ICONS[type.icon] ?? Package;
-                                const picked = sells.includes(type.id);
-                                return (
-                                    <button
-                                        key={type.id}
-                                        type="button"
-                                        aria-pressed={picked}
-                                        data-testid={`signup-sells-${type.id}`}
-                                        onClick={() => toggleSells(type.id)}
-                                        className={`flex min-h-12 items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-left text-[13.5px] font-medium transition active:scale-[0.98] ${
-                                            picked
-                                                ? "border-[#1E1E1E] bg-[#1E1E1E] text-white shadow-[0_8px_20px_-12px_rgba(30,30,30,0.55)]"
-                                                : "border-[#E2DCCF] bg-white text-[#1E1E1E] shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:-translate-y-px hover:border-[#1E1E1E]"
-                                        }`}
-                                    >
-                                        <Icon className={`h-4 w-4 flex-shrink-0 ${picked ? "text-[#E5243B]" : "text-[#A8A196]"}`} />
-                                        <span dir={dir}>{resolveI18n(type.label_i18n, language)}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <FieldError id="signup-sells-error" message={errorFor("sells")} dir={dir} />
-                    </fieldset>
-
-                    {/* Business Name */}
-                    <div>
-                        <label htmlFor="signup-business-name" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.businessName")}</label>
-                        <div className="relative group">
-                            <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                                <Building2 className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
+                    {fixing && (
+                        <div className="flex items-start gap-3 rounded-2xl border border-[#E2DCCF] bg-white px-4 py-3.5" data-testid="signup-fixing-note">
+                            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#8A847A]" aria-hidden />
+                            <div dir={dir} className="text-left">
+                                <p className="text-sm font-semibold text-[#1E1E1E]">{t("signup.fix.formTitle")}</p>
+                                <p className="mt-1 text-[13px] text-[#5F5A52]">{t("signup.fix.formBody")}</p>
                             </div>
-                            <input
-                                id="signup-business-name"
-                                type="text"
-                                value={businessName}
-                                onChange={(e) => {
-                                    clearError("businessName");
-                                    setBusinessName(e.target.value);
-                                }}
-                                placeholder={t("signup.businessNamePlaceholder")}
-                                required
-                                aria-invalid={errorFor("businessName") ? true : undefined}
-                                aria-describedby={errorFor("businessName") ? "signup-business-name-error" : undefined}
-                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("businessName")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
-                            />
                         </div>
-                        <FieldError id="signup-business-name-error" message={errorFor("businessName")} dir={dir} />
-                    </div>
+                    )}
+                    <fieldset disabled={fixing} className={`min-w-0 space-y-5 ${fixing ? LOCKED : ""}`}>
+                        <SectionHeader step={1} title={t("signup.section.store")} />
 
-                    {/* Store address (B11) */}
-                    <div>
-                        <StoreAddressField address={storeAddress} t={t} dir={dir} />
-                    </div>
+                        {/* What do you sell (B10) */}
+                        <fieldset id="signup-sells" aria-describedby={errorFor("sells") ? "signup-sells-error" : undefined}>
+                            <legend className="block text-[13px] font-semibold text-[#1E1E1E]">{t("signup.sells")}</legend>
+                            <p dir={dir} className="mt-1 mb-2.5 text-left text-xs text-[#8A847A]">{t("signup.sellsHint")}</p>
+                            <div className="grid grid-cols-2 gap-2">
+                                {BUSINESS_TYPES.map((type) => {
+                                    const Icon = BUSINESS_TYPE_ICONS[type.icon] ?? Package;
+                                    const picked = sells.includes(type.id);
+                                    return (
+                                        <button
+                                            key={type.id}
+                                            type="button"
+                                            aria-pressed={picked}
+                                            data-testid={`signup-sells-${type.id}`}
+                                            onClick={() => toggleSells(type.id)}
+                                            className={`flex min-h-12 items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-left text-[13.5px] font-medium transition active:scale-[0.98] ${
+                                                picked
+                                                    ? "border-[#1E1E1E] bg-[#1E1E1E] text-white shadow-[0_8px_20px_-12px_rgba(30,30,30,0.55)]"
+                                                    : "border-[#E2DCCF] bg-white text-[#1E1E1E] shadow-[0_1px_2px_rgba(30,30,30,0.04)] hover:-translate-y-px hover:border-[#1E1E1E]"
+                                            }`}
+                                        >
+                                            <Icon className={`h-4 w-4 flex-shrink-0 ${picked ? "text-[#E5243B]" : "text-[#A8A196]"}`} />
+                                            <span dir={dir}>{resolveI18n(type.label_i18n, language)}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <FieldError id="signup-sells-error" message={errorFor("sells")} dir={dir} />
+                        </fieldset>
+
+                        {/* Business Name */}
+                        <div>
+                            <label htmlFor="signup-business-name" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.businessName")}</label>
+                            <div className="relative group">
+                                <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                                    <Building2 className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
+                                </div>
+                                <input
+                                    id="signup-business-name"
+                                    type="text"
+                                    value={businessName}
+                                    onChange={(e) => {
+                                        clearError("businessName");
+                                        setBusinessName(e.target.value);
+                                    }}
+                                    placeholder={t("signup.businessNamePlaceholder")}
+                                    required
+                                    aria-invalid={errorFor("businessName") ? true : undefined}
+                                    aria-describedby={errorFor("businessName") ? "signup-business-name-error" : undefined}
+                                    className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("businessName")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
+                                />
+                            </div>
+                            <FieldError id="signup-business-name-error" message={errorFor("businessName")} dir={dir} />
+                        </div>
+
+                        {/* Store address (B11) */}
+                        <div>
+                            <StoreAddressField address={storeAddress} t={t} dir={dir} />
+                        </div>
+                    </fieldset>
 
                     <SectionHeader step={2} title={t("signup.section.account")} />
 
@@ -709,59 +848,61 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                     </div>
 
                     {/* Password */}
-                    <div>
-                        <label htmlFor="signup-password" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.password")}</label>
-                        <div className="relative group">
-                            <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                                <Lock className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
+                    <fieldset disabled={fixing} className={`min-w-0 ${fixing ? LOCKED : ""}`}>
+                        <div>
+                            <label htmlFor="signup-password" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.password")}</label>
+                            <div className="relative group">
+                                <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                                    <Lock className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
+                                </div>
+                                <input
+                                    id="signup-password"
+                                    type={showPassword ? "text" : "password"}
+                                    value={password}
+                                    onChange={(e) => {
+                                        clearError("password");
+                                        setPassword(e.target.value);
+                                    }}
+                                    placeholder={t("signup.passwordPlaceholder")}
+                                    autoComplete="new-password"
+                                    required
+                                    minLength={PASSWORD_MIN_LENGTH}
+                                    maxLength={PASSWORD_MAX_LENGTH}
+                                    aria-invalid={errorFor("password") ? true : undefined}
+                                    aria-describedby={errorFor("password") ? "signup-password-error signup-password-help" : "signup-password-help"}
+                                    className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#9A9A9A] hover:text-[#1E1E1E] transition-colors"
+                                >
+                                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                </button>
                             </div>
-                            <input
-                                id="signup-password"
-                                type={showPassword ? "text" : "password"}
-                                value={password}
-                                onChange={(e) => {
-                                    clearError("password");
-                                    setPassword(e.target.value);
-                                }}
-                                placeholder={t("signup.passwordPlaceholder")}
-                                autoComplete="new-password"
-                                required
-                                minLength={PASSWORD_MIN_LENGTH}
-                                maxLength={PASSWORD_MAX_LENGTH}
-                                aria-invalid={errorFor("password") ? true : undefined}
-                                aria-describedby={errorFor("password") ? "signup-password-error signup-password-help" : "signup-password-help"}
-                                className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#9A9A9A] hover:text-[#1E1E1E] transition-colors"
-                            >
-                                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                            </button>
+                            <FieldError id="signup-password-error" message={errorFor("password")} dir={dir} />
+                            {/* The one rule (length), ticked once met; a weak password is accepted and said so; then what would make it stronger. */}
+                            <div id="signup-password-help" className="mt-3 space-y-2">
+                                <PasswordStrengthMeter password={password} />
+                                <ul className="space-y-1.5">
+                                    <PasswordRule ok={longEnough}>{t("pwreset.new.ruleLength", { n: PASSWORD_MIN_LENGTH })}</PasswordRule>
+                                </ul>
+                                {leaked && <LeakedPasswordNote fix={leakFix} onUseFix={takeLeakFix} />}
+                                {weak && <WeakPasswordNote />}
+                                {password.length > 0 && tips.length > 0 && (
+                                    <p className="flex items-start gap-2 text-[12.5px] text-[#8A847A]" data-testid="signup-password-tips">
+                                        <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A8A196]" aria-hidden />
+                                        <span dir={dir} className="text-left">
+                                            {t("signup.password.tipsLead")}{" "}
+                                            {tips
+                                                .map((tip) => t(`signup.password.tip.${tip}`, { n: PASSWORD_LONG_LENGTH }))
+                                                .join(language === "ar" ? "، " : ", ")}
+                                        </span>
+                                    </p>
+                                )}
+                            </div>
                         </div>
-                        <FieldError id="signup-password-error" message={errorFor("password")} dir={dir} />
-                        {/* The one rule (length), ticked once met; a weak password is accepted and said so; then what would make it stronger. */}
-                        <div id="signup-password-help" className="mt-3 space-y-2">
-                            <PasswordStrengthMeter password={password} />
-                            <ul className="space-y-1.5">
-                                <PasswordRule ok={longEnough}>{t("pwreset.new.ruleLength", { n: PASSWORD_MIN_LENGTH })}</PasswordRule>
-                            </ul>
-                            {leaked && <LeakedPasswordNote fix={leakFix} onUseFix={takeLeakFix} />}
-                            {weak && <WeakPasswordNote />}
-                            {password.length > 0 && tips.length > 0 && (
-                                <p className="flex items-start gap-2 text-[12.5px] text-[#8A847A]" data-testid="signup-password-tips">
-                                    <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A8A196]" aria-hidden />
-                                    <span dir={dir} className="text-left">
-                                        {t("signup.password.tipsLead")}{" "}
-                                        {tips
-                                            .map((tip) => t(`signup.password.tip.${tip}`, { n: PASSWORD_LONG_LENGTH }))
-                                            .join(language === "ar" ? "، " : ", ")}
-                                    </span>
-                                </p>
-                            )}
-                        </div>
-                    </div>
+                    </fieldset>
 
                     {/* Phone + City row */}
                     {phoneCode.on === true ? (
@@ -832,10 +973,19 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                     <div>
                         <button
                             type="submit"
-                            disabled={isLoading || !captcha.ready}
+                            disabled={fixing ? signupFix.saving : isLoading || !captcha.ready}
                             className="group relative w-full h-[54px] overflow-hidden rounded-2xl font-semibold text-[15.5px] text-white bg-[#1E1E1E] shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_10px_24px_-12px_rgba(30,30,30,0.55)] hover:bg-black active:scale-[0.99] disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed transition"
                         >
-                            {isLoading ? (
+                            {fixing ? (
+                                signupFix.saving ? (
+                                    <span className="flex items-center justify-center gap-2">
+                                        <Loader2 className="w-5 h-5 animate-spin" />
+                                        <span dir={dir}>{signupFixSavingLabel(t, signupFix.waitLeft)}</span>
+                                    </span>
+                                ) : (
+                                    t("signup.fix.formSave")
+                                )
+                            ) : isLoading ? (
                                 <span className="flex items-center justify-center gap-2">
                                     <Loader2 className="w-5 h-5 animate-spin" />
                                     {t("signup.submitting")}
@@ -848,6 +998,17 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 </span>
                             )}
                         </button>
+                        {fixing && (
+                            <button
+                                type="button"
+                                onClick={stopFixing}
+                                disabled={signupFix.saving}
+                                data-testid="signup-fix-form-back"
+                                className="mt-3 w-full h-[50px] rounded-2xl font-semibold text-[15px] text-[#1E1E1E] bg-white border border-[#E2DCCF] hover:border-[#1E1E1E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            >
+                                {t("signup.fix.formBack")}
+                            </button>
+                        )}
                     </div>
                 </form>
                 )}
