@@ -71,6 +71,23 @@ export const AppDeviceTokenSchema = z.object({
     fcmToken: z.string().min(1).max(4096),
 });
 
+/**
+ * Body of POST /api/app/crash: a crash the app saved before Android closed it,
+ * sent on the next start. Names the install only: a phone can crash before
+ * anyone signs in on it.
+ */
+export const AppCrashReportSchema = z.object({
+    deviceId: z.string().uuid(),
+    appVersion: z.number().int().min(1).max(1_000_000),
+    sdk: z.number().int().min(1).max(1_000),
+    label: z.string().trim().max(80).nullable(),
+    thread: z.string().min(1).max(200),
+    stack: z.string().min(1).max(16_000),
+    /** Milliseconds since 1970, from the phone's clock. */
+    happenedAt: z.number().int().positive().max(8_640_000_000_000_000),
+});
+export type AppCrashReport = z.infer<typeof AppCrashReportSchema>;
+
 /** Body of POST /api/app/devices/alerts: the person muting or unmuting this phone. */
 export const AppDeviceAlertsSchema = z.object({
     deviceId: z.string().uuid(),

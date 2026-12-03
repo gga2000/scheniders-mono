@@ -6,7 +6,7 @@
     <string name="setup_title">خلّي الطلبات ترن على هذا الموبايل</string>
     <string name="setup_body">كل طلب جديد يرن بصوت Fermi، ويبقى يرن لحد ما تفتحه.</string>
     <string name="setup_test">جرّب الرنة</string>
-    <string name="setup_heard">إذا سمعت الرنة، كلشي تمام. افتح الإشعار حتى يسكت.</string>
+    <string name="setup_heard">إذا سمعت الرنة، كلشي تمام. الطلب الحقيقي يبقى يرن لحد ما تفتحه، وهاي التجربة تسكت وحدها.</string>
     <string name="setup_blocked">الإشعارات مطفية لهذا التطبيق. شغّلها من الإعدادات حتى يرن.</string>
     <string name="setup_open_settings">افتح الإعدادات</string>
     <string name="setup_continue">كمّل وسجّل دخول</string>

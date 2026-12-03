@@ -43,6 +43,8 @@ final class Alerts {
     static final String CHANNEL_WAITING = "orders_waiting_v1";
 
     static final long RING_FOR_MS = 3 * 60 * 1000L;
+    /** The setup screen's test: long enough to hear the sound repeat, then gone. */
+    static final long TEST_RING_FOR_MS = 8 * 1000L;
 
     private static final long[] RING_VIBRATION = {0, 600, 400, 600, 400, 600};
 
@@ -185,6 +187,10 @@ final class Alerts {
                 .setSound(sound(context, rawSound(alert.kind)))
                 .setVibrate(alert.rings() ? RING_VIBRATION : null);
         if (picture != null) builder.setLargeIcon(picture);
+        boolean test = KIND_TEST.equals(alert.kind);
+        // Android 8+ removes the test by itself, which stops its sound on time;
+        // the alarm below is inexact and covers older phones.
+        if (test) builder.setTimeoutAfter(TEST_RING_FOR_MS);
 
         Notification notification = builder.build();
         if (alert.rings()) notification.flags |= Notification.FLAG_INSISTENT;
@@ -195,10 +201,10 @@ final class Alerts {
             // Notification permission withdrawn between the check and the post.
             return;
         }
-        if (alert.rings()) scheduleRingTimeout(context, tag, id, requestCode);
+        if (alert.rings()) scheduleRingTimeout(context, tag, id, requestCode, test ? TEST_RING_FOR_MS : RING_FOR_MS);
     }
 
-    private static void scheduleRingTimeout(Context context, String tag, int id, int requestCode) {
+    private static void scheduleRingTimeout(Context context, String tag, int id, int requestCode, long ringForMs) {
         Intent intent = new Intent(context, RingTimeoutReceiver.class)
                 .putExtra(RingTimeoutReceiver.EXTRA_TAG, tag)
                 .putExtra(RingTimeoutReceiver.EXTRA_ID, id);
@@ -207,7 +213,7 @@ final class Alerts {
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         // Inexact but allowed in Doze: a few seconds late is fine for a stop.
         alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                SystemClock.elapsedRealtime() + RING_FOR_MS, pending);
+                SystemClock.elapsedRealtime() + ringForMs, pending);
     }
 
     /** The ring the setup screen plays: the same channel and sound as a real order. */

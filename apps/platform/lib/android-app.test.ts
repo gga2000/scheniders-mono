@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasAppLaunchFragment, parseAppLaunchFragment } from "./android-app";
+import { AppCrashReportSchema, hasAppLaunchFragment, parseAppLaunchFragment } from "./android-app";
 
 // The fragment the Android app builds in Device.withLink (apps/android).
 const ID = "3f6c2a1e-8b7d-4c5e-9a10-2b3c4d5e6f70";
@@ -43,5 +43,27 @@ describe("parseAppLaunchFragment", () => {
 
     it("still flags a broken app hash so it gets wiped", () => {
         expect(hasAppLaunchFragment("#fermi-app=broken")).toBe(true);
+    });
+});
+
+// The body CrashReports.sendPending posts (apps/android).
+describe("AppCrashReportSchema", () => {
+    const report = {
+        deviceId: ID,
+        appVersion: 2,
+        sdk: 35,
+        label: "Samsung SM-A546E",
+        thread: "main",
+        stack: "java.lang.IllegalStateException: boom\n\tat com.usefermi.app.FermiApp.onCreate(FermiApp.java:20)",
+        happenedAt: 1_796_338_089_785,
+    };
+
+    it("takes the report the app sends", () => {
+        expect(AppCrashReportSchema.parse(report)).toEqual(report);
+    });
+
+    it("refuses an oversized stack or a time no date can hold", () => {
+        expect(AppCrashReportSchema.safeParse({ ...report, stack: "x".repeat(16_001) }).success).toBe(false);
+        expect(AppCrashReportSchema.safeParse({ ...report, happenedAt: 9e15 }).success).toBe(false);
     });
 });

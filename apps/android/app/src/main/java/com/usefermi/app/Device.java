@@ -18,6 +18,7 @@ import java.security.SecureRandom;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.IntConsumer;
 
 /**
  * This install's identity and its push token.
@@ -70,8 +71,8 @@ final class Device {
         prefs(context).edit().putBoolean(KEY_SETUP_DONE, true).apply();
     }
 
-    /** "Samsung SM-A546E": lets the person tell their phones apart later. */
-    private static String label() {
+    /** "Samsung SM-A546E": lets the person tell their phones apart, and names the phone in crash reports. */
+    static String label() {
         String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER;
         if (!maker.isEmpty()) maker = Character.toUpperCase(maker.charAt(0)) + maker.substring(1);
         String model = Build.MODEL == null ? "" : Build.MODEL;
@@ -106,18 +107,41 @@ final class Device {
         prefs.edit().putString(KEY_TOKEN, token).apply();
 
         String[] identity = identity(context);
-        String endpoint = context.getString(R.string.origin) + "/api/app/devices/token";
+        JSONObject body;
+        try {
+            body = new JSONObject()
+                    .put("deviceId", identity[0])
+                    .put("secret", identity[1])
+                    .put("fcmToken", token);
+        } catch (JSONException e) {
+            Log.w(TAG, "token update not built; the next launch sends it", e);
+            return;
+        }
+        send(context, "/api/app/devices/token", body, status -> {
+            if (status != 200 && status != 404) Log.w(TAG, "token update returned " + status);
+        });
+    }
+
+    /** This install's id, for requests that name the phone without proving it. */
+    static String installId(Context context) {
+        return identity(context)[0];
+    }
+
+    /**
+     * POSTs JSON to the merchant app off the main thread. {@code onStatus} gets
+     * the HTTP status, or -1 when the phone could not reach the server.
+     */
+    static void send(Context context, String path, JSONObject body, IntConsumer onStatus) {
+        String endpoint = context.getString(R.string.origin) + path;
         NETWORK.execute(() -> {
+            int status;
             try {
-                JSONObject body = new JSONObject()
-                        .put("deviceId", identity[0])
-                        .put("secret", identity[1])
-                        .put("fcmToken", token);
-                int status = postJson(endpoint, body);
-                if (status != 200 && status != 404) Log.w(TAG, "token update returned " + status);
-            } catch (IOException | JSONException e) {
-                Log.w(TAG, "token update failed; the next launch sends it", e);
+                status = postJson(endpoint, body);
+            } catch (IOException e) {
+                Log.w(TAG, "POST " + path + " failed", e);
+                status = -1;
             }
+            onStatus.accept(status);
         });
     }
 
