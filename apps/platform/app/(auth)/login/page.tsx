@@ -12,7 +12,7 @@ import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
 import { AuthCardShell } from "@/components/auth/auth-card-shell";
 import { AuthHero } from "@/components/auth/auth-hero";
 import { ComputerSignInSlot } from "@/components/auth/computer-sign-in-slot";
-import { GoogleMark } from "@/components/auth/google-mark";
+import { GoogleMark } from "@scheniders/ui/google-mark";
 import { LinkUsedNotice } from "@/components/auth/link-used-notice";
 import { emailProblem, loginErrorKey } from "@/lib/login-errors";
 import { devicePasskeyAvailable, registerPasskey, signInWithPasskey } from "@/lib/passkey-client";

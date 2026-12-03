@@ -4,6 +4,9 @@
  */
 export const NEXT_PAGE = "next";
 
+/** Where Google sends staff back to, through Supabase (app/auth/callback/route.ts). */
+export const AUTH_CALLBACK_PATH = "/auth/callback";
+
 import { plainPath } from "./plain-path";
 
 /** Any origin of our own: only the path, query and fragment are kept. */
@@ -32,7 +35,9 @@ export function pageAfterSignIn(next: string | null | undefined): string {
   // as "//x": another site.
   if (new URL(page, CONSOLE).href !== url.href) return "/";
   if (plainPath(url.pathname) !== url.pathname) return "/";
-  // Not the login page, nor an address named like it (none of those is a page).
+  // Not the login page, nor an address named like it (none of those is a
+  // page), nor the sign-in return route (app/auth/callback).
   if (url.pathname.startsWith("/login") || url.pathname === "/api" || url.pathname.startsWith("/api/")) return "/";
+  if (url.pathname === "/auth" || url.pathname.startsWith("/auth/")) return "/";
   return page;
 }

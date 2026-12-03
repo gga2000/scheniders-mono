@@ -7,10 +7,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const push = vi.fn();
-type SignIn = (email: string, password: string, captchaToken?: string) => Promise<{ error: string | null }>;
+type SignIn = (email: string, password: string, captchaToken?: string) => Promise<{ error: string | null; wrongPassword: boolean }>;
+type Answer = Promise<{ error: string | null }>;
 const auth = vi.hoisted(() => ({
   user: null as { id: string } | null,
-  signIn: vi.fn<SignIn>(async () => ({ error: null })),
+  signIn: vi.fn<SignIn>(async () => ({ error: null, wrongPassword: false })),
+  signInWithGoogle: vi.fn<(nextPage: string) => Answer>(async () => ({ error: null })),
+  sendPasswordReset: vi.fn<(email: string, captchaToken?: string) => Answer>(async () => ({ error: null })),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 /** Whether the browser's sign-in is within the age limit: a new one, not the one the console ended. */
@@ -29,7 +32,13 @@ vi.mock("@/hooks/use-admin-auth", async () => {
         setIsLoading(false);
         return answer;
       };
-      return { user: auth.user, signIn, isLoading };
+      return {
+        user: auth.user,
+        signIn,
+        signInWithGoogle: auth.signInWithGoogle,
+        sendPasswordReset: auth.sendPasswordReset,
+        isLoading,
+      };
     },
   };
 });
@@ -67,6 +76,8 @@ afterEach(() => {
   live.signIn = false;
   push.mockClear();
   auth.signIn.mockReset();
+  auth.signInWithGoogle.mockReset();
+  auth.sendPasswordReset.mockReset();
   captcha.mounts = 0;
   vi.unstubAllEnvs();
 });
@@ -185,14 +196,14 @@ describe("the login page with the security check on", () => {
   it("says why a sign-in was refused, and never sends its spent token again", async () => {
     await openWithCheck();
     act(() => captcha.props?.onToken("token-1"));
-    auth.signIn.mockResolvedValueOnce({ error: "Wrong email or password." });
+    auth.signIn.mockResolvedValueOnce({ error: "The security check ran out before Sign in. Try again.", wrongPassword: false });
     await press();
     expect(auth.signIn).toHaveBeenLastCalledWith("staff@example.com", "secret", "token-1");
-    expect(screen.getByRole("alert").textContent).toBe("Wrong email or password.");
+    expect(screen.getByRole("alert").textContent).toBe("The security check ran out before Sign in. Try again.");
     // A token works once: Sign in waits for the next one.
     expect(signInButton()).toHaveProperty("disabled", true);
     act(() => captcha.props?.onToken("token-2"));
-    auth.signIn.mockResolvedValueOnce({ error: null });
+    auth.signIn.mockResolvedValueOnce({ error: null, wrongPassword: false });
     await press();
     expect(auth.signIn).toHaveBeenLastCalledWith("staff@example.com", "secret", "token-2");
     expect(push).toHaveBeenCalledWith("/");
@@ -201,8 +212,103 @@ describe("the login page with the security check on", () => {
   it("takes staff to the page they asked for once signed in", async () => {
     await openWithCheck("/login?error=expired&next=%2Fmerchants%3Fstatus%3Dtrial");
     act(() => captcha.props?.onToken("token-1"));
-    auth.signIn.mockResolvedValueOnce({ error: null });
+    auth.signIn.mockResolvedValueOnce({ error: null, wrongPassword: false });
     await press();
     expect(push).toHaveBeenCalledWith("/merchants?status=trial");
+  });
+
+  // 3 Dec 2026: after a password reset in the merchant app the browser filled
+  // the old password in, and the console only said "wrong", with no way out.
+  it("says where the password comes from on a wrong password, and opens the reset form from there", async () => {
+    await openWithCheck();
+    act(() => captcha.props?.onToken("token-1"));
+    auth.signIn.mockResolvedValueOnce({ error: "Wrong email or password.", wrongPassword: true });
+    await press();
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe(
+      "Wrong email or password. It is the same password as the Fermi merchant app. Changed it lately? Use the new one, or reset it.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "reset it" }));
+    expect(screen.getByRole("heading", { name: "Reset your password" })).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe("staff@example.com");
+  });
+
+  it("emails a reset link with its own security token, says so, and goes back with the email kept", async () => {
+    await openWithCheck();
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+    const send = () => screen.getByRole("button", { name: "Email me a reset link" });
+    expect(send()).toHaveProperty("disabled", true);
+    act(() => captcha.props?.onToken("token-9"));
+    auth.sendPasswordReset.mockResolvedValueOnce({ error: null });
+    await act(async () => {
+      fireEvent.click(send());
+    });
+    expect(auth.sendPasswordReset).toHaveBeenCalledWith("staff@example.com", "token-9");
+    expect(screen.getByRole("status").textContent).toContain("If staff@example.com has a Fermi login, a reset link is on its way.");
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe("staff@example.com");
+    expect(signInButton()).toBeTruthy();
+  });
+
+  it("says why a reset link was not sent, and waits for a new security token", async () => {
+    await openWithCheck();
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+    act(() => captcha.props?.onToken("token-9"));
+    auth.sendPasswordReset.mockResolvedValueOnce({ error: "A reset link was sent a moment ago. Wait a minute, then ask again." });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Email me a reset link" }));
+    });
+    expect(screen.getByRole("alert").textContent).toBe("A reset link was sent a moment ago. Wait a minute, then ask again.");
+    expect(screen.getByRole("button", { name: "Email me a reset link" })).toHaveProperty("disabled", true);
+  });
+});
+
+describe("signing in with Google", () => {
+  it("leaves for Google with the page staff asked for, and says it is on its way", async () => {
+    // Leaving never answers: the browser goes to Google.
+    auth.signInWithGoogle.mockReturnValueOnce(new Promise(() => {}));
+    open("/login?error=expired&next=%2Fleads%3Ftab%3Dnew", null);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    });
+    expect(auth.signInWithGoogle).toHaveBeenCalledWith("/leads?tab=new");
+    expect(screen.getByRole("button", { name: "Opening Google..." })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Sign in" })).toHaveProperty("disabled", true);
+  });
+
+  it("says so when Google could not be opened, and lets staff try again", async () => {
+    auth.signInWithGoogle.mockResolvedValueOnce({ error: "Could not reach the sign-in server. Check the connection, then try again." });
+    open("/login", null);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    });
+    expect(screen.getByRole("alert").textContent).toBe("Could not reach the sign-in server. Check the connection, then try again.");
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toHaveProperty("disabled", false);
+  });
+
+  it("says when staff came back from Google without a sign-in", () => {
+    open("/login?error=google", null);
+    expect(screen.getByRole("alert").textContent).toBe("Google sign-in did not finish. Try again, or sign in with your password.");
+  });
+});
+
+describe("the password box", () => {
+  it("shows what was typed on the eye button, and hides it again", () => {
+    open("/login", null);
+    const password = screen.getByLabelText<HTMLInputElement>("Password");
+    expect(password.type).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(password.type).toBe("text");
+    fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(password.type).toBe("password");
+  });
+
+  it("says when Caps Lock is on while typing the password", () => {
+    open("/login", null);
+    const password = screen.getByLabelText("Password");
+    fireEvent.keyUp(password, { key: "A", modifierCapsLock: true });
+    expect(screen.getByText("Caps Lock is on")).toBeTruthy();
+    fireEvent.keyUp(password, { key: "a", modifierCapsLock: false });
+    expect(screen.queryByText("Caps Lock is on")).toBeNull();
   });
 });

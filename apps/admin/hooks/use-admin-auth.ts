@@ -15,7 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { AdminAction, AdminRole } from "@/types/admin";
 import { hasPermission } from "@/lib/admin-permissions";
 import { readAccessCheck, type AccessCheck } from "@/lib/admin-access";
-import { signInRefusedWords } from "@/lib/staff-sign-in";
+import { isWrongPassword, resetRefusedWords, signInRefusedWords } from "@/lib/staff-sign-in";
 import { leaveWithoutAccess } from "@/lib/admin-fetch";
 import { watchAdminSession } from "@/lib/admin-session-watch";
 import { useAdminStore } from "@/store/use-admin-store";
@@ -43,8 +43,26 @@ interface AdminAuthState {
   accessCheckFailed: boolean;
 }
 
+/** A finished sign-in try: why it was refused, if it was, and whether that was the password itself. */
+export interface SignInAnswer {
+  error: string | null;
+  wrongPassword: boolean;
+}
+
 interface AdminAuthContextValue extends AdminAuthState {
-  signIn: (email: string, password: string, captchaToken?: string) => Promise<{ error: string | null }>;
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<SignInAnswer>;
+  /**
+   * Leaves for Google, which sends the browser back to /auth/callback with
+   * `nextPage` (app/auth/callback/route.ts). Answers only when it could not
+   * leave; the middleware then checks the staff row like any other sign-in.
+   */
+  signInWithGoogle: (nextPage: string) => Promise<{ error: string | null }>;
+  /**
+   * Emails the password reset link. The link opens the merchant app's reset
+   * page (packages/supabase/templates/reset-password.html), where the new
+   * password is set for the same account.
+   */
+  sendPasswordReset: (email: string, captchaToken?: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   /** Reads the person's staff row again after a failed read. */
   recheckAccess: () => void;
@@ -193,10 +211,31 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         const words = signInRefusedWords(signInError);
         setIsLoading(false);
         setError(words);
-        return { error: words };
+        return { error: words, wrongPassword: isWrongPassword(signInError) };
       }
       // onAuthStateChange will handle the rest
-      return { error: null };
+      return { error: null, wrongPassword: false };
+    },
+    [supabase]
+  );
+
+  const signInWithGoogle = useCallback(
+    async (nextPage: string) => {
+      const back = new URL("/auth/callback", window.location.origin);
+      back.searchParams.set("next", nextPage);
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: back.toString() },
+      });
+      return { error: oauthError ? signInRefusedWords(oauthError) : null };
+    },
+    [supabase]
+  );
+
+  const sendPasswordReset = useCallback(
+    async (email: string, captchaToken?: string) => {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { captchaToken });
+      return { error: resetError ? resetRefusedWords(resetError) : null };
     },
     [supabase]
   );
@@ -220,6 +259,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     error,
     accessCheckFailed,
     signIn,
+    signInWithGoogle,
+    sendPasswordReset,
     signOut,
     recheckAccess,
   };

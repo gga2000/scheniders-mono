@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authed-fetch";
 import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
 import { AuthCardHeading, AuthCardShell } from "@/components/auth/auth-card-shell";
-import { GoogleMark } from "@/components/auth/google-mark";
+import { GoogleMark } from "@scheniders/ui/google-mark";
 import { isInviteRefusal, type InviteRefusal } from "@/lib/team-invites";
 
 type Preview =

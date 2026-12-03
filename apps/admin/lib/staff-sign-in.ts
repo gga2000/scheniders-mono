@@ -60,6 +60,44 @@ const SIGN_IN_REFUSED: ReadonlyMap<string, string> = new Map([
 export const SIGN_IN_SERVER_FAILED = "The sign-in server had a problem. Try again in a minute. If it keeps failing, tell a super admin.";
 
 /**
+ * Said under "Wrong email or password." Staff sign in with their Fermi
+ * account, so a password changed in the merchant app (a reset there signs
+ * every device out, the console too) is the console's password from then on.
+ * 3 Dec 2026: the browser filled the old one in, and the console only said
+ * "wrong". The words fit any email, so they tell a stranger nothing.
+ */
+export const WRONG_PASSWORD_HINT = "It is the same password as the Fermi merchant app. Changed it lately? Use the new one, or";
+
+/** Whether the auth server refused the email and password pair itself. */
+export function isWrongPassword(error: AuthError): boolean {
+  return error.code === "invalid_credentials";
+}
+
+/** What staff read when they come back from Google without a sign-in (app/auth/callback). */
+export const GOOGLE_SIGN_IN_FAILED = "Google sign-in did not finish. Try again, or sign in with your password.";
+
+/** A refused reset-link request in staff's words, by the auth server's code. */
+const RESET_REFUSED: ReadonlyMap<string, string> = new Map([
+  ["over_email_send_rate_limit", "A reset link was sent a moment ago. Wait a minute, then ask again."],
+  ["captcha_failed", "The security check ran out before Send. Try again."],
+  ["over_request_rate_limit", "Too many tries. Wait a few minutes, then try again."],
+]);
+
+/** Why a reset link could not be sent, in words staff can act on (as signInRefusedWords). */
+export function resetRefusedWords(error: AuthError): string {
+  const words = error.code ? RESET_REFUSED.get(error.code) : undefined;
+  if (words) return words;
+  return serverTrouble(error) ?? `Could not send the link: ${error.message}`;
+}
+
+/** The auth server could not be reached, or broke: nothing staff typed is wrong. */
+function serverTrouble(error: AuthError): string | null {
+  if (isAuthRetryableFetchError(error)) return "Could not reach the sign-in server. Check the connection, then try again.";
+  if ((isAuthApiError(error) && error.status >= 500) || error instanceof AuthUnknownError) return SIGN_IN_SERVER_FAILED;
+  return null;
+}
+
+/**
  * Why a sign-in did not go through, in words staff can act on. The auth
  * server answers in its own terms ("Invalid login credentials", "captcha
  * protection: request disallowed (timeout-or-duplicate)"). A server it could
@@ -71,9 +109,7 @@ export const SIGN_IN_SERVER_FAILED = "The sign-in server had a problem. Try agai
 export function signInRefusedWords(error: AuthError): string {
   const words = error.code ? SIGN_IN_REFUSED.get(error.code) : undefined;
   if (words) return words;
-  if (isAuthRetryableFetchError(error)) return "Could not reach the sign-in server. Check the connection, then try again.";
-  if ((isAuthApiError(error) && error.status >= 500) || error instanceof AuthUnknownError) return SIGN_IN_SERVER_FAILED;
-  return `Could not sign in: ${error.message}`;
+  return serverTrouble(error) ?? `Could not sign in: ${error.message}`;
 }
 
 /** The claims the console reads from a staff access token. */

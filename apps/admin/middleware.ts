@@ -12,7 +12,7 @@ import {
   verifyStaffToken,
 } from "@/lib/staff-sign-in";
 import { CROSS_SITE_WRITE, isOwnPageWrite } from "@/lib/same-origin";
-import { NEXT_PAGE, pageAfterSignIn } from "@/lib/page-after-sign-in";
+import { AUTH_CALLBACK_PATH, NEXT_PAGE, pageAfterSignIn } from "@/lib/page-after-sign-in";
 import { plainPath } from "@/lib/plain-path";
 import { sentryEnvironment } from "@scheniders/shared/sentry-scrub";
 import { CSP_HEADER, REPORT_GROUP, breachReportUrl, newNonce, scriptPolicy } from "@/lib/csp";
@@ -74,6 +74,14 @@ async function checkAccess(request: NextRequest) {
     return request.method === "GET" && bearerToken(request.headers)
       ? NextResponse.next({ request })
       : NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Google sends staff back here with a one-time code and no session yet. The
+  // route trades the code for the session itself, and only for the browser
+  // that started the sign-in (its PKCE cookie); every page after it is checked
+  // here as usual, staff row and age limit included.
+  if (request.nextUrl.pathname === AUTH_CALLBACK_PATH && request.method === "GET") {
+    return NextResponse.next({ request });
   }
 
   let supabaseResponse = NextResponse.next({ request });
