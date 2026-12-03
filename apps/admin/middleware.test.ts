@@ -153,6 +153,20 @@ describe("middleware access check", () => {
     expect((await call("/api/auth/callback?code=x")).status).toBe(401);
   });
 
+  // 3 Dec 2026: Google sends staff back to /auth/callback with a one-time
+  // code and no session yet; the route trades the code for the session.
+  it("lets Google's return to /auth/callback through with no sign-in, and only that address", async () => {
+    getUser = { data: { user: null }, error: new AuthSessionMissingError() };
+    const back = await call("/auth/callback?code=x&next=%2Fmerchants");
+    expect(back.status).toBe(200);
+    expect(back.headers.get("location")).toBeNull();
+    expect(back.headers.get(CSP_HEADER)).toContain("nonce-");
+    expect(steps).toEqual([]);
+    expect((await call("/auth/callbackx?code=x")).headers.get("location")).toBe("https://console.test/login");
+    const posted = await middleware(new NextRequest("https://console.test/auth/callback?code=x", { method: "POST" }));
+    expect(posted.headers.get("location")).toBe("https://console.test/login");
+  });
+
   it("treats a token the auth server rejects as signed out", async () => {
     getUser = { data: { user: null }, error: new AuthApiError("invalid JWT", 401, "bad_jwt") };
     expect((await call("/merchants")).headers.get("location")).toBe("https://console.test/login?next=%2Fmerchants");

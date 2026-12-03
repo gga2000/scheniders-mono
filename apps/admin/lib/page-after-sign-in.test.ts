@@ -67,4 +67,10 @@ describe("pageAfterSignIn", () => {
     expect(pageAfterSignIn("/login/")).toBe("/");
     expect(pageAfterSignIn("/api/export")).toBe("/");
   });
+
+  it("never goes back to the Google sign-in return route", () => {
+    expect(pageAfterSignIn("/auth/callback?code=x")).toBe("/");
+    expect(pageAfterSignIn("/auth")).toBe("/");
+    expect(pageAfterSignIn("/a/../auth/callback")).toBe("/");
+  });
 });

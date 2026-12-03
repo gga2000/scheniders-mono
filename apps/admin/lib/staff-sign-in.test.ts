@@ -3,7 +3,10 @@ import { AuthApiError, AuthInvalidJwtError, AuthRetryableFetchError, AuthUnknown
 import {
   SIGN_IN_SERVER_FAILED,
   STAFF_SIGN_IN_MAX_MS,
+  WRONG_PASSWORD_HINT,
   bearerToken,
+  isWrongPassword,
+  resetRefusedWords,
   signInEnded,
   signInRefusedWords,
   verifyStaffToken,
@@ -147,6 +150,45 @@ describe("signInRefusedWords", () => {
   it("keeps the server's words for a refusal it does not know, so staff can pass them on", () => {
     expect(signInRefusedWords(new AuthApiError("Email logins are disabled", 422, "email_provider_disabled"))).toBe(
       "Could not sign in: Email logins are disabled",
+    );
+  });
+});
+
+// 3 Dec 2026: after a password reset in the merchant app, the browser filled
+// the old password in on the console, which only said "wrong".
+describe("a wrong password", () => {
+  it("is the auth server refusing the email and password pair, nothing else", () => {
+    expect(isWrongPassword(new AuthApiError("Invalid login credentials", 400, "invalid_credentials"))).toBe(true);
+    expect(isWrongPassword(new AuthApiError("captcha protection: request disallowed", 400, "captcha_failed"))).toBe(false);
+    expect(isWrongPassword(new AuthRetryableFetchError("Failed to fetch", 0))).toBe(false);
+  });
+
+  it("gets a hint that fits any email, so it tells a stranger nothing", () => {
+    expect(WRONG_PASSWORD_HINT).toContain("same password as the Fermi merchant app");
+    expect(WRONG_PASSWORD_HINT).not.toMatch(/no (such )?(account|login)|not found|exists/i);
+  });
+});
+
+describe("resetRefusedWords", () => {
+  it("words the refusals of a reset link", () => {
+    expect(
+      resetRefusedWords(new AuthApiError("For security purposes, you can only request this after 37 seconds.", 429, "over_email_send_rate_limit")),
+    ).toBe("A reset link was sent a moment ago. Wait a minute, then ask again.");
+    expect(resetRefusedWords(new AuthApiError("captcha protection: request disallowed (timeout-or-duplicate)", 400, "captcha_failed"))).toBe(
+      "The security check ran out before Send. Try again.",
+    );
+  });
+
+  it("says when the server could not be reached or broke", () => {
+    expect(resetRefusedWords(new AuthRetryableFetchError("Failed to fetch", 0))).toBe(
+      "Could not reach the sign-in server. Check the connection, then try again.",
+    );
+    expect(resetRefusedWords(new AuthApiError("Error sending recovery email", 500, "unexpected_failure"))).toBe(SIGN_IN_SERVER_FAILED);
+  });
+
+  it("keeps the server's words for a refusal it does not know", () => {
+    expect(resetRefusedWords(new AuthApiError("Email address is invalid", 400, "email_address_invalid"))).toBe(
+      "Could not send the link: Email address is invalid",
     );
   });
 });
