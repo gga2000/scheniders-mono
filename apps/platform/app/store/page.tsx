@@ -13,7 +13,7 @@ import { needsStoreOnboarding } from "@/lib/store-onboarding-state";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 
 export default function StoreBuilderPage() {
-    const { tenantId } = useAuth();
+    const { tenantId, role } = useAuth();
     const { t } = useLanguage();
     const router = useRouter();
 
@@ -43,14 +43,22 @@ export default function StoreBuilderPage() {
     // A genuinely fresh store (no published config AND no draft) hasn't been
     // built yet — send the merchant through the onboarding wizard instead of
     // an empty Command Center. Mirrors the wizard's own seed guard.
+    //
+    // Not a shop's admins: the setup guide walks them through the same first
+    // steps (name and logo on its own card, then publishing from the editor),
+    // and it is switched off on the wizard, so its welcome flashed here and
+    // vanished (Ali, 3 Dec). They stay on this page under the guide; the
+    // wizard is still one press away (header, preview and health cards).
+    const guideRunsSetup = role === "admin";
     const isFreshStore =
-        !!tenant && needsStoreOnboarding(tenant.store_config_v2, tenant.store_config_v2_draft);
+        !!tenant && !guideRunsSetup && needsStoreOnboarding(tenant.store_config_v2, tenant.store_config_v2_draft);
 
     useEffect(() => {
         if (isFreshStore) router.replace("/store/onboarding");
     }, [isFreshStore, router]);
 
-    if (isLoading || isFreshStore) {
+    // Wait for the role too: it decides whether a fresh store goes to the wizard.
+    if (isLoading || !role || isFreshStore) {
         return (
             <div className="flex items-center justify-center py-20 text-muted-foreground">
                 <Loader2 className="w-5 h-5 animate-spin mr-2" />
