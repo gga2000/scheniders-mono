@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useOrderStore } from "@/store/use-order-store";
 import { StockPinChips } from "@/components/orders/stock-pin-chips";
+import { useStockPinsShown } from "@/hooks/use-stock-pins";
 import { Order } from "@/lib/supabase";
 import { CollapsedToolbar } from "@/components/orders/toolbar/collapsed-toolbar";
 import { OrdersAnalyticsPanel } from "@/components/orders/orders-analytics-panel";
@@ -12,7 +13,7 @@ import { OrdersFilterBar } from "@/components/orders/orders-filter-bar";
 import { EASE_CHROME, EASE_PANEL } from "@/components/layout/page-transition";
 import { OrderPipeline } from "@/components/orders/order-pipeline";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Download, Package, CheckSquare, MapPin, CalendarDays, BarChart3, Trash2, LayoutGrid, Table, Bell, BellOff, List, GitBranch, SlidersHorizontal, LayoutList, Rows3, Archive, RotateCcw, Minimize2, Truck, PackageX, Boxes } from "lucide-react";
+import { Plus, Download, Package, CheckSquare, MapPin, CalendarDays, BarChart3, Trash2, LayoutGrid, Table, Bell, BellOff, List, GitBranch, SlidersHorizontal, LayoutList, Rows3, Archive, RotateCcw, Minimize2, Truck, PackageX, Boxes, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdsTodayChips } from "@/components/ads/ads-today-chips";
 import { AdsChipsToggle } from "@/components/ads/ads-chips-toggle";
@@ -32,6 +33,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
     const setShowDangerPanel = useOrderStore((s) => s.setShowDangerPanel);
     const dangerBand = useOrderStore((s) => s.dangerBand);
     const setDangerBand = useOrderStore((s) => s.setDangerBand);
+    const [showStockPins, toggleStockPins] = useStockPinsShown();
     return (
         <>
             {/* Section 1: Toolbar — stagger child */}
@@ -119,28 +121,47 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             </div>
                                         </div>
 
-                                        {/* Stock today - sits beside the count so stock is one glance from the orders */}
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsStockTodayOpen(true)}
-                                            className="flex items-center gap-2 pl-2 pr-4 py-2 rounded-full bg-white/40 backdrop-blur-md border border-white/20 ring-1 ring-black/5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] orders-toolbar-pill hover:-translate-y-0.5 hover:shadow-md transition-all duration-300"
-                                            title={t("orders.stockToday.title", "Stock today")}
-                                            aria-label={oversoldCount > 0
-                                                ? t("orders.stockToday.buttonOversold", "Stock today, {count} oversold", { count: oversoldCount })
-                                                : t("orders.stockToday.title", "Stock today")}
-                                        >
-                                            <span className="p-2 rounded-full bg-gradient-to-tr from-emerald-400 to-teal-500 text-white shadow-lg shadow-emerald-500/30">
-                                                <Boxes className="w-4 h-4" />
-                                            </span>
-                                            <span className="text-sm font-bold text-foreground whitespace-nowrap">{t("orders.stockToday.button", "Stock")}</span>
-                                            {oversoldCount > 0 && (
-                                                <span className="rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-5 text-white tabular-nums">
-                                                    {oversoldCount}
+                                        {/* Stock today - sits beside the count so stock is one glance from the orders.
+                                            The eye inside it shows this person's pinned products; off by default. */}
+                                        <div className="flex items-center gap-1 pl-2 pr-1.5 py-2 rounded-full bg-white/40 backdrop-blur-md border border-white/20 ring-1 ring-black/5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] orders-toolbar-pill">
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsStockTodayOpen(true)}
+                                                className="flex items-center gap-2 pr-2.5 rounded-full transition-opacity hover:opacity-80"
+                                                title={t("orders.stockToday.title", "Stock today")}
+                                                aria-label={oversoldCount > 0
+                                                    ? t("orders.stockToday.buttonOversold", "Stock today, {count} oversold", { count: oversoldCount })
+                                                    : t("orders.stockToday.title", "Stock today")}
+                                            >
+                                                <span className="p-2 rounded-full bg-gradient-to-tr from-emerald-400 to-teal-500 text-white shadow-lg shadow-emerald-500/30">
+                                                    <Boxes className="w-4 h-4" />
                                                 </span>
-                                            )}
-                                        </button>
+                                                <span className="text-sm font-bold text-foreground whitespace-nowrap">{t("orders.stockToday.button", "Stock")}</span>
+                                                {oversoldCount > 0 && (
+                                                    <span className="rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-5 text-white tabular-nums">
+                                                        {oversoldCount}
+                                                    </span>
+                                                )}
+                                            </button>
+                                            <span aria-hidden className="h-6 w-px bg-black/10 dark:bg-white/15" />
+                                            <button
+                                                type="button"
+                                                onClick={toggleStockPins}
+                                                aria-pressed={showStockPins}
+                                                title={showStockPins ? t("orders.stockToday.pin.hide", "Hide pinned stock") : t("orders.stockToday.pin.show", "Show pinned stock")}
+                                                aria-label={showStockPins ? t("orders.stockToday.pin.hide", "Hide pinned stock") : t("orders.stockToday.pin.show", "Show pinned stock")}
+                                                className={cn(
+                                                    "grid h-8 w-8 place-items-center rounded-full transition-colors",
+                                                    showStockPins
+                                                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                                        : "text-[var(--foreground-muted)] hover:text-foreground"
+                                                )}
+                                            >
+                                                <Eye className="h-4 w-4" />
+                                            </button>
+                                        </div>
 
-                                        <StockPinChips onOpen={() => setIsStockTodayOpen(true)} />
+                                        {showStockPins && <StockPinChips onOpen={() => setIsStockTodayOpen(true)} />}
 
                                     </div>
 

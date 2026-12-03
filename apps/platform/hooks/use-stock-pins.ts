@@ -7,8 +7,19 @@ import { supabase } from "@/lib/supabase";
 import { isAdminRole } from "@/lib/permissions";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
+import { usePersistedToggle } from "@/hooks/use-persisted-toggle";
 import { MAX_STOCK_PINS, movePin, parseStockPins, resolveStockPins, STOCK_PINS_KEY, togglePin } from "@/lib/orders/stock-pins";
 import type { StockTodayItem } from "@/lib/orders/stock-today";
+
+/**
+ * Whether this person shows the pinned products beside the Stock pill. Off
+ * until they press the eye, then remembered per user on this device, so two
+ * team members sharing a computer each keep their own choice.
+ */
+export function useStockPinsShown(): [boolean, () => void] {
+    const { user } = useAuth();
+    return usePersistedToggle(`ordersShowStockPins:${user?.id ?? "signed-out"}`);
+}
 
 /**
  * The store's pinned products for Stock today: one list per store in
