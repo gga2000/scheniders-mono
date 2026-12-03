@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Order, OrderFilters } from "@/types/order";
 import { CHIP_PREDICATE_FIELDS } from "@/lib/orders/order-chips";
@@ -17,7 +19,7 @@ import {
  * 20261021130000, live 2026-10-22, and the abandoned_cart_* columns,
  * 20261027230000, live 2026-10-27, prime_district, 20261104003155, live
  * 2026-11-04, and courier_name, 20261116192057, live 2026-11-16, and the gift
- * columns gift_message .. payer, 20261129120000, to apply before deploy) with:
+ * columns gift_message .. payer, 20261129120000, live 2026-12-02) with:
  *
  *   select column_name from information_schema.columns
  *   where table_schema = 'public' and table_name = 'orders'
@@ -163,5 +165,68 @@ describe("pickListColumns (realtime payload projection)", () => {
 
     it("does not invent keys a partial payload lacks", () => {
         expect(pickListColumns({ id: "o1", product_cost: 900 })).toEqual({ id: "o1" });
+    });
+});
+
+/**
+ * Every column the app reads from `orders` must be in `authenticated`'s
+ * column-level SELECT grant. One missing column refuses the whole read (42501,
+ * a 403 in the browser), so the Orders page shows no orders for every shop:
+ * on 3 Dec 2026 the six gift columns were added (20261129120000) without a
+ * grant and the list was blank until 20261203212945 granted them.
+ *
+ * 20261021090000 grants every column the table had then except the margin
+ * columns. A column added by a later migration is readable only if some
+ * migration runs `GRANT SELECT (<col>) ON public.orders TO authenticated`.
+ */
+describe("authenticated may read every column the app selects", () => {
+    const MIGRATIONS_DIR = path.resolve(__dirname, "../../../../packages/supabase/migrations");
+    const BASE_GRANT_VERSION = "20261021090000";
+
+    /** SQL statements of each timestamped migration, comments stripped. */
+    const migrations = fs.readdirSync(MIGRATIONS_DIR)
+        .filter((f) => /^\d{14}_.*\.sql$/.test(f))
+        .sort()
+        .map((f) => ({
+            version: f.slice(0, 14),
+            statements: fs.readFileSync(path.join(MIGRATIONS_DIR, f), "utf8")
+                .replace(/--[^\n]*/g, "")
+                .split(";"),
+        }));
+
+    const ORDERS = String.raw`(?:public\.)?"?orders"?`;
+    const alterOrders = new RegExp(String.raw`ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${ORDERS}\s`, "i");
+    const addColumn = /ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?/gi;
+    const grantSelect = new RegExp(String.raw`GRANT\s+SELECT\s*\(([^)]*)\)\s*ON\s+(?:TABLE\s+)?${ORDERS}\s+TO\s+[^;]*\bauthenticated\b`, "gi");
+
+    const addedLater = new Map<string, string>();
+    const granted = new Set<string>();
+    for (const { version, statements } of migrations) {
+        for (const statement of statements) {
+            if (version > BASE_GRANT_VERSION && alterOrders.test(statement)) {
+                for (const m of statement.matchAll(addColumn)) {
+                    if (!addedLater.has(m[1])) addedLater.set(m[1], version);
+                }
+            }
+            for (const m of statement.matchAll(grantSelect)) {
+                for (const c of m[1].split(",")) granted.add(c.trim().replace(/"/g, ""));
+            }
+        }
+    }
+
+    it("finds the later column adds and grants (the parser still matches the migrations)", () => {
+        expect(addedLater.get("gift_message")).toBe("20261129120000");
+        expect(granted.has("courier_name")).toBe(true);
+    });
+
+    it.each([
+        ["LIST_COLUMNS", LIST_COLUMNS],
+        ["EXPORT_COLUMNS", EXPORT_COLUMNS],
+        ["ORDER_READ_COLUMNS", ORDER_READ_COLUMNS],
+    ])("%s names no column added after the base grant without its own grant", (_label, select) => {
+        const ungranted = names(select)
+            .filter((c) => addedLater.has(c) && !granted.has(c))
+            .map((c) => `${c} (added ${addedLater.get(c)})`);
+        expect(ungranted).toEqual([]);
     });
 });
