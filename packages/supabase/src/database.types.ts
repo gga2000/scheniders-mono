@@ -10732,6 +10732,10 @@ export type Database = {
           status: string
         }[]
       }
+      shield_reasons_that_count: {
+        Args: { p_labels: string[]; p_status: string }
+        Returns: string[]
+      }
       shield_set_excused: {
         Args: { p_excused: boolean; p_order_id: string }
         Returns: undefined

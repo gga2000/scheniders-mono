@@ -139,6 +139,40 @@ export function OrderDialogs({
             toast({ title: t("shield.excuse.failed"), variant: "error" });
         });
 
+    /**
+     * Close one order from the cancel or reject dialog. Once the write lands, a
+     * toast says so with an Undo that puts the order back in the status it had:
+     * the database then re-holds its stock and clears the reason and the "our
+     * fault" mark, as for any status change.
+     */
+    const closeOrder = async (
+        order: Order,
+        status: "cancelled" | "rejected",
+        reason: string,
+        reasonId: string | undefined,
+        ourFault: boolean,
+    ) => {
+        const previous = order.status;
+        const result = await onStatusUpdate(order.id, status, reason, reasonId);
+        if (!statusWriteSucceeded(result)) return;
+        if (ourFault) await markOurFault(order.id);
+        const id = order.sequence_number ? String(order.sequence_number) : order.order_id;
+        const undo = async () => {
+            const undone = await onStatusUpdate(order.id, previous);
+            if (statusWriteSucceeded(undone)) toast.success(t("orders.toast.undone"));
+        };
+        toast.success(t(status === "rejected" ? "orders.cxl.toast.rejected" : "orders.cxl.toast.cancelled", { id }), {
+            description: reason,
+            duration: 10_000,
+            action: {
+                label: t("orders.cxl.undo"),
+                onClick: () => {
+                    void undo();
+                },
+            },
+        });
+    };
+
     const {
         isModalOpen, setIsModalOpen,
         selectedOrder, setSelectedOrder,
@@ -331,12 +365,10 @@ export function OrderDialogs({
                     setCancelDialogOpen(false);
                     setOrderToCancel(null);
                 }}
-                onConfirm={async (reason, reasonId, ourFault) => {
-                    if (orderToCancel) {
-                        const result = await onStatusUpdate(orderToCancel.id, "cancelled", reason, reasonId);
-                        if (ourFault && statusWriteSucceeded(result)) await markOurFault(orderToCancel.id);
-                    }
+                onConfirm={(reason, reasonId, ourFault) => {
+                    if (orderToCancel) void closeOrder(orderToCancel, "cancelled", reason, reasonId, ourFault);
                 }}
+                order={orderToCancel}
                 customerName={orderToCancel?.customer_name}
                 orderId={orderToCancel?.sequence_number ? String(orderToCancel.sequence_number) : orderToCancel?.order_id}
                 type="cancel"
@@ -349,12 +381,10 @@ export function OrderDialogs({
                     setRejectDialogOpen(false);
                     setOrderToReject(null);
                 }}
-                onConfirm={async (reason, reasonId, ourFault) => {
-                    if (orderToReject) {
-                        const result = await onStatusUpdate(orderToReject.id, "rejected", reason, reasonId);
-                        if (ourFault && statusWriteSucceeded(result)) await markOurFault(orderToReject.id);
-                    }
+                onConfirm={(reason, reasonId, ourFault) => {
+                    if (orderToReject) void closeOrder(orderToReject, "rejected", reason, reasonId, ourFault);
                 }}
+                order={orderToReject}
                 customerName={orderToReject?.customer_name}
                 orderId={orderToReject?.sequence_number ? String(orderToReject.sequence_number) : orderToReject?.order_id}
                 type="reject"
