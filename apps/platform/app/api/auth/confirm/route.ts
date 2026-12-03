@@ -8,6 +8,7 @@ import { withFailureReport } from "@/lib/job-monitor";
 import { recordEmailLinkGrant, sessionClaims } from '@/lib/auth/step-up';
 import { createSupabaseServiceClient } from '@/lib/supabase-server';
 import { reportOrderError } from '@/lib/order-telemetry';
+import { DASHBOARD_HOSTS, dashboardRedirectUrl } from '@/lib/dashboard-host';
 
 /**
  * Email link handler (password reset, sign-up confirm, email change).
@@ -48,6 +49,18 @@ async function linkGrantRecorded(supabase: LinkClient, session: OpenedSession, u
 }
 
 async function handleGET(request: NextRequest) {
+    // A link to an old dashboard address (the staff console's support view
+    // and demo store, an email sent before the move) opens on the new one
+    // first: the session it opens is a cookie of the address that verifies
+    // it, and every page it then goes to lives on the new address.
+    const moved = dashboardRedirectUrl(DASHBOARD_HOSTS, {
+        host: request.headers.get('host') ?? request.nextUrl.host,
+        method: request.method,
+        pathname: request.nextUrl.pathname,
+        search: request.nextUrl.search,
+    });
+    if (moved) return NextResponse.redirect(moved, 308);
+
     const { searchParams, origin } = new URL(request.url);
     const tokenHash = searchParams.get('token_hash');
     const type = otpTypeSchema.safeParse(searchParams.get('type'));

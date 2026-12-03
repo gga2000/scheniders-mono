@@ -1,12 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { dashboardHostsFromEnv, dashboardRedirectUrl } from '@/lib/dashboard-host';
-
-/** The dashboard's new address and the old ones that move to it (lib/dashboard-host). */
-const DASHBOARD_HOSTS = dashboardHostsFromEnv({
-    DASHBOARD_HOST: process.env.DASHBOARD_HOST,
-    DASHBOARD_OLD_HOSTS: process.env.DASHBOARD_OLD_HOSTS,
-});
+import { DASHBOARD_HOSTS, dashboardRedirectUrl } from '@/lib/dashboard-host';
 
 /**
  * Next.js Middleware — Supabase session refresh (@supabase/ssr), and the move

@@ -63,6 +63,13 @@ describe("auth confirm (email link) route", () => {
         expect(await redirectFor("token_hash=h&type=signup&next=//evil.com")).toBe("https://app.test/orders");
     });
 
+    it("opens a link to an old dashboard address on the new one before using it", async () => {
+        const res = await GET(new NextRequest("https://scheniders-platform.vercel.app/api/auth/confirm?token_hash=h&type=magiclink&next=/orders"));
+        expect(res.status).toBe(308);
+        expect(res.headers.get("location")).toBe("https://app.usefermi.com/api/auth/confirm?token_hash=h&type=magiclink&next=/orders");
+        expect(verifyOtp).not.toHaveBeenCalled();
+    });
+
     describe("the links that may set a password without the old one (audit A-03)", () => {
         const opened = () => ({
             data: { user: TEST_USER, session: { access_token: accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "otp", timestamp: 1 }] }) } },
