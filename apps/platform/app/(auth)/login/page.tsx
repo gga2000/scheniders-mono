@@ -292,6 +292,7 @@ function LoginForm() {
 
     const handlePasskey = async () => {
         setError(null);
+        setNotice(null);
         setIsLoading(true);
         const outcome = await signInWithPasskey();
         if (outcome.ok) {
@@ -303,7 +304,12 @@ function LoginForm() {
         }
         setIsLoading(false);
         if (outcome.reason === "too_many") setError(t("login.error.rateLimit"));
-        else if (outcome.reason !== "cancelled") setError(t("login.passkeyFailed"));
+        // A closed prompt is also what a device with no passkey for this
+        // address ends in (the browser offers a phone or security key, the
+        // owner closes it), and a passkey only works on the address it was
+        // made on: say how to get in and how to turn it on here.
+        else if (outcome.reason === "cancelled") setNotice(t("login.passkeyNone"));
+        else setError(t("login.passkeyFailed"));
     };
 
     const finishOffer = async (turnOn: boolean) => {

@@ -8877,6 +8877,7 @@ export const ar: Record<string, string> = {
     "login.googleShort": "غوغل",
     "login.orEmail": "أو بالبريد الإلكتروني",
     "login.passkeyFailed": "ما كدرنا ندخّلك بالبصمة. ادخل بكلمة المرور.",
+    "login.passkeyNone": "ما عندك بصمة محفوظة لهذا العنوان على هذا الجهاز؟ ادخل بكلمة المرور أو بغوغل، وبعدين فعّلها من الإعدادات.",
     "login.passkeyOffer.title": "تريد تدخل ببصمتك المرة الجاية؟",
     "login.passkeyOffer.body": "لمسة وحدة على هذا الجهاز وتدخل، بلا كلمة مرور.",
     "login.passkeyOffer.yes": "فعّل الدخول بالبصمة",
