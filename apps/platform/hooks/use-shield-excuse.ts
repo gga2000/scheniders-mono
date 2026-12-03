@@ -56,3 +56,27 @@ export function useSetShieldExcused() {
         onSettled: () => queryClient.invalidateQueries({ queryKey: ["shield"] }),
     });
 }
+
+/**
+ * Which of `labels` cost the customer Trust points when an order closes with
+ * `status`, by the rules Shield scores with (shield_reasons_that_count asks
+ * shield.reason_category, so the app never keeps its own copy of them).
+ * `data` stays undefined while loading or after a failure: the cancel and
+ * reject dialogs then offer the "our fault" switch for every reason.
+ */
+export function useShieldCountingReasons(status: "cancelled" | "rejected", labels: string[], enabled: boolean) {
+    const sorted = [...new Set(labels)].sort();
+    return useQuery({
+        queryKey: ["shield", "counting-reasons", status, sorted],
+        enabled: enabled && sorted.length > 0,
+        staleTime: 30 * 60 * 1000,
+        queryFn: async () => {
+            const { data, error } = await supabase.rpc("shield_reasons_that_count", { p_status: status, p_labels: sorted });
+            if (error) {
+                reportError(error, { tags: { area: "orders", op: "shield.counting-reasons" } });
+                throw error;
+            }
+            return new Set(z.array(z.string()).parse(data ?? []));
+        },
+    });
+}

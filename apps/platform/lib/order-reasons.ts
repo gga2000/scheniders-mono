@@ -48,15 +48,21 @@ export function reasonColorDot(color?: string | null): string | null {
 // Mirror of the seed in 20260603220000_order_reasons.sql, used only when the
 // live query returns empty (e.g. brand-new tenant before the per-tenant seed
 // landed). Real tenants get their DB-backed rows.
+//
+// Cancel labels are in Iraqi dialect since 20261203233109_cancel_reasons_iraqi_words.sql.
+// A fallback reason has no row id, so orders store only its text: `aliases`
+// keeps the old wording so usage counts for older orders still add up, and
+// Shield (shield.reason_category) puts each old and new label in the same
+// category. Rename a label here only together with that function.
 export const DEFAULT_CANCEL_REASONS: OrderReason[] = [
-    { id: "d-cancel-no_reply", kind: "cancel", label_ar: "لم يرد العميل", label_en: "Customer didn't reply", sort_order: 1, is_active: true, is_system: false, requires_note: false },
-    { id: "d-cancel-cancelled", kind: "cancel", label_ar: "ألغى العميل", label_en: "Customer cancelled", sort_order: 2, is_active: true, is_system: false, requires_note: false },
+    { id: "d-cancel-no_reply", kind: "cancel", label_ar: "الزبون ما يرد", label_en: "Customer didn't reply", sort_order: 1, is_active: true, is_system: false, requires_note: false, aliases: ["لم يرد العميل"] },
+    { id: "d-cancel-cancelled", kind: "cancel", label_ar: "الزبون لغى", label_en: "Customer cancelled", sort_order: 2, is_active: true, is_system: false, requires_note: false, aliases: ["ألغى العميل"] },
     { id: "d-cancel-outside", kind: "cancel", label_ar: "خارج منطقة التوصيل", label_en: "Outside delivery area", sort_order: 3, is_active: true, is_system: false, requires_note: false },
-    { id: "d-cancel-unavailable", kind: "cancel", label_ar: "منتج غير متوفر", label_en: "Product unavailable", sort_order: 4, is_active: true, is_system: false, requires_note: false },
-    { id: "d-cancel-price", kind: "cancel", label_ar: "سعر غير مناسب", label_en: "Price issue", sort_order: 5, is_active: true, is_system: false, requires_note: false },
+    { id: "d-cancel-unavailable", kind: "cancel", label_ar: "المنتج مو متوفر", label_en: "Product unavailable", sort_order: 4, is_active: true, is_system: false, requires_note: false, aliases: ["منتج غير متوفر"] },
+    { id: "d-cancel-price", kind: "cancel", label_ar: "السعر ما عجبه", label_en: "Price issue", sort_order: 5, is_active: true, is_system: false, requires_note: false, aliases: ["سعر غير مناسب"] },
     { id: "d-cancel-duplicate", kind: "cancel", label_ar: "طلب مكرر", label_en: "Duplicate order", sort_order: 6, is_active: true, is_system: false, requires_note: false },
-    { id: "d-cancel-wrong_info", kind: "cancel", label_ar: "معلومات خاطئة", label_en: "Wrong information", sort_order: 7, is_active: true, is_system: false, requires_note: false },
-    { id: "d-cancel-other", kind: "cancel", label_ar: "سبب آخر", label_en: "Other", sort_order: 100, is_active: true, is_system: true, requires_note: true },
+    { id: "d-cancel-wrong_info", kind: "cancel", label_ar: "معلومات غلط", label_en: "Wrong information", sort_order: 7, is_active: true, is_system: false, requires_note: false, aliases: ["معلومات خاطئة"] },
+    { id: "d-cancel-other", kind: "cancel", label_ar: "سبب ثاني", label_en: "Other", sort_order: 100, is_active: true, is_system: true, requires_note: true, aliases: ["سبب آخر"] },
 ];
 
 export const DEFAULT_REJECT_REASONS: OrderReason[] = [
