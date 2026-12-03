@@ -105,6 +105,14 @@ const FIELD_IDS: Record<SignupField, string> = {
     phone: "signup-phone",
 };
 
+/**
+ * The first page a new owner sees, the same one the confirm email opens
+ * (packages/supabase/templates/confirm-signup.html). The welcome to the setup
+ * guide pops up there; it never shows on the store wizard (/store/onboarding),
+ * where /store sends a brand-new shop (Ali, 3 Dec).
+ */
+const FIRST_PAGE = "/orders";
+
 /** How the page left open after sign-up asks whether the email was confirmed elsewhere. */
 const WAIT_FAST_EVERY_MS = 4_000;
 const WAIT_SLOW_EVERY_MS = 10_000;
@@ -251,7 +259,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         const { error: resendError } = await supabase.auth.resend({
             type: "signup",
             email: address,
-            options: { captchaToken, emailRedirectTo: `${window.location.origin}/api/auth/callback?next=/store` },
+            options: { captchaToken, emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${FIRST_PAGE}` },
         });
         captcha.reset();
         return !resendError;
@@ -291,7 +299,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
             return;
         }
         // Where the confirm link would have opened the app (sendConfirmMail).
-        router.push("/store");
+        router.push(FIRST_PAGE);
     }, [sentTo, password, captcha, t, router]);
 
     // While "check your email" is up, ask every few seconds (and as soon as the
