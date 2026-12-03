@@ -30,13 +30,16 @@ describe("dashboardRedirectUrl", () => {
 });
 
 describe("DASHBOARD_HOSTS", () => {
-    it("sends the old vercel.app address, where the robot check never worked, to app.usefermi.com", () => {
+    it("sends both old addresses to app.usefermi.com", () => {
         expect(dashboardRedirectUrl(DASHBOARD_HOSTS, page("scheniders-platform.vercel.app", "/orders"))).toBe(
             "https://app.usefermi.com/orders",
         );
+        expect(dashboardRedirectUrl(DASHBOARD_HOSTS, page("schenidersapp.xyz", "/orders/123", "?tab=items"))).toBe(
+            "https://app.usefermi.com/orders/123?tab=items",
+        );
     });
 
-    it("keeps schenidersapp.xyz until Supabase Auth sends Google sign-ins back to app.usefermi.com", () => {
-        expect(dashboardRedirectUrl(DASHBOARD_HOSTS, page("schenidersapp.xyz", "/orders"))).toBeNull();
+    it("serves app.usefermi.com itself", () => {
+        expect(dashboardRedirectUrl(DASHBOARD_HOSTS, page("app.usefermi.com", "/orders"))).toBeNull();
     });
 });

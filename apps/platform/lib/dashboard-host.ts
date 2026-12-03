@@ -10,6 +10,9 @@
 // Old addresses that move:
 // - scheniders-platform.vercel.app (3 Dec 2026). The robot check (Turnstile)
 //   never listed it, so nobody could sign in there.
+// - schenidersapp.xyz (3 Dec 2026), the address before Fermi. Supabase Auth's
+//   Site URL is app.usefermi.com from that day, so a Google sign-in started
+//   on schenidersapp.xyz could no longer come back to it.
 // An old address is added here only once the new one can sign its people in
 // (Supabase Auth URL configuration and the Turnstile hostname list name the
 // new address); before that, sending them over would lock them out.
@@ -25,7 +28,7 @@ export interface DashboardHosts {
 
 export const DASHBOARD_HOSTS: DashboardHosts = {
     to: "app.usefermi.com",
-    from: ["scheniders-platform.vercel.app"],
+    from: ["schenidersapp.xyz", "scheniders-platform.vercel.app"],
 };
 
 /**

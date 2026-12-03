@@ -64,7 +64,7 @@ describe("auth confirm (email link) route", () => {
     });
 
     it("opens a link to an old dashboard address on the new one before using it", async () => {
-        const res = await GET(new NextRequest("https://scheniders-platform.vercel.app/api/auth/confirm?token_hash=h&type=magiclink&next=/orders"));
+        const res = await GET(new NextRequest("https://schenidersapp.xyz/api/auth/confirm?token_hash=h&type=magiclink&next=/orders"));
         expect(res.status).toBe(308);
         expect(res.headers.get("location")).toBe("https://app.usefermi.com/api/auth/confirm?token_hash=h&type=magiclink&next=/orders");
         expect(verifyOtp).not.toHaveBeenCalled();

@@ -8010,6 +8010,7 @@ export const en: Record<string, string> = {
     "login.googleShort": "Google",
     "login.orEmail": "or with email",
     "login.passkeyFailed": "We could not sign you in with your fingerprint. Use your password.",
+    "login.passkeyNone": "No fingerprint saved for this address on this device? Sign in with your password or Google, then turn it on in Settings.",
     "login.passkeyOffer.title": "Sign in with your fingerprint next time?",
     "login.passkeyOffer.body": "One touch on this device and you are in, no password.",
     "login.passkeyOffer.yes": "Turn on fingerprint sign-in",
