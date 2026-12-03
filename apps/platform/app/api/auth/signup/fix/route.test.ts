@@ -108,7 +108,7 @@ describe("POST /api/auth/signup/fix", () => {
         expect(changeSignupEmail).toHaveBeenCalledWith(
             expect.anything(),
             { userId: USER, tenantId: "t1", from: "shop@gmial.com", to: "shop@gmail.com" },
-            "https://app.test/api/auth/callback?next=/store",
+            "https://app.test/api/auth/callback?next=/orders",
         );
     });
 

@@ -110,7 +110,8 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         const change = await changeSignupEmail(
             db,
             { userId, tenantId, from: currentEmail, to: email },
-            `${request.nextUrl.origin}/api/auth/callback?next=/store`,
+            // The first page a new owner sees, as the sign-up form's own mail (FIRST_PAGE there).
+            `${request.nextUrl.origin}/api/auth/callback?next=/orders`,
         );
         if (!change.ok) {
             if ("waitSeconds" in change) return refuse(429, "wait", { retry_after: change.waitSeconds });
