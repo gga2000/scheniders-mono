@@ -7,9 +7,13 @@ import { checkCustomWhatsappAge, type WaitingCustomWa } from "@/lib/custom-whats
 import { checkHourlyJobs } from "@/lib/hourly-check";
 import { isHourlyJob, isVercelJob, type JobProblem } from "@/lib/hourly-jobs";
 import { checkMoney, moneyFaultsByKind, MONEY_PROBLEM_WORDS } from "@/lib/money-check";
+import { MAX_TRIES, removeDeletedShopFiles } from "@/lib/shop-delete-files";
 
 /** Order numbers and ids per money issue sent: enough to start from, small enough for one event. */
 const MONEY_REFS_SENT = 20;
+
+/** Files of deleted shops removed per hourly run; more wait for the next hour. */
+const DELETED_SHOP_FILES_PER_RUN = 2000;
 
 /** What Sentry's issue says, by problem. */
 const PROBLEM_WORDS: Record<JobProblem["problem"], string> = {
@@ -30,7 +34,10 @@ const PROBLEM_WORDS: Record<JobProblem["problem"], string> = {
  * missed run reached no one), and each kind of mismatch the money check finds
  * (lib/money-check.ts; fee audit round 1: nothing re-checked the money), and
  * paid custom WhatsApp messages left waiting over three days on us or on Meta
- * (lib/custom-whatsapp-age.ts; security week E-05). Round 15: the bell sends only failed runs, and
+ * (lib/custom-whatsapp-age.ts; security week E-05). It also removes the
+ * files of deleted shops that the delete itself did not get to
+ * (lib/shop-delete-files.ts), and sends the ones that failed every try.
+ * Round 15: the bell sends only failed runs, and
  * only while someone has a console open; it no longer sends at all.
  * Vercel calls it at minute 40 of each hour (vercel.json `crons`, with the
  * project's CRON_SECRET as its bearer token).
@@ -45,11 +52,12 @@ export async function GET(request: Request) {
   try {
     const supabase = createAdminClient();
     const nowMs = Date.now();
-    const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }, moneyIssues, customWaWaiting] = await Promise.all([
+    const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }, moneyIssues, customWaWaiting, deletedShopFiles] = await Promise.all([
       checkHourlyJobs(supabase, nowMs),
       checkBilling(supabase, nowMs),
       checkMoney(supabase),
       checkCustomWhatsappAge(supabase, nowMs),
+      removeDeletedShopFiles(supabase, { limit: DELETED_SHOP_FILES_PER_RUN }),
     ]);
     const moneyGroups = moneyFaultsByKind(moneyIssues);
     for (const { job, problem, last_run, message } of jobs) {
@@ -78,6 +86,12 @@ export async function GET(request: Request) {
     }
     sendWaiting("Custom WhatsApp messages waiting over 3 days for us to submit them", "review", customWaWaiting);
     sendWaiting("Custom WhatsApp messages waiting over 3 days for Meta's answer", "at_meta", customWaWaiting);
+    if (deletedShopFiles.stuck > 0) {
+      Sentry.captureException(new Error(`Files of deleted shops failed to delete ${MAX_TRIES} times`), {
+        fingerprint: ["deleted-shop-files-stuck"],
+        extra: { files: deletedShopFiles.stuck, table: "staff_shop_delete_files" },
+      });
+    }
     // The function may stop once it answers: send the events first.
     await Sentry.flush(2000);
     return NextResponse.json({
@@ -87,6 +101,7 @@ export async function GET(request: Request) {
       renewalsMissed: renewalsMissed.length,
       moneyIssues: moneyGroups.reduce((sum, group) => sum + group.issues.length, 0),
       customWaWaiting: customWaWaiting.length,
+      deletedShopFiles,
     });
   } catch (error) {
     console.error("Scheduled hourly jobs check failed:", error);

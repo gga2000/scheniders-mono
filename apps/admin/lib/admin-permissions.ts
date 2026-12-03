@@ -94,6 +94,16 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         choice, not by a rule. The route and the database
  *                         (admin_custom_whatsapp_template_step, from
  *                         admin_users) both check it (round 4, N4).
+ *   delete_shops        — delete a shop for good: its orders, products,
+ *                         customers, files, wallet and the logins that belong
+ *                         to no other shop (Ali, 3 Dec 2026). Super admins
+ *                         only: it cannot be undone. The staff member types
+ *                         the shop number and a reason; a shop that moved
+ *                         real money also needs an extra tick. The demo
+ *                         store, the internal plan shop and the test-login
+ *                         shop are never deleted. admin_delete_shop checks an
+ *                         active super admin row in admin_users itself and
+ *                         keeps a short record plus the staff log line.
  */
 const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
   super_admin: new Set([
@@ -122,6 +132,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "review_trials",
     "import_products",
     "review_whatsapp_templates",
+    "delete_shops",
   ]),
   support_staff: new Set([
     "extend_trial",

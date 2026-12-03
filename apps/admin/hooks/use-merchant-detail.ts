@@ -104,6 +104,11 @@ export interface MerchantDetail {
   paidPlan: { first_paid_at: string | null; month_end: string | null };
   /** Whether the viewing staff member may unlock a store for free. */
   canForceUnlock: boolean;
+  /**
+   * Whether the viewing staff member may delete this shop for good: a super
+   * admin, and not the demo store, the internal plan or a kept shop.
+   */
+  canDeleteShop: boolean;
   /** For a shop on hold or paused: who did it and when, from the staff log; null when the log has no such step. */
   stoppedBy: { who: string; at: string } | null;
 }

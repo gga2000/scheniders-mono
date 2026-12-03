@@ -176,8 +176,19 @@ function industryText(details: Record<string, unknown> | null): string | null {
   }
 }
 
+/**
+ * "Deleted shop #100166 فخارة for good". The shop has no row left to name
+ * it, so the log row keeps its number and name (admin_delete_shop).
+ */
+function deletedShopText(details: Record<string, unknown> | null): string {
+  const number = typeof details?.shop_number === "number" ? ` #${details.shop_number}` : "";
+  const name = text(details?.shop_name);
+  return `Deleted shop${number}${name ? ` ${name}` : ""} for good`;
+}
+
 /** What the step did, in plain words: the shop's own list's words where it has them. */
 export function staffActionText(action: string, details: Record<string, unknown> | null): string {
+  if (action === "delete_shop") return deletedShopText(details);
   if (action === "bulk_leads") {
     const bulk = bulkLeadsText(details);
     if (bulk) return bulk;
@@ -224,6 +235,7 @@ function saidByWords(action: string, details: Record<string, unknown> | null): r
     return ["setting", "change", "name", "was", "fields", "leads_using_it", "from_place", "to_place"];
   }
   if (LEAD_STEPS.has(action)) return ["merchant_name"];
+  if (action === "delete_shop") return ["shop_number", "shop_name"];
   if (action in TEAM_WORDS) return [];
   return SAID_BY_CHANGE_TITLE[action] ?? [];
 }

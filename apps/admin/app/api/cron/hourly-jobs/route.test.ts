@@ -22,6 +22,8 @@ const { GET } = await import("./route");
 const run = () => GET(new Request("https://console.test/api/cron/hourly-jobs"));
 
 const NOW = Date.parse("2026-11-17T14:40:00Z");
+/** No deleted shop has files waiting. */
+const NO_FILES = { removed: 0, left: 0, stuck: 0 };
 const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 let nextJobId = 1;
 const ran = (jobname: string | null, minutes: number, status = "succeeded", jobid = nextJobId++): Row => ({
@@ -51,7 +53,7 @@ beforeEach(() => {
 describe("GET /api/cron/hourly-jobs", () => {
   it("sends nothing while the jobs run", async () => {
     const res = await run();
-    expect(await res.json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0 });
+    expect(await res.json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, deletedShopFiles: NO_FILES });
     expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
@@ -76,7 +78,7 @@ describe("GET /api/cron/hourly-jobs", () => {
     await run();
     stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13, "failed")], error: null });
     const res = await run();
-    expect(await res.json()).toEqual({ jobs: 1, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0 });
+    expect(await res.json()).toEqual({ jobs: 1, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, deletedShopFiles: NO_FILES });
 
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
@@ -137,7 +139,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       { id: "b", business_name: "Shop b", status: "limited", is_demo: false, is_prospect: false, restrictions: { paused_until: minutesAgo(20) } },
       { id: "demo", business_name: "Demo", status: "limited", is_demo: true, is_prospect: false, restrictions: { paused_until: minutesAgo(90) } },
     ];
-    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 1, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0 });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 1, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, deletedShopFiles: NO_FILES });
     expect(sentry.captureException).toHaveBeenCalledWith(new Error("Paused shops past their end were not lifted"), {
       fingerprint: ["hourly-pause-not-lifted"],
       extra: { shops: 1, tenant_ids: ["a"] },
@@ -156,7 +158,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       // Due at 03:00 and not yet a day late: the next run takes it.
       { id: "s4", tenant_id: "t4", status: "active", plan: "starter", current_period_end: minutesAgo(20 * 60), tenants: shop("active") },
     ];
-    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 1, renewalsMissed: 2, moneyIssues: 0, customWaWaiting: 0 });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 1, renewalsMissed: 2, moneyIssues: 0, customWaWaiting: 0, deletedShopFiles: NO_FILES });
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
         "Error: Trials past their end were never billed",
@@ -196,7 +198,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       },
       error: null,
     });
-    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 4, customWaWaiting: 0 });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 4, customWaWaiting: 0, deletedShopFiles: NO_FILES });
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
         "Error: Money check: Delivered orders with no fee",
@@ -236,6 +238,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       renewalsMissed: 0,
       moneyIssues: 0,
       customWaWaiting: 3,
+      deletedShopFiles: NO_FILES,
     });
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
@@ -251,6 +254,20 @@ describe("GET /api/cron/hourly-jobs", () => {
           fingerprint: ["custom-whatsapp-waiting", "at_meta"],
           extra: { requests: 1, request_ids: ["m2"], tenant_ids: ["t4"], oldest_since: minutesAgo(90 * 60) },
         },
+      ],
+    ]);
+  });
+
+  it("sends the files of deleted shops that failed every try, and leaves them for a person", async () => {
+    stub.state.tables.staff_shop_delete_files = [
+      { bucket_id: "receipts", name: "t9/a.jpg", deleted_tenant_id: "t9", tries: 5, queued_at: minutesAgo(600) },
+      { bucket_id: "receipts", name: "t9/b.jpg", deleted_tenant_id: "t9", tries: 5, queued_at: minutesAgo(600) },
+    ];
+    expect((await (await run()).json()).deletedShopFiles).toEqual({ removed: 0, left: 0, stuck: 2 });
+    expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
+      [
+        "Error: Files of deleted shops failed to delete 5 times",
+        { fingerprint: ["deleted-shop-files-stuck"], extra: { files: 2, table: "staff_shop_delete_files" } },
       ],
     ]);
   });

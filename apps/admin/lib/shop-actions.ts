@@ -29,6 +29,12 @@ export interface ShopFacts {
    * database refuses paid time on it (admin_convert_trial).
    */
   prospect: boolean;
+  /**
+   * The shop may be deleted for good by this login (the record read's
+   * canDeleteShop): never the demo store, the internal plan or a kept shop,
+   * which get no button at all.
+   */
+  deletable: boolean;
 }
 
 export type Can = (action: AdminAction) => boolean;
@@ -50,7 +56,7 @@ export function freeDaysKind(shop: ShopFacts, can: Can): FreeDaysKind | null {
   return null;
 }
 
-export type MoreAction = "orders" | "plan" | "pause" | "hold" | "reactivate" | "convert" | "note";
+export type MoreAction = "orders" | "plan" | "pause" | "hold" | "reactivate" | "convert" | "note" | "delete";
 
 /**
  * The name of the step that ends a trial with free time (convert-trial). The
@@ -76,6 +82,8 @@ export function moreActions(shop: ShopFacts, can: Can): MoreAction[] {
     // The database refuses paid time on the demo store and a lead's pre-built store.
     ["convert", can("manage_subscription") && shop.status === "trial" && !shop.demo && !shop.prospect],
     ["note", can("add_note")],
+    // Last, in red: it cannot be undone.
+    ["delete", can("delete_shops") && shop.deletable],
   ];
   return items.filter(([, shown]) => shown).map(([action]) => action);
 }

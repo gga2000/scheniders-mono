@@ -32,7 +32,7 @@ function page(client = new QueryClient()) {
       createElement(ShopActions, {
         shopId: SHOP,
         shopName: "Kut Perfumes",
-        facts: { status: "trial", locked: false, subscriptionRunning: false, demo: false, prospect: false },
+        facts: { status: "trial", locked: false, subscriptionRunning: false, demo: false, prospect: false, deletable: false },
         plan: "starter",
         balance: 0,
         freeDaysFrom: null,

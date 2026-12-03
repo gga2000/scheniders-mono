@@ -17,6 +17,13 @@ describe("staffActionText", () => {
     expect(staffActionText("delete_lead", {})).toBe("Deleted a lead");
   });
 
+  it("names a shop deleted for good by the number and name the log kept, since its row is gone", () => {
+    const row = { shop_id: "t1", shop_number: 100166, shop_name: "فخارة", reason: "test shop", forced: false, counts: { orders: 1 } };
+    expect(staffActionText("delete_shop", row)).toBe("Deleted shop #100166 فخارة for good");
+    expect(staffActionText("delete_shop", {})).toBe("Deleted shop for good");
+    expect(staffLogSummary("delete_shop", row)).toBe("reason: test shop | forced: false");
+  });
+
   it("names the lead that was moved to another owner", () => {
     expect(staffActionText("reassign_lead", { merchant_name: "Kawkab" })).toBe("Moved a lead to another owner: Kawkab");
   });

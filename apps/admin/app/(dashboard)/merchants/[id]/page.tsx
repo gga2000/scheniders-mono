@@ -219,6 +219,7 @@ export default function MerchantDetailPage() {
           subscriptionRunning: isSubscriptionRunning(subscription?.status),
           demo: tenant.is_demo,
           prospect: tenant.is_prospect === true,
+          deletable: data.canDeleteShop,
         }}
         plan={tenant.plan}
         balance={wallet?.balance_iqd ?? 0}
