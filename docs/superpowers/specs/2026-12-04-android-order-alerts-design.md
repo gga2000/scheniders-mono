@@ -49,9 +49,9 @@ The web push path (`dispatch_notification` → `send-order-push`) is untouched.
   order until opened, for up to 3 minutes). The order stays in the shade until opened or swiped. A test
   ring (setup screen or Settings) plays once and leaves the shade after 15 seconds.
 - Android freezes a channel's sound when the channel is made, so a new sound means a new channel id
-  (`new_orders_v2` in 1.3); the app deletes the retired channels on start.
-- New-order sound since 1.3: Mixkit "Coin win notification" (#1992, Mixkit Sound Effects Free License,
-  no credit required), trimmed and levelled to about -13 LUFS. Ali picked it from ten options on 4 Dec.
+  (`new_orders_v3` in 1.4); the app deletes the retired channels on start.
+- New-order sound: Ali's own `order_new.mp3` (the same file as the web dashboard's order sound). 1.3 tried a
+  Mixkit coin sound; after hearing it on his phone Ali went back to his own sound in 1.4, played once.
 - Package `com.usefermi.app`. Firebase is initialised from build config, so the app builds and runs
   before the Firebase project exists; alerts start once it does.
 - Crashes reach us: the app saves a crash's stack before Android closes it and posts it to

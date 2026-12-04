@@ -33,16 +33,17 @@ final class Alerts {
 
     // Channel ids carry a version: Android freezes a channel's sound once it is
     // made, so a new sound needs a new id.
-    static final String CHANNEL_NEW = "new_orders_v2";
+    static final String CHANNEL_NEW = "new_orders_v3";
     static final String CHANNEL_CONFIRMED = "order_confirmed_v1";
     static final String CHANNEL_CANCELLED = "order_cancelled_v1";
 
     /**
-     * Channels of earlier versions, removed on start: new_orders_v1 had the old
-     * sound, and orders_waiting_v1 held orders that rang 3 minutes unopened
+     * Channels of earlier versions, removed on start. new_orders_v2 had the coin
+     * sound of 1.3 (Ali went back to his own sound in 1.4); new_orders_v1 had his
+     * sound looping; orders_waiting_v1 held orders that rang 3 minutes unopened
      * back when a new order looped.
      */
-    private static final String[] RETIRED_CHANNELS = {"new_orders_v1", "orders_waiting_v1"};
+    private static final String[] RETIRED_CHANNELS = {"new_orders_v1", "new_orders_v2", "orders_waiting_v1"};
 
     /** The test order leaves the shade by itself, so it is never mistaken for a real one. */
     static final long TEST_SHOWN_FOR_MS = 15 * 1000L;
