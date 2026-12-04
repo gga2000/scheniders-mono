@@ -5,8 +5,9 @@
 // staying-power line) with what only the card shows:
 //   - a photo per note, from the merchant's own note cards. A card pairs
 //     with a note when every word of the note is a whole word of the card
-//     title (leading emoji dropped); each photo is used once, so none
-//     repeats, and a note without one stays a text chip;
+//     title (leading emoji dropped); a note no card pairs with takes the
+//     built-in library's photo (note-photos.ts); each photo is used once,
+//     so none repeats, and a note without one stays a text chip;
 //   - segment meters, only from range values the merchant entered (so the
 //     journey block still never draws a range); a fractional value fills
 //     its last segment partly;
@@ -25,6 +26,7 @@ import type { LocaleCode, ResolvedProductAttribute } from "@scheniders/shared";
 import { findTermHits, hasWholeWords } from "../helpers/arabic-text";
 import type { Props } from "../pdp_direct_order";
 import type { Product, ReviewSummaryItem } from "../types";
+import { libraryNotePhoto } from "./note-photos";
 import { STAGE_HINT, buildScentJourney, type JourneyChipRow } from "./scent-journey";
 import { xs } from "./text";
 
@@ -159,7 +161,8 @@ function pairPhotos(
   const slots = stages.flatMap((s, si) => s.notes.map((name, ni) => ({ at: `${si}:${ni}`, name })));
   const wordCount = (n: string) => n.trim().split(/\s+/).length;
   // Array.prototype.sort is stable, so equal lengths keep pyramid order.
-  for (const { at, name } of [...slots].sort((a, b) => wordCount(b.name) - wordCount(a.name))) {
+  const bySpecificity = [...slots].sort((a, b) => wordCount(b.name) - wordCount(a.name));
+  for (const { at, name } of bySpecificity) {
     const card = cards.find(
       (c) =>
         !!c.image_url &&
@@ -169,6 +172,16 @@ function pairPhotos(
     if (!card?.image_url) continue;
     usedUrls.add(card.image_url);
     photoAt.set(at, card.image_url);
+  }
+  // A note still without a photo takes the built-in library's, in the same
+  // most-specific-first order and under the same use-once rule, so a note
+  // the merchant already pictured never shows a second stock photo.
+  for (const { at, name } of bySpecificity) {
+    if (photoAt.has(at)) continue;
+    const url = libraryNotePhoto(name);
+    if (!url || usedUrls.has(url)) continue;
+    usedUrls.add(url);
+    photoAt.set(at, url);
   }
   return stages.map((s, si) => {
     const hintKey = STAGE_HINT.get(s.key);
