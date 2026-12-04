@@ -58,7 +58,12 @@ final class Device {
             for (byte b : bytes) hex.append(String.format("%02x", b));
             id = UUID.randomUUID().toString();
             secret = hex.toString();
-            prefs.edit().putString(KEY_ID, id).putString(KEY_SECRET, secret).apply();
+            // commit, not apply: the id goes into the launch link right away,
+            // and a crash before an async write lands would give the next
+            // launch a different id from the one the server just linked.
+            if (!prefs.edit().putString(KEY_ID, id).putString(KEY_SECRET, secret).commit()) {
+                Log.w(TAG, "install id not saved; the next launch makes a new one");
+            }
         }
         return new String[] {id, secret};
     }

@@ -16,6 +16,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="false"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:theme="@style/Theme.Fermi">
 
         <!-- Digital Asset Links: this app may show app.usefermi.com full screen. -->
@@ -61,6 +62,24 @@
             android:name=".SetupActivity"
             android:exported="false"
             android:theme="@style/Theme.Fermi" />
+
+        <!-- Required, not optional: androidbrowserhelper 2.8.0 enables this
+             activity on every TWA launch (the "Site settings" shortcut) and
+             crashes the launch when the app does not declare it. Also Android's
+             "Manage storage" button for this app. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false"
+            android:enabled="true"
+            android:excludeFromRecents="true">
+            <meta-data
+                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="@string/launch_url" />
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
 
