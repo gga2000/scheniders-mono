@@ -1,20 +1,23 @@
 // supabase/functions/send-app-alert/index.ts
 //
-// Rings the Fermi Android app. Invoked with `Authorization: Bearer
-// <EDGE_PUSH_SECRET>` by `trg_dispatch_app_alert` on `public.notifications`,
-// and by `send_app_test_ring()` when someone presses "Test ring" in Settings.
-// The caller has already decided WHAT rings (new_order, customer_confirmed,
-// customer_cancelled, test) and WHICH phones; this function reads the order,
-// writes the words, and hands one data message per phone to Firebase Cloud
-// Messaging.
+// Sends order alerts to the Fermi Android app. Invoked with `Authorization:
+// Bearer <EDGE_PUSH_SECRET>` by:
+//   - `trg_dispatch_app_alert` on `public.notifications` (order events and
+//     Prime payments),
+//   - `send_app_day_summaries()` at 23:00 Baghdad (the night summary),
+//   - `send_app_test_ring()` when someone presses "Test ring" in Settings.
+// The caller has already decided WHAT happened and WHICH phones hear about it;
+// this function reads the order, writes the words in each person's language,
+// and hands one data message per phone to Firebase Cloud Messaging.
 //
-// Data-only messages at HIGH priority: the app's own service builds the
-// notification, so it can use our sounds and our channels.
-// A plain FCM "notification" message would be drawn by Android itself, with the
-// default sound, whenever the app is in the background.
+// Data-only messages: the app's own service builds every notification, so it
+// can use our sounds and channels, keep one card per order, and run the
+// courier bar. A plain FCM "notification" message would be drawn by Android
+// itself, with the default sound, whenever the app is in the background.
 //
 // Inert until FCM_SERVICE_ACCOUNT (the Firebase service account JSON) is set.
-// docs/superpowers/specs/2026-12-04-android-order-alerts-design.md
+// docs/superpowers/specs/2026-12-04-android-order-alerts-design.md (round 1)
+// docs/superpowers/specs/2026-12-04-phone-order-cards-design.md (1.5: cards, bar, summary)
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
@@ -36,14 +39,56 @@ function parseJson(text: string): unknown {
 const json = (body: unknown, status = 200): Response =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+// ── What the callers send ────────────────────────────────────────────────────
+
+const ORDER_KINDS = [
+    "new_order",
+    "customer_confirmed",
+    "confirmed",
+    "no_answer",
+    "customer_cancelled",
+    "cancelled",
+    "with_courier",
+    "delivered",
+    "rejected",
+    "returning",
+] as const;
+type OrderKind = (typeof ORDER_KINDS)[number];
+
+const Devices = z.array(z.string().uuid()).max(200);
+
+/** versionCode of Fermi 1.5, the first app with order cards and the courier bar. */
+const CARDS_APP_VERSION = 6;
+const ROUND_ONE_KINDS: ReadonlySet<string> = new Set(["new_order", "customer_confirmed", "customer_cancelled", "test"]);
+
+/**
+ * One order event. `devices` hear it as drawn in the spec; `self_devices`
+ * belong to the person who made the change: their card and bar follow along
+ * silently, and nothing new appears for them.
+ */
 const OrderAlertSchema = z.object({
     notification_id: z.string().uuid(),
     tenant_id: z.string().uuid(),
-    kind: z.enum(["new_order", "customer_confirmed", "customer_cancelled"]),
+    kind: z.enum(ORDER_KINDS),
     order_id: z.string().uuid(),
-    devices: z.array(z.string().uuid()).min(1).max(200),
+    devices: Devices,
+    self_devices: Devices.optional(),
 });
-type OrderAlert = z.infer<typeof OrderAlertSchema>;
+
+/** A Prime payment, for the one person the notification row is addressed to. */
+const CourierPaidSchema = z.object({
+    notification_id: z.string().uuid(),
+    tenant_id: z.string().uuid(),
+    kind: z.literal("courier_paid"),
+    devices: Devices.min(1),
+});
+
+/** The 23:00 summary of the shop's day. */
+const DaySummarySchema = z.object({
+    kind: z.literal("day_summary"),
+    tenant_id: z.string().uuid(),
+    devices: Devices.min(1),
+});
 
 /** "Test ring" in Settings: one phone, the person's own, no order. */
 const TestRingSchema = z.object({
@@ -52,7 +97,7 @@ const TestRingSchema = z.object({
     devices: z.array(z.string().uuid()).length(1),
 });
 
-const BodySchema = z.union([OrderAlertSchema, TestRingSchema]);
+const BodySchema = z.union([OrderAlertSchema, CourierPaidSchema, DaySummarySchema, TestRingSchema]);
 
 const ServiceAccountSchema = z.object({
     project_id: z.string().min(1),
@@ -60,6 +105,8 @@ const ServiceAccountSchema = z.object({
     private_key: z.string().includes("PRIVATE KEY"),
 });
 type ServiceAccount = z.infer<typeof ServiceAccountSchema>;
+
+// ── What we read ─────────────────────────────────────────────────────────────
 
 const ItemSchema = z.object({
     name: z.string().nullish(),
@@ -71,9 +118,71 @@ const OrderSchema = z.object({
     order_id: z.string(),
     customer_name: z.string().nullish(),
     city: z.string().nullish(),
+    phone: z.string().nullish(),
     price: z.coerce.number().nullish(),
     items: z.array(z.unknown()).nullish(),
 });
+type Order = z.infer<typeof OrderSchema>;
+
+const HistorySchema = z.array(z.object({
+    from_status: z.string().nullish(),
+    to_status: z.string(),
+    changed_by: z.string().nullish(),
+    changed_at: z.string(),
+}));
+type History = z.infer<typeof HistorySchema>;
+
+const PaymentSchema = z.object({
+    amount: z.coerce.number(),
+    parcels: z.coerce.number().nullish(),
+    different: z.coerce.number().nullish(),
+});
+
+// ── How each event shows on the phone ────────────────────────────────────────
+
+type Sound = "order" | "confirm" | "cancel" | "none";
+type Tone = "ok" | "wait" | "stop" | "done";
+type Action = "call" | "whatsapp" | "open";
+
+/** Stages of the card's four-step track: New, Confirmed, Courier, Delivered. */
+const STAGE = { new: 0, confirmed: 1, courier: 2, delivered: 3 } as const;
+
+interface Rule {
+    sound: Sound;
+    /** null: the stage the order had reached before it stopped. */
+    stage: number | null;
+    tone: Tone;
+    actions: Action[];
+    /** Changes the shop's courier counts, so the bar comes along. */
+    bar: boolean;
+}
+
+// Ali's table, 2026-12-04 (concept page, option C).
+const RULES: Record<OrderKind, Rule> = {
+    new_order: { sound: "order", stage: STAGE.new, tone: "ok", actions: ["call", "whatsapp", "open"], bar: false },
+    customer_confirmed: { sound: "confirm", stage: STAGE.confirmed, tone: "ok", actions: ["open"], bar: false },
+    confirmed: { sound: "none", stage: STAGE.confirmed, tone: "ok", actions: ["open"], bar: false },
+    no_answer: { sound: "none", stage: STAGE.new, tone: "wait", actions: ["call", "whatsapp"], bar: false },
+    customer_cancelled: { sound: "cancel", stage: STAGE.new, tone: "stop", actions: ["call", "open"], bar: false },
+    cancelled: { sound: "none", stage: null, tone: "stop", actions: ["call", "open"], bar: false },
+    with_courier: { sound: "none", stage: STAGE.courier, tone: "ok", actions: ["open"], bar: true },
+    delivered: { sound: "none", stage: STAGE.delivered, tone: "done", actions: ["open"], bar: true },
+    rejected: { sound: "cancel", stage: STAGE.courier, tone: "stop", actions: ["call", "open"], bar: true },
+    returning: { sound: "cancel", stage: STAGE.courier, tone: "stop", actions: ["call", "open"], bar: true },
+};
+
+/** How far an order had got, from the status it left. */
+function stageBefore(status: string | null | undefined): number {
+    switch (status) {
+        case "confirmed": return STAGE.confirmed;
+        case "in_transit":
+        case "rejected":
+        case "return_pending": return STAGE.courier;
+        case "delivered":
+        case "completed": return STAGE.delivered;
+        default: return STAGE.new;
+    }
+}
 
 type Locale = "ar" | "en";
 
@@ -81,44 +190,207 @@ type Locale = "ar" | "en";
 const iqd = (n: number, locale: Locale) =>
     `${Math.round(n).toLocaleString("en-US")} ${locale === "ar" ? "د.ع" : "IQD"}`;
 
+const BAGHDAD = "Asia/Baghdad";
+
+/** "8:05 م" / "8:05 PM", Baghdad time. */
+function clock(iso: string, locale: Locale): string {
+    const text = new Intl.DateTimeFormat("en-US", {
+        timeZone: BAGHDAD, hour: "numeric", minute: "2-digit", hour12: true,
+    }).format(new Date(iso));
+    return locale === "ar" ? text.replace("AM", "ص").replace("PM", "م") : text;
+}
+
+/** Start of today in Baghdad (UTC+3 all year, no daylight saving). */
+function baghdadDay(now: Date): { start: Date; day: string; hour: number } {
+    const shifted = new Date(now.getTime() + 3 * 3600 * 1000);
+    const day = shifted.toISOString().slice(0, 10);
+    return { start: new Date(`${day}T00:00:00+03:00`), day, hour: shifted.getUTCHours() };
+}
+
+/**
+ * The customer's number as international digits for tel: and wa.me, or "".
+ * Iraqi numbers are stored as 07XXXXXXXXX; a few arrive as +964… or 00964….
+ */
+function intlPhone(raw: string | null | undefined): string {
+    const digits = (raw ?? "").replace(/\D/g, "");
+    if (/^9647\d{9}$/.test(digits)) return digits;
+    if (/^009647\d{9}$/.test(digits)) return digits.slice(2);
+    if (/^07\d{9}$/.test(digits)) return `964${digits.slice(1)}`;
+    if (/^7\d{9}$/.test(digits)) return `964${digits}`;
+    return "";
+}
+
 const COPY = {
     ar: {
+        customer: "الزبون",
+        more: (n: number) => `و${n} غيره`,
         newOrder: (amount: string) => `طلب جديد · ${amount}`,
         newOrderNoAmount: "طلب جديد",
-        confirmed: (ref: string) => `الزبون أكّد الطلب ${ref} على الواتساب`,
-        cancelled: (ref: string) => `انلغى الطلب ${ref} من الواتساب`,
-        more: (n: number) => `و${n} غيره`,
-        customer: "زبون",
+        title: {
+            customer_confirmed: (who: string) => `${who} أكّد على الواتساب`,
+            confirmed: (who: string) => `تأكّد طلب ${who}`,
+            no_answer: (who: string) => `${who} ما رد`,
+            customer_cancelled: (who: string) => `${who} لغى على الواتساب`,
+            cancelled: (who: string) => `انلغى طلب ${who}`,
+            with_courier: (who: string) => `طلب ${who} صار عند المندوب`,
+            delivered: (who: string) => `وصل طلب ${who}`,
+            rejected: (who: string) => `${who} رفض الطلب عند الباب`,
+            returning: (who: string) => `طلب ${who} راجع للمحل`,
+        },
+        // Locked screen: the order number, never the customer's name.
+        locked: {
+            customer_confirmed: "الزبون أكّد",
+            confirmed: "تأكّد",
+            no_answer: "الزبون ما رد",
+            customer_cancelled: "الزبون لغى",
+            cancelled: "انلغى",
+            with_courier: "عند المندوب",
+            delivered: "وصل",
+            rejected: "انرفض عند الباب",
+            returning: "راجع للمحل",
+        },
+        lockedTitle: (ref: string, word: string) => `الطلب ${ref} · ${word}`,
+        log: {
+            new: "طلب جديد",
+            pending_checkout: "طلب جديد",
+            contacted: "اندزت رسالة التأكيد",
+            confirmed: "تأكّد",
+            confirmedWhatsapp: "أكّد على الواتساب",
+            no_response: "ما رد",
+            cancelled: "انلغى",
+            cancelledWhatsapp: "لغى على الواتساب",
+            in_transit: "صار عند المندوب",
+            delivered: "وصل للزبون",
+            rejected: "رفضه عند الباب",
+            return_pending: "راجع للمحل",
+            completed: "خلص",
+        } as Record<string, string>,
+        barTitle: (withCourier: number, delivered: number) => `عند المندوب ${withCourier} · وصلت اليوم ${delivered}`,
+        barBack: (n: number) => `رجعت اليوم ${n}`,
+        barNoneBack: "ماكو راجع اليوم",
+        barChip: (delivered: number) => `وصلت ${delivered}`,
+        summaryTitle: (created: number, delivered: number) => `خلاصة اليوم: جديدة ${created} · وصلت ${delivered}`,
+        summaryCounts: (withCourier: number, back: number, cancelled: number) =>
+            `عند المندوب ${withCourier} · رجعت ${back} · انلغت ${cancelled}`,
+        summaryValue: (amount: string) => `قيمة اللي وصل اليوم ${amount}`,
+        paidTitle: (amount: string) => `وصلتك دفعة من Prime · ${amount}`,
+        paidLocked: "وصلتك دفعة من Prime",
+        paidBody: (parcels: number) => `${parcels} طرد`,
+        paidDifferent: (n: number) => `${n} بيها فرق`,
         testTitle: "طلب تجريبي · 25,000 د.ع",
         testBody: "هاي الرنة وصلت من Fermi. هيج راح يرن كل طلب جديد.",
     },
     en: {
+        customer: "Customer",
+        more: (n: number) => `+${n} more`,
         newOrder: (amount: string) => `New order · ${amount}`,
         newOrderNoAmount: "New order",
-        confirmed: (ref: string) => `Customer confirmed ${ref} on WhatsApp`,
-        cancelled: (ref: string) => `${ref} was cancelled on WhatsApp`,
-        more: (n: number) => `+${n} more`,
-        customer: "Customer",
+        title: {
+            customer_confirmed: (who: string) => `${who} confirmed on WhatsApp`,
+            confirmed: (who: string) => `${who}'s order confirmed`,
+            no_answer: (who: string) => `${who} didn't answer`,
+            customer_cancelled: (who: string) => `${who} cancelled on WhatsApp`,
+            cancelled: (who: string) => `${who}'s order cancelled`,
+            with_courier: (who: string) => `${who}'s order is with the courier`,
+            delivered: (who: string) => `Delivered to ${who}`,
+            rejected: (who: string) => `${who} rejected it at the door`,
+            returning: (who: string) => `${who}'s order is coming back`,
+        },
+        locked: {
+            customer_confirmed: "customer confirmed",
+            confirmed: "confirmed",
+            no_answer: "no answer",
+            customer_cancelled: "customer cancelled",
+            cancelled: "cancelled",
+            with_courier: "with the courier",
+            delivered: "delivered",
+            rejected: "rejected at the door",
+            returning: "coming back",
+        },
+        lockedTitle: (ref: string, word: string) => `Order ${ref} · ${word}`,
+        log: {
+            new: "New order",
+            pending_checkout: "New order",
+            contacted: "Confirmation message sent",
+            confirmed: "Confirmed",
+            confirmedWhatsapp: "Confirmed on WhatsApp",
+            no_response: "No answer",
+            cancelled: "Cancelled",
+            cancelledWhatsapp: "Cancelled on WhatsApp",
+            in_transit: "With the courier",
+            delivered: "Delivered",
+            rejected: "Rejected at the door",
+            return_pending: "Coming back",
+            completed: "Completed",
+        } as Record<string, string>,
+        barTitle: (withCourier: number, delivered: number) => `With courier ${withCourier} · Delivered today ${delivered}`,
+        barBack: (n: number) => `${n} back today`,
+        barNoneBack: "Nothing back today",
+        barChip: (delivered: number) => `${delivered} done`,
+        summaryTitle: (created: number, delivered: number) => `Today: ${created} new · ${delivered} delivered`,
+        summaryCounts: (withCourier: number, back: number, cancelled: number) =>
+            `With courier ${withCourier} · Back ${back} · Cancelled ${cancelled}`,
+        summaryValue: (amount: string) => `Delivered today ${amount}`,
+        paidTitle: (amount: string) => `Prime paid you ${amount}`,
+        paidLocked: "Prime sent a payment",
+        paidBody: (parcels: number) => `${parcels} parcels`,
+        paidDifferent: (n: number) => `${n} with a difference`,
         testTitle: "Test order · 25,000 IQD",
         testBody: "This ring came from Fermi. Every new order will ring like this.",
     },
 } as const;
 
+/** Every field the phone reads. All strings: FCM data values must be. */
 interface Message {
     title: string;
     body: string;
     /** Shown on a locked screen instead of the full text: no customer name. */
-    publicTitle: string;
+    public_title: string;
     image: string;
+    sound: Sound;
+    update_only: "0" | "1";
+    stage: string;
+    tone: Tone | "";
+    phone: string;
+    actions: string;
+    open_path: string;
 }
+
+const blankMessage = (title: string, body: string, publicTitle: string, openPath: string): Message => ({
+    title,
+    body,
+    public_title: publicTitle,
+    image: "",
+    sound: "none",
+    update_only: "0",
+    stage: "",
+    tone: "",
+    phone: "",
+    actions: "",
+    open_path: openPath,
+});
 
 function composeTest(locale: Locale): Message {
     const t = COPY[locale];
-    return { title: t.testTitle, body: t.testBody, publicTitle: t.testTitle, image: "" };
+    return { ...blankMessage(t.testTitle, t.testBody, t.testTitle, "/orders"), sound: "order" };
 }
 
-function compose(kind: OrderAlert["kind"], order: z.infer<typeof OrderSchema>, locale: Locale): Message {
+function logLine(row: History[number], locale: Locale): string {
+    const words = COPY[locale].log;
+    const byBot = row.changed_by === "whatsapp_bot";
+    const word = row.to_status === "confirmed" && byBot
+        ? words.confirmedWhatsapp
+        : row.to_status === "cancelled" && byBot
+            ? words.cancelledWhatsapp
+            : words[row.to_status];
+    return word ? `${clock(row.changed_at, locale)}  ${word}` : "";
+}
+
+function composeOrder(
+    kind: OrderKind, orderUuid: string, order: Order, history: History, locale: Locale, quiet: boolean,
+): Message {
     const t = COPY[locale];
+    const rule = RULES[kind];
     const ref = `#${order.order_id}`;
     const who = order.customer_name?.trim() || t.customer;
     const place = order.city?.trim() ?? "";
@@ -132,22 +404,64 @@ function compose(kind: OrderAlert["kind"], order: z.infer<typeof OrderSchema>, l
         : "";
     const productLine = items.length > 1 && firstLine ? `${firstLine} ${t.more(items.length - 1)}` : firstLine;
     const image = items.find((i) => typeof i.image_url === "string" && i.image_url.startsWith("https://"))?.image_url ?? "";
+    const phone = intlPhone(order.phone);
+    const actions = rule.actions.filter((a) => a === "open" || phone !== "");
+    const stage = rule.stage ?? stageBefore(history[0]?.from_status);
+
+    const shared = {
+        image,
+        sound: quiet ? "none" as const : rule.sound,
+        // A silent change never brings back a card the person already dealt with.
+        update_only: quiet || rule.sound === "none" ? "1" as const : "0" as const,
+        stage: String(stage),
+        tone: rule.tone,
+        phone,
+        actions: actions.join(","),
+        open_path: `/orders?order=${encodeURIComponent(orderUuid)}`,
+    };
 
     if (kind === "new_order") {
         const title = amount ? t.newOrder(amount) : t.newOrderNoAmount;
         return {
+            ...shared,
             title,
             body: [[who, place].filter(Boolean).join(" · "), productLine].filter(Boolean).join("\n"),
-            publicTitle: title,
-            image,
+            public_title: title,
         };
     }
-    const title = kind === "customer_confirmed" ? t.confirmed(ref) : t.cancelled(ref);
+    const log = history.map((row) => logLine(row, locale)).filter(Boolean);
     return {
-        title,
-        body: [who, amount].filter(Boolean).join(" · "),
-        publicTitle: title,
-        image: "",
+        ...shared,
+        title: t.title[kind](who),
+        body: [[amount, place, productLine].filter(Boolean).join(" · "), ...log].filter(Boolean).join("\n"),
+        public_title: t.lockedTitle(ref, t.locked[kind]),
+    };
+}
+
+interface Counts {
+    withCourier: number;
+    delivered: number;
+    back: number;
+}
+
+interface Bar {
+    bar_title: string;
+    bar_text: string;
+    bar_chip: string;
+    bar_day: string;
+    bar_at: string;
+    bar_until: string;
+}
+
+function composeBar(counts: Counts, locale: Locale, day: string, at: number, until: number): Bar {
+    const t = COPY[locale];
+    return {
+        bar_title: t.barTitle(counts.withCourier, counts.delivered),
+        bar_text: counts.back > 0 ? t.barBack(counts.back) : t.barNoneBack,
+        bar_chip: t.barChip(counts.delivered),
+        bar_day: day,
+        bar_at: String(at),
+        bar_until: String(until),
     };
 }
 
@@ -210,71 +524,185 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!body.success) return json({ error: "bad_body" }, 400);
     const n = body.data;
 
-    const sb = createClient(SUPABASE_URL, SERVICE_ROLE);
+    const selfDevices = new Set(n.kind !== "test" && "self_devices" in n ? n.self_devices ?? [] : []);
+    const wanted = [...new Set([...n.devices, ...selfDevices])];
+    if (wanted.length === 0) return json({ sent: 0 });
 
-    const { data: devices, error: devError } = await sb
+    const sb = createClient(SUPABASE_URL, SERVICE_ROLE);
+    const now = new Date();
+    const today = baghdadDay(now);
+
+    const { data: deviceRows, error: devError } = await sb
         .from("app_devices")
-        .select("id, user_id, fcm_token")
-        .in("id", n.devices)
+        .select("id, user_id, fcm_token, app_version")
+        .in("id", wanted)
         .eq("tenant_id", n.tenant_id)
         .not("fcm_token", "is", null);
     if (devError) return json({ error: `devices: ${devError.message}` }, 500);
+    // Phones older than 1.5 know only the round-1 kinds and would ring for a
+    // person's own change, so they get only what they got before.
+    const devices = (deviceRows ?? []).filter((d) => (d.app_version ?? 0) >= CARDS_APP_VERSION
+        || (ROUND_ONE_KINDS.has(n.kind) && !selfDevices.has(d.id)));
+    if (devices.length === 0) return json({ sent: 0 });
 
-    // A test ring has no order to read.
-    let order: z.infer<typeof OrderSchema> | null = null;
-    if (n.kind !== "test") {
-        const { data: orderRow, error: orderError } = await sb
-            .from("orders")
-            .select("order_id, customer_name, city, price, items")
-            .eq("id", n.order_id)
-            .eq("tenant_id", n.tenant_id)
-            .maybeSingle();
-        if (orderError) return json({ error: `order: ${orderError.message}` }, 500);
-        const parsed = OrderSchema.safeParse(orderRow);
-        if (!parsed.success) return json({ skipped: "no_order" });
-        order = parsed.data;
-    }
-    if (!devices || devices.length === 0) return json({ sent: 0 });
-
-    const { data: localeRows } = await sb
-        .from("notification_settings")
-        .select("user_id, locale")
-        .eq("tenant_id", n.tenant_id)
-        .in("user_id", devices.map((d) => d.user_id));
+    const userIds = [...new Set(devices.map((d) => d.user_id))];
+    const [{ data: localeRows }, { data: roleRows }] = await Promise.all([
+        sb.from("notification_settings").select("user_id, locale").eq("tenant_id", n.tenant_id).in("user_id", userIds),
+        sb.from("tenant_members").select("user_id, role").eq("tenant_id", n.tenant_id).in("user_id", userIds),
+    ]);
     const localeOf = new Map<string, Locale>();
     for (const row of localeRows ?? []) {
         if (row.locale === "en" || row.locale === "ar") localeOf.set(row.user_id, row.locale);
     }
+    const adminIds = new Set((roleRows ?? []).filter((r) => r.role === "admin").map((r) => r.user_id));
+
+    /** One message per phone, by the phone's owner's language and role. */
+    let messageFor: (userId: string, deviceId: string) => Record<string, string>;
+    /** Silent kinds go at normal priority: FCM demotes apps whose high-priority messages show nothing. */
+    let loud = false;
+    let ttl = "900s";
+    let notificationId: string | null = null;
+    let orderId = "";
+    let orderNumber = "";
+
+    if (n.kind === "test") {
+        loud = true;
+        messageFor = (userId) => ({ ...composeTest(localeOf.get(userId) ?? "ar") });
+    } else if (n.kind === "courier_paid") {
+        notificationId = n.notification_id;
+        const { data: row, error } = await sb
+            .from("notifications")
+            .select("payload")
+            .eq("id", n.notification_id)
+            .eq("tenant_id", n.tenant_id)
+            .maybeSingle();
+        if (error) return json({ error: `payment: ${error.message}` }, 500);
+        const payment = PaymentSchema.safeParse(row?.payload);
+        if (!payment.success) return json({ skipped: "no_payment" });
+        const p = payment.data;
+        ttl = "3600s";
+        messageFor = (userId) => {
+            const locale = localeOf.get(userId) ?? "ar";
+            const t = COPY[locale];
+            const body = [
+                p.parcels ? t.paidBody(p.parcels) : "",
+                p.different ? t.paidDifferent(p.different) : "",
+            ].filter(Boolean).join(" · ");
+            return { ...blankMessage(t.paidTitle(iqd(p.amount, locale)), body, t.paidLocked, "/prime") };
+        };
+    } else if (n.kind === "day_summary") {
+        const start = today.start.toISOString();
+        const [created, deliveredRows, withCourier, backRows, cancelledRows] = await Promise.all([
+            sb.from("orders").select("id", { count: "exact", head: true })
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).neq("status", "pending_checkout").gte("created_at", start),
+            sb.from("orders").select("price")
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start),
+            sb.from("orders").select("id", { count: "exact", head: true })
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit"),
+            sb.from("order_status_history").select("order_id")
+                .eq("tenant_id", n.tenant_id).in("to_status", ["rejected", "return_pending"]).gte("changed_at", start),
+            sb.from("order_status_history").select("order_id")
+                .eq("tenant_id", n.tenant_id).eq("to_status", "cancelled").gte("changed_at", start),
+        ]);
+        const failed = [created, deliveredRows, withCourier, backRows, cancelledRows].find((r) => r.error);
+        if (failed?.error) return json({ error: `summary: ${failed.error.message}` }, 500);
+        const delivered = deliveredRows.data ?? [];
+        const value = delivered.reduce((sum, r) => sum + (Number(r.price) || 0), 0);
+        const back = new Set((backRows.data ?? []).map((r) => r.order_id)).size;
+        const cancelled = new Set((cancelledRows.data ?? []).map((r) => r.order_id)).size;
+        ttl = "3600s";
+        messageFor = (userId) => {
+            const locale = localeOf.get(userId) ?? "ar";
+            const t = COPY[locale];
+            const title = t.summaryTitle(created.count ?? 0, delivered.length);
+            const lines = [t.summaryCounts(withCourier.count ?? 0, back, cancelled)];
+            // Money is for the shop's admins; employees see counts.
+            if (adminIds.has(userId) && value > 0) lines.push(t.summaryValue(iqd(value, locale)));
+            return { ...blankMessage(title, lines.join("\n"), title, "/orders") };
+        };
+    } else {
+        notificationId = n.notification_id;
+        orderId = n.order_id;
+        const [{ data: orderRow, error: orderError }, { data: historyRows, error: historyError }] = await Promise.all([
+            sb.from("orders")
+                .select("order_id, customer_name, city, phone, price, items")
+                .eq("id", n.order_id)
+                .eq("tenant_id", n.tenant_id)
+                .maybeSingle(),
+            sb.from("order_status_history")
+                .select("from_status, to_status, changed_by, changed_at")
+                .eq("order_id", n.order_id)
+                .eq("tenant_id", n.tenant_id)
+                .order("changed_at", { ascending: false })
+                .limit(3),
+        ]);
+        if (orderError) return json({ error: `order: ${orderError.message}` }, 500);
+        if (historyError) return json({ error: `history: ${historyError.message}` }, 500);
+        const parsed = OrderSchema.safeParse(orderRow);
+        if (!parsed.success) return json({ skipped: "no_order" });
+        const order = parsed.data;
+        const history = HistorySchema.safeParse(historyRows ?? []);
+        const log = history.success ? history.data : [];
+        orderNumber = order.order_id;
+
+        const rule = RULES[n.kind];
+        loud = rule.sound !== "none" && n.devices.length > 0;
+        // A new order an hour late is still worth hearing about; anything else that late is not.
+        ttl = n.kind === "new_order" ? "3600s" : "900s";
+
+        // The bar runs from 06:00 to 23:00 Baghdad, when parcels move.
+        let counts: Counts | null = null;
+        if (rule.bar && today.hour >= 6 && today.hour < 23) {
+            const start = today.start.toISOString();
+            const [withCourier, delivered, backRows] = await Promise.all([
+                sb.from("orders").select("id", { count: "exact", head: true })
+                    .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit"),
+                sb.from("orders").select("id", { count: "exact", head: true })
+                    .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start),
+                sb.from("order_status_history").select("order_id")
+                    .eq("tenant_id", n.tenant_id).in("to_status", ["rejected", "return_pending"]).gte("changed_at", start),
+            ]);
+            if (!withCourier.error && !delivered.error && !backRows.error) {
+                counts = {
+                    withCourier: withCourier.count ?? 0,
+                    delivered: delivered.count ?? 0,
+                    back: new Set((backRows.data ?? []).map((r) => r.order_id)).size,
+                };
+            }
+        }
+        const until = today.start.getTime() + 23 * 3600 * 1000;
+        const kind = n.kind;
+        messageFor = (userId, deviceId) => {
+            const locale = localeOf.get(userId) ?? "ar";
+            const message = composeOrder(kind, n.order_id, order, log, locale, selfDevices.has(deviceId));
+            return {
+                ...message,
+                ...(counts ? composeBar(counts, locale, today.day, now.getTime(), until) : {}),
+            };
+        };
+    }
 
     const token = await accessToken(sa.data);
     const endpoint = `https://fcm.googleapis.com/v1/projects/${sa.data.project_id}/messages:send`;
-    // A new order an hour late is still worth hearing about; a WhatsApp
-    // confirmation (or a test) that late is not.
-    const ttl = n.kind === "new_order" ? "3600s" : "900s";
-    const notificationId = n.kind === "test" ? null : n.notification_id;
 
     const deliveries: Record<string, unknown>[] = [];
     let sent = 0;
 
     await Promise.all(devices.map(async (d) => {
-        const locale = localeOf.get(d.user_id) ?? "ar";
-        const msg = n.kind === "test" || !order ? composeTest(locale) : compose(n.kind, order, locale);
+        const quiet = selfDevices.has(d.id);
         const res = await fetch(endpoint, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
             body: JSON.stringify({
                 message: {
                     token: d.fcm_token,
-                    android: { priority: "HIGH", ttl },
+                    android: { priority: loud && !quiet ? "HIGH" : "NORMAL", ttl },
                     data: {
+                        ...messageFor(d.user_id, d.id),
                         kind: n.kind,
                         notification_id: notificationId ?? "",
-                        order_id: n.kind === "test" ? "" : n.order_id,
-                        order_number: order?.order_id ?? "",
-                        title: msg.title,
-                        body: msg.body,
-                        public_title: msg.publicTitle,
-                        image: msg.image,
+                        order_id: orderId,
+                        order_number: orderNumber,
                     },
                 },
             }),
@@ -291,7 +719,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
             user_id: d.user_id,
             channel: "app",
             status: res.ok ? "sent" : isDeadToken(res.status, text) ? "pruned" : "failed",
-            detail: res.ok ? n.kind : `${n.kind} status ${res.status} — ${text.slice(0, 300)}`,
+            detail: res.ok
+                ? `${n.kind}${quiet ? " (own change)" : ""}`
+                : `${n.kind} status ${res.status} — ${text.slice(0, 300)}`,
         });
     }));
 

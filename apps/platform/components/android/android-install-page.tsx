@@ -24,7 +24,7 @@ export function AndroidInstallPage() {
                 {t("androidApp.page.title", "New orders ring on your phone")}
             </h1>
             <p className="mt-3 text-base text-muted-foreground">
-                {t("androidApp.page.lede", "The Fermi app rings with its own sound for every new order.")}
+                {t("androidApp.page.lede", "The Fermi app rings with its own sound for every new order, then shows each step on the same card: confirmed, with the courier, delivered.")}
             </p>
 
             <a

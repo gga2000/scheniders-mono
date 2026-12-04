@@ -14,9 +14,17 @@
     <string name="channel_new">الطلبات الجديدة</string>
     <string name="channel_new_desc">رنة وحدة لكل طلب جديد</string>
     <string name="channel_confirmed">الزبون أكّد على الواتساب</string>
-    <string name="channel_cancelled">الزبون لغى على الواتساب</string>
+    <string name="channel_cancelled">انلغى أو راجع</string>
+    <string name="channel_cancelled_desc">الزبون لغى على الواتساب، رفض الطلب عند الباب، أو الطلب راجع للمحل</string>
+    <string name="channel_courier_bar">شريط المندوب</string>
+    <string name="channel_courier_bar_desc">كم طلب عند المندوب وكم وصل اليوم، بدون صوت</string>
+    <string name="channel_day">خلاصة اليوم والدفعات</string>
+    <string name="channel_day_desc">خلاصة اليوم الساعة 11 بالليل، ودفعات Prime، بدون صوت</string>
 
-    <string name="new_order">طلب جديد</string>
+    <string name="action_call">اتصل</string>
+    <string name="action_whatsapp">واتساب</string>
+    <string name="action_open">افتح</string>
+
     <string name="test_title">طلب تجريبي · 25,000 د.ع</string>
     <string name="test_body">هيج راح يرن كل طلب جديد.</string>
 </resources>

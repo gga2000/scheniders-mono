@@ -19,7 +19,9 @@ import java.util.Map;
 /**
  * Receives the alerts sent by supabase/functions/send-app-alert. They are
  * data-only messages, so this service draws every notification itself, on
- * Fermi's channels, whether the app is open, in the background or closed.
+ * Fermi's channels, whether the app is open, in the background or closed:
+ * order cards and the test ring ({@link Alerts}), the courier bar
+ * ({@link CourierBar}), the night summary and Prime payments.
  */
 public final class FermiMessagingService extends FirebaseMessagingService {
     private static final String TAG = "FermiMessaging";
@@ -30,21 +32,20 @@ public final class FermiMessagingService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
         Map<String, String> data = message.getData();
-        String kind = data.get("kind");
-        String title = data.get("title");
-        if (kind == null || title == null || title.isEmpty()) return;
-        switch (kind) {
-            case Alerts.KIND_NEW_ORDER:
-            case Alerts.KIND_CONFIRMED:
-            case Alerts.KIND_CANCELLED:
-            case Alerts.KIND_TEST:
-                break;
-            default:
-                // A newer server can send kinds this version does not know.
-                return;
+        // Courier counts ride along with the order message that moved a parcel.
+        CourierBar.Bar bar = CourierBar.Bar.from(data);
+        if (bar != null) CourierBar.update(this, bar);
+
+        Alerts.Alert alert = Alerts.Alert.from(data);
+        if (alert == null) return;
+        if (Alerts.KIND_DAY_SUMMARY.equals(alert.kind) || Alerts.KIND_COURIER_PAID.equals(alert.kind)) {
+            Alerts.showNote(this, alert);
+            return;
         }
-        Alerts.Alert alert = new Alerts.Alert(kind, data.get("order_id"), title,
-                data.get("body"), data.get("public_title"), data.get("image"));
+        // Anything else without an order is the test ring, or a kind a newer server added.
+        if (!alert.isOrder() && !Alerts.KIND_TEST.equals(alert.kind)) return;
+        // A quiet change to a card that is gone: nothing to draw, nothing to download.
+        if (Alerts.nothingToShow(this, alert)) return;
         Alerts.show(this, alert, picture(alert.image));
     }
 
