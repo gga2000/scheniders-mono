@@ -1,6 +1,5 @@
 package com.usefermi.app;
 
-import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -12,7 +11,6 @@ import android.graphics.Bitmap;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
-import android.os.SystemClock;
 
 import java.util.Arrays;
 
@@ -24,10 +22,8 @@ import androidx.core.content.ContextCompat;
  * The phone's order alerts: three channels with Fermi's own sounds, and the
  * notification each alert becomes.
  *
- * A new order rings with FLAG_INSISTENT: the sound repeats until the person
- * opens the notification shade or the order. After {@link #RING_FOR_MS} it stops
- * by itself and the order stays in the shade without sound
- * ({@link RingTimeoutReceiver}), so a phone left on a desk does not ring all night.
+ * Every alert plays its sound once (Ali, 4 Dec 2026: no looping). The order
+ * stays in the shade until someone opens or swipes it.
  */
 final class Alerts {
     static final String KIND_NEW_ORDER = "new_order";
@@ -37,14 +33,19 @@ final class Alerts {
 
     // Channel ids carry a version: Android freezes a channel's sound once it is
     // made, so a new sound needs a new id.
-    static final String CHANNEL_NEW = "new_orders_v1";
+    static final String CHANNEL_NEW = "new_orders_v2";
     static final String CHANNEL_CONFIRMED = "order_confirmed_v1";
     static final String CHANNEL_CANCELLED = "order_cancelled_v1";
-    static final String CHANNEL_WAITING = "orders_waiting_v1";
 
-    static final long RING_FOR_MS = 3 * 60 * 1000L;
-    /** The setup screen's test: long enough to hear the sound repeat, then gone. */
-    static final long TEST_RING_FOR_MS = 8 * 1000L;
+    /**
+     * Channels of earlier versions, removed on start: new_orders_v1 had the old
+     * sound, and orders_waiting_v1 held orders that rang 3 minutes unopened
+     * back when a new order looped.
+     */
+    private static final String[] RETIRED_CHANNELS = {"new_orders_v1", "orders_waiting_v1"};
+
+    /** The test order leaves the shade by itself, so it is never mistaken for a real one. */
+    static final long TEST_SHOWN_FOR_MS = 15 * 1000L;
 
     private static final long[] RING_VIBRATION = {0, 600, 400, 600, 400, 600};
 
@@ -108,13 +109,8 @@ final class Alerts {
         cancelled.setSound(sound(context, R.raw.order_cancelled), notificationAudio());
         cancelled.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
 
-        NotificationChannel waiting = new NotificationChannel(
-                CHANNEL_WAITING, context.getString(R.string.channel_waiting), NotificationManager.IMPORTANCE_LOW);
-        waiting.setDescription(context.getString(R.string.channel_waiting_desc));
-        waiting.setSound(null, null);
-        waiting.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-
-        manager.createNotificationChannels(Arrays.asList(newOrders, confirmed, cancelled, waiting));
+        for (String retired : RETIRED_CHANNELS) manager.deleteNotificationChannel(retired);
+        manager.createNotificationChannels(Arrays.asList(newOrders, confirmed, cancelled));
     }
 
     /** Notification id within an order's tag: one slot per kind of alert. */
@@ -187,33 +183,13 @@ final class Alerts {
                 .setSound(sound(context, rawSound(alert.kind)))
                 .setVibrate(alert.rings() ? RING_VIBRATION : null);
         if (picture != null) builder.setLargeIcon(picture);
-        boolean test = KIND_TEST.equals(alert.kind);
-        // Android 8+ removes the test by itself, which stops its sound on time;
-        // the alarm below is inexact and covers older phones.
-        if (test) builder.setTimeoutAfter(TEST_RING_FOR_MS);
-
-        Notification notification = builder.build();
-        if (alert.rings()) notification.flags |= Notification.FLAG_INSISTENT;
+        if (KIND_TEST.equals(alert.kind)) builder.setTimeoutAfter(TEST_SHOWN_FOR_MS);
 
         try {
-            NotificationManagerCompat.from(context).notify(tag, id, notification);
+            NotificationManagerCompat.from(context).notify(tag, id, builder.build());
         } catch (SecurityException e) {
             // Notification permission withdrawn between the check and the post.
-            return;
         }
-        if (alert.rings()) scheduleRingTimeout(context, tag, id, requestCode, test ? TEST_RING_FOR_MS : RING_FOR_MS);
-    }
-
-    private static void scheduleRingTimeout(Context context, String tag, int id, int requestCode, long ringForMs) {
-        Intent intent = new Intent(context, RingTimeoutReceiver.class)
-                .putExtra(RingTimeoutReceiver.EXTRA_TAG, tag)
-                .putExtra(RingTimeoutReceiver.EXTRA_ID, id);
-        PendingIntent pending = PendingIntent.getBroadcast(context, requestCode, intent,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        AlarmManager alarms = context.getSystemService(AlarmManager.class);
-        // Inexact but allowed in Doze: a few seconds late is fine for a stop.
-        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                SystemClock.elapsedRealtime() + ringForMs, pending);
     }
 
     /** The ring the setup screen plays: the same channel and sound as a real order. */
