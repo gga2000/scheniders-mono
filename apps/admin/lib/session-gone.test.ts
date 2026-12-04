@@ -24,7 +24,11 @@ describe("isSessionGone", () => {
 });
 
 const init = vi.fn();
-vi.mock("@sentry/nextjs", () => ({ init, captureConsoleIntegration: () => ({ name: "CaptureConsole" }) }));
+vi.mock("@sentry/nextjs", () => ({
+  init,
+  captureConsoleIntegration: () => ({ name: "CaptureConsole" }),
+  consoleLoggingIntegration: () => ({ name: "ConsoleLogs" }),
+}));
 
 describe.each(["../sentry.server.config", "../sentry.edge.config"])("%s", (config) => {
   beforeEach(() => {

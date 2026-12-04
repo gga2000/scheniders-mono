@@ -13,14 +13,16 @@ initBotId({
 // loads are not reported; server errors are unaffected (instrumentation.ts).
 function loadSentry() {
   void Promise.all([import("@/lib/sentry-browser"), import("@scheniders/shared/sentry-scrub")]).then(
-    ([Sentry, { baseSentryOptions }]) => {
+    ([Sentry, { baseSentryOptions, STORE_CHECKOUT_TRANSACTION }]) => {
       Sentry.init({
         ...baseSentryOptions({
           app: "storefront",
           dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
           vercelEnv: process.env.NEXT_PUBLIC_VERCEL_ENV,
           // Enough page loads for real-phone Web Vitals (LCP, INP) per store.
-          tracesSampleRate: 0.05,
+          tracesSampleRate: 0.25,
+          // Every checkout page load: slow checkouts lose orders.
+          alwaysTrace: STORE_CHECKOUT_TRANSACTION,
         }),
       });
       (globalThis as { Sentry?: Pick<typeof Sentry, "captureMessage"> }).Sentry = {

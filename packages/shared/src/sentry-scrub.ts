@@ -3,9 +3,10 @@
 // =====================================================================
 // Shoppers' names, phones and addresses never leave our servers for Sentry.
 // Every app's Sentry.init (browser, server, edge) runs every event through
-// `scrubSentryEvent` before it is sent. Framework-neutral on purpose: no
-// `@sentry/*` import, so packages/shared stays dependency-light and the
-// shapes below are the minimal structural subset of Sentry's event types.
+// `scrubSentryEvent`, and every log through `scrubSentryLog`, before it is
+// sent. Framework-neutral on purpose: no `@sentry/*` import, so
+// packages/shared stays dependency-light and the shapes below are the
+// minimal structural subset of Sentry's event and log types.
 // =====================================================================
 
 const REDACTED = "[redacted]";
@@ -237,6 +238,95 @@ export function scrubSentryEvent<T extends ScrubbableEvent>(event: T): T {
     return event;
 }
 
+/** The structural subset of Sentry's Log this scrubber touches. */
+export interface ScrubbableLog {
+    message: string;
+    attributes?: Record<string, unknown>;
+}
+
+/** Who the scope says is signed in. Logs keep only the opaque `user.id`, as events do. */
+const LOG_USER_FIELDS = new Set(["user.email", "user.name"]);
+
+/**
+ * Attributes the SDK puts on every log: release, environment, SDK name,
+ * origin, trace ids, the server's host. Not personal, and their keys
+ * (`sentry.sdk.name`, `server.address`) would trip the key check. The
+ * `sentry.message.*` ones carry the logged text and arguments, so they are
+ * scrubbed like everything else.
+ */
+function isSdkLogAttribute(key: string): boolean {
+    return (key.startsWith("sentry.") && !key.startsWith("sentry.message.")) || key === "server.address";
+}
+
+/**
+ * Strip personal data from a Sentry log in place and return it. Used as
+ * `beforeSendLog` in every app: a console line can carry a customer's phone
+ * or an object with their name, exactly like an error message can.
+ */
+export function scrubSentryLog<T extends ScrubbableLog>(log: T): T {
+    const kept: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(log.attributes ?? {})) {
+        if (LOG_USER_FIELDS.has(key)) continue;
+        kept[key] = isSdkLogAttribute(key) ? value : isSensitiveKey(key) ? REDACTED : scrubValue(value);
+    }
+    log.message = scrubbedLogText(String(log.message), kept);
+    if (log.attributes) log.attributes = kept;
+    return log;
+}
+
+const LOG_PARAMETER = /^sentry\.message\.parameter\.(\d+)$/;
+
+function renderLogParameter(value: unknown): string {
+    if (typeof value === "string") return value;
+    return value !== null && typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+/**
+ * The console integration writes a line as `util.format(...args)`, so an
+ * object argument lands in the text whole, a customer's name included; only
+ * its copy in the parameters can be scrubbed by key. When the integration
+ * kept a template (text, then " {}" per argument), the line is rebuilt from
+ * the scrubbed template and parameters. Lines it keeps no template for (one
+ * string, %s substitutions, an object first) get the text scrub only;
+ * sentry-log-guard.test.ts keeps the last two out of the code.
+ */
+function scrubbedLogText(message: string, scrubbed: Record<string, unknown>): string {
+    const template = scrubbed["sentry.message.template"];
+    const parameters = Object.keys(scrubbed)
+        .flatMap((key) => {
+            const index = LOG_PARAMETER.exec(key)?.[1];
+            return index === undefined ? [] : [{ index: Number(index), value: scrubbed[key] }];
+        })
+        .sort((a, b) => a.index - b.index)
+        .map(({ value }) => renderLogParameter(value));
+    const placeholders = " {}".repeat(parameters.length);
+    if (typeof template !== "string" || parameters.length === 0 || !template.endsWith(placeholders)) return redactText(message);
+    return [template.slice(0, template.length - placeholders.length), ...parameters].join(" ");
+}
+
+/**
+ * The store's checkout, in every name a trace of it gets: the page
+ * (`/checkout`, `GET /s/[tenant]/checkout`, `/checkout/success`) and the
+ * order calls (`POST /api/checkout/orders`, its upsell and contact steps).
+ */
+export const STORE_CHECKOUT_TRANSACTION = /\/checkout(?:[/?#]|$)/;
+
+/** The part of Sentry's sampling context the sampler reads. */
+export interface TraceSamplingInput {
+    name: string;
+    inheritOrSampleWith: (fallbackSampleRate: number) => number;
+}
+
+/**
+ * A Sentry `tracesSampler`: transactions matching `alwaysTrace` are traced
+ * every time, the rest at `rate`. A request that arrives inside a trace the
+ * browser already sampled keeps the browser's decision, so a page load and
+ * the server calls it makes stay one trace.
+ */
+export function traceSampler(rate: number, alwaysTrace: RegExp | undefined): (context: TraceSamplingInput) => number {
+    return ({ name, inheritOrSampleWith }) => (alwaysTrace?.test(name) ? 1 : inheritOrSampleWith(rate));
+}
+
 /** Browser noise that is never our bug: extensions, a benign layout warning. */
 export const SENTRY_IGNORE_ERRORS: Array<string | RegExp> = [
     "ResizeObserver loop limit exceeded",
@@ -268,26 +358,39 @@ export interface BaseSentryOptionsInput {
     dsn: string | undefined;
     /** VERCEL_ENV on the server, NEXT_PUBLIC_VERCEL_ENV in the browser. */
     vercelEnv: string | undefined;
+    /**
+     * Share of page loads and requests traced, 0 to 1. The paid plan holds 5M
+     * spans a month. On 4 Dec 2026 the apps stored about 200k a month at
+     * 0.05-0.2; the rates set then (store 0.25 browser and 0.2 server,
+     * merchant app 0.5, staff console 1) come to about 0.7M, room for launch.
+     */
     tracesSampleRate: number;
+    /** Transactions traced every time whatever the rate: a revenue path rare enough to cost almost nothing. */
+    alwaysTrace?: RegExp;
 }
 
 /**
  * The options every Sentry.init in the monorepo shares. Apps spread this and
  * add only runtime-specific integrations. No DSN means Sentry stays off
  * (local dev, CI) instead of erroring.
+ *
+ * Logs are on, and every log passes `scrubSentryLog`; the server and edge
+ * configs choose which console lines become logs (consoleLoggingIntegration).
  */
-export function baseSentryOptions({ app, dsn, vercelEnv, tracesSampleRate }: BaseSentryOptionsInput) {
+export function baseSentryOptions({ app, dsn, vercelEnv, tracesSampleRate, alwaysTrace }: BaseSentryOptionsInput) {
     return {
         dsn,
         enabled: Boolean(dsn),
         environment: sentryEnvironment(vercelEnv),
         sendDefaultPii: false,
-        tracesSampleRate,
+        tracesSampler: traceSampler(tracesSampleRate, alwaysTrace),
+        enableLogs: true,
         initialScope: { tags: { app } },
         ignoreErrors: SENTRY_IGNORE_ERRORS,
         denyUrls: SENTRY_DENY_URLS,
         beforeSend: scrubSentryEvent,
         beforeSendTransaction: scrubSentryEvent,
         beforeBreadcrumb: scrubBreadcrumb,
+        beforeSendLog: scrubSentryLog,
     };
 }

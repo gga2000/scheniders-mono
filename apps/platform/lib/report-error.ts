@@ -36,7 +36,7 @@ export function loadSentry(): Promise<SentrySdk> {
                     app: "platform",
                     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
                     vercelEnv: process.env.NEXT_PUBLIC_VERCEL_ENV,
-                    tracesSampleRate: 0.1,
+                    tracesSampleRate: 0.5,
                 }),
             );
             if (identity) applyIdentity(Sentry, identity);
