@@ -154,9 +154,24 @@ describe("scent_layout card — facts when the product has them", () => {
     expect(count(card, 'data-tag="season"')).toBe(1);
     expect(card).toContain('data-chip-row="occasions"');
     expect(card).toContain("ثبات ممتاز وفوحان قوي.");
-    // Two notes have photo cards; the rest are text chips.
-    expect(count(card, "data-note-photo")).toBe(2);
-    expect(count(card, "data-note-chip")).toBe(6);
+    // Two notes have photo cards; the other six take the built-in note
+    // library's photo, so none is left a text chip.
+    expect(count(card, "data-note-photo")).toBe(8);
+    expect(count(card, "data-note-chip")).toBe(0);
+    expect(card).toContain("%2Fscent-notes%2Fwatermelon.webp");
+  });
+
+  it("a note neither a card nor the library pictures is a monogram chip", () => {
+    const product: Product = {
+      ...scentProduct,
+      attributes: scentProduct.attributes?.map((a) =>
+        a.kind === "group_list" && a.def.key === "notes" ? { ...a, value: { top: ["نوتة سرية"] } } : a,
+      ),
+    };
+    const card = cardOf(render(CARD_PROPS, product));
+    expect(count(card, "data-note-photo")).toBe(0);
+    expect(count(card, "data-note-chip")).toBe(1);
+    expect(card).toContain(">ن</span>");
   });
 
   it("feel scale: the ends, the leaning end in full ink, one dot on its stop, a summary", () => {

@@ -65,14 +65,50 @@ describe("note photos", () => {
     ]);
   });
 
-  it("a note without a photo card stays a text chip", () => {
+  it("a note without a photo card takes the library photo; an unknown one stays a text chip", () => {
     const notes = card(scentProduct)?.tiers.flatMap((t) => t.notes);
-    expect(notes?.filter((n) => n.image !== null)).toEqual([
+    expect(notes).toEqual([
       { name: "الليمون", image: "https://cdn.example.com/fixture/lemon.jpg" },
+      { name: "الماندرين", image: "/scent-notes/mandarin.webp" },
+      { name: "البرغموت", image: "/scent-notes/bergamot.webp" },
+      { name: "التفاح", image: "/scent-notes/apple.webp" },
+      { name: "الرقي", image: "/scent-notes/watermelon.webp" },
+      { name: "الكراميل", image: "/scent-notes/caramel.webp" },
+      // «الفانيليا» has a card, but the card has no photo.
+      { name: "الفانيليا", image: "/scent-notes/vanilla.webp" },
       { name: "جوز الهند", image: "https://cdn.example.com/fixture/coconut.jpg" },
     ]);
-    // «الفانيليا» has a card, but the card has no photo.
-    expect(notes?.find((n) => n.name === "الفانيليا")?.image).toBeNull();
+
+    const product: Product = {
+      ...wayferProduct,
+      attributes: resolveProductAttributes(SCENT_DEFS, [
+        { product_id: WAYFER_ID, attribute_def_id: SCENT_DEF_IDS.notes, value: { top: ["نوتة سرية"] } },
+      ]),
+    };
+    expect(card(product)?.tiers.flatMap((t) => t.notes)).toEqual([{ name: "نوتة سرية", image: null }]);
+  });
+
+  it("a merchant photo wins over the library, and no photo shows twice", () => {
+    const product: Product = {
+      ...wayferProduct,
+      feature_cards: [{ title: "الفانيليا", body: "", image_url: "/scent-notes/vanilla.webp" }],
+      attributes: resolveProductAttributes(SCENT_DEFS, [
+        {
+          product_id: WAYFER_ID,
+          attribute_def_id: SCENT_DEF_IDS.notes,
+          value: { top: ["المسك", "المسك الأبيض"], base: ["الفانيليا", "الفانيلا", "أوركيد الفانيليا"] },
+        },
+      ]),
+    };
+    expect(card(product)?.tiers.flatMap((t) => t.notes)).toEqual([
+      // The more specific «المسك الأبيض» takes the one musk photo first.
+      { name: "المسك", image: null },
+      { name: "المسك الأبيض", image: "/scent-notes/musk.webp" },
+      { name: "الفانيليا", image: "/scent-notes/vanilla.webp" },
+      // The card already shows the vanilla photo, so it is not repeated.
+      { name: "الفانيلا", image: null },
+      { name: "أوركيد الفانيليا", image: "/scent-notes/vanilla-orchid.webp" },
+    ]);
   });
 
   it("uses each photo once and pairs whole words only", () => {
@@ -86,10 +122,12 @@ describe("note photos", () => {
         },
       ]),
     };
+    // The card photo shows once and «الساحرة» does not pair with
+    // «الساحر»; those notes fall back to the library's own photos.
     expect(card(product)?.tiers.flatMap((t) => t.notes)).toEqual([
       { name: "التوت", image: `${IMG}0.jpg` },
-      { name: "التوت", image: null },
-      { name: "الباتشولي الساحرة", image: null },
+      { name: "التوت", image: "/scent-notes/berries.webp" },
+      { name: "الباتشولي الساحرة", image: "/scent-notes/patchouli.webp" },
     ]);
   });
 
@@ -105,7 +143,7 @@ describe("note photos", () => {
       ]),
     };
     expect(card(product)?.tiers.flatMap((t) => t.notes)).toEqual([
-      { name: "التوت", image: null },
+      { name: "التوت", image: "/scent-notes/berries.webp" },
       { name: "التوت الفاخر", image: `${IMG}0.jpg` },
     ]);
   });
