@@ -9,7 +9,7 @@
 // Messaging.
 //
 // Data-only messages at HIGH priority: the app's own service builds the
-// notification, so it can use our sounds, our channels and ring until opened.
+// notification, so it can use our sounds and our channels.
 // A plain FCM "notification" message would be drawn by Android itself, with the
 // default sound, whenever the app is in the background.
 //

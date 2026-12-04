@@ -154,7 +154,7 @@ function GetTheApp() {
                     {t("androidApp.card.title", "Fermi app for Android")}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                    {t("androidApp.card.body", "Every new order rings on your phone with its own sound, until you open it.")}
+                    {t("androidApp.card.body", "Every new order rings on your phone with its own sound.")}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                     {t("androidApp.card.scan", "Scan with your phone's camera")}

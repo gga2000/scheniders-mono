@@ -1,21 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="setup_title">New orders ring on this phone</string>
-    <string name="setup_body">Every new order rings with Fermi\'s sound, and keeps ringing until you open it.</string>
+    <string name="setup_body">Every new order rings once with Fermi\'s sound.</string>
     <string name="setup_test">Test ring</string>
-    <string name="setup_heard">If you heard it, you\'re all set. A real order keeps ringing until you open it; this test stops by itself.</string>
+    <string name="setup_heard">If you heard it, you\'re all set. Every real order rings like this.</string>
     <string name="setup_blocked">Notifications are off for this app. Turn them on in Settings so it can ring.</string>
     <string name="setup_open_settings">Open Settings</string>
     <string name="setup_continue">Continue and sign in</string>
 
     <string name="channel_new">New orders</string>
-    <string name="channel_new_desc">Rings until you open the order</string>
+    <string name="channel_new_desc">One ring for each new order</string>
     <string name="channel_confirmed">Customer confirmed on WhatsApp</string>
     <string name="channel_cancelled">Customer cancelled on WhatsApp</string>
-    <string name="channel_waiting">Orders not opened yet</string>
-    <string name="channel_waiting_desc">An order that rang for 3 minutes without being opened stays here, silent</string>
 
     <string name="new_order">New order</string>
     <string name="test_title">Test order · 25,000 IQD</string>
-    <string name="test_body">This is how every new order will ring. Open the notification to stop it.</string>
+    <string name="test_body">This is how every new order will ring.</string>
 </resources>

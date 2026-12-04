@@ -4,21 +4,19 @@
     <string name="app_name" translatable="false">Fermi</string>
 
     <string name="setup_title">خلّي الطلبات ترن على هذا الموبايل</string>
-    <string name="setup_body">كل طلب جديد يرن بصوت Fermi، ويبقى يرن لحد ما تفتحه.</string>
+    <string name="setup_body">كل طلب جديد يرن رنة وحدة بصوت Fermi.</string>
     <string name="setup_test">جرّب الرنة</string>
-    <string name="setup_heard">إذا سمعت الرنة، كلشي تمام. الطلب الحقيقي يبقى يرن لحد ما تفتحه، وهاي التجربة تسكت وحدها.</string>
+    <string name="setup_heard">إذا سمعت الرنة، كلشي تمام. كل طلب حقيقي راح يرن هيج.</string>
     <string name="setup_blocked">الإشعارات مطفية لهذا التطبيق. شغّلها من الإعدادات حتى يرن.</string>
     <string name="setup_open_settings">افتح الإعدادات</string>
     <string name="setup_continue">كمّل وسجّل دخول</string>
 
     <string name="channel_new">الطلبات الجديدة</string>
-    <string name="channel_new_desc">يرن لحد ما تفتح الطلب</string>
+    <string name="channel_new_desc">رنة وحدة لكل طلب جديد</string>
     <string name="channel_confirmed">الزبون أكّد على الواتساب</string>
     <string name="channel_cancelled">الزبون لغى على الواتساب</string>
-    <string name="channel_waiting">طلبات بعدها ما انفتحت</string>
-    <string name="channel_waiting_desc">طلب رنّ 3 دقايق وبعده ما انفتح يبقى هنا بدون صوت</string>
 
     <string name="new_order">طلب جديد</string>
     <string name="test_title">طلب تجريبي · 25,000 د.ع</string>
-    <string name="test_body">هيج راح يرن كل طلب جديد. افتح الإشعار حتى يسكت.</string>
+    <string name="test_body">هيج راح يرن كل طلب جديد.</string>
 </resources>

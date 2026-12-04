@@ -24,7 +24,7 @@ order row ─► notifications row ─► trg_dispatch_app_alert (new, SQL)
                                       │                     ▼
                                       ▼            Android app: FermiMessagingService
                          notification_deliveries   builds the notification on its own channel:
-                         (channel 'app')           new_orders  = order.mp3, rings until opened (FLAG_INSISTENT)
+                         (channel 'app')           new_orders  = order_new.mp3, plays once
                                                    order_confirmed / order_cancelled = one short sound
 ```
 
@@ -45,10 +45,13 @@ The web push path (`dispatch_notification` → `send-order-push`) is untouched.
   Google sign-in and passkeys.
 - Native Java part: Firebase Messaging service, three notification channels with our sounds, a first-run
   screen (notification permission + test ring), and token refresh.
-- A new order rings with `FLAG_INSISTENT` until the person opens the shade or the order. After 3 minutes
-  with nobody opening it, the ring stops by itself and the order stays in the shade on a silent
-  "not opened yet" channel (`RingTimeoutReceiver`), so a phone left on a desk does not ring all night.
-  A test ring (setup screen or Settings) rings 8 seconds and removes itself.
+- Every alert plays its sound once (Ali, 4 Dec 2026, after his phone test; 1.0 to 1.2 looped a new
+  order until opened, for up to 3 minutes). The order stays in the shade until opened or swiped. A test
+  ring (setup screen or Settings) plays once and leaves the shade after 15 seconds.
+- Android freezes a channel's sound when the channel is made, so a new sound means a new channel id
+  (`new_orders_v2` in 1.3); the app deletes the retired channels on start.
+- New-order sound since 1.3: Mixkit "Coin win notification" (#1992, Mixkit Sound Effects Free License,
+  no credit required), trimmed and levelled to about -13 LUFS. Ali picked it from ten options on 4 Dec.
 - Package `com.usefermi.app`. Firebase is initialised from build config, so the app builds and runs
   before the Firebase project exists; alerts start once it does.
 - Crashes reach us: the app saves a crash's stack before Android closes it and posts it to
@@ -98,7 +101,7 @@ from `app.usefermi.com/downloads/fermi.apk`.
 
 - Confirm from the lock screen. Confirming must run as the person, through the same checks as the Orders
   page; round 1 opens the order (`/orders?order=<id>`) and the person confirms there.
-- First-to-open stops the others, five-minute re-ring, battery-saver check, icon badge, update prompt,
+- First-to-open clears the others, battery-saver check, icon badge, update prompt,
   phone list (round 2). Play Store listing (round 3, Play build hides payment pages).
 
 ## Verification

@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/i18n";
 const en: Record<string, string> = {
     // Settings, on a computer or a browser: get the app.
     "androidApp.card.title": "Fermi app for Android",
-    "androidApp.card.body": "Every new order rings on your phone with its own sound, until you open it.",
+    "androidApp.card.body": "Every new order rings on your phone with its own sound.",
     "androidApp.card.scan": "Scan with your phone's camera",
     "androidApp.card.qrLabel": "Code that opens the Fermi app download",
     "androidApp.card.openLink": "Open the download page",
@@ -22,7 +22,7 @@ const en: Record<string, string> = {
 
     // The install page.
     "androidApp.page.title": "New orders ring on your phone",
-    "androidApp.page.lede": "The Fermi app rings with its own sound for every new order, and keeps ringing until you open it.",
+    "androidApp.page.lede": "The Fermi app rings with its own sound for every new order.",
     "androidApp.page.download": "Download the app",
     "androidApp.page.requirement": "Android 7 or newer",
     "androidApp.page.step1Title": "Download",
@@ -43,7 +43,7 @@ const en: Record<string, string> = {
 
 const ar: Record<string, string> = {
     "androidApp.card.title": "تطبيق Fermi للأندرويد",
-    "androidApp.card.body": "كل طلب جديد يرن على موبايلك بصوته الخاص، لحد ما تفتحه.",
+    "androidApp.card.body": "كل طلب جديد يرن على موبايلك بصوته الخاص.",
     "androidApp.card.scan": "صوّر الرمز بكامرة موبايلك",
     "androidApp.card.qrLabel": "رمز يفتح تنزيل تطبيق Fermi",
     "androidApp.card.openLink": "افتح صفحة التنزيل",
@@ -57,7 +57,7 @@ const ar: Record<string, string> = {
     "androidApp.ring.testFailed": "ما كدرنا نبعث التجربة. جرّب مرة ثانية.",
 
     "androidApp.page.title": "خلّي الطلبات ترن على موبايلك",
-    "androidApp.page.lede": "تطبيق Fermi يرن بصوته الخاص لكل طلب جديد، ويبقى يرن لحد ما تفتحه.",
+    "androidApp.page.lede": "تطبيق Fermi يرن بصوته الخاص لكل طلب جديد.",
     "androidApp.page.download": "نزّل التطبيق",
     "androidApp.page.requirement": "أندرويد 7 أو أحدث",
     "androidApp.page.step1Title": "نزّل",
