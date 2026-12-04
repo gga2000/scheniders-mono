@@ -10,6 +10,7 @@ import { isBillingExempt } from "@/lib/billing-exempt";
 import { useTrialOrderCap, useTrialOrderCount } from "@/hooks/use-billing";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 import { useBillingLock } from "@/hooks/use-billing-lock";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { BILLING_SETTINGS_PATH, isOpenWhileLocked } from "@/lib/billing/lock-routes";
 import { BillingLockPay, billingLockMessage } from "./billing-lock-pay";
 import { baghdadDayKey } from "@/lib/order-window";
@@ -41,6 +42,8 @@ export function TrialBanner() {
     const { data: lock } = useBillingLock(!!tenant && !isBillingExempt(tenant.plan));
     const { data: ordersUsed } = useTrialOrderCount(inTrial);
     const { data: orderCap } = useTrialOrderCap(tenant?.plan ?? null, inTrial);
+    // Google Play's copy of the app: the same lines, with no button to plans or billing.
+    const playApp = usePlayApp();
 
     if (!tenant) return null;
 
@@ -53,7 +56,7 @@ export function TrialBanner() {
     // (it is how many store orders are left); every other page shows the
     // lock screen (BillingLockGate) with the same words.
     if (lock?.locked) {
-        const { title, body } = billingLockMessage(t, lock);
+        const { title, body } = billingLockMessage(t, lock, playApp);
         const line = (
             <div className="bg-amber-500 text-white px-4 py-2 flex items-center justify-center gap-3 text-sm" data-testid="billing-lock-banner">
                 <Lock className="w-4 h-4 shrink-0" />
@@ -98,15 +101,17 @@ export function TrialBanner() {
                     </h2>
                     <p className="text-gray-600 text-sm mb-6">
                         {isSuspended
-                            ? t("billing.suspendedBody")
+                            ? t(playApp ? "androidApp.play.suspendedBody" : "billing.suspendedBody")
                             : t("billing.cancelledBody")}
                     </p>
-                    <button
-                        onClick={() => router.push(BILLING_SETTINGS_PATH)}
-                        className="w-full py-3 rounded-xl bg-gray-900 text-white font-semibold hover:bg-gray-800 transition-colors"
-                    >
-                        {t("billing.goToBilling")}
-                    </button>
+                    {!playApp && (
+                        <button
+                            onClick={() => router.push(BILLING_SETTINGS_PATH)}
+                            className="w-full py-3 rounded-xl bg-gray-900 text-white font-semibold hover:bg-gray-800 transition-colors"
+                        >
+                            {t("billing.goToBilling")}
+                        </button>
+                    )}
                     <ContactSupportButton
                         className="mt-3 w-full justify-center border-gray-300 bg-white py-3 text-gray-900"
                         errorCode={isSuspended ? "billing.suspendedBody" : "billing.cancelledBody"}
@@ -144,17 +149,19 @@ export function TrialBanner() {
             )}>
                 <Clock className="w-4 h-4 shrink-0" />
                 <span>{message}</span>
-                <button
-                    onClick={() => router.push(BILLING_SETTINGS_PATH)}
-                    className={cn(
-                        "px-3 py-1 rounded-lg text-xs font-semibold transition-colors",
-                        urgent
-                            ? "bg-white text-amber-700 hover:bg-amber-50"
-                            : "bg-amber-700 text-white hover:bg-amber-800"
-                    )}
-                >
-                    {t("billing.viewPlans")}
-                </button>
+                {!playApp && (
+                    <button
+                        onClick={() => router.push(BILLING_SETTINGS_PATH)}
+                        className={cn(
+                            "px-3 py-1 rounded-lg text-xs font-semibold transition-colors",
+                            urgent
+                                ? "bg-white text-amber-700 hover:bg-amber-50"
+                                : "bg-amber-700 text-white hover:bg-amber-800"
+                        )}
+                    >
+                        {t("billing.viewPlans")}
+                    </button>
+                )}
             </div>
         );
     }

@@ -75,6 +75,16 @@ The tenant is the caller's resolved active store, never a client value.
 
 Token refresh while the app is closed: `POST /api/app/devices/token` with the install id and secret.
 
+### Google Play's copy (1.6)
+
+Ali, 2026-12-04: Google Play's copy of the app sells nothing; the web version keeps every payment. When
+Google Play installed the app (installer `com.android.vending`), the fragment ends `&store=play`. The
+web app keeps that flag in sessionStorage (this app tab only: Chrome on the same phone shares the app's
+cookies and localStorage, and must keep paying) and `usePlayApp()` reads it. There, plan and wallet show
+as status only: no top-up, plan change, add-on, paid WhatsApp wording, pay-from-wallet, or buy-a-branch,
+and no words that ask for payment or say where to pay. The computer, browsers and the APK from our own
+site are unchanged.
+
 ### Data
 
 `app_devices` (RLS on): id, user_id, tenant_id, secret_hash, fcm_token, app_version, device_label,

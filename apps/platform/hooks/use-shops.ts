@@ -8,6 +8,7 @@ import { settingsHref } from "@/lib/settings-sections";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 import { useTenant } from "@/hooks/use-tenant";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { toast } from "@/hooks/use-toast";
 import {
     DEFAULT_TILL_RULES,
@@ -197,16 +198,20 @@ export function branchLimitMessageKey(plan: string | null | undefined): "shops.b
 /**
  * Shows the branch-limit message with a button to the billing page, where the
  * merchant adds a branch or moves plan; without it the toast was a dead end.
+ * Google Play's copy of the app sells neither, so there the message stands alone.
  */
 export function useBranchLimitToast(): () => void {
     const { t } = useLanguage();
     const { data: tenant } = useTenant();
     const router = useRouter();
+    const playApp = usePlayApp();
     return () =>
         toast({
-            title: t(branchLimitMessageKey(tenant?.plan)),
+            title: playApp
+                ? t(tenant?.plan === "starter" ? "androidApp.play.branchLimitStarter" : "androidApp.play.branchLimit")
+                : t(branchLimitMessageKey(tenant?.plan)),
             variant: "error",
-            action: { label: t("shops.branchLimit.open"), onClick: () => router.push(settingsHref("billing")) },
+            ...(playApp ? {} : { action: { label: t("shops.branchLimit.open"), onClick: () => router.push(settingsHref("billing")) } }),
         });
 }
 

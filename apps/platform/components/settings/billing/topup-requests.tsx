@@ -16,7 +16,8 @@ const STATE = {
 /**
  * The shop's receipts and where each one stands (Fermi B3). An approved one
  * shows what really arrived and prints its payment receipt; the newest refused
- * one says why and opens the form to send it again. Hidden until the first one.
+ * one says why and opens the form to send it again (no form in Google Play's
+ * copy of the app, so `onSendAgain` is null there). Hidden until the first one.
  */
 export function TopupRequests({
     requests,
@@ -24,7 +25,7 @@ export function TopupRequests({
     onPrintReceipt,
 }: {
     requests: TopupRequest[];
-    onSendAgain: () => void;
+    onSendAgain: (() => void) | null;
     onPrintReceipt: (request: TopupRequest) => Promise<void>;
 }) {
     const { t, language } = useLanguage();
@@ -87,7 +88,7 @@ export function TopupRequests({
                                             <bdi>{t("billing.requests.reason", { reason: r.reject_reason })}</bdi>
                                         </p>
                                     )}
-                                    {i === 0 && (
+                                    {i === 0 && onSendAgain && (
                                         <button
                                             type="button"
                                             onClick={onSendAgain}

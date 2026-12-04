@@ -8,8 +8,9 @@ import type { WalletRunway } from "@/lib/billing/wallet-runway";
 /**
  * The calm wallet note (Fermi B3 part 2): a paying shop whose wallet holds
  * less than 3 days of its own spend is told about how long it lasts, what the
- * wallet pays for, and gets the top-up button. Shown only when walletRunway
- * says so, so never in the trial or under the lock.
+ * wallet pays for, and gets the top-up button (not in Google Play's copy of
+ * the app, where `onTopUp` is null). Shown only when walletRunway says so, so
+ * never in the trial or under the lock.
  */
 export function WalletRunwayNote({
     runway,
@@ -18,7 +19,7 @@ export function WalletRunwayNote({
 }: {
     runway: WalletRunway;
     dailySpendIqd: number;
-    onTopUp: () => void;
+    onTopUp: (() => void) | null;
 }) {
     const { t } = useLanguage();
     const empty = runway.kind === "empty";
@@ -37,19 +38,21 @@ export function WalletRunwayNote({
                 <p className="text-xs text-sky-800/80 dark:text-sky-300/80">
                     <bdi>
                         {empty
-                            ? t("billing.runway.emptyBody")
+                            ? t(onTopUp ? "billing.runway.emptyBody" : "androidApp.play.walletEmptyBody")
                             : t("billing.runway.lowBody", { daily: formatIQD(dailySpendIqd) })}
                     </bdi>
                 </p>
             </div>
-            <button
-                type="button"
-                onClick={onTopUp}
-                className="flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500"
-            >
-                <Plus className="h-3.5 w-3.5" />
-                {t("billing.wallet.topUp")}
-            </button>
+            {onTopUp && (
+                <button
+                    type="button"
+                    onClick={onTopUp}
+                    className="flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500"
+                >
+                    <Plus className="h-3.5 w-3.5" />
+                    {t("billing.wallet.topUp")}
+                </button>
+            )}
         </div>
     );
 }

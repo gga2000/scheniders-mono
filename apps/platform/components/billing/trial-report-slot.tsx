@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useTenant } from "@/hooks/use-tenant";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { useTrialReport } from "@/hooks/use-trial-report";
 import type { BillingLock } from "@/hooks/use-billing-lock";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -42,6 +43,8 @@ export function TrialReportSlot({
         () => null,
     );
     const [closed, setClosed] = useState(false);
+    // Google Play's copy of the app has no plan to choose (hooks/use-play-app.ts).
+    const playApp = usePlayApp();
 
     if (!tenantId || !facts || closed || isTrialReportHiddenToday(hiddenDay)) return null;
     if (!trialReportShows(place, { tenantStatus, lockReason, facts })) return null;
@@ -49,7 +52,7 @@ export function TrialReportSlot({
     return (
         <TrialReportCard
             facts={facts}
-            choosePlan={place === "home"}
+            choosePlan={place === "home" && !playApp}
             className={className}
             onHide={() => {
                 setClosed(true);

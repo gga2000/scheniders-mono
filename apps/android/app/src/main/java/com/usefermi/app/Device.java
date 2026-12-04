@@ -2,6 +2,7 @@ package com.usefermi.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
@@ -37,6 +38,7 @@ final class Device {
     private static final String KEY_SECRET = "install_secret";
     private static final String KEY_TOKEN = "fcm_token";
     private static final String KEY_SETUP_DONE = "setup_done";
+    private static final String PLAY_STORE = "com.android.vending";
 
     private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
 
@@ -86,8 +88,36 @@ final class Device {
     }
 
     /**
+     * True when Google Play installed this copy. The site then shows plan and
+     * wallet as status only, with no way to pay (Google Play's payments
+     * policy); the copy from our own site keeps paying as before.
+     */
+    static boolean fromPlay(Context context) {
+        PackageManager pm = context.getPackageManager();
+        String installer;
+        try {
+            installer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? pm.getInstallSourceInfo(context.getPackageName()).getInstallingPackageName()
+                    : installerBeforeAndroid11(pm, context.getPackageName());
+        } catch (PackageManager.NameNotFoundException e) {
+            // Our own package is always installed; without an answer, keep the site as it is.
+            Log.w(TAG, "installer unknown", e);
+            return false;
+        }
+        return PLAY_STORE.equals(installer);
+    }
+
+    // The only call that says who installed the app before Android 11 (API 30),
+    // where its replacement, getInstallSourceInfo, does not exist.
+    @SuppressWarnings("deprecation")
+    private static String installerBeforeAndroid11(PackageManager pm, String packageName) {
+        return pm.getInstallerPackageName(packageName);
+    }
+
+    /**
      * The address to open, carrying this install's link in the fragment:
-     * {@code #fermi-app=<id>.<secret>&fcm=<token>&v=<version>&label=<label>}.
+     * {@code #fermi-app=<id>.<secret>&fcm=<token>&v=<version>&label=<label>},
+     * plus {@code &store=play} when Google Play installed it.
      */
     static Uri withLink(Context context, Uri url) {
         String[] identity = identity(context);
@@ -95,7 +125,8 @@ final class Device {
         String fragment = "fermi-app=" + identity[0] + "." + identity[1]
                 + "&fcm=" + Uri.encode(token == null ? "" : token)
                 + "&v=" + BuildConfig.VERSION_CODE
-                + "&label=" + Uri.encode(label());
+                + "&label=" + Uri.encode(label())
+                + (fromPlay(context) ? "&store=play" : "");
         return url.buildUpon().encodedFragment(fragment).build();
     }
 

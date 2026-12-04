@@ -10,6 +10,7 @@ import { feesAtAGlance, governorateFees, useStoreShipping } from "@/components/s
 import { SETTINGS_SECTION_ICONS } from "@/components/settings/settings-icons";
 import { useBillingLock } from "@/hooks/use-billing-lock";
 import { useLanguage } from "@/hooks/use-language";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { useAutoSend } from "@/hooks/use-auto-send";
 import { useReminderSettings } from "@/hooks/use-reminder-settings";
 import { useSettingsAttention, useStoreSnapshot } from "@/hooks/use-settings-attention";
@@ -188,6 +189,8 @@ export function SettingsOverview() {
 
 function AttentionRow({ item }: { item: SettingsAttentionItem }) {
     const { t } = useLanguage();
+    // Google Play's copy of the app: the wallet as it stands, no top-up (hooks/use-play-app.ts).
+    const playApp = usePlayApp();
     let title: string;
     let detail: ReactNode;
     let action: string;
@@ -196,10 +199,10 @@ function AttentionRow({ item }: { item: SettingsAttentionItem }) {
         case "wallet":
             title = t("billing.wallet.title");
             detail = item.runway.kind === "empty"
-                ? t("settings.overview.wallet.empty")
+                ? t(playApp ? "billing.runway.empty" : "settings.overview.wallet.empty")
                 : t("settings.overview.wallet.low", { amount: formatIQD(item.balanceIqd), count: item.runway.days });
-            action = t("settings.overview.wallet.action");
-            href = settingsHref("billing", "wallet", { pay: "1" });
+            action = t(playApp ? "androidApp.play.open" : "settings.overview.wallet.action");
+            href = playApp ? settingsHref("billing", "wallet") : settingsHref("billing", "wallet", { pay: "1" });
             break;
         case "staff-alerts":
             title = t("settings.nav.staffAlerts");

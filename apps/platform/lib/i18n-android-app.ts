@@ -39,6 +39,22 @@ const en: Record<string, string> = {
     "androidApp.page.testRing": "Test ring",
     "androidApp.page.trust": "The app is made by Fermi. It opens the same account you use on the computer.",
     "androidApp.page.iphone": "iPhone: not yet. Keep using Fermi in Safari for now.",
+
+    // Google Play's copy of the app (1.6): the same lines with nothing that
+    // asks for payment or says where to pay (hooks/use-play-app.ts).
+    "androidApp.play.lockOrdersLeft": "Your store still takes orders ({count} left).",
+    "androidApp.play.lockOrdersLeft.one": "Your store still takes orders (1 left).",
+    "androidApp.play.lockPaused": "Your store has stopped taking new orders.",
+    "androidApp.play.previousStoreHelp": "Message us with the support button and we will bring your earlier store's data back.",
+    "androidApp.play.planUnpaid": "The monthly payment did not go through.",
+    "androidApp.play.walletEmptyBody": "WhatsApp messages are on hold because the wallet is empty. Orders carry on as normal.",
+    "androidApp.play.suspendedBody": "Your account is on hold because the balance is not enough.",
+    "androidApp.play.renewalShort": "Your plan renews on {date} for {price}. Your wallet is {short} short",
+    "androidApp.play.customWaHint": "Fermi sends these to your customers on WhatsApp for free.",
+    "androidApp.play.teamFull": "Your team is full on this plan. Remove a member or cancel a pending invite.",
+    "androidApp.play.branchLimit": "Your plan has no room for another POS branch.",
+    "androidApp.play.branchLimitStarter": "The Start plan has no POS.",
+    "androidApp.play.open": "Open",
 };
 
 const ar: Record<string, string> = {
@@ -74,6 +90,20 @@ const ar: Record<string, string> = {
     "androidApp.page.testRing": "جرّب الرنة",
     "androidApp.page.trust": "التطبيق من Fermi نفسها. يفتح نفس حسابك اللي تستعمله بالكمبيوتر.",
     "androidApp.page.iphone": "آيفون: بعده ما متوفر. استعمل Fermi من Safari هسه.",
+
+    "androidApp.play.lockOrdersLeft": "متجرك بعده يستقبل طلبات (باقي {count} طلب).",
+    "androidApp.play.lockOrdersLeft.one": "متجرك بعده يستقبل طلبات (باقي طلب واحد).",
+    "androidApp.play.lockPaused": "متجرك وقف يستقبل طلبات جديدة.",
+    "androidApp.play.previousStoreHelp": "راسلنا من زر الدعم ونرجعلك بيانات متجرك السابق.",
+    "androidApp.play.planUnpaid": "الاشتراك الشهري ما اندفع.",
+    "androidApp.play.walletEmptyBody": "رسائل واتساب واكفة لأن رصيد المحفظة خلص. الطلبات تستمر كالمعتاد.",
+    "androidApp.play.suspendedBody": "حسابك وكف لأن الرصيد ما يكفي.",
+    "androidApp.play.renewalShort": "باقتك تتجدد {date} وسعرها {price}. محفظتك ناقصها {short}",
+    "androidApp.play.customWaHint": "فيرمي يدز هالرسائل لزباينك بالواتساب مجاناً.",
+    "androidApp.play.teamFull": "فريقك تِرس بهاي الباقة. احذف عضو أو ألغِ دعوة معلّقة.",
+    "androidApp.play.branchLimit": "ما بقى مكان لفرع كاشير بباقتك.",
+    "androidApp.play.branchLimitStarter": "باقة البداية ما بيها كاشير.",
+    "androidApp.play.open": "افتح",
 };
 
 export function androidAppTranslations(locale: Locale): Record<string, string> {

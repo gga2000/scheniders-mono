@@ -22,6 +22,8 @@ const en: LegalCopy = {
                     "What a shop runs on Fermi: products, orders, payments, expenses, and the shoppers’ names, phone numbers and delivery addresses that the seller enters or that shoppers type at checkout.",
                     "Meta ads, only when a seller links their own ad account: spend, impressions, clicks, purchases, and campaign, ad set and ad names. We only read. We never create, change, pause or start ads, never spend money, and never see payment cards.",
                     "Error reports and basic logs that keep the app working.",
+                    "Fermi app for Android: each phone’s push token from Google Firebase Cloud Messaging, with the phone’s model and the app version, so new orders and order updates reach that phone. Signing out on the phone removes it from the shop.",
+                    "If the Android app crashes, a crash report: the app and Android version, the phone’s model, and where in the app it failed. It holds no shopper data.",
                 ],
             ],
         },
@@ -44,6 +46,7 @@ const en: LegalCopy = {
                 [
                     "Hosting and database: Vercel and Supabase.",
                     "Email: Resend. Error reports: Sentry.",
+                    "Order alerts on the Android app: Google Firebase Cloud Messaging.",
                     "WhatsApp order messages the seller switched on: Interakt.",
                     "Couriers the seller connects (such as Prime and Al-Waseet) receive the delivery details of the orders sent to them.",
                     "Reading a spoken or pasted order into a form, when the seller uses it: Google Gemini.",
@@ -91,6 +94,8 @@ const ar: LegalCopy = {
                     "شغل المتجر على Fermi: المنتجات، الطلبات، الدفعات، المصاريف، وأسماء الزباين وأرقامهم وعناوين التوصيل اللي يدخلها البياع أو يكتبها الزبون وقت الطلب.",
                     "إعلانات ميتا، بس إذا البياع ربط حسابه الإعلاني: الصرف، الظهور، النقرات، المشتريات، وأسماء الحملات والمجموعات والإعلانات. نقرا بس. ما نسوي ولا نغيّر ولا نوقف ولا نشغّل أي إعلان، وما نصرف فلوس، وما نشوف البطاقات.",
                     "تقارير الأخطاء والسجلات البسيطة اللي تخلي التطبيق يشتغل.",
+                    "تطبيق Fermi للأندرويد: رمز الإشعارات مال كل موبايل من Google Firebase Cloud Messaging، ويّا موديل الموبايل ونسخة التطبيق، حتى الطلبات الجديدة وتحديثاتها توصل لذاك الموبايل. تسجيل الخروج من الموبايل يشيله من المتجر.",
+                    "إذا تطبيق الأندرويد انغلق فجأة بسبب خطأ: تقرير بالخطأ فيه نسخة التطبيق والأندرويد، موديل الموبايل، ووين صار الخطأ بالتطبيق. ما بيه أي بيانات زباين.",
                 ],
             ],
         },
@@ -113,6 +118,7 @@ const ar: LegalCopy = {
                 [
                     "الاستضافة وقاعدة البيانات: Vercel و Supabase.",
                     "الإيميل: Resend. تقارير الأخطاء: Sentry.",
+                    "تنبيهات الطلبات بتطبيق الأندرويد: Google Firebase Cloud Messaging.",
                     "رسايل الواتساب للطلبات اللي البياع شغّلها: Interakt.",
                     "شركات التوصيل اللي يربطها البياع (مثل Prime والوسيط) توصلها معلومات توصيل الطلبات اللي تنرسل الها.",
                     "قراءة طلب محچي أو ملصوق وتحويله لاستمارة، لما البياع يستخدمها: Google Gemini.",

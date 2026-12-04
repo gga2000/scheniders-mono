@@ -6,18 +6,22 @@ import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { usePayBillingLock, type BillingLock } from "@/hooks/use-billing-lock";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { BILLING_PAY_PATH } from "@/lib/billing/lock-routes";
 
 /**
  * The one action a locked shop needs: pay the month from the wallet when it
  * holds enough, otherwise top it up (a top-up that covers the month unlocks
  * the shop by itself). Staff who are not the shop's admin are told who can.
+ * Nothing in Google Play's copy of the app, which never pays (hooks/use-play-app.ts).
  */
 export function BillingLockPay({ lock, compact = false }: { lock: BillingLock; compact?: boolean }) {
     const { t } = useLanguage();
     const router = useRouter();
     const pay = usePayBillingLock();
+    const playApp = usePlayApp();
 
+    if (playApp) return null;
     if (!lock.can_pay) {
         return <p className={cn("text-xs", compact ? "opacity-90" : "text-muted-foreground")}>{t("billing.lock.askOwner")}</p>;
     }
@@ -67,10 +71,19 @@ export function billingLockTitleKey(lock: Pick<BillingLock, "reason" | "previous
     return lock.previous_store ? "billing.lock.titlePreviousStore" : "billing.lock.titleTrial";
 }
 
-/** The lock line: why, and how many store orders are left before it pauses. */
-export function billingLockMessage(t: (key: string, vars?: Record<string, string | number>) => string, lock: BillingLock): { title: string; body: string } {
+/**
+ * The lock line: why, and how many store orders are left before it pauses. In
+ * Google Play's copy of the app (`playApp`) it does not ask for payment.
+ */
+export function billingLockMessage(
+    t: (key: string, vars?: Record<string, string | number>) => string,
+    lock: BillingLock,
+    playApp: boolean,
+): { title: string; body: string } {
     const title = t(billingLockTitleKey(lock));
     const left = lock.orders_left ?? 0;
-    const body = left > 0 ? t("billing.lock.ordersLeft", { count: left }) : t("billing.lock.paused");
+    const body = playApp
+        ? left > 0 ? t("androidApp.play.lockOrdersLeft", { count: left }) : t("androidApp.play.lockPaused")
+        : left > 0 ? t("billing.lock.ordersLeft", { count: left }) : t("billing.lock.paused");
     return { title, body };
 }

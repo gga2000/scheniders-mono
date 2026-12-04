@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AppCrashReportSchema, hasAppLaunchFragment, parseAppLaunchFragment } from "./android-app";
+import { AppCrashReportSchema, appLaunchFromPlay, hasAppLaunchFragment, parseAppLaunchFragment } from "./android-app";
 
 // The fragment the Android app builds in Device.withLink (apps/android).
 const ID = "3f6c2a1e-8b7d-4c5e-9a10-2b3c4d5e6f70";
@@ -43,6 +43,20 @@ describe("parseAppLaunchFragment", () => {
 
     it("still flags a broken app hash so it gets wiped", () => {
         expect(hasAppLaunchFragment("#fermi-app=broken")).toBe(true);
+    });
+});
+
+// Google Play's copy of the app (1.6) ends the fragment with &store=play.
+describe("appLaunchFromPlay", () => {
+    it("is true only for the app's own hash with store=play", () => {
+        expect(appLaunchFromPlay(fragment("&store=play"))).toBe(true);
+        expect(appLaunchFromPlay(fragment())).toBe(false);
+        expect(appLaunchFromPlay("#store=play")).toBe(false);
+        expect(appLaunchFromPlay(fragment("&store=site"))).toBe(false);
+    });
+
+    it("leaves the link itself as it was", () => {
+        expect(parseAppLaunchFragment(fragment("&store=play"))).toEqual(parseAppLaunchFragment(fragment()));
     });
 });
 

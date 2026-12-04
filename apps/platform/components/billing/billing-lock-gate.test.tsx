@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
     section: null as string | null,
     tenant: { status: "trial", plan: "starter" } as null | { status: string; plan: string },
     lock: undefined as undefined | Record<string, unknown>,
+    playApp: false,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -26,6 +27,7 @@ vi.mock("@/hooks/use-billing-lock", () => ({
     usePayBillingLock: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn() }));
+vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => state.playApp }));
 vi.mock("@/components/providers/language-provider", () => ({ useLanguage: () => ({ t: (k: string) => k }) }));
 // The report under the lock card decides for itself whether it shows (trial-report-slot.test.tsx).
 vi.mock("./trial-report-slot", () => ({
@@ -49,6 +51,7 @@ beforeEach(() => {
     state.section = null;
     state.tenant = { status: "trial", plan: "starter" };
     state.lock = LOCKED;
+    state.playApp = false;
 });
 afterEach(cleanup);
 
@@ -119,6 +122,26 @@ describe("BillingLockGate", () => {
         state.lock = { ...LOCKED, reason: "unpaid" };
         show();
         expect(screen.getByTestId("trial-report-slot").textContent).toBe("lock:unpaid");
+    });
+
+    // Google Play's copy of the app (1.6): the lock and the plan, with no way to pay and no word on where.
+    it("in the Google Play app shows the lock with nothing that pays or changes plan", () => {
+        show();
+        expect(screen.getByText("billing.lock.changePlan")).toBeTruthy();
+        expect(screen.getByText("billing.lock.topUp")).toBeTruthy();
+        cleanup();
+        state.playApp = true;
+        state.lock = { ...LOCKED, previous_store: true };
+        show();
+        expect(screen.getByTestId("billing-lock-screen")).toBeTruthy();
+        expect(screen.queryByText("billing.lock.changePlan")).toBeNull();
+        expect(screen.queryByText("billing.lock.topUp")).toBeNull();
+        expect(screen.queryByText("billing.lock.payFromWallet")).toBeNull();
+        expect(screen.queryByText("billing.lock.askOwner")).toBeNull();
+        expect(screen.getByText("androidApp.play.lockOrdersLeft")).toBeTruthy();
+        expect(screen.getByTestId("billing-lock-previous-store").textContent).toBe("androidApp.play.previousStoreHelp");
+        expect(screen.getByText("billing.lock.goToOrders")).toBeTruthy();
+        expect(screen.getByText("support.contactButton")).toBeTruthy();
     });
 
     it("renders the page while the lock is still loading", () => {

@@ -7,8 +7,13 @@
 // secret lives only as long as this app session, and survives the trip through
 // /login when nobody is signed in yet. localStorage keeps just the install id,
 // so Settings can show this phone's switch and sign-out can unlink it.
+//
+// Google Play's copy of the app adds `store=play` to that hash. It is kept in
+// sessionStorage too, which belongs to this one app tab: Chrome on the same
+// phone shares the app's cookies and localStorage, and must keep paying.
 
 import {
+    appLaunchFromPlay,
     hasAppLaunchFragment,
     parseAppLaunchFragment,
     AppDeviceLinkSchema,
@@ -18,6 +23,9 @@ import { diag } from "@/lib/diag";
 
 const PENDING_KEY = "fermi:appDeviceLink";
 const LINKED_KEY = "fermi:appDeviceId";
+const PLAY_KEY = "fermi:playApp";
+
+const playListeners = new Set<() => void>();
 
 /**
  * Takes the app's hash off the address, keeping it for linking. Safe to call on
@@ -26,8 +34,11 @@ const LINKED_KEY = "fermi:appDeviceId";
 export function captureAppLaunchFragment(): void {
     if (typeof window === "undefined" || !hasAppLaunchFragment(window.location.hash)) return;
     const link = parseAppLaunchFragment(window.location.hash);
+    const fromPlay = appLaunchFromPlay(window.location.hash);
     // Wiped whether or not it parsed: a secret must not stay in the address bar.
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    // Every launch says where the app came from, so a launch without the flag clears it.
+    rememberPlay(fromPlay);
     if (!link) {
         diag.warn("[android-app] launch hash present but not valid");
         return;
@@ -37,6 +48,42 @@ export function captureAppLaunchFragment(): void {
     } catch (err) {
         diag.warn("[android-app] sessionStorage unwritable — this launch can't link the phone", err);
     }
+}
+
+function rememberPlay(fromPlay: boolean): void {
+    try {
+        if (fromPlay) window.sessionStorage.setItem(PLAY_KEY, "1");
+        else window.sessionStorage.removeItem(PLAY_KEY);
+    } catch (err) {
+        diag.warn("[android-app] sessionStorage unwritable — the Play app flag lasts this page only", err);
+    }
+    for (const listener of playListeners) listener();
+}
+
+/**
+ * True inside the copy of the Fermi app that Google Play installed. There the
+ * site shows plan and wallet status only: no plan payment, wallet top-up or
+ * paid extra, and no words on where to pay (Google Play's payments policy;
+ * Ali, 4 Dec 2026). False on a computer, in a browser, and in the app from our
+ * own site. Read through usePlayApp().
+ */
+export function inPlayApp(): boolean {
+    if (typeof window === "undefined") return false;
+    // Before the launch hash is captured it says so itself, so the first render already knows.
+    if (hasAppLaunchFragment(window.location.hash)) return appLaunchFromPlay(window.location.hash);
+    try {
+        return window.sessionStorage.getItem(PLAY_KEY) === "1";
+    } catch (err) {
+        diag.warn("[android-app] sessionStorage unreadable", err);
+        return false;
+    }
+}
+
+export function subscribePlayApp(listener: () => void): () => void {
+    playListeners.add(listener);
+    return () => {
+        playListeners.delete(listener);
+    };
 }
 
 export function readPendingAppLink(): AppDeviceLink | null {
