@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { baseSentryOptions, isSensitiveKey, redactText, SENTRY_IGNORE_ERRORS, scrubSentryEvent, scrubValue } from "./sentry-scrub";
+import {
+    baseSentryOptions,
+    isSensitiveKey,
+    redactText,
+    SENTRY_IGNORE_ERRORS,
+    scrubSentryEvent,
+    scrubSentryLog,
+    scrubValue,
+    STORE_CHECKOUT_TRANSACTION,
+    traceSampler,
+} from "./sentry-scrub";
 
 describe("redactText", () => {
     it.each([
@@ -218,6 +228,125 @@ describe("baseSentryOptions", () => {
         expect(on.enabled).toBe(true);
         expect(on.environment).toBe("production");
         expect(on.initialScope).toEqual({ tags: { app: "platform" } });
+    });
+
+    it("sends logs only through the log scrubber", () => {
+        const options = baseSentryOptions({ app: "admin", dsn: "https://k@o1.ingest.sentry.io/1", vercelEnv: "production", tracesSampleRate: 1 });
+        expect(options.enableLogs).toBe(true);
+        expect(options.beforeSendLog).toBe(scrubSentryLog);
+    });
+
+    it("traces the checkout every time when asked to and the rest at the rate", () => {
+        const inheritOrSampleWith = (rate: number) => rate;
+        const store = baseSentryOptions({
+            app: "storefront",
+            dsn: "https://k@o1.ingest.sentry.io/1",
+            vercelEnv: "production",
+            tracesSampleRate: 0.2,
+            alwaysTrace: STORE_CHECKOUT_TRANSACTION,
+        });
+        expect(store.tracesSampler({ name: "POST /api/checkout/orders", inheritOrSampleWith })).toBe(1);
+        expect(store.tracesSampler({ name: "GET /s/[tenant]/products/[slug]", inheritOrSampleWith })).toBe(0.2);
+        const app = baseSentryOptions({ app: "platform", dsn: undefined, vercelEnv: undefined, tracesSampleRate: 0.5 });
+        expect(app.tracesSampler({ name: "POST /api/checkout/orders", inheritOrSampleWith })).toBe(0.5);
+    });
+});
+
+describe("traceSampler", () => {
+    it("keeps the decision of a trace the browser already started", () => {
+        // Sentry's inheritOrSampleWith answers the parent's decision when there is one.
+        const sampledByBrowser = (_rate: number) => 1;
+        const droppedByBrowser = (_rate: number) => 0;
+        const sample = traceSampler(0.2, STORE_CHECKOUT_TRANSACTION);
+        expect(sample({ name: "GET /s/[tenant]", inheritOrSampleWith: sampledByBrowser })).toBe(1);
+        expect(sample({ name: "GET /s/[tenant]", inheritOrSampleWith: droppedByBrowser })).toBe(0);
+        expect(sample({ name: "POST /api/checkout/orders", inheritOrSampleWith: droppedByBrowser })).toBe(1);
+    });
+});
+
+describe("STORE_CHECKOUT_TRANSACTION", () => {
+    it("names the checkout page and its order calls", () => {
+        for (const name of [
+            "/checkout",
+            "/checkout/success",
+            "/s/scheniders/checkout",
+            "GET /s/[tenant]/checkout",
+            "GET /s/[tenant]/checkout/success",
+            "POST /api/checkout/orders",
+            "POST /api/checkout/orders/[id]/upsell",
+            "/checkout?step=2",
+        ]) {
+            expect(STORE_CHECKOUT_TRANSACTION.test(name), name).toBe(true);
+        }
+    });
+
+    it("leaves every other page alone", () => {
+        for (const name of ["/products/fusion", "GET /s/[tenant]/cart", "POST /api/cart/abandoned", "/checkout-guide", "middleware POST"]) {
+            expect(STORE_CHECKOUT_TRANSACTION.test(name), name).toBe(false);
+        }
+    });
+});
+
+describe("scrubSentryLog", () => {
+    it("redacts phones and emails in the logged line", () => {
+        const log = scrubSentryLog({ message: "[orders] confirm failed for 07701234567 (owner@shop.iq)" });
+        expect(log.message).toBe("[orders] confirm failed for [phone] ([email])");
+    });
+
+    it("rebuilds a line with an object argument from the scrubbed arguments", () => {
+        // console.warn("[prime] send failed for", "07701234567", { customer_name: "Ahmed", orderId: "4261102017" }),
+        // as the console integration hands it over: the object is in the text whole.
+        const log = scrubSentryLog({
+            message: '[prime] send failed for 07701234567 {"customer_name":"Ahmed","orderId":"4261102017"}',
+            attributes: {
+                "sentry.origin": "auto.log.console",
+                "sentry.message.template": "[prime] send failed for {} {}",
+                "sentry.message.parameter.0": "07701234567",
+                "sentry.message.parameter.1": { customer_name: "Ahmed", orderId: "4261102017" },
+            },
+        });
+        expect(log.message).toBe('[prime] send failed for [phone] {"customer_name":"[redacted]","orderId":"4261102017"}');
+        expect(log.message).not.toContain("Ahmed");
+    });
+
+    it("keeps ten or more arguments in their order", () => {
+        const attributes: Record<string, unknown> = { "sentry.message.template": `n${" {}".repeat(11)}` };
+        for (let i = 0; i < 11; i += 1) attributes[`sentry.message.parameter.${i}`] = i;
+        expect(scrubSentryLog({ message: "n 0 1 2 3 4 5 6 7 8 9 10", attributes }).message).toBe("n 0 1 2 3 4 5 6 7 8 9 10");
+    });
+
+    it("scrubs logged arguments and a logged object's fields, keeps the SDK's own attributes", () => {
+        const log = scrubSentryLog({
+            message: "x",
+            attributes: {
+                "sentry.release": "cce9921",
+                "sentry.environment": "production",
+                "sentry.sdk.name": "sentry.javascript.nextjs",
+                "sentry.origin": "auto.log.console",
+                "server.address": "169.254.100.6",
+                "sentry.message.template": "send failed for {} {}",
+                "sentry.message.parameter.0": "+964 770 123 4567",
+                "sentry.message.parameter.1": { customer_name: "Ahmed", orderId: "4261102017" },
+                customer_phone: "07701234567",
+                tenantId: "b5c4f2d4-834f-4af4-822d-9b9826a8f45a",
+                "user.id": "u1",
+                "user.email": "owner@shop.iq",
+                "user.name": "Ali",
+            },
+        });
+        expect(log.attributes).toEqual({
+            "sentry.release": "cce9921",
+            "sentry.environment": "production",
+            "sentry.sdk.name": "sentry.javascript.nextjs",
+            "sentry.origin": "auto.log.console",
+            "server.address": "169.254.100.6",
+            "sentry.message.template": "send failed for {} {}",
+            "sentry.message.parameter.0": "[phone]",
+            "sentry.message.parameter.1": { customer_name: "[redacted]", orderId: "4261102017" },
+            customer_phone: "[redacted]",
+            tenantId: "b5c4f2d4-834f-4af4-822d-9b9826a8f45a",
+            "user.id": "u1",
+        });
     });
 });
 

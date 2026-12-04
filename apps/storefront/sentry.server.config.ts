@@ -1,16 +1,23 @@
 import * as Sentry from "@sentry/nextjs";
-import { baseSentryOptions } from "@scheniders/shared/sentry-scrub";
+import { baseSentryOptions, STORE_CHECKOUT_TRANSACTION } from "@scheniders/shared/sentry-scrub";
 
 Sentry.init({
   ...baseSentryOptions({
     app: "storefront",
     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
     vercelEnv: process.env.VERCEL_ENV,
-    tracesSampleRate: 0.05,
+    tracesSampleRate: 0.2,
+    // Every checkout: a lost order costs more than the few traces it takes.
+    alwaysTrace: STORE_CHECKOUT_TRANSACTION,
   }),
-  // Server code reports most failures with console.error and a handled
-  // response rather than a throw; this makes each one a Sentry event.
-  integrations: [Sentry.captureConsoleIntegration({ levels: ["error"] })],
+  integrations: [
+    // Server code reports most failures with console.error and a handled
+    // response rather than a throw; this makes each one a Sentry event.
+    Sentry.captureConsoleIntegration({ levels: ["error"] }),
+    // Warnings and errors also go to Sentry Logs, scrubbed and tied to the
+    // request's trace. console.log stays out: debug lines may name a shopper.
+    Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
+  ],
 });
 
 // packages/sections reports dropped sections through `globalThis.Sentry`
