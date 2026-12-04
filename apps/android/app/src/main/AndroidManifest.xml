@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Android 16 Live Updates: lets the courier bar show as a status-bar chip
+         (Samsung: the Now Bar). Not a runtime permission. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <!-- allowBackup off: the install id and its secret must never be copied to
          another phone, or two phones would answer to one install. -->

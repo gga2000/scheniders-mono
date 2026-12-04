@@ -19,8 +19,8 @@ android {
         applicationId 'com.usefermi.app'
         minSdk 24
         targetSdk 36
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
 
         buildConfigField 'String', 'FIREBASE_APP_ID', "\"${firebase('fermiFirebaseAppId')}\""
         buildConfigField 'String', 'FIREBASE_API_KEY', "\"${firebase('fermiFirebaseApiKey')}\""
@@ -61,4 +61,6 @@ android {
 dependencies {
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
     implementation 'com.google.firebase:firebase-messaging:26.0.2'
+    // Notification ProgressStyle and Live Updates (setRequestPromotedOngoing) need 1.17.
+    implementation 'androidx.core:core:1.17.0'
 }

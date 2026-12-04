@@ -11,9 +11,17 @@
     <string name="channel_new">New orders</string>
     <string name="channel_new_desc">One ring for each new order</string>
     <string name="channel_confirmed">Customer confirmed on WhatsApp</string>
-    <string name="channel_cancelled">Customer cancelled on WhatsApp</string>
+    <string name="channel_cancelled">Cancelled or coming back</string>
+    <string name="channel_cancelled_desc">Customer cancelled on WhatsApp, rejected the order at the door, or the parcel is coming back</string>
+    <string name="channel_courier_bar">Courier bar</string>
+    <string name="channel_courier_bar_desc">How many orders are with the courier and how many were delivered today, no sound</string>
+    <string name="channel_day">Daily summary and payments</string>
+    <string name="channel_day_desc">Summary of the day at 11 PM, and Prime payments, no sound</string>
 
-    <string name="new_order">New order</string>
+    <string name="action_call">Call</string>
+    <string name="action_whatsapp">WhatsApp</string>
+    <string name="action_open">Open</string>
+
     <string name="test_title">Test order · 25,000 IQD</string>
     <string name="test_body">This is how every new order will ring.</string>
 </resources>
