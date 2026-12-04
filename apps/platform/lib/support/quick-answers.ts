@@ -14,6 +14,8 @@ export interface QuickAnswer {
     href: string;
     /** Words a merchant might type, in either language, already normalized. */
     words: readonly string[];
+    /** Says how to pay: left out of Google Play's copy of the app (hooks/use-play-app.ts). */
+    pays?: true;
 }
 
 export const QUICK_ANSWERS: readonly QuickAnswer[] = [
@@ -26,6 +28,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         },
         href: "/settings?section=billing",
         words: ["شحن", "اشحن", "محفظه", "رصيد", "وصل", "زين كاش", "كي كارد", "تحويل", "top up", "wallet", "balance", "receipt", "zain", "qi"],
+        pays: true,
     },
     {
         id: "wallet_charges",
@@ -175,11 +178,11 @@ export function foldText(raw: string): string {
 }
 
 /** The answers that fit what the merchant has typed, best first; none for under two letters. */
-export function matchQuickAnswers(draft: string, limit = 3): QuickAnswer[] {
+export function matchQuickAnswers(draft: string, limit = 3, answers: readonly QuickAnswer[] = QUICK_ANSWERS): QuickAnswer[] {
     const text = foldText(draft);
     if (text.length < 2) return [];
     const tokens = text.split(" ").filter((t) => t.length >= 2);
-    return QUICK_ANSWERS.map((qa) => {
+    return answers.map((qa) => {
         const words = qa.words.filter((w) => text.includes(w)).length;
         const question = [foldText(qa.question.ar), foldText(qa.question.en)].join(" ");
         const inQuestion = tokens.filter((t) => t.length >= 3 && question.includes(t)).length;

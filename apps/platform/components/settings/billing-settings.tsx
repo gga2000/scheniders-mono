@@ -8,6 +8,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useBilling, useTrialOrderCount } from "@/hooks/use-billing";
 import { useBillingLock } from "@/hooks/use-billing-lock";
 import { useTenant } from "@/hooks/use-tenant";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { suggestedTopup, useWalletTopup, type TopupRequest } from "@/hooks/use-wallet-topup";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
@@ -41,6 +42,9 @@ export function BillingSettings() {
     const { data: trialOrders } = useTrialOrderCount(inTrial);
     // The lock screen and the trial chip open the page with ?pay=1: straight to the form.
     const [showTopUp, setShowTopUp] = useState(useSearchParams().get("pay") === "1");
+    // Google Play's copy of the app shows plan and wallet as status only: no
+    // top-up, plan change or add-on there (hooks/use-play-app.ts).
+    const playApp = usePlayApp();
     const [choosing, setChoosing] = useState<string | null>(null);
     // The lock read also says who may pay and change plans (the shop's admins)
     // and what the next payment takes, add-ons included.
@@ -107,7 +111,11 @@ export function BillingSettings() {
             />
 
             {runway && dailySpend !== null && (
-                <WalletRunwayNote runway={runway} dailySpendIqd={dailySpend} onTopUp={() => setShowTopUp(true)} />
+                <WalletRunwayNote
+                    runway={runway}
+                    dailySpendIqd={dailySpend}
+                    onTopUp={playApp ? null : () => setShowTopUp(true)}
+                />
             )}
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -125,6 +133,7 @@ export function BillingSettings() {
                         trialOrders={trialOrders ?? null}
                         nextPrice={lock?.price_iqd ?? null}
                         paidMonth={paidMonth}
+                        playApp={playApp}
                     />
                     </div>
                 )}
@@ -172,9 +181,9 @@ export function BillingSettings() {
                             )}
                         </div>
 
-                        {!exempt && <QiAutoRefill />}
+                        {!exempt && !playApp && <QiAutoRefill />}
 
-                        {showTopUp ? (
+                        {playApp ? null : showTopUp ? (
                             <TopupForm
                                 suggestion={suggestion}
                                 onDone={() => {
@@ -198,7 +207,7 @@ export function BillingSettings() {
 
             {!exempt && <WhatsAppUsageCard balance={balance} messagePrice={plan?.whatsapp_message_price_iqd ?? null} />}
 
-            {!exempt && subscription && (
+            {!exempt && !playApp && subscription && (
                 <>
                     <PlanPicker
                         plans={allPlans}
@@ -214,7 +223,11 @@ export function BillingSettings() {
                 </>
             )}
 
-            <TopupRequests requests={requests} onSendAgain={() => setShowTopUp(true)} onPrintReceipt={printReceipt} />
+            <TopupRequests
+                requests={requests}
+                onSendAgain={playApp ? null : () => setShowTopUp(true)}
+                onPrintReceipt={printReceipt}
+            />
             {!exempt && tenant && <MonthlyInvoices tenantId={tenant.id} displayId={tenant.display_id} legalName={legalName} createdAt={tenant.created_at} />}
             <WalletHistory transactions={transactions} />
         </div>

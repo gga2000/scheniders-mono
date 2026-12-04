@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Plus, ScanBarcode, Store } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useShops, useTillBranches, useTillMembers, type Shop } from "@/hooks/use-shops";
@@ -30,6 +31,7 @@ const CARD = "rounded-[24px] border border-[var(--card-border)] bg-[var(--card-b
  */
 export function ShopsPage() {
     const { t, language } = useLanguage();
+    const playApp = usePlayApp();
     const { can } = usePermission();
     const manage = can(PERMISSIONS.MANAGE_SHOPS);
     // Same rule as the /till route: admins, or anyone granted till.sell.
@@ -42,7 +44,10 @@ export function ShopsPage() {
     // action opens the form as before, and shop_branch_guard still has the last word.
     const branches = useTillBranches(manage);
     const room = branches.data ? branchRoom(branches.data) : null;
-    const copy = branches.data && room ? branchRoomCopy(branches.data, room, t, language) : null;
+    // Google Play's copy of the app sells no branch or plan: the limit shows, with
+    // no price, cost or way to buy (hooks/use-play-app.ts).
+    const fullCopy = branches.data && room ? branchRoomCopy(branches.data, room, t, language) : null;
+    const copy = fullCopy && playApp ? { ...fullCopy, details: [], action: null, askOwner: null, chip: null } : fullCopy;
     // No branch left: more can be bought, the plan waiting for the next payment
     // has none, or only another plan has one.
     const full = room !== null && !hasFreeBranch(room);

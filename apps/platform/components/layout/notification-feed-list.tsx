@@ -19,6 +19,7 @@ import type { FeedGroup, FeedSection } from "@/lib/notification-feed-sections";
 import { formatBillingDate } from "@/components/settings/billing/billing-format";
 import { cn } from "@/lib/utils";
 import { useStatusLabel } from "@/hooks/use-status-label";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { getStatusBadgeStyle, isSystemActor } from "@/lib/order-format-utils";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -63,6 +64,8 @@ export function NotificationFeedList({
 }: NotificationFeedListProps) {
     const { t, language } = useLanguage();
     const { revealed } = useFinancialVisibility();
+    // Google Play's copy of the app: wallet lines say how it stands, never to top up (hooks/use-play-app.ts).
+    const playApp = usePlayApp();
     // Hour groups the reader has opened, by group key (stable across updates).
     const [openHours, setOpenHours] = useState<ReadonlySet<string>>(() => new Set());
     const toggleHour = (key: string) =>
@@ -147,7 +150,7 @@ export function NotificationFeedList({
                     "Shipping export to {ref} failed — {count} orders", { ref, count: orders });
             }
             case "finance.wallet_empty":
-                return t("notifications.msgWalletEmpty");
+                return t(playApp ? "billing.runway.empty" : "notifications.msgWalletEmpty");
             case "finance.wallet_low": {
                 // Since Fermi B3 part 2 the line says how many days of the shop's
                 // own spend are left; older rows only knew the balance was low.
@@ -164,7 +167,8 @@ export function NotificationFeedList({
                     price: money(payloadNumber(n, "price")),
                     short: money(short),
                 };
-                return t(short > 0 ? "notifications.billing.renewalShort" : "notifications.billing.renewalSoon", vars);
+                if (short <= 0) return t("notifications.billing.renewalSoon", vars);
+                return t(playApp ? "androidApp.play.renewalShort" : "notifications.billing.renewalShort", vars);
             }
             case "wallet.topup_approved":
                 return t("notifications.wallet.topupApproved", { amount: money(payloadNumber(n, "amount")) });

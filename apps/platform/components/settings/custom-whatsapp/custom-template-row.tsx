@@ -28,7 +28,8 @@ interface CustomTemplateRowProps {
     priceIqd: number;
     /** The shop's owner or admin; everyone else only reads. */
     canEdit: boolean;
-    onWrite: (start: EditorStart) => void;
+    /** Opens the paid editor; null where nothing is sold (Google Play's copy of the app). */
+    onWrite: ((start: EditorStart) => void) | null;
 }
 
 /** One automatic message: which wording goes out now, where a request stands, and what the shop can do. */
@@ -65,10 +66,10 @@ export function CustomTemplateRow({ purpose, slot, priceIqd, canEdit, onWrite }:
         lines.push({ text: t("customWa.state.marketing"), tone: "plain" });
     }
 
-    const write = () => {
-        if (refused) onWrite({ purpose, startBody: refused.body, startsFromFermi: false });
-        else if (live) onWrite({ purpose, startBody: live.body, startsFromFermi: false });
-        else onWrite({ purpose, startBody: FERMI_ORDER_TEMPLATE_BODIES[purpose], startsFromFermi: true });
+    const write = (openEditor: (start: EditorStart) => void) => {
+        if (refused) openEditor({ purpose, startBody: refused.body, startsFromFermi: false });
+        else if (live) openEditor({ purpose, startBody: live.body, startsFromFermi: false });
+        else openEditor({ purpose, startBody: FERMI_ORDER_TEMPLATE_BODIES[purpose], startsFromFermi: true });
     };
 
     return (
@@ -128,10 +129,10 @@ export function CustomTemplateRow({ purpose, slot, priceIqd, canEdit, onWrite }:
                             {t("customWa.withdraw")}
                         </button>
                     )}
-                    {!open && (
+                    {!open && onWrite && (
                         <button
                             type="button"
-                            onClick={write}
+                            onClick={() => write(onWrite)}
                             className="rounded-xl bg-foreground px-4 py-2 text-xs font-semibold text-background transition-opacity hover:opacity-90"
                         >
                             {t(refused ? "customWa.writeAgain" : live ? "customWa.writeNew" : "customWa.write", { price })}

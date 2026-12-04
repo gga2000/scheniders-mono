@@ -24,7 +24,7 @@ export const ANDROID_INSTALL_PATH = "/android";
  * bar. Not secret, and it changes only when the signing key does.
  */
 export const ANDROID_SIGNING_SHA256: readonly string[] = [
-    // Upload key, created 2026-12-04. Play App Signing adds Google's key here later.
+    // Upload key, created 2026-12-04. Google Play signs with this same key (Ali, 4 Dec 2026).
     "7B:CA:9B:66:6E:50:2A:FC:86:C1:36:D9:B0:6B:FF:1A:08:3D:4D:5F:14:28:5A:FC:12:1A:6D:DD:72:99:6E:2E",
 ];
 
@@ -42,9 +42,9 @@ export type AppDeviceLink = z.infer<typeof AppDeviceLinkSchema>;
 const FRAGMENT_KEY = "fermi-app";
 
 /**
- * Reads `#fermi-app=<id>.<secret>&fcm=<token>&v=<version>&label=<label>` from a
- * location hash. Returns null for any other hash, so an ordinary `#section`
- * link is left alone.
+ * Reads `#fermi-app=<id>.<secret>&fcm=<token>&v=<version>&label=<label>` (and,
+ * from Google Play's copy, `&store=play`) from a location hash. Returns null
+ * for any other hash, so an ordinary `#section` link is left alone.
  */
 export function parseAppLaunchFragment(hash: string): AppDeviceLink | null {
     const raw = hash.startsWith("#") ? hash.slice(1) : hash;
@@ -63,6 +63,17 @@ export function parseAppLaunchFragment(hash: string): AppDeviceLink | null {
 
 /** True when the hash carries the app's fragment, valid or not, so it can be wiped. */
 export const hasAppLaunchFragment = (hash: string): boolean => hash.includes(`${FRAGMENT_KEY}=`);
+
+/**
+ * True when the launch fragment ends `&store=play`: Google Play installed this
+ * copy of the app (1.6 and newer say so). That copy shows plan and wallet
+ * status only, with no way to pay (lib/android-app-client.ts, inPlayApp).
+ */
+export function appLaunchFromPlay(hash: string): boolean {
+    if (!hasAppLaunchFragment(hash)) return false;
+    const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+    return new URLSearchParams(raw).get("store") === "play";
+}
 
 /** Body of POST /api/app/devices/token: the phone refreshing its push token on its own. */
 export const AppDeviceTokenSchema = z.object({

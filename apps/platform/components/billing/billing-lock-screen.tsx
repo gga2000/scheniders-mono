@@ -6,6 +6,7 @@ import { planName } from "@scheniders/shared/plans";
 import { formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { BillingLock } from "@/hooks/use-billing-lock";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/lock-routes";
 import { BillingLockPay, billingLockMessage, billingLockTitleKey } from "./billing-lock-pay";
@@ -16,11 +17,13 @@ import { TrialReportSlot } from "./trial-report-slot";
  * sidebar stays, so orders, shipping and paying are one click away, and the
  * support chat opens with the lock attached; nothing the shop owns is hidden
  * or deleted. A trial that ended shows its trial report under it (Fermi B12
- * item 2), so the shop sees what its trial did before it pays.
+ * item 2), so the shop sees what its trial did before it pays. Google Play's
+ * copy of the app shows the lock and the plan with no way to pay or change plan.
  */
 export function BillingLockScreen({ lock }: { lock: BillingLock }) {
     const { t, language } = useLanguage();
-    const { title, body } = billingLockMessage(t, lock);
+    const playApp = usePlayApp();
+    const { title, body } = billingLockMessage(t, lock, playApp);
     const amount = formatIQD(lock.price_iqd);
 
     return (
@@ -33,7 +36,7 @@ export function BillingLockScreen({ lock }: { lock: BillingLock }) {
                 <p className="mb-2 text-sm text-muted-foreground">{body}</p>
                 {lock.previous_store && (
                     <p className="mb-2 text-sm text-muted-foreground" data-testid="billing-lock-previous-store">
-                        {t("billing.lock.previousStoreHelp")}
+                        {t(playApp ? "androidApp.play.previousStoreHelp" : "billing.lock.previousStoreHelp")}
                     </p>
                 )}
                 <p className="mb-1 text-sm font-medium tabular-nums text-foreground" data-testid="billing-lock-price">
@@ -41,7 +44,7 @@ export function BillingLockScreen({ lock }: { lock: BillingLock }) {
                         ? t("billing.lock.planPrice", { plan: planName(lock.plan, language), amount })
                         : t("billing.lock.price", { amount })}
                 </p>
-                {lock.can_pay ? (
+                {lock.can_pay && !playApp ? (
                     <Link
                         href={BILLING_SETTINGS_PATH}
                         className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold text-purple-700 hover:underline dark:text-purple-300"

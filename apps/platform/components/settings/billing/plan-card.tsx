@@ -23,6 +23,7 @@ export function PlanCard({
     trialOrders,
     nextPrice,
     paidMonth,
+    playApp = false,
 }: {
     plan: PlanLimitsData | null;
     subscription: SubscriptionData | null;
@@ -33,6 +34,8 @@ export function PlanCard({
     nextPrice: number | null;
     /** In a paid month a waiting plan starts at the renewal; otherwise it is what the payment buys. */
     paidMonth: boolean;
+    /** Google Play's copy of the app: say the payment failed, not how to pay (hooks/use-play-app.ts). */
+    playApp?: boolean;
 }) {
     const { t, language } = useLanguage();
     const inTrial = tenantStatus === "trial";
@@ -130,7 +133,7 @@ export function PlanCard({
                 {(status === "past_due" || status === "suspended") && (
                     <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30">
                         <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-                        <p className="text-xs text-red-700 dark:text-red-300">{t("billing.plan.unpaid")}</p>
+                        <p className="text-xs text-red-700 dark:text-red-300">{t(playApp ? "androidApp.play.planUnpaid" : "billing.plan.unpaid")}</p>
                     </div>
                 )}
             </div>

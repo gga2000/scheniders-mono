@@ -26,6 +26,7 @@ import { useSupportStore } from "@/store/use-support-store";
 import { useOrderStore } from "@/store/use-order-store";
 import { SupportRequestError, useSupportAction, useSupportMarkRead, useSupportShot, useSupportThread } from "@/hooks/use-support";
 import { useLanguage } from "@/components/providers/language-provider";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { SupportHoursLine } from "@/components/support/support-hours-line";
 import { SupportCallBack } from "@/components/support/support-call-back";
 import { SupportNoticeStrip } from "@/components/support/support-notice-strip";
@@ -132,6 +133,9 @@ export function SupportSheet() {
     const [capturing, setCapturing] = useState(false);
     const [voice, setVoice] = useState<RecordedVoice | null>(null);
     const upload = useSupportShot();
+    // Google Play's copy of the app leaves out the answer on how to pay (hooks/use-play-app.ts).
+    const playApp = usePlayApp();
+    const quickAnswers = playApp ? QUICK_ANSWERS.filter((qa) => !qa.pays) : QUICK_ANSWERS;
     const endRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -140,7 +144,7 @@ export function SupportSheet() {
     const unread = thread?.unread ?? 0;
     const current = thread?.case ?? null;
     const awaitingRating = current?.status === "solved" && current.rating === null;
-    const suggestions = matchQuickAnswers(draft);
+    const suggestions = matchQuickAnswers(draft, 3, quickAnswers);
 
     useEffect(() => {
         if (isOpen) inputRef.current?.focus();
@@ -317,7 +321,7 @@ export function SupportSheet() {
                                         <p dir="auto" className="text-sm leading-relaxed text-muted">{t("support.empty.body")}</p>
                                         <p dir="auto" className="text-xs text-muted">{t("support.hours.days")}</p>
                                     </div>
-                                    <SupportQuickAnswers title={t("support.quick.common")} answers={QUICK_ANSWERS} onOpenPage={close} />
+                                    <SupportQuickAnswers title={t("support.quick.common")} answers={quickAnswers} onOpenPage={close} />
                                 </div>
                             ) : (
                                 messages.map((message) => <MessageLine key={message.id} message={message} />)

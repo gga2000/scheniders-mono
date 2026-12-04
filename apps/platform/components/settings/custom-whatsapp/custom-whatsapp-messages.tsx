@@ -6,6 +6,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useBilling } from "@/hooks/use-billing";
 import { useTenant } from "@/hooks/use-tenant";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { useCustomWhatsappTemplates } from "@/hooks/use-custom-whatsapp-templates";
 import { formatIQD } from "@/lib/utils";
 import { isAdminRole } from "@/lib/permissions";
@@ -16,7 +17,8 @@ import { CustomTemplateRow, type EditorStart } from "./custom-template-row";
  * A shop's own wording for Fermi's three automatic order messages, a paid
  * extra (15,000 IQD each time the shop sends a wording for review). Fermi's
  * messages stay free; this card is where a shop writes its own, sees where it
- * stands, and switches between its wording and Fermi's.
+ * stands, and switches between its wording and Fermi's. Google Play's copy of
+ * the app sells nothing, so there it only shows and switches (hooks/use-play-app.ts).
  */
 export function CustomWhatsappMessages() {
     const { t } = useLanguage();
@@ -25,6 +27,7 @@ export function CustomWhatsappMessages() {
     const isDemo = useTenant().data?.is_demo === true;
     const templates = useCustomWhatsappTemplates();
     const [editing, setEditing] = useState<EditorStart | null>(null);
+    const playApp = usePlayApp();
 
     // The database lets only the shop's owner or admin pay or switch (is_tenant_admin).
     const isAdmin = isAdminRole(role);
@@ -37,7 +40,9 @@ export function CustomWhatsappMessages() {
 
     return (
         <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{t("customWa.hint", { price: formatIQD(priceIqd) })}</p>
+            <p className="text-sm text-muted-foreground">
+                {playApp ? t("androidApp.play.customWaHint") : t("customWa.hint", { price: formatIQD(priceIqd) })}
+            </p>
             <div className="grid gap-3">
                 {CUSTOM_TEMPLATE_PURPOSES.map((purpose) => (
                     <CustomTemplateRow
@@ -46,7 +51,7 @@ export function CustomWhatsappMessages() {
                         slot={slots[purpose]}
                         priceIqd={priceIqd}
                         canEdit={isAdmin && !isDemo}
-                        onWrite={setEditing}
+                        onWrite={playApp ? null : setEditing}
                     />
                 ))}
             </div>
@@ -55,7 +60,7 @@ export function CustomWhatsappMessages() {
             ) : (
                 !isAdmin && <p className="text-xs text-muted-foreground">{t("customWa.ownerOnly")}</p>
             )}
-            {editing && (
+            {editing && !playApp && (
                 <CustomTemplateEditor
                     key={editing.purpose}
                     {...editing}

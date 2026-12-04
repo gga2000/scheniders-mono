@@ -7,6 +7,7 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { useAuth } from "@/components/auth/auth-provider";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
+import { usePlayApp } from "@/hooks/use-play-app";
 import { cn } from "@/lib/utils";
 import { Mail, Phone, UserPlus, Trash2, Clock, Copy, Check, RotateCw, MessageCircle, Users } from "lucide-react";
 import { StepUpDialog } from "@/components/auth/step-up-dialog";
@@ -76,6 +77,8 @@ export function GoogleInvitesCard({
 }) {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
+    // Google Play's copy of the app sells no plan, so there it only says the team is full.
+    const playApp = usePlayApp();
     const [invites, setInvites] = useState<Invite[]>([]);
     const [seats, setSeats] = useState<Seats | null>(null);
     const [channel, setChannel] = useState<Channel>("phone");
@@ -238,13 +241,15 @@ export function GoogleInvitesCard({
 
             {full && (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                    <p className="text-sm text-amber-900">{t("team.invite.full")}</p>
-                    <Link
-                        href="/settings?section=billing"
-                        className="h-8 px-3 rounded-lg text-sm font-semibold bg-amber-900 text-white hover:bg-amber-950 transition-colors inline-flex items-center shrink-0"
-                    >
-                        {t("team.invite.upgrade")}
-                    </Link>
+                    <p className="text-sm text-amber-900">{t(playApp ? "androidApp.play.teamFull" : "team.invite.full")}</p>
+                    {!playApp && (
+                        <Link
+                            href="/settings?section=billing"
+                            className="h-8 px-3 rounded-lg text-sm font-semibold bg-amber-900 text-white hover:bg-amber-950 transition-colors inline-flex items-center shrink-0"
+                        >
+                            {t("team.invite.upgrade")}
+                        </Link>
+                    )}
                 </div>
             )}
 
