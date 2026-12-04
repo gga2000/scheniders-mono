@@ -54,8 +54,11 @@ The web push path (`dispatch_notification` → `send-order-push`) is untouched.
 - Crashes reach us: the app saves a crash's stack before Android closes it and posts it to
   `/api/app/crash` on the next start (`app_crash_reports`, staff read it with SQL). Chrome's TWA
   quality reports (a 404 or 5xx page, a page failing offline, a failed app link check) go the same
-  way as thread `chrome-quality`; androidbrowserhelper's default is to crash the app on purpose,
-  the likely cause of 1.0 closing mid-sign-in on the first phone test (4 Dec).
+  way as thread `chrome-quality`; androidbrowserhelper's default is to crash the app on purpose.
+- The manifest must declare androidbrowserhelper's `ManageDataLauncherActivity`: version 2.8.0
+  enables it on every TWA launch (the "Site settings" shortcut) and throws when it is missing. That
+  crashed 1.0 and 1.1 on every open on the first phone test (4 Dec, Android 17, found through the
+  crash reports above). It is also the app's "Manage storage" screen.
 - The setup screen opens the merchant app in a new task, as the home screen icon does; otherwise the
   TWA launcher restarts itself and the restarted copy can close as "already open".
 
