@@ -337,6 +337,11 @@ export const SENTRY_IGNORE_ERRORS: Array<string | RegExp> = [
     // token refresh racing a query); the older call is aborted and the next one
     // runs normally. Contention inside the library, not a failure of ours.
     "Lock broken by another request with the 'steal' option.",
+    // Instagram's and Facebook's iOS in-app browsers inject a script that posts
+    // to their native app through window.webkit.messageHandlers; when the page
+    // hides after the bridge is gone it throws on our page (SCHENIDERS-29).
+    // Our own code never touches that bridge.
+    "window.webkit.messageHandlers",
 ];
 
 export const SENTRY_DENY_URLS: RegExp[] = [

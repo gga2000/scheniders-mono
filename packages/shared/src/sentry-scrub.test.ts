@@ -359,4 +359,9 @@ describe("SENTRY_IGNORE_ERRORS", () => {
         expect(ignored("AbortError: Lock broken by another request with the 'steal' option.")).toBe(true);
         expect(ignored("AbortError: signal is aborted without reason")).toBe(false);
     });
+
+    it("drops the Instagram/Facebook iOS in-app browser bridge error (SCHENIDERS-29)", () => {
+        expect(ignored("TypeError: undefined is not an object (evaluating 'window.webkit.messageHandlers')")).toBe(true);
+        expect(ignored("TypeError: undefined is not an object (evaluating 'product.variants')")).toBe(false);
+    });
 });

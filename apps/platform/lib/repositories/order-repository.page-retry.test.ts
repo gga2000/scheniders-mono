@@ -168,6 +168,21 @@ describe("a list page that fails in transit is re-read on its own", () => {
         expect(recorded.filter((q) => isOrderPage(q) && rangeOf(q)?.[0] === 1000)).toHaveLength(1);
     });
 
+    it("the window count (book verify) is re-sent once too", async () => {
+        let left = 1;
+        respond((q) => serve(q, (r) => (isHeadCount(r) && r.target === "orders" && left-- > 0 ? ABORTED : null)));
+
+        await expect(orderRepository.countWindow(TENANT, NARROW)).resolves.toBe(ROWS.length);
+        expect(recorded.filter((q) => q.target === "orders" && isHeadCount(q))).toHaveLength(2);
+    });
+
+    it("a window count that keeps failing throws after PAGE_RETRIES re-sends", async () => {
+        respond((q) => serve(q, (r) => (isHeadCount(r) ? ABORTED : null)));
+
+        await expect(orderRepository.countWindow(TENANT, NARROW)).rejects.toMatchObject({ message: expect.stringContaining("AbortError") });
+        expect(recorded.filter((q) => q.target === "orders" && isHeadCount(q))).toHaveLength(1 + PAGE_RETRIES);
+    });
+
     it("a page that keeps failing fails the read after PAGE_RETRIES re-reads", async () => {
         const fail = failPage(isOrderPage, 0, Infinity, ABORTED);
         respond((q) => serve(q, fail));
