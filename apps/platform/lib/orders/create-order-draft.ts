@@ -1,0 +1,142 @@
+import { z } from "zod";
+import { DeliverySlotSchema } from "@/lib/orders/delivery-slot";
+import { primeDistrictSchema } from "@/lib/prime/district";
+import { TAKE_KINDS, type OrderItem, type OrderSource } from "@/types/order";
+
+/**
+ * The New order form as the merchant left it, kept on the device until the
+ * order is made or the merchant drops it (Cancel, Clear, "start fresh").
+ *
+ * Why: the form used to live only in the dialog's memory, so anything that
+ * closed the dialog without the merchant meaning to threw the half-typed
+ * order away. On a tablet that happened often: the dim backdrop is a finger
+ * away, the X sits on top of the header buttons, the page swaps to the phone
+ * layout when the window goes narrower than 768 px (Split View, Slide Over),
+ * and the browser may reload a tab left in the background.
+ *
+ * Only a form opened blank keeps a draft. A form opened prefilled (a reorder,
+ * a customer's page) is short and its data already lives elsewhere, so it
+ * never brings an old order back.
+ */
+
+/** Start of every draft key; sign-out deletes the keys that begin with it (auth-provider forgetDeviceData). */
+export const CREATE_ORDER_DRAFT_PREFIX = "create-order-draft:";
+
+/** A draft older than this is dropped instead of restored: a day-old half order is no longer the one in hand. */
+export const CREATE_ORDER_DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
+const orderSourceSchema = z.enum([
+    "whatsapp", "lightfunnels", "meta", "tiktok", "delivery_import", "shop",
+    "telegram", "storefront", "prime", "excel_import", "manual", "other",
+]) satisfies z.ZodType<OrderSource>;
+
+const draftItemSchema = z.object({
+    name: z.string(),
+    quantity: z.number(),
+    price: z.number(),
+    compare_at_price: z.number().optional(),
+    sku: z.string().optional(),
+    product_id: z.string().optional(),
+    variant_id: z.string().optional(),
+    variant_name: z.string().optional(),
+    image_url: z.string().optional(),
+    tag_color: z.string().optional(),
+    is_open_box: z.boolean().optional(),
+    is_ai_extracted: z.boolean().optional(),
+    box_pieces: z.array(z.object({ product_id: z.string(), name: z.string() })).optional(),
+    gift_wrap: z.boolean().optional(),
+    gift_wrap_price: z.number().optional(),
+}) satisfies z.ZodType<OrderItem>;
+
+const draftFormSchema = z.object({
+    customer_name: z.string(),
+    phone: z.string(),
+    secondary_phone: z.string().optional(),
+    city: z.string().optional(),
+    governorate_code: z.string().optional(),
+    address_details: z.string().optional(),
+    items: z.array(draftItemSchema),
+    notes: z.string().optional(),
+    internal_notes: z.string().optional(),
+    delivery_slot: DeliverySlotSchema.optional(),
+    is_gift: z.boolean().optional(),
+    payment_status: z.enum(["cod", "prepaid", "partial"]).optional(),
+    source: orderSourceSchema.optional(),
+    order_id: z.string().optional(),
+    prime_district: primeDistrictSchema.nullable().optional(),
+    // The house store's "Test" fill marks its order as a test; a restored
+    // test order must stay one, or Create would make a real order of it.
+    is_test: z.boolean().optional(),
+});
+
+const createOrderDraftSchema = z.object({
+    v: z.literal(1),
+    /** When the draft was last written (ms since epoch). */
+    savedAt: z.number(),
+    /**
+     * The form's create key, kept with it: if a Create reached the server but
+     * its answer was lost before the dialog closed, pressing Create on the
+     * restored form returns that order instead of making a second one.
+     */
+    idempotencyKey: z.string().min(1).max(100),
+    orderType: z.enum(["delivery", "shop", "take"]),
+    takeKind: z.enum(TAKE_KINDS),
+    takenBy: z.string(),
+    takePricing: z.enum(["free", "set"]),
+    form: draftFormSchema,
+    discount: z.number(),
+    deliveryFee: z.number(),
+    includeDeliveryFee: z.boolean(),
+    /** The order date the merchant picked; null when they did not pick one (the order takes the time it is made). */
+    pickedCreatedAt: z.string().nullable(),
+});
+
+export type CreateOrderDraft = z.infer<typeof createOrderDraftSchema>;
+
+/** One draft per shop and person: two staff on one shared tablet never see each other's half order. */
+export function createOrderDraftKey(tenantId: string, userId: string): string {
+    return `${CREATE_ORDER_DRAFT_PREFIX}${tenantId}:${userId}`;
+}
+
+/** Whether the merchant typed or picked anything worth keeping. The defaults (source, cash on delivery, order type) are not. */
+export function draftHasContent(draft: Pick<CreateOrderDraft, "form">): boolean {
+    const f = draft.form;
+    const typed = [f.customer_name, f.phone, f.secondary_phone, f.city, f.address_details, f.notes, f.internal_notes, f.order_id];
+    return f.items.length > 0 || typed.some((v) => (v ?? "").trim().length > 0);
+}
+
+/**
+ * The saved draft, or null when there is none. A draft this code cannot read
+ * (corrupt, an older shape) or one past its day is deleted, so it is never
+ * half-restored and never comes back later.
+ */
+export function readCreateOrderDraft(storage: Storage, key: string, now: number): CreateOrderDraft | null {
+    const raw = storage.getItem(key);
+    if (raw === null) return null;
+    const parsed = createOrderDraftSchema.safeParse(parseJson(raw));
+    if (!parsed.success || now - parsed.data.savedAt > CREATE_ORDER_DRAFT_TTL_MS || !draftHasContent(parsed.data)) {
+        storage.removeItem(key);
+        return null;
+    }
+    return parsed.data;
+}
+
+/** Keeps the draft when it has content, and deletes the stored one when it has none (the merchant erased it all). */
+export function writeCreateOrderDraft(storage: Storage, key: string, draft: CreateOrderDraft): void {
+    if (draftHasContent(draft)) storage.setItem(key, JSON.stringify(draft));
+    else storage.removeItem(key);
+}
+
+export function clearCreateOrderDraft(storage: Storage, key: string): void {
+    storage.removeItem(key);
+}
+
+/** The stored text as JSON, or undefined when it is not JSON (the schema then refuses it and it is deleted). */
+function parseJson(raw: string): unknown {
+    try {
+        return JSON.parse(raw);
+    } catch (err) {
+        if (err instanceof SyntaxError) return undefined;
+        throw err;
+    }
+}

@@ -1624,6 +1624,8 @@ export const ar: Record<string, string> = {
     "orders.create.subtitle": "ضيف تفاصيل الطلب والمنتجات",
     "orders.create.clearAllTip": "مسح جميع الحقول",
     "orders.create.clear": "مسح",
+    "orders.create.draftRestored": "رجّعنالك الطلب اللي ما كملته.",
+    "orders.create.startFresh": "امسحه وابدي من جديد",
     "orders.create.fillTestTip": "تعبئة بيانات تجريبية",
     "orders.limit.tenant_not_found": "ما لكينا متجرك. سجّل دخول من جديد.",
     "orders.limit.suspended": "حسابك موقوف. تواصل مع الدعم.",

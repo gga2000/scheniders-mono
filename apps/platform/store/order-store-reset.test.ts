@@ -25,7 +25,6 @@ describe("resetTransientState", () => {
         const s = useOrderStore.getState();
         s.setIsModalOpen(true);
         s.setSelectedOrder(order);
-        s.setIsCreateModalOpen(true);
         s.setShowDuplicateModal(true);
         s.setDuplicateOrder(order);
         s.setTemplatePanelOpen(true);
@@ -37,7 +36,6 @@ describe("resetTransientState", () => {
         const after = useOrderStore.getState();
         expect(after.isModalOpen).toBe(false);
         expect(after.selectedOrder).toBeNull();
-        expect(after.isCreateModalOpen).toBe(false);
         expect(after.showDuplicateModal).toBe(false);
         expect(after.duplicateOrder).toBeNull();
         expect(after.templatePanelOpen).toBe(false);
@@ -73,6 +71,16 @@ describe("resetTransientState", () => {
         expect(after.selectedOrders.size).toBe(0);
         expect(after.editingCell).toBeNull();
         expect(after.loadingId).toBeNull();
+    });
+
+    it("leaves the New order dialog open: a page also unmounts when the phone and wide layouts swap", () => {
+        useOrderStore.getState().setIsCreateModalOpen(true);
+
+        useOrderStore.getState().resetTransientState();
+
+        // OrdersCreateDialog (orders layout) closes it when the orders pages are left.
+        expect(useOrderStore.getState().isCreateModalOpen).toBe(true);
+        useOrderStore.getState().setIsCreateModalOpen(false);
     });
 
     it("is safe to call when nothing is set", () => {

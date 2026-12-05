@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useViewport } from "@/hooks/use-viewport";
 import { OrderSearchParamSync } from "@/components/orders/order-search-param-sync";
 import { OrdersProvider } from "@/components/providers/orders-provider";
+import { OrdersCreateDialog } from "@/components/orders/orders-create-dialog";
 import { perfTrace } from "@/lib/perf-trace";
 
 // Only phones render it, so desktop never downloads the mobile orders tree
@@ -41,12 +42,20 @@ export default function OrdersLayout({
     // for what reads it: the orders list, the mobile orders page and the
     // `?search=` sync. /orders/trash lists deleted orders from the server and
     // does not pay for the window.
-    if (isMobile && ENABLE_MOBILE) {
-        return <OrdersProvider>{searchParamSync}<Profiler id="orders-mobile" onRender={perfTrace.reactCommit}><MobileOrdersPage /></Profiler></OrdersProvider>;
-    }
+    const wide = !(isMobile && ENABLE_MOBILE);
+    if (wide && pathname !== "/orders") return <>{children}</>;
 
-    if (pathname !== "/orders") return <>{children}</>;
-
-    // Fallback to exactly what existed before (desktop view)
-    return <OrdersProvider>{searchParamSync}<Profiler id="orders" onRender={perfTrace.reactCommit}>{children}</Profiler></OrdersProvider>;
+    // One tree for both layouts: when the window crosses 768 px (an iPad in
+    // Split View, a narrower browser window) only the page inside the Profiler
+    // swaps, so the order book and the New order dialog, with what is typed in
+    // it, stay mounted. The wide page is exactly what existed before.
+    return (
+        <OrdersProvider>
+            {searchParamSync}
+            <Profiler id={wide ? "orders" : "orders-mobile"} onRender={perfTrace.reactCommit}>
+                {wide ? children : <MobileOrdersPage />}
+            </Profiler>
+            <OrdersCreateDialog />
+        </OrdersProvider>
+    );
 }

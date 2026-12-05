@@ -2,7 +2,7 @@
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { formatIQD } from "@/lib/utils";
-import { Package, Save, X, FileText, AlertTriangle, RefreshCw, Ban } from "lucide-react";
+import { Package, Save, X, FileText, AlertTriangle, RefreshCw, Ban, History } from "lucide-react";
 import { ProductPicker } from "./product-picker";
 import { BulkUploadModal } from "./bulk-upload-modal";
 import { useCreateOrderModel, type CreateOrderModalProps } from "./create-order/use-create-order-model";
@@ -18,7 +18,7 @@ export type { CreateOrderModalInitialData } from "./create-order/use-create-orde
 
 export function CreateOrderModal(props: CreateOrderModalProps) {
     const m = useCreateOrderModel(props);
-    const { open, onCreate, t, limitWarning, limitBlocked, setOrderType, formData, setFormData, isCreating, stockWarning, showProductPicker, setShowProductPicker, showBulkUpload, setShowBulkUpload, createAndNew, setCreateAndNew, handleClose, updateField, handleProductSelect, handleClearFields, handleCreate, total } = m;
+    const { open, onCreate, t, limitWarning, limitBlocked, setOrderType, formData, setFormData, isCreating, stockWarning, showProductPicker, setShowProductPicker, showBulkUpload, setShowBulkUpload, createAndNew, setCreateAndNew, handleClose, handleCancel, handleStartFresh, restored, updateField, handleProductSelect, handleClearFields, handleCreate, total } = m;
     // The fake-customer "Test" fill is for the operator's own house store only
     // (board O2): other shops never see it.
     const { data: tenant } = useTenant();
@@ -83,6 +83,24 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                     </DialogHeader>
 
                     <CreateOrderScrollArea m={m}>
+                        {/* The order left unfinished on this device, put back (lib/orders/create-order-draft.ts). */}
+                        {restored && (
+                            <div role="status" className="flex items-center justify-between gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <History className="w-4 h-4 text-blue-600 shrink-0" />
+                                    <p className="text-xs text-blue-800">
+                                        <bdi>{t("orders.create.draftRestored")}</bdi>
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleStartFresh}
+                                    className="shrink-0 px-2.5 py-1 text-[11px] font-medium text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                                >
+                                    {t("orders.create.startFresh")}
+                                </button>
+                            </div>
+                        )}
                         {/* Plan Limit Block */}
                         {limitBlocked && (
                             <div className="flex items-center gap-3 p-3 rounded-xl bg-red-50 border border-red-200">
@@ -173,7 +191,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                     <DialogFooter className="sticky bottom-0 z-10 flex items-center justify-between gap-3 px-6 py-3 bg-[var(--background)] border-t border-[var(--card-border)] shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
                         <button
                             type="button"
-                            onClick={handleClose}
+                            onClick={handleCancel}
                             disabled={isCreating}
                             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-muted hover:text-foreground transition-colors disabled:opacity-50"
                         >

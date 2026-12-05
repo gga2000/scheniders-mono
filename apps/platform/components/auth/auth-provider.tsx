@@ -8,6 +8,7 @@ import type { UserProfile, AuthContextType, SupportViewState } from "@/types/aut
 import { diag } from "@/lib/diag";
 import { perfTrace } from "@/lib/perf-trace";
 import { clearPersistedBooks } from "@/lib/orders/persisted-book";
+import { CREATE_ORDER_DRAFT_PREFIX } from "@/lib/orders/create-order-draft";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { startGoogleLink } from "@/lib/link-google-client";
 import { sentryIdentityFor } from "@/lib/sentry-identity";
@@ -22,14 +23,14 @@ import { getQueryClient } from "@/lib/query-client";
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 /** Browser-storage keys that hold the signed-in user's store data. */
-const DEVICE_KEY_PREFIXES = ["returns:", "chat-drafts"];
+const DEVICE_KEY_PREFIXES = ["returns:", "chat-drafts", CREATE_ORDER_DRAFT_PREFIX];
 /** Name prefix of the service worker's per-page cache (public/sw.js). */
 const PAGE_CACHE_PREFIX = "schenider-dynamic-";
 
 /**
  * Delete what the app keeps on the device for the signed-in user: the saved
- * order books and the returns cockpit's scanned orders hold customer names,
- * phones and addresses; chat drafts hold message text.
+ * order books, the returns cockpit's scanned orders and the unfinished New
+ * order hold customer names, phones and addresses; chat drafts hold message text.
  */
 function forgetDeviceData(): void {
     // The query cache holds the last user's shop data (money, orders,
