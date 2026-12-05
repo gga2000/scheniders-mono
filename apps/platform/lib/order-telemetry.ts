@@ -41,9 +41,18 @@ export function isExpectedOrderError(error: unknown): boolean {
     return EXPECTED_ERRORS.has(message);
 }
 
-/** Build the Sentry payload. Exported so the shape can be tested without Sentry. */
+/**
+ * Build the Sentry payload. Exported so the shape can be tested without Sentry.
+ *
+ * The fingerprint adds the operation to Sentry's own grouping. A failed
+ * Supabase call is a plain object, not an Error, so it has no stack of its own
+ * and Sentry grouped every one of them, whatever the operation, under the one
+ * frame in lib/report-error.ts (SCHENIDERS-17 held a lock handover and an
+ * order count timeout): a new failure would have hidden in an old issue.
+ */
 export function buildOrderErrorReport(context: OrderErrorContext) {
     return {
+        fingerprint: ["{{ default }}", context.operation],
         tags: {
             area: "orders",
             operation: context.operation,

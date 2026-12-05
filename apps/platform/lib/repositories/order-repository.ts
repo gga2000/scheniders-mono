@@ -534,10 +534,12 @@ export const orderRepository = {
 
     /**
      * The window's row count (a count HEAD over the list's own filter): what a
-     * list restored from the device plus its delta must add up to.
+     * list restored from the device plus its delta must add up to. Re-sent once
+     * on a transient failure like every list page: on a slow line the 10s
+     * timeout aborted it and the check was reported as an error (SCHENIDERS-17).
      */
     async countWindow(tenantId: string, window: OrderWindow): Promise<number> {
-        const { count, error } = await listQuery(tenantId, window, "id", { count: "exact", head: true });
+        const { count, error } = await readPage(() => listQuery(tenantId, window, "id", { count: "exact", head: true }));
         if (error) throw error;
         return count ?? 0;
     },

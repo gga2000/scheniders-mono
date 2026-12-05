@@ -38,6 +38,11 @@ describe("buildOrderErrorReport", () => {
         expect(r.tags).not.toHaveProperty("order_id");
     });
 
+    it("groups by operation as well as by stack, so plain-object failures never share one issue", () => {
+        expect(buildOrderErrorReport({ operation: "orders-book-verify" }).fingerprint).toEqual(["{{ default }}", "orders-book-verify"]);
+        expect(buildOrderErrorReport({ operation: "orders-inline-edit" }).fingerprint).toEqual(["{{ default }}", "orders-inline-edit"]);
+    });
+
     it("carries extra detail through to the context", () => {
         const r = buildOrderErrorReport({ operation: "shipExport", extra: { company: "waseet", count: 12 } });
         expect(r.contexts.order).toMatchObject({ company: "waseet", count: 12 });

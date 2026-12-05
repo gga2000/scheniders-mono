@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@scheniders/supabase';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
@@ -141,11 +141,14 @@ export async function verifyAccessToken(accessToken: string, options: TokenOptio
     const { data: { user }, error } = await supabase.auth.getUser();
 
     if (error || !user) {
-        // An expired token is routine (a tab waking from sleep sends its old
-        // token before the refresh lands) and the caller answers 401. Only a
+        // Two failures are routine and the caller answers 401: an expired
+        // token (a tab waking from sleep sends its old token before the
+        // refresh lands) and a token whose session has ended (signed out, or
+        // a password reset signed every device out; Supabase answers
+        // session_not_found, "Auth session missing!", SCHENIDERS-18). Only a
         // token that fails for another reason is worth an error report.
-        const expired = error?.message?.includes("token is expired") ?? false;
-        (expired ? console.warn : console.error)(`[Auth] Token verification failed:`, error?.message);
+        const routine = (error?.message?.includes("token is expired") ?? false) || isAuthSessionMissingError(error);
+        (routine ? console.warn : console.error)(`[Auth] Token verification failed:`, error?.message);
         return { user: null, error: error?.message || 'Invalid token' };
     }
 
