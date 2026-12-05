@@ -25,13 +25,6 @@ const OrderDetailsModal = withOrderModalBoundary(
         { loading: () => null, ssr: false }
     )
 );
-const CreateOrderModal = withOrderModalBoundary(
-    "CreateOrderModal",
-    dynamic(
-        () => import("@/components/orders/create-order-modal").then(mod => ({ default: mod.CreateOrderModal })),
-        { loading: () => null, ssr: false }
-    )
-);
 const ReturnsCockpitModal = withOrderModalBoundary(
     "ReturnsCockpitModal",
     dynamic(
@@ -94,10 +87,11 @@ interface OrderDialogsProps {
 }
 
 /**
- * Every dialog that acts on ONE order: details, create, the duplicate
- * comparison, split, the WhatsApp panel, the confirmation screenshot, and the
- * cancel and reject reason prompts. The returns cockpit and the barcode scanner
- * ride along because they open an order rather than a selection.
+ * Every dialog that acts on ONE order: details, the duplicate comparison,
+ * split, the WhatsApp panel, the confirmation screenshot, and the cancel and
+ * reject reason prompts. The returns cockpit and the barcode scanner ride along
+ * because they open an order rather than a selection. The New order dialog is
+ * the orders layout's (OrdersCreateDialog), so it survives a phone/wide swap.
  *
  * ARCH-1: these were inline in `page.tsx`. All of their open/subject state
  * already lived in the order store, so this reads it directly rather than
@@ -120,7 +114,6 @@ export function OrderDialogs({
         updateOrder,
         updateOrderStatus,
         deleteOrder,
-        createOrder,
         mergeOrders,
         markAsVerifiedCustomer,
         checkOrderIdExists,
@@ -129,7 +122,6 @@ export function OrderDialogs({
         duplicateCandidates,
         getDuplicateWindowAlert,
         isBlacklisted,
-        getBlacklistEntry,
     } = useOrdersContext();
     const { t } = useLanguage();
     const setShieldExcused = useSetShieldExcused();
@@ -176,7 +168,6 @@ export function OrderDialogs({
     const {
         isModalOpen, setIsModalOpen,
         selectedOrder, setSelectedOrder,
-        isCreateModalOpen, setIsCreateModalOpen,
         showDuplicateModal, setShowDuplicateModal,
         duplicateOrder, setDuplicateOrder,
         splitOrderDialog, setSplitOrderDialog,
@@ -193,7 +184,6 @@ export function OrderDialogs({
         useShallow((s) => ({
             isModalOpen: s.isModalOpen, setIsModalOpen: s.setIsModalOpen,
             selectedOrder: s.selectedOrder, setSelectedOrder: s.setSelectedOrder,
-            isCreateModalOpen: s.isCreateModalOpen, setIsCreateModalOpen: s.setIsCreateModalOpen,
             showDuplicateModal: s.showDuplicateModal, setShowDuplicateModal: s.setShowDuplicateModal,
             duplicateOrder: s.duplicateOrder, setDuplicateOrder: s.setDuplicateOrder,
             splitOrderDialog: s.splitOrderDialog, setSplitOrderDialog: s.setSplitOrderDialog,
@@ -244,13 +234,6 @@ export function OrderDialogs({
                     setTemplatePanelOpen(true);
                 }}
                 messageTemplates={workflowTemplates}
-            />
-            <CreateOrderModal
-                open={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
-                onCreate={createOrder}
-                checkOrderIdExists={checkOrderIdExists}
-                getBlacklistEntry={getBlacklistEntry}
             />
 
             {isMounted && (

@@ -1415,6 +1415,8 @@ export const en: Record<string, string> = {
     "orders.create.subtitle": "Add the order details and products",
     "orders.create.clearAllTip": "Clear all fields",
     "orders.create.clear": "Clear",
+    "orders.create.draftRestored": "We brought back the order you didn't finish.",
+    "orders.create.startFresh": "Clear and start fresh",
     "orders.create.fillTestTip": "Fill in test data",
     "orders.limit.tenant_not_found": "We couldn't find your store. Sign in again.",
     "orders.limit.suspended": "Your account is suspended. Contact support.",

@@ -29,6 +29,8 @@ import type { OrderReadSource } from "@/lib/orders/order-read";
 import type { DeliverySlot } from "@/lib/orders/delivery-slot";
 import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
 import { readPhoneMessage } from "@/lib/orders/read-phone-message";
+import { clearCreateOrderDraft, createOrderDraftKey, readCreateOrderDraft, writeCreateOrderDraft, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
+import { reportOrderError } from "@/lib/order-telemetry";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -123,7 +125,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
 } = props;
     const { t, language } = useLanguage();
     const router = useRouter();
-    const { session } = useAuth();
+    const { session, tenantId, user } = useAuth();
     const [limitWarning, setLimitWarning] = useState<string | null>(null);
     const [limitBlocked, setLimitBlocked] = useState<string | null>(null);
     const [orderType, setOrderType] = useState<OrderType>("delivery");
@@ -194,6 +196,48 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     // new key.
     const idempotencyKeyRef = useRef(crypto.randomUUID());
 
+    // The half-typed order is kept on the device (lib/orders/create-order-draft.ts),
+    // so a dialog that closes without the merchant meaning to loses nothing.
+    // Only a blank New order keeps one; a prefilled form never does.
+    const draftKey = tenantId && user?.id ? createOrderDraftKey(tenantId, user.id) : null;
+    const keepsDraft = open && !initialData && draftKey !== null;
+    /** Whether the form shows a draft put back from this device (the dialog says so, with a way to drop it). */
+    const [restored, setRestored] = useState(false);
+    // One report per dialog: a device that refuses storage (private mode,
+    // full) would otherwise report on every key press.
+    const draftFailureReported = useRef(false);
+    const withDraftStorage = <T,>(operation: string, run: (storage: Storage) => T): T | null => {
+        try {
+            return run(window.localStorage);
+        } catch (err) {
+            if (!draftFailureReported.current) {
+                draftFailureReported.current = true;
+                reportOrderError(err, { operation: `create-order-draft-${operation}` });
+            }
+            return null;
+        }
+    };
+    const discardDraft = () => {
+        setRestored(false);
+        if (draftKey) withDraftStorage("clear", (storage) => clearCreateOrderDraft(storage, draftKey));
+    };
+    const applyDraft = (draft: CreateOrderDraft) => {
+        idempotencyKeyRef.current = draft.idempotencyKey;
+        setOrderType(draft.orderType);
+        setTakeKind(draft.takeKind);
+        setTakenBy(draft.takenBy);
+        setTakePricing(draft.takePricing);
+        setFormData(draft.form);
+        setDiscount(draft.discount);
+        setDeliveryFee(draft.deliveryFee);
+        setIncludeDeliveryFee(draft.includeDeliveryFee);
+        if (draft.pickedCreatedAt) {
+            setCustomCreatedAt(draft.pickedCreatedAt);
+            setDateTouched(true);
+        }
+        setRestored(true);
+    };
+
     // Check plan limits when modal opens
     useEffect(() => {
         if (open && session?.access_token) {
@@ -245,6 +289,49 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         syncFromInitialData();
     }, [open]);
 
+    // A blank New order puts back the draft left on this device. After the
+    // effect above, so a date the merchant had picked wins over "now".
+    const restoreDraft = useEffectEvent(() => {
+        if (!keepsDraft || !draftKey) return;
+        const draft = withDraftStorage("read", (storage) => readCreateOrderDraft(storage, draftKey, Date.now()));
+        if (draft) applyDraft(draft);
+    });
+    useEffect(() => {
+        restoreDraft();
+    }, [keepsDraft]);
+
+    // Keep the draft as the merchant types. Two commits hold an empty form
+    // that is not the merchant's: the one in which the form starts keeping a
+    // draft (the draft is put back in the next one), and the reset of a close
+    // (handleClose empties the form before the parent closes it). Writing
+    // either would delete the draft, so neither is saved.
+    const draftWasKept = useRef(false);
+    const closing = useRef(false);
+    const saveDraft = useEffectEvent(() => {
+        const justStarted = keepsDraft && !draftWasKept.current;
+        draftWasKept.current = keepsDraft;
+        if (justStarted) closing.current = false;
+        if (!keepsDraft || !draftKey || justStarted || closing.current) return;
+        const draft: CreateOrderDraft = {
+            v: 1,
+            savedAt: Date.now(),
+            idempotencyKey: idempotencyKeyRef.current,
+            orderType,
+            takeKind,
+            takenBy,
+            takePricing,
+            form: formData,
+            discount,
+            deliveryFee,
+            includeDeliveryFee,
+            pickedCreatedAt: dateTouched ? customCreatedAt : null,
+        };
+        withDraftStorage("write", (storage) => writeCreateOrderDraft(storage, draftKey, draft));
+    });
+    useEffect(() => {
+        saveDraft();
+    }, [keepsDraft, formData, orderType, takeKind, takenBy, takePricing, discount, deliveryFee, includeDeliveryFee, customCreatedAt, dateTouched]);
+
     // Handle order type change
     const handleOrderTypeChange = (type: OrderType) => {
         setOrderType(type);
@@ -295,12 +382,28 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setDateTouched(false);
         setAutoFill(NO_FILL);
         setPrepaidHeard(false);
+        setRestored(false);
     };
 
+    /** Closes the dialog. A blank New order's draft stays on the device and comes back next time. */
     const handleClose = () => {
         if (isCreating) return;
+        closing.current = true;
         resetForm();
         onClose();
+    };
+
+    /** Cancel: the merchant drops this order, so its draft goes too. */
+    const handleCancel = () => {
+        if (isCreating) return;
+        discardDraft();
+        handleClose();
+    };
+
+    /** "Start fresh" on a restored draft: an empty form and no draft. */
+    const handleStartFresh = () => {
+        discardDraft();
+        resetForm();
     };
 
     const handleOrderIdChange = (value: string) => {
@@ -379,6 +482,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     // «مسح» starts the order over: what was said about the old fields (a fill's
     // phone line, a create's errors, the low-stock note, the fill light) goes too.
     const handleClearFields = () => {
+        discardDraft();
         setErrors({});
         setStockWarning(null);
         setEditingPriceIndex(null);
@@ -754,6 +858,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 });
                 if (takeResult.success) {
                     toast.success(t("orders.create.takeRecorded"));
+                    discardDraft();
                     if (createAndNew) {
                         resetForm();
                         setCreateAndNew(false);
@@ -795,6 +900,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                     } : undefined,
                 });
 
+                discardDraft();
                 if (createAndNew) {
                     resetForm();
                     setCreateAndNew(false);
@@ -901,6 +1007,9 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         handleOrderTypeChange,
         resetForm,
         handleClose,
+        handleCancel,
+        handleStartFresh,
+        restored,
         handleOrderIdChange,
         updateField,
         setPrimeDistrict,

@@ -207,6 +207,11 @@ interface TransientSlice {
    * — with `selectedOrder` still holding the snapshot captured last time, which
    * by then is stale. View preferences and filters are deliberately NOT cleared:
    * those are meant to persist, and are what `partialize` writes to storage.
+   *
+   * The New order dialog's flag is not cleared either: the pages call this when
+   * they unmount, and a page also unmounts when the window crosses 768 px and
+   * the phone and wide layouts swap, which must not close a half-typed order.
+   * OrdersCreateDialog, which lives in the orders layout, closes it on leaving.
    */
   resetTransientState: () => void;
 }
@@ -440,7 +445,6 @@ export const useOrderStore = create<OrderStore>()(
         // Modals and the order snapshots they hold
         isModalOpen: false,
         selectedOrder: null,
-        isCreateModalOpen: false,
         showDuplicateModal: false,
         duplicateOrder: null,
         cancelDialogOpen: false,
