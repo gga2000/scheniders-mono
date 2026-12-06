@@ -39,6 +39,8 @@ export const ROUTE_PERMISSIONS: Readonly<Record<string, RouteRule>> = {
     "/customers": { roles: EVERYONE },
     // Members read bookings like orders; RLS holds the writes to orders.create / orders.edit.
     "/bookings": { roles: EVERYONE },
+    // Members read offers and their numbers; RLS holds writes to products.edit.
+    "/offers": { roles: EVERYONE },
 };
 
 /** The rule for `pathname` (exact match, else the route it is nested under), or null when ungated. */

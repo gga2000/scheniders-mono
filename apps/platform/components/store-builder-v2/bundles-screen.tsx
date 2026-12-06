@@ -21,6 +21,7 @@ import { useEditorLocale } from "@/lib/editor-locale-context";
 import { ScreenHeader, screenHeaderActionCls, settingSwitchCls } from "./screen-header";
 import { BundleProductPicker } from "./bundle-product-picker";
 import { removeWithUndo } from "./undo-toast";
+import { OffersPageLink } from "./offers-page-link";
 
 export interface BundlesScreenProps {
     builder: UseStoreBuilderV2Return;
@@ -114,6 +115,7 @@ export function BundlesScreen({
             />
 
             <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5 *:max-w-3xl">
+                <OffersPageLink />
 
                 {bundles.length === 0 ? (
                     <button
