@@ -1,6 +1,4 @@
-"use client";
-
-import { Order } from "@/lib/supabase";
+import type { Order } from "@/lib/supabase";
 
 /**
  * Order Normalization Utilities

@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+
+/*
+ * Code that only ever runs on the server (route handlers, server actions, the
+ * Claude connector tools) must not reach a module marked "use client". Next
+ * swaps such a module's exports for client references on the server, and
+ * calling one throws "Attempted to call normalizeOrder() from the server"
+ * (SCHENIDERS-2P: every connector tool that looks up an order failed). Unit
+ * tests cannot see it: under vitest the directive is just a string.
+ *
+ * Followed through every value import, starting from the server-only files.
+ * `import type` is erased at build time and is not followed.
+ */
+
+const root = join(__dirname, "..");
+const SERVER_ROOTS = [/^app\/api\//, /^lib\/mcp\//, /^app\/actions\//];
+const USE_CLIENT = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/;
+const USE_SERVER = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use server["']/;
+const VALUE_IMPORT = /^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']/gm;
+
+function sourceFiles(dir: string, out: string[] = []): string[] {
+    for (const name of readdirSync(dir)) {
+        if (name === "node_modules" || name.startsWith(".")) continue;
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) sourceFiles(path, out);
+        else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) out.push(path);
+    }
+    return out;
+}
+
+function resolve(spec: string, from: string): string | null {
+    let base: string;
+    if (spec.startsWith("@/")) base = join(root, spec.slice(2));
+    else if (spec.startsWith(".")) base = join(dirname(from), spec);
+    else return null;
+    for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) {
+        if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+    }
+    return null;
+}
+
+describe("server-only code and \"use client\" modules", () => {
+    it("no route handler, server action or connector tool reaches a \"use client\" module", () => {
+        const files = ["app", "lib"].flatMap((d) => sourceFiles(join(root, d)));
+        const starts = files.filter((f) => {
+            const rel = relative(root, f);
+            return SERVER_ROOTS.some((re) => re.test(rel)) || USE_SERVER.test(readFileSync(f, "utf8"));
+        });
+
+        const offenders = new Set<string>();
+        const seen = new Set<string>();
+        const visit = (file: string, from: string) => {
+            const src = readFileSync(file, "utf8");
+            if (USE_CLIENT.test(src)) {
+                offenders.add(`${relative(root, from)} -> ${relative(root, file)}`);
+                return;
+            }
+            if (seen.has(file)) return;
+            seen.add(file);
+            for (const [, spec] of src.matchAll(VALUE_IMPORT)) {
+                const next = resolve(spec, file);
+                if (next) visit(next, file);
+            }
+        };
+        for (const start of starts) visit(start, start);
+
+        expect([...offenders].sort()).toEqual([]);
+    });
+});
