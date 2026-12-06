@@ -5,7 +5,7 @@
 // cart and checkout pages, so a bar's button to the checkout is drawn there
 // as a shopper with something in the cart sees it.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { emptyStoreConfigV2, type PageId, type StoreConfigV2 } from "@scheniders/shared";
@@ -72,6 +72,16 @@ function storeWithBars(): Tenant {
   };
 }
 
+/** The preview route, loaded once. Its first import pulls in every store
+ *  section, which on a busy CI runner takes most of a test's 5 s budget;
+ *  loading it in a hook keeps that one-time cost out of the first test,
+ *  which is about what the page draws, not how long its modules take. */
+let PreviewPage: typeof import("./page").default;
+
+beforeAll(async () => {
+  PreviewPage = (await import("./page")).default;
+}, 30_000);
+
 /** Unmounts what the test mounted, failed or not. */
 const unmounts: Array<() => void> = [];
 
@@ -79,7 +89,6 @@ const unmounts: Array<() => void> = [];
  *  until the preview cart has loaded. */
 async function mountPreview(pageId: PageId): Promise<HTMLElement> {
   window.history.replaceState(null, "", `/_preview/shop/${pageId}`);
-  const { default: PreviewPage } = await import("./page");
   const tree = await PreviewPage({
     params: Promise.resolve({ tenant: "shop", page_id: pageId }),
     searchParams: Promise.resolve({ token: "dev-preview-token", locale: "ar" }),
