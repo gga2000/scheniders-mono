@@ -19,7 +19,10 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
     return (
         <>
             {/* CENTER SECTION: Product, Phone, Address */}
-            <div className="flex-1 min-w-0 space-y-2 hidden md:block overflow-hidden">
+            {/* On a tablet (768-1279 px) this column never gets narrower than
+                200 px: the card's row wraps its buttons to a new line first
+                (order-card.tsx), so the product name and phone stay readable. */}
+            <div className="flex-1 min-w-0 md:max-xl:min-w-[200px] space-y-2 hidden md:block overflow-hidden">
                 {/* Product Row */}
                 <div className="flex items-center gap-3">
                     {/* Product Thumbnail - hidden in semi-compact */}

@@ -23,14 +23,18 @@ interface StripCellProps {
 const STAGGER_S = 0.09;
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
-/** One of the smaller figures of the Finances strip: label, number, and a change or a note. */
+/**
+ * One of the smaller figures of the Finances strip: label, number, and a change or a note.
+ * Below 1280 px the strip lays the cells out in rows (finance-strip.tsx), so the
+ * divider line before each cell gives way to the grid's gaps.
+ */
 export function StripCell({ label, hint, value, change = null, lowerIsBetter = false, note, order, testId }: StripCellProps) {
     const reduceMotion = useReducedMotion();
     const enter = order * STAGGER_S;
     return (
         <NumberTickerDelay.Provider value={Math.round((enter + 0.1) * 1000)}>
             <motion.div
-                className="min-w-0 border-s border-white/10 px-5 py-1"
+                className="min-w-0 border-s border-white/10 px-5 py-1 max-xl:border-s-0 max-xl:px-0"
                 title={hint}
                 data-cell={testId}
                 initial={reduceMotion ? false : { opacity: 0, y: 8 }}

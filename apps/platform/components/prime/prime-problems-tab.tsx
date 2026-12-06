@@ -306,7 +306,9 @@ function ProblemRow({
 
     return (
         <li data-prime-problem={problem.orderId} data-problem-kind={problem.kind} className={cn("border-t border-[#F0EDE7] first:border-t-0 dark:border-white/10", problem.handled && "opacity-70")}>
-            <div className="grid min-h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3">
+            {/* Below 1280 px (an iPad) the buttons go on their own line under the
+                parcel, so the name and number are never squeezed out. */}
+            <div className="grid min-h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 max-xl:grid-cols-1 max-xl:gap-2">
                 <div className="flex min-w-0 items-start gap-2.5">
                 {onPick ? (
                     <input

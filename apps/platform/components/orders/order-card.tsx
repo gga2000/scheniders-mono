@@ -152,9 +152,14 @@ function FullOrderCard(props: OrderCardProps) {
 
                 {/* Main content row, and the Prime band under it (desktop) */}
                 <div className="flex min-w-0 flex-1 flex-col">
+                {/* Tablet widths (768-1279 px, e.g. an iPad): the row wraps, so the
+                    buttons move to a line of their own when the card is too narrow
+                    for one line, instead of being cut off at the card's edge. The
+                    product and phone keep a readable width before that happens.
+                    1280 px and wider: one line, as always. */}
                 <div
                     className={cn(
-                        "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default",
+                        "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default md:max-xl:flex-wrap md:max-xl:gap-y-3",
                         compact === 1 ? "p-2.5" : "p-4",
                         onToggleSelection && "pl-10 md:pl-4" // Extra left padding on mobile for checkbox
                     )}
@@ -177,11 +182,12 @@ function FullOrderCard(props: OrderCardProps) {
 
                     <FullCardMobile m={m} />
 
-                    {/* DIVIDER - Desktop only */}
-                    <div className="w-px h-16 bg-[var(--card-border)] flex-shrink-0 hidden md:block dark:bg-white/5" />
+                    {/* DIVIDER - 1280 px and wider (on a tablet it would be left
+                        hanging at the end of the first line once the buttons wrap) */}
+                    <div className="w-px h-16 bg-[var(--card-border)] flex-shrink-0 hidden md:block md:max-xl:hidden dark:bg-white/5" />
 
                     {/* Prime chip sits above the buttons (Ali, 2026-11-07); the wrapper vanishes when the chip renders nothing */}
-                    <div className="hidden flex-shrink-0 flex-col items-end gap-2 md:flex">
+                    <div className="hidden flex-shrink-0 flex-col items-end gap-2 md:flex md:max-xl:ms-auto">
                         <div className="flex flex-wrap items-center justify-end gap-1.5 empty:hidden">
                             <PrimeChip order={order} />
                         </div>
