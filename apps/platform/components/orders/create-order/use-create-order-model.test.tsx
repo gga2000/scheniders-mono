@@ -11,6 +11,10 @@ vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products
 // Each line is its key; what it was filled with is read off the spy.
 const lang = vi.hoisted(() => ({ t: vi.fn<(key: string, vars?: Record<string, string | number>) => string>((key) => key) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: lang.t, locale: "ar" }) }));
+vi.mock("@/hooks/use-order-drafts", () => ({
+    useOrderDrafts: () => ({ data: [] }),
+    useOrderDraftActions: () => ({ save: async () => undefined, remove: async () => undefined }),
+}));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ success: true })) }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));

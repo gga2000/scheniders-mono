@@ -25,6 +25,7 @@ import { notificationService } from "@/lib/notification-service";
 import { toast } from "@/hooks/use-toast";
 import { OrdersDatePicker, SavedViewsTabs, StickyFilterBar } from "@/components/orders/page/lazy";
 import type { OrdersPageModel } from "./use-orders-page-model";
+import { OrderDraftsButton } from "./order-drafts-button";
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
@@ -553,6 +554,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     <PackageX className="w-4 h-4" />
                                                     <span className="whitespace-nowrap hidden lg:inline">{t("orders.ui.returns")}</span>
                                                 </button>
+                                                <OrderDraftsButton compact={sidebarExpanded} />
                                                 <button
                                                     onClick={() => setIsCreateModalOpen(true)}
                                                     title={t("orders.newOrder")}

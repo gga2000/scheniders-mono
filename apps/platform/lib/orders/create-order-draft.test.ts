@@ -3,6 +3,7 @@ import {
     CREATE_ORDER_DRAFT_PREFIX,
     CREATE_ORDER_DRAFT_TTL_MS,
     clearCreateOrderDraft,
+    clearCreateOrderDraftIf,
     createOrderDraftKey,
     draftHasContent,
     readCreateOrderDraft,
@@ -118,5 +119,19 @@ describe("create order draft", () => {
         writeCreateOrderDraft(storage, KEY, draft());
         clearCreateOrderDraft(storage, KEY);
         expect(readCreateOrderDraft(storage, KEY, NOW)).toBeNull();
+    });
+});
+
+describe("clearCreateOrderDraftIf", () => {
+    const A = "6f1d2a4e-3b7c-4d8e-9f00-0000000000aa";
+    const B = "6f1d2a4e-3b7c-4d8e-9f00-0000000000bb";
+
+    it("deletes the device copy only while it is still the saved draft", () => {
+        const s = new MemoryStorage();
+        writeCreateOrderDraft(s, KEY, draft({ draftId: B }));
+        clearCreateOrderDraftIf(s, KEY, A); // the merchant started another order meanwhile
+        expect(s.getItem(KEY)).not.toBeNull();
+        clearCreateOrderDraftIf(s, KEY, B);
+        expect(s.getItem(KEY)).toBeNull();
     });
 });
