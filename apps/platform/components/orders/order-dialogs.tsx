@@ -9,14 +9,7 @@ import { withOrderModalBoundary } from "@/components/orders/order-modal-boundary
 import { compareTwinsFor } from "@/lib/duplicate-window";
 import { useCustomerOrderHistory } from "@/hooks/use-customer-order-history";
 import type { Order, OrderItem, MessageTemplate } from "@/lib/supabase";
-import { useLanguage } from "@/hooks/use-language";
-import { toast } from "@/hooks/use-toast";
-import { useSetShieldExcused } from "@/hooks/use-shield-excuse";
-
-/** updateOrderStatus resolves { success: false } when the write failed or a newer change replaced it. */
-function statusWriteSucceeded(result: unknown): boolean {
-    return !(typeof result === "object" && result !== null && "success" in result && result.success === false);
-}
+import { useCloseOrder } from "@/hooks/use-close-order";
 
 const OrderDetailsModal = withOrderModalBoundary(
     "OrderDetailsModal",
@@ -84,6 +77,8 @@ interface OrderDialogsProps {
     displayedOrders: Order[];
     onSplitConfirm: (keptItems: OrderItem[], returnedItems: OrderItem[]) => Promise<boolean>;
     onStatusUpdate: (id: string, status: Order["status"], reason?: string, reasonId?: string) => Promise<unknown> | unknown;
+    /** Opens another order in the details window (fetches its full row): the window's previous / next. */
+    onOpenOrder: (order: Order) => void;
 }
 
 /**
@@ -108,6 +103,7 @@ export function OrderDialogs({
     displayedOrders,
     onSplitConfirm,
     onStatusUpdate,
+    onOpenOrder,
 }: OrderDialogsProps) {
     const {
         orders,
@@ -123,47 +119,8 @@ export function OrderDialogs({
         getDuplicateWindowAlert,
         isBlacklisted,
     } = useOrdersContext();
-    const { t } = useLanguage();
-    const setShieldExcused = useSetShieldExcused();
-    // "Our fault" in the cancel / reject dialog: the order costs the customer no Shield points.
-    const markOurFault = (orderId: string) =>
-        setShieldExcused.mutateAsync({ orderId, excused: true }).catch(() => {
-            toast({ title: t("shield.excuse.failed"), variant: "error" });
-        });
-
-    /**
-     * Close one order from the cancel or reject dialog. Once the write lands, a
-     * toast says so with an Undo that puts the order back in the status it had:
-     * the database then re-holds its stock and clears the reason and the "our
-     * fault" mark, as for any status change.
-     */
-    const closeOrder = async (
-        order: Order,
-        status: "cancelled" | "rejected",
-        reason: string,
-        reasonId: string | undefined,
-        ourFault: boolean,
-    ) => {
-        const previous = order.status;
-        const result = await onStatusUpdate(order.id, status, reason, reasonId);
-        if (!statusWriteSucceeded(result)) return;
-        if (ourFault) await markOurFault(order.id);
-        const id = order.sequence_number ? String(order.sequence_number) : order.order_id;
-        const undo = async () => {
-            const undone = await onStatusUpdate(order.id, previous);
-            if (statusWriteSucceeded(undone)) toast.success(t("orders.toast.undone"));
-        };
-        toast.success(t(status === "rejected" ? "orders.cxl.toast.rejected" : "orders.cxl.toast.cancelled", { id }), {
-            description: reason,
-            duration: 10_000,
-            action: {
-                label: t("orders.cxl.undo"),
-                onClick: () => {
-                    void undo();
-                },
-            },
-        });
-    };
+    // Cancel and reject: the write, the "our fault" mark and the Undo toast.
+    const closeOrder = useCloseOrder(onStatusUpdate);
 
     const {
         isModalOpen, setIsModalOpen,
@@ -207,6 +164,17 @@ export function OrderDialogs({
         ? compareTwinsFor(duplicateOrder, [...customerHistory, ...duplicateCandidates], getDuplicateWindowAlert(duplicateOrder.id))
         : [];
 
+    // Where the open order sits among the rows on screen, for the window's previous / next.
+    const openIndex = selectedOrder ? displayedOrders.findIndex((o) => o.id === selectedOrder.id) : -1;
+    const pager = openIndex >= 0 && displayedOrders.length > 1
+        ? {
+            position: openIndex + 1,
+            total: displayedOrders.length,
+            onPrev: openIndex > 0 ? () => onOpenOrder(displayedOrders[openIndex - 1]) : undefined,
+            onNext: openIndex < displayedOrders.length - 1 ? () => onOpenOrder(displayedOrders[openIndex + 1]) : undefined,
+        }
+        : undefined;
+
     return (
         <>
             {/*
@@ -234,6 +202,7 @@ export function OrderDialogs({
                     setTemplatePanelOpen(true);
                 }}
                 messageTemplates={workflowTemplates}
+                pager={pager}
             />
 
             {isMounted && (

@@ -16,7 +16,7 @@ import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleto
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
-    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, getConfirmBlockingTwin, t, setShowDuplicateModal, setDuplicateOrder, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading } = m;
+    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, getConfirmBlockingTwin, t, setShowDuplicateModal, setDuplicateOrder, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
 
     return (
         <AnimatePresence mode="wait">
@@ -101,6 +101,7 @@ export default function OrdersPage() {
                         displayedOrders={displayedOrders}
                         onSplitConfirm={handleSplitOrder}
                         onStatusUpdate={handleStatusUpdate}
+                        onOpenOrder={setSelectedOrderWithFetch}
                     />
 
                     <StockTodayDialog open={isStockTodayOpen} onOpenChange={setIsStockTodayOpen} />
