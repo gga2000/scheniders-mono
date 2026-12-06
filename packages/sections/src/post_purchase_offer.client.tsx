@@ -9,6 +9,7 @@ import { BentoCard, ChunkyButton, Section } from "./helpers/primitives";
 import { formatPrice } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { ORDER_UPDATED_EVENT, releaseDealCover } from "./helpers/deal-cover";
 import { DEAL_COPY_DEFAULTS } from "./post_purchase_offer/deal-copy";
 import { DealOverlay, type DealCopy } from "./post_purchase_offer/deal-view";
 import { ds } from "./post_purchase_offer/deal-strings";
@@ -71,10 +72,12 @@ function recordDealDeclined(orderId: string): void {
   }
 }
 
-/** Keep the thank-you recap honest after an accept: the stash is what the
- *  confirmation section re-reads on a reload. Storage failures leave the old
- *  recap, which the order itself (and the merchant's call) corrects. */
-function recordAccepted(offer: Offer, total: number): void {
+/** Keep the thank-you recap honest after an accept: the new line (marked
+ *  new), the server's total and delivery fee go in the stash, and the
+ *  confirmation section redraws from it at once and on a reload. Storage
+ *  failures leave the old recap, which the order itself (and the merchant's
+ *  call) corrects. */
+function recordAccepted(offer: Offer, added: Added): void {
   try {
     const raw = window.sessionStorage.getItem(STASH_KEY);
     if (!raw) return;
@@ -84,13 +87,37 @@ function recordAccepted(offer: Offer, total: number): void {
       STASH_KEY,
       JSON.stringify({
         ...stash,
-        items: [...items, { name: offer.name, variant: null, qty: 1, price: offer.offer_price }],
-        total,
+        items: [...items, { name: offer.name, variant: null, qty: 1, price: offer.offer_price, is_new: true }],
+        total: added.total,
+        ...(added.deliveryFee !== null ? { delivery_fee: added.deliveryFee } : {}),
+        deal_pending: false,
       }),
     );
   } catch (e) {
     console.warn("[post_purchase_offer] could not update the order recap", e);
+    return;
   }
+  window.dispatchEvent(new Event(ORDER_UPDATED_EVENT));
+}
+
+/** No deal is on its way any more (none came, it closed, or it was
+ *  answered): a reload opens on the receipt, with no cover. */
+function recordDealSettled(): void {
+  try {
+    const raw = window.sessionStorage.getItem(STASH_KEY);
+    if (!raw) return;
+    const stash = JSON.parse(raw) as Record<string, unknown>;
+    if (stash.deal_pending !== true) return;
+    window.sessionStorage.setItem(STASH_KEY, JSON.stringify({ ...stash, deal_pending: false }));
+  } catch (e) {
+    console.warn("[post_purchase_offer] could not settle the deal flag", e);
+  }
+}
+
+interface Added {
+  total: number;
+  /** The delivery fee as the server recorded it after the add. */
+  deliveryFee: number | null;
 }
 
 interface OffersBody {
@@ -110,7 +137,9 @@ type Phase =
       /** Local-clock ms of the server's closing time. */
       deadline: number;
       orderTotal: number | null;
-      screen: "main" | "last";
+      screen: "main" | "last" | "added";
+      /** The order total after a yes (the "added" screen). */
+      newTotal: number | null;
       busy: boolean;
       error: string | null;
     }
@@ -131,8 +160,21 @@ export function PostPurchaseOfferRender({
   // The proof lives only in this browser's session; nothing renders on the
   // server, so a shared thank-you link shows no offer to anyone else.
   useEffect(() => {
-    setProof(readProof(Date.now()));
+    const found = readProof(Date.now());
+    // No proof, no offer: lift the deal cover the <head> script may have put
+    // up (helpers/deal-cover).
+    if (!found) releaseDealCover();
+    setProof(found);
   }, []);
+
+  // The cover holds the screen only until this section knows: the deal is
+  // up (it sits above the cover), or there is none. Past the deal, a reload
+  // opens on the receipt.
+  useEffect(() => {
+    if (phase.kind === "idle") return;
+    releaseDealCover();
+    if (phase.kind !== "deal") recordDealSettled();
+  }, [phase.kind]);
 
   useEffect(() => {
     if (!proof) return;
@@ -157,6 +199,7 @@ export function PostPurchaseOfferRender({
             deadline,
             orderTotal: typeof body.order_total === "number" ? body.order_total : null,
             screen: "main",
+            newTotal: null,
             busy: false,
             error: null,
           });
@@ -192,8 +235,12 @@ export function PostPurchaseOfferRender({
       headers: { "content-type": "application/json", [PROOF_HEADER]: proof.upsell_token },
       body: JSON.stringify({ product_id: productId }),
     });
-    const body = (await r.json()) as { success?: boolean; total?: number };
-    return r.ok && body.success && typeof body.total === "number" ? body.total : null;
+    const body = (await r.json()) as { success?: boolean; total?: number; delivery_fee?: number };
+    if (!r.ok || !body.success || typeof body.total !== "number") return null;
+    return {
+      total: body.total,
+      deliveryFee: typeof body.delivery_fee === "number" ? body.delivery_fee : null,
+    } satisfies Added;
   };
 
   if (phase.kind === "deal") {
@@ -209,10 +256,11 @@ export function PostPurchaseOfferRender({
     const acceptDeal = async () => {
       setPhase({ ...phase, busy: true, error: null });
       try {
-        const total = await post(phase.offer.product_id);
-        if (total !== null) {
-          recordAccepted(phase.offer, total);
-          setPhase({ kind: "accepted", total });
+        const added = await post(phase.offer.product_id);
+        if (added !== null) {
+          recordAccepted(phase.offer, added);
+          // Show what was added and the new total before the receipt.
+          setPhase({ ...phase, screen: "added", newTotal: added.total, busy: false, error: null });
           return;
         }
         // The window closed or the order moved on: retrying cannot help.
@@ -221,6 +269,11 @@ export function PostPurchaseOfferRender({
         console.warn("[post_purchase_offer] deal accept failed", e);
         setPhase({ ...phase, busy: false, error: ds("addError", locale) });
       }
+    };
+    const finishDeal = () => {
+      setPhase({ kind: "accepted", total: phase.newTotal ?? 0 });
+      // Back to the top, where the receipt now shows the new line and total.
+      window.scrollTo({ top: 0 });
     };
     const declineDeal = () => {
       if (phase.screen === "main") {
@@ -238,11 +291,13 @@ export function PostPurchaseOfferRender({
         deadline={phase.deadline}
         orderTotal={phase.orderTotal}
         screen={phase.screen}
+        newTotal={phase.newTotal}
         busy={phase.busy}
         error={phase.error}
         onAccept={acceptDeal}
         onDecline={declineDeal}
         onExpire={closeDeal}
+        onDone={finishDeal}
       />
     );
   }
@@ -271,10 +326,10 @@ export function PostPurchaseOfferRender({
   const accept = async () => {
     setPhase({ ...phase, busy: true, error: null });
     try {
-      const total = await post(offer.product_id);
-      if (total !== null) {
-        recordAccepted(offer, total);
-        setPhase({ kind: "accepted", total });
+      const added = await post(offer.product_id);
+      if (added !== null) {
+        recordAccepted(offer, added);
+        setPhase({ kind: "accepted", total: added.total });
         return;
       }
       // The order moved on (ops touched it, the window closed, stock went).

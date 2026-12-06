@@ -107,12 +107,16 @@ export function ReceiptRow({
   rtl,
   label,
   note,
+  tag,
   value,
   strong = false,
 }: {
   rtl: boolean;
   label: string;
   note?: string;
+  /** A short mark after the label, such as "new" on a line added after the
+   *  order. */
+  tag?: string;
   value: ReactNode;
   strong?: boolean;
 }) {
@@ -133,6 +137,9 @@ export function ReceiptRow({
       >
         <span>{label}</span>
         {note ? <bdi className="shrink-0 text-xs text-bk-ink-faint tabular-nums">{note}</bdi> : null}
+        {tag ? (
+          <span className="shrink-0 rounded-bk-pill bg-bk-success/15 px-2 py-px text-[11px] font-bold text-bk-ink">{tag}</span>
+        ) : null}
       </span>
       <span
         className={cn(

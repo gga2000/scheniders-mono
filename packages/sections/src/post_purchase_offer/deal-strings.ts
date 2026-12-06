@@ -33,6 +33,16 @@ const STRINGS = {
   lastOriginal: { ar: "والسعر الأصلي", en: "And the original price", ku: "و نرخی ڕەسەن" },
   lastAccept: { ar: "إي، ضيفه قبل لا يطير", en: "Yes, add it before it's gone", ku: "بەڵێ، زیادی بکە پێش ئەوەی بڕوات" },
   lastDecline: { ar: "لا شكراً، روح لطلبي", en: "No thanks, take me to my order", ku: "نەخێر سوپاس، بمبە بۆ داواکاریەکەم" },
+  skip: { ar: "لا شكراً", en: "No thanks", ku: "نەخێر سوپاس" },
+  addedTitle: { ar: "انضاف لطلبك", en: "Added to your order", ku: "زیادکرا بۆ داواکاریەکەت" },
+  addedNew: { ar: "جديد", en: "New", ku: "نوێ" },
+  addedTotal: { ar: "مجموع طلبك هسه", en: "Your order total now", ku: "کۆی داواکاریەکەت ئێستا" },
+  addedCash: {
+    ar: "تدفعه كاش للمندوب لما يوصلك، ويه باقي طلبك.",
+    en: "Pay it in cash to the courier when it arrives, with the rest of your order.",
+    ku: "کاتێک گەیشت بە نەختینە بە گەیەنەر دەیدەیت، لەگەڵ باقی داواکاریەکەت.",
+  },
+  addedDone: { ar: "تمام، شوف طلبي", en: "Great, show my order", ku: "باشە، داواکاریەکەم نیشان بدە" },
   addError: { ar: "ما كدرنا نضيفه. طلبك مثل ما هو.", en: "Couldn't add it. Your order is unchanged.", ku: "نەمانتوانی زیادی بکەین. داواکاریەکەت وەک خۆیەتی." },
 } as const satisfies Record<string, Record<"ar" | "en" | "ku", string>>;
 

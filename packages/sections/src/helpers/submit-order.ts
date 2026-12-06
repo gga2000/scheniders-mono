@@ -43,6 +43,9 @@ export interface PlacedOrder {
   orderId?: string;
   /** Proof this browser placed it (server-minted, short-lived). */
   upsellToken?: string;
+  /** A post-purchase deal is coming for this order (a hint for the
+   *  thank-you page's cover; the upsell route decides the deal). */
+  dealPending?: boolean;
   total?: number;
   /** The delivery fee recorded on the order, part of `total`. */
   deliveryFee?: number;
@@ -67,12 +70,14 @@ export function readPlacedOrder(data: unknown): PlacedOrder {
   const total = num(d.total);
   const deliveryFee = num(d.deliveryFee);
   const duplicate = bool(d.duplicate);
+  const dealPending = bool(d.dealPending);
   if (orderNumber !== undefined) order.orderNumber = orderNumber;
   if (orderId !== undefined) order.orderId = orderId;
   if (upsellToken !== undefined) order.upsellToken = upsellToken;
   if (total !== undefined) order.total = total;
   if (deliveryFee !== undefined) order.deliveryFee = deliveryFee;
   if (duplicate !== undefined) order.duplicate = duplicate;
+  if (dealPending !== undefined) order.dealPending = dealPending;
   return order;
 }
 

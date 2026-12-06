@@ -1151,6 +1151,9 @@ export function PdpDirectOrderRender({
             // readers ignore them.
             order_id: data.orderId ?? null,
             upsell_token: data.upsellToken ?? null,
+            // A post-purchase deal is coming: the thank-you page opens covered
+            // until it is on screen (app/deal-cover).
+            deal_pending: data.dealPending === true,
             // Lets the thank-you page greet the buyer by name; optional so
             // older readers of the stash keep working unchanged.
             customer_name: form.customer_name.trim(),

@@ -50,7 +50,10 @@ const copy: DealCopy = {
   lastSub: DEAL_COPY_DEFAULTS.deal_last_sub_i18n.ar,
 };
 
-function mount(screenName: "main" | "last", handlers: Partial<Record<"onAccept" | "onDecline" | "onExpire", () => void>> = {}) {
+function mount(
+  screenName: "main" | "last" | "added",
+  handlers: Partial<Record<"onAccept" | "onDecline" | "onExpire" | "onDone", () => void>> = {},
+) {
   return render(
     <DealOverlay
       offer={offer}
@@ -59,11 +62,13 @@ function mount(screenName: "main" | "last", handlers: Partial<Record<"onAccept" 
       deadline={NOW + 9 * 60_000 + 42_000}
       orderTotal={36750}
       screen={screenName}
+      newTotal={screenName === "added" ? 55750 : null}
       busy={false}
       error={null}
       onAccept={handlers.onAccept ?? (() => undefined)}
       onDecline={handlers.onDecline ?? (() => undefined)}
       onExpire={handlers.onExpire ?? (() => undefined)}
+      onDone={handlers.onDone ?? (() => undefined)}
     />,
   );
 }
@@ -92,11 +97,13 @@ describe("DealOverlay", () => {
         deadline={NOW + 60_000}
         orderTotal={30000}
         screen="main"
+        newTotal={null}
         busy={false}
         error={null}
         onAccept={() => undefined}
         onDecline={() => undefined}
         onExpire={() => undefined}
+        onDone={() => undefined}
       />,
     );
     expect(document.body.textContent).not.toContain("بدون توصيل زيادة");
@@ -128,6 +135,33 @@ describe("DealOverlay", () => {
   });
 });
 
+describe("DealOverlay ways out and after a yes", () => {
+  it("keeps a no-thanks under the gold button, on screen without scrolling", () => {
+    const onDecline = vi.fn();
+    mount("main", { onDecline });
+    const bar = screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" }).parentElement;
+    const skip = Array.from(bar?.querySelectorAll("button") ?? []).find((b) => b.textContent === "لا شكراً");
+    expect(skip).toBeTruthy();
+    if (skip) fireEvent.click(skip);
+    expect(onDecline).toHaveBeenCalled();
+  });
+
+  it("shows what was added, marked new, and the order's new total, until the shopper closes it", () => {
+    const onDone = vi.fn();
+    const onExpire = vi.fn();
+    mount("added", { onDone, onExpire });
+    const text = document.body.textContent ?? "";
+    for (const s of ["انضاف لطلبك", "انفوي", "جديد", "مجموع طلبك هسه", "55,750"]) expect(text).toContain(s);
+    // The clock no longer closes it once the deal is taken.
+    act(() => {
+      vi.advanceTimersByTime(11 * 60_000);
+    });
+    expect(onExpire).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "تمام، شوف طلبي" }));
+    expect(onDone).toHaveBeenCalled();
+  });
+});
+
 describe("DealOverlay placement", () => {
   it("renders at the top of the page, outside the section box that a scroll reveal may hide", () => {
     const host = document.createElement("div");
@@ -141,11 +175,13 @@ describe("DealOverlay placement", () => {
         deadline={NOW + 60_000}
         orderTotal={36750}
         screen="main"
+        newTotal={null}
         busy={false}
         error={null}
         onAccept={() => undefined}
         onDecline={() => undefined}
         onExpire={() => undefined}
+        onDone={() => undefined}
       />,
       { container: host },
     );

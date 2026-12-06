@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { writeOrderDraft } from "./helpers/order-draft";
+import { ORDER_UPDATED_EVENT } from "./helpers/deal-cover";
 import order_confirmation, { type Props } from "./order_confirmation";
 import pdp_direct_order from "./pdp_direct_order";
 import { EXPRESS_STASH, IRAQ_DRAFT_CONFIRMATION_BASE, LONG_TITLE_LINE, pageCtx } from "./_cart-checkout-fixtures";
@@ -76,6 +77,32 @@ describe("order_confirmation delivery line", () => {
   it("adds no line for a stash written before the fee was saved", () => {
     const view = mount(SOFT, EXPRESS_STASH);
     expect(view.querySelector('[data-recap-line="delivery"]')).toBeNull();
+  });
+});
+
+describe("order_confirmation after a post-purchase add", () => {
+  // The deal rewrites the stash and fires ORDER_UPDATED_EVENT: the receipt
+  // shows the added line, marked new, and the server's total at once.
+  const BEFORE = { ...EXPRESS_STASH, delivery_fee: 0, total: 36750 };
+  const AFTER = {
+    ...BEFORE,
+    items: [...BEFORE.items, { name: "انفوي", variant: null, qty: 1, price: 19000, is_new: true }],
+    total: 55750,
+  };
+
+  it("redraws both recap styles from the stash, the new line marked new", () => {
+    for (const props of [IRAQ_DRAFT_CONFIRMATION_BASE, SOFT]) {
+      const view = mount(props, BEFORE);
+      expect(view.textContent).not.toContain("جديد");
+      act(() => {
+        window.sessionStorage.setItem("schn:last-order", JSON.stringify(AFTER));
+        window.dispatchEvent(new Event(ORDER_UPDATED_EVENT));
+      });
+      expect(view.textContent).toContain("انفوي");
+      expect(view.textContent).toContain("جديد");
+      expect(view.textContent).toContain("55,750");
+      cleanup();
+    }
   });
 });
 

@@ -34,6 +34,7 @@ import { EyebrowChip, MaterialIcon, Section, WhatsAppButton } from "./helpers/pr
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { readsRtl } from "./helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT, SoftWhatsappLink } from "./helpers/soft-commerce";
+import { ORDER_UPDATED_EVENT } from "./helpers/deal-cover";
 import { cn } from "./helpers/utils";
 import { PRESSABLE } from "./helpers/utils";
 import { StoreLink, useStoreBase } from "./helpers/store-context";
@@ -61,6 +62,8 @@ interface StashedItem {
   variant: string | null;
   qty: number;
   price: number;
+  /** Added after the order by the post-purchase deal: tagged "new". */
+  is_new?: boolean;
 }
 
 interface StashedOrder {
@@ -121,6 +124,7 @@ function parseStash(raw: string | null, now: number): StashedOrder | null {
       variant: typeof i.variant === "string" ? i.variant : null,
       qty: i.qty,
       price: i.price,
+      ...(i.is_new === true ? { is_new: true } : {}),
     })),
     ...(typeof o.delivery_fee === "number" && o.delivery_fee >= 0
       ? { delivery_fee: o.delivery_fee }
@@ -257,6 +261,7 @@ const RECEIPT_STRINGS = {
   delivery: { ar: "التوصيل", en: "Delivery" },
   free: { ar: "مجاني", en: "Free" },
   discount: { ar: "الخصم", en: "Discount" },
+  added: { ar: "جديد", en: "New" },
 } satisfies Record<string, I18nString>;
 
 /** What sits between the items and the total, from the order as saved: the
@@ -269,6 +274,15 @@ function receiptExtras(order: StashedOrder): { delivery: number; discount: numbe
     delivery: order.delivery_fee,
     discount: Math.max(items + order.delivery_fee - order.total, 0),
   };
+}
+
+/** The mark on a line the post-purchase deal added after the order. */
+function NewTag({ locale }: { locale: LocaleCode }) {
+  return (
+    <span className="ms-1.5 inline-block rounded-bk-pill bg-bk-success/15 px-2 py-px align-middle font-label text-[11px] font-bold text-bk-ink">
+      {resolveI18n(RECEIPT_STRINGS.added, locale)}
+    </span>
+  );
 }
 
 function Recap({
@@ -298,6 +312,7 @@ function Recap({
                 <span className="text-bk-ink-soft"> · {it.variant}</span>
               ) : null}
               <span className="text-bk-ink-soft tabular-nums"> × {it.qty}</span>
+              {it.is_new ? <NewTag locale={locale} /> : null}
             </span>
             <span className="whitespace-nowrap font-display font-black tabular-nums">
               {formatPrice(it.price * it.qty, locale)}
@@ -366,6 +381,7 @@ function SoftRecap({
                 rtl={rtl}
                 label={it.variant ? `${it.display_name ?? it.name} · ${it.variant}` : (it.display_name ?? it.name)}
                 note={`× ${it.qty}`}
+                tag={it.is_new ? resolveI18n(RECEIPT_STRINGS.added, locale) : undefined}
                 value={<bdi>{formatPrice(it.price * it.qty, locale)}</bdi>}
               />
             </li>
@@ -408,6 +424,11 @@ export function OrderConfirmationRender({
   const [stash, setStash] = useState<StashedOrder | null>(null);
   useEffect(() => {
     setStash(readStash());
+    // A post-purchase add rewrites the stash: redraw the receipt from it, so
+    // the new line and total show without a reload.
+    const refresh = () => setStash(readStash());
+    window.addEventListener(ORDER_UPDATED_EVENT, refresh);
+    return () => window.removeEventListener(ORDER_UPDATED_EVENT, refresh);
   }, []);
 
   const runtimeOrder = ctx.runtime.order_number?.trim() ?? "";

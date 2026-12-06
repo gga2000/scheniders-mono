@@ -21,7 +21,7 @@ import {
   toOmsGovernorateCode,
 } from "@scheniders/shared";
 import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
-import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule } from "@scheniders/shared";
+import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, eligiblePostPurchaseDeals, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
@@ -94,6 +94,10 @@ interface SubmitCheckoutResult {
    *  page's post-purchase offer (see lib/order-upsell-proof). Only the
    *  response that created the order carries it. */
   upsellToken?: string;
+  /** This order qualifies for one of the store's post-purchase deals: the
+   *  thank-you page opens covered until the deal is on screen. A hint only;
+   *  the upsell route decides what is offered. */
+  dealPending?: boolean;
   /** Set when the checkout rate limit refused the order (seconds to wait). */
   retryAfterSeconds?: number;
   /** EC17: this answers an order the same idempotency key already placed, so
@@ -354,7 +358,7 @@ export async function submitCheckout(
   // variants, price breaks, bumps) only need the order's own ids, so they go
   // out together: one wait instead of five. Each result is checked in the
   // order it always was, so a failed read answers the shopper exactly as before.
-  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead] = await Promise.all([
+  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead] = await Promise.all([
     supabase
       .from("products")
       .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id")
@@ -381,6 +385,14 @@ export async function submitCheckout(
       .select("product_id, bump_product_id, discount_percentage, is_active")
       .in("product_id", productIds)
       .eq("tenant_id", payload.tenantId),
+    // The store's post-purchase deals, only to tell the thank-you page that
+    // one is coming (`dealPending`), so it opens on the deal and not on a
+    // receipt the deal then covers. The upsell route decides the deal itself.
+    supabase
+      .from("post_purchase_offers")
+      .select("id, offer_product_id, trigger_product_ids, offer_price, window_minutes, is_active, display_order")
+      .eq("tenant_id", payload.tenantId)
+      .eq("is_active", true),
   ]);
   const { data: products, error: productsErr } = productsRead;
 
@@ -1180,6 +1192,11 @@ export async function submitCheckout(
     orderId && proofSecret
       ? signUpsellProof({ tenantId: payload.tenantId, orderId }, proofSecret)
       : undefined;
+  // A failed deals read only costs the early cover: the thank-you page still
+  // asks the upsell route and shows the deal when it answers.
+  if (dealsRead.error) console.error("[checkout] post-purchase deals read failed:", dealsRead.error);
+  const dealPending =
+    upsellToken !== undefined && eligiblePostPurchaseDeals(orderData.items, dealsRead.data).length > 0;
 
   return {
     success: true,
@@ -1193,5 +1210,6 @@ export async function submitCheckout(
         ? { discount: { code: referral.code, amount: referralApplied } }
         : {}),
     ...(upsellToken ? { upsellToken } : {}),
+    ...(dealPending ? { dealPending: true } : {}),
   };
 }
