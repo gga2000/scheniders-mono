@@ -88,6 +88,7 @@ describe("queueOrderConfirmation", () => {
 
   it("hands only the order id to QStash, and only after the response", async () => {
     configure();
+    installOrders([{ id: ORDER, tenant_id: TENANT, items: [] }]);
     H.publishJSON.mockResolvedValue({ messageId: "msg_1" });
     queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
 
@@ -105,7 +106,46 @@ describe("queueOrderConfirmation", () => {
       retries: 3,
       deduplicationId: `storefront-order-confirmation-${ORDER}`,
     });
-    expect(createSupabaseServiceClient).not.toHaveBeenCalled();
+  });
+
+  describe("an order that qualifies for a post-purchase deal", () => {
+    const TRIGGER = "a1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+    const deal = (over: Row = {}): Row => ({
+      id: "deal-1",
+      tenant_id: TENANT,
+      offer_product_id: "envoy",
+      trigger_product_ids: [TRIGGER],
+      offer_price: 19000,
+      window_minutes: 10,
+      is_active: true,
+      display_order: 0,
+      ...over,
+    });
+    const install = (deals: Row[]) => {
+      const fake = createFakeSupabase({
+        orders: [{ id: ORDER, tenant_id: TENANT, items: [{ product_id: TRIGGER, quantity: 1, price: 36750 }] }],
+        post_purchase_offers: deals,
+      });
+      vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
+    };
+
+    it("holds the confirmation until the deal has closed, so it cannot close the deal early", async () => {
+      configure();
+      install([deal()]);
+      H.publishJSON.mockResolvedValue({ messageId: "msg_1" });
+      queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+      await respondThenRunAfter();
+      expect(H.publishJSON).toHaveBeenCalledWith(expect.objectContaining({ delay: 10 * 60 + 30 }));
+    });
+
+    it("sends right away when the deal is for another shop or another product", async () => {
+      configure();
+      install([deal({ tenant_id: OTHER_TENANT }), deal({ id: "d2", trigger_product_ids: ["other"] })]);
+      H.publishJSON.mockResolvedValue({ messageId: "msg_1" });
+      queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+      await respondThenRunAfter();
+      expect(H.publishJSON.mock.calls[0]?.[0]).not.toHaveProperty("delay");
+    });
   });
 
   it("flags the order for staff when QStash refuses it, keeping its other reasons", async () => {

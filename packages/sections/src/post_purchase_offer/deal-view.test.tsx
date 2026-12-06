@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+// The deal page: the approved copy and numbers on screen, the real clock
+// closing it at zero, and the last-chance screen at the SAME price.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { DealOverlay, type DealCopy } from "./deal-view";
+import { DEAL_COPY_DEFAULTS } from "./deal-copy";
+import type { Offer } from "./offer";
+
+vi.mock("next/image", () => ({
+  default: ({ alt }: { alt: string }) => <span data-img={alt} />,
+}));
+
+const NOW = Date.UTC(2026, 11, 6, 12, 0, 0);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const offer: Offer = {
+  kind: "deal",
+  product_id: "p",
+  name: "انفوي",
+  image_url: "https://x/envoy.png",
+  base_price: 24000,
+  offer_price: 19000,
+  compare_at_price: 42000,
+  discount_percentage: 21,
+  headline: null,
+  description: null,
+  expires_at: new Date(NOW + 9 * 60_000 + 42_000).toISOString(),
+  attributes: [],
+  total_if_added: 55750,
+};
+
+const copy: DealCopy = {
+  badge: DEAL_COPY_DEFAULTS.deal_badge_i18n.ar,
+  eyebrow: DEAL_COPY_DEFAULTS.deal_eyebrow_i18n.ar,
+  headline: DEAL_COPY_DEFAULTS.deal_headline_i18n.ar,
+  storePriceLabel: DEAL_COPY_DEFAULTS.deal_store_price_label_i18n.ar,
+  hookTitle: DEAL_COPY_DEFAULTS.deal_hook_title_i18n.ar,
+  acceptLabel: DEAL_COPY_DEFAULTS.deal_accept_label_i18n.ar,
+  lastSub: DEAL_COPY_DEFAULTS.deal_last_sub_i18n.ar,
+};
+
+function mount(screenName: "main" | "last", handlers: Partial<Record<"onAccept" | "onDecline" | "onExpire", () => void>> = {}) {
+  return render(
+    <DealOverlay
+      offer={offer}
+      locale="ar"
+      copy={copy}
+      deadline={NOW + 9 * 60_000 + 42_000}
+      orderTotal={36750}
+      screen={screenName}
+      busy={false}
+      error={null}
+      onAccept={handlers.onAccept ?? (() => undefined)}
+      onDecline={handlers.onDecline ?? (() => undefined)}
+      onExpire={handlers.onExpire ?? (() => undefined)}
+    />,
+  );
+}
+
+describe("DealOverlay", () => {
+  it("shows the headline, the price, the ladder, the new total and a button that names the price", () => {
+    const { container } = mount("main");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByText("حصّل هذا العطر بأقل من سعر الجملة!")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" })).toBeTruthy();
+    const text = container.textContent ?? "";
+    for (const s of ["19,000", "42,000", "24,000", "توفّر 23,000", "55,750", "09:42", "لا شكراً، ما أريد أوفّر 23,000"]) {
+      expect(text).toContain(s);
+    }
+  });
+
+  it("promises no extra delivery only when the total grows by the price alone", () => {
+    expect(mount("main").container.textContent).toContain("بدون توصيل زيادة");
+    cleanup();
+    const { container } = render(
+      <DealOverlay
+        offer={offer}
+        locale="ar"
+        copy={copy}
+        deadline={NOW + 60_000}
+        orderTotal={30000}
+        screen="main"
+        busy={false}
+        error={null}
+        onAccept={() => undefined}
+        onDecline={() => undefined}
+        onExpire={() => undefined}
+      />,
+    );
+    expect(container.textContent).not.toContain("بدون توصيل زيادة");
+  });
+
+  it("closes itself when the clock reaches zero", () => {
+    const onExpire = vi.fn();
+    mount("main", { onExpire });
+    act(() => {
+      vi.advanceTimersByTime(9 * 60_000 + 41_000);
+    });
+    expect(onExpire).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(onExpire).toHaveBeenCalled();
+  });
+
+  it("offers the same price on the last-chance screen, and says the price goes back", () => {
+    const onAccept = vi.fn();
+    const { container } = mount("last", { onAccept });
+    const text = container.textContent ?? "";
+    expect(text).toContain("لا تفوتك آخر فرصة");
+    expect(text).toContain("19,000");
+    expect(text).toContain("بعد ما تطلع، السعر يرجع");
+    expect(text).toContain("24,000");
+    fireEvent.click(screen.getByRole("button", { name: "إي، ضيفه قبل لا يطير" }));
+    expect(onAccept).toHaveBeenCalled();
+  });
+});

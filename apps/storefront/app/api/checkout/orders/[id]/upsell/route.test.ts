@@ -371,3 +371,121 @@ describe("what lands on the order", () => {
     expect(createSupabaseServiceClient).not.toHaveBeenCalled();
   });
 });
+
+describe("fixed-price deals", () => {
+  const DEAL_PRODUCT = "c1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+  const NOTES_DEF = "d1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+  const dealProduct: Row = {
+    id: DEAL_PRODUCT,
+    tenant_id: TENANT,
+    name: "Envoy long name",
+    short_name: "Envoy",
+    image_url: "https://x/envoy.png",
+    price: 24000,
+    website_price: null,
+    compare_at_price: 42000,
+    status: "active",
+    is_visible: true,
+    is_archived: false,
+    is_supply: false,
+    stock_quantity: 5,
+    reserved_quantity: 0,
+  };
+  const dealRow = (over: Row = {}): Row => ({
+    id: "deal-1",
+    tenant_id: TENANT,
+    offer_product_id: DEAL_PRODUCT,
+    trigger_product_ids: [PARENT],
+    offer_price: 19000,
+    window_minutes: 10,
+    is_active: true,
+    display_order: 0,
+    ...over,
+  });
+  const withDeal = (over: Record<string, Row[]> = {}) => {
+    const base = tables();
+    return tables({
+      products: [...base.products, dealProduct],
+      post_purchase_offers: [dealRow()],
+      product_attribute_defs: [
+        {
+          id: NOTES_DEF,
+          tenant_id: TENANT,
+          key: "notes",
+          name_i18n: { ar: "هرم الروائح" },
+          kind: "group_list",
+          options: null,
+          group_keys: [{ key: "top", label_i18n: { ar: "المقدمة" } }],
+          range_min: null,
+          range_max: null,
+          unit_i18n: null,
+          is_filterable: false,
+          is_comparable: false,
+          display_order: 0,
+        },
+      ],
+      product_attribute_values: [
+        { tenant_id: TENANT, product_id: DEAL_PRODUCT, attribute_def_id: NOTES_DEF, value: { top: ["نعناع"] } },
+      ],
+      ...over,
+    });
+  };
+
+  it("offers the deal first, at its fixed price, with a closing time that never moves", async () => {
+    const created = new Date(Date.now() - 2 * 60_000).toISOString();
+    install(withDeal({ orders: [order({ created_at: created })] }));
+    const body = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(body.offers.map((o: Row) => [o.kind, o.product_id])).toEqual([
+      ["deal", DEAL_PRODUCT],
+      ["bump", ADDON],
+    ]);
+    const [deal] = body.offers;
+    expect(deal).toMatchObject({
+      name: "Envoy",
+      base_price: 24000,
+      offer_price: 19000,
+      compare_at_price: 42000,
+      expires_at: new Date(Date.parse(created) + 10 * 60_000).toISOString(),
+      // 30,000 + 19,000 = 49,000, under the 60,000 free-delivery line.
+      total_if_added: 30000 + 19000 + 5000,
+    });
+    expect(deal.attributes).toEqual([expect.objectContaining({ kind: "group_list", value: { top: ["نعناع"] } })]);
+  });
+
+  it("adds the deal to the order at the fixed price", async () => {
+    const fake = install(withDeal());
+    const res = await POST(postReq({ product_id: DEAL_PRODUCT }, proofFor()), ctx());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ success: true, offer_price: 19000, total: 54000 });
+    const stored = storedOrder(fake);
+    expect(stored.items.at(-1)).toMatchObject({ product_id: DEAL_PRODUCT, price: 19000, quantity: 1, name: "Envoy" });
+    expect(stored.price).toBe(49000);
+  });
+
+  it("is gone once its clock reaches zero, and cannot be accepted", async () => {
+    const created = new Date(Date.now() - 10 * 60_000 - 1000).toISOString();
+    const fake = install(withDeal({ orders: [order({ created_at: created })] }));
+    const body = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(body.offers.map((o: Row) => o.kind)).toEqual(["bump"]);
+    expect((await POST(postReq({ product_id: DEAL_PRODUCT }, proofFor()), ctx())).status).toBe(409);
+    expect(fake.writes).toEqual([]);
+  });
+
+  it("is not offered after an order without a trigger product", async () => {
+    install(withDeal({ post_purchase_offers: [dealRow({ trigger_product_ids: [OTHER_TENANT] })] }));
+    const body = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(body.offers.map((o: Row) => o.kind)).toEqual(["bump"]);
+  });
+
+  it("is never offered at or above the price anyone pays today", async () => {
+    install(withDeal({ post_purchase_offers: [dealRow({ offer_price: 24000 })] }));
+    const body = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(body.offers.map((o: Row) => o.kind)).toEqual(["bump"]);
+  });
+
+  it("ignores another shop's deal", async () => {
+    install(withDeal({ post_purchase_offers: [dealRow({ tenant_id: OTHER_TENANT })] }));
+    const body = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(body.offers.map((o: Row) => o.kind)).toEqual(["bump"]);
+  });
+});

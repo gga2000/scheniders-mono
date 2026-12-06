@@ -1,0 +1,46 @@
+// The deal page's fixed lines, in the short Iraqi shopper voice
+// (apps/storefront/app/shopper-voice.test.ts reads this file). The lines a
+// merchant may want to change (headline, badge, button) are section props.
+
+import { resolveI18n, type LocaleCode } from "@scheniders/shared";
+
+const STRINGS = {
+  orderIn: { ar: "طلبك وصلنا", en: "We got your order", ku: "داواکاریەکەت گەیشت" },
+  endsIn: { ar: "ينتهي بعد", en: "Ends in", ku: "کۆتایی دێت لە" },
+  ladderTitle: { ar: "شوف شكد نزل السعر", en: "See how far the price dropped", ku: "سەیرکە نرخ چەند دابەزی" },
+  ladderOriginal: { ar: "السعر الأصلي", en: "Original price", ku: "نرخی ڕەسەن" },
+  ladderYours: { ar: "سعرك إنت، بعد طلبك", en: "Your price, after your order", ku: "نرخی تۆ، دوای داواکاریەکەت" },
+  ladderNote: {
+    ar: "هذا السعر ينفتح بس بعد طلب، وما يرجع إذا طلعت من الصفحة.",
+    en: "This price only opens after an order, and it won't come back once you leave.",
+    ku: "ئەم نرخە تەنها دوای داواکاری دەکرێتەوە، و دوای ڕۆیشتن ناگەڕێتەوە.",
+  },
+  save: { ar: "توفّر {amount}", en: "You save {amount}", ku: "{amount} پاشەکەوت دەکەیت" },
+  scentTitle: { ar: "ريحته من أول بخة", en: "How it smells, from the first spray", ku: "بۆنەکەی لە یەکەم پرژاندنەوە" },
+  codTitle: { ar: "ما تدفع شي هسه", en: "Nothing to pay now", ku: "ئێستا هیچ ناپارێیت" },
+  stepSameOrder: { ar: "ينضاف على نفس طلبك، بدون فورم ثاني", en: "Added to the same order, no second form", ku: "بۆ هەمان داواکاری زیاد دەکرێت، بێ فۆڕمی دووەم" },
+  stepSameBox: { ar: "يوصلك ويه طلبك بنفس الكارتون", en: "Arrives with your order, in the same box", ku: "لەگەڵ داواکاریەکەت لە هەمان سندوق دێت" },
+  stepSameBoxFree: {
+    ar: "يوصلك ويه طلبك بنفس الكارتون، بدون توصيل زيادة",
+    en: "Arrives with your order, in the same box, no extra delivery",
+    ku: "لەگەڵ داواکاریەکەت لە هەمان سندوق دێت، بێ گەیاندنی زیادە",
+  },
+  stepCash: { ar: "تدفع للمندوب لما يوصلك، كاش", en: "Pay the courier in cash when it arrives", ku: "کاتێک گەیشت بە پارەی نەختینە بە گەیەنەر دەدەیت" },
+  totalBecomes: { ar: "مجموع طلبك يصير", en: "Your order total becomes", ku: "کۆی داواکاریەکەت دەبێتە" },
+  declineSave: { ar: "لا شكراً، ما أريد أوفّر {amount}", en: "No thanks, I don't want to save {amount}", ku: "نەخێر سوپاس، نامەوێت {amount} پاشەکەوت بکەم" },
+  lastTitle: { ar: "لا تفوتك آخر فرصة", en: "Last chance, don't miss it", ku: "دوایین دەرفەت، لەدەستی مەدە" },
+  lastPriceBack: { ar: "بعد ما تطلع، السعر يرجع", en: "Once you leave, the price goes back to", ku: "دوای ڕۆیشتن، نرخ دەگەڕێتەوە بۆ" },
+  lastOriginal: { ar: "والسعر الأصلي", en: "And the original price", ku: "و نرخی ڕەسەن" },
+  lastAccept: { ar: "إي، ضيفه قبل لا يطير", en: "Yes, add it before it's gone", ku: "بەڵێ، زیادی بکە پێش ئەوەی بڕوات" },
+  lastDecline: { ar: "لا شكراً، روح لطلبي", en: "No thanks, take me to my order", ku: "نەخێر سوپاس، بمبە بۆ داواکاریەکەم" },
+  addError: { ar: "ما كدرنا نضيفه. طلبك مثل ما هو.", en: "Couldn't add it. Your order is unchanged.", ku: "نەمانتوانی زیادی بکەین. داواکاریەکەت وەک خۆیەتی." },
+} as const satisfies Record<string, Record<"ar" | "en" | "ku", string>>;
+
+export type DealStringKey = keyof typeof STRINGS;
+
+/** Resolve a deal chrome string and fill its `{token}` slots. */
+export function ds(key: DealStringKey, locale: LocaleCode, vars?: Record<string, string>): string {
+  let out = resolveI18n(STRINGS[key], locale);
+  for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(v);
+  return out;
+}

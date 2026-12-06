@@ -4942,6 +4942,57 @@ export type Database = {
         }
         Relationships: []
       }
+      post_purchase_offers: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          is_active: boolean
+          offer_price: number
+          offer_product_id: string
+          tenant_id: string
+          trigger_product_ids: string[]
+          window_minutes: number
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          offer_price: number
+          offer_product_id: string
+          tenant_id: string
+          trigger_product_ids?: string[]
+          window_minutes?: number
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          offer_price?: number
+          offer_product_id?: string
+          tenant_id?: string
+          trigger_product_ids?: string[]
+          window_minutes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_purchase_offers_offer_product_id_fkey"
+            columns: ["offer_product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_purchase_offers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       print_batches: {
         Row: {
           cities: string[] | null

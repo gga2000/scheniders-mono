@@ -94,3 +94,75 @@ export function eligiblePostPurchaseOffers(
 export function postPurchasePrice(basePrice: number, offer: PostPurchaseOffer): number {
   return applyBumpDiscount(basePrice, offer.discount_percentage);
 }
+
+// =====================================================================
+// Fixed-price deals (post_purchase_offers)
+// =====================================================================
+// A merchant-picked product at a fixed price, shown after an order that
+// contains one of the trigger products. Unlike a bump it is never shown on
+// the product page or in checkout: it exists only for the thank-you page,
+// and only for a limited window after the order is placed.
+// =====================================================================
+
+export interface PostPurchaseDealRow {
+  id: string;
+  offer_product_id: string;
+  /** Empty = any order with a paid line triggers the deal. */
+  trigger_product_ids: readonly string[] | null;
+  offer_price: number;
+  window_minutes: number;
+  is_active?: boolean | null;
+  display_order?: number | null;
+}
+
+export interface PostPurchaseDeal {
+  id: string;
+  product_id: string;
+  offer_price: number;
+  window_minutes: number;
+}
+
+/**
+ * Which fixed-price deals this order qualifies for, merchant order first.
+ *
+ * - Only active deals with a positive whole price.
+ * - A trigger must be a line the shopper PAID for (the free gift never
+ *   triggers anything).
+ * - Never a product already in the order.
+ * - One entry per offered product.
+ */
+export function eligiblePostPurchaseDeals(
+  lines: readonly OrderedLine[],
+  deals: readonly PostPurchaseDealRow[] | null | undefined,
+): PostPurchaseDeal[] {
+  if (!deals?.length || !lines.length) return [];
+  const ordered = new Set(lines.map((l) => l.product_id));
+  const paid = new Set(lines.filter((l) => l.price > 0).map((l) => l.product_id));
+  if (paid.size === 0) return [];
+
+  const sorted = [...deals].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+  const seen = new Set<string>();
+  const out: PostPurchaseDeal[] = [];
+  for (const d of sorted) {
+    if (d.is_active === false) continue;
+    const price = Math.round(Number(d.offer_price));
+    if (!Number.isFinite(price) || price <= 0) continue;
+    if (ordered.has(d.offer_product_id) || seen.has(d.offer_product_id)) continue;
+    const triggers = d.trigger_product_ids ?? [];
+    if (triggers.length > 0 && !triggers.some((t) => paid.has(t))) continue;
+    seen.add(d.offer_product_id);
+    out.push({
+      id: d.id,
+      product_id: d.offer_product_id,
+      offer_price: price,
+      window_minutes: Math.min(60, Math.max(1, Math.round(Number(d.window_minutes) || 10))),
+    });
+  }
+  return out;
+}
+
+/** When a deal shown for an order stops being accepted (ms since epoch). */
+export function postPurchaseDealExpiresAt(orderCreatedAt: string | Date, windowMinutes: number): number {
+  const created = typeof orderCreatedAt === "string" ? Date.parse(orderCreatedAt) : orderCreatedAt.getTime();
+  return created + windowMinutes * 60_000;
+}

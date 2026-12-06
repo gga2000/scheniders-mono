@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   computeDeliveryFee,
+  eligiblePostPurchaseDeals,
   eligiblePostPurchaseOffers,
+  postPurchaseDealExpiresAt,
   postPurchasePrice,
+  resolveProductAttributes,
   resolveTierPrice,
   resolveGovernorate,
   type OrderBumpOffer,
   type PriceTier,
+  type ResolvedProductAttribute,
   type StoreConfigV2,
 } from "@scheniders/shared";
 import type { Json } from "@scheniders/supabase";
@@ -38,9 +42,12 @@ export const runtime = "nodejs";
 //     from the proof, never from the request.
 //   - WHEN: the order is still `new` (ops have not touched it) and under
 //     UPSELL_WINDOW_MS old, checked against the database row, not the proof.
-//   - WHAT: offers are the merchant's own order bumps for something in the
-//     order; eligibility and price are re-derived from the database on every
-//     POST. The GET is only a suggestion.
+//   - WHAT: first the merchant's fixed-price deals (post_purchase_offers:
+//     a product at a set price after an order containing a trigger product,
+//     open for `window_minutes` from the moment the order was placed), then
+//     the merchant's order bumps for something in the order. Eligibility,
+//     price and the deal's closing time are re-derived from the database on
+//     every POST. The GET is only a suggestion.
 //
 // Every refusal of WHO or WHEN is the same 404, so the route cannot be used
 // to learn whether an order exists. This does not touch /api/checkout/orders;
@@ -67,6 +74,7 @@ interface OwnedOrder {
   price: number;
   deliveryFee: number;
   governorate: string | null;
+  createdAt: string;
   version: number;
 }
 
@@ -110,6 +118,7 @@ async function loadOrder(svc: Svc, orderId: string, tenantId: string): Promise<O
     price: Number(order.price) || 0,
     deliveryFee: Number(order.delivery_fee) || 0,
     governorate: order.governorate_code,
+    createdAt: order.created_at,
     version: order.version,
   };
 }
@@ -131,17 +140,178 @@ async function loadTenant(svc: Svc, tenantId: string): Promise<TenantRow | null>
 }
 
 interface PricedOffer {
+  /** "deal": the merchant's fixed-price post-purchase deal, with a closing
+   *  time. "bump": an order bump offered again at its percentage. */
+  kind: "deal" | "bump";
   product_id: string;
   name: string;
   image_url: string | null;
   base_price: number;
   offer_price: number;
+  /** The product's own struck "was" price, when it has one above base. */
+  compare_at_price: number | null;
   discount_percentage: number;
   headline: string | null;
   description: string | null;
+  /** Deals only: when the server stops accepting it (ISO). Never moves. */
+  expires_at: string | null;
+  /** Deals only: the product's merchant attributes (notes, longevity…). */
+  attributes: ResolvedProductAttribute[];
+  /** What the courier would collect for the whole order with this added. */
+  total_if_added: number;
 }
 
-async function loadOffers(svc: Svc, order: OwnedOrder): Promise<PricedOffer[]> {
+/** An offer before the order-specific total is attached. */
+type BaseOffer = Omit<PricedOffer, "total_if_added">;
+
+interface OrderableProduct {
+  id: string;
+  name: string;
+  image_url: string | null;
+  /** One unit at its own quantity tier — what the checkout would charge. */
+  base: number;
+  compareAt: number | null;
+}
+
+/**
+ * The offer candidates that can actually be sold as one variant-less unit:
+ * the same visible / active / not archived / not supply bar the checkout
+ * applies to a cart line, stock on hand, and a listed price.
+ */
+async function loadOrderable(
+  svc: Svc,
+  tenantId: string,
+  ids: string[],
+): Promise<Map<string, OrderableProduct>> {
+  const out = new Map<string, OrderableProduct>();
+  if (ids.length === 0) return out;
+  const { data: products, error: productsErr } = await svc
+    .from("products")
+    .select("id, name, short_name, image_url, price, website_price, compare_at_price, status, is_visible, is_archived, is_supply, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out")
+    .in("id", ids)
+    .eq("tenant_id", tenantId)
+    .eq("is_visible", true)
+    .eq("status", "active")
+    .eq("is_archived", false)
+    .not("is_supply", "is", true);
+  if (productsErr) throw new UpsellReadError(`product read failed: ${productsErr.message}`);
+
+  // The product's own quantity tier for one unit, so a percentage lands on
+  // the same unit price the checkout bump uses.
+  const { data: tierRows, error: tiersErr } = await svc
+    .from("product_tiered_pricing")
+    .select("product_id, min_quantity, max_quantity, price")
+    .in("product_id", ids)
+    .eq("tenant_id", tenantId);
+  if (tiersErr) throw new UpsellReadError(`tier read failed: ${tiersErr.message}`);
+  const tiersByProduct = new Map<string, PriceTier[]>();
+  for (const t of tierRows ?? []) {
+    const list = tiersByProduct.get(t.product_id) ?? [];
+    list.push({ min_quantity: t.min_quantity, max_quantity: t.max_quantity, price: Number(t.price) });
+    tiersByProduct.set(t.product_id, list);
+  }
+
+  // A product sold by variant cannot be appended as a variant-less line: the
+  // shopper never chose a size, and the checkout refuses such lines too (the
+  // same rule, lib/variant-products). Such products are not offered here.
+  const hasVariants = await productsSoldByVariant(svc, tenantId, ids);
+
+  for (const p of products ?? []) {
+    if (hasVariants.has(p.id)) continue;
+    if (storefrontAvailable(p) <= 0) continue;
+    const listed = Number(p.website_price ?? p.price) || 0;
+    if (listed <= 0) continue;
+    const base = resolveTierPrice(tiersByProduct.get(p.id), 1, listed);
+    const compare = Number(p.compare_at_price) || 0;
+    out.set(p.id, {
+      id: p.id,
+      name: p.short_name?.trim() || p.name,
+      image_url: p.image_url,
+      base,
+      compareAt: compare > base ? compare : null,
+    });
+  }
+  return out;
+}
+
+/** Merchant attributes for the deal products. Enrichment only: a failed read
+ *  shows the deal without them rather than hiding it. */
+async function loadAttributes(
+  svc: Svc,
+  tenantId: string,
+  ids: string[],
+): Promise<Map<string, ResolvedProductAttribute[]>> {
+  const out = new Map<string, ResolvedProductAttribute[]>();
+  if (ids.length === 0) return out;
+  const [defs, values] = await Promise.all([
+    svc
+      .from("product_attribute_defs")
+      .select("id, key, name_i18n, kind, options, group_keys, range_min, range_max, unit_i18n, is_filterable, is_comparable, display_order")
+      .eq("tenant_id", tenantId),
+    svc
+      .from("product_attribute_values")
+      .select("product_id, attribute_def_id, value")
+      .eq("tenant_id", tenantId)
+      .in("product_id", ids),
+  ]);
+  if (defs.error || values.error) {
+    console.error("[upsell] attribute read failed", defs.error?.message ?? values.error?.message);
+    return out;
+  }
+  for (const id of ids) {
+    const rows = (values.data ?? []).filter((v) => v.product_id === id);
+    if (rows.length) out.set(id, resolveProductAttributes(defs.data ?? [], rows));
+  }
+  return out;
+}
+
+/** The merchant's fixed-price deals this order qualifies for, still open. */
+async function loadDeals(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
+  const { data: rows, error } = await svc
+    .from("post_purchase_offers")
+    .select("id, offer_product_id, trigger_product_ids, offer_price, window_minutes, is_active, display_order")
+    .eq("tenant_id", order.tenantId)
+    .eq("is_active", true);
+  if (error) throw new UpsellReadError(`deal read failed: ${error.message}`);
+
+  const now = Date.now();
+  const deals = eligiblePostPurchaseDeals(order.lines, rows ?? [])
+    .map((d) => ({ ...d, expiresAt: postPurchaseDealExpiresAt(order.createdAt, d.window_minutes) }))
+    // The clock is real: once it reaches zero the deal is gone for this
+    // order, whatever the page in the browser still shows.
+    .filter((d) => d.expiresAt > now);
+  if (deals.length === 0) return [];
+
+  const ids = deals.map((d) => d.product_id);
+  const [products, attributes] = await Promise.all([
+    loadOrderable(svc, order.tenantId, ids),
+    loadAttributes(svc, order.tenantId, ids),
+  ]);
+  return deals.flatMap((d) => {
+    const p = products.get(d.product_id);
+    // A "deal" at or above the price anyone pays today is not one.
+    if (!p || d.offer_price >= p.base) return [];
+    return [
+      {
+        kind: "deal" as const,
+        product_id: p.id,
+        name: p.name,
+        image_url: p.image_url,
+        base_price: p.base,
+        offer_price: d.offer_price,
+        compare_at_price: p.compareAt,
+        discount_percentage: Math.round(((p.base - d.offer_price) / p.base) * 100),
+        headline: null,
+        description: null,
+        expires_at: new Date(d.expiresAt).toISOString(),
+        attributes: attributes.get(p.id) ?? [],
+      },
+    ];
+  });
+}
+
+/** The merchant's order bumps for something in the order, best first. */
+async function loadBumps(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
   const orderedIds = [...new Set(order.lines.map((l) => l.product_id))];
   if (orderedIds.length === 0) return [];
 
@@ -164,62 +334,36 @@ async function loadOffers(svc: Svc, order: OwnedOrder): Promise<PricedOffer[]> {
   }));
   const offers = eligiblePostPurchaseOffers(order.lines, bumps);
   if (offers.length === 0) return [];
-  const offerIds = offers.map((o) => o.product_id);
 
-  // Only orderable products: the same visible / active / not archived / not
-  // supply bar the checkout applies to a cart line, plus stock on hand.
-  const { data: products, error: productsErr } = await svc
-    .from("products")
-    .select("id, name, short_name, image_url, price, website_price, status, is_visible, is_archived, is_supply, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out")
-    .in("id", offerIds)
-    .eq("tenant_id", order.tenantId)
-    .eq("is_visible", true)
-    .eq("status", "active")
-    .eq("is_archived", false)
-    .not("is_supply", "is", true);
-  if (productsErr) throw new UpsellReadError(`product read failed: ${productsErr.message}`);
-
-  // The add-on's own quantity tier for one unit, so the discount lands on the
-  // same unit price the checkout bump uses.
-  const { data: tierRows, error: tiersErr } = await svc
-    .from("product_tiered_pricing")
-    .select("product_id, min_quantity, max_quantity, price")
-    .in("product_id", offerIds)
-    .eq("tenant_id", order.tenantId);
-  if (tiersErr) throw new UpsellReadError(`tier read failed: ${tiersErr.message}`);
-  const tiersByProduct = new Map<string, PriceTier[]>();
-  for (const t of tierRows ?? []) {
-    const list = tiersByProduct.get(t.product_id) ?? [];
-    list.push({ min_quantity: t.min_quantity, max_quantity: t.max_quantity, price: Number(t.price) });
-    tiersByProduct.set(t.product_id, list);
-  }
-
-  // A product sold by variant cannot be appended as a variant-less line: the
-  // shopper never chose a size, and the checkout refuses such lines too (the
-  // same rule, lib/variant-products). Such add-ons are not offered here.
-  const hasVariants = await productsSoldByVariant(svc, order.tenantId, offerIds);
-
-  const byId = new Map((products ?? []).map((p) => [p.id, p]));
+  const products = await loadOrderable(svc, order.tenantId, offers.map((o) => o.product_id));
   return offers.flatMap((offer) => {
-    const p = byId.get(offer.product_id);
-    if (!p || hasVariants.has(p.id)) return [];
-    if (storefrontAvailable(p) <= 0) return [];
-    const listed = Number(p.website_price ?? p.price) || 0;
-    if (listed <= 0) return [];
-    const base = resolveTierPrice(tiersByProduct.get(p.id), 1, listed);
+    const p = products.get(offer.product_id);
+    if (!p) return [];
     return [
       {
+        kind: "bump" as const,
         product_id: p.id,
-        name: p.short_name?.trim() || p.name,
+        name: p.name,
         image_url: p.image_url,
-        base_price: base,
-        offer_price: postPurchasePrice(base, offer),
+        base_price: p.base,
+        offer_price: postPurchasePrice(p.base, offer),
+        compare_at_price: p.compareAt,
         discount_percentage: offer.discount_percentage,
         headline: offer.headline ?? null,
         description: offer.description ?? null,
+        expires_at: null,
+        attributes: [],
       },
     ];
   });
+}
+
+/** Deals first (the merchant chose them for exactly this moment), then the
+ *  bumps for products no deal already covers. */
+async function loadOffers(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
+  const [deals, bumps] = await Promise.all([loadDeals(svc, order), loadBumps(svc, order)]);
+  const dealt = new Set(deals.map((d) => d.product_id));
+  return [...deals, ...bumps.filter((b) => !dealt.has(b.product_id))];
 }
 
 /** What the courier collects — the same sum the checkout returns as `total`.
@@ -231,6 +375,35 @@ const orderTotal = (price: number, delivery: number) => price + delivery;
  *  checkout (its free-delivery threshold is on the pre-discount subtotal). */
 const lineSubtotal = (lines: OwnedOrder["lines"]) =>
   lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+
+/**
+ * The order's price and delivery fee once one unit at `offerPrice` is added.
+ * Delivery is the shared engine's call, exactly as at checkout: a basket that
+ * now clears the free-delivery threshold stops paying for it. A fee someone
+ * on the merchant's side already changed by hand is theirs and is left alone:
+ * recompute only when the stored fee is still the engine's.
+ */
+function afterAdding(order: OwnedOrder, tenant: TenantRow, offerPrice: number) {
+  const shipping = tenant.store_config_v2?.commerce?.shipping;
+  // Orders store the OMS code (BGD); the delivery engine speaks the shared two-letter one.
+  const governorate = order.governorate ? (resolveGovernorate(order.governorate)?.code ?? null) : null;
+  const paidCount = order.lines.reduce((n, l) => n + l.quantity, 0);
+  const subtotalBefore = lineSubtotal(order.lines);
+  const engineFee = computeDeliveryFee(subtotalBefore, paidCount, { shipping, governorate });
+  const deliveryFee =
+    order.deliveryFee === engineFee
+      ? computeDeliveryFee(subtotalBefore + offerPrice, paidCount + 1, { shipping, governorate })
+      : order.deliveryFee;
+  // The add-on carries no share of the order's discount, so it adds its full
+  // offer price to the (already net) `price`.
+  return { price: order.price + offerPrice, deliveryFee };
+}
+
+const withTotals = (order: OwnedOrder, tenant: TenantRow, offers: BaseOffer[]): PricedOffer[] =>
+  offers.map((o) => {
+    const next = afterAdding(order, tenant, o.offer_price);
+    return { ...o, total_if_added: orderTotal(next.price, next.deliveryFee) };
+  });
 
 const alreadyAdded = (order: OwnedOrder) =>
   NextResponse.json({
@@ -251,7 +424,14 @@ export async function GET(req: Request, { params }: Ctx): Promise<NextResponse> 
   try {
     const [order, tenant] = await Promise.all([loadOrder(svc, id, tenantId), loadTenant(svc, tenantId)]);
     if (!order || !tenant || tenantOrderBlock(tenant)) return notFound();
-    return NextResponse.json({ success: true, offers: await loadOffers(svc, order) });
+    const offers = withTotals(order, tenant, await loadOffers(svc, order));
+    return NextResponse.json({
+      success: true,
+      offers,
+      order_total: orderTotal(order.price, order.deliveryFee),
+      // The deal page runs its countdown against this, not the phone's clock.
+      server_now: Date.now(),
+    });
   } catch (e) {
     if (!(e instanceof UpsellReadError || e instanceof VariantReadError)) throw e;
     console.error("[upsell] GET", e.message);
@@ -303,24 +483,7 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
       price: offer.offer_price,
       quantity: 1,
     };
-    // The add-on carries no share of the order's discount, so it adds its
-    // full offer price to the (already net) `price`.
-    const newPrice = order.price + offer.offer_price;
-
-    // Delivery is the shared engine's call, exactly as at checkout: a basket
-    // that now clears the free-delivery threshold stops paying for it. A fee
-    // someone on the merchant's side already changed by hand is theirs and is
-    // left alone — recompute only when the stored fee is still the engine's.
-    const shipping = tenant.store_config_v2?.commerce?.shipping;
-    // Orders store the OMS code (BGD); the delivery engine speaks the shared two-letter one.
-    const governorate = order.governorate ? (resolveGovernorate(order.governorate)?.code ?? null) : null;
-    const paidCount = order.lines.reduce((n, l) => n + l.quantity, 0);
-    const subtotalBefore = lineSubtotal(order.lines);
-    const engineFee = computeDeliveryFee(subtotalBefore, paidCount, { shipping, governorate });
-    const newDeliveryFee =
-      order.deliveryFee === engineFee
-        ? computeDeliveryFee(subtotalBefore + offer.offer_price, paidCount + 1, { shipping, governorate })
-        : order.deliveryFee;
+    const next = afterAdding(order, tenant, offer.offer_price);
 
     // Optimistic on `version`, which a BEFORE UPDATE trigger bumps on every
     // write: if anything changed the order since the read above, zero rows
@@ -330,7 +493,7 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
     // to `confirmed` applies inv_apply to every line, the add-on included.
     const { data: updated, error: updateErr } = await svc
       .from("orders")
-      .update({ items: [...order.rawItems, line], price: newPrice, delivery_fee: newDeliveryFee })
+      .update({ items: [...order.rawItems, line], price: next.price, delivery_fee: next.deliveryFee })
       .eq("id", order.id)
       .eq("tenant_id", order.tenantId)
       .eq("version", order.version)

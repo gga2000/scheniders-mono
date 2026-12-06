@@ -18,6 +18,14 @@
 // «فشل واتساب»; a later successful send clears it) so someone confirms it by
 // hand.
 //
+// One wait: when the order qualifies for the merchant's post-purchase deal
+// (post_purchase_offers), the message is held until that deal's window has
+// closed. The platform marks a confirmed-to order `contacted`, and the
+// thank-you page may only add to an order that is still `new`, so an instant
+// send would close the deal within seconds and quote the total from before
+// the shopper said yes. QStash holds the message (`delay`); the platform
+// re-reads the order on delivery, so the message quotes the final total.
+//
 // Server-only: it reads server env (QSTASH_TOKEN, QSTASH_URL,
 // STOREFRONT_ORDER_WEBHOOK_URL, never NEXT_PUBLIC_) and uses the service role.
 // =====================================================================
@@ -25,6 +33,7 @@
 import { after } from "next/server";
 import { Client } from "@upstash/qstash";
 import { z } from "zod";
+import { eligiblePostPurchaseDeals } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 
 /** Mirrors the platform's whatsapp_* attention reasons
@@ -35,6 +44,12 @@ export const CONFIRMATION_NOT_QUEUED_REASON = "whatsapp_confirmation_not_queued"
 /** QStash's own delivery retries to the platform endpoint. That endpoint
  *  answers 500 only for a read or claim failure worth retrying. */
 const DELIVERY_RETRIES = 3;
+
+/** Seconds past a deal's closing time before the confirmation goes, so the
+ *  last-second yes lands before the message reads the order. */
+const DEAL_GRACE_SECONDS = 30;
+
+const orderLineSchema = z.object({ product_id: z.string(), quantity: z.number(), price: z.number() });
 
 const queueEnvSchema = z.object({
   QSTASH_TOKEN: z.string().min(1),
@@ -100,13 +115,49 @@ export function queueOrderConfirmation(order: QueuedOrder): void {
   after(() => publishOrderConfirmation(order, cfg.config));
 }
 
+/**
+ * How long to hold the confirmation, in seconds: until the longest
+ * post-purchase deal this order qualifies for has closed, or 0. A failed read
+ * sends right away, as before deals existed: a late confirmation is worse
+ * than a deal that closes early.
+ */
+export async function confirmationDelaySeconds(order: QueuedOrder): Promise<number> {
+  const supabase = createSupabaseServiceClient();
+  const [deals, row] = await Promise.all([
+    supabase
+      .from("post_purchase_offers")
+      .select("id, offer_product_id, trigger_product_ids, offer_price, window_minutes, is_active, display_order")
+      .eq("tenant_id", order.tenantId)
+      .eq("is_active", true),
+    supabase.from("orders").select("items").eq("id", order.id).eq("tenant_id", order.tenantId).maybeSingle(),
+  ]);
+  if (deals.error || row.error) {
+    console.error(
+      `[checkout] order ${order.id}: could not check for a post-purchase deal, confirming now:`,
+      deals.error ?? row.error,
+    );
+    return 0;
+  }
+  if (!deals.data?.length || !row.data) return 0;
+  const items: unknown[] = Array.isArray(row.data.items) ? row.data.items : [];
+  const lines = items.flatMap((item) => {
+    const parsed = orderLineSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+  const eligible = eligiblePostPurchaseDeals(lines, deals.data);
+  if (eligible.length === 0) return 0;
+  return Math.max(...eligible.map((d) => d.window_minutes)) * 60 + DEAL_GRACE_SECONDS;
+}
+
 async function publishOrderConfirmation(order: QueuedOrder, config: QueueConfig): Promise<void> {
   const client = new Client({ token: config.token, baseUrl: config.baseUrl });
   try {
+    const delay = await confirmationDelaySeconds(order);
     await client.publishJSON({
       url: config.endpointUrl,
       body: { order_id: order.id },
       retries: DELIVERY_RETRIES,
+      ...(delay > 0 ? { delay } : {}),
       // One message per order even if this were ever called twice for it.
       deduplicationId: `storefront-order-confirmation-${order.id}`,
     });

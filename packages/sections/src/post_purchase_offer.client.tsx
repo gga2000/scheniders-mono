@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import type { Props } from "./post_purchase_offer";
@@ -9,6 +9,10 @@ import { BentoCard, ChunkyButton, Section } from "./helpers/primitives";
 import { formatPrice } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { DEAL_COPY_DEFAULTS } from "./post_purchase_offer/deal-copy";
+import { DealOverlay, type DealCopy } from "./post_purchase_offer/deal-view";
+import { ds } from "./post_purchase_offer/deal-strings";
+import type { Offer } from "./post_purchase_offer/offer";
 
 /** Same stash the confirmation section reads; only the fields needed here. */
 const STASH_KEY = "schn:last-order";
@@ -44,6 +48,29 @@ function readProof(now: number): Proof | null {
   return { order_id: o.order_id, upsell_token: o.upsell_token };
 }
 
+/** A deal the shopper said no to twice stays closed for this order, even on
+ *  a reload: the page promised it would not come back. */
+function dealDeclined(orderId: string): boolean {
+  try {
+    const raw = window.sessionStorage.getItem(STASH_KEY);
+    const stash = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    return stash?.deal_declined === orderId;
+  } catch {
+    return false;
+  }
+}
+
+function recordDealDeclined(orderId: string): void {
+  try {
+    const raw = window.sessionStorage.getItem(STASH_KEY);
+    if (!raw) return;
+    const stash = JSON.parse(raw) as Record<string, unknown>;
+    window.sessionStorage.setItem(STASH_KEY, JSON.stringify({ ...stash, deal_declined: orderId }));
+  } catch (e) {
+    console.warn("[post_purchase_offer] could not remember the declined deal", e);
+  }
+}
+
 /** Keep the thank-you recap honest after an accept: the stash is what the
  *  confirmation section re-reads on a reload. Storage failures leave the old
  *  recap, which the order itself (and the merchant's call) corrects. */
@@ -66,20 +93,27 @@ function recordAccepted(offer: Offer, total: number): void {
   }
 }
 
-interface Offer {
-  product_id: string;
-  name: string;
-  image_url: string | null;
-  base_price: number;
-  offer_price: number;
-  discount_percentage: number;
-  headline: string | null;
-  description: string | null;
+interface OffersBody {
+  offers?: Offer[];
+  /** The order total as it stands. */
+  order_total?: number;
+  /** The server's clock (ms), to run the deal's countdown against. */
+  server_now?: number;
 }
 
 type Phase =
   | { kind: "idle" }
   | { kind: "offering"; offers: Offer[]; index: number; busy: boolean; error: string | null }
+  | {
+      kind: "deal";
+      offer: Offer;
+      /** Local-clock ms of the server's closing time. */
+      deadline: number;
+      orderTotal: number | null;
+      screen: "main" | "last";
+      busy: boolean;
+      error: string | null;
+    }
   | { kind: "accepted"; total: number }
   | { kind: "done" };
 
@@ -106,10 +140,29 @@ export function PostPurchaseOfferRender({
     fetch(`/api/checkout/orders/${proof.order_id}/upsell`, {
       headers: { [PROOF_HEADER]: proof.upsell_token },
     })
-      .then((r) => (r.ok ? (r.json() as Promise<{ offers?: Offer[] }>) : { offers: [] }))
-      .then((body) => {
+      .then((r) => (r.ok ? (r.json() as Promise<OffersBody>) : { offers: [] }))
+      .then((body: OffersBody) => {
         if (cancelled) return;
-        const offers = (body.offers ?? []).slice(0, props.max_offers);
+        const all = body.offers ?? [];
+        const deal = all[0]?.kind === "deal" ? all[0] : null;
+        if (deal?.expires_at && !dealDeclined(proof.order_id)) {
+          // The countdown runs on this device's clock, set from the server's
+          // own "now", so a phone whose clock is off still shows the real
+          // time left.
+          const serverNow = typeof body.server_now === "number" ? body.server_now : Date.now();
+          const deadline = Date.now() + (Date.parse(deal.expires_at) - serverNow);
+          setPhase({
+            kind: "deal",
+            offer: deal,
+            deadline,
+            orderTotal: typeof body.order_total === "number" ? body.order_total : null,
+            screen: "main",
+            busy: false,
+            error: null,
+          });
+          return;
+        }
+        const offers = all.filter((o) => o.kind !== "deal").slice(0, props.max_offers);
         setPhase(
           offers.length
             ? { kind: "offering", offers, index: 0, busy: false, error: null }
@@ -127,9 +180,72 @@ export function PostPurchaseOfferRender({
     };
   }, [proof, props.max_offers]);
 
+  const closeDeal = useCallback(() => setPhase({ kind: "done" }), []);
+
   if (!proof || phase.kind === "idle" || phase.kind === "done") return null;
 
   const t = (s: Parameters<typeof resolveI18n>[0]) => resolveI18n(s, locale);
+
+  const post = async (productId: string) => {
+    const r = await fetch(`/api/checkout/orders/${proof.order_id}/upsell`, {
+      method: "POST",
+      headers: { "content-type": "application/json", [PROOF_HEADER]: proof.upsell_token },
+      body: JSON.stringify({ product_id: productId }),
+    });
+    const body = (await r.json()) as { success?: boolean; total?: number };
+    return r.ok && body.success && typeof body.total === "number" ? body.total : null;
+  };
+
+  if (phase.kind === "deal") {
+    const copy: DealCopy = {
+      badge: t(props.deal_badge_i18n ?? DEAL_COPY_DEFAULTS.deal_badge_i18n),
+      eyebrow: t(props.deal_eyebrow_i18n ?? DEAL_COPY_DEFAULTS.deal_eyebrow_i18n),
+      headline: t(props.deal_headline_i18n ?? DEAL_COPY_DEFAULTS.deal_headline_i18n),
+      storePriceLabel: t(props.deal_store_price_label_i18n ?? DEAL_COPY_DEFAULTS.deal_store_price_label_i18n),
+      hookTitle: t(props.deal_hook_title_i18n ?? DEAL_COPY_DEFAULTS.deal_hook_title_i18n),
+      acceptLabel: t(props.deal_accept_label_i18n ?? DEAL_COPY_DEFAULTS.deal_accept_label_i18n),
+      lastSub: t(props.deal_last_sub_i18n ?? DEAL_COPY_DEFAULTS.deal_last_sub_i18n),
+    };
+    const acceptDeal = async () => {
+      setPhase({ ...phase, busy: true, error: null });
+      try {
+        const total = await post(phase.offer.product_id);
+        if (total !== null) {
+          recordAccepted(phase.offer, total);
+          setPhase({ kind: "accepted", total });
+          return;
+        }
+        // The window closed or the order moved on: retrying cannot help.
+        setPhase({ kind: "done" });
+      } catch (e) {
+        console.warn("[post_purchase_offer] deal accept failed", e);
+        setPhase({ ...phase, busy: false, error: ds("addError", locale) });
+      }
+    };
+    const declineDeal = () => {
+      if (phase.screen === "main") {
+        setPhase({ ...phase, screen: "last", error: null });
+        return;
+      }
+      recordDealDeclined(proof.order_id);
+      setPhase({ kind: "done" });
+    };
+    return (
+      <DealOverlay
+        offer={phase.offer}
+        locale={locale}
+        copy={copy}
+        deadline={phase.deadline}
+        orderTotal={phase.orderTotal}
+        screen={phase.screen}
+        busy={phase.busy}
+        error={phase.error}
+        onAccept={acceptDeal}
+        onDecline={declineDeal}
+        onExpire={closeDeal}
+      />
+    );
+  }
 
   if (phase.kind === "accepted") {
     return (
@@ -155,15 +271,10 @@ export function PostPurchaseOfferRender({
   const accept = async () => {
     setPhase({ ...phase, busy: true, error: null });
     try {
-      const r = await fetch(`/api/checkout/orders/${proof.order_id}/upsell`, {
-        method: "POST",
-        headers: { "content-type": "application/json", [PROOF_HEADER]: proof.upsell_token },
-        body: JSON.stringify({ product_id: offer.product_id }),
-      });
-      const body = (await r.json()) as { success?: boolean; total?: number };
-      if (r.ok && body.success && typeof body.total === "number") {
-        recordAccepted(offer, body.total);
-        setPhase({ kind: "accepted", total: body.total });
+      const total = await post(offer.product_id);
+      if (total !== null) {
+        recordAccepted(offer, total);
+        setPhase({ kind: "accepted", total });
         return;
       }
       // The order moved on (ops touched it, the window closed, stock went).
