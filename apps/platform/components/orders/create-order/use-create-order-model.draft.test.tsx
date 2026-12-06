@@ -281,6 +281,60 @@ describe("order drafts in the New order dialog", () => {
         expect(window.localStorage.getItem(KEY)).toBeNull();
     });
 
+    // Ali 6 Dec 2026: the drafts list lives inside the New order dialog, not
+    // on the orders page. «كمّل» switches the form to another draft.
+    it("switches to a draft from the list, saving what was typed first", async () => {
+        const other = savedRow({ ...draftOf("زينب"), draftId: crypto.randomUUID() }, "user-2");
+        drafts.list = [other];
+        const h = dialog();
+        typeOrder(h);
+        const typedId = (JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as { draftId?: string }).draftId;
+        expect(typedId).toBeTruthy();
+        expect(h.result.current.otherSavedDrafts.map((d) => d.id)).toEqual([other.id]);
+
+        let switched = false;
+        await act(async () => { switched = await h.result.current.switchToSavedDraft(other); });
+        expect(switched).toBe(true);
+        expect(drafts.save).toHaveBeenCalledTimes(1);
+        expect(lastSaved().form.customer_name).toBe("حيدر");
+        expect(lastSaved().draftId).toBe(typedId);
+        expect(toasts.success).toHaveBeenCalledWith("orders.drafts.switchSaved");
+        expect(h.result.current.formData.customer_name).toBe("زينب");
+        expect(h.result.current.openedDraft?.id).toBe(other.id);
+        expect(h.result.current.otherSavedDrafts).toEqual([]);
+    });
+
+    it("stays on the typed order when saving it before a switch fails", async () => {
+        drafts.save.mockRejectedValue(new Error("offline"));
+        const other = savedRow({ ...draftOf("زينب"), draftId: crypto.randomUUID() });
+        drafts.list = [other];
+        const h = dialog();
+        typeOrder(h);
+
+        let switched = true;
+        await act(async () => { switched = await h.result.current.switchToSavedDraft(other); });
+        expect(switched).toBe(false);
+        expect(toasts.warning).toHaveBeenCalledWith("orders.drafts.saveFailed", "orders.drafts.switchKept");
+        expect(h.result.current.formData.customer_name).toBe("حيدر");
+        expect(h.result.current.openedDraft).toBeNull();
+    });
+
+    it("switches without saving from a blank form or an opened draft left unchanged", async () => {
+        const first = savedRow({ ...draftOf("علي"), draftId: crypto.randomUUID() });
+        const second = savedRow({ ...draftOf("نور"), draftId: crypto.randomUUID() }, "user-2");
+        drafts.list = [first, second];
+        const h = dialog();
+        h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn() });
+        expect(h.result.current.otherSavedDrafts).toHaveLength(2);
+
+        await act(async () => { await h.result.current.switchToSavedDraft(first); });
+        expect(h.result.current.formData.customer_name).toBe("علي");
+        expect(h.result.current.otherSavedDrafts.map((d) => d.id)).toEqual([second.id]);
+        await act(async () => { await h.result.current.switchToSavedDraft(second); });
+        expect(h.result.current.formData.customer_name).toBe("نور");
+        expect(drafts.save).not.toHaveBeenCalled();
+    });
+
     it("never keeps or opens a draft for a prefilled form (a reorder, a customer's page)", async () => {
         const initialData = { customer_name: "زبون قديم", phone: "07701234567" };
         const h = dialog({ initialData });

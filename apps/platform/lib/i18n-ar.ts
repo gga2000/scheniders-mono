@@ -1653,6 +1653,8 @@ export const ar: Record<string, string> = {
     "orders.drafts.last": "آخر طلب ما كملته:",
     "orders.drafts.resume": "كمّله",
     "orders.drafts.continuing": "تكمل مسودة. آخر حفظ:",
+    "orders.drafts.switchSaved": "الطلب اللي جنت تكتبه انحفظ بالمسودات",
+    "orders.drafts.switchKept": "الطلب بعده مفتوح هنا، ما تغيّر شي.",
     "orders.create.fillTestTip": "تعبئة بيانات تجريبية",
     "orders.limit.tenant_not_found": "ما لكينا متجرك. سجّل دخول من جديد.",
     "orders.limit.suspended": "حسابك موقوف. تواصل مع الدعم.",

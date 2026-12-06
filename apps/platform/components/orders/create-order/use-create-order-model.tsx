@@ -224,8 +224,10 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const { data: savedDrafts } = useOrderDrafts(keepsDraft);
     const draftToOpen = useOrderStore((s) => s.draftToOpen);
     const openSavedOrderDraft = useOrderStore((s) => s.openSavedOrderDraft);
+    /** draftIdRef for rendering: the drafts list leaves out the draft this form holds. */
+    const [formDraftId, setFormDraftId] = useState(() => crypto.randomUUID());
     /** This form's saved-draft id, made with the form, so every save of it updates the one draft. */
-    const draftIdRef = useRef<string>(crypto.randomUUID());
+    const draftIdRef = useRef<string>(formDraftId);
     /** Whether a saved draft may exist under draftIdRef (then making or dropping the order deletes it). */
     const draftMayBeSaved = useRef(false);
     /** The form as it was put back or last saved, so closing it unchanged does not save it again as the closer's. */
@@ -299,6 +301,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const applyDraft = (draft: CreateOrderDraft) => {
         idempotencyKeyRef.current = draft.idempotencyKey;
         if (draft.draftId) draftIdRef.current = draft.draftId;
+        setFormDraftId(draftIdRef.current);
         draftMayBeSaved.current = true;
         draftAsOpened.current = draftFingerprint({ ...draft, draftId: draftIdRef.current });
         setOrderType(draft.orderType);
@@ -324,6 +327,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const lastOwnDraft = keepsDraft && !hasTyped && !restored && openedDraft === null
         ? savedDrafts?.find((d) => d.updatedBy === user?.id) ?? null
         : null;
+    /** The shop's saved drafts for the «مسودات» list in the dialog, without the one this form holds. */
+    const otherSavedDrafts = keepsDraft ? savedDrafts?.filter((d) => d.id !== formDraftId) ?? [] : [];
 
     // Check plan limits when modal opens
     useEffect(() => {
@@ -439,6 +444,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const resetForm = () => {
         idempotencyKeyRef.current = crypto.randomUUID();
         draftIdRef.current = crypto.randomUUID();
+        setFormDraftId(draftIdRef.current);
         draftMayBeSaved.current = false;
         draftAsOpened.current = null;
         setOpenedDraft(null);
@@ -512,6 +518,32 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 action: { label: t("orders.drafts.bringBack"), onClick: () => keepSavedDraft({ ...dropped, draftId: crypto.randomUUID() }, true) },
             });
         }
+    };
+
+    /**
+     * «كمّل» in the dialog's drafts list: the form switches to that draft.
+     * What is typed here goes to the saved drafts first (unless it is a draft
+     * that was opened and not changed); when that save fails the form stays
+     * as it is, so nothing typed is lost. Resolves to whether it switched.
+     */
+    const switchToSavedDraft = async (saved: SavedOrderDraft): Promise<boolean> => {
+        if (isCreating || !keepsDraft) return false;
+        if (hasTyped) {
+            const draft = currentDraft();
+            if (draftFingerprint(draft) !== draftAsOpened.current) {
+                try {
+                    await draftActions.save(draft);
+                } catch (err) {
+                    reportOrderError(err, { operation: "order-draft-save", tenantId });
+                    toast.warning(t(isOrderDraftsFull(err) ? "orders.drafts.full" : "orders.drafts.saveFailed"), t("orders.drafts.switchKept"));
+                    return false;
+                }
+                toast.success(t("orders.drafts.switchSaved"));
+            }
+        }
+        resetForm();
+        resumeSavedDraft(saved);
+        return true;
     };
 
     /** "Start fresh" on a restored or opened draft: an empty form and no draft. */
@@ -1131,6 +1163,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         openedDraft,
         lastOwnDraft,
         resumeSavedDraft,
+        otherSavedDrafts,
+        switchToSavedDraft,
         handleOrderIdChange,
         updateField,
         setPrimeDistrict,

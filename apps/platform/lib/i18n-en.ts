@@ -1444,6 +1444,8 @@ export const en: Record<string, string> = {
     "orders.drafts.last": "Last order you didn't finish:",
     "orders.drafts.resume": "Continue it",
     "orders.drafts.continuing": "Continuing a draft. Last saved by",
+    "orders.drafts.switchSaved": "The order you were writing is saved in drafts",
+    "orders.drafts.switchKept": "The order you were writing is still open here.",
     "orders.create.fillTestTip": "Fill in test data",
     "orders.limit.tenant_not_found": "We couldn't find your store. Sign in again.",
     "orders.limit.suspended": "Your account is suspended. Contact support.",
