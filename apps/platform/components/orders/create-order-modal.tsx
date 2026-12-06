@@ -15,6 +15,7 @@ import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { FillMark } from "./create-order/fill-effect";
 import { CreateOrderScrollArea } from "./create-order/create-order-scroll-area";
 import { CreateOrderDraftNotes } from "./create-order/create-order-draft-notes";
+import { CreateOrderDraftsMenu } from "./create-order/create-order-drafts-menu";
 export type { CreateOrderModalInitialData } from "./create-order/use-create-order-model";
 
 export function CreateOrderModal(props: CreateOrderModalProps) {
@@ -46,6 +47,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
+                                <CreateOrderDraftsMenu m={m} />
                                 <button
                                     type="button"
                                     onClick={handleClearFields}

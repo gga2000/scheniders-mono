@@ -3,28 +3,37 @@
 import { useState } from "react";
 import { FilePen, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
-import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { useOrderDraftActions, useOrderDrafts } from "@/hooks/use-order-drafts";
-import { useOrderStore } from "@/store/use-order-store";
 import { toast } from "@/hooks/use-toast";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { formatIQD } from "@/lib/utils";
 import { orderDraftLines, orderDraftTotal, type SavedOrderDraft } from "@/lib/orders/order-drafts";
+import type { CreateOrderModel } from "./use-create-order-model";
 
 /**
- * «مسودات» beside «طلب جديد»: the shop's saved New orders, newest first.
- * «كمّل» opens one in the New order dialog; the bin deletes it, with a way
- * back. Shown only while the shop has a draft.
+ * «مسودات» in the New order header: the shop's saved New orders, newest
+ * first, without the one the form holds. «كمّل» switches the form to one
+ * (what was typed goes to the drafts first); the bin deletes it, with a way
+ * back. Shown only on a blank New order while the shop has another draft.
  */
-export function OrderDraftsButton({ compact }: { compact: boolean }) {
-    const { t } = useLanguage();
+export function CreateOrderDraftsMenu({ m }: { m: CreateOrderModel }) {
+    const { t, canSaveDraft, otherSavedDrafts } = m;
     const [open, setOpen] = useState(false);
-    const { data: drafts, isError, refetch } = useOrderDrafts();
-    const count = drafts?.length ?? 0;
-    if (count === 0 && !open) return null;
+    const [switching, setSwitching] = useState(false);
+    const { isError, refetch } = useOrderDrafts(canSaveDraft);
+    const count = otherSavedDrafts.length;
+    if (!canSaveDraft || (count === 0 && !open)) return null;
+
+    const pick = (saved: SavedOrderDraft) => {
+        setSwitching(true);
+        void m.switchToSavedDraft(saved).then((switched) => {
+            setSwitching(false);
+            if (switched) setOpen(false);
+        });
+    };
 
     return (
         <Popover open={open} onOpenChange={(next) => { setOpen(next); if (next) void refetch(); }}>
@@ -33,11 +42,11 @@ export function OrderDraftsButton({ compact }: { compact: boolean }) {
                     type="button"
                     title={t("orders.drafts.buttonTip")}
                     aria-label={`${t("orders.drafts.button")} ${count}`}
-                    className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white text-foreground border border-[var(--card-border)] hover:border-foreground/30 hover:-translate-y-0.5 transition-all duration-300 font-bold text-sm dark:bg-white/5"
+                    className="px-2 py-1 flex items-center gap-1.5 text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 transition-all"
                 >
-                    <FilePen className="w-4 h-4" />
-                    {!compact && <span className="whitespace-nowrap hidden lg:inline">{t("orders.drafts.button")}</span>}
-                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">{count}</span>
+                    <FilePen className="h-3 w-3" />
+                    {t("orders.drafts.button")}
+                    <span className="min-w-4 h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">{count}</span>
                 </button>
             </PopoverTrigger>
             <PopoverContent align="end" sideOffset={8} collisionPadding={16} className="w-[440px] max-w-[90vw] p-2 rounded-2xl border-(--card-border) bg-white shadow-xl dark:bg-gray-900">
@@ -51,8 +60,8 @@ export function OrderDraftsButton({ compact }: { compact: boolean }) {
                     <p className="px-2 py-4 text-xs text-muted-foreground"><bdi>{t("orders.drafts.empty")}</bdi></p>
                 ) : (
                     <ul className="max-h-[60vh] overflow-y-auto">
-                        {drafts?.map((saved) => (
-                            <OrderDraftRow key={saved.id} saved={saved} onOpened={() => setOpen(false)} />
+                        {otherSavedDrafts.map((saved) => (
+                            <OrderDraftRow key={saved.id} m={m} saved={saved} switching={switching} onPick={() => pick(saved)} />
                         ))}
                     </ul>
                 )}
@@ -61,19 +70,18 @@ export function OrderDraftsButton({ compact }: { compact: boolean }) {
     );
 }
 
-function OrderDraftRow({ saved, onOpened }: { saved: SavedOrderDraft; onOpened: () => void }) {
-    const { t, language } = useLanguage();
+function OrderDraftRow({ m, saved, switching, onPick }: { m: CreateOrderModel; saved: SavedOrderDraft; switching: boolean; onPick: () => void }) {
+    const { t, language } = m;
     const { user, tenantId } = useAuth();
     const { data: members } = useTenantMembers();
     const actions = useOrderDraftActions();
-    const openSavedOrderDraft = useOrderStore((s) => s.openSavedOrderDraft);
     const [busy, setBusy] = useState(false);
     const form = saved.draft.form;
     const name = form.customer_name.trim() || t("orders.drafts.noName");
     const lines = orderDraftLines(saved.draft);
     const savedBy = saved.updatedBy !== null && saved.updatedBy === user?.id
         ? t("orders.drafts.you")
-        : members?.find((m) => m.user_id === saved.updatedBy)?.display_name ?? t("orders.drafts.someone");
+        : members?.find((member) => member.user_id === saved.updatedBy)?.display_name ?? t("orders.drafts.someone");
 
     const remove = () => {
         setBusy(true);
@@ -101,7 +109,7 @@ function OrderDraftRow({ saved, onOpened }: { saved: SavedOrderDraft; onOpened: 
             <button
                 type="button"
                 onClick={remove}
-                disabled={busy}
+                disabled={busy || switching}
                 title={t("orders.drafts.delete")}
                 aria-label={t("orders.drafts.delete")}
                 className="shrink-0 w-8 h-8 rounded-lg border border-red-200 bg-red-50/60 text-red-600 hover:bg-red-100 flex items-center justify-center transition-colors disabled:opacity-50 dark:border-red-500/30 dark:bg-red-500/10"
@@ -110,8 +118,9 @@ function OrderDraftRow({ saved, onOpened }: { saved: SavedOrderDraft; onOpened: 
             </button>
             <button
                 type="button"
-                onClick={() => { onOpened(); openSavedOrderDraft(saved); }}
-                className="shrink-0 px-3 py-1.5 rounded-lg bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] text-white text-xs font-bold transition-colors"
+                onClick={onPick}
+                disabled={busy || switching}
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] text-white text-xs font-bold transition-colors disabled:opacity-60"
             >
                 {t("orders.drafts.continue")}
             </button>
