@@ -11,7 +11,7 @@ import { ALL_ORDER_STATUSES } from "@/lib/schemas";
 import { validatePhoneDetailed, formatPhoneGrouped } from "@/lib/order-utils";
 import { generateWhatsAppLink } from "@/lib/utils";
 import { MapPin, MessageCircle, Phone, Sparkles, PhoneCall, CheckCircle, Truck, Ban, XCircle, RotateCcw, Clock, Calendar, AlertTriangle, Copy, ShieldAlert, Package, Bell, Gift, FlaskConical } from "lucide-react";
-import { REMINDER_DELAY_HOURS, DISCOUNT_DELAY_HOURS } from "@/lib/qstash";
+import { REMINDER_DELAY_HOURS, DISCOUNT_DELAY_HOURS } from "@/lib/follow-up-window";
 import { cn, getStatusLabel } from "@/lib/utils";
 import { RiskBadge } from "@/components/orders/risk-badge";
 import { DiscountBadge } from "@/components/orders/discount-badge";

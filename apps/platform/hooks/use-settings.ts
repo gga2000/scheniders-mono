@@ -42,6 +42,11 @@ interface SettingValues {
     staff_alert_numbers: Loose<{ enabled?: boolean; numbers?: unknown[] }>;
     /** Who delivers the shop's orders (hooks/use-dispatch-courier.ts); set on the guide's courier stop and the ship dialog. */
     dispatch: Loose<{ courier?: "prime" | "other" }>;
+    /**
+     * The shop's automatic WhatsApp (lib/whatsapp-dispatcher, cron/auto-follow-up);
+     * read by the order card's WhatsApp strip to say when the next message goes.
+     */
+    whatsapp_auto_send: Loose<{ enabled?: boolean; reminder_enabled?: boolean; reminder_window?: unknown; default_discount_percent?: number }>;
 }
 const SETTING_SCHEMAS: { [K in keyof SettingValues]: z.ZodType<SettingValues[K]> } = {
     print_settings: z
@@ -49,6 +54,14 @@ const SETTING_SCHEMAS: { [K in keyof SettingValues]: z.ZodType<SettingValues[K]>
         .catch({}),
     staff_alert_numbers: z.looseObject({ enabled: flag, numbers: z.array(z.unknown()).optional().catch(undefined) }).catch({}),
     dispatch: z.looseObject({ courier: z.enum(["prime", "other"]).optional().catch(undefined) }).catch({}),
+    whatsapp_auto_send: z
+        .looseObject({
+            enabled: flag,
+            reminder_enabled: flag,
+            reminder_window: z.unknown().optional(),
+            default_discount_percent: z.number().optional().catch(undefined),
+        })
+        .catch({}),
 };
 export type SettingValue<K extends keyof SettingValues> = SettingValues[K];
 

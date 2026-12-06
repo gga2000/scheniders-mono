@@ -58,11 +58,11 @@ export function ReportsStrip({ funnel, previousFunnel, revenue, previousRevenue,
     return (
         <section
             aria-label={t("reports.strip.label")}
-            className="flex items-stretch rounded-2xl bg-stone-900 px-6 py-5 text-stone-50 shadow-lg shadow-black/10 ring-1 ring-white/5 dark:bg-[#1d1c1a] dark:ring-white/10"
+            className="flex items-stretch max-xl:flex-col max-xl:gap-4 rounded-2xl bg-stone-900 px-6 py-5 text-stone-50 shadow-lg shadow-black/10 ring-1 ring-white/5 dark:bg-[#1d1c1a] dark:ring-white/10"
             data-testid="reports-strip"
         >
             <motion.div
-                className="shrink-0 pe-7"
+                className="shrink-0 pe-7 max-xl:self-start max-xl:pe-0"
                 title={t("reports.strip.delivered.hint")}
                 initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -84,7 +84,10 @@ export function ReportsStrip({ funnel, previousFunnel, revenue, previousRevenue,
                 </div>
             </motion.div>
 
-            <div className="grid min-w-0 flex-1 grid-cols-5 items-center">
+            {/* Below 1280 px (an iPad): the big figure sits above and these five
+                fill three columns (two on a phone), so long amounts never run
+                into each other. 1280 px and wider: one row, as always. */}
+            <div className="grid min-w-0 flex-1 grid-cols-5 items-center max-xl:grid-cols-3 max-xl:gap-x-6 max-xl:gap-y-4 max-xl:border-t max-xl:border-white/10 max-xl:pt-4 max-md:grid-cols-2">
                 <StripCell
                     order={1}
                     testId="orders"

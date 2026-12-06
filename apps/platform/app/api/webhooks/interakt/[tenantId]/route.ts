@@ -112,6 +112,11 @@ async function handlePost(
 
         const action = matchResponse(responseText);
         if (!action) {
+            // Signed deliveries only: an unsigned body can name any phone, and
+            // its words would land on a real customer's order card.
+            if (authResult.status === "authenticated") {
+                await saveCustomerReply(tenantId, payload, responseText, webhookType === "message_received" ? "text" : "received");
+            }
             return NextResponse.json({ success: true, message: "Manual handling required" });
         }
 
@@ -224,6 +229,73 @@ async function handlePost(
             { success: false, error: error instanceof Error ? error.message : "Internal error" },
             { status: 500 }
         );
+    }
+}
+
+/** How far back a typed reply is matched to the customer's latest order by phone. */
+const REPLY_MATCH_DAYS = 14;
+/** Longest typed reply kept; WhatsApp allows 4,096 characters. */
+const REPLY_MAX_CHARS = 1000;
+
+/**
+ * A reply that neither confirms nor cancels (the customer typed "I want to
+ * change the address", or pressed another button) used to be dropped here, so
+ * nobody saw it. It is saved on the customer's order as an `inbound` row
+ * (status "text" when typed) for the order card's WhatsApp strip. It never
+ * changes the order. Interakt can deliver the same event twice, so a message
+ * id already saved is skipped.
+ */
+async function saveCustomerReply(
+    tenantId: string,
+    payload: ReturnType<typeof parseInteraktInbound>,
+    replyText: string,
+    status: "text" | "received",
+): Promise<void> {
+    try {
+        const db = supabaseAdmin();
+        const callbackData = extractCallbackData(payload.data);
+        const phone = extractPhone(payload.data);
+        const messageId = payload.data?.message?.id ?? payload.data?.msg?.id ?? null;
+
+        let order: { id: string; order_id: string } | null = null;
+        if (callbackData) {
+            const { data } = await db.from("orders").select("id, order_id")
+                .eq("id", callbackData).eq("tenant_id", tenantId).is("deleted_at", null).maybeSingle();
+            order = data;
+        }
+        if (!order && phone) {
+            const standardPhone = formatPhoneToStandard(phone);
+            const since = new Date(Date.now() - REPLY_MATCH_DAYS * 24 * 3_600_000).toISOString();
+            const { data } = await db.from("orders").select("id, order_id")
+                .eq("tenant_id", tenantId).is("deleted_at", null).neq("status", "pending_checkout").gte("created_at", since)
+                .or(`phone.eq.${postgrestQuoted(standardPhone)},phone.eq.${postgrestQuoted(phone)}`)
+                .order("created_at", { ascending: false }).limit(1).maybeSingle();
+            order = data;
+        }
+        if (!order) return;
+
+        if (messageId) {
+            const { data: seen } = await db.from("whatsapp_logs").select("id")
+                .eq("tenant_id", tenantId).eq("order_uuid", order.id).eq("direction", "inbound").eq("interakt_message_id", messageId)
+                .limit(1);
+            if (seen && seen.length > 0) return;
+        }
+
+        const { error } = await db.from("whatsapp_logs").insert({
+            order_id: order.order_id,
+            order_uuid: order.id,
+            tenant_id: tenantId,
+            phone: phone || "unknown",
+            template_name: "customer_reply",
+            direction: "inbound",
+            status,
+            interakt_message_id: messageId,
+            payload: { ...payload, reply_text: replyText.slice(0, REPLY_MAX_CHARS) } as unknown as Record<string, unknown>,
+        });
+        if (error) console.warn("[Interakt Webhook] Failed to save the customer's reply:", error.message);
+    } catch (err) {
+        // The reply is a record for the card; failing it must not make Interakt retry.
+        console.warn("[Interakt Webhook] Failed to save the customer's reply:", err);
     }
 }
 

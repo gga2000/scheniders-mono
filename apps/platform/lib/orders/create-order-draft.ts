@@ -17,13 +17,19 @@ import { TAKE_KINDS, type OrderItem, type OrderSource } from "@/types/order";
  * Only a form opened blank keeps a draft. A form opened prefilled (a reorder,
  * a customer's page) is short and its data already lives elsewhere, so it
  * never brings an old order back.
+ *
+ * This device copy is the safety net under the shop's saved drafts
+ * (lib/orders/order-drafts.ts): closing the dialog moves the order there and
+ * deletes the copy. A copy is left only when that did not happen (the page
+ * reloaded or the tab died with the dialog open, or the save failed), and
+ * the next New order puts it back.
  */
 
 /** Start of every draft key; sign-out deletes the keys that begin with it (auth-provider forgetDeviceData). */
 export const CREATE_ORDER_DRAFT_PREFIX = "create-order-draft:";
 
-/** A draft older than this is dropped instead of restored: a day-old half order is no longer the one in hand. */
-export const CREATE_ORDER_DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+/** A draft older than this is dropped instead of restored; the same 7 days as the shop's saved drafts. */
+export const CREATE_ORDER_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const orderSourceSchema = z.enum([
     "whatsapp", "lightfunnels", "meta", "tiktok", "delivery_import", "shop",
@@ -74,6 +80,12 @@ const createOrderDraftSchema = z.object({
     /** When the draft was last written (ms since epoch). */
     savedAt: z.number(),
     /**
+     * The shop's saved draft this form is (order_drafts.id), made when the
+     * form starts so saving it again updates that one. Missing on a device
+     * copy written before saved drafts existed; the form then gives it one.
+     */
+    draftId: z.uuid().optional(),
+    /**
      * The form's create key, kept with it: if a Create reached the server but
      * its answer was lost before the dialog closed, pressing Create on the
      * restored form returns that order instead of making a second one.
@@ -113,12 +125,18 @@ export function draftHasContent(draft: Pick<CreateOrderDraft, "form">): boolean 
 export function readCreateOrderDraft(storage: Storage, key: string, now: number): CreateOrderDraft | null {
     const raw = storage.getItem(key);
     if (raw === null) return null;
-    const parsed = createOrderDraftSchema.safeParse(parseJson(raw));
-    if (!parsed.success || now - parsed.data.savedAt > CREATE_ORDER_DRAFT_TTL_MS || !draftHasContent(parsed.data)) {
+    const draft = parseCreateOrderDraft(parseJson(raw));
+    if (draft === null || now - draft.savedAt > CREATE_ORDER_DRAFT_TTL_MS) {
         storage.removeItem(key);
         return null;
     }
-    return parsed.data;
+    return draft;
+}
+
+/** A form snapshot read back from storage or the shop's saved drafts, or null when it is not one this code can put back or it holds nothing. */
+export function parseCreateOrderDraft(value: unknown): CreateOrderDraft | null {
+    const parsed = createOrderDraftSchema.safeParse(value);
+    return parsed.success && draftHasContent(parsed.data) ? parsed.data : null;
 }
 
 /** Keeps the draft when it has content, and deletes the stored one when it has none (the merchant erased it all). */
@@ -129,6 +147,18 @@ export function writeCreateOrderDraft(storage: Storage, key: string, draft: Crea
 
 export function clearCreateOrderDraft(storage: Storage, key: string): void {
     storage.removeItem(key);
+}
+
+/**
+ * Deletes the device copy only when it is still the given draft. A save
+ * finishes after the dialog closed; by then the merchant may have opened New
+ * order again and typed another order, whose copy must stay.
+ */
+export function clearCreateOrderDraftIf(storage: Storage, key: string, draftId: string): void {
+    const raw = storage.getItem(key);
+    if (raw === null) return;
+    const held = createOrderDraftSchema.safeParse(parseJson(raw));
+    if (!held.success || held.data.draftId === draftId) storage.removeItem(key);
 }
 
 /** The stored text as JSON, or undefined when it is not JSON (the schema then refuses it and it is deleted). */

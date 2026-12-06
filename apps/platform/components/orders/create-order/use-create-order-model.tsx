@@ -29,7 +29,10 @@ import type { OrderReadSource } from "@/lib/orders/order-read";
 import type { DeliverySlot } from "@/lib/orders/delivery-slot";
 import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
 import { readPhoneMessage } from "@/lib/orders/read-phone-message";
-import { clearCreateOrderDraft, createOrderDraftKey, readCreateOrderDraft, writeCreateOrderDraft, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
+import { clearCreateOrderDraft, clearCreateOrderDraftIf, createOrderDraftKey, draftHasContent, readCreateOrderDraft, writeCreateOrderDraft, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
+import { isOrderDraftsFull, type SavedOrderDraft } from "@/lib/orders/order-drafts";
+import { useOrderDraftActions, useOrderDrafts } from "@/hooks/use-order-drafts";
+import { useOrderStore } from "@/store/use-order-store";
 import { reportOrderError } from "@/lib/order-telemetry";
 
 // TikTok icon component
@@ -111,6 +114,18 @@ interface FillOutcome extends FillPhones {
 /** A number read that is not an Iraqi mobile never replaces one that is: the merchant's own (or prefilled) number stays. */
 function keepsHeld(held: string, issue: PhoneIssue | null): boolean {
     return issue !== null && validatePhoneDetailed(held).isValid;
+}
+
+/**
+ * A draft's content, without when it was written: two equal fingerprints are
+ * the same order. Keys are sorted, since a draft read back from the database
+ * (jsonb) does not keep the order the form wrote them in.
+ */
+function draftFingerprint(draft: CreateOrderDraft): string {
+    return JSON.stringify({ ...draft, savedAt: 0 }, (_key, value: unknown) =>
+        value !== null && typeof value === "object" && !Array.isArray(value)
+            ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+            : value);
 }
 
 /** State, data and handlers of CreateOrderModal; the component and its sections render from this. */
@@ -196,13 +211,31 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     // new key.
     const idempotencyKeyRef = useRef(crypto.randomUUID());
 
-    // The half-typed order is kept on the device (lib/orders/create-order-draft.ts),
-    // so a dialog that closes without the merchant meaning to loses nothing.
-    // Only a blank New order keeps one; a prefilled form never does.
+    // The order being typed is kept twice. On this device as the merchant
+    // types (lib/orders/create-order-draft.ts), for a page that reloads or a
+    // tab that dies with the dialog open. And on the shop's account once the
+    // dialog closes (lib/orders/order-drafts.ts): the X, a click outside, Esc
+    // or «احفظه مسودة» save it there, where any computer and any staff member
+    // who adds orders can open it again. Only a blank New order keeps one; a
+    // prefilled form (a reorder, a customer's page) never does.
     const draftKey = tenantId && user?.id ? createOrderDraftKey(tenantId, user.id) : null;
     const keepsDraft = open && !initialData && draftKey !== null;
+    const draftActions = useOrderDraftActions();
+    const { data: savedDrafts } = useOrderDrafts(keepsDraft);
+    const draftToOpen = useOrderStore((s) => s.draftToOpen);
+    const openSavedOrderDraft = useOrderStore((s) => s.openSavedOrderDraft);
+    /** draftIdRef for rendering: the drafts list leaves out the draft this form holds. */
+    const [formDraftId, setFormDraftId] = useState(() => crypto.randomUUID());
+    /** This form's saved-draft id, made with the form, so every save of it updates the one draft. */
+    const draftIdRef = useRef<string>(formDraftId);
+    /** Whether a saved draft may exist under draftIdRef (then making or dropping the order deletes it). */
+    const draftMayBeSaved = useRef(false);
+    /** The form as it was put back or last saved, so closing it unchanged does not save it again as the closer's. */
+    const draftAsOpened = useRef<string | null>(null);
     /** Whether the form shows a draft put back from this device (the dialog says so, with a way to drop it). */
     const [restored, setRestored] = useState(false);
+    /** The saved draft the form was opened from (the dialog says who saved it, with a way to delete it). */
+    const [openedDraft, setOpenedDraft] = useState<SavedOrderDraft | null>(null);
     // One report per dialog: a device that refuses storage (private mode,
     // full) would otherwise report on every key press.
     const draftFailureReported = useRef(false);
@@ -217,12 +250,60 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             return null;
         }
     };
+    /** The form as it is now, as a draft. */
+    const currentDraft = (): CreateOrderDraft & { draftId: string } => ({
+        v: 1,
+        savedAt: Date.now(),
+        draftId: draftIdRef.current,
+        idempotencyKey: idempotencyKeyRef.current,
+        orderType,
+        takeKind,
+        takenBy,
+        takePricing,
+        form: formData,
+        discount,
+        deliveryFee,
+        includeDeliveryFee,
+        pickedCreatedAt: dateTouched ? customCreatedAt : null,
+    });
+    const hasTyped = draftHasContent({ form: formData });
+    /**
+     * Saves a draft to the shop's account. The device copy goes once it is
+     * there; when the save fails the copy stays, and the next New order on
+     * this device puts it back.
+     */
+    const keepSavedDraft = (draft: CreateOrderDraft & { draftId: string }, announce: boolean) => {
+        const key = draftKey;
+        const createdBy = openedDraft?.id === draft.draftId ? openedDraft.createdBy : user?.id ?? null;
+        draftActions.save(draft).then(() => {
+            if (key) withDraftStorage("clear", (storage) => clearCreateOrderDraftIf(storage, key, draft.draftId));
+            if (!announce) return;
+            const saved: SavedOrderDraft = { id: draft.draftId, createdBy, updatedBy: user?.id ?? null, updatedAt: new Date().toISOString(), draft };
+            toast.success(t("orders.drafts.saved"), {
+                action: { label: t("orders.drafts.open"), onClick: () => openSavedOrderDraft(saved) },
+            });
+        }, (err: unknown) => {
+            reportOrderError(err, { operation: "order-draft-save", tenantId });
+            toast.warning(t(isOrderDraftsFull(err) ? "orders.drafts.full" : "orders.drafts.saveFailed"), t("orders.drafts.keptOnDevice"));
+        });
+    };
+    /** Drops this form's draft: the device copy, and the saved one when there may be one. */
     const discardDraft = () => {
         setRestored(false);
+        setOpenedDraft(null);
+        draftAsOpened.current = null;
         if (draftKey) withDraftStorage("clear", (storage) => clearCreateOrderDraft(storage, draftKey));
+        if (!draftMayBeSaved.current) return;
+        draftMayBeSaved.current = false;
+        const id = draftIdRef.current;
+        draftActions.remove(id).catch((err: unknown) => reportOrderError(err, { operation: "order-draft-delete", tenantId }));
     };
     const applyDraft = (draft: CreateOrderDraft) => {
         idempotencyKeyRef.current = draft.idempotencyKey;
+        if (draft.draftId) draftIdRef.current = draft.draftId;
+        setFormDraftId(draftIdRef.current);
+        draftMayBeSaved.current = true;
+        draftAsOpened.current = draftFingerprint({ ...draft, draftId: draftIdRef.current });
         setOrderType(draft.orderType);
         setTakeKind(draft.takeKind);
         setTakenBy(draft.takenBy);
@@ -235,8 +316,19 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             setCustomCreatedAt(draft.pickedCreatedAt);
             setDateTouched(true);
         }
-        setRestored(true);
     };
+    /** Opens a saved draft in this form («كمّله» on a blank New order). */
+    const resumeSavedDraft = (saved: SavedOrderDraft) => {
+        applyDraft(saved.draft);
+        setRestored(false);
+        setOpenedDraft(saved);
+    };
+    /** The merchant's own newest saved draft, offered on a blank New order with nothing typed yet. */
+    const lastOwnDraft = keepsDraft && !hasTyped && !restored && openedDraft === null
+        ? savedDrafts?.find((d) => d.updatedBy === user?.id) ?? null
+        : null;
+    /** The shop's saved drafts for the «مسودات» list in the dialog, without the one this form holds. */
+    const otherSavedDrafts = keepsDraft ? savedDrafts?.filter((d) => d.id !== formDraftId) ?? [] : [];
 
     // Check plan limits when modal opens
     useEffect(() => {
@@ -289,22 +381,34 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         syncFromInitialData();
     }, [open]);
 
-    // A blank New order puts back the draft left on this device. After the
+    // A saved draft opened from the list or a toast fills the form; otherwise
+    // a blank New order puts back an order left on this device. After the
     // effect above, so a date the merchant had picked wins over "now".
     const restoreDraft = useEffectEvent(() => {
         if (!keepsDraft || !draftKey) return;
-        const draft = withDraftStorage("read", (storage) => readCreateOrderDraft(storage, draftKey, Date.now()));
-        if (draft) applyDraft(draft);
+        const local = withDraftStorage("read", (storage) => readCreateOrderDraft(storage, draftKey, Date.now()));
+        if (draftToOpen) {
+            // A different order left on this device goes to the saved drafts
+            // first: the opened draft is about to take its place here.
+            if (local && local.draftId !== draftToOpen.id) keepSavedDraft({ ...local, draftId: local.draftId ?? crypto.randomUUID() }, false);
+            resumeSavedDraft(draftToOpen);
+            return;
+        }
+        if (local) {
+            applyDraft(local);
+            setRestored(true);
+        }
     });
     useEffect(() => {
         restoreDraft();
-    }, [keepsDraft]);
+    }, [keepsDraft, draftToOpen?.id]);
 
     // Keep the draft as the merchant types. Two commits hold an empty form
     // that is not the merchant's: the one in which the form starts keeping a
     // draft (the draft is put back in the next one), and the reset of a close
-    // (handleClose empties the form before the parent closes it). Writing
-    // either would delete the draft, so neither is saved.
+    // (closeDialog empties the form before the parent closes it, while the
+    // save to the shop's drafts may still be on its way). Writing either
+    // would delete the device copy, so neither is saved.
     const draftWasKept = useRef(false);
     const closing = useRef(false);
     const saveDraft = useEffectEvent(() => {
@@ -312,20 +416,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         draftWasKept.current = keepsDraft;
         if (justStarted) closing.current = false;
         if (!keepsDraft || !draftKey || justStarted || closing.current) return;
-        const draft: CreateOrderDraft = {
-            v: 1,
-            savedAt: Date.now(),
-            idempotencyKey: idempotencyKeyRef.current,
-            orderType,
-            takeKind,
-            takenBy,
-            takePricing,
-            form: formData,
-            discount,
-            deliveryFee,
-            includeDeliveryFee,
-            pickedCreatedAt: dateTouched ? customCreatedAt : null,
-        };
+        const draft = currentDraft();
         withDraftStorage("write", (storage) => writeCreateOrderDraft(storage, draftKey, draft));
     });
     useEffect(() => {
@@ -352,6 +443,11 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
 
     const resetForm = () => {
         idempotencyKeyRef.current = crypto.randomUUID();
+        draftIdRef.current = crypto.randomUUID();
+        setFormDraftId(draftIdRef.current);
+        draftMayBeSaved.current = false;
+        draftAsOpened.current = null;
+        setOpenedDraft(null);
         setStockWarning(null);
         setOrderType("delivery");
         setTakeKind("staff");
@@ -385,22 +481,72 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setRestored(false);
     };
 
-    /** Closes the dialog. A blank New order's draft stays on the device and comes back next time. */
-    const handleClose = () => {
-        if (isCreating) return;
+    const closeDialog = () => {
         closing.current = true;
         resetForm();
         onClose();
     };
 
-    /** Cancel: the merchant drops this order, so its draft goes too. */
-    const handleCancel = () => {
+    /** The X, a click outside, Esc: a blank New order with anything typed goes to the saved drafts. */
+    const handleClose = () => {
         if (isCreating) return;
-        discardDraft();
-        handleClose();
+        if (keepsDraft && hasTyped) {
+            const draft = currentDraft();
+            if (draftFingerprint(draft) !== draftAsOpened.current) keepSavedDraft(draft, true);
+        }
+        closeDialog();
     };
 
-    /** "Start fresh" on a restored draft: an empty form and no draft. */
+    /** «احفظه مسودة»: save the order on purpose and close. */
+    const handleSaveDraft = () => {
+        if (isCreating || !keepsDraft || !hasTyped) return;
+        keepSavedDraft(currentDraft(), true);
+        closeDialog();
+    };
+
+    /**
+     * Cancel: the merchant drops this order, so its drafts go too. A toast
+     * can bring it back (as a new saved draft, so it never races the delete).
+     */
+    const handleCancel = () => {
+        if (isCreating) return;
+        const dropped = keepsDraft && hasTyped ? currentDraft() : null;
+        discardDraft();
+        closeDialog();
+        if (dropped) {
+            toast.success(t("orders.drafts.cancelled"), {
+                action: { label: t("orders.drafts.bringBack"), onClick: () => keepSavedDraft({ ...dropped, draftId: crypto.randomUUID() }, true) },
+            });
+        }
+    };
+
+    /**
+     * «كمّل» in the dialog's drafts list: the form switches to that draft.
+     * What is typed here goes to the saved drafts first (unless it is a draft
+     * that was opened and not changed); when that save fails the form stays
+     * as it is, so nothing typed is lost. Resolves to whether it switched.
+     */
+    const switchToSavedDraft = async (saved: SavedOrderDraft): Promise<boolean> => {
+        if (isCreating || !keepsDraft) return false;
+        if (hasTyped) {
+            const draft = currentDraft();
+            if (draftFingerprint(draft) !== draftAsOpened.current) {
+                try {
+                    await draftActions.save(draft);
+                } catch (err) {
+                    reportOrderError(err, { operation: "order-draft-save", tenantId });
+                    toast.warning(t(isOrderDraftsFull(err) ? "orders.drafts.full" : "orders.drafts.saveFailed"), t("orders.drafts.switchKept"));
+                    return false;
+                }
+                toast.success(t("orders.drafts.switchSaved"));
+            }
+        }
+        resetForm();
+        resumeSavedDraft(saved);
+        return true;
+    };
+
+    /** "Start fresh" on a restored or opened draft: an empty form and no draft. */
     const handleStartFresh = () => {
         discardDraft();
         resetForm();
@@ -863,7 +1009,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                         resetForm();
                         setCreateAndNew(false);
                     } else {
-                        handleClose();
+                        closeDialog();
                     }
                 } else {
                     setErrors({ items: takeResult.error || t("orders.create.errGeneric") });
@@ -905,7 +1051,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                     resetForm();
                     setCreateAndNew(false);
                 } else {
-                    handleClose();
+                    closeDialog();
                 }
             } else {
                 setErrors({ items: result.error || t("orders.create.errGeneric") });
@@ -1008,8 +1154,17 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         resetForm,
         handleClose,
         handleCancel,
+        handleSaveDraft,
+        canSaveDraft: keepsDraft,
+        userId: user?.id ?? null,
+        hasTyped,
         handleStartFresh,
         restored,
+        openedDraft,
+        lastOwnDraft,
+        resumeSavedDraft,
+        otherSavedDrafts,
+        switchToSavedDraft,
         handleOrderIdChange,
         updateField,
         setPrimeDistrict,

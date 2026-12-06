@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
     /** Filters the order update was conditioned on, and whether a row still matches them. */
     updateFilters: [] as Array<[string, unknown]>,
     stillContacted: true,
+    /** whatsapp_logs rows the duplicate check finds. */
+    seen: [] as Array<{ id: string }>,
 }));
 
 /**
@@ -29,6 +31,12 @@ function fakeClient() {
                 or: () => builder,
                 order: () => builder,
                 limit: () => builder,
+                is: () => builder,
+                neq: () => builder,
+                gte: () => builder,
+                maybeSingle: async () => ({ data: { id: "order-uuid", order_id: "#1001" }, error: null }),
+                // Awaiting the chain itself: the duplicate check on whatsapp_logs.
+                then: (resolve: (value: { data: Array<{ id: string }>; error: null }) => unknown) => resolve({ data: state.seen, error: null }),
                 insert: async (values: Record<string, unknown>) => {
                     state.inserts.push({ table, ...values });
                     return { error: null };
@@ -198,5 +206,61 @@ describe("POST /api/webhooks/interakt/[tenantId] — auth", () => {
         configure({ WEBHOOK_AUTH_MODE: "enforce" }, { webhook_secret: SECRET });
         const res = await call({ headers: { "x-interakt-secret": SECRET } });
         expect(res.status).toBe(200);
+    });
+});
+
+describe("POST /api/webhooks/interakt/[tenantId] — a reply that is not a button", () => {
+    const TYPED = JSON.stringify({
+        type: "message_received",
+        data: {
+            customer: { phone_number: "7700000000", country_code: "+964" },
+            message: { id: "in-1", message: "اريد اغير العنوان" },
+        },
+    });
+    const send = (body: string, headers: Record<string, string> = {}) =>
+        POST(
+            new NextRequest(`https://app.example.com/api/webhooks/interakt/${TENANT}`, { method: "POST", body, headers }),
+            { params: Promise.resolve({ tenantId: TENANT }) },
+        );
+    const signed = (body: string) => ({ "Interakt-Signature": `sha256=${createHmac("sha256", SECRET).update(body).digest("hex")}` });
+    const saved = () => state.inserts.filter(i => i.table === "whatsapp_logs");
+
+    beforeEach(() => {
+        state.updates = [];
+        state.inserts = [];
+        state.updateFilters = [];
+        state.seen = [];
+        vi.spyOn(console, "info").mockImplementation(() => {});
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        configure({ WEBHOOK_AUTH_MODE: "monitor" }, { webhook_secret: SECRET });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it("is saved on the customer's order, and the order is left alone", async () => {
+        const res = await send(TYPED, signed(TYPED));
+        expect(res.status).toBe(200);
+        expect(saved()).toEqual([
+            expect.objectContaining({
+                tenant_id: TENANT,
+                order_uuid: "order-uuid",
+                direction: "inbound",
+                status: "text",
+                interakt_message_id: "in-1",
+                payload: expect.objectContaining({ reply_text: "اريد اغير العنوان" }),
+            }),
+        ]);
+        expect(state.updates).toHaveLength(0);
+    });
+
+    it("is not saved twice when Interakt sends it again", async () => {
+        state.seen = [{ id: "row-1" }];
+        await send(TYPED, signed(TYPED));
+        expect(saved()).toHaveLength(0);
+    });
+
+    it("is not saved from an unsigned request", async () => {
+        const res = await send(TYPED);
+        expect(res.status).toBe(200);
+        expect(saved()).toHaveLength(0);
     });
 });
