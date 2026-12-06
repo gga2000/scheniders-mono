@@ -11,7 +11,7 @@ import { isOptimizableImageHost } from "./helpers/image";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { ORDER_UPDATED_EVENT, releaseDealCover } from "./helpers/deal-cover";
 import { DEAL_COPY_DEFAULTS } from "./post_purchase_offer/deal-copy";
-import { DealOverlay, type DealCopy } from "./post_purchase_offer/deal-view";
+import { DealOverlay, type DealCopy, type DealScreen } from "./post_purchase_offer/deal-view";
 import { ds } from "./post_purchase_offer/deal-strings";
 import type { Offer } from "./post_purchase_offer/offer";
 
@@ -87,7 +87,11 @@ function recordAccepted(offer: Offer, added: Added): void {
       STASH_KEY,
       JSON.stringify({
         ...stash,
-        items: [...items, { name: offer.name, variant: null, qty: 1, price: offer.offer_price, is_new: true }],
+        // A yes the server already had (a second tab, a retried tap) is on
+        // the order once: only the total is refreshed, the line not repeated.
+        items: added.alreadyAdded
+          ? items
+          : [...items, { name: offer.name, variant: null, qty: 1, price: offer.offer_price, is_new: true }],
         total: added.total,
         ...(added.deliveryFee !== null ? { delivery_fee: added.deliveryFee } : {}),
         deal_pending: false,
@@ -118,7 +122,15 @@ interface Added {
   total: number;
   /** The delivery fee as the server recorded it after the add. */
   deliveryFee: number | null;
+  /** The server already had this add-on on the order. */
+  alreadyAdded: boolean;
 }
+
+/** The server's answer to a yes. "retry": a passing failure (503, or the
+ *  network); the order is unchanged and the same tap may work. "closed":
+ *  the offer is gone for this order (window over, order moved on, stock
+ *  gone); asking again cannot help. */
+type AcceptResult = { kind: "added"; added: Added } | { kind: "retry" } | { kind: "closed" };
 
 interface OffersBody {
   offers?: Offer[];
@@ -137,9 +149,7 @@ type Phase =
       /** Local-clock ms of the server's closing time. */
       deadline: number;
       orderTotal: number | null;
-      screen: "main" | "last" | "added";
-      /** The order total after a yes (the "added" screen). */
-      newTotal: number | null;
+      screen: DealScreen;
       busy: boolean;
       error: string | null;
     }
@@ -198,8 +208,7 @@ export function PostPurchaseOfferRender({
             offer: deal,
             deadline,
             orderTotal: typeof body.order_total === "number" ? body.order_total : null,
-            screen: "main",
-            newTotal: null,
+            screen: { kind: "main" },
             busy: false,
             error: null,
           });
@@ -229,18 +238,49 @@ export function PostPurchaseOfferRender({
 
   const t = (s: Parameters<typeof resolveI18n>[0]) => resolveI18n(s, locale);
 
-  const post = async (productId: string) => {
-    const r = await fetch(`/api/checkout/orders/${proof.order_id}/upsell`, {
-      method: "POST",
-      headers: { "content-type": "application/json", [PROOF_HEADER]: proof.upsell_token },
-      body: JSON.stringify({ product_id: productId }),
-    });
-    const body = (await r.json()) as { success?: boolean; total?: number; delivery_fee?: number };
-    if (!r.ok || !body.success || typeof body.total !== "number") return null;
+  const upsellUrl = `/api/checkout/orders/${proof.order_id}/upsell`;
+  const upsellHeaders = { "content-type": "application/json", [PROOF_HEADER]: proof.upsell_token };
+
+  const post = async (productId: string): Promise<AcceptResult> => {
+    let r: Response;
+    try {
+      r = await fetch(upsellUrl, {
+        method: "POST",
+        headers: upsellHeaders,
+        body: JSON.stringify({ product_id: productId }),
+      });
+    } catch (e) {
+      console.warn("[post_purchase_offer] accept request failed", e);
+      return { kind: "retry" };
+    }
+    if (r.status >= 500) return { kind: "retry" };
+    const body = (await r.json().catch(() => ({}))) as {
+      success?: boolean;
+      total?: number;
+      delivery_fee?: number;
+      already_added?: boolean;
+    };
+    if (!r.ok || !body.success || typeof body.total !== "number") return { kind: "closed" };
     return {
-      total: body.total,
-      deliveryFee: typeof body.delivery_fee === "number" ? body.delivery_fee : null,
-    } satisfies Added;
+      kind: "added",
+      added: {
+        total: body.total,
+        deliveryFee: typeof body.delivery_fee === "number" ? body.delivery_fee : null,
+        alreadyAdded: body.already_added === true,
+      },
+    };
+  };
+
+  /** The shopper's final no: the store may confirm the order now instead
+   *  of at the end of the window. Best effort: if it never arrives, the
+   *  confirmation still goes when the window closes. */
+  const sendDecline = () => {
+    fetch(upsellUrl, {
+      method: "POST",
+      headers: upsellHeaders,
+      body: JSON.stringify({ declined: true }),
+      keepalive: true,
+    }).catch((e: unknown) => console.warn("[post_purchase_offer] decline not sent", e));
   };
 
   if (phase.kind === "deal") {
@@ -255,32 +295,35 @@ export function PostPurchaseOfferRender({
     };
     const acceptDeal = async () => {
       setPhase({ ...phase, busy: true, error: null });
-      try {
-        const added = await post(phase.offer.product_id);
-        if (added !== null) {
-          recordAccepted(phase.offer, added);
-          // Show what was added and the new total before the receipt.
-          setPhase({ ...phase, screen: "added", newTotal: added.total, busy: false, error: null });
-          return;
-        }
-        // The window closed or the order moved on: retrying cannot help.
-        setPhase({ kind: "done" });
-      } catch (e) {
-        console.warn("[post_purchase_offer] deal accept failed", e);
-        setPhase({ ...phase, busy: false, error: ds("addError", locale) });
+      const result = await post(phase.offer.product_id);
+      if (result.kind === "added") {
+        recordAccepted(phase.offer, result.added);
+        // Show what was added and the new total before the receipt.
+        setPhase({ ...phase, screen: { kind: "added", total: result.added.total }, busy: false, error: null });
+        return;
       }
+      if (result.kind === "retry") {
+        // Nothing was added; the deal stays up so the same tap can work.
+        setPhase({ ...phase, busy: false, error: ds("addError", locale) });
+        return;
+      }
+      // The window closed or the order moved on: the receipt shows the
+      // order as it stands, without the add-on.
+      setPhase({ kind: "done" });
     };
     const finishDeal = () => {
-      setPhase({ kind: "accepted", total: phase.newTotal ?? 0 });
+      if (phase.screen.kind !== "added") return;
+      setPhase({ kind: "accepted", total: phase.screen.total });
       // Back to the top, where the receipt now shows the new line and total.
       window.scrollTo({ top: 0 });
     };
     const declineDeal = () => {
-      if (phase.screen === "main") {
-        setPhase({ ...phase, screen: "last", error: null });
+      if (phase.screen.kind === "main") {
+        setPhase({ ...phase, screen: { kind: "last" }, error: null });
         return;
       }
       recordDealDeclined(proof.order_id);
+      sendDecline();
       setPhase({ kind: "done" });
     };
     return (
@@ -291,7 +334,6 @@ export function PostPurchaseOfferRender({
         deadline={phase.deadline}
         orderTotal={phase.orderTotal}
         screen={phase.screen}
-        newTotal={phase.newTotal}
         busy={phase.busy}
         error={phase.error}
         onAccept={acceptDeal}
@@ -325,24 +367,23 @@ export function PostPurchaseOfferRender({
 
   const accept = async () => {
     setPhase({ ...phase, busy: true, error: null });
-    try {
-      const added = await post(offer.product_id);
-      if (added !== null) {
-        recordAccepted(offer, added);
-        setPhase({ kind: "accepted", total: added.total });
-        return;
-      }
-      // The order moved on (ops touched it, the window closed, stock went).
-      // Retrying cannot help, so stop offering.
-      setPhase({ kind: "done" });
-    } catch (e) {
-      console.warn("[post_purchase_offer] accept failed", e);
+    const result = await post(offer.product_id);
+    if (result.kind === "added") {
+      recordAccepted(offer, result.added);
+      setPhase({ kind: "accepted", total: result.added.total });
+      return;
+    }
+    if (result.kind === "retry") {
       setPhase({
         ...phase,
         busy: false,
         error: t({ en: "Couldn't add it. Your order is unchanged.", ar: "ما كدرنا نضيفها. طلبك مثل ما هو." }),
       });
+      return;
     }
+    // The order moved on (ops touched it, the window closed, stock went).
+    // Retrying cannot help, so stop offering.
+    setPhase({ kind: "done" });
   };
 
   return (

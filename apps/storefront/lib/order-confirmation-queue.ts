@@ -9,7 +9,8 @@
 // (source, is_test, status, tenant allowlist, one send per order).
 //
 // Only the id travels. submitCheckout calls this for an order that call
-// created: never a replay, never a draft-view test order.
+// created: never a replay, never a draft-view test order. The upsell route
+// calls it again when the shopper ends the deal step early (below).
 //
 // The publish runs in next/server `after`, once the buyer has their answer,
 // so a slow or failing queue never delays or fails the order. A publish that
@@ -18,13 +19,21 @@
 // «فشل واتساب»; a later successful send clears it) so someone confirms it by
 // hand.
 //
-// One wait: when the order qualifies for the merchant's post-purchase deal
-// (post_purchase_offers), the message is held until that deal's window has
-// closed. The platform marks a confirmed-to order `contacted`, and the
-// thank-you page may only add to an order that is still `new`, so an instant
-// send would close the deal within seconds and quote the total from before
-// the shopper said yes. QStash holds the message (`delay`); the platform
-// re-reads the order on delivery, so the message quotes the final total.
+// One wait: when the order can be offered the merchant's post-purchase deal
+// (lib/post-purchase-deals), the checkout holds the message until that
+// deal's window has closed (`holdSeconds`). The platform marks a
+// confirmed-to order `contacted`, and the thank-you page may only add to an
+// order that is still `new`, so an instant send would close the deal within
+// seconds and quote the total from before the shopper said yes. QStash holds
+// the message (`delay`); the platform re-reads the order on delivery, so the
+// message quotes the final total. When the shopper answers sooner (a yes, or
+// the final no), the upsell route queues a second, immediate message
+// (`dealSettled`); whichever arrives first sends, and the platform's
+// one-send claim (orders.confirmation_dispatched_at) turns the other into a
+// no-op. The platform sends the staff new-order alert from the same
+// delivery, so it waits too: on purpose, since a call to the shopper that
+// confirms the order mid-deal would move it off `new` and close the deal,
+// and the alert then lists the add-on.
 //
 // Server-only: it reads server env (QSTASH_TOKEN, QSTASH_URL,
 // STOREFRONT_ORDER_WEBHOOK_URL, never NEXT_PUBLIC_) and uses the service role.
@@ -33,7 +42,6 @@
 import { after } from "next/server";
 import { Client } from "@upstash/qstash";
 import { z } from "zod";
-import { eligiblePostPurchaseDeals } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 
 /** Mirrors the platform's whatsapp_* attention reasons
@@ -44,12 +52,6 @@ export const CONFIRMATION_NOT_QUEUED_REASON = "whatsapp_confirmation_not_queued"
 /** QStash's own delivery retries to the platform endpoint. That endpoint
  *  answers 500 only for a read or claim failure worth retrying. */
 const DELIVERY_RETRIES = 3;
-
-/** Seconds past a deal's closing time before the confirmation goes, so the
- *  last-second yes lands before the message reads the order. */
-const DEAL_GRACE_SECONDS = 30;
-
-const orderLineSchema = z.object({ product_id: z.string(), quantity: z.number(), price: z.number() });
 
 const queueEnvSchema = z.object({
   QSTASH_TOKEN: z.string().min(1),
@@ -69,6 +71,15 @@ export interface QueuedOrder {
   /** The tenant the checkout resolved, used only to scope the failure flag.
    *  The platform takes the tenant from the order row, never from here. */
   tenantId: string;
+}
+
+export interface ConfirmationTiming {
+  /** Seconds QStash holds the message: the deal window, or 0 for now. */
+  holdSeconds: number;
+  /** The early send after the shopper answered the deal. It has its own
+   *  deduplication id, so QStash does not drop it as a copy of the held
+   *  message. */
+  dealSettled?: boolean;
 }
 
 function readEnv(name: string): string | undefined {
@@ -104,66 +115,37 @@ function queueConfig(): { ok: true; config: QueueConfig } | { ok: false; problem
  * would mark orders «فشل واتساب» for tenants that were never meant to get a
  * message.
  */
-export function queueOrderConfirmation(order: QueuedOrder): void {
+export function queueOrderConfirmation(order: QueuedOrder, timing: ConfirmationTiming): void {
   const cfg = queueConfig();
   if (!cfg.ok) {
     console.error(
-      `[checkout] order ${order.id}: WhatsApp confirmation not queued, storefront env missing or invalid: ${cfg.problem}`,
+      `[order-confirmation] order ${order.id}: WhatsApp confirmation not queued, storefront env missing or invalid: ${cfg.problem}`,
     );
     return;
   }
-  after(() => publishOrderConfirmation(order, cfg.config));
+  after(() => publishOrderConfirmation(order, timing, cfg.config));
 }
 
-/**
- * How long to hold the confirmation, in seconds: until the longest
- * post-purchase deal this order qualifies for has closed, or 0. A failed read
- * sends right away, as before deals existed: a late confirmation is worse
- * than a deal that closes early.
- */
-export async function confirmationDelaySeconds(order: QueuedOrder): Promise<number> {
-  const supabase = createSupabaseServiceClient();
-  const [deals, row] = await Promise.all([
-    supabase
-      .from("post_purchase_offers")
-      .select("id, offer_product_id, trigger_product_ids, offer_price, window_minutes, is_active, display_order")
-      .eq("tenant_id", order.tenantId)
-      .eq("is_active", true),
-    supabase.from("orders").select("items").eq("id", order.id).eq("tenant_id", order.tenantId).maybeSingle(),
-  ]);
-  if (deals.error || row.error) {
-    console.error(
-      `[checkout] order ${order.id}: could not check for a post-purchase deal, confirming now:`,
-      deals.error ?? row.error,
-    );
-    return 0;
-  }
-  if (!deals.data?.length || !row.data) return 0;
-  const items: unknown[] = Array.isArray(row.data.items) ? row.data.items : [];
-  const lines = items.flatMap((item) => {
-    const parsed = orderLineSchema.safeParse(item);
-    return parsed.success ? [parsed.data] : [];
-  });
-  const eligible = eligiblePostPurchaseDeals(lines, deals.data);
-  if (eligible.length === 0) return 0;
-  return Math.max(...eligible.map((d) => d.window_minutes)) * 60 + DEAL_GRACE_SECONDS;
-}
-
-async function publishOrderConfirmation(order: QueuedOrder, config: QueueConfig): Promise<void> {
+async function publishOrderConfirmation(
+  order: QueuedOrder,
+  timing: ConfirmationTiming,
+  config: QueueConfig,
+): Promise<void> {
   const client = new Client({ token: config.token, baseUrl: config.baseUrl });
   try {
-    const delay = await confirmationDelaySeconds(order);
     await client.publishJSON({
       url: config.endpointUrl,
       body: { order_id: order.id },
       retries: DELIVERY_RETRIES,
-      ...(delay > 0 ? { delay } : {}),
-      // One message per order even if this were ever called twice for it.
-      deduplicationId: `storefront-order-confirmation-${order.id}`,
+      ...(timing.holdSeconds > 0 ? { delay: timing.holdSeconds } : {}),
+      // One message per order and kind, even if a caller ever repeated one.
+      deduplicationId: `storefront-order-confirmation-${order.id}${timing.dealSettled ? "-deal-settled" : ""}`,
     });
   } catch (err) {
-    console.error(`[checkout] order ${order.id}: WhatsApp confirmation could not be queued:`, err);
-    await flagConfirmationNotQueued(order);
+    console.error(`[order-confirmation] order ${order.id}: WhatsApp confirmation could not be queued:`, err);
+    // A failed early send after a deal is not a lost confirmation: the held
+    // message is still queued and goes when the deal closes.
+    if (!timing.dealSettled) await flagConfirmationNotQueued(order);
   }
 }
 
@@ -180,7 +162,7 @@ async function flagConfirmationNotQueued(order: QueuedOrder): Promise<void> {
     .maybeSingle();
   if (readErr || !current) {
     console.error(
-      `[checkout] order ${order.id}: could not flag the unqueued WhatsApp confirmation for staff:`,
+      `[order-confirmation] order ${order.id}: could not flag the unqueued WhatsApp confirmation for staff:`,
       readErr ?? "order not found in its tenant",
     );
     return;
@@ -192,6 +174,6 @@ async function flagConfirmationNotQueued(order: QueuedOrder): Promise<void> {
     .eq("id", order.id)
     .eq("tenant_id", order.tenantId);
   if (flagErr) {
-    console.error(`[checkout] order ${order.id}: could not flag the unqueued WhatsApp confirmation for staff:`, flagErr);
+    console.error(`[order-confirmation] order ${order.id}: could not flag the unqueued WhatsApp confirmation for staff:`, flagErr);
   }
 }

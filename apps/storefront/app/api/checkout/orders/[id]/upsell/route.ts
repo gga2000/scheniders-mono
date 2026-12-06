@@ -7,10 +7,8 @@ import {
   postPurchaseDealExpiresAt,
   postPurchasePrice,
   resolveProductAttributes,
-  resolveTierPrice,
   resolveGovernorate,
   type OrderBumpOffer,
-  type PriceTier,
   type ResolvedProductAttribute,
   type StoreConfigV2,
 } from "@scheniders/shared";
@@ -22,8 +20,9 @@ import {
   verifyUpsellProof,
 } from "@/lib/order-upsell-proof";
 import { tenantOrderBlock, type TenantOrderGateRow } from "@/lib/tenant-order-gate";
-import { productsSoldByVariant, VariantReadError } from "@/lib/variant-products";
-import { storefrontAvailable } from "@/lib/storefront-stock";
+import { VariantReadError } from "@/lib/variant-products";
+import { DealReadError, loadOrderable, readDealRows, sellableDeals } from "@/lib/post-purchase-deals";
+import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -47,7 +46,9 @@ export const runtime = "nodejs";
 //     open for `window_minutes` from the moment the order was placed), then
 //     the merchant's order bumps for something in the order. Eligibility,
 //     price and the deal's closing time are re-derived from the database on
-//     every POST. The GET is only a suggestion.
+//     every POST. The GET is only a suggestion. One add-on per order: once
+//     a line was appended here, nothing more is offered or accepted, so an
+//     accepted add-on never opens offers of its own.
 //
 // Every refusal of WHO or WHEN is the same 404, so the route cannot be used
 // to learn whether an order exists. This does not touch /api/checkout/orders;
@@ -56,7 +57,11 @@ export const runtime = "nodejs";
 
 const PROOF_HEADER = "x-upsell-proof";
 
-const acceptSchema = z.object({ product_id: z.string().uuid() });
+/** A yes names the add-on; a final no ends the deal step for the order. */
+const actionSchema = z.union([
+  z.object({ product_id: z.string().uuid() }),
+  z.object({ declined: z.literal(true) }),
+]);
 
 type Svc = ReturnType<typeof createSupabaseServiceClient>;
 
@@ -65,12 +70,17 @@ type Svc = ReturnType<typeof createSupabaseServiceClient>;
  *  here, and rewriting a line we do not understand would lose data. */
 const lineSchema = z.object({ product_id: z.string(), quantity: z.number(), price: z.number() });
 
+/** A line this route appended carries `added_after_order` (see POST). */
+const addOnMarkSchema = z.object({ added_after_order: z.string().min(1) });
+
 interface OwnedOrder {
   id: string;
   tenantId: string;
-  /** The stored items array, exactly as read — appended to, never rebuilt. */
-  rawItems: Json[];
   lines: Array<{ product_id: string; quantity: number; price: number }>;
+  /** One add-on per order: once a line was appended after checkout, no
+   *  more offers. This also stops an accepted add-on from triggering more
+   *  deals or bumps of its own. */
+  hasAddOn: boolean;
   price: number;
   deliveryFee: number;
   governorate: string | null;
@@ -105,16 +115,16 @@ async function loadOrder(svc: Svc, orderId: string, tenantId: string): Promise<O
   if (order.status !== "new") return null;
   if (Date.now() - new Date(order.created_at).getTime() > UPSELL_WINDOW_MS) return null;
 
-  const rawItems: Json[] = Array.isArray(order.items) ? order.items : [];
-  const lines = rawItems.flatMap((item) => {
+  const items: Json[] = Array.isArray(order.items) ? order.items : [];
+  const lines = items.flatMap((item) => {
     const parsed = lineSchema.safeParse(item);
     return parsed.success ? [parsed.data] : [];
   });
   return {
     id: order.id,
     tenantId,
-    rawItems,
     lines,
+    hasAddOn: items.some((item) => addOnMarkSchema.safeParse(item).success),
     price: Number(order.price) || 0,
     deliveryFee: Number(order.delivery_fee) || 0,
     governorate: order.governorate_code,
@@ -146,6 +156,9 @@ interface PricedOffer {
   product_id: string;
   name: string;
   image_url: string | null;
+  /** The product's chip colour, snapshotted onto the order line as the
+   *  checkout does, so the orders page draws the add-on like any line. */
+  tag_color: string | null;
   base_price: number;
   offer_price: number;
   /** The product's own struck "was" price, when it has one above base. */
@@ -163,76 +176,6 @@ interface PricedOffer {
 
 /** An offer before the order-specific total is attached. */
 type BaseOffer = Omit<PricedOffer, "total_if_added">;
-
-interface OrderableProduct {
-  id: string;
-  name: string;
-  image_url: string | null;
-  /** One unit at its own quantity tier — what the checkout would charge. */
-  base: number;
-  compareAt: number | null;
-}
-
-/**
- * The offer candidates that can actually be sold as one variant-less unit:
- * the same visible / active / not archived / not supply bar the checkout
- * applies to a cart line, stock on hand, and a listed price.
- */
-async function loadOrderable(
-  svc: Svc,
-  tenantId: string,
-  ids: string[],
-): Promise<Map<string, OrderableProduct>> {
-  const out = new Map<string, OrderableProduct>();
-  if (ids.length === 0) return out;
-  const { data: products, error: productsErr } = await svc
-    .from("products")
-    .select("id, name, short_name, image_url, price, website_price, compare_at_price, status, is_visible, is_archived, is_supply, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out")
-    .in("id", ids)
-    .eq("tenant_id", tenantId)
-    .eq("is_visible", true)
-    .eq("status", "active")
-    .eq("is_archived", false)
-    .not("is_supply", "is", true);
-  if (productsErr) throw new UpsellReadError(`product read failed: ${productsErr.message}`);
-
-  // The product's own quantity tier for one unit, so a percentage lands on
-  // the same unit price the checkout bump uses.
-  const { data: tierRows, error: tiersErr } = await svc
-    .from("product_tiered_pricing")
-    .select("product_id, min_quantity, max_quantity, price")
-    .in("product_id", ids)
-    .eq("tenant_id", tenantId);
-  if (tiersErr) throw new UpsellReadError(`tier read failed: ${tiersErr.message}`);
-  const tiersByProduct = new Map<string, PriceTier[]>();
-  for (const t of tierRows ?? []) {
-    const list = tiersByProduct.get(t.product_id) ?? [];
-    list.push({ min_quantity: t.min_quantity, max_quantity: t.max_quantity, price: Number(t.price) });
-    tiersByProduct.set(t.product_id, list);
-  }
-
-  // A product sold by variant cannot be appended as a variant-less line: the
-  // shopper never chose a size, and the checkout refuses such lines too (the
-  // same rule, lib/variant-products). Such products are not offered here.
-  const hasVariants = await productsSoldByVariant(svc, tenantId, ids);
-
-  for (const p of products ?? []) {
-    if (hasVariants.has(p.id)) continue;
-    if (storefrontAvailable(p) <= 0) continue;
-    const listed = Number(p.website_price ?? p.price) || 0;
-    if (listed <= 0) continue;
-    const base = resolveTierPrice(tiersByProduct.get(p.id), 1, listed);
-    const compare = Number(p.compare_at_price) || 0;
-    out.set(p.id, {
-      id: p.id,
-      name: p.short_name?.trim() || p.name,
-      image_url: p.image_url,
-      base,
-      compareAt: compare > base ? compare : null,
-    });
-  }
-  return out;
-}
 
 /** Merchant attributes for the deal products. Enrichment only: a failed read
  *  shows the deal without them rather than hiding it. */
@@ -267,19 +210,11 @@ async function loadAttributes(
 
 /** The merchant's fixed-price deals this order qualifies for, still open. */
 async function loadDeals(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
-  const { data: rows, error } = await svc
-    .from("post_purchase_offers")
-    .select("id, offer_product_id, trigger_product_ids, offer_price, window_minutes, is_active, display_order")
-    .eq("tenant_id", order.tenantId)
-    .eq("is_active", true);
-  if (error) throw new UpsellReadError(`deal read failed: ${error.message}`);
-
   const now = Date.now();
-  const deals = eligiblePostPurchaseDeals(order.lines, rows ?? [])
-    .map((d) => ({ ...d, expiresAt: postPurchaseDealExpiresAt(order.createdAt, d.window_minutes) }))
+  const deals = eligiblePostPurchaseDeals(order.lines, await readDealRows(svc, order.tenantId))
     // The clock is real: once it reaches zero the deal is gone for this
     // order, whatever the page in the browser still shows.
-    .filter((d) => d.expiresAt > now);
+    .filter((d) => postPurchaseDealExpiresAt(order.createdAt, d.window_minutes) > now);
   if (deals.length === 0) return [];
 
   const ids = deals.map((d) => d.product_id);
@@ -287,27 +222,21 @@ async function loadDeals(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
     loadOrderable(svc, order.tenantId, ids),
     loadAttributes(svc, order.tenantId, ids),
   ]);
-  return deals.flatMap((d) => {
-    const p = products.get(d.product_id);
-    // A "deal" at or above the price anyone pays today is not one.
-    if (!p || d.offer_price >= p.base) return [];
-    return [
-      {
-        kind: "deal" as const,
-        product_id: p.id,
-        name: p.name,
-        image_url: p.image_url,
-        base_price: p.base,
-        offer_price: d.offer_price,
-        compare_at_price: p.compareAt,
-        discount_percentage: Math.round(((p.base - d.offer_price) / p.base) * 100),
-        headline: null,
-        description: null,
-        expires_at: new Date(d.expiresAt).toISOString(),
-        attributes: attributes.get(p.id) ?? [],
-      },
-    ];
-  });
+  return sellableDeals(deals, products).map(({ deal, product: p }) => ({
+    kind: "deal" as const,
+    product_id: p.id,
+    name: p.name,
+    image_url: p.image_url,
+    tag_color: p.tag_color,
+    base_price: p.base,
+    offer_price: deal.offer_price,
+    compare_at_price: p.compareAt,
+    discount_percentage: Math.round(((p.base - deal.offer_price) / p.base) * 100),
+    headline: null,
+    description: null,
+    expires_at: new Date(postPurchaseDealExpiresAt(order.createdAt, deal.window_minutes)).toISOString(),
+    attributes: attributes.get(p.id) ?? [],
+  }));
 }
 
 /** The merchant's order bumps for something in the order, best first. */
@@ -345,6 +274,7 @@ async function loadBumps(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
         product_id: p.id,
         name: p.name,
         image_url: p.image_url,
+        tag_color: p.tag_color,
         base_price: p.base,
         offer_price: postPurchasePrice(p.base, offer),
         compare_at_price: p.compareAt,
@@ -425,7 +355,7 @@ export async function GET(req: Request, { params }: Ctx): Promise<NextResponse> 
   try {
     const [order, tenant] = await Promise.all([loadOrder(svc, id, tenantId), loadTenant(svc, tenantId)]);
     if (!order || !tenant || tenantOrderBlock(tenant)) return notFound();
-    const offers = withTotals(order, tenant, await loadOffers(svc, order));
+    const offers = order.hasAddOn ? [] : withTotals(order, tenant, await loadOffers(svc, order));
     return NextResponse.json({
       success: true,
       offers,
@@ -434,11 +364,18 @@ export async function GET(req: Request, { params }: Ctx): Promise<NextResponse> 
       server_now: Date.now(),
     });
   } catch (e) {
-    if (!(e instanceof UpsellReadError || e instanceof VariantReadError)) throw e;
+    if (!(e instanceof UpsellReadError || e instanceof DealReadError || e instanceof VariantReadError)) throw e;
     console.error("[upsell] GET", e.message);
     return unavailable();
   }
 }
+
+/** The deal step for this order is over (a yes landed, or the shopper's
+ *  final no): send the WhatsApp confirmation now instead of at the end of
+ *  the window. The held message still arrives later and finds the order
+ *  already confirmed (the platform's one-send claim). */
+const settleDealStep = (order: OwnedOrder) =>
+  queueOrderConfirmation({ id: order.id, tenantId: order.tenantId }, { holdSeconds: 0, dealSettled: true });
 
 export async function POST(req: Request, { params }: Ctx): Promise<NextResponse> {
   const { id } = await params;
@@ -450,11 +387,10 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
   } catch {
     return NextResponse.json({ success: false, error: "Invalid JSON" }, { status: 400 });
   }
-  const parsed = acceptSchema.safeParse(raw);
+  const parsed = actionSchema.safeParse(raw);
   if (!parsed.success) {
     return NextResponse.json({ success: false, error: "Invalid body" }, { status: 400 });
   }
-  const productId = parsed.data.product_id;
 
   const tenantId = provenTenant(req, id);
   if (!tenantId) return notFound();
@@ -464,10 +400,19 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
     const [order, tenant] = await Promise.all([loadOrder(svc, id, tenantId), loadTenant(svc, tenantId)]);
     if (!order || !tenant || tenantOrderBlock(tenant)) return notFound();
 
+    if ("declined" in parsed.data) {
+      settleDealStep(order);
+      return NextResponse.json({ success: true });
+    }
+    const productId = parsed.data.product_id;
+
     // Idempotent: a double tap, or a retry after a lost response, finds the
     // add-on already on the order and reports the order as it stands rather
     // than appending a second one.
     if (order.lines.some((l) => l.product_id === productId)) return alreadyAdded(order);
+    if (order.hasAddOn) {
+      return NextResponse.json({ success: false, error: "Offer not available" }, { status: 409 });
+    }
 
     // Re-derive eligibility and price HERE. The GET response is a suggestion;
     // this is the only place the number that lands on the order is decided.
@@ -476,6 +421,8 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
       return NextResponse.json({ success: false, error: "Offer not available" }, { status: 409 });
     }
 
+    // Snapshotted like a checkout line (photo and chip colour for the orders
+    // page), and marked with where it came from.
     const line = {
       product_id: offer.product_id,
       variant_id: null,
@@ -483,28 +430,32 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
       variant_name: null,
       price: offer.offer_price,
       quantity: 1,
+      ...(offer.image_url ? { image_url: offer.image_url } : {}),
+      ...(offer.tag_color ? { tag_color: offer.tag_color } : {}),
+      added_after_order: offer.kind === "deal" ? "post_purchase_deal" : "post_purchase_bump",
     };
     const next = afterAdding(order, tenant, offer.offer_price);
 
-    // Optimistic on `version`, which a BEFORE UPDATE trigger bumps on every
-    // write: if anything changed the order since the read above, zero rows
-    // match and nothing lands on top of that change. `status = new` is
-    // re-asserted in the same statement. Inventory: `new` maps to the CLOSED
-    // phase (inv_phase), so this items change reserves nothing now; the move
-    // to `confirmed` applies inv_apply to every line, the add-on included.
-    const { data: updated, error: updateErr } = await svc
-      .from("orders")
-      .update({ items: [...order.rawItems, line], price: next.price, delivery_fee: next.deliveryFee })
-      .eq("id", order.id)
-      .eq("tenant_id", order.tenantId)
-      .eq("version", order.version)
-      .eq("status", "new")
-      .select("price, delivery_fee")
-      .maybeSingle();
+    // post_purchase_append_line (migration 20261206193926) appends the line
+    // only on the version read above, while the order is still `new`: if
+    // anything changed the order since, nothing matches and nothing lands on
+    // top of that change. It also names the store as the actor in the
+    // order's activity feed. Inventory: `new` maps to the CLOSED phase
+    // (inv_phase), so this reserves nothing now; the move to `confirmed`
+    // applies inv_apply to every line, the add-on included.
+    const { data: rows, error: updateErr } = await svc.rpc("post_purchase_append_line", {
+      _order_id: order.id,
+      _tenant_id: order.tenantId,
+      _version: order.version,
+      _line: line,
+      _price: next.price,
+      _delivery_fee: next.deliveryFee,
+    });
     if (updateErr) {
-      console.error("[upsell] POST update failed", updateErr.message);
+      console.error("[upsell] POST append failed", updateErr.message);
       return unavailable();
     }
+    const updated = rows?.[0];
     if (!updated) {
       // Lost a race. If the race was this same add-on (a concurrent double
       // submit), that is success; anything else changed the order under us.
@@ -513,15 +464,17 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
       return NextResponse.json({ success: false, error: "Order changed" }, { status: 409 });
     }
 
+    settleDealStep(order);
+    const deliveryFee = Number(updated.delivery_fee) || 0;
     return NextResponse.json({
       success: true,
       offer_price: offer.offer_price,
-      total: orderTotal(Number(updated.price) || 0, Number(updated.delivery_fee) || 0),
+      total: orderTotal(Number(updated.price) || 0, deliveryFee),
       // The thank-you receipt redraws its delivery line from this.
-      delivery_fee: Number(updated.delivery_fee) || 0,
+      delivery_fee: deliveryFee,
     });
   } catch (e) {
-    if (!(e instanceof UpsellReadError || e instanceof VariantReadError)) throw e;
+    if (!(e instanceof UpsellReadError || e instanceof DealReadError || e instanceof VariantReadError)) throw e;
     console.error("[upsell] POST", e.message);
     return unavailable();
   }

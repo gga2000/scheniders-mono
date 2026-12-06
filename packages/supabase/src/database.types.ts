@@ -10476,6 +10476,20 @@ export type Database = {
         Returns: boolean
       }
       order_source_actor_label: { Args: { p_source: string }; Returns: string }
+      post_purchase_append_line: {
+        Args: {
+          _delivery_fee: number
+          _line: Json
+          _order_id: string
+          _price: number
+          _tenant_id: string
+          _version: number
+        }
+        Returns: {
+          delivery_fee: number
+          price: number
+        }[]
+      }
       process_return: {
         Args: {
           _changed_by_avatar: string

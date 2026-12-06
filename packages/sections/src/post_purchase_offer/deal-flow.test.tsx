@@ -95,7 +95,7 @@ describe("post-purchase deal on the thank-you page", () => {
     mount();
 
     await screen.findByRole("dialog", undefined, { timeout: SLOW });
-    expect(covered()).toBe(false);
+    await waitFor(() => expect(covered()).toBe(false), { timeout: SLOW });
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" }));
@@ -115,6 +115,95 @@ describe("post-purchase deal on the thank-you page", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(window.scrollTo).toHaveBeenCalled();
     window.removeEventListener(ORDER_UPDATED_EVENT, updated);
+  });
+
+  it("keeps the deal up after a passing failure, so the same tap can add it", async () => {
+    stash();
+    let posts = 0;
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method !== "POST") return json({ offers: [deal], order_total: 36750, server_now: NOW });
+      posts += 1;
+      return posts === 1
+        ? Promise.resolve(new Response(JSON.stringify({ success: false }), { status: 503 }))
+        : json({ success: true, offer_price: 19000, total: 55750, delivery_fee: 0 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    mount();
+    await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    const yes = () => screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" });
+
+    await act(async () => {
+      fireEvent.click(yes());
+    });
+    // Still on the deal, saying the order is unchanged; nothing in the receipt.
+    expect((await screen.findByRole("alert", undefined, { timeout: SLOW })).textContent).toContain("طلبك مثل ما هو");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(readStash().items).toHaveLength(1);
+
+    await act(async () => {
+      fireEvent.click(yes());
+    });
+    await waitFor(() => expect(document.body.textContent).toContain("انضاف لطلبك"), { timeout: SLOW });
+    expect(readStash().total).toBe(55750);
+  });
+
+  it("closes the deal when the server says it is gone, leaving the receipt as it was", async () => {
+    stash();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? Promise.resolve(new Response(JSON.stringify({ success: false }), { status: 409 }))
+          : json({ offers: [deal], order_total: 36750, server_now: NOW }),
+      ),
+    );
+    mount();
+    await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" }));
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: SLOW });
+    expect(readStash()).toMatchObject({ total: 36750, deal_pending: false });
+    expect(readStash().items).toHaveLength(1);
+  });
+
+  it("does not list the add-on twice when the server already had it", async () => {
+    stash();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? json({ success: true, already_added: true, total: 55750, delivery_fee: 0 })
+          : json({ offers: [deal], order_total: 36750, server_now: NOW }),
+      ),
+    );
+    mount();
+    await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" }));
+    });
+    await waitFor(() => expect(document.body.textContent).toContain("انضاف لطلبك"), { timeout: SLOW });
+    expect(readStash().items).toHaveLength(1);
+    expect(readStash().total).toBe(55750);
+  });
+
+  it("tells the store after the final no, so the order is confirmed without waiting", async () => {
+    stash();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === "POST" ? json({ success: true }) : json({ offers: [deal], order_total: 36750, server_now: NOW }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    mount();
+    await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    // The first no only opens the last-chance screen.
+    fireEvent.click(screen.getAllByRole("button", { name: /^لا شكراً/ })[0]);
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+    fireEvent.click(await screen.findByRole("button", { name: "لا شكراً، روح لطلبي" }, { timeout: SLOW }));
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posts).toHaveLength(1);
+    expect(JSON.parse(String(posts[0][1]?.body))).toEqual({ declined: true });
+    expect((posts[0][1]?.headers as Record<string, string>)["x-upsell-proof"]).toBe("proof");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("lifts the cover and settles the flag when no deal comes, so a reload opens on the receipt", async () => {

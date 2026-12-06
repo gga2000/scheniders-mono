@@ -21,7 +21,7 @@ import {
   toOmsGovernorateCode,
 } from "@scheniders/shared";
 import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
-import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, eligiblePostPurchaseDeals, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule } from "@scheniders/shared";
+import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
@@ -37,6 +37,7 @@ import { isTransientDbError } from "@/lib/transient-db-error";
 import { storefrontAvailable } from "@/lib/storefront-stock";
 import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow } from "@/lib/order-duplicate-guard";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
+import { DEAL_COLUMNS, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
 import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
 import { checkoutIsBot } from "@/lib/checkout-bot-check";
 import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/checkout-payload";
@@ -385,12 +386,12 @@ export async function submitCheckout(
       .select("product_id, bump_product_id, discount_percentage, is_active")
       .in("product_id", productIds)
       .eq("tenant_id", payload.tenantId),
-    // The store's post-purchase deals, only to tell the thank-you page that
-    // one is coming (`dealPending`), so it opens on the deal and not on a
-    // receipt the deal then covers. The upsell route decides the deal itself.
+    // The store's post-purchase deals: whether the thank-you page opens on
+    // one (`dealPending`) and how long the WhatsApp confirmation waits. The
+    // upsell route decides the deal itself.
     supabase
       .from("post_purchase_offers")
-      .select("id, offer_product_id, trigger_product_ids, offer_price, window_minutes, is_active, display_order")
+      .select(DEAL_COLUMNS)
       .eq("tenant_id", payload.tenantId)
       .eq("is_active", true),
   ]);
@@ -1087,9 +1088,19 @@ export async function submitCheckout(
   // travels: the platform endpoint re-reads the row, takes the tenant from it
   // and applies every other gate. The publish runs after the response
   // (next/server `after`), so it never delays or fails the order.
+  // A deal this order can really be shown holds the confirmation until the
+  // deal closes (the shopper's yes changes the total it quotes); the upsell
+  // route sends it early once they answer. Only deals the thank-you page can
+  // show count: a store whose page has no offer section, or a sold-out offer
+  // product, holds nothing and covers nothing.
   const createdRowId = orderRow?.id;
+  const proofSecret = upsellProofSecret();
+  const openDeals =
+    orderId && proofSecret && thankYouPageShowsOffers(tenant.store_config_v2)
+      ? await dealsOpenAtCheckout(supabase, payload.tenantId, orderData.items, dealsRead)
+      : [];
   if (typeof createdRowId === "string" && !draftView) {
-    queueOrderConfirmation({ id: createdRowId, tenantId: tenant.id });
+    queueOrderConfirmation({ id: createdRowId, tenantId: tenant.id }, { holdSeconds: dealHoldSeconds(openDeals) });
   }
 
   // Referral attribution: the row trg_referral_order_changed pays the
@@ -1187,16 +1198,11 @@ export async function submitCheckout(
 
   // Post-purchase offer: hand THIS browser — and only this one — the proof
   // that it placed the order. The upsell route re-derives everything else.
-  const proofSecret = upsellProofSecret();
   const upsellToken =
     orderId && proofSecret
       ? signUpsellProof({ tenantId: payload.tenantId, orderId }, proofSecret)
       : undefined;
-  // A failed deals read only costs the early cover: the thank-you page still
-  // asks the upsell route and shows the deal when it answers.
-  if (dealsRead.error) console.error("[checkout] post-purchase deals read failed:", dealsRead.error);
-  const dealPending =
-    upsellToken !== undefined && eligiblePostPurchaseDeals(orderData.items, dealsRead.data).length > 0;
+  const dealPending = upsellToken !== undefined && openDeals.length > 0;
 
   return {
     success: true,

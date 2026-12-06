@@ -61,8 +61,7 @@ function mount(
       copy={copy}
       deadline={NOW + 9 * 60_000 + 42_000}
       orderTotal={36750}
-      screen={screenName}
-      newTotal={screenName === "added" ? 55750 : null}
+      screen={screenName === "added" ? { kind: "added", total: 55750 } : { kind: screenName }}
       busy={false}
       error={null}
       onAccept={handlers.onAccept ?? (() => undefined)}
@@ -96,8 +95,7 @@ describe("DealOverlay", () => {
         copy={copy}
         deadline={NOW + 60_000}
         orderTotal={30000}
-        screen="main"
-        newTotal={null}
+        screen={{ kind: "main" }}
         busy={false}
         error={null}
         onAccept={() => undefined}
@@ -174,8 +172,7 @@ describe("DealOverlay placement", () => {
         copy={copy}
         deadline={NOW + 60_000}
         orderTotal={36750}
-        screen="main"
-        newTotal={null}
+        screen={{ kind: "main" }}
         busy={false}
         error={null}
         onAccept={() => undefined}

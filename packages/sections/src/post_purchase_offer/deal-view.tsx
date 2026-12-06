@@ -73,6 +73,10 @@ const STEP_ICONS = [
   "M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5",
 ] as const;
 
+/** Which screen the deal shows. Only "added" has the order's new total,
+ *  from the server's answer to the yes. */
+export type DealScreen = { kind: "main" } | { kind: "last" } | { kind: "added"; total: number };
+
 export function DealOverlay({
   offer,
   locale,
@@ -80,7 +84,6 @@ export function DealOverlay({
   deadline,
   orderTotal,
   screen,
-  newTotal,
   busy,
   error,
   onAccept,
@@ -95,9 +98,7 @@ export function DealOverlay({
   deadline: number;
   /** The order total as it stands, to tell whether delivery changes. */
   orderTotal: number | null;
-  screen: "main" | "last" | "added";
-  /** The order total after the add, from the server (the "added" screen). */
-  newTotal: number | null;
+  screen: DealScreen;
   busy: boolean;
   error: string | null;
   onAccept: () => void;
@@ -109,7 +110,7 @@ export function DealOverlay({
   const msLeft = useMsLeft(deadline);
   const expired = msLeft <= 0;
   // Once added, the clock no longer matters: the screen stays until closed.
-  const added = screen === "added";
+  const added = screen.kind === "added";
   useEffect(() => {
     if (expired && !added) onExpire();
   }, [expired, added, onExpire]);
@@ -163,7 +164,7 @@ export function DealOverlay({
           </span>
         </span>
       </div>
-      {copy.badge && screen === "main" && (
+      {copy.badge && screen.kind === "main" && (
         <div
           className={cn(
             "absolute top-14 -rotate-6 rounded-md border-2 border-[#e8c677] px-3 py-1 font-display text-sm font-bold text-[#e8c677]",
@@ -192,7 +193,7 @@ export function DealOverlay({
       className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain text-[#f4efe4]"
       style={{ background: NIGHT }}
     >
-      {screen === "main" ? (
+      {screen.kind === "main" ? (
         <div className="mx-auto flex min-h-full max-w-md flex-col pb-52">
           <div className="relative">
             {hero}
@@ -381,7 +382,7 @@ export function DealOverlay({
             </div>
           </div>
         </div>
-      ) : added ? (
+      ) : screen.kind === "added" ? (
         <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-5 px-5 py-10">
           <div className="flex flex-col items-center gap-3 text-center">
             <CheckBadge size={56} />
@@ -415,14 +416,12 @@ export function DealOverlay({
                 {formatPrice(offer.offer_price, locale)}
               </span>
             </div>
-            {newTotal !== null && (
-              <div className={cn(row, "justify-between gap-3 border-t border-[#22405f] pt-3")}>
-                <span className="text-sm text-[#a9b4c4]" dir="auto">{ds("addedTotal", locale)}</span>
-                <span className="whitespace-nowrap font-display text-[26px] font-bold leading-none tabular-nums">
-                  {formatPrice(newTotal, locale)}
-                </span>
-              </div>
-            )}
+            <div className={cn(row, "justify-between gap-3 border-t border-[#22405f] pt-3")}>
+              <span className="text-sm text-[#a9b4c4]" dir="auto">{ds("addedTotal", locale)}</span>
+              <span className="whitespace-nowrap font-display text-[26px] font-bold leading-none tabular-nums">
+                {formatPrice(screen.total, locale)}
+              </span>
+            </div>
             <p className={cn("text-sm text-[#a9b4c4]", text)} dir="auto">{ds("addedCash", locale)}</p>
           </div>
           <button
