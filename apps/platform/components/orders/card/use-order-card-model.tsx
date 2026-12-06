@@ -7,7 +7,6 @@ import type { OrderRiskData } from "@/lib/customer-trust-risk";
 
 import { useOrderStore } from "@/store/use-order-store";
 
-import { REMINDER_DELAY_HOURS, DISCOUNT_DELAY_HOURS } from "@/lib/qstash";
 import { formatScheduledDate, getOrderAge, getAgeUrgency, getScheduledState, isScheduledToday, getItemsDisplay, getFullAddress, cleanSystemNotes, getActualNotes, showReorderNote, getOrderReasonInfo, getGovernorateCode } from "@/lib/order-format-utils";
 import { useLanguage } from "@/hooks/use-language";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
@@ -15,7 +14,6 @@ import { manualConfirmMessage } from "@/lib/orders/whatsapp-unsent";
 
 import type { DuplicateWindowAlert } from "@/lib/duplicate-window";
 import { isWhatsAppSlot } from "@/lib/whatsapp-contact";
-import { followUpState } from "@/lib/follow-up-state";
 import type { BlacklistEntry } from "@/hooks/use-order-auxiliary";
 
 import { useStatusLabel } from "@/hooks/use-status-label";
@@ -203,24 +201,6 @@ export function useOrderCardModel(props: OrderCardProps) {
         ? "bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-200"
         : "bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-200";
 
-    // Time-based follow-up cue — based on order creation time (how long customer has been waiting)
-    // Reading the clock in render is intended: the cue should reflect "now"
-    // each time the card renders, and a frozen mount-time value would go stale
-    // on long-lived cards. Hence the purity rule is off for these lines only.
-    /* eslint-disable react-hooks/purity */
-    const hoursSinceCreated = order.created_at
-        ? (Date.now() - new Date(order.created_at).getTime()) / 3600000
-        : 0;
-    /* eslint-enable react-hooks/purity */
-
-    // Determine which follow-up cue to show
-    const isContacted = order.status === "contacted";
-    const needsDiscount = isContacted && hoursSinceCreated >= DISCOUNT_DELAY_HOURS;
-    const needsReminder = isContacted && !needsDiscount && hoursSinceCreated >= REMINDER_DELAY_HOURS;
-    // Who (if anyone) already sent the follow-up this order is currently due for,
-    // so the cue stops nagging for work someone has done.
-    const followUp = followUpState(order, { needsReminder, needsDiscount });
-
     // Externalized getItemsDisplay
     // Externalized getFullAddress, cleanSystemNotes, getActualNotes
     const fullAddress = getFullAddress(order.city, order.address_details);
@@ -319,7 +299,7 @@ export function useOrderCardModel(props: OrderCardProps) {
     const thumbnailUrl = firstImageUrl && !failedImageUrls.has(firstImageUrl) ? firstImageUrl : null;
     const statusAvatarUrl = order.last_status_changed_by_avatar && !failedImageUrls.has(order.last_status_changed_by_avatar) ? order.last_status_changed_by_avatar : null;
 
-    return { actionDock, actionsOpen, actionsRef, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, firstImageUrl, followUp, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, hoursSinceCreated, inlineEdit, isBlacklisted, isContacted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, menuPosition, menuRef, messageTemplates, needsDiscount, needsReminder, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, setMenuPosition, statusAvatarUrl, t, thumbnailUrl, totalBeforeDiscount };
+    return { actionDock, actionsOpen, actionsRef, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, firstImageUrl, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, setMenuPosition, statusAvatarUrl, t, thumbnailUrl, totalBeforeDiscount };
 }
 
 export type OrderCardModel = ReturnType<typeof useOrderCardModel>;

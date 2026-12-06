@@ -4,6 +4,7 @@
 import { orderStatusTranslations } from "@/lib/order-status-labels";
 import { teamTranslations } from "@/lib/i18n-team";
 import { orderHistoryTranslations } from "@/lib/i18n-order-history";
+import { orderWhatsAppTranslations } from "@/lib/i18n-order-whatsapp";
 import { shieldTranslations } from "@/lib/i18n-shield";
 import { stepUpTranslations } from "@/lib/i18n-step-up";
 import { tillTranslations } from "@/lib/i18n-till";
@@ -22,6 +23,7 @@ export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
     ...teamTranslations("ar"),
     ...orderHistoryTranslations("ar"),
+    ...orderWhatsAppTranslations("ar"),
     ...shieldTranslations("ar"),
     ...stepUpTranslations("ar"),
     ...tillTranslations("ar"),
@@ -7991,13 +7993,6 @@ export const ar: Record<string, string> = {
     "orders.card.followUpReminder.two": "مرت ساعتين (تذكير)",
     "orders.card.followUpReminder.few": "مرت {count} ساعات (تذكير)",
     "orders.card.followUpReminder.many": "مرت {count} ساعة (تذكير)",
-    "orders.followUp.sent.reminder": "اندز التذكير",
-    "orders.followUp.sent.discount": "اندز الخصم",
-    "orders.followUp.sent.confirmation": "اندز التأكيد",
-    "orders.followUp.sent.manual": "صار تواصل",
-    "orders.followUp.by": "{action} بواسطة {name}",
-    "orders.followUp.lastContact": "آخر تواصل: {action} بواسطة {name}",
-    "orders.followUp.withAgo": "{label} · {ago}",
     "orders.phone.whatsappLine": "رقم واتساب معتمد",
     "orders.phone.whatsappBadge": "واتساب",
     "orders.phone.swap": "تبديل",

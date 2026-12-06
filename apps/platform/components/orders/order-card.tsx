@@ -17,6 +17,7 @@ import { FullCardPrice } from "./card/full-card-price";
 import { FullCardMobile } from "./card/full-card-mobile";
 import { FullCardActions } from "./card/full-card-actions";
 import { PrimeChip } from "./card/prime-chip";
+import { WhatsAppStepsStrip } from "./card/whatsapp-steps-strip";
 import { PrimeBands } from "./card/prime-bands";
 
 export const OrderCard = memo(function OrderCard(props: OrderCardProps) {
@@ -185,6 +186,8 @@ function FullOrderCard(props: OrderCardProps) {
                             <PrimeChip order={order} />
                         </div>
                         <FullCardActions m={m} />
+                        {/* WhatsApp steps under the buttons (Minors #3, Ali 12-06): no wider than the dock above */}
+                        <WhatsAppStepsStrip order={order} onOpenHistory={() => onViewDetails(order)} />
                     </div>
                 </div>
                 <PrimeBands m={m} />
