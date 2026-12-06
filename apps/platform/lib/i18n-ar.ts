@@ -1300,6 +1300,13 @@ export const ar: Record<string, string> = {
     "orders.card.waN.many": "واتساب · اندزت {count} رسالة",
     "orders.card.undoStatus": "تراجع عن تغيير الحالة",
     "orders.card.markComplete": "طلب تام",
+    // The order card's next-step button shows its word when the dock has room (Minors #3 round 2).
+    "orders.card.next.contacted": "اتصلت",
+    "orders.card.next.confirmed": "أكّد",
+    "orders.card.next.in_transit": "للتوصيل",
+    "orders.card.next.delivered": "انوصل",
+    "orders.card.next.completed": "مكتمل",
+    "orders.card.next.refund_delivered": "رجع",
     "orders.card.noResponse": "لم يرد",
     "orders.card.refundDelivered": "تم الاسترجاع",
     "orders.card.refundFailed": "فشل الاسترجاع",
