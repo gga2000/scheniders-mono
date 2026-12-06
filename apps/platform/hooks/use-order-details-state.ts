@@ -142,7 +142,17 @@ export function useOrderDetailsState({
                 setOrderLocal(prev => prev ? { ...prev, status: previousStatus } : null);
             }
         } else {
-            toast.success(t("toast.statusUpdated"), t("toast.statusUpdatedDesc").replace("{status}", t(`orders.status.${newStatus}`)));
+            // Same toast as a status change from the list: it says what happened and can undo it.
+            const undo = async () => {
+                const undone = await onStatusUpdate(order.id, previousStatus);
+                if (undone.success) setOrderLocal(prev => prev ? { ...prev, status: previousStatus } : null);
+            };
+            toast.success(t("toast.statusUpdated"), {
+                description: t("toast.statusUpdatedDesc").replace("{status}", t(`orders.status.${newStatus}`)),
+                action: previousStatus !== newStatus
+                    ? { label: t("toast.undo"), onClick: () => { void undo(); } }
+                    : undefined,
+            });
         }
 
         setIsUpdatingStatus(false);

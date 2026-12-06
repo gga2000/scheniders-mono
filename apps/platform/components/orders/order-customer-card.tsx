@@ -35,7 +35,7 @@ function WhatsAppBadge({ label }: { label: string }) {
 }
 
 /** Marks (or unmarks) one slot as the number the customer asked to be contacted on. */
-function DesignateWhatsAppButton({
+export function DesignateWhatsAppButton({
     active,
     disabled,
     onClick,
@@ -54,7 +54,7 @@ function DesignateWhatsAppButton({
             className={cn(
                 "h-9 w-9 flex-shrink-0 rounded-lg border transition-all flex items-center justify-center",
                 disabled
-                    ? "border-[var(--card-border)] bg-gray-100 text-gray-400 cursor-not-allowed"
+                    ? "border-[var(--card-border)] bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-white/5 dark:text-white/30"
                     : active
                         ? "border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600"
                         : "border-[var(--card-border)] bg-[var(--background)] text-muted hover:border-emerald-400 hover:text-emerald-600",
@@ -94,7 +94,7 @@ interface OrderCustomerCardProps {
 }
 
 /** Sources a merchant picks by hand when editing; the order's own source is always listed too. */
-const PICKABLE_SOURCES: readonly OrderSource[] = ["whatsapp", "lightfunnels", "meta", "tiktok", "delivery_import", "shop", "other"];
+export const PICKABLE_SOURCES: readonly OrderSource[] = ["whatsapp", "lightfunnels", "meta", "tiktok", "delivery_import", "shop", "other"];
 
 export function OrderCustomerCard({
     isEditing,

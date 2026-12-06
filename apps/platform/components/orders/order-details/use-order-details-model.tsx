@@ -25,17 +25,29 @@ import { useStatusLabel } from "@/hooks/use-status-label";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { usePrimeEditReview } from "./use-prime-edit-review";
 import { authedFetch } from "@/lib/authed-fetch";
+import { useCloseOrder } from "@/hooks/use-close-order";
 
 export interface OrderDetailsModalProps {
     order: Order | null;
     open: boolean;
     onClose: () => void;
     onUpdate: (orderId: string, updates: Partial<Order>, expectedVersion?: number) => Promise<{ success: boolean; error?: string }>;
-    onStatusUpdate?: (orderId: string, status: Order["status"], reason?: string) => Promise<{ success: boolean; error?: string }>;
+    onStatusUpdate?: (orderId: string, status: Order["status"], reason?: string, reasonId?: string) => Promise<{ success: boolean; error?: string }>;
     onDelete?: (orderId: string) => Promise<{ success: boolean; error?: string }>;
     checkOrderIdExists?: (orderId: string, excludeId?: string) => Promise<boolean>;
     onOpenTemplatePanel?: (order: Order) => void;
     messageTemplates?: MessageTemplate[];
+    /** Where this order sits among the rows on screen, and how to step to its neighbours (wide window only). */
+    pager?: OrderWindowPager;
+}
+
+export interface OrderWindowPager {
+    /** 1-based position in the list on screen. */
+    position: number;
+    total: number;
+    /** Undefined at the first / last row. */
+    onPrev?: () => void;
+    onNext?: () => void;
 }
 
 /** State, data and handlers of OrderDetailsModal; the component and its sections render from this. */
@@ -50,6 +62,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
     checkOrderIdExists,
     onOpenTemplatePanel,
     messageTemplates,
+    pager,
 } = props;
     const [order, setOrder] = useState<Order | null>(propOrder);
     const [isSendingTemplate, setIsSendingTemplate] = useState(false);
@@ -143,9 +156,29 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         t
     });
 
+    // The wide window closes an order through the reason dialog the list uses
+    // (reasons, stock and trust lines, Undo), not a free-text prompt.
+    // `status` outlives `open`, so the dialog keeps its wording while it closes.
+    const [closeDialog, setCloseDialog] = useState<{ status: "cancelled" | "rejected"; open: boolean }>({ status: "cancelled", open: false });
+    const closeOrder = useCloseOrder(async (id, status, reason, reasonId) =>
+        onStatusUpdate ? onStatusUpdate(id, status, reason, reasonId) : { success: false });
+
     const handleStatusChange = (newStatus: Order["status"]) => {
+        if (!isMobile && (newStatus === "cancelled" || newStatus === "rejected")) {
+            setCloseDialog({ status: newStatus, open: true });
+            return;
+        }
         handleStatusChangeForm(newStatus, setOrder);
     };
+
+    // What the form held when editing began, so the window can say that
+    // something is waiting to be saved. Set and cleared while rendering, the
+    // React way to follow a value without an effect.
+    const [editSeed, setEditSeed] = useState<Partial<Order> | null>(null);
+    if (isEditing && editSeed === null) setEditSeed(formData);
+    if (!isEditing && editSeed !== null) setEditSeed(null);
+    const hasUnsavedEdits = editSeed !== null
+        && (Object.keys(formData) as (keyof Order)[]).some((key) => JSON.stringify(formData[key]) !== JSON.stringify(editSeed[key]));
 
     // Quick action buttons config - Complete status list
     const quickActions = [
@@ -381,6 +414,11 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         setShowSplitDialog,
         handleSplitOrder,
         handleStatusChange,
+        closeDialog,
+        setCloseDialog,
+        closeOrder,
+        hasUnsavedEdits,
+        pager,
         quickActions,
         showCreateOrderModal,
         setShowCreateOrderModal,
