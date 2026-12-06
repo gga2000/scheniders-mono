@@ -523,6 +523,52 @@ describe("post-purchase proof", () => {
     expect(res.upsellToken).toBeUndefined();
     vi.unstubAllEnvs();
   });
+
+  const DEAL_PRODUCT = "d1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+  const deal = (over: Row = {}): Row => ({
+    id: "e1b2c3d4-e5f6-4789-ab12-cd34ef567890",
+    tenant_id: TENANT,
+    offer_product_id: DEAL_PRODUCT,
+    trigger_product_ids: [PERFUME],
+    offer_price: 19000,
+    window_minutes: 10,
+    is_active: true,
+    display_order: 0,
+    ...over,
+  });
+
+  it("tells the thank-you page a deal is coming when the order holds its trigger", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    install(baseTables({ post_purchase_offers: [deal()] }));
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+    expect(res).toMatchObject({ success: true, dealPending: true });
+    vi.unstubAllEnvs();
+  });
+
+  it("says nothing when the store's deal waits on another product, or is another store's", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    install(
+      baseTables({
+        post_purchase_offers: [
+          deal({ trigger_product_ids: [DEAL_PRODUCT] }),
+          deal({ id: "f1b2c3d4-e5f6-4789-ab12-cd34ef567890", tenant_id: OTHER_TENANT }),
+        ],
+      }),
+    );
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+    expect(res.success).toBe(true);
+    expect(res.dealPending).toBeUndefined();
+    vi.unstubAllEnvs();
+  });
+
+  it("places the order anyway when the deals read fails, with no hint", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    install(baseTables({ post_purchase_offers: [deal()] }), ["post_purchase_offers"]);
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+    expect(res.success).toBe(true);
+    expect(res.dealPending).toBeUndefined();
+    vi.unstubAllEnvs();
+  });
 });
 
 const GIFT = "c1b2c3d4-e5f6-4789-ab12-cd34ef567890";

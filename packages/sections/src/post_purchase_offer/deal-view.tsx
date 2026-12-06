@@ -2,8 +2,9 @@
 
 // The fixed-price deal, full screen over the thank-you page: the approved
 // "deal page" (hero, price ladder, the product's own facts and notes, cash
-// on delivery, a pinned gold button) and, after one "no", the last-chance
-// screen at the SAME price. The clock counts to the server's closing time;
+// on delivery, a pinned gold button with a "no thanks" under it) and, after
+// one "no", the last-chance screen at the SAME price. After a yes it shows
+// what was added and the order's new total, until the shopper closes it. The clock counts to the server's closing time;
 // at zero the page closes, and the server refuses the add from then on.
 //
 // It is portalled to <body>: the section sits below the fold, where the
@@ -57,9 +58,9 @@ function ClockIcon() {
   );
 }
 
-function CheckBadge() {
+function CheckBadge({ size = 20 }: { size?: number }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="11" fill="#2fb87c" />
       <path d="M7 12.5l3.2 3L17 9" fill="none" stroke="#f4efe4" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -79,11 +80,13 @@ export function DealOverlay({
   deadline,
   orderTotal,
   screen,
+  newTotal,
   busy,
   error,
   onAccept,
   onDecline,
   onExpire,
+  onDone,
 }: {
   offer: Offer;
   locale: LocaleCode;
@@ -92,18 +95,24 @@ export function DealOverlay({
   deadline: number;
   /** The order total as it stands, to tell whether delivery changes. */
   orderTotal: number | null;
-  screen: "main" | "last";
+  screen: "main" | "last" | "added";
+  /** The order total after the add, from the server (the "added" screen). */
+  newTotal: number | null;
   busy: boolean;
   error: string | null;
   onAccept: () => void;
   onDecline: () => void;
   onExpire: () => void;
+  /** The shopper closes the "added" screen. */
+  onDone: () => void;
 }) {
   const msLeft = useMsLeft(deadline);
   const expired = msLeft <= 0;
+  // Once added, the clock no longer matters: the screen stays until closed.
+  const added = screen === "added";
   useEffect(() => {
-    if (expired) onExpire();
-  }, [expired, onExpire]);
+    if (expired && !added) onExpire();
+  }, [expired, added, onExpire]);
 
   // The thank-you page underneath must not scroll behind the deal.
   useEffect(() => {
@@ -184,7 +193,7 @@ export function DealOverlay({
       style={{ background: NIGHT }}
     >
       {screen === "main" ? (
-        <div className="mx-auto flex min-h-full max-w-md flex-col pb-40">
+        <div className="mx-auto flex min-h-full max-w-md flex-col pb-52">
           <div className="relative">
             {hero}
             <div className={cn("absolute inset-x-0 bottom-4 flex flex-col gap-1 px-5", text)}>
@@ -333,7 +342,7 @@ export function DealOverlay({
 
           <div
             className="fixed inset-x-0 bottom-0 z-[71] border-t border-[#22405f] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3"
-            style={{ background: "rgba(11,26,43,0.96)" }}
+            style={{ background: NIGHT }}
           >
             <div className="mx-auto flex max-w-md flex-col gap-2">
               <div className={cn(row, "justify-between gap-2 text-[13px] text-[#a9b4c4]")}>
@@ -360,8 +369,71 @@ export function DealOverlay({
               >
                 {accept}
               </button>
+              <button
+                type="button"
+                onClick={onDecline}
+                disabled={busy}
+                className={cn("min-h-10 text-center text-sm text-[#a9b4c4] underline underline-offset-4", PRESSABLE)}
+                dir="auto"
+              >
+                {ds("skip", locale)}
+              </button>
             </div>
           </div>
+        </div>
+      ) : added ? (
+        <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-5 px-5 py-10">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <CheckBadge size={56} />
+            <h1 id="deal-headline" className="font-display text-[28px] font-bold leading-tight" dir="auto">
+              {ds("addedTitle", locale)}
+            </h1>
+          </div>
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#e8c677] bg-[#13283f] p-4">
+            <div className={cn(row, "gap-3")}>
+              {offer.image_url && (
+                <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl">
+                  <Image
+                    src={offer.image_url}
+                    alt=""
+                    fill
+                    sizes="56px"
+                    unoptimized={!isOptimizableImageHost(offer.image_url)}
+                    className="object-cover"
+                  />
+                </span>
+              )}
+              <span className={cn("flex min-w-0 flex-1 flex-col gap-1", text)}>
+                <span className="text-[15px] font-semibold" dir="auto">{offer.name}</span>
+                <span className={cn(row, "gap-2")}>
+                  <span className="rounded-full bg-[#2fb87c] px-2.5 py-0.5 text-xs font-bold text-[#06140c]" dir="auto">
+                    {ds("addedNew", locale)}
+                  </span>
+                </span>
+              </span>
+              <span className="whitespace-nowrap font-display text-lg font-bold tabular-nums text-[#e8c677]">
+                {formatPrice(offer.offer_price, locale)}
+              </span>
+            </div>
+            {newTotal !== null && (
+              <div className={cn(row, "justify-between gap-3 border-t border-[#22405f] pt-3")}>
+                <span className="text-sm text-[#a9b4c4]" dir="auto">{ds("addedTotal", locale)}</span>
+                <span className="whitespace-nowrap font-display text-[26px] font-bold leading-none tabular-nums">
+                  {formatPrice(newTotal, locale)}
+                </span>
+              </div>
+            )}
+            <p className={cn("text-sm text-[#a9b4c4]", text)} dir="auto">{ds("addedCash", locale)}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onDone}
+            className={cn("h-14 rounded-2xl font-display text-lg font-bold text-[#1b1305] shadow-[0_8px_22px_rgba(217,173,91,0.35)]", PRESSABLE)}
+            style={{ background: "linear-gradient(180deg, #f1d58e 0%, #d9ad5b 100%)" }}
+            dir="auto"
+          >
+            {ds("addedDone", locale)}
+          </button>
         </div>
       ) : (
         <div className="mx-auto flex min-h-full max-w-md flex-col">

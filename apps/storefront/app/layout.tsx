@@ -3,6 +3,7 @@ import { brandFontFirstPaintVars, brandFontVars } from "./fonts/brand-fonts";
 import { brandFontNoScriptCss, brandFontReleaseScript } from "@/lib/brand-font-release";
 import "./globals.css";
 import { ICON_FONT_SUBSET_HREF } from "@scheniders/sections/helpers/icon-names";
+import { dealCoverScript } from "@scheniders/sections/helpers/deal-cover";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
 
 export const metadata: Metadata = {
@@ -25,6 +26,10 @@ export default function RootLayout({
         <noscript>
           <style dangerouslySetInnerHTML={{ __html: brandFontNoScriptCss(brandFontVars) }} />
         </noscript>
+        {/* A thank-you page with a post-purchase deal coming opens on the
+            deal's night blue, not on the receipt the deal then covers: see
+            packages/sections/src/helpers/deal-cover.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: dealCoverScript() }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

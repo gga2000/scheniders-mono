@@ -182,7 +182,7 @@ describe("what lands on the order", () => {
     const fake = install(tables());
     const res = await POST(postReq({ product_id: ADDON, price: 1 }, proofFor()), ctx());
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ success: true, offer_price: 8000, total: 38000 + 5000 });
+    expect(await res.json()).toMatchObject({ success: true, offer_price: 8000, total: 38000 + 5000, delivery_fee: 5000 });
     const stored = storedOrder(fake);
     expect(stored.items).toEqual([parentLine, expect.objectContaining({ product_id: ADDON, price: 8000, quantity: 1 })]);
     expect(stored.price).toBe(38000);

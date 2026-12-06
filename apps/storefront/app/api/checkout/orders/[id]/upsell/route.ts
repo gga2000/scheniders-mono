@@ -410,6 +410,7 @@ const alreadyAdded = (order: OwnedOrder) =>
     success: true,
     already_added: true,
     total: orderTotal(order.price, order.deliveryFee),
+    delivery_fee: order.deliveryFee,
   });
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -516,6 +517,8 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
       success: true,
       offer_price: offer.offer_price,
       total: orderTotal(Number(updated.price) || 0, Number(updated.delivery_fee) || 0),
+      // The thank-you receipt redraws its delivery line from this.
+      delivery_fee: Number(updated.delivery_fee) || 0,
     });
   } catch (e) {
     if (!(e instanceof UpsellReadError || e instanceof VariantReadError)) throw e;

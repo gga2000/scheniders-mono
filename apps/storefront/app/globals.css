@@ -525,3 +525,45 @@ dd,
 @media (prefers-reduced-motion: reduce) {
   [data-menu-drawer], [data-menu-drawer] * { animation-duration: 1ms !important; }
 }
+
+/* ===========================
+   Deal cover (packages/sections/src/helpers/deal-cover.ts)
+   A thank-you page with a post-purchase deal coming opens on the deal's
+   night blue with a small gold spinner, under the deal itself (z-index 70),
+   instead of flashing the receipt first. The inline <head> script sets the
+   attribute before the first paint; the post-purchase section lifts it.
+   =========================== */
+html[data-deal-cover] {
+  overflow: hidden;
+}
+html[data-deal-cover]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 68;
+  background: #0b1a2b;
+}
+html[data-deal-cover]::before {
+  content: "";
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 69;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  border: 3px solid rgb(232 198 119 / 0.25);
+  border-top-color: #e8c677;
+  animation: deal-cover-spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-deal-cover]::before {
+    animation: none;
+  }
+}
+@keyframes deal-cover-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
