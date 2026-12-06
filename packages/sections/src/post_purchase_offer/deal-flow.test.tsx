@@ -257,6 +257,32 @@ describe("post-purchase deal on the thank-you page", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says an order bump has ended when the server refuses it, and lets the shopper close it", async () => {
+    stash({ deal_pending: false });
+    const bump = { ...deal, kind: "bump", product_id: "wayfer", name: "وايفر", expires_at: null, discount_percentage: 20 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? Promise.resolve(new Response(JSON.stringify({ success: false }), { status: 404 }))
+          : json({ offers: [bump, { ...bump, product_id: "other", name: "ثاني" }], order_total: 36750, server_now: NOW }),
+      ),
+    );
+    mount();
+    const card = await screen.findByText("وايفر", undefined, { timeout: SLOW });
+    const section = card.closest("[data-layer='post-purchase-offer']") as HTMLElement;
+    const [add, no] = Array.from(section.querySelectorAll("button"));
+    await act(async () => {
+      fireEvent.click(add);
+    });
+    expect((await screen.findByRole("alert", undefined, { timeout: SLOW })).textContent).toBe("العرض خلص. طلبك مثل ما هو.");
+    expect(add.disabled).toBe(true);
+    // An ended offer does not lead to the next one: no closes the card.
+    fireEvent.click(no);
+    expect(screen.queryByText("ثاني")).toBeNull();
+    expect(document.querySelector("[data-layer='post-purchase-offer']")).toBeNull();
+  });
+
   it("lifts the cover when this browser holds no proof for the order", () => {
     vi.stubGlobal("fetch", vi.fn());
     mount();

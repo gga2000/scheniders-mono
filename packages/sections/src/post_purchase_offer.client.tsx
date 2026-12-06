@@ -25,25 +25,43 @@ interface Proof {
   upsell_token: string;
 }
 
-/** The proof the checkout response stashed, or null. sessionStorage throws in
- *  some privacy modes and blocked-storage browsers; that is "no proof", which
- *  renders no offer — the same outcome as a shopper who never ordered. */
+type Stash = Record<string, unknown>;
+
+/** The checkout's stash for this tab, or null when there is none or it does
+ *  not parse. sessionStorage throws in some privacy modes and blocked-storage
+ *  browsers; that reads as "no stash", the same as a shopper who never
+ *  ordered here. */
+function readStash(): Stash | null {
+  try {
+    const raw = window.sessionStorage.getItem(STASH_KEY);
+    const v: unknown = raw ? JSON.parse(raw) : null;
+    return v && typeof v === "object" ? (v as Stash) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Write `change(stash)` back, when there is a stash and `change` returns
+ *  one. False when nothing was written; a storage failure is logged with
+ *  `what` and leaves the stash as it was. */
+function updateStash(change: (stash: Stash) => Stash | null, what: string): boolean {
+  const stash = readStash();
+  const next = stash ? change(stash) : null;
+  if (!next) return false;
+  try {
+    window.sessionStorage.setItem(STASH_KEY, JSON.stringify(next));
+    return true;
+  } catch (e) {
+    console.warn(`[post_purchase_offer] could not ${what}`, e);
+    return false;
+  }
+}
+
+/** The proof the checkout response stashed, or null: no proof renders no
+ *  offer. */
 function readProof(now: number): Proof | null {
-  let raw: string | null;
-  try {
-    raw = window.sessionStorage.getItem(STASH_KEY);
-  } catch {
-    return null;
-  }
-  if (!raw) return null;
-  let v: unknown;
-  try {
-    v = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!v || typeof v !== "object") return null;
-  const o = v as Record<string, unknown>;
+  const o = readStash();
+  if (!o) return null;
   if (typeof o.ts !== "number" || now - o.ts > STASH_TTL_MS) return null;
   if (typeof o.order_id !== "string" || typeof o.upsell_token !== "string") return null;
   return { order_id: o.order_id, upsell_token: o.upsell_token };
@@ -51,26 +69,11 @@ function readProof(now: number): Proof | null {
 
 /** A deal the shopper said no to twice stays closed for this order, even on
  *  a reload: the page promised it would not come back. */
-function dealDeclined(orderId: string): boolean {
-  try {
-    const raw = window.sessionStorage.getItem(STASH_KEY);
-    const stash = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
-    return stash?.deal_declined === orderId;
-  } catch {
-    return false;
-  }
-}
+const dealDeclined = (orderId: string): boolean => readStash()?.deal_declined === orderId;
 
-function recordDealDeclined(orderId: string): void {
-  try {
-    const raw = window.sessionStorage.getItem(STASH_KEY);
-    if (!raw) return;
-    const stash = JSON.parse(raw) as Record<string, unknown>;
-    window.sessionStorage.setItem(STASH_KEY, JSON.stringify({ ...stash, deal_declined: orderId }));
-  } catch (e) {
-    console.warn("[post_purchase_offer] could not remember the declined deal", e);
-  }
-}
+const recordDealDeclined = (orderId: string): void => {
+  updateStash((stash) => ({ ...stash, deal_declined: orderId }), "remember the declined deal");
+};
 
 /** Keep the thank-you recap honest after an accept: the new line (marked
  *  new), the server's total and delivery fee go in the stash, and the
@@ -78,43 +81,26 @@ function recordDealDeclined(orderId: string): void {
  *  failures leave the old recap, which the order itself (and the merchant's
  *  call) corrects. */
 function recordAccepted(offer: Offer, added: Added): void {
-  try {
-    const raw = window.sessionStorage.getItem(STASH_KEY);
-    if (!raw) return;
-    const stash = JSON.parse(raw) as Record<string, unknown>;
+  const written = updateStash((stash) => {
     const items = Array.isArray(stash.items) ? stash.items : [];
-    window.sessionStorage.setItem(
-      STASH_KEY,
-      JSON.stringify({
-        ...stash,
-        // A yes the server already had (a second tab, a retried tap) is on
-        // the order once: only the total is refreshed, the line not repeated.
-        items: added.alreadyAdded
-          ? items
-          : [...items, { name: offer.name, variant: null, qty: 1, price: offer.offer_price, is_new: true }],
-        total: added.total,
-        ...(added.deliveryFee !== null ? { delivery_fee: added.deliveryFee } : {}),
-        deal_pending: false,
-      }),
-    );
-  } catch (e) {
-    console.warn("[post_purchase_offer] could not update the order recap", e);
-    return;
-  }
-  window.dispatchEvent(new Event(ORDER_UPDATED_EVENT));
+    return {
+      ...stash,
+      // A yes the server already had (a second tab, a retried tap) is on
+      // the order once: only the total is refreshed, the line not repeated.
+      items: added.alreadyAdded
+        ? items
+        : [...items, { name: offer.name, variant: null, qty: 1, price: offer.offer_price, is_new: true }],
+      total: added.total,
+      ...(added.deliveryFee !== null ? { delivery_fee: added.deliveryFee } : {}),
+      deal_pending: false,
+    };
+  }, "update the order recap");
+  if (written) window.dispatchEvent(new Event(ORDER_UPDATED_EVENT));
 }
 
 /** The checkout said a deal is coming for this order (`deal_pending`), so
  *  the store is holding its WhatsApp confirmation for it. */
-function dealWasPending(): boolean {
-  try {
-    const raw = window.sessionStorage.getItem(STASH_KEY);
-    const stash = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
-    return stash?.deal_pending === true;
-  } catch {
-    return false;
-  }
-}
+const dealWasPending = (): boolean => readStash()?.deal_pending === true;
 
 /** The upsell route for this order, with the proof that this browser
  *  placed it. */
@@ -160,17 +146,9 @@ async function loadOffers(proof: Proof, isCancelled: () => boolean): Promise<Off
 
 /** No deal is on its way any more (none came, it closed, or it was
  *  answered): a reload opens on the receipt, with no cover. */
-function recordDealSettled(): void {
-  try {
-    const raw = window.sessionStorage.getItem(STASH_KEY);
-    if (!raw) return;
-    const stash = JSON.parse(raw) as Record<string, unknown>;
-    if (stash.deal_pending !== true) return;
-    window.sessionStorage.setItem(STASH_KEY, JSON.stringify({ ...stash, deal_pending: false }));
-  } catch (e) {
-    console.warn("[post_purchase_offer] could not settle the deal flag", e);
-  }
-}
+const recordDealSettled = (): void => {
+  updateStash((stash) => (stash.deal_pending === true ? { ...stash, deal_pending: false } : null), "settle the deal flag");
+};
 
 interface Added {
   total: number;
@@ -196,7 +174,15 @@ interface OffersBody {
 
 type Phase =
   | { kind: "idle" }
-  | { kind: "offering"; offers: Offer[]; index: number; busy: boolean; error: string | null }
+  | {
+      kind: "offering";
+      offers: Offer[];
+      index: number;
+      busy: boolean;
+      /** The server said this offer is gone: the page says so; only "no" is left. */
+      ended: boolean;
+      error: string | null;
+    }
   | {
       kind: "deal";
       offer: Offer;
@@ -279,7 +265,7 @@ export function PostPurchaseOfferRender({
       const offers = all.filter((o) => o.kind !== "deal").slice(0, props.max_offers);
       setPhase(
         offers.length
-          ? { kind: "offering", offers, index: 0, busy: false, error: null }
+          ? { kind: "offering", offers, index: 0, busy: false, ended: false, error: null }
           : { kind: "done" },
       );
     });
@@ -405,7 +391,7 @@ export function PostPurchaseOfferRender({
   const decline = () => {
     // The downsell: next-best offer, until the merchant's cap.
     const next = phase.index + 1;
-    setPhase(next < phase.offers.length ? { ...phase, index: next, error: null } : { kind: "done" });
+    setPhase(!phase.ended && next < phase.offers.length ? { ...phase, index: next, error: null } : { kind: "done" });
   };
 
   const accept = async () => {
@@ -424,9 +410,9 @@ export function PostPurchaseOfferRender({
       });
       return;
     }
-    // The order moved on (ops touched it, the window closed, stock went).
-    // Retrying cannot help, so stop offering.
-    setPhase({ kind: "done" });
+    // The order moved on (ops touched it, the window closed, stock went):
+    // say so, and leave only "no thanks", which closes the card.
+    setPhase({ ...phase, busy: false, ended: true, error: ds("dealEnded", locale) });
   };
 
   return (
@@ -472,7 +458,7 @@ export function PostPurchaseOfferRender({
           <p role="alert" className="mt-bk-xs font-body text-sm text-bk-danger">{phase.error}</p>
         )}
         <div className="mt-bk-md flex flex-col gap-bk-xs sm:flex-row">
-          <ChunkyButton type="button" bg="pink" size="lg" onClick={accept} disabled={phase.busy} aria-busy={phase.busy}>
+          <ChunkyButton type="button" bg="pink" size="lg" onClick={accept} disabled={phase.busy || phase.ended} aria-busy={phase.busy}>
             {t(props.accept_label_i18n)}
           </ChunkyButton>
           <button

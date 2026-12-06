@@ -214,6 +214,12 @@ async function loadDeals(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
   const deals = eligiblePostPurchaseDeals(order.lines, await readDealRows(svc, order.tenantId))
     // The clock is real: once it reaches zero the deal is gone for this
     // order, whatever the page in the browser still shows.
+    // shortcut: the window is read now, while the checkout held the WhatsApp
+    // confirmation for the window it read then. Only an edit of
+    // window_minutes while orders are open can split them (deals are set by
+    // staff, no merchant screen yet); a longer window then ends at the old
+    // time with «العرض خلص». Store the closing time on the order when deals
+    // get a merchant screen.
     .filter((d) => postPurchaseDealExpiresAt(order.createdAt, d.window_minutes) > now);
   if (deals.length === 0) return [];
 
