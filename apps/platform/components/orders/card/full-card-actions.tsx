@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Order } from "@/lib/supabase";
 import { copyOrderToClipboard, cn } from "@/lib/utils";
@@ -36,22 +37,28 @@ function NextWord({ step, t }: { step: string; t: OrderCardModel["t"] }) {
     return <span className="hidden min-w-0 truncate text-[13px] font-bold @min-[4rem]:inline">{t(`orders.card.next.${step}`)}</span>;
 }
 
-/** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
-export function FullCardActions({ m }: { m: OrderCardModel }) {
+/** The grey tray the docked buttons sit in. */
+const TRAY = "bg-black/5 dark:bg-[#1A1A1A] rounded-2xl border border-black/5 dark:border-white/5 shadow-inner";
+
+/**
+ * One section of the full order card; see FullOrderCard in ../order-card.tsx.
+ * `footer` (the WhatsApp line) sits inside the tray as its bottom row when the
+ * buttons are docked (Ali 12-07, «صينية وحدة»), and under the buttons otherwise.
+ */
+export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: ReactNode }) {
     const { actionDock, actionsOpen, actionsRef, compact, isBlacklisted, isLoading, isPinned, isReturn, language, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, order, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setMenuPosition, t } = m;
     const nextStep = nextStepOf(order, isReturn);
     // The dock is a fixed width so prices line up, which left a hole on cards with
     // fewer buttons (Ali 12-07). The button that moves the order on takes the spare
     // room and shows its word when it fits; with no next step, all buttons share it.
     const fill = nextStep ? "w-10" : "min-w-10 flex-1";
-    return (
-        <>
-            {/* ACTION BUTTONS - Desktop only */}
+    const buttons = (
+            /* ACTION BUTTONS - Desktop only */
             <div className={cn(
                 // Fixed width (six buttons) so the price column lines up on every card.
                 "hidden md:flex flex-shrink-0 items-center justify-end md:min-w-[280px]",
                 actionDock
-                    ? "bg-black/5 dark:bg-[#1A1A1A] p-1 gap-1 flex-row rounded-2xl border border-black/5 dark:border-white/5 shadow-inner"
+                    ? cn("p-1 gap-1 flex-row", !footer && TRAY)
                     : "gap-2"
             )}>
                 {/* Prime band on/off, on cards whose parcel is with Prime */}
@@ -525,6 +532,20 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                     </>
                 )}
             </div>
+    );
+    if (!footer) return buttons;
+    if (actionDock) {
+        return (
+            <div className={cn("hidden md:flex flex-shrink-0 flex-col", TRAY)}>
+                {buttons}
+                {footer}
+            </div>
+        );
+    }
+    return (
+        <>
+            {buttons}
+            {footer}
         </>
     );
 }
