@@ -104,14 +104,14 @@ describe("submitCheckout queues the instant WhatsApp confirmation", () => {
     const res = await submitCheckout({ tenantId: TENANT, customer, items: [line()] });
     expect(res.success).toBe(true);
     expect(queueOrderConfirmation).toHaveBeenCalledTimes(1);
-    expect(queueOrderConfirmation).toHaveBeenCalledWith({ id: CREATED, tenantId: TENANT });
+    expect(queueOrderConfirmation).toHaveBeenCalledWith({ id: CREATED, tenantId: TENANT }, { holdSeconds: 0 });
   });
 
   it("for a first submit carrying an idempotency key", async () => {
     install();
     const res = await submitCheckout({ tenantId: TENANT, idempotencyKey: KEY, customer, items: [line()] });
     expect(res.success).toBe(true);
-    expect(queueOrderConfirmation).toHaveBeenCalledWith({ id: CREATED, tenantId: TENANT });
+    expect(queueOrderConfirmation).toHaveBeenCalledWith({ id: CREATED, tenantId: TENANT }, { holdSeconds: 0 });
   });
 
   it("never for a replay the pre-lookup answers", async () => {

@@ -33,6 +33,7 @@ const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const OTHER_TENANT = "0a0b0c0d-1e1f-4a2b-8c3d-4e5f6a7b8c9d";
 const ORDER = "11111111-1111-4111-8111-111111111111";
 const ENDPOINT = "https://platform.example.com/api/webhooks/storefront-order";
+const NOW = { holdSeconds: 0 };
 
 function configure(): void {
   vi.stubEnv("QSTASH_TOKEN", "qstash-token");
@@ -69,7 +70,7 @@ describe("queueOrderConfirmation", () => {
   it("queues nothing, and says so with the order id, when the storefront has no queue configured", () => {
     unconfigure();
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+    queueOrderConfirmation({ id: ORDER, tenantId: TENANT }, NOW);
     expect(H.afterCallbacks).toHaveLength(0);
     expect(H.publishJSON).not.toHaveBeenCalled();
     expect(String(error.mock.calls[0]?.[0])).toContain(ORDER);
@@ -80,7 +81,7 @@ describe("queueOrderConfirmation", () => {
     configure();
     vi.stubEnv("STOREFRONT_ORDER_WEBHOOK_URL", "not a url");
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+    queueOrderConfirmation({ id: ORDER, tenantId: TENANT }, NOW);
     expect(H.afterCallbacks).toHaveLength(0);
     expect(String(error.mock.calls[0]?.[0])).toContain("STOREFRONT_ORDER_WEBHOOK_URL");
     error.mockRestore();
@@ -88,9 +89,9 @@ describe("queueOrderConfirmation", () => {
 
   it("hands only the order id to QStash, and only after the response", async () => {
     configure();
-    installOrders([{ id: ORDER, tenant_id: TENANT, items: [] }]);
+    installOrders([{ id: ORDER, tenant_id: TENANT }]);
     H.publishJSON.mockResolvedValue({ messageId: "msg_1" });
-    queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+    queueOrderConfirmation({ id: ORDER, tenantId: TENANT }, NOW);
 
     expect(H.publishJSON).not.toHaveBeenCalled();
     expect(H.afterCallbacks).toHaveLength(1);
@@ -108,43 +109,39 @@ describe("queueOrderConfirmation", () => {
     });
   });
 
-  describe("an order that qualifies for a post-purchase deal", () => {
-    const TRIGGER = "a1b2c3d4-e5f6-4789-ab12-cd34ef567890";
-    const deal = (over: Row = {}): Row => ({
-      id: "deal-1",
-      tenant_id: TENANT,
-      offer_product_id: "envoy",
-      trigger_product_ids: [TRIGGER],
-      offer_price: 19000,
-      window_minutes: 10,
-      is_active: true,
-      display_order: 0,
-      ...over,
-    });
-    const install = (deals: Row[]) => {
-      const fake = createFakeSupabase({
-        orders: [{ id: ORDER, tenant_id: TENANT, items: [{ product_id: TRIGGER, quantity: 1, price: 36750 }] }],
-        post_purchase_offers: deals,
-      });
-      vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
-    };
-
-    it("holds the confirmation until the deal has closed, so it cannot close the deal early", async () => {
+  describe("an order with an open post-purchase deal", () => {
+    it("holds the confirmation for the seconds it is given, so it cannot close the deal early", async () => {
       configure();
-      install([deal()]);
+      installOrders([]);
       H.publishJSON.mockResolvedValue({ messageId: "msg_1" });
-      queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+      queueOrderConfirmation({ id: ORDER, tenantId: TENANT }, { holdSeconds: 630 });
       await respondThenRunAfter();
-      expect(H.publishJSON).toHaveBeenCalledWith(expect.objectContaining({ delay: 10 * 60 + 30 }));
+      expect(H.publishJSON).toHaveBeenCalledWith(
+        expect.objectContaining({ delay: 630, deduplicationId: `storefront-order-confirmation-${ORDER}` }),
+      );
     });
 
-    it("sends right away when the deal is for another shop or another product", async () => {
+    it("sends the early confirmation under its own id, so QStash does not drop it as a copy", async () => {
       configure();
-      install([deal({ tenant_id: OTHER_TENANT }), deal({ id: "d2", trigger_product_ids: ["other"] })]);
-      H.publishJSON.mockResolvedValue({ messageId: "msg_1" });
-      queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+      installOrders([]);
+      H.publishJSON.mockResolvedValue({ messageId: "msg_2" });
+      queueOrderConfirmation({ id: ORDER, tenantId: TENANT }, { holdSeconds: 0, dealSettled: true });
       await respondThenRunAfter();
-      expect(H.publishJSON.mock.calls[0]?.[0]).not.toHaveProperty("delay");
+      const sent = H.publishJSON.mock.calls[0]?.[0];
+      expect(sent).not.toHaveProperty("delay");
+      expect(sent).toMatchObject({ deduplicationId: `storefront-order-confirmation-${ORDER}-deal-settled` });
+    });
+
+    it("does not flag the order when only the early send fails: the held message still goes", async () => {
+      configure();
+      const fake = installOrders([{ id: ORDER, tenant_id: TENANT, needs_attention: false, attention_reasons: [] }]);
+      H.publishJSON.mockRejectedValue(new Error("qstash down"));
+      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      queueOrderConfirmation({ id: ORDER, tenantId: TENANT }, { holdSeconds: 0, dealSettled: true });
+      await respondThenRunAfter();
+      expect(fake.writes.filter((w) => w.op === "update")).toHaveLength(0);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
     });
   });
 
@@ -156,7 +153,7 @@ describe("queueOrderConfirmation", () => {
     H.publishJSON.mockRejectedValue(new Error("qstash down"));
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+    queueOrderConfirmation({ id: ORDER, tenantId: TENANT }, NOW);
     await respondThenRunAfter();
 
     expect(fake.tables.orders[0]).toMatchObject({
@@ -175,7 +172,7 @@ describe("queueOrderConfirmation", () => {
     H.publishJSON.mockRejectedValue(new Error("qstash down"));
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    queueOrderConfirmation({ id: ORDER, tenantId: TENANT });
+    queueOrderConfirmation({ id: ORDER, tenantId: TENANT }, NOW);
     await respondThenRunAfter();
 
     expect(fake.tables.orders[0]).toMatchObject({ needs_attention: false, attention_reasons: [] });

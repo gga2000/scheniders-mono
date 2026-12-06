@@ -132,7 +132,7 @@ describe("submitCheckout → create_storefront_order", () => {
     expect(order.items.map((i) => i.product_id)).toEqual([PERFUME, GIFT]);
     expect(fake.rpcCalls.some((c) => c.fn === "create_order_atomic")).toBe(false);
     // A new order still gets Piece 1's confirmation through the new RPC.
-    expect(queueOrderConfirmation).toHaveBeenCalledWith({ id: NEW_ORDER, tenantId: TENANT });
+    expect(queueOrderConfirmation).toHaveBeenCalledWith({ id: NEW_ORDER, tenantId: TENANT }, { holdSeconds: 0 });
   });
 
   it("answers a duplicate with no new order's side effects and no order identifiers", async () => {

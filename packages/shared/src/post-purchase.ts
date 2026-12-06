@@ -1,14 +1,17 @@
 // =====================================================================
 // Post-purchase offers (upsell → downsell chain)
 // =====================================================================
-// After the order is placed, the thank-you page may offer ONE more thing.
-// The offers come from the same `product_order_bumps` the merchant already
-// maintains — an add-on attached to something the shopper just bought — so
-// there is no second configuration surface to keep in sync.
+// After the order is placed, the thank-you page may offer ONE more thing,
+// from two sources: the merchant's fixed-price deals (post_purchase_offers:
+// a product at a set price after an order holding a trigger product, open
+// for a set number of minutes) and the order bumps the merchant already
+// maintains (product_order_bumps: an add-on attached to something the
+// shopper just bought, at its percentage off).
 //
-// The chain is ordered best-first: declining the first offer reveals the
-// next (the "downsell"). Nothing here touches the order; accepting is a
-// separate server call that re-verifies everything below.
+// Deals come first; the bump chain is ordered best-first, and declining one
+// reveals the next (the "downsell"). Nothing here touches the order;
+// accepting is a separate server call that re-verifies everything below,
+// and allows one add-on per order.
 // =====================================================================
 
 import { applyBumpDiscount, type OrderBumpOffer } from "./order-bumps";

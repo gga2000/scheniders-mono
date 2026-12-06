@@ -4,9 +4,11 @@ import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceClient: vi.fn(),
 }));
+vi.mock("@/lib/order-confirmation-queue", () => ({ queueOrderConfirmation: vi.fn() }));
 
 import { GET, POST } from "./route";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { signUpsellProof, UPSELL_WINDOW_MS } from "@/lib/order-upsell-proof";
 
 // =====================================================================
@@ -86,11 +88,44 @@ function tables(over: Record<string, Row[]> = {}): Record<string, Row[]> {
   };
 }
 
-function install(t: Record<string, Row[]>) {
-  const fake = createFakeSupabase(t);
+const APPEND_RPC = "post_purchase_append_line";
+
+/**
+ * The store with post_purchase_append_line (migration 20261206193926) done
+ * as the SQL does it: the line lands only on the order id, tenant and
+ * version read, while the order is still `new` and not deleted, and the
+ * version moves on (the orders BEFORE UPDATE trigger). `beforeAppend` lets
+ * a test change the order between the route's read and this write.
+ */
+function install(t: Record<string, Row[]>, beforeAppend?: (t: Record<string, Row[]>) => void) {
+  const fake = createFakeSupabase(t, {
+    rpc: {
+      [APPEND_RPC]: (a) => {
+        beforeAppend?.(t);
+        const o = (t.orders ?? []).find(
+          (r) =>
+            r.id === a._order_id &&
+            r.tenant_id === a._tenant_id &&
+            r.version === a._version &&
+            r.status === "new" &&
+            r.deleted_at == null,
+        ) as (Row & { items: Row[]; version: number }) | undefined;
+        if (!o) return { data: [], error: null };
+        o.items = [...o.items, a._line as Row];
+        o.price = a._price;
+        o.delivery_fee = a._delivery_fee;
+        o.version += 1;
+        return { data: [{ price: o.price, delivery_fee: o.delivery_fee }], error: null };
+      },
+    },
+  });
   vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
   return fake;
 }
+
+/** Every write the route made: table updates and inserts, and appends. */
+const writesOf = (fake: ReturnType<typeof install>) => [...fake.writes, ...fake.rpcCalls];
+const appendsOf = (fake: ReturnType<typeof install>) => fake.rpcCalls.filter((c) => c.fn === APPEND_RPC);
 
 const proofFor = (orderId = ORDER, tenantId = TENANT, nowMs = Date.now()) =>
   signUpsellProof({ tenantId, orderId }, SECRET, nowMs);
@@ -136,21 +171,21 @@ describe("who may see or accept an offer", () => {
     const fake = install(tables());
     expect((await GET(getReq(proof), ctx())).status).toBe(404);
     expect((await POST(postReq({ product_id: ADDON }, proof), ctx())).status).toBe(404);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("takes the tenant from the proof, so a proof for another store finds nothing", async () => {
     const fake = install(tables());
     const res = await POST(postReq({ product_id: ADDON }, proofFor(ORDER, OTHER_TENANT)), ctx());
     expect(res.status).toBe(404);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("is off entirely when the server has no key to verify with", async () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     const fake = install(tables());
     expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(404);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 });
 
@@ -164,7 +199,7 @@ describe("when an order can still grow", () => {
     const fake = install(tables({ orders: [order(over)] }));
     expect((await GET(getReq(proofFor()), ctx())).status).toBe(404);
     expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(404);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("not when an admin has paused the store", async () => {
@@ -173,7 +208,7 @@ describe("when an order can still grow", () => {
     t.tenants[0].restrictions = { blocks: { new_orders: true } };
     const fake = install(t);
     expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(404);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 });
 
@@ -249,18 +284,17 @@ describe("what lands on the order", () => {
     expect(again.status).toBe(200);
     expect(await again.json()).toMatchObject({ success: true, already_added: true, total: 43000 });
     expect(storedOrder(fake).items).toHaveLength(2);
-    expect(fake.writes.filter((w) => w.op === "update")).toHaveLength(1);
+    expect(appendsOf(fake)).toHaveLength(1);
+    // The second accept never reached the write: the first one's line was found.
+    expect(storedOrder(fake).version).toBe(4);
   });
 
   it("writes nothing over a change made between its read and its write", async () => {
     // Ops edit the order mid-request (the trigger bumps its version), so the
     // optimistic update matches no row.
-    const fake = createFakeSupabase(tables(), {
-      beforeUpdate: (table, t) => {
-        if (table === "orders") t.orders[0].version = 99;
-      },
+    const fake = install(tables(), (t) => {
+      t.orders[0].version = 99;
     });
-    vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
     const res = await POST(postReq({ product_id: ADDON }, proofFor()), ctx());
     expect(res.status).toBe(409);
     const stored = fake.tables.orders[0] as Row & { items: Row[] };
@@ -271,17 +305,14 @@ describe("what lands on the order", () => {
   it("treats losing a race to its own double submit as success, appending once", async () => {
     // The first request's write lands between this one's read and write.
     let raced = false;
-    const fake = createFakeSupabase(tables(), {
-      beforeUpdate: (table, t) => {
-        if (table !== "orders" || raced) return;
-        raced = true;
-        const o = t.orders[0] as Row & { items: Row[]; version: number };
-        o.items = [...o.items, { product_id: ADDON, variant_id: null, name: "Addon", variant_name: null, price: 8000, quantity: 1 }];
-        o.price = 38000;
-        o.version += 1;
-      },
+    const fake = install(tables(), (t) => {
+      if (raced) return;
+      raced = true;
+      const o = t.orders[0] as Row & { items: Row[]; version: number };
+      o.items = [...o.items, { product_id: ADDON, variant_id: null, name: "Addon", variant_name: null, price: 8000, quantity: 1, added_after_order: "post_purchase_bump" }];
+      o.price = 38000;
+      o.version += 1;
     });
-    vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
     const res = await POST(postReq({ product_id: ADDON }, proofFor()), ctx());
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ success: true, already_added: true, total: 43000 });
@@ -292,14 +323,14 @@ describe("what lands on the order", () => {
     const fake = install(tables());
     const res = await POST(postReq({ product_id: "c1b2c3d4-e5f6-4789-ab12-cd34ef567890" }, proofFor()), ctx());
     expect(res.status).toBe(409);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("never duplicates something already on the order", async () => {
     const fake = install(tables());
     const res = await POST(postReq({ product_id: PARENT }, proofFor()), ctx());
     expect(await res.json()).toMatchObject({ success: true, already_added: true });
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it.each([
@@ -314,14 +345,14 @@ describe("what lands on the order", () => {
     const fake = install(t);
     expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
     expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("never appends a variant-less line for a product sold by variant", async () => {
     const fake = install(tables({ product_variants: [{ id: "v1", tenant_id: TENANT, product_id: ADDON, price: 12000 }] }));
     expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
     expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("does not chain: an accepted add-on does not unlock its own add-ons", async () => {
@@ -333,7 +364,7 @@ describe("what lands on the order", () => {
     t.products.push({ ...t.products[0], id: NEXT });
     const fake = install(t);
     expect((await POST(postReq({ product_id: NEXT }, proofFor()), ctx())).status).toBe(409);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("P2-4: a free gift line is never the parent of an upsell", async () => {
@@ -347,7 +378,7 @@ describe("what lands on the order", () => {
     const fake = install(t);
     expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
     expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("ignores another tenant's offer for the same product ids", async () => {
@@ -355,7 +386,7 @@ describe("what lands on the order", () => {
     t.product_order_bumps[0].tenant_id = OTHER_TENANT;
     const fake = install(t);
     expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("keeps stored lines it does not understand instead of dropping them", async () => {
@@ -363,6 +394,55 @@ describe("what lands on the order", () => {
     const fake = install(tables({ orders: [order({ items: [parentLine, odd] })] }));
     await POST(postReq({ product_id: ADDON }, proofFor()), ctx());
     expect(storedOrder(fake).items.slice(0, 2)).toEqual([parentLine, odd]);
+  });
+
+  it("allows one add-on per order: once one landed, nothing more is offered or appended", async () => {
+    // An order whose add-on already landed, with an offer still eligible on
+    // its own terms (the parent line is there, the add-on product is not).
+    const OTHER_ADDON = "d1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+    const t = tables({
+      orders: [
+        order({
+          items: [parentLine, { ...parentLine, product_id: OTHER_ADDON, price: 8000, added_after_order: "post_purchase_bump" }],
+        }),
+      ],
+    });
+    const fake = install(t);
+    expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
+    const res = await POST(postReq({ product_id: ADDON }, proofFor()), ctx());
+    expect(res.status).toBe(409);
+    expect(writesOf(fake)).toEqual([]);
+  });
+
+  it("snapshots the add-on like a checkout line and marks where it came from", async () => {
+    const t = tables();
+    Object.assign(t.products[0], { image_url: "https://x/addon.png", tag_color: "#123456" });
+    const fake = install(t);
+    await POST(postReq({ product_id: ADDON }, proofFor()), ctx());
+    expect(storedOrder(fake).items.at(-1)).toEqual({
+      product_id: ADDON,
+      variant_id: null,
+      name: "Addon",
+      variant_name: null,
+      price: 8000,
+      quantity: 1,
+      image_url: "https://x/addon.png",
+      tag_color: "#123456",
+      added_after_order: "post_purchase_bump",
+    });
+  });
+
+  it("answers 503 and changes nothing when the append fails, so the shopper can retry", async () => {
+    const fake = createFakeSupabase(tables(), {
+      rpc: { [APPEND_RPC]: () => ({ data: null, error: { message: "connection reset" } }) },
+    });
+    vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const res = await POST(postReq({ product_id: ADDON }, proofFor()), ctx());
+    expect(res.status).toBe(503);
+    expect((fake.tables.orders[0] as Row & { items: Row[] }).items).toHaveLength(1);
+    expect(queueOrderConfirmation).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it("rejects malformed input before touching the database", async () => {
@@ -462,13 +542,57 @@ describe("fixed-price deals", () => {
     expect(stored.price).toBe(49000);
   });
 
+  it("marks the deal line, and confirms the order on WhatsApp right after the yes", async () => {
+    const fake = install(withDeal());
+    await POST(postReq({ product_id: DEAL_PRODUCT }, proofFor()), ctx());
+    expect(storedOrder(fake).items.at(-1)).toMatchObject({
+      added_after_order: "post_purchase_deal",
+      image_url: "https://x/envoy.png",
+    });
+    expect(queueOrderConfirmation).toHaveBeenCalledWith(
+      { id: ORDER, tenantId: TENANT },
+      { holdSeconds: 0, dealSettled: true },
+    );
+  });
+
+  it("an accepted deal opens no further offer of its own", async () => {
+    // Envoy is now on the order; a bump or deal triggered by Envoy, or the
+    // parent's own bump, must not follow it.
+    const t = withDeal({
+      orders: [order({ items: [parentLine, { ...parentLine, product_id: DEAL_PRODUCT, price: 19000, added_after_order: "post_purchase_deal" }] })],
+    });
+    t.product_order_bumps.push({ ...t.product_order_bumps[0], product_id: DEAL_PRODUCT });
+    const fake = install(t);
+    expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
+    expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
+    expect(writesOf(fake)).toEqual([]);
+  });
+
+  it("a final no confirms the order now, and changes nothing on it", async () => {
+    const fake = install(withDeal());
+    const res = await POST(postReq({ declined: true }, proofFor()), ctx());
+    expect(res.status).toBe(200);
+    expect(writesOf(fake)).toEqual([]);
+    expect(queueOrderConfirmation).toHaveBeenCalledWith(
+      { id: ORDER, tenantId: TENANT },
+      { holdSeconds: 0, dealSettled: true },
+    );
+  });
+
+  it("a no without the order's proof sends nothing", async () => {
+    install(withDeal());
+    const res = await POST(postReq({ declined: true }, proofFor(ORDER, OTHER_TENANT)), ctx());
+    expect(res.status).toBe(404);
+    expect(queueOrderConfirmation).not.toHaveBeenCalled();
+  });
+
   it("is gone once its clock reaches zero, and cannot be accepted", async () => {
     const created = new Date(Date.now() - 10 * 60_000 - 1000).toISOString();
     const fake = install(withDeal({ orders: [order({ created_at: created })] }));
     const body = await (await GET(getReq(proofFor()), ctx())).json();
     expect(body.offers.map((o: Row) => o.kind)).toEqual(["bump"]);
     expect((await POST(postReq({ product_id: DEAL_PRODUCT }, proofFor()), ctx())).status).toBe(409);
-    expect(fake.writes).toEqual([]);
+    expect(writesOf(fake)).toEqual([]);
   });
 
   it("is not offered after an order without a trigger product", async () => {

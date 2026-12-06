@@ -17,7 +17,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" style={brandFontFirstPaintVars}>
+    // The deal cover script in <head> marks <html> before hydration
+    // (helpers/deal-cover), so React must not flag that attribute.
+    <html lang="ar" style={brandFontFirstPaintVars} suppressHydrationWarning>
       <head>
         {/* The brand fonts start downloading once the page's scripts are in,
             not at first layout, where they queue ahead of the scripts: see

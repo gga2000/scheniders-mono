@@ -27,10 +27,12 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
 }));
 vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/order-confirmation-queue", () => ({ queueOrderConfirmation: vi.fn() }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { verifyUpsellProof } from "@/lib/order-upsell-proof";
+import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 
 const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const OTHER_TENANT = "0e0e0e0e-b5a6-4789-8f12-cd34ef567890";
@@ -537,36 +539,95 @@ describe("post-purchase proof", () => {
     ...over,
   });
 
-  it("tells the thank-you page a deal is coming when the order holds its trigger", async () => {
+  /** Envoy-like: in stock, no variants, sold at 24,000 today. */
+  const dealProduct = (over: Row = {}) => product(DEAL_PRODUCT, 24000, over);
+  /** A store whose thank-you page shows the post-purchase offer section. */
+  const withOfferSection = (tables: Record<string, Row[]>, enabled = true) => {
+    tables.tenants[0].store_config_v2 = {
+      ...(tables.tenants[0].store_config_v2 as Row),
+      pages: [
+        {
+          page_id: "checkout_success",
+          sections: [
+            { id: "c1", type: "order_confirmation", enabled: true, base: {} },
+            { id: "c2", type: "post_purchase_offer", enabled, base: {} },
+          ],
+        },
+      ],
+    };
+    return tables;
+  };
+  const dealTables = (over: Record<string, Row[]> = {}) =>
+    withOfferSection(
+      baseTables({ products: [product(PERFUME, 35000), dealProduct()], post_purchase_offers: [deal()], ...over }),
+    );
+  const order = () => submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+  const queuedHold = () => vi.mocked(queueOrderConfirmation).mock.calls[0]?.[1];
+
+  it("opens the thank-you page on the deal and holds WhatsApp until it closes", async () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
-    install(baseTables({ post_purchase_offers: [deal()] }));
-    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+    install(dealTables());
+    const res = await order();
     expect(res).toMatchObject({ success: true, dealPending: true });
+    // Ten minutes, and 30 s for a last-second yes to land.
+    expect(queuedHold()).toEqual({ holdSeconds: 10 * 60 + 30 });
     vi.unstubAllEnvs();
   });
 
   it("says nothing when the store's deal waits on another product, or is another store's", async () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
     install(
-      baseTables({
+      dealTables({
         post_purchase_offers: [
           deal({ trigger_product_ids: [DEAL_PRODUCT] }),
           deal({ id: "f1b2c3d4-e5f6-4789-ab12-cd34ef567890", tenant_id: OTHER_TENANT }),
         ],
       }),
     );
-    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+    const res = await order();
     expect(res.success).toBe(true);
     expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
     vi.unstubAllEnvs();
   });
 
-  it("places the order anyway when the deals read fails, with no hint", async () => {
+  it.each([
+    ["marked sold out", { products: [product(PERFUME, 35000), dealProduct({ storefront_sold_out: true })] }],
+    ["hidden", { products: [product(PERFUME, 35000), dealProduct({ is_visible: false })] }],
+    ["sold by variant", { product_variants: [{ id: "v1", tenant_id: TENANT, product_id: DEAL_PRODUCT, price: 24000 }] }],
+    ["not cheaper than today", { post_purchase_offers: [deal({ offer_price: 24000 })] }],
+  ])("neither covers the page nor holds WhatsApp when the deal product is %s", async (_label, over) => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
-    install(baseTables({ post_purchase_offers: [deal()] }), ["post_purchase_offers"]);
-    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+    install(dealTables(over));
+    const res = await order();
     expect(res.success).toBe(true);
     expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["has no offer section", () => baseTables({ products: [product(PERFUME, 35000), dealProduct()], post_purchase_offers: [deal()] })],
+    ["switched the offer section off", () =>
+      withOfferSection(baseTables({ products: [product(PERFUME, 35000), dealProduct()], post_purchase_offers: [deal()] }), false)],
+  ])("holds nothing when the thank-you page %s", async (_label, make) => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    install(make());
+    const res = await order();
+    expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
+    vi.unstubAllEnvs();
+  });
+
+  it("places the order anyway when the deals read fails, with no hint and no hold", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    install(dealTables(), ["post_purchase_offers"]);
+    const res = await order();
+    expect(res.success).toBe(true);
+    expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
+    error.mockRestore();
     vi.unstubAllEnvs();
   });
 });
