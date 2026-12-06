@@ -35,8 +35,12 @@ export class SectionErrorBoundary extends React.Component<
   static getDerivedStateFromError(): { hasError: boolean } {
     return { hasError: true };
   }
-  componentDidCatch(): void {
-    reportSectionDrop("render_error", this.props.sectionType);
+  componentDidCatch(error: unknown): void {
+    // Name + message only: enough to tell a failed code download from a bug
+    // in the section, without sending the section's content anywhere.
+    const detail =
+      error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    reportSectionDrop("render_error", this.props.sectionType, detail);
   }
   render(): React.ReactNode {
     return this.state.hasError ? null : this.props.children;

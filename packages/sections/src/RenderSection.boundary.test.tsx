@@ -77,4 +77,36 @@ describe("RenderSection per-section error boundary (EC10)", () => {
 
     spy.mockRestore();
   });
+
+  it("names the error that dropped the section in the report", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("NODE_ENV", "production");
+    const captureMessage = vi.fn();
+    vi.stubGlobal("Sentry", { captureMessage });
+    try {
+      const page = {
+        page_id: "home" as const,
+        sections: [{ id: "boom", type: "__throwing_test_section__", enabled: true, base: {} }],
+      };
+      render(
+        React.createElement(
+          StoreBaseProvider,
+          { base: "", children: null },
+          React.createElement(RenderPage, { page, runtime, renderCtx } as never),
+        ),
+      );
+
+      expect(captureMessage).toHaveBeenCalledWith("section_dropped:render_error", {
+        level: "warning",
+        extra: {
+          type: "__throwing_test_section__",
+          detail: "Error: intentional section render failure",
+        },
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      spy.mockRestore();
+    }
+  });
 });

@@ -1,8 +1,6 @@
-"use client";
-
 import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { isOrderFlagged } from "@/lib/data-quality-utils";
-import { Order, OrderFilters, FilterPreset } from "@/lib/supabase";
+import type { Order, OrderFilters, FilterPreset } from "@/lib/supabase";
 import { baghdadDayKey } from "@/lib/order-window";
 
 /**
