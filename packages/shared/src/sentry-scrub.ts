@@ -349,6 +349,9 @@ export const SENTRY_DENY_URLS: RegExp[] = [
     /^moz-extension:\/\//i,
     /^safari-(web-)?extension:\/\//i,
     /extensions\//i,
+    // A script Facebook's Android in-app browser injects into every page
+    // (SCHENIDERS-2D: "Unexpected end of input" inside it, not in our code).
+    /browser_declutter/i,
 ];
 
 /** Vercel's deployment environment ("production" | "preview" | "development"). */
