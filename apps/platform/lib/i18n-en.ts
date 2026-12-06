@@ -1139,6 +1139,13 @@ export const en: Record<string, string> = {
     "orders.card.waN.one": "WhatsApp - 1 message sent",
     "orders.card.undoStatus": "Undo status change",
     "orders.card.markComplete": "Mark as complete",
+    // The order card's next-step button shows its word when the dock has room (Minors #3 round 2).
+    "orders.card.next.contacted": "Called",
+    "orders.card.next.confirmed": "Confirm",
+    "orders.card.next.in_transit": "Ship",
+    "orders.card.next.delivered": "Delivered",
+    "orders.card.next.completed": "Complete",
+    "orders.card.next.refund_delivered": "Returned",
     "orders.card.noResponse": "No response",
     "orders.card.refundDelivered": "Refund delivered",
     "orders.card.refundFailed": "Refund failed",

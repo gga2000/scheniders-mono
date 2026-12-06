@@ -144,6 +144,11 @@ export function WhatsAppStepsStrip({ order, onOpenHistory }: { order: Order; onO
                 sideOffset={8}
                 collisionPadding={16}
                 onClick={(e) => e.stopPropagation()}
+                // Radix moves focus into the box on open and back to the strip on close; the
+                // app's yellow focus outline then lit the X and the strip after a mouse click
+                // (Ali 12-07). Focus stays where the person left it instead.
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                onCloseAutoFocus={(e) => e.preventDefault()}
                 className="z-[9999] w-[380px] overflow-hidden rounded-2xl border-(--card-border) bg-[var(--card)] p-0 shadow-xl dark:bg-gray-900"
             >
                 <WhatsAppStepsPanel
@@ -177,7 +182,8 @@ function CaptionRow({ caption, text, now }: { caption: WaCaption; text: WaText; 
 }
 
 function DoneRow({ line, text, now }: { line: WaLine; text: WaText; now: number }) {
-    const { line: words, tone } = text.line(line, now);
+    const { head, tail, tone } = text.line(line, now);
+    const words = `${head} · ${tail}`;
     const Icon = tone === "ok" ? Check : tone === "no" ? X : tone === "warn" ? AlertTriangle : MessageSquareText;
     return (
         <>
