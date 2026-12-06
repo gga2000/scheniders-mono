@@ -24,6 +24,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { PostPurchaseOfferRender } from "./post_purchase_offer.lazy";
 import { withClientContext } from "./helpers/client-context";
+import { OFFER_CARD_COPY, withCurrentOfferCardCopy } from "./post_purchase_offer.copy";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -59,12 +60,9 @@ export type Props = z.infer<typeof schema>;
 const defaultProps: Props = {
   eyebrow_i18n: { ar: "عرض لمرة وحدة — خصم {discount}٪", en: "One-time offer — {discount}% off" },
   heading_i18n: { ar: "تضيفها على نفس الطلب؟", en: "Add it to this order?" },
-  accept_label_i18n: { ar: "إي، ضيفها", en: "Yes, add it" },
+  accept_label_i18n: OFFER_CARD_COPY.accept_label_i18n,
   decline_label_i18n: { ar: "لا، شكراً", en: "No thanks" },
-  accepted_i18n: {
-    ar: "انضافت لطلبك. مجموع طلبك هسه {total}",
-    en: "Added. Your order total is now {total}",
-  },
+  accepted_i18n: OFFER_CARD_COPY.accepted_i18n,
   max_offers: 2,
 };
 
@@ -80,6 +78,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout_success"],
   schema,
   defaultProps,
+  withCurrentCopy: withCurrentOfferCardCopy,
   render: withClientContext(PostPurchaseOfferRender),
 };
 
