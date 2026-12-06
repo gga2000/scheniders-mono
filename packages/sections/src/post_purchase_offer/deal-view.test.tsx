@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The deal page: the approved copy and numbers on screen, the real clock
-// closing it at zero, and the last-chance screen at the SAME price.
+// closing it at zero, and the last-chance screen at the SAME price. The
+// overlay is portalled to <body>, so the tests read the whole document.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -69,20 +70,21 @@ function mount(screenName: "main" | "last", handlers: Partial<Record<"onAccept" 
 
 describe("DealOverlay", () => {
   it("shows the headline, the price, the ladder, the new total and a button that names the price", () => {
-    const { container } = mount("main");
+    mount("main");
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.getByText("حصّل هذا العطر بأقل من سعر الجملة!")).toBeTruthy();
     expect(screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" })).toBeTruthy();
-    const text = container.textContent ?? "";
+    const text = document.body.textContent ?? "";
     for (const s of ["19,000", "42,000", "24,000", "توفّر 23,000", "55,750", "09:42", "لا شكراً، ما أريد أوفّر 23,000"]) {
       expect(text).toContain(s);
     }
   });
 
   it("promises no extra delivery only when the total grows by the price alone", () => {
-    expect(mount("main").container.textContent).toContain("بدون توصيل زيادة");
+    mount("main");
+    expect(document.body.textContent).toContain("بدون توصيل زيادة");
     cleanup();
-    const { container } = render(
+    render(
       <DealOverlay
         offer={offer}
         locale="ar"
@@ -97,7 +99,7 @@ describe("DealOverlay", () => {
         onExpire={() => undefined}
       />,
     );
-    expect(container.textContent).not.toContain("بدون توصيل زيادة");
+    expect(document.body.textContent).not.toContain("بدون توصيل زيادة");
   });
 
   it("closes itself when the clock reaches zero", () => {
@@ -115,13 +117,41 @@ describe("DealOverlay", () => {
 
   it("offers the same price on the last-chance screen, and says the price goes back", () => {
     const onAccept = vi.fn();
-    const { container } = mount("last", { onAccept });
-    const text = container.textContent ?? "";
+    mount("last", { onAccept });
+    const text = document.body.textContent ?? "";
     expect(text).toContain("لا تفوتك آخر فرصة");
     expect(text).toContain("19,000");
     expect(text).toContain("بعد ما تطلع، السعر يرجع");
     expect(text).toContain("24,000");
     fireEvent.click(screen.getByRole("button", { name: "إي، ضيفه قبل لا يطير" }));
     expect(onAccept).toHaveBeenCalled();
+  });
+});
+
+describe("DealOverlay placement", () => {
+  it("renders at the top of the page, outside the section box that a scroll reveal may hide", () => {
+    const host = document.createElement("div");
+    host.style.transform = "translateY(28px)";
+    document.body.appendChild(host);
+    render(
+      <DealOverlay
+        offer={offer}
+        locale="ar"
+        copy={copy}
+        deadline={NOW + 60_000}
+        orderTotal={36750}
+        screen="main"
+        busy={false}
+        error={null}
+        onAccept={() => undefined}
+        onDecline={() => undefined}
+        onExpire={() => undefined}
+      />,
+      { container: host },
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.parentElement).toBe(document.body);
+    expect(host.contains(dialog)).toBe(false);
+    host.remove();
   });
 });

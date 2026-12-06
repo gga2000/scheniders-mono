@@ -5,8 +5,15 @@
 // on delivery, a pinned gold button) and, after one "no", the last-chance
 // screen at the SAME price. The clock counts to the server's closing time;
 // at zero the page closes, and the server refuses the add from then on.
+//
+// It is portalled to <body>: the section sits below the fold, where the
+// store wraps sections in `content-visibility: auto` (containment) and a
+// scroll reveal (opacity 0 + transform). Either one makes the section box,
+// not the screen, the home of a `position: fixed` child, so without the
+// portal the deal stayed invisible until the shopper scrolled down to it.
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPrice, formatPriceParts } from "../helpers/format";
@@ -167,7 +174,7 @@ export function DealOverlay({
     </p>
   );
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -414,6 +421,7 @@ export function DealOverlay({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
