@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import { Order } from "@/lib/supabase";
 import { copyOrderToClipboard, cn } from "@/lib/utils";
 import { validatePhoneDetailed } from "@/lib/order-utils";
-import { FollowUpCueBadge } from "../follow-up-cue-badge";
 import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle, Truck, RotateCcw, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { PrimeTrackToggle } from "./prime-track-toggle";
@@ -12,7 +11,7 @@ import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 
 /** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
 export function FullCardActions({ m }: { m: OrderCardModel }) {
-    const { actionDock, actionsOpen, actionsRef, compact, followUp, hoursSinceCreated, isBlacklisted, isLoading, isPinned, isReturn, language, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, order, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setMenuPosition, t } = m;
+    const { actionDock, actionsOpen, actionsRef, compact, isBlacklisted, isLoading, isPinned, isReturn, language, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, order, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setMenuPosition, t } = m;
     return (
         <>
             {/* ACTION BUTTONS - Desktop only */}
@@ -25,14 +24,6 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
             )}>
                 {/* Prime band on/off, on cards whose parcel is with Prime */}
                 <PrimeTrackToggle order={order} docked={actionDock} />
-
-                {/* Follow-up cue badge */}
-                {followUp && (
-                    <FollowUpCueBadge
-                        state={followUp}
-                        hoursSinceCreated={Math.floor(hoursSinceCreated)}
-                    />
-                )}
 
                 {/* Chat Button - Primary with Contact Stage Indicator */}
                 {(() => {

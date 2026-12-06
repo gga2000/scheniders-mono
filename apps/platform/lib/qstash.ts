@@ -14,11 +14,8 @@ function getQStashClient(): Client | null {
     return qstashClient;
 }
 
-// =============================================
-// FOLLOW-UP TIMING CONSTANTS
-// =============================================
-export const REMINDER_DELAY_HOURS = 6;
-export const DISCOUNT_DELAY_HOURS = 10;
+// Follow-up timing lives with the send window (client-safe, no QStash client).
+export { REMINDER_DELAY_HOURS, DISCOUNT_DELAY_HOURS } from "./follow-up-window";
 
 /**
  * Schedule a WhatsApp follow-up (reminder or discount) via QStash.

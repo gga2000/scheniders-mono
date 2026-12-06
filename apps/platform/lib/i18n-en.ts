@@ -4,6 +4,7 @@
 import { orderStatusTranslations } from "@/lib/order-status-labels";
 import { teamTranslations } from "@/lib/i18n-team";
 import { orderHistoryTranslations } from "@/lib/i18n-order-history";
+import { orderWhatsAppTranslations } from "@/lib/i18n-order-whatsapp";
 import { shieldTranslations } from "@/lib/i18n-shield";
 import { stepUpTranslations } from "@/lib/i18n-step-up";
 import { tillTranslations } from "@/lib/i18n-till";
@@ -22,6 +23,7 @@ export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
     ...teamTranslations("en"),
     ...orderHistoryTranslations("en"),
+    ...orderWhatsAppTranslations("en"),
     ...shieldTranslations("en"),
     ...stepUpTranslations("en"),
     ...tillTranslations("en"),
@@ -7138,13 +7140,6 @@ export const en: Record<string, string> = {
     "orders.status.was": "was",
     "orders.card.followUpDiscount": "{count}h elapsed — offer a discount",
     "orders.card.followUpReminder": "{count}h elapsed — send a reminder",
-    "orders.followUp.sent.reminder": "Reminder sent",
-    "orders.followUp.sent.discount": "Discount sent",
-    "orders.followUp.sent.confirmation": "Confirmation sent",
-    "orders.followUp.sent.manual": "Contacted",
-    "orders.followUp.by": "{action} by {name}",
-    "orders.followUp.lastContact": "Last contact: {action} by {name}",
-    "orders.followUp.withAgo": "{label} · {ago}",
     "orders.phone.whatsappLine": "Customer's WhatsApp number",
     "orders.phone.whatsappBadge": "WhatsApp",
     "orders.phone.swap": "Swap",

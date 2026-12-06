@@ -10,6 +10,11 @@
 
 import { z } from "zod";
 
+/** The reminder is due this long after the order. */
+export const REMINDER_DELAY_HOURS = 6;
+/** The discount is due this long after the order (4 hours after the reminder). */
+export const DISCOUNT_DELAY_HOURS = 10;
+
 const BAGHDAD_OFFSET_MS = 3 * 3_600_000;
 const DAY_MS = 24 * 3_600_000;
 const HOUR_MS = 3_600_000;
