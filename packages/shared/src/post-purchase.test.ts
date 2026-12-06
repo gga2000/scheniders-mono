@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { eligiblePostPurchaseOffers, postPurchasePrice } from "./post-purchase";
+import {
+  eligiblePostPurchaseDeals,
+  eligiblePostPurchaseOffers,
+  postPurchaseDealExpiresAt,
+  postPurchasePrice,
+} from "./post-purchase";
 import type { OrderBumpOffer } from "./order-bumps";
 
 const A = "prod-a", B = "prod-b", SAMPLE = "sample", TRAVEL = "travel";
@@ -63,5 +68,52 @@ describe("eligiblePostPurchaseOffers", () => {
   it("prices an accepted offer with the same rounding as a checkout bump", () => {
     const [travel] = eligiblePostPurchaseOffers([{ product_id: A, quantity: 1, price: 10000 }], BUMPS);
     expect(postPurchasePrice(10000, travel)).toBe(7500);
+  });
+});
+
+
+describe("eligiblePostPurchaseDeals", () => {
+  const ENVOY = "envoy", FUSION = "fusion", PERS = "pers";
+  const DEAL = { id: "d1", offer_product_id: ENVOY, trigger_product_ids: [FUSION, PERS], offer_price: 19000, window_minutes: 10 };
+
+  it("offers the deal after an order with a trigger product", () => {
+    expect(eligiblePostPurchaseDeals([{ product_id: FUSION, quantity: 1, price: 24000 }], [DEAL])).toEqual([
+      { id: "d1", product_id: ENVOY, offer_price: 19000, window_minutes: 10 },
+    ]);
+  });
+
+  it("does not trigger on other products or on the free gift", () => {
+    expect(eligiblePostPurchaseDeals([{ product_id: "other", quantity: 1, price: 24000 }], [DEAL])).toEqual([]);
+    expect(eligiblePostPurchaseDeals([{ product_id: FUSION, quantity: 1, price: 0 }], [DEAL])).toEqual([]);
+  });
+
+  it("never offers a product already in the order", () => {
+    expect(
+      eligiblePostPurchaseDeals(
+        [{ product_id: FUSION, quantity: 1, price: 24000 }, { product_id: ENVOY, quantity: 1, price: 24000 }],
+        [DEAL],
+      ),
+    ).toEqual([]);
+  });
+
+  it("skips inactive deals and bad prices, empty triggers mean any paid order", () => {
+    const rows = [
+      { ...DEAL, id: "off", is_active: false },
+      { ...DEAL, id: "zero", offer_price: 0 },
+      { ...DEAL, id: "any", trigger_product_ids: [], display_order: 5 },
+    ];
+    expect(eligiblePostPurchaseDeals([{ product_id: "x", quantity: 1, price: 5000 }], rows).map((d) => d.id)).toEqual(["any"]);
+  });
+
+  it("keeps one entry per offered product, merchant order first", () => {
+    const rows = [
+      { ...DEAL, id: "late", display_order: 2, offer_price: 18000 },
+      { ...DEAL, id: "first", display_order: 1 },
+    ];
+    expect(eligiblePostPurchaseDeals([{ product_id: PERS, quantity: 1, price: 24000 }], rows).map((d) => d.id)).toEqual(["first"]);
+  });
+
+  it("expires window minutes after the order was placed", () => {
+    expect(postPurchaseDealExpiresAt("2026-12-06T12:00:00.000Z", 10)).toBe(Date.parse("2026-12-06T12:10:00.000Z"));
   });
 });

@@ -6,8 +6,10 @@
 // the next-best offer appears (the downsell); decline that and the section
 // says thank you and gets out of the way.
 //
-// Offers come from the merchant's existing order bumps, so there is nothing
-// new to configure. The section renders NOTHING unless this browser placed
+// Offers come from the merchant's fixed-price post-purchase deals first
+// (post_purchase_offers: shown as a full-screen deal page with a real clock
+// and one last-chance screen at the same price), then the merchant's
+// existing order bumps (shown as a card). The section renders NOTHING unless this browser placed
 // the order — it holds the short-lived proof the checkout response minted
 // (apps/storefront/lib/order-upsell-proof), kept in the session stash — and
 // the endpoint has at least one eligible, in-stock offer.
@@ -30,9 +32,26 @@ const schema = z.object({
   accepted_i18n: i18nStringSchema,
   /** How many offers to walk through before giving up. */
   max_offers: z.number().int().min(1).max(3),
+  // The deal page's copy. Optional and not seeded: a store without its own
+  // words reads post_purchase_offer/deal-copy (DEAL_COPY_DEFAULTS), so
+  // stores saved before the deal page existed need no change.
+  /** Deal page: the stamp on the photo. */
+  deal_badge_i18n: i18nStringSchema.optional(),
+  /** Deal page: the small line above the headline. */
+  deal_eyebrow_i18n: i18nStringSchema.optional(),
+  deal_headline_i18n: i18nStringSchema.optional(),
+  /** Deal page: the middle row of the price ladder (the price today). */
+  deal_store_price_label_i18n: i18nStringSchema.optional(),
+  /** Deal page: the title over the product's one-line scent. */
+  deal_hook_title_i18n: i18nStringSchema.optional(),
+  /** Deal page button; `{name}` is the product, `{price}` the deal price. */
+  deal_accept_label_i18n: i18nStringSchema.optional(),
+  /** Last-chance screen: the line under its title. */
+  deal_last_sub_i18n: i18nStringSchema.optional(),
 });
 
 export type Props = z.infer<typeof schema>;
+
 
 const defaultProps: Props = {
   eyebrow_i18n: { ar: "عرض لمرة وحدة — خصم {discount}٪", en: "One-time offer — {discount}% off" },

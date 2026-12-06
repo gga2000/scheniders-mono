@@ -99,6 +99,13 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     accept_label: { en: "Accept button text", ar: "نص زر القبول", ku: "دەقی دوگمەی قبوڵکردن" },
     decline_label: { en: "Decline button text", ar: "نص زر الرفض", ku: "دەقی دوگمەی ڕەتکردنەوە" },
     accepted: { en: "Accepted message", ar: "رسالة القبول", ku: "نامەی قبوڵکرا" },
+    deal_badge: { en: "Deal page: stamp on the photo", ar: "صفحة العرض: الختم على الصورة", ku: "پەڕەی ئۆفەر: مۆر لەسەر وێنە" },
+    deal_eyebrow: { en: "Deal page: line above the title", ar: "صفحة العرض: السطر فوق العنوان", ku: "پەڕەی ئۆفەر: دێڕی سەرووی ناونیشان" },
+    deal_headline: { en: "Deal page: title", ar: "صفحة العرض: العنوان", ku: "پەڕەی ئۆفەر: ناونیشان" },
+    deal_store_price_label: { en: "Deal page: store price label", ar: "صفحة العرض: اسم سعر المتجر", ku: "پەڕەی ئۆفەر: ناوی نرخی فرۆشگا" },
+    deal_hook_title: { en: "Deal page: scent question", ar: "صفحة العرض: سؤال الريحة", ku: "پەڕەی ئۆفەر: پرسیاری بۆن" },
+    deal_accept_label: { en: "Deal page: button text", ar: "صفحة العرض: نص الزر", ku: "پەڕەی ئۆفەر: دەقی دوگمە" },
+    deal_last_sub: { en: "Last chance: line under the title", ar: "آخر فرصة: السطر تحت العنوان", ku: "دوایین دەرفەت: دێڕی ژێر ناونیشان" },
     primary_label: { en: "Main button text", ar: "نص الزر الرئيسي", ku: "دەقی دوگمەی سەرەکی" },
     secondary_label: { en: "Second button text", ar: "نص الزر الثاني", ku: "دەقی دوگمەی دووەم" },
     // ── Images ────────────────────────────────────────────────────
