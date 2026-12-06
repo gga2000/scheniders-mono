@@ -176,12 +176,15 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                     {/* The Export and Actions groups sit outside the scroll strip, so the
                                         export buttons and «طلب جديد» stay in view when the other groups
                                         overflow at 1440 px or with the sidebar open; only the strip scrolls
-                                        under the edge fade. */}
-                                    <div className="flex items-start gap-3 w-full">
+                                        under the edge fade. On a tablet (768-1279 px) nothing scrolls:
+                                        both wrappers step aside (display: contents) and the five groups
+                                        flow onto two lines, so no button sits hidden off the side of a
+                                        touch screen; Actions keeps the right-hand end. */}
+                                    <div className="flex items-start gap-3 w-full md:max-xl:flex-wrap md:max-xl:pt-2 md:max-xl:pb-6">
                                     <div
                                         ref={toolbarScrollRef}
                                         className={cn(
-                                            "flex items-start justify-between gap-3 pt-2 pb-6 flex-1 min-w-0 md:mx-0 md:px-0 overflow-x-auto scrollbar-hide flex-nowrap",
+                                            "flex items-start justify-between gap-3 pt-2 pb-6 flex-1 min-w-0 md:mx-0 md:px-0 overflow-x-auto scrollbar-hide flex-nowrap md:max-xl:contents",
                                             toolbarFade.left && toolbarFade.right && "[mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)]",
                                             toolbarFade.left && !toolbarFade.right && "[mask-image:linear-gradient(to_right,transparent,black_32px)]",
                                             !toolbarFade.left && toolbarFade.right && "[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]"
@@ -514,7 +517,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                     </div>
 
                                 </div>
-                                    <div className="pt-2 pb-6 flex-shrink-0 flex items-start gap-3">
+                                    <div className="pt-2 pb-6 flex-shrink-0 flex items-start gap-3 md:max-xl:contents">
                                         {/* Export Group: beside Actions, outside the scroll strip, so the daily courier
                                             file button never scrolls out of view (critic r18). */}
                                         <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0">
@@ -542,7 +545,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                 </button>
                                             </div>
                                         </div>
-                                        <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0">
+                                        <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0 md:max-xl:ms-auto">
                                             <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.actions")}</span>
                                             <div className="flex items-center gap-1.5">
                                                 <button
