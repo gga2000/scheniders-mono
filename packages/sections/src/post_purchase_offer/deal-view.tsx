@@ -85,6 +85,7 @@ export function DealOverlay({
   orderTotal,
   screen,
   busy,
+  ended = false,
   error,
   onAccept,
   onDecline,
@@ -100,6 +101,8 @@ export function DealOverlay({
   orderTotal: number | null;
   screen: DealScreen;
   busy: boolean;
+  /** The server said the deal is gone: the yes stays off, the no leaves. */
+  ended?: boolean;
   error: string | null;
   onAccept: () => void;
   onDecline: () => void;
@@ -359,7 +362,7 @@ export function DealOverlay({
               <button
                 type="button"
                 onClick={onAccept}
-                disabled={busy || expired}
+                disabled={busy || expired || ended}
                 aria-busy={busy}
                 className={cn(
                   "h-14 rounded-2xl font-display text-lg font-bold text-[#1b1305] shadow-[0_8px_22px_rgba(217,173,91,0.35)] disabled:opacity-70",
@@ -471,7 +474,7 @@ export function DealOverlay({
               <button
                 type="button"
                 onClick={onAccept}
-                disabled={busy || expired}
+                disabled={busy || expired || ended}
                 aria-busy={busy}
                 className={cn("h-14 rounded-2xl font-display text-lg font-bold text-[#1b1305] shadow-[0_8px_22px_rgba(217,173,91,0.35)] disabled:opacity-70", PRESSABLE)}
                 style={{ background: "linear-gradient(180deg, #f1d58e 0%, #d9ad5b 100%)" }}

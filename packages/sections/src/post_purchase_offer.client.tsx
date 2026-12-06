@@ -104,6 +104,60 @@ function recordAccepted(offer: Offer, added: Added): void {
   window.dispatchEvent(new Event(ORDER_UPDATED_EVENT));
 }
 
+/** The checkout said a deal is coming for this order (`deal_pending`), so
+ *  the store is holding its WhatsApp confirmation for it. */
+function dealWasPending(): boolean {
+  try {
+    const raw = window.sessionStorage.getItem(STASH_KEY);
+    const stash = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    return stash?.deal_pending === true;
+  } catch {
+    return false;
+  }
+}
+
+/** The upsell route for this order, with the proof that this browser
+ *  placed it. */
+function upsellRequest(proof: Proof, init: RequestInit = {}): Promise<Response> {
+  return fetch(`/api/checkout/orders/${proof.order_id}/upsell`, {
+    ...init,
+    headers: { "content-type": "application/json", [PROOF_HEADER]: proof.upsell_token },
+  });
+}
+
+/** The deal step is over without a yes (the final no, or the deal could not
+ *  be loaded): the store may confirm the order now instead of at the end of
+ *  the window. Best effort: if it never arrives, the confirmation still goes
+ *  when the window closes. */
+function sendDealDeclined(proof: Proof): void {
+  upsellRequest(proof, { method: "POST", body: JSON.stringify({ declined: true }), keepalive: true }).catch(
+    (e: unknown) => console.warn("[post_purchase_offer] decline not sent", e),
+  );
+}
+
+/** Tries for the offers while the deal cover is up: a passing failure (5xx,
+ *  the network) is asked again, twice. */
+const OFFER_LOAD_RETRY_MS = [700, 1400] as const;
+
+/** The offers for this order: the body, "none" when the server says there
+ *  are none for it (an answer, such as 404), or null when it could not be
+ *  asked. */
+async function loadOffers(proof: Proof, isCancelled: () => boolean): Promise<OffersBody | null> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const r = await upsellRequest(proof);
+      if (r.ok) return (await r.json()) as OffersBody;
+      if (r.status < 500) return { offers: [] };
+    } catch (e) {
+      console.warn("[post_purchase_offer] offers request failed", e);
+    }
+    const wait = OFFER_LOAD_RETRY_MS[attempt];
+    if (wait === undefined || isCancelled()) return null;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    if (isCancelled()) return null;
+  }
+}
+
 /** No deal is on its way any more (none came, it closed, or it was
  *  answered): a reload opens on the receipt, with no cover. */
 function recordDealSettled(): void {
@@ -151,6 +205,9 @@ type Phase =
       orderTotal: number | null;
       screen: DealScreen;
       busy: boolean;
+      /** The server said the deal is gone for this order (window over,
+       *  order moved on): the page says so, and only leaving is left. */
+      ended: boolean;
       error: string | null;
     }
   | { kind: "accepted"; total: number }
@@ -189,44 +246,43 @@ export function PostPurchaseOfferRender({
   useEffect(() => {
     if (!proof) return;
     let cancelled = false;
-    fetch(`/api/checkout/orders/${proof.order_id}/upsell`, {
-      headers: { [PROOF_HEADER]: proof.upsell_token },
-    })
-      .then((r) => (r.ok ? (r.json() as Promise<OffersBody>) : { offers: [] }))
-      .then((body: OffersBody) => {
-        if (cancelled) return;
-        const all = body.offers ?? [];
-        const deal = all[0]?.kind === "deal" ? all[0] : null;
-        if (deal?.expires_at && !dealDeclined(proof.order_id)) {
-          // The countdown runs on this device's clock, set from the server's
-          // own "now", so a phone whose clock is off still shows the real
-          // time left.
-          const serverNow = typeof body.server_now === "number" ? body.server_now : Date.now();
-          const deadline = Date.now() + (Date.parse(deal.expires_at) - serverNow);
-          setPhase({
-            kind: "deal",
-            offer: deal,
-            deadline,
-            orderTotal: typeof body.order_total === "number" ? body.order_total : null,
-            screen: { kind: "main" },
-            busy: false,
-            error: null,
-          });
-          return;
-        }
-        const offers = all.filter((o) => o.kind !== "deal").slice(0, props.max_offers);
-        setPhase(
-          offers.length
-            ? { kind: "offering", offers, index: 0, busy: false, error: null }
-            : { kind: "done" },
-        );
-      })
-      .catch((e: unknown) => {
-        // An offer is optional: on a network failure the thank-you page
-        // simply shows none. The order is already placed and unaffected.
-        console.warn("[post_purchase_offer] offers unavailable", e);
-        if (!cancelled) setPhase({ kind: "done" });
-      });
+    void loadOffers(proof, () => cancelled).then((body) => {
+      if (cancelled) return;
+      if (body === null) {
+        // An offer is optional: the thank-you page shows none, and the order
+        // is already placed. A store holding the confirmation for a deal
+        // this page could not load is told to send it now.
+        if (dealWasPending()) sendDealDeclined(proof);
+        setPhase({ kind: "done" });
+        return;
+      }
+      const all = body.offers ?? [];
+      const deal = all[0]?.kind === "deal" ? all[0] : null;
+      if (deal?.expires_at && !dealDeclined(proof.order_id)) {
+        // The countdown runs on this device's clock, set from the server's
+        // own "now", so a phone whose clock is off still shows the real
+        // time left.
+        const serverNow = typeof body.server_now === "number" ? body.server_now : Date.now();
+        const deadline = Date.now() + (Date.parse(deal.expires_at) - serverNow);
+        setPhase({
+          kind: "deal",
+          offer: deal,
+          deadline,
+          orderTotal: typeof body.order_total === "number" ? body.order_total : null,
+          screen: { kind: "main" },
+          busy: false,
+          ended: false,
+          error: null,
+        });
+        return;
+      }
+      const offers = all.filter((o) => o.kind !== "deal").slice(0, props.max_offers);
+      setPhase(
+        offers.length
+          ? { kind: "offering", offers, index: 0, busy: false, error: null }
+          : { kind: "done" },
+      );
+    });
     return () => {
       cancelled = true;
     };
@@ -238,17 +294,10 @@ export function PostPurchaseOfferRender({
 
   const t = (s: Parameters<typeof resolveI18n>[0]) => resolveI18n(s, locale);
 
-  const upsellUrl = `/api/checkout/orders/${proof.order_id}/upsell`;
-  const upsellHeaders = { "content-type": "application/json", [PROOF_HEADER]: proof.upsell_token };
-
   const post = async (productId: string): Promise<AcceptResult> => {
     let r: Response;
     try {
-      r = await fetch(upsellUrl, {
-        method: "POST",
-        headers: upsellHeaders,
-        body: JSON.stringify({ product_id: productId }),
-      });
+      r = await upsellRequest(proof, { method: "POST", body: JSON.stringify({ product_id: productId }) });
     } catch (e) {
       console.warn("[post_purchase_offer] accept request failed", e);
       return { kind: "retry" };
@@ -271,17 +320,6 @@ export function PostPurchaseOfferRender({
     };
   };
 
-  /** The shopper's final no: the store may confirm the order now instead
-   *  of at the end of the window. Best effort: if it never arrives, the
-   *  confirmation still goes when the window closes. */
-  const sendDecline = () => {
-    fetch(upsellUrl, {
-      method: "POST",
-      headers: upsellHeaders,
-      body: JSON.stringify({ declined: true }),
-      keepalive: true,
-    }).catch((e: unknown) => console.warn("[post_purchase_offer] decline not sent", e));
-  };
 
   if (phase.kind === "deal") {
     const copy: DealCopy = {
@@ -307,9 +345,9 @@ export function PostPurchaseOfferRender({
         setPhase({ ...phase, busy: false, error: ds("addError", locale) });
         return;
       }
-      // The window closed or the order moved on: the receipt shows the
-      // order as it stands, without the add-on.
-      setPhase({ kind: "done" });
+      // The window closed or the order moved on: say so before the
+      // receipt, which shows the order as it stands, without the add-on.
+      setPhase({ ...phase, busy: false, ended: true, error: ds("dealEnded", locale) });
     };
     const finishDeal = () => {
       if (phase.screen.kind !== "added") return;
@@ -318,12 +356,16 @@ export function PostPurchaseOfferRender({
       window.scrollTo({ top: 0 });
     };
     const declineDeal = () => {
+      if (phase.ended) {
+        setPhase({ kind: "done" });
+        return;
+      }
       if (phase.screen.kind === "main") {
         setPhase({ ...phase, screen: { kind: "last" }, error: null });
         return;
       }
       recordDealDeclined(proof.order_id);
-      sendDecline();
+      sendDealDeclined(proof);
       setPhase({ kind: "done" });
     };
     return (
@@ -335,6 +377,7 @@ export function PostPurchaseOfferRender({
         orderTotal={phase.orderTotal}
         screen={phase.screen}
         busy={phase.busy}
+        ended={phase.ended}
         error={phase.error}
         onAccept={acceptDeal}
         onDecline={declineDeal}

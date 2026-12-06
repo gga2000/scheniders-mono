@@ -26,7 +26,7 @@ import {
   type StoreConfigV2,
 } from "@scheniders/shared";
 import type { createSupabaseServiceClient } from "@/lib/supabase/server";
-import { productsSoldByVariant } from "@/lib/variant-products";
+import { productsSoldByVariant, VariantReadError } from "@/lib/variant-products";
 import { storefrontAvailable } from "@/lib/storefront-stock";
 import { buildRuntimeContext } from "@/lib/storefront-runtime";
 
@@ -183,8 +183,9 @@ export function thankYouPageShowsOffers(v2: StoreConfigV2 | null | undefined): b
 }
 
 /** The deals a just-placed order opens, from the deal rows the checkout
- *  read alongside its catalogue. A failed read opens none: the order is
- *  placed either way, and the WhatsApp confirmation then goes at once. */
+ *  read alongside its catalogue. The order is already saved when this runs,
+ *  so a failed read must not fail the checkout: it opens no deal, and the
+ *  WhatsApp confirmation then goes at once. */
 export async function dealsOpenAtCheckout(
   svc: Svc,
   tenantId: string,
@@ -198,7 +199,7 @@ export async function dealsOpenAtCheckout(
   try {
     return await openDealsFor(svc, tenantId, lines, rowsRead.data ?? []);
   } catch (err) {
-    if (!(err instanceof DealReadError)) throw err;
+    if (!(err instanceof DealReadError || err instanceof VariantReadError)) throw err;
     console.error("[checkout] post-purchase deal products read failed:", err.message);
     return [];
   }

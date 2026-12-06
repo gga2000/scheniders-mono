@@ -147,7 +147,7 @@ describe("post-purchase deal on the thank-you page", () => {
     expect(readStash().total).toBe(55750);
   });
 
-  it("closes the deal when the server says it is gone, leaving the receipt as it was", async () => {
+  it("says the deal ended when the server says it is gone, and leaves the receipt as it was", async () => {
     stash();
     vi.stubGlobal(
       "fetch",
@@ -159,12 +159,53 @@ describe("post-purchase deal on the thank-you page", () => {
     );
     mount();
     await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    const yes = screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" }));
+      fireEvent.click(yes);
     });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: SLOW });
-    expect(readStash()).toMatchObject({ total: 36750, deal_pending: false });
+    expect((await screen.findByRole("alert", undefined, { timeout: SLOW })).textContent).toBe("العرض خلص. طلبك مثل ما هو.");
+    expect((yes as HTMLButtonElement).disabled).toBe(true);
+    expect(readStash()).toMatchObject({ total: 36750 });
     expect(readStash().items).toHaveLength(1);
+    // One no leaves; there is no last chance for a deal that has ended.
+    fireEvent.click(screen.getAllByRole("button", { name: /^لا شكراً/ })[0]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("asks again after a passing failure while the page loads, and shows the deal", async () => {
+    stash();
+    let gets = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        gets += 1;
+        return gets === 1
+          ? Promise.resolve(new Response("{}", { status: 503 }))
+          : json({ offers: [deal], order_total: 36750, server_now: NOW });
+      }),
+    );
+    mount();
+    await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    expect(gets).toBe(2);
+  });
+
+  it("tells the store to confirm now when the deal it holds for could not be loaded", async () => {
+    stash();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === "POST" ? json({ success: true }) : Promise.reject(new TypeError("offline")),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    mount();
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true), {
+      timeout: SLOW,
+    });
+    const gets = fetchMock.mock.calls.filter(([, init]) => init?.method !== "POST");
+    expect(gets).toHaveLength(3);
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ declined: true });
+    await waitFor(() => expect(covered()).toBe(false), { timeout: SLOW });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("does not list the add-on twice when the server already had it", async () => {

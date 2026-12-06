@@ -44,6 +44,7 @@ const STRINGS = {
   },
   addedDone: { ar: "تمام، شوف طلبي", en: "Great, show my order", ku: "باشە، داواکاریەکەم نیشان بدە" },
   addError: { ar: "ما كدرنا نضيفه. طلبك مثل ما هو.", en: "Couldn't add it. Your order is unchanged.", ku: "نەمانتوانی زیادی بکەین. داواکاریەکەت وەک خۆیەتی." },
+  dealEnded: { ar: "العرض خلص. طلبك مثل ما هو.", en: "This offer has ended. Your order is unchanged.", ku: "ئەم ئۆفەرە کۆتایی هات. داواکاریەکەت وەک خۆیەتی." },
 } as const satisfies Record<string, Record<"ar" | "en" | "ku", string>>;
 
 export type DealStringKey = keyof typeof STRINGS;
