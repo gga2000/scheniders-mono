@@ -29,7 +29,7 @@
 // the result is the caller's `price_changed`.
 // =====================================================================
 
-import { resolveBumpPrice, type OrderBumpOffer } from "./order-bumps";
+import { resolveBump, type OrderBumpOffer } from "./order-bumps";
 import { resolveTierPrice, type PriceTier } from "./price-tiers";
 
 export interface PricedLineInput {
@@ -47,6 +47,15 @@ export function priceOrderLines(
   lines: readonly PricedLineInput[],
   bumps: readonly OrderBumpOffer[] | null | undefined,
 ): number[] {
+  return priceOrderLinesWithBumps(lines, bumps).map((l) => l.price);
+}
+
+/** Each line's price, and the bump it was priced at (null when none): the
+ *  checkout marks that line as the order form's add-on. */
+export function priceOrderLinesWithBumps(
+  lines: readonly PricedLineInput[],
+  bumps: readonly OrderBumpOffer[] | null | undefined,
+): Array<{ price: number; bump: OrderBumpOffer | null }> {
   const tiered = lines.map((l) => resolveTierPrice(l.tiers, l.quantity, l.basePrice));
 
   // Full-price lines are the only possible parents. A line priced at its
@@ -60,12 +69,13 @@ export function priceOrderLines(
   const discounted = new Set<string>();
   return lines.map((l, idx) => {
     const fullPrice = tiered[idx];
-    if (Math.round(l.shownPrice) === Math.round(fullPrice)) return fullPrice;
-    if (l.quantity !== 1 || discounted.has(l.productId)) return fullPrice;
+    const full = { price: fullPrice, bump: null };
+    if (Math.round(l.shownPrice) === Math.round(fullPrice)) return full;
+    if (l.quantity !== 1 || discounted.has(l.productId)) return full;
     const parents = [...fullPriceProducts].filter((id) => id !== l.productId);
-    const bump = resolveBumpPrice(bumps, parents, l.productId, fullPrice);
-    if (bump === null || Math.round(l.shownPrice) !== Math.round(bump)) return fullPrice;
+    const offered = resolveBump(bumps, parents, l.productId, fullPrice);
+    if (offered === null || Math.round(l.shownPrice) !== Math.round(offered.price)) return full;
     discounted.add(l.productId);
-    return bump;
+    return offered;
   });
 }

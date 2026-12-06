@@ -10,10 +10,11 @@ import { formatPrice } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { ORDER_UPDATED_EVENT, releaseDealCover } from "./helpers/deal-cover";
-import { DEAL_COPY_DEFAULTS } from "./post_purchase_offer/deal-copy";
-import { DealOverlay, type DealCopy, type DealScreen } from "./post_purchase_offer/deal-view";
+import { resolveDealCopy } from "./post_purchase_offer/deal-copy";
+import { DealOverlay, type DealScreen } from "./post_purchase_offer/deal-view";
+import { DealCard } from "./post_purchase_offer/card-view";
 import { ds } from "./post_purchase_offer/deal-strings";
-import type { Offer } from "./post_purchase_offer/offer";
+import { lastChanceAsOffer, type Offer } from "./post_purchase_offer/offer";
 
 /** Same stash the confirmation section reads; only the fields needed here. */
 const STASH_KEY = "schn:last-order";
@@ -111,6 +112,20 @@ function upsellRequest(proof: Proof, init: RequestInit = {}): Promise<Response> 
   });
 }
 
+/** The "no" to the deal's main offer, when it has a last chance: the server
+ *  records it (the last chance opens only after it) and says whether the
+ *  last chance is still on. False when it is not, or the no did not land. */
+async function declineMainOffer(proof: Proof): Promise<boolean> {
+  try {
+    const r = await upsellRequest(proof, { method: "POST", body: JSON.stringify({ declined: true, step: "main" }) });
+    const body = (await r.json().catch(() => ({}))) as { last_chance?: boolean };
+    return r.ok && body.last_chance === true;
+  } catch (e) {
+    console.warn("[post_purchase_offer] main no not sent", e);
+    return false;
+  }
+}
+
 /** The deal step is over without a yes (the final no, or the deal could not
  *  be loaded): the store may confirm the order now instead of at the end of
  *  the window. Best effort: if it never arrives, the confirmation still goes
@@ -190,6 +205,9 @@ type Phase =
       deadline: number;
       orderTotal: number | null;
       screen: DealScreen;
+      /** Which offer is on screen: the deal, or (after its "no") its last
+       *  chance. */
+      step: "main" | "last";
       busy: boolean;
       /** The server said the deal is gone for this order (window over,
        *  order moved on): the page says so, and only leaving is left. */
@@ -256,6 +274,7 @@ export function PostPurchaseOfferRender({
           deadline,
           orderTotal: typeof body.order_total === "number" ? body.order_total : null,
           screen: { kind: "main" },
+          step: "main",
           busy: false,
           ended: false,
           error: null,
@@ -280,10 +299,13 @@ export function PostPurchaseOfferRender({
 
   const t = (s: Parameters<typeof resolveI18n>[0]) => resolveI18n(s, locale);
 
-  const post = async (productId: string): Promise<AcceptResult> => {
+  const post = async (productId: string, placement?: "last_chance"): Promise<AcceptResult> => {
     let r: Response;
     try {
-      r = await upsellRequest(proof, { method: "POST", body: JSON.stringify({ product_id: productId }) });
+      r = await upsellRequest(proof, {
+        method: "POST",
+        body: JSON.stringify(placement ? { product_id: productId, placement } : { product_id: productId }),
+      });
     } catch (e) {
       console.warn("[post_purchase_offer] accept request failed", e);
       return { kind: "retry" };
@@ -308,20 +330,16 @@ export function PostPurchaseOfferRender({
 
 
   if (phase.kind === "deal") {
-    const copy: DealCopy = {
-      badge: t(props.deal_badge_i18n ?? DEAL_COPY_DEFAULTS.deal_badge_i18n),
-      eyebrow: t(props.deal_eyebrow_i18n ?? DEAL_COPY_DEFAULTS.deal_eyebrow_i18n),
-      headline: t(props.deal_headline_i18n ?? DEAL_COPY_DEFAULTS.deal_headline_i18n),
-      storePriceLabel: t(props.deal_store_price_label_i18n ?? DEAL_COPY_DEFAULTS.deal_store_price_label_i18n),
-      hookTitle: t(props.deal_hook_title_i18n ?? DEAL_COPY_DEFAULTS.deal_hook_title_i18n),
-      acceptLabel: t(props.deal_accept_label_i18n ?? DEAL_COPY_DEFAULTS.deal_accept_label_i18n),
-      lastSub: t(props.deal_last_sub_i18n ?? DEAL_COPY_DEFAULTS.deal_last_sub_i18n),
-    };
+    // The merchant's words for this offer, then the section's, then the
+    // defaults (post_purchase_offer/deal-copy).
+    const copy = resolveDealCopy(phase.offer.copy, props, locale);
+    // The offer on screen: after the deal's "no", its last chance.
+    const shown = (phase.step === "last" ? lastChanceAsOffer(phase.offer) : null) ?? phase.offer;
     const acceptDeal = async () => {
       setPhase({ ...phase, busy: true, error: null });
-      const result = await post(phase.offer.product_id);
+      const result = await post(shown.product_id, phase.step === "last" ? "last_chance" : undefined);
       if (result.kind === "added") {
-        recordAccepted(phase.offer, result.added);
+        recordAccepted(shown, result.added);
         // Show what was added and the new total before the receipt.
         setPhase({ ...phase, screen: { kind: "added", total: result.added.total }, busy: false, error: null });
         return;
@@ -341,35 +359,48 @@ export function PostPurchaseOfferRender({
       // Back to the top, where the receipt now shows the new line and total.
       window.scrollTo({ top: 0 });
     };
-    const declineDeal = () => {
+    const closeForGood = () => {
+      recordDealDeclined(proof.order_id);
+      setPhase({ kind: "done" });
+    };
+    const declineDeal = async () => {
       if (phase.ended) {
         setPhase({ kind: "done" });
         return;
       }
-      if (phase.screen.kind === "main") {
-        setPhase({ ...phase, screen: { kind: "last" }, error: null });
+      if (phase.screen.kind === "main" && phase.offer.last_chance) {
+        // The server records this no first: only then does it sell the last
+        // chance. A no that does not land ends the step here (the server
+        // confirms the order when its window closes).
+        setPhase({ ...phase, busy: true, error: null });
+        if (await declineMainOffer(proof)) {
+          setPhase({ ...phase, screen: { kind: "last" }, step: "last", busy: false, error: null });
+        } else {
+          closeForGood();
+        }
         return;
       }
-      recordDealDeclined(proof.order_id);
       sendDealDeclined(proof);
-      setPhase({ kind: "done" });
+      closeForGood();
     };
-    return (
-      <DealOverlay
-        offer={phase.offer}
-        locale={locale}
-        copy={copy}
-        deadline={phase.deadline}
-        orderTotal={phase.orderTotal}
-        screen={phase.screen}
-        busy={phase.busy}
-        ended={phase.ended}
-        error={phase.error}
-        onAccept={acceptDeal}
-        onDecline={declineDeal}
-        onExpire={closeDeal}
-        onDone={finishDeal}
-      />
+    const screenProps = {
+      offer: shown,
+      locale,
+      copy,
+      deadline: phase.deadline,
+      screen: phase.screen,
+      busy: phase.busy,
+      ended: phase.ended,
+      error: phase.error,
+      onAccept: acceptDeal,
+      onDecline: declineDeal,
+      onExpire: closeDeal,
+      onDone: finishDeal,
+    };
+    return phase.offer.look === "story" ? (
+      <DealOverlay {...screenProps} orderTotal={phase.orderTotal} />
+    ) : (
+      <DealCard {...screenProps} />
     );
   }
 

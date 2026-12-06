@@ -228,7 +228,65 @@ describe("post-purchase deal on the thank-you page", () => {
     expect(readStash().total).toBe(55750);
   });
 
+  const lastChance = {
+    product_id: "envoy",
+    name: "انفوي",
+    image_url: null,
+    base_price: 24000,
+    offer_price: 17000,
+    compare_at_price: 42000,
+    total_if_added: 53750,
+  };
+
+  it("after the first no records it, then shows the last chance at its own price", async () => {
+    stash();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method !== "POST") return json({ offers: [{ ...deal, last_chance: lastChance }], order_total: 36750, server_now: NOW });
+      const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+      if (body.step === "main") return json({ success: true, last_chance: true });
+      return json({ success: true, offer_price: 17000, total: 53750, delivery_fee: 0 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    mount();
+    await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /^لا شكراً/ })[0]);
+    });
+    await screen.findByRole("button", { name: "إي، ضيفه قبل لا يطير" }, { timeout: SLOW });
+    expect(document.body.textContent).toContain("17,000");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "إي، ضيفه قبل لا يطير" }));
+    });
+    await waitFor(() => expect(document.body.textContent).toContain("انضاف لطلبك"), { timeout: SLOW });
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => JSON.parse(String(init?.body)));
+    expect(posts).toEqual([
+      { declined: true, step: "main" },
+      { product_id: "envoy", placement: "last_chance" },
+    ]);
+    expect(readStash().items).toContainEqual({ name: "انفوي", variant: null, qty: 1, price: 17000, is_new: true });
+  });
+
   it("tells the store after the final no, so the order is confirmed without waiting", async () => {
+    stash();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === "POST"
+        ? json(JSON.parse(String(init.body)).step === "main" ? { success: true, last_chance: true } : { success: true })
+        : json({ offers: [{ ...deal, last_chance: lastChance }], order_total: 36750, server_now: NOW }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    mount();
+    await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /^لا شكراً/ })[0]);
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "لا شكراً، روح لطلبي" }, { timeout: SLOW }));
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posts.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ declined: true, step: "main" }, { declined: true }]);
+    expect((posts[1][1]?.headers as Record<string, string>)["x-upsell-proof"]).toBe("proof");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("without a last chance, one no ends it and tells the store", async () => {
     stash();
     const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
       init?.method === "POST" ? json({ success: true }) : json({ offers: [deal], order_total: 36750, server_now: NOW }),
@@ -236,15 +294,32 @@ describe("post-purchase deal on the thank-you page", () => {
     vi.stubGlobal("fetch", fetchMock);
     mount();
     await screen.findByRole("dialog", undefined, { timeout: SLOW });
-    // The first no only opens the last-chance screen.
-    fireEvent.click(screen.getAllByRole("button", { name: /^لا شكراً/ })[0]);
-    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
-    fireEvent.click(await screen.findByRole("button", { name: "لا شكراً، روح لطلبي" }, { timeout: SLOW }));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /^لا شكراً/ })[0]);
+    });
     const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
-    expect(posts).toHaveLength(1);
-    expect(JSON.parse(String(posts[0][1]?.body))).toEqual({ declined: true });
-    expect((posts[0][1]?.headers as Record<string, string>)["x-upsell-proof"]).toBe("proof");
+    expect(posts.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ declined: true }]);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([
+    ["card", "post-purchase-deal-card"],
+    ["story", "post-purchase-deal"],
+  ])("draws the %s look the merchant picked", async (look, layer) => {
+    stash();
+    vi.stubGlobal("fetch", vi.fn(() => json({ offers: [{ ...deal, look }], order_total: 36750, server_now: NOW })));
+    mount();
+    const dialog = await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    expect(dialog.getAttribute("data-layer")).toBe(layer);
+  });
+
+  it("uses the merchant's own words for the offer", async () => {
+    stash();
+    const copy = { headline_i18n: { ar: "عطرك الثاني بنص السعر" } };
+    vi.stubGlobal("fetch", vi.fn(() => json({ offers: [{ ...deal, copy }], order_total: 36750, server_now: NOW })));
+    mount();
+    await screen.findByRole("dialog", undefined, { timeout: SLOW });
+    expect(screen.getByRole("heading", { name: "عطرك الثاني بنص السعر" })).toBeTruthy();
   });
 
   it("lifts the cover and settles the flag when no deal comes, so a reload opens on the receipt", async () => {

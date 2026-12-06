@@ -24,6 +24,10 @@ vi.mock("@/lib/queries", () => ({
   listCategories: async () => [],
 }));
 
+/** Does the shop have offers (plan, not paused)? */
+let offersOn = false;
+vi.mock("@/lib/offer-gate", () => ({ storeOffersOn: async () => offersOn }));
+
 // V2Page reads cookies/headers; the body it renders is RenderPage, so the
 // stand-in renders exactly that with the context the route built.
 vi.mock("@/components/v2-page", async () => {
@@ -124,6 +128,38 @@ describe("thank-you page of a store builder store", () => {
     const html = await thankYouMarkup();
     expect(html).toContain('data-section-type="order_confirmation"');
     expectNoPreBuilderPromises(html);
+  });
+});
+
+describe("the after-order offer on the thank-you page", () => {
+  const OFFER = 'data-section-type="post_purchase_offer"';
+  const withSection = (enabled: boolean) =>
+    tenantWith((v2) => {
+      const page = v2.pages.find((p) => p.page_id === "checkout_success");
+      if (!page) throw new Error("no checkout_success page in the empty config");
+      page.sections = [...page.sections, { id: "c2", type: "post_purchase_offer", enabled, base: {} }];
+    });
+
+  it("is added for a shop with offers that never placed it", async () => {
+    offersOn = true;
+    currentTenant = tenantWith(() => undefined);
+    expect(await thankYouMarkup()).toContain(OFFER);
+    currentTenant = withoutBuilder(null);
+    expect(await thankYouMarkup()).toContain(OFFER);
+    offersOn = false;
+  });
+
+  it("is not added for a shop without offers", async () => {
+    offersOn = false;
+    currentTenant = tenantWith(() => undefined);
+    expect(await thankYouMarkup()).not.toContain(OFFER);
+  });
+
+  it("stays off where the merchant switched it off", async () => {
+    offersOn = true;
+    currentTenant = withSection(false);
+    expect(await thankYouMarkup()).not.toContain(OFFER);
+    offersOn = false;
   });
 });
 
