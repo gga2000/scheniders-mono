@@ -65,6 +65,17 @@ export function getStoredSupabaseSession(): {
 // a stale TCP connection after device sleep.
 const SUPABASE_FETCH_TIMEOUT_MS = 10_000;
 
+/**
+ * Why the timeout aborted a request. A bare abort() reported only "signal is
+ * aborted without reason", the same as a cancel, so a report could not say
+ * which it was. The name stays AbortError on purpose: postgrest-js re-sends a
+ * failed GET up to 3 times unless it was aborted, and readPage
+ * (order-repository) owns the one re-send instead.
+ */
+export function supabaseTimeoutReason(): DOMException {
+    return new DOMException(`Supabase request timed out after ${SUPABASE_FETCH_TIMEOUT_MS / 1000}s`, "AbortError");
+}
+
 export const supabase = createBrowserClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -83,7 +94,7 @@ export const supabase = createBrowserClient(
                 }
                 const timeoutId = setTimeout(() => {
                     diag.warn(`[Supabase:Fetch] TIMEOUT after ${SUPABASE_FETCH_TIMEOUT_MS}ms url=${shortUrl}`);
-                    controller.abort();
+                    controller.abort(supabaseTimeoutReason());
                 }, SUPABASE_FETCH_TIMEOUT_MS);
 
                 diag.log(`[Supabase:Fetch] START url=${shortUrl} method=${options?.method ?? 'GET'}`);

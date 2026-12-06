@@ -3,6 +3,7 @@ import {
     baseSentryOptions,
     isSensitiveKey,
     redactText,
+    SENTRY_DENY_URLS,
     SENTRY_IGNORE_ERRORS,
     scrubSentryEvent,
     scrubSentryLog,
@@ -363,5 +364,15 @@ describe("SENTRY_IGNORE_ERRORS", () => {
     it("drops the Instagram/Facebook iOS in-app browser bridge error (SCHENIDERS-29)", () => {
         expect(ignored("TypeError: undefined is not an object (evaluating 'window.webkit.messageHandlers')")).toBe(true);
         expect(ignored("TypeError: undefined is not an object (evaluating 'product.variants')")).toBe(false);
+    });
+});
+
+describe("SENTRY_DENY_URLS", () => {
+    const denied = (url: string) => SENTRY_DENY_URLS.some((rule) => rule.test(url));
+
+    it("drops errors thrown inside Facebook's in-app browser script (SCHENIDERS-2D), keeps our pages", () => {
+        expect(denied("app://browser_declutter")).toBe(true);
+        expect(denied("https://scheniders.usefermi.com/_next/static/chunks/app.js")).toBe(false);
+        expect(denied("app:///products/fusion")).toBe(false);
     });
 });

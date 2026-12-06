@@ -62,11 +62,28 @@ export function setReportIdentity(next: SentryIdentity): void {
     if (loaded) applyIdentity(loaded, next);
 }
 
+/**
+ * A failed Supabase request comes back as a plain object ({ message, details,
+ * hint, code }), not an Error, so it carries no stack. Sentry built one where
+ * it was captured, inside the `.then` below, so every such failure from every
+ * screen grouped as one issue under this file (SCHENIDERS-17 held an orders
+ * count, a Shield read and a lock handover). Made into an Error here, before
+ * anything waits, its stack starts at the caller, and each failure groups
+ * where it happened. Other values go to Sentry as they are.
+ */
+export function asReportable(error: unknown): unknown {
+    if (error instanceof Error || typeof error !== "object" || error === null) return error;
+    const { message, code } = error as { message?: unknown; code?: unknown };
+    if (typeof message !== "string") return error;
+    return new Error(typeof code === "string" && code !== "" ? `${message} (${code})` : message);
+}
+
 /** Send an exception to Sentry, with the same context argument as `Sentry.captureException`. */
 export function reportError(error: unknown, context?: CaptureContext): void {
+    const reportable = asReportable(error);
     loadSentry().then(
         (Sentry) => {
-            Sentry.captureException(error, context);
+            Sentry.captureException(reportable, context);
         },
         // There is nowhere to send the report, so leave it in the console.
         (loadError: unknown) => console.error("[report-error] Sentry SDK did not load", loadError, error),
