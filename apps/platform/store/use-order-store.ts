@@ -4,6 +4,7 @@ import { persist, createJSONStorage, type StateStorage } from "zustand/middlewar
 import { Order } from "@/types/order";
 import type { PrimeRowFilter } from "@/lib/prime/track";
 import type { PrimeQueueId } from "@/lib/prime/queues";
+import type { SavedOrderDraft } from "@/lib/orders/order-drafts";
 
 // ---------------------------------------------------------------------------
 // Debounced Storage Adapter
@@ -127,6 +128,8 @@ interface ModalsSlice {
   isModalOpen: boolean;
   selectedOrder: Order | null;
   isCreateModalOpen: boolean;
+  /** A saved draft the New order dialog opens with (the drafts list, the "saved as draft" toast); cleared when it closes. */
+  draftToOpen: SavedOrderDraft | null;
   showDuplicateModal: boolean;
   duplicateOrder: Order | null;
   cancelDialogOpen: boolean;
@@ -148,6 +151,7 @@ interface ModalsSlice {
   setSelectedOrder: (order: Order | null) => void;
   setIsModalOpen: (val: boolean) => void;
   setIsCreateModalOpen: (val: boolean) => void;
+  openSavedOrderDraft: (draft: SavedOrderDraft) => void;
   openDuplicateModal: (order: Order) => void;
   closeDuplicateModal: () => void;
   setShowDuplicateModal: (val: boolean) => void;
@@ -349,6 +353,7 @@ export const useOrderStore = create<OrderStore>()(
       isModalOpen: false,
       selectedOrder: null,
       isCreateModalOpen: false,
+      draftToOpen: null,
       showDuplicateModal: false,
       duplicateOrder: null,
       cancelDialogOpen: false,
@@ -371,7 +376,8 @@ export const useOrderStore = create<OrderStore>()(
         set({ isModalOpen: false, selectedOrder: null }),
       setSelectedOrder: (order) => set({ selectedOrder: order }),
       setIsModalOpen: (val) => set({ isModalOpen: val }),
-      setIsCreateModalOpen: (val) => set({ isCreateModalOpen: val }),
+      setIsCreateModalOpen: (val) => set(val ? { isCreateModalOpen: true } : { isCreateModalOpen: false, draftToOpen: null }),
+      openSavedOrderDraft: (draft) => set({ isCreateModalOpen: true, draftToOpen: draft }),
       openDuplicateModal: (order) =>
         set({ showDuplicateModal: true, duplicateOrder: order }),
       closeDuplicateModal: () =>

@@ -1,7 +1,15 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreateOrderInput, CreateOrderResult } from "@/types/order";
-import { createOrderDraftKey } from "@/lib/orders/create-order-draft";
+import { createOrderDraftKey, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
+import type { SavedOrderDraft } from "@/lib/orders/order-drafts";
+
+const drafts = vi.hoisted(() => ({
+    list: [] as SavedOrderDraft[],
+    save: vi.fn<(draft: CreateOrderDraft & { draftId: string }) => Promise<undefined>>(async () => undefined),
+    remove: vi.fn<(id: string) => Promise<undefined>>(async () => undefined),
+}));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/auth-provider", () => ({
@@ -10,24 +18,44 @@ vi.mock("@/components/auth/auth-provider", () => ({
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string) => key, language: "ar" }) }));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ allowed: true })) }));
-vi.mock("@/hooks/use-toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
+vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));
 vi.mock("@/lib/authed-fetch", () => ({ authedFetch: vi.fn() }));
+vi.mock("@/hooks/use-order-drafts", () => ({
+    useOrderDrafts: (enabled = true) => ({ data: enabled ? drafts.list : undefined }),
+    useOrderDraftActions: () => ({ save: drafts.save, remove: drafts.remove }),
+}));
 
 import { useCreateOrderModel, type CreateOrderModalProps } from "./use-create-order-model";
+import { useOrderStore } from "@/store/use-order-store";
 
 afterEach(cleanup);
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+    window.localStorage.clear();
+    drafts.list = [];
+    drafts.save.mockReset().mockResolvedValue(undefined);
+    drafts.remove.mockReset().mockResolvedValue(undefined);
+    toasts.success.mockReset();
+    toasts.warning.mockReset();
+    useOrderStore.setState({ isCreateModalOpen: false, draftToOpen: null });
+});
 
 const KEY = createOrderDraftKey("tenant-1", "user-1");
 const shirt = { product_id: "p1", name: "Shirt", price: 10000, quantity: 1 };
+const noop = () => undefined;
 
 function dialog(props: Partial<CreateOrderModalProps> = {}) {
     const base: CreateOrderModalProps = { open: false, onClose: vi.fn(), onCreate: vi.fn(), ...props };
     return renderHook((p: CreateOrderModalProps) => useCreateOrderModel(p), { initialProps: base });
 }
+type Dialog = ReturnType<typeof dialog>;
+
+function reopen(h: Dialog, props: Partial<CreateOrderModalProps> = {}) {
+    h.rerender({ open: false, onClose: vi.fn(), onCreate: vi.fn(), ...props });
+    h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn(), ...props });
+}
 
 /** Opens a blank New order and types a customer and a product, as the merchant would. */
-function typeOrder(h: ReturnType<typeof dialog>, props: Partial<CreateOrderModalProps> = {}) {
+function typeOrder(h: Dialog, props: Partial<CreateOrderModalProps> = {}) {
     h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn(), ...props });
     act(() => {
         h.result.current.updateField("customer_name", "حيدر");
@@ -36,29 +64,85 @@ function typeOrder(h: ReturnType<typeof dialog>, props: Partial<CreateOrderModal
     });
 }
 
+/** Waits for the save started by a close to finish (it runs after the dialog is gone). */
+async function settle() {
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+}
+
+function lastSaved(): CreateOrderDraft & { draftId: string } {
+    const call = drafts.save.mock.calls.at(-1);
+    if (!call) throw new Error("nothing was saved");
+    return call[0];
+}
+
+function savedRow(draft: CreateOrderDraft & { draftId: string }, updatedBy = "user-1"): SavedOrderDraft {
+    return { id: draft.draftId, createdBy: updatedBy, updatedBy, updatedAt: new Date().toISOString(), draft };
+}
+
+/** The toast action of the last success toast with this title. */
+function toastAction(title: string): () => void {
+    const call = toasts.success.mock.calls.findLast((c) => c[0] === title);
+    const action = call?.[1]?.action?.onClick;
+    if (typeof action !== "function") throw new Error(`no action on toast ${title}`);
+    return action;
+}
+
 /**
- * Ali 5 Dec 2026 (tablet): the New order dialog closed by itself and the
- * half-typed order was gone. Whatever closes it now, the order comes back
- * the next time New order is opened, until it is made or dropped.
+ * Ali 6 Dec 2026 ("minors #1"): a New order closed by accident or with the X
+ * is kept as a draft he can open again, and he can save one on purpose. The
+ * draft lives on the shop's account; the device copy only covers a reload.
  */
-describe("create order draft", () => {
-    it("brings the order back after the dialog closed without the merchant meaning to", () => {
+describe("order drafts in the New order dialog", () => {
+    it("saves the order to the shop's drafts when the X, a click outside or Esc closes it", async () => {
         const h = dialog();
         typeOrder(h);
         expect(window.localStorage.getItem(KEY)).not.toBeNull();
 
-        act(() => h.result.current.handleClose()); // backdrop, Escape or the X
-        h.rerender({ open: false, onClose: vi.fn(), onCreate: vi.fn() });
-        expect(h.result.current.formData.customer_name).toBe("");
+        act(() => h.result.current.handleClose());
+        await settle();
+        expect(drafts.save).toHaveBeenCalledTimes(1);
+        expect(lastSaved().form.customer_name).toBe("حيدر");
+        expect(lastSaved().form.items).toEqual([shirt]);
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+        expect(toasts.success).toHaveBeenCalledWith("orders.drafts.saved", expect.objectContaining({ action: expect.anything() }));
 
+        reopen(h);
+        expect(h.result.current.formData.customer_name).toBe("");
+    });
+
+    it("saves on purpose with «احفظه مسودة» and closes", async () => {
+        const onClose = vi.fn();
+        const h = dialog({ onClose });
+        typeOrder(h, { onClose });
+        act(() => h.result.current.handleSaveDraft());
+        await settle();
+        expect(drafts.save).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("saves nothing for a dialog closed with nothing typed", async () => {
+        const h = dialog();
         h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn() });
+        act(() => h.result.current.handleClose());
+        await settle();
+        expect(drafts.save).not.toHaveBeenCalled();
+    });
+
+    it("keeps the device copy and puts it back when the save fails", async () => {
+        drafts.save.mockRejectedValue(new Error("offline"));
+        const h = dialog();
+        typeOrder(h);
+        act(() => h.result.current.handleClose());
+        await settle();
+        expect(toasts.warning).toHaveBeenCalledWith("orders.drafts.saveFailed", "orders.drafts.keptOnDevice");
+        expect(window.localStorage.getItem(KEY)).not.toBeNull();
+
+        reopen(h);
         expect(h.result.current.formData.customer_name).toBe("حيدر");
-        expect(h.result.current.formData.address_details).toBe("الكرادة");
-        expect(h.result.current.formData.items).toEqual([shirt]);
         expect(h.result.current.restored).toBe(true);
     });
 
-    it("brings it back in a dialog mounted afresh (a page swap or a reload)", () => {
+    it("puts the order back in a dialog mounted afresh (a page swap or a reload)", () => {
         const first = dialog();
         typeOrder(first);
         first.unmount();
@@ -68,32 +152,120 @@ describe("create order draft", () => {
         expect(second.result.current.formData.customer_name).toBe("حيدر");
     });
 
-    it("sends the restored form's create key, so a lost answer cannot make a second order", async () => {
+    it("opens a saved draft from the list with its create key, so a lost answer cannot make a second order", async () => {
         const sent: CreateOrderInput[] = [];
         const onCreate = vi.fn(async (o: CreateOrderInput): Promise<CreateOrderResult> => { sent.push(o); return { success: false, error: "network" }; });
         const h = dialog({ onCreate });
         typeOrder(h, { onCreate });
         act(() => h.result.current.handleOrderTypeChange("shop"));
         await act(async () => { await h.result.current.handleCreate(); });
-
         act(() => h.result.current.handleClose());
-        h.rerender({ open: false, onClose: vi.fn(), onCreate });
-        h.rerender({ open: true, onClose: vi.fn(), onCreate });
+        await settle();
+
+        act(() => useOrderStore.getState().openSavedOrderDraft(savedRow(lastSaved())));
+        reopen(h, { onCreate });
+        expect(h.result.current.formData.customer_name).toBe("حيدر");
+        expect(h.result.current.openedDraft?.id).toBe(lastSaved().draftId);
         await act(async () => { await h.result.current.handleCreate(); });
         expect(sent).toHaveLength(2);
         expect(sent[1].idempotency_key).toBe(sent[0].idempotency_key);
     });
 
-    it("drops the draft on Cancel", () => {
+    it("deletes the saved draft once its order is made", async () => {
+        const onCreate = vi.fn(async (): Promise<CreateOrderResult> => ({ success: true }));
+        const h = dialog({ onCreate });
+        typeOrder(h, { onCreate });
+        act(() => h.result.current.handleClose());
+        await settle();
+        const saved = lastSaved();
+
+        act(() => useOrderStore.getState().openSavedOrderDraft(savedRow(saved)));
+        reopen(h, { onCreate });
+        act(() => h.result.current.handleOrderTypeChange("shop"));
+        await act(async () => { await h.result.current.handleCreate(); });
+        expect(onCreate).toHaveBeenCalledTimes(1);
+        expect(drafts.remove).toHaveBeenCalledWith(saved.draftId);
+        expect(drafts.save).toHaveBeenCalledTimes(1); // the close after Create does not save it again
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it("asks the database nothing when an order that was never saved is made", async () => {
+        const onCreate = vi.fn(async (): Promise<CreateOrderResult> => ({ success: true }));
+        const h = dialog({ onCreate });
+        typeOrder(h, { onCreate });
+        act(() => h.result.current.handleOrderTypeChange("shop"));
+        await act(async () => { await h.result.current.handleCreate(); });
+        expect(drafts.remove).not.toHaveBeenCalled();
+        expect(drafts.save).not.toHaveBeenCalled();
+    });
+
+    it("drops the order on Cancel, and the toast brings it back as a draft", async () => {
         const h = dialog();
         typeOrder(h);
         act(() => h.result.current.handleCancel());
-        h.rerender({ open: false, onClose: vi.fn(), onCreate: vi.fn() });
         expect(window.localStorage.getItem(KEY)).toBeNull();
-
-        h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn() });
+        expect(drafts.save).not.toHaveBeenCalled();
+        reopen(h);
         expect(h.result.current.formData.customer_name).toBe("");
-        expect(h.result.current.restored).toBe(false);
+
+        act(() => toastAction("orders.drafts.cancelled")());
+        await settle();
+        expect(lastSaved().form.customer_name).toBe("حيدر");
+    });
+
+    it("deletes an opened saved draft on Cancel, and brings it back under a new id", async () => {
+        const h = dialog();
+        typeOrder(h);
+        act(() => h.result.current.handleClose());
+        await settle();
+        const saved = lastSaved();
+
+        act(() => useOrderStore.getState().openSavedOrderDraft(savedRow(saved)));
+        reopen(h);
+        act(() => h.result.current.handleCancel());
+        expect(drafts.remove).toHaveBeenCalledWith(saved.draftId);
+
+        act(() => toastAction("orders.drafts.cancelled")());
+        await settle();
+        expect(lastSaved().draftId).not.toBe(saved.draftId);
+    });
+
+    it("does not save a saved draft again when it is closed unchanged", async () => {
+        const saved = savedRow({ ...draftOf("زينب"), draftId: crypto.randomUUID() }, "user-2");
+        act(() => useOrderStore.getState().openSavedOrderDraft(saved));
+        const h = dialog();
+        h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn() });
+        expect(h.result.current.formData.customer_name).toBe("زينب");
+        act(() => h.result.current.handleClose());
+        await settle();
+        expect(drafts.save).not.toHaveBeenCalled();
+    });
+
+    it("moves a different order left on this device to the drafts before opening a saved one over it", async () => {
+        const first = dialog();
+        typeOrder(first);
+        first.unmount(); // reload with the dialog open: the device copy stays
+
+        const other = savedRow({ ...draftOf("زينب"), draftId: crypto.randomUUID() });
+        act(() => useOrderStore.getState().openSavedOrderDraft(other));
+        const h = dialog();
+        h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn() });
+        await settle();
+        expect(h.result.current.formData.customer_name).toBe("زينب");
+        expect(lastSaved().form.customer_name).toBe("حيدر");
+    });
+
+    it("offers the merchant's own last draft on a blank form, not a colleague's", () => {
+        const mine = savedRow({ ...draftOf("علي"), draftId: crypto.randomUUID() }, "user-1");
+        const theirs = savedRow({ ...draftOf("نور"), draftId: crypto.randomUUID() }, "user-2");
+        drafts.list = [theirs, mine];
+        const h = dialog();
+        h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn() });
+        expect(h.result.current.lastOwnDraft?.id).toBe(mine.id);
+
+        act(() => h.result.current.resumeSavedDraft(mine));
+        expect(h.result.current.formData.customer_name).toBe("علي");
+        expect(h.result.current.lastOwnDraft).toBeNull();
     });
 
     it("drops the draft on start fresh and on Clear", () => {
@@ -109,29 +281,49 @@ describe("create order draft", () => {
         expect(window.localStorage.getItem(KEY)).toBeNull();
     });
 
-    it("drops the draft once the order is made", async () => {
-        const onCreate = vi.fn(async (): Promise<CreateOrderResult> => ({ success: true }));
-        const h = dialog({ onCreate });
-        typeOrder(h, { onCreate });
-        act(() => h.result.current.handleOrderTypeChange("shop"));
-        await act(async () => { await h.result.current.handleCreate(); });
-        expect(onCreate).toHaveBeenCalledTimes(1);
-        expect(window.localStorage.getItem(KEY)).toBeNull();
-    });
-
-    it("never keeps or restores a draft for a prefilled form (a reorder, a customer's page)", () => {
+    it("never keeps or opens a draft for a prefilled form (a reorder, a customer's page)", async () => {
         const initialData = { customer_name: "زبون قديم", phone: "07701234567" };
         const h = dialog({ initialData });
         h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn(), initialData });
         act(() => h.result.current.updateField("address_details", "المنصور"));
         expect(window.localStorage.getItem(KEY)).toBeNull();
+        expect(h.result.current.canSaveDraft).toBe(false);
+        act(() => h.result.current.handleClose());
+        await settle();
+        expect(drafts.save).not.toHaveBeenCalled();
 
-        const blank = dialog();
-        typeOrder(blank);
-        act(() => blank.result.current.handleClose());
+        act(() => useOrderStore.getState().openSavedOrderDraft(savedRow({ ...draftOf("علي"), draftId: crypto.randomUUID() })));
         const again = dialog({ initialData });
-        again.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn(), initialData });
+        again.rerender({ open: true, onClose: noop, onCreate: vi.fn(), initialData });
         expect(again.result.current.formData.customer_name).toBe("زبون قديم");
-        expect(again.result.current.restored).toBe(false);
+        expect(again.result.current.openedDraft).toBeNull();
     });
 });
+
+function draftOf(customer: string): CreateOrderDraft {
+    return {
+        v: 1,
+        savedAt: Date.now(),
+        idempotencyKey: crypto.randomUUID(),
+        orderType: "delivery",
+        takeKind: "staff",
+        takenBy: "",
+        takePricing: "free",
+        form: {
+            customer_name: customer,
+            phone: "07701234567",
+            city: "بغداد",
+            address_details: "",
+            items: [shirt],
+            notes: "",
+            internal_notes: "",
+            payment_status: "cod",
+            source: "whatsapp",
+            order_id: "",
+        },
+        discount: 0,
+        deliveryFee: 5000,
+        includeDeliveryFee: false,
+        pickedCreatedAt: null,
+    };
+}
