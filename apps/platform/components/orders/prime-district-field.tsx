@@ -31,9 +31,14 @@ interface PrimeDistrictFieldProps {
     value: unknown;
     onChange: (district: PrimeDistrict | null) => void;
     className?: string;
+    /**
+     * For a half-width slot beside the governorate: the closing hint moves to
+     * the field's tooltip, so the field is as tall as its neighbour.
+     */
+    compact?: boolean;
 }
 
-function PrimeDistrictPicker({ city, address, value, onChange, className }: PrimeDistrictFieldProps) {
+function PrimeDistrictPicker({ city, address, value, onChange, className, compact = false }: PrimeDistrictFieldProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const districts = usePrimeDistricts(city, true);
@@ -64,7 +69,7 @@ function PrimeDistrictPicker({ city, address, value, onChange, className }: Prim
     };
 
     return (
-        <div className={cn("space-y-1.5", className)} data-prime-district>
+        <div className={cn("space-y-1.5", className)} data-prime-district title={compact ? t("orders.prime.newOrder.hint") : undefined}>
             <Label className="flex items-center gap-1.5 text-[11px] text-muted">
                 <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded bg-[#315EA8]">
                     <span className="h-1.5 w-3 bg-white [mask:url(/assets/prime-mark.svg)_center/contain_no-repeat]" />
@@ -166,9 +171,11 @@ function PrimeDistrictPicker({ city, address, value, onChange, className }: Prim
                     </div>
                 </>
             )}
-            <p dir={dir} className="text-left text-[11px] text-muted">
-                {t("orders.prime.newOrder.hint")}
-            </p>
+            {!compact && (
+                <p dir={dir} className="text-left text-[11px] text-muted">
+                    {t("orders.prime.newOrder.hint")}
+                </p>
+            )}
         </div>
     );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpDown, Calendar, CalendarClock, ChevronDown, Clock, Globe, MapPin, Phone, Truck, User, X } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpDown, Calendar, CalendarClock, ChevronDown, Clock, MapPin, Megaphone, Phone, Truck, User, X } from "lucide-react";
 import { DateTimePicker } from "@scheniders/ui/datetime-picker";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useGroupedPhoneInput } from "@/hooks/use-grouped-phone-input";
@@ -16,11 +17,18 @@ import { PrimeDistrictField } from "../prime-district-field";
 import { DeliverySlotPicker } from "../delivery-slot-picker";
 import { DesignateWhatsAppButton, PICKABLE_SOURCES } from "../order-customer-card";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
-import { OW_CHIP_BTN, OW_FIELD, OW_LABEL } from "./ui";
+import { sourceMark } from "./order-window-source";
+import { OW_CARD, OW_CHIP_BTN, OW_FIELD, OW_LABEL, OW_ON, revealOnOpen } from "./ui";
 
-const PANEL = "rounded-2xl bg-[var(--ow-soft)] px-4 py-3";
+const SECTION = "border-t border-[var(--card-border)] px-[18px] py-2.5 first:border-t-0";
 const SELECT = cn(OW_FIELD, "appearance-none pr-9");
 const MINI_CHIP = cn(OW_CHIP_BTN, "h-5 rounded-md px-2 text-[11.5px]");
+/** A day shortcut beside the schedule field, as tall as the field. */
+const DAY_CHIP = cn(OW_CHIP_BTN, "h-9 rounded-xl px-3");
+const SOURCE_CHIP = cn(OW_CHIP_BTN, "h-[30px] rounded-[10px] px-1.5");
+/** The sources picked most; the rest of the list sits in the «مصدر ثاني» menu. */
+const MAIN_SOURCES: readonly OrderSource[] = ["whatsapp", "meta", "tiktok"];
+const OTHER_SOURCES = PICKABLE_SOURCES.filter((source) => !MAIN_SOURCES.includes(source));
 /** The shared date picker's trigger, dressed as a field of this window; its text stays on one line. */
 const DATE_FIELD = "h-9 rounded-xl border-[var(--ow-line)] bg-[var(--card-bg)] hover:bg-[var(--card-bg)] [&>span]:truncate [&>span]:font-sans [&>span]:text-[12.5px] [&>span]:font-medium";
 
@@ -29,14 +37,19 @@ function SelectChevron() {
 }
 
 /**
- * Right column of the order window while editing: the same facts as the
- * viewing rail, as fields. Customer and address in one panel, delivery in a
- * second. Nothing saves until «حفظ التعديلات».
+ * Right column of the order window while editing: the same card as the
+ * viewing rail, as fields. Customer and address, then delivery, then where the
+ * order came from. The fields that are rarely touched (order date, courier
+ * number, governorate code) wait behind «حقول أكثر». Nothing saves until
+ * «حفظ التعديلات».
  */
 export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
     const { language } = useLanguage();
     const dir = useTextDir();
     const { order, formData, updateFormData, orderDateError, t } = m;
+    const [showMore, setShowMore] = useState(false);
+    // A refused order date must be seen, wherever its field is.
+    const moreOpen = showMore || Boolean(orderDateError);
     // The pick order (Baghdad, Basra first), the same as the governorate select.
     const governorates = getGovernoratesInPickOrder();
 
@@ -104,9 +117,12 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
         </div>
     );
 
+    const sourceChoices = PICKABLE_SOURCES.includes(source) ? MAIN_SOURCES : [source, ...MAIN_SOURCES];
+    const otherPicked = OTHER_SOURCES.includes(source);
+
     return (
-        <div className="flex flex-col gap-2.5" data-order-window-rail-edit="">
-            <div className={cn(PANEL, "flex flex-col gap-2.5")}>
+        <div className={OW_CARD} data-order-window-rail-edit="">
+            <div className={cn(SECTION, "flex flex-col gap-2")}>
                 <label className="block">
                     <span className={OW_LABEL}><User className="h-3.5 w-3.5" />{t("orderDetail.name")}</span>
                     <input value={(valueOf("customer_name") || "") as string} onChange={(e) => updateFormData("customer_name", e.target.value)} className={OW_FIELD} />
@@ -132,8 +148,9 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                    <label className="block">
+                {/* The governorate, and beside it its Prime area on a Prime-linked shop; alone it takes the row. */}
+                <div className="flex items-end gap-3">
+                    <label className="block min-w-0 flex-1">
                         <span className={OW_LABEL}><MapPin className="h-3.5 w-3.5" />{t("orderDetail.province")}</span>
                         <span className="relative block">
                             <select
@@ -152,18 +169,14 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                             <SelectChevron />
                         </span>
                     </label>
-                    <label className="block">
-                        <span className={OW_LABEL}>{t("orderDetail.provinceCode")}</span>
-                        <span className="relative block">
-                            <select value={(valueOf("governorate_code") || "") as string} onChange={(e) => updateFormData("governorate_code", e.target.value)} className={cn(SELECT, "font-mono")}>
-                                <option value="">{t("orderDetail.noCode")}</option>
-                                {governorates.map((gov) => (
-                                    <option key={gov.code} value={gov.code}>{gov.code} - {governorateName(gov, language)}</option>
-                                ))}
-                            </select>
-                            <SelectChevron />
-                        </span>
-                    </label>
+                    <PrimeDistrictField
+                        compact
+                        className="min-w-0 flex-1"
+                        city={(valueOf("city") || "") as string}
+                        address={(valueOf("address_details") || "") as string}
+                        value={valueOf("prime_district")}
+                        onChange={(district) => updateFormData("prime_district", district)}
+                    />
                 </div>
 
                 <label className="block">
@@ -175,62 +188,35 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                         className={cn(OW_FIELD, "h-auto resize-none py-2 leading-snug")}
                     />
                 </label>
-
-                <PrimeDistrictField
-                    city={(valueOf("city") || "") as string}
-                    address={(valueOf("address_details") || "") as string}
-                    value={valueOf("prime_district")}
-                    onChange={(district) => updateFormData("prime_district", district)}
-                />
             </div>
 
-            <div className={cn(PANEL, "flex flex-col gap-2.5")}>
-                {/* The order date carries a time, so it gets the wider column. */}
-                <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3">
-                    <div>
-                        <span className={OW_LABEL}><Calendar className="h-3.5 w-3.5" />{t("orderDetail.orderDate")}</span>
-                        {/* "now" is resolved on each interaction, so a form left open does not clamp against a stale clock. */}
-                        <DateTimePicker
-                            language={language}
-                            value={valueOf("created_at") as string}
-                            onChange={(isoString) => updateFormData("created_at", isoString)}
-                            showTime={true}
-                            maxDate="now"
-                            className={cn(DATE_FIELD, orderDateError && "border-red-400")}
-                        />
-                    </div>
-                    <div>
-                        <span className={OW_LABEL}><CalendarClock className="h-3.5 w-3.5" />{t("orderDetail.scheduledFor")}</span>
-                        <DateTimePicker
-                            language={language}
-                            value={scheduledDate ? `${scheduledDate}T00:00:00` : null}
-                            onChange={(isoString) => updateFormData("scheduled_date", pickedDayKey(isoString))}
-                            showTime={false}
-                            minDate="now"
-                            className={DATE_FIELD}
-                        />
-                    </div>
-                </div>
-                <div className="-mt-1.5 flex items-start justify-between gap-2">
-                    {orderDateError ? (
-                        <p role="alert" className="text-[11.5px] leading-snug text-red-600"><bdi dir={dir}>{orderDateError}</bdi></p>
-                    ) : (
-                        <p className="pt-0.5 text-[11.5px] leading-snug text-muted"><bdi dir={dir}>{t("orderWindow.orderDateHint")}</bdi></p>
-                    )}
+            <div className={cn(SECTION, "flex flex-col gap-2")}>
+                <div>
+                    <span className={OW_LABEL}><CalendarClock className="h-3.5 w-3.5" />{t("orderDetail.scheduledFor")}</span>
                     {/* Postpone in one press; the X takes the order off the schedule. */}
-                    <span className="flex shrink-0 items-center gap-1">
-                        <button type="button" onClick={() => updateFormData("scheduled_date", scheduleDayFromToday(1))} className={MINI_CHIP}>
+                    <div className="flex items-center gap-1.5">
+                        <div className="min-w-0 flex-1">
+                            <DateTimePicker
+                                language={language}
+                                value={scheduledDate ? `${scheduledDate}T00:00:00` : null}
+                                onChange={(isoString) => updateFormData("scheduled_date", pickedDayKey(isoString))}
+                                showTime={false}
+                                minDate="now"
+                                className={DATE_FIELD}
+                            />
+                        </div>
+                        <button type="button" onClick={() => updateFormData("scheduled_date", scheduleDayFromToday(1))} className={DAY_CHIP}>
                             {t("orderDetail.tomorrow")}
                         </button>
-                        <button type="button" onClick={() => updateFormData("scheduled_date", scheduleDayFromToday(3))} className={MINI_CHIP}>
+                        <button type="button" onClick={() => updateFormData("scheduled_date", scheduleDayFromToday(3))} className={DAY_CHIP}>
                             {t("orderDetail.inThreeDays")}
                         </button>
                         {scheduledDate && (
-                            <button type="button" onClick={() => updateFormData("scheduled_date", null)} className={cn(MINI_CHIP, "w-5 justify-center px-0")} title={t("orderDetail.clearSchedule")} aria-label={t("orderDetail.clearSchedule")}>
-                                <X className="h-3 w-3" />
+                            <button type="button" onClick={() => updateFormData("scheduled_date", null)} className={cn(DAY_CHIP, "w-9 justify-center px-0")} title={t("orderDetail.clearSchedule")} aria-label={t("orderDetail.clearSchedule")}>
+                                <X className="h-3.5 w-3.5" />
                             </button>
                         )}
-                    </span>
+                    </div>
                 </div>
 
                 <div>
@@ -240,30 +226,100 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                         onChange={(slot) => updateFormData("delivery_slot", slot ?? null)}
                     />
                 </div>
+            </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                    <label className="block">
-                        <span className={OW_LABEL}><Truck className="h-3.5 w-3.5" />{t("orderDetail.trackingNo")}</span>
-                        <input
-                            value={(valueOf("delivery_order_id") || "") as string}
-                            onChange={(e) => updateFormData("delivery_order_id", e.target.value)}
-                            dir="ltr"
-                            placeholder={t("orderDetail.trackingPlaceholder")}
-                            className={cn(OW_FIELD, "font-mono")}
-                        />
-                    </label>
-                    <label className="block">
-                        <span className={OW_LABEL}><Globe className="h-3.5 w-3.5" />{t("orderDetail.source")}</span>
-                        <span className="relative block">
-                            <select value={source} onChange={(e) => updateFormData("source", e.target.value)} className={SELECT}>
-                                {(PICKABLE_SOURCES.includes(source) ? PICKABLE_SOURCES : [source, ...PICKABLE_SOURCES]).map((s) => (
-                                    <option key={s} value={s}>{t(`reports.source.name.${s}`, s)}</option>
-                                ))}
-                            </select>
-                            <SelectChevron />
-                        </span>
-                    </label>
+            <div className={SECTION}>
+                <span className={OW_LABEL}><Megaphone className="h-3.5 w-3.5" />{t("orderWindow.rail.source")}</span>
+                <div role="group" aria-label={t("orderWindow.rail.source")} className="flex flex-wrap items-center gap-1" data-source-choices="">
+                    {sourceChoices.map((choice) => (
+                        <button
+                            key={choice}
+                            type="button"
+                            aria-pressed={source === choice}
+                            onClick={() => updateFormData("source", choice)}
+                            className={cn(SOURCE_CHIP, source === choice && OW_ON)}
+                        >
+                            {sourceMark(choice, "h-3.5 w-3.5").icon}
+                            {t(`reports.source.name.${choice}`, choice)}
+                        </button>
+                    ))}
+                    {/* The rest of the list, as a menu shaped like a chip. */}
+                    <span className="relative inline-flex">
+                        <select
+                            value={otherPicked ? source : ""}
+                            onChange={(e) => { if (e.target.value) updateFormData("source", e.target.value); }}
+                            aria-label={t("orderWindow.source.another")}
+                            // A fixed width: a native menu is otherwise as wide as its longest option.
+                            className={cn(SOURCE_CHIP, "cursor-pointer appearance-none truncate pr-5", otherPicked ? cn(OW_ON, "w-[124px]") : "w-[76px]")}
+                        >
+                            <option value="" disabled>{t("orderWindow.source.another")}</option>
+                            {OTHER_SOURCES.map((s) => (
+                                <option key={s} value={s}>{t(`reports.source.name.${s}`, s)}</option>
+                            ))}
+                        </select>
+                        <ChevronDown aria-hidden="true" className={cn("pointer-events-none absolute right-1 top-1/2 h-3.5 w-3.5 -translate-y-1/2", otherPicked ? "text-[var(--ow-on-text)]" : "text-muted")} />
+                    </span>
                 </div>
+            </div>
+
+            {/* Rarely touched: closed until asked for. */}
+            <div className="border-t border-[var(--card-border)]">
+                <button
+                    type="button"
+                    onClick={() => setShowMore((open) => !open)}
+                    aria-expanded={moreOpen}
+                    className={cn("flex w-full items-center gap-2 px-[18px] py-2.5 text-left transition-colors hover:bg-[var(--ow-tint)]", !moreOpen && "rounded-b-[18px]")}
+                    data-order-window-more=""
+                >
+                    <span className="shrink-0 text-[12.5px] font-bold text-foreground/80">{t("orderWindow.more.edit")}</span>
+                    {!moreOpen && <bdi dir={dir} className="min-w-0 flex-1 truncate text-xs text-muted">{t("orderWindow.more.hint")}</bdi>}
+                    <ChevronDown aria-hidden="true" className={cn("ml-auto h-4 w-4 shrink-0 text-muted transition-transform", moreOpen && "rotate-180")} />
+                </button>
+                {moreOpen && (
+                    <div ref={revealOnOpen} className="flex flex-col gap-2.5 px-[18px] pb-3">
+                        <div>
+                            <span className={OW_LABEL}><Calendar className="h-3.5 w-3.5" />{t("orderDetail.orderDate")}</span>
+                            {/* "now" is resolved on each interaction, so a form left open does not clamp against a stale clock. */}
+                            <DateTimePicker
+                                language={language}
+                                value={valueOf("created_at") as string}
+                                onChange={(isoString) => updateFormData("created_at", isoString)}
+                                showTime={true}
+                                maxDate="now"
+                                className={cn(DATE_FIELD, orderDateError && "border-red-400")}
+                            />
+                            {orderDateError ? (
+                                <p role="alert" className="mt-1 text-[11.5px] leading-snug text-red-600"><bdi dir={dir}>{orderDateError}</bdi></p>
+                            ) : (
+                                <p className="mt-1 text-[11.5px] leading-snug text-muted"><bdi dir={dir}>{t("orderWindow.orderDateHint")}</bdi></p>
+                            )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <label className="block">
+                                <span className={OW_LABEL}><Truck className="h-3.5 w-3.5" />{t("orderDetail.trackingNo")}</span>
+                                <input
+                                    value={(valueOf("delivery_order_id") || "") as string}
+                                    onChange={(e) => updateFormData("delivery_order_id", e.target.value)}
+                                    dir="ltr"
+                                    placeholder={t("orderDetail.trackingPlaceholder")}
+                                    className={cn(OW_FIELD, "font-mono")}
+                                />
+                            </label>
+                            <label className="block">
+                                <span className={OW_LABEL}>{t("orderDetail.provinceCode")}</span>
+                                <span className="relative block">
+                                    <select value={(valueOf("governorate_code") || "") as string} onChange={(e) => updateFormData("governorate_code", e.target.value)} className={cn(SELECT, "font-mono")}>
+                                        <option value="">{t("orderDetail.noCode")}</option>
+                                        {governorates.map((gov) => (
+                                            <option key={gov.code} value={gov.code}>{gov.code} - {governorateName(gov, language)}</option>
+                                        ))}
+                                    </select>
+                                    <SelectChevron />
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

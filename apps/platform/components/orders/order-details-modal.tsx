@@ -162,6 +162,8 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                 onClose={() => setShowProductPicker(false)
                 }
                 onSelect={handleProductSelect}
+                // The wide order window gets the wide picker; the phone sheet keeps the list.
+                layout={isMobile ? "list" : "grid"}
             />
 
             {/* Create Order Modal for Reorder */}

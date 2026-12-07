@@ -10,10 +10,15 @@ import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OW_BTN, OW_ICON_BTN } from "./ui";
 
+/**
+ * Each importance in the colour of its mark on the order card (amber «مهم»,
+ * red «عاجل»), so the window and the list say the same thing. `edge` paints
+ * the window's top edge, so an important order is seen before it is read.
+ */
 const PRIORITIES = [
-    { value: "normal", labelKey: "orderDetail.priority.normal", icon: Minus },
-    { value: "high", labelKey: "orderDetail.priority.high", icon: Flag },
-    { value: "urgent", labelKey: "orderDetail.priority.urgent", icon: Flame },
+    { value: "normal", labelKey: "orderDetail.priority.normal", icon: Minus, on: "bg-[var(--ow-on)] text-[var(--ow-on-text)]", edge: null },
+    { value: "high", labelKey: "orderDetail.priority.high", icon: Flag, on: "bg-amber-400 text-amber-950", edge: "bg-amber-400" },
+    { value: "urgent", labelKey: "orderDetail.priority.urgent", icon: Flame, on: "bg-red-600 text-white", edge: "bg-red-600" },
 ] as const;
 
 /**
@@ -33,9 +38,12 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
         if (!result.success) setOrder((prev) => (prev ? { ...prev, priority: previous } : null));
     };
 
+    const edge = PRIORITIES.find((p) => p.value === order.priority)?.edge;
+
     return (
         <div className="relative flex shrink-0 items-center gap-3 px-6 py-4">
-            <div className="group/id relative flex items-center">
+            {edge && <span aria-hidden="true" data-priority-edge={order.priority} className={cn("absolute inset-x-0 top-0 h-1", edge)} />}
+            <div className="group/id flex items-center gap-1.5">
                 <DialogTitle className="flex items-center gap-1.5 font-mono text-[21px] font-extrabold leading-none tracking-tight tabular-nums text-foreground">
                     {order.order_id?.startsWith("CHK-") ? (
                         <>
@@ -50,7 +58,8 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                     <button
                         type="button"
                         onClick={startIdEdit}
-                        className="absolute -right-4 -top-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] p-1 text-muted opacity-0 shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover/id:opacity-100"
+                        // Beside the number, never over it: the last digit stays readable.
+                        className="rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] p-1 text-muted opacity-0 shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover/id:opacity-100"
                         title={t("orders.tip.editOrderId")}
                         aria-label={t("orders.tip.editOrderId")}
                     >
@@ -78,10 +87,11 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                             key={p.value}
                             type="button"
                             aria-pressed={isActive}
+                            data-priority={p.value}
                             onClick={() => void setPriority(p.value)}
                             className={cn(
                                 "inline-flex h-full items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors",
-                                isActive ? "bg-[var(--ink)] text-white" : "text-foreground hover:bg-[var(--background)]",
+                                isActive ? cn(p.on, "font-bold") : "text-foreground hover:bg-[var(--background)]",
                             )}
                         >
                             <Icon className="h-3.5 w-3.5" />

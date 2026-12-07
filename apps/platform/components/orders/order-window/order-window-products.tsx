@@ -1,21 +1,25 @@
 "use client";
 
-import { Minus, Package, Plus, Trash2 } from "lucide-react";
+import { Banknote, Minus, Package, Plus, Trash2, ZoomIn } from "lucide-react";
 import type { OrderItem } from "@/types/order";
-import { cn, formatIQD } from "@/lib/utils";
+import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { useTextDir } from "@/hooks/use-language";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
-import { computeRefundPayout, orderReceipt, refundFeeOverItems } from "@/lib/order-money";
-import { DiscountBadge } from "../discount-badge";
-import { DiscountPresetSelector } from "../discount-preset-selector";
-import { GiftToggle } from "../gift-toggle";
+import { computeCodAmount, computeRefundPayout, isPrepaid, orderReceipt, refundFeeOverItems } from "@/lib/order-money";
+import { discountShare, inferDiscountRule } from "@/lib/orders/discount-rule";
 import { GiftChip } from "../card/gift-chip";
 import { OrderAdProfit } from "../order-ad-profit";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
-import { OW_CHIP_BTN, OW_FIELD } from "./ui";
+import { OrderWindowDiscount } from "./order-window-discount";
+import { OrderWindowPayment, paymentLine } from "./order-window-payment";
+import { OW_CARD, OW_CHIP_BTN } from "./ui";
 
-const PAYMENT_STATUSES = ["cod", "prepaid", "pending", "partial"] as const;
+/** A product photo opened large, so the piece can be checked against the shelf. */
+export interface ZoomedImage {
+    src: string;
+    label: string;
+}
 
 const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -24,9 +28,9 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
  * fees, total, how it is paid) and, where the store tracks ads, the profit.
  * Editing swaps the same rows for controls; nothing moves.
  */
-export function OrderWindowProducts({ m }: { m: OrderDetailsView }) {
+export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
-    const { order, isEditing, formData, updateFormData, handleAddItem, handleUpdateItemQuantity, handleRemoveItem, t } = m;
+    const { order, isEditing, formData, updateFormData, handleAddItem, handleUpdateItemQuantity, handleRemoveItem, discountRule, applyDiscountRule, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
     const currentItems = (): OrderItem[] => formData.items ?? order.items ?? [];
@@ -42,35 +46,28 @@ export function OrderWindowProducts({ m }: { m: OrderDetailsView }) {
 
     const editedDiscount = Number(formData.discount_amount ?? order.discount_amount) || 0;
     const editedPrice = Number(formData.price ?? order.price) || 0;
+    const editedSubtotal = itemsSubtotal(currentItems());
+    // A refund order hands money back; its pickup fee is not something the customer pays on top.
+    const delivery = order.is_return ? 0 : receipt.delivery;
     const paymentStatus = (isEditing ? formData.payment_status : undefined) || order.payment_status;
+    const isGift = formData.is_gift ?? order.is_gift ?? false;
+    /** What the courier would collect on delivery, with the edits as they stand. */
+    const codAmount = computeCodAmount({ ...order, price: editedPrice, is_gift: isGift, payment_status: "cod" });
+    const savedDiscountIsRoundOff = inferDiscountRule(receipt.discount, receipt.subtotal, receipt.delivery).kind === "round";
 
-    // Discount and price are two views of one number: changing either sets the other.
-    const setDiscount = (discount: number) => {
-        updateFormData("discount_amount", discount);
-        updateFormData("price", Math.max(0, itemsSubtotal(currentItems()) - discount));
-    };
-    const setPrice = (price: number) => {
-        updateFormData("price", price);
-        updateFormData("discount_amount", Math.max(0, itemsSubtotal(currentItems()) - price));
-    };
     const toggleOpenBox = (index: number) => {
         const next = [...currentItems()];
         next[index] = { ...next[index], is_open_box: !next[index].is_open_box };
         updateFormData("items", next);
     };
 
-    const paymentLabel = (status: string | null | undefined, full: boolean) =>
-        status === "cod" ? t("orderDetail.payment.cod")
-            : status === "prepaid" ? t(full ? "orderDetail.payment.prepaidFull" : "orderDetail.payment.prepaid")
-                : status === "partial" ? t(full ? "orderDetail.payment.partialFull" : "orderDetail.payment.partial")
-                    : t("orderDetail.pending");
-
-    const row = "flex items-center justify-between gap-3 px-4 py-1.5 text-[13px]";
+    const row = "flex items-center justify-between gap-3 px-[18px] py-1.5 text-[13px]";
+    const photo = "h-14 w-14 shrink-0 rounded-[13px]";
 
     return (
-        <section className="shrink-0 overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]" data-order-window-products="">
-            <div className="flex items-center gap-2 px-4 py-3">
-                <h2 className="text-sm font-bold text-foreground">{t("orderDetail.products")}</h2>
+        <section className={cn(OW_CARD, "shrink-0 overflow-hidden")} data-order-window-products="">
+            <div className="flex min-h-[52px] items-center gap-2 px-[18px] py-2">
+                <h2 className="text-[15px] font-bold text-foreground">{t("orderDetail.products")}</h2>
                 <span className="text-xs text-muted tabular-nums"><bdi dir={dir}>{items.length} {t("orderDetail.item")}</bdi></span>
                 {isEditing && (
                     <button
@@ -87,26 +84,39 @@ export function OrderWindowProducts({ m }: { m: OrderDetailsView }) {
             <div className="divide-y divide-[var(--card-border)] border-t border-[var(--card-border)]">
                 {items.length === 0 && <div className="p-6 text-center text-sm text-muted">{t("orderDetail.noItems")}</div>}
                 {items.map((item, index) => (
-                    <div key={index} className="flex items-center gap-3 px-4 py-3">
+                    <div key={index} className="flex items-center gap-3.5 px-[18px] py-2.5">
                         {item.image_url ? (
-                            <img loading="lazy" decoding="async" src={item.image_url} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                            // The photo opens large: the way to tell two bottles apart before packing.
+                            <button
+                                type="button"
+                                onClick={() => onZoom({ src: item.image_url as string, label: orderItemLabel(item) })}
+                                className={cn(photo, "group relative cursor-zoom-in")}
+                                title={t("orderWindow.items.zoom")}
+                                aria-label={`${t("orderWindow.items.zoom")}: ${orderItemLabel(item)}`}
+                            >
+                                <img loading="lazy" decoding="async" src={item.image_url} alt="" className="h-full w-full rounded-[13px] object-cover" />
+                                <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-colors group-hover:text-foreground">
+                                    <ZoomIn className="h-3 w-3" />
+                                </span>
+                            </button>
                         ) : (
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--background)]">
-                                <Package className="h-5 w-5 text-muted" />
+                            <div className={cn(photo, "flex items-center justify-center bg-[var(--background)]")}>
+                                <Package className="h-6 w-6 text-muted" />
                             </div>
                         )}
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                                <p className="truncate text-sm font-bold text-foreground">{orderItemLabel(item)}</p>
+                                <p className="truncate text-[15px] font-bold text-foreground">{orderItemLabel(item)}</p>
                                 {!isEditing && item.is_open_box && (
                                     <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-200">
                                         {t("orderDetail.openBox")}
                                     </span>
                                 )}
                             </div>
-                            <div className="mt-0.5 flex items-center gap-2 text-xs text-muted tabular-nums">
-                                {!isEditing && <span>×{item.quantity}</span>}
-                                {!isEditing && <span aria-hidden="true">·</span>}
+                            <div className="mt-1 flex items-center gap-2 text-xs text-muted tabular-nums">
+                                {!isEditing && (
+                                    <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11.5px] font-bold text-foreground">×{item.quantity}</span>
+                                )}
                                 <span>{formatIQD(item.price)}</span>
                                 {isEditing && (
                                     <button
@@ -162,66 +172,42 @@ export function OrderWindowProducts({ m }: { m: OrderDetailsView }) {
 
             {isEditing ? (
                 <>
-                    <div className="flex flex-col gap-2.5 border-t border-[var(--card-border)] px-4 py-3">
-                        <DiscountPresetSelector items={currentItems()} currentDiscount={editedDiscount} onDiscountChange={setDiscount} />
-                        <label className="flex items-center justify-between gap-3 text-[13px] text-muted">
-                            {t("orderDetail.customDiscount")}
-                            <span className="flex items-center gap-2">
-                                <input
-                                    type="number"
-                                    value={editedDiscount}
-                                    onChange={(e) => setDiscount(Number(e.target.value) || 0)}
-                                    className={cn(OW_FIELD, "w-36 text-right tabular-nums")}
-                                    placeholder="0"
-                                />
-                                <span className="text-xs">{t("common.iqd")}</span>
-                            </span>
-                        </label>
+                    <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
+                        <OrderWindowDiscount
+                            subtotal={editedSubtotal}
+                            delivery={delivery}
+                            discount={editedDiscount}
+                            rule={discountRule ?? inferDiscountRule(editedDiscount, editedSubtotal, delivery)}
+                            onRule={applyDiscountRule}
+                        />
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--card-border)] px-4 py-3">
-                        <span className="text-[13px] text-muted">{t("orderDetail.paymentStatus")}</span>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <div role="group" aria-label={t("orderDetail.paymentStatus")} className="inline-flex h-9 items-center rounded-xl border border-[var(--ow-line)] p-0.5">
-                                {PAYMENT_STATUSES.map((status) => (
-                                    <button
-                                        key={status}
-                                        type="button"
-                                        aria-pressed={paymentStatus === status}
-                                        onClick={() => updateFormData("payment_status", status)}
-                                        className={cn(
-                                            "h-full rounded-[10px] px-3 text-xs font-semibold transition-colors",
-                                            paymentStatus === status ? "bg-[var(--ink)] text-white" : "text-foreground hover:bg-[var(--background)]",
-                                        )}
-                                    >
-                                        {paymentLabel(status, false)}
-                                    </button>
-                                ))}
-                            </div>
-                            <GiftToggle
-                                value={formData.is_gift ?? order.is_gift ?? false}
-                                onChange={(isGift) => updateFormData("is_gift", isGift)}
-                                collectsCash={paymentStatus === "cod"}
-                            />
+                    <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
+                        <OrderWindowPayment
+                            status={paymentStatus}
+                            codAmount={codAmount}
+                            isGift={isGift}
+                            onStatus={(status) => updateFormData("payment_status", status)}
+                            onGift={(gift) => updateFormData("is_gift", gift)}
+                        />
+                    </div>
+                    <div className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5" data-order-window-total="">
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="text-[15px] font-bold text-foreground">{t(order.is_return ? "orderDetail.itemsAfterDiscount" : "orderDetail.grandTotal")}</span>
+                            <bdi dir={dir} className="text-left text-xs tabular-nums text-muted">
+                                {[
+                                    `${t("orderWindow.items.subtotal")} ${formatIQD(editedSubtotal)}`,
+                                    editedDiscount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-editedDiscount)}`,
+                                    delivery > 0 && `${t("orderDetail.deliveryFee")} ${formatIQD(delivery)}`,
+                                ].filter(Boolean).join(" · ")}
+                            </bdi>
                         </div>
+                        <span className="shrink-0 text-[26px] font-extrabold tracking-tight tabular-nums text-foreground">{formatIQD(editedPrice + delivery)}</span>
                     </div>
-                    <label className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--ow-soft)] px-4 py-3">
-                        <span className="text-sm font-bold text-foreground">{t("orderDetail.itemsAfterDiscount")}</span>
-                        <span className="flex items-center gap-2">
-                            <input
-                                type="number"
-                                value={editedPrice}
-                                onChange={(e) => setPrice(Number(e.target.value) || 0)}
-                                className={cn(OW_FIELD, "h-11 w-40 text-right text-xl font-extrabold tabular-nums")}
-                                placeholder="0"
-                            />
-                            <span className="text-xs text-muted">{t("common.iqd")}</span>
-                        </span>
-                    </label>
                 </>
             ) : (
                 <>
                     {(receipt.discount > 0 || refundFeeKept > 0 || (!order.is_return && receipt.delivery > 0)) && (
-                        <div className="border-t border-[var(--card-border)] py-1.5">
+                        <div className="border-t border-[var(--card-border)] py-2">
                             {receipt.discount > 0 && !order.is_return && (
                                 <div className={row}>
                                     <span className="text-muted">{t("orderWindow.items.subtotal")}</span>
@@ -229,9 +215,15 @@ export function OrderWindowProducts({ m }: { m: OrderDetailsView }) {
                                 </div>
                             )}
                             {receipt.discount > 0 && (
-                                <div className={row}>
-                                    <span className="text-muted">{t("orderWindow.items.discount")}</span>
-                                    <DiscountBadge price={Number(order.price)} discountAmount={receipt.discount} className="px-2.5 py-1 text-xs" />
+                                <div className={row} data-discount-row>
+                                    <span className="flex items-center gap-2 text-muted">
+                                        {t("orderWindow.items.discount")}
+                                        {/* What kind of discount it is: information, so a tinted pill with no border. */}
+                                        <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground/75">
+                                            {savedDiscountIsRoundOff ? t("orderWindow.discount.rounded") : `${discountShare(receipt.discount, receipt.subtotal)}%`}
+                                        </span>
+                                    </span>
+                                    <span className="font-bold tabular-nums text-red-700 dark:text-red-300">{formatIQDChange(-receipt.discount)}</span>
                                 </div>
                             )}
                             {/* A refund keeps its pickup fee: named here, so the total equals the banner's payout. */}
@@ -249,25 +241,25 @@ export function OrderWindowProducts({ m }: { m: OrderDetailsView }) {
                             )}
                         </div>
                     )}
-                    <div className="border-t border-[var(--card-border)] bg-[var(--ow-soft)] px-4 py-3.5">
+                    <div className="border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-3.5" data-order-window-total="">
                         <div className="flex items-center justify-between gap-3">
-                            <span className="flex flex-wrap items-center gap-2.5">
-                                <span className="text-sm font-bold text-foreground">{t("orderDetail.grandTotal")}</span>
-                                {/* How it is paid: information, so a tinted pill with no border. */}
-                                <span
-                                    className={cn(
-                                        "rounded-full px-2.5 py-1 text-xs font-semibold",
-                                        order.payment_status === "prepaid" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200"
-                                            : order.payment_status === "cod" ? "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200"
-                                                : order.payment_status === "partial" ? "bg-blue-100 text-blue-800 dark:bg-blue-400/15 dark:text-blue-200"
-                                                    : "bg-gray-100 text-gray-800 dark:bg-white/10 dark:text-gray-200",
-                                    )}
-                                >
-                                    {paymentLabel(order.payment_status, true)}
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <span className="flex flex-wrap items-center gap-2.5">
+                                    <span className="text-[15px] font-bold text-foreground">{t("orderDetail.grandTotal")}</span>
+                                    <GiftChip isGift={order.is_gift} />
                                 </span>
-                                <GiftChip isGift={order.is_gift} />
-                            </span>
-                            <span className="text-2xl font-extrabold tabular-nums text-foreground">
+                                {/* How it is paid, as what the courier does at the door. A refund's banner says its own. */}
+                                {!order.is_return && (
+                                    <span
+                                        data-payment-line={isPrepaid(order.payment_status) ? "prepaid" : "cod"}
+                                        className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-semibold", receipt.collect > 0 ? "text-green-700 dark:text-green-400" : "text-muted")}
+                                    >
+                                        <Banknote className="h-[15px] w-[15px] shrink-0" />
+                                        <bdi dir={dir}>{paymentLine(t, isPrepaid(order.payment_status), receipt.collect)}</bdi>
+                                    </span>
+                                )}
+                            </div>
+                            <span className="shrink-0 text-[28px] font-extrabold tracking-tight tabular-nums text-foreground">
                                 {/* 0 − payout, not −payout: a payout of 0 would print as "-IQD 0". */}
                                 {formatIQD(order.is_return ? 0 - computeRefundPayout(order) : receipt.total)}
                             </span>

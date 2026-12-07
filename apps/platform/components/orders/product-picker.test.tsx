@@ -331,3 +331,79 @@ describe("ProductPicker sizes and colours", () => {
         expect(sellableVariants(SHIRT).map((v) => v.id)).toEqual(sizesOnSale(SHIRT).map((v) => v.id));
     });
 });
+
+describe("ProductPicker wide layout (the order window)", () => {
+    const OPEN_BOX = makeProduct({ id: "m3", name: "فيوجن", open_box_quantity: 2 });
+
+    function renderWide(onSelect = vi.fn()) {
+        return { onSelect, ...render(<ProductPicker open onClose={vi.fn()} onSelect={onSelect} layout="grid" />) };
+    }
+    const cardNames = () => screen.getAllByTestId("picker-card").map((card) => card.textContent ?? "");
+    const tab = (key: string) => screen.getByRole("tab", { name: `orders.productPicker.tab.${key}` });
+
+    afterEach(() => {
+        cleanup();
+        recentLines = undefined;
+    });
+
+    it("shows the everyday stock as cards, and the filler only under all products", () => {
+        setProducts([MAIN, OTHER_MAIN, FILLER_A]);
+        renderWide();
+        expect(screen.getByTestId("picker-grid")).toBeTruthy();
+        expect(cardNames().some((name) => name.includes(FILLER_A.name))).toBe(false);
+        expect(cardNames()).toHaveLength(2);
+
+        fireEvent.click(tab("all"));
+        expect(cardNames()).toHaveLength(3);
+        expect(cardNames().some((name) => name.includes(FILLER_A.name))).toBe(true);
+    });
+
+    it("searches the whole catalogue whatever the tab", () => {
+        setProducts([MAIN, FILLER_A]);
+        renderWide();
+        fireEvent.change(screen.getByPlaceholderText("orders.productPicker.search"), { target: { value: "كراميل" } });
+        expect(cardNames()).toHaveLength(1);
+        expect(cardNames()[0]).toContain(FILLER_A.name);
+    });
+
+    it("counts a picked card up and takes it out again at one", () => {
+        setProducts([MAIN]);
+        const { onSelect } = renderWide();
+        const card = screen.getByTestId("picker-card");
+        fireEvent.click(within(card).getByRole("button", { name: /orders.productPicker.addOne/ }));
+        fireEvent.click(within(card).getByRole("button", { name: "orderWindow.items.more" }));
+        expect(card.hasAttribute("data-picked")).toBe(true);
+
+        fireEvent.click(screen.getByText("orders.productPicker.add"));
+        expect(onSelect).toHaveBeenCalledTimes(1);
+        expect(onSelect.mock.calls[0][0]).toMatchObject({ product_id: MAIN.id, quantity: 2, is_open_box: false });
+    });
+
+    it("drops a card picked once when its count is taken down", () => {
+        setProducts([MAIN]);
+        renderWide();
+        const card = screen.getByTestId("picker-card");
+        fireEvent.click(within(card).getByRole("button", { name: /orders.productPicker.addOne/ }));
+        fireEvent.click(within(card).getByRole("button", { name: "orderWindow.items.less" }));
+        expect(card.hasAttribute("data-picked")).toBe(false);
+    });
+
+    it("lists only what has an open box under open boxes, and picks the open piece", () => {
+        setProducts([MAIN, OPEN_BOX]);
+        const { onSelect } = renderWide();
+        fireEvent.click(tab("open"));
+        expect(cardNames()).toHaveLength(1);
+        expect(cardNames()[0]).toContain(OPEN_BOX.name);
+
+        fireEvent.click(within(screen.getByTestId("picker-card")).getByRole("button", { name: /orders.productPicker.addOne/ }));
+        fireEvent.click(screen.getByText("orders.productPicker.add"));
+        expect(onSelect.mock.calls[0][0]).toMatchObject({ product_id: OPEN_BOX.id, is_open_box: true });
+    });
+
+    it("keeps the narrow list where no layout is asked for", () => {
+        setProducts([MAIN]);
+        renderPicker();
+        expect(screen.queryByTestId("picker-grid")).toBeNull();
+        expect(screen.queryByRole("tab")).toBeNull();
+    });
+});

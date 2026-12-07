@@ -487,6 +487,9 @@ html.dark:has(.orders-page) button.rounded-xl[class*="bg-[var(--background)]"][c
 html.dark:has(.orders-page) button.rounded-xl.bg-orange-500:not(#a):not(#b):not(#c){border:1px solid #3a3833!important;box-shadow:none!important}
 /* dialog segmented / tabs: selected recipe */
 html.dark:has(.orders-page) [role=dialog] [role=tablist] [data-state=active]:not(#a),html.dark:has(.orders-page) [role=dialog] button[aria-pressed=true]:not(#a){background:rgba(229,36,59,.12)!important;color:#E5243B!important;box-shadow:inset 0 0 0 1px rgba(229,36,59,.4)!important}
+/* order window importance: «مهم» stays amber and «عاجل» solid red when picked, so the colour still says which one */
+html.dark:has(.orders-page) [role=dialog] button[data-priority=high][aria-pressed=true]:not(#a){background:rgba(226,190,110,.16)!important;color:#e2be6e!important;box-shadow:inset 0 0 0 1px rgba(226,190,110,.45)!important}
+html.dark:has(.orders-page) [role=dialog] button[data-priority=urgent][aria-pressed=true]:not(#a){background:#E5243B!important;color:#fff!important;box-shadow:none!important}
 /* transit: bluer teal so it never reads as confirmed green */
 /* table status: per-status pastel text on its own tint */
 html.dark:has(.orders-page) div.grid.items-center.overflow-hidden.group.relative button.w-full.rounded-lg.font-bold[class*="pastel-green"]:not(#a):not(#b):not(#c){color:#8cd59b!important}

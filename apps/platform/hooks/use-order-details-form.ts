@@ -5,6 +5,7 @@ import { toast } from "@/hooks/use-toast";
 import { getBaseOrderId } from "@/lib/utils";
 import { slotToSave } from "@/lib/whatsapp-contact";
 import { FUTURE_ORDER_DATE_CODE, isFutureInstant } from "@/lib/order-date-guard";
+import { discountForRule, inferDiscountRule, type DiscountRule } from "@/lib/orders/discount-rule";
 import type { PickedOrderLine } from "@/types/order";
 
 interface UseOrderDetailsFormProps {
@@ -12,9 +13,17 @@ interface UseOrderDetailsFormProps {
     setOrder: React.Dispatch<React.SetStateAction<Order | null>>;
     onUpdate: (orderId: string, updates: Partial<Order>) => Promise<{ success: boolean; error?: string; code?: string; data?: Order }>;
     t: (key: string) => string;
+    /**
+     * The wide order window: the discount follows a rule (round the total, a
+     * percent, a fixed amount) and is worked out again when the lines change.
+     * Without it the stored amount stays as it is, as the phone sheet expects.
+     */
+    discountFollowsItems?: boolean;
 }
 
-export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDetailsFormProps) {
+const linesSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFollowsItems = false }: UseOrderDetailsFormProps) {
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [formData, setFormData] = useState<Partial<Order>>({});
@@ -22,6 +31,8 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
     // Field-level error for the order date. Kept out of the toast stream so the
     // merchant sees which control to use, and the rest of the form survives.
     const [orderDateError, setOrderDateError] = useState<string | null>(null);
+    // null = no rule: the discount is the stored amount, untouched by line edits.
+    const [discountRule, setDiscountRule] = useState<DiscountRule | null>(null);
 
     // Reset form state when order changes to prevent showing stale data
     useEffect(() => {
@@ -29,6 +40,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
         setFormData({});
         setShowProductPicker(false);
         setOrderDateError(null);
+        setDiscountRule(null);
     }, [order?.id]);
 
     const handleEdit = () => {
@@ -54,6 +66,10 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
             scheduled_date: order.scheduled_date ?? null,
         });
         setOrderDateError(null);
+        const discount = Number(order.discount_amount) || 0;
+        setDiscountRule(discountFollowsItems
+            ? inferDiscountRule(discount, (Number(order.price) || 0) + discount, Number(order.delivery_fee) || 0)
+            : null);
         setIsEditing(true);
     };
 
@@ -159,31 +175,36 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
         setFormData((prev) => ({ ...prev, [key]: value, ...(key === "city" && value !== prev.city ? { prime_district: null } : {}) }));
     };
 
-    const handleRemoveItem = (indexToRemove: number) => {
+    /**
+     * The money fields for a set of lines. Under a rule the discount follows the
+     * lines; without one only the price moves and the stored discount stays.
+     */
+    const moneyFor = (items: OrderItem[], storedDiscount: number, rule: DiscountRule | null): Partial<Order> => {
+        const subtotal = linesSubtotal(items);
+        if (!rule) return { price: Math.max(0, subtotal - storedDiscount) };
+        const discount = discountForRule(rule, subtotal, Number(order?.delivery_fee) || 0);
+        return { discount_amount: discount, price: Math.max(0, subtotal - discount) };
+    };
+
+    /** Replace the lines and bring the price (and a rule's discount) with them. */
+    const setItems = (change: (items: OrderItem[]) => OrderItem[]) => {
         if (!order) return;
-        const currentItems = (formData.items || order.items || []) as OrderItem[];
-        const updatedItems = currentItems.filter((_, idx) => idx !== indexToRemove);
-        const subtotal = updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-        const discount = (formData.discount_amount || 0) as number;
-        setFormData((prev) => ({
-            ...prev,
-            items: updatedItems,
-            price: Math.max(0, subtotal - discount)
-        }));
+        setFormData((prev) => {
+            const items = change([...((prev.items || order.items || []) as OrderItem[])]);
+            return { ...prev, items, ...moneyFor(items, Number(prev.discount_amount) || 0, discountRule) };
+        });
+    };
+
+    const handleRemoveItem = (indexToRemove: number) => {
+        setItems((items) => items.filter((_, idx) => idx !== indexToRemove));
     };
 
     const handleUpdateItemQuantity = (index: number, newQuantity: number) => {
-        if (!order) return;
         if (newQuantity < 1) return;
-        const currentItems = [...((formData.items || order.items || []) as OrderItem[])];
-        currentItems[index] = { ...currentItems[index], quantity: newQuantity };
-        const subtotal = currentItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-        const discount = (formData.discount_amount || 0) as number;
-        setFormData((prev) => ({
-            ...prev,
-            items: currentItems,
-            price: Math.max(0, subtotal - discount)
-        }));
+        setItems((items) => {
+            items[index] = { ...items[index], quantity: newQuantity };
+            return items;
+        });
     };
 
     const handleAddItem = () => {
@@ -191,18 +212,14 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
     };
 
     const handleProductSelect = (product: PickedOrderLine) => {
+        setItems((items) => [...items, product]);
+    };
+
+    /** Choose how the discount is meant; it is worked out for the lines as they are now. */
+    const applyDiscountRule = (rule: DiscountRule) => {
         if (!order) return;
-        setFormData((prev) => {
-            const currentItems = [...((prev.items || order.items || []) as OrderItem[])];
-            currentItems.push(product);
-            const subtotal = currentItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-            const discount = (prev.discount_amount || 0) as number;
-            return {
-                ...prev,
-                items: currentItems,
-                price: Math.max(0, subtotal - discount)
-            };
-        });
+        setDiscountRule(rule);
+        setFormData((prev) => ({ ...prev, ...moneyFor((prev.items || order.items || []) as OrderItem[], 0, rule) }));
     };
 
     return {
@@ -220,6 +237,8 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
         handleUpdateItemQuantity,
         handleAddItem,
         handleProductSelect,
+        discountRule,
+        applyDiscountRule,
         showProductPicker,
         setShowProductPicker,
         orderDateError,
