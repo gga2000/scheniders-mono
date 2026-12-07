@@ -221,5 +221,6 @@ const botHour: FeedNotification[] = [
 ];
 
 export const OrderLines: Story = {
-    args: { items: [...orderLines, ...botHour] },
+    // Newest first, as the feed sends them.
+    args: { items: [...orderLines, ...botHour].sort((a, b) => b.created_at.localeCompare(a.created_at)) },
 };
