@@ -111,6 +111,8 @@ interface OwnedOrder {
   deliveryFee: number;
   governorate: string | null;
   createdAt: string;
+  /** The deal clock the checkout held the confirmation for, if any. */
+  heldMinutes: number | null;
   version: number;
 }
 
@@ -132,7 +134,7 @@ function provenTenant(req: Request, orderId: string): string | null {
 async function loadOrder(svc: Svc, orderId: string, tenantId: string): Promise<OwnedOrder | null> {
   const { data: order, error } = await svc
     .from("orders")
-    .select("id, tenant_id, status, items, price, delivery_fee, governorate_code, created_at, version, deleted_at, needs_attention")
+    .select("id, tenant_id, status, items, price, delivery_fee, governorate_code, created_at, version, deleted_at, needs_attention, offer_window_minutes")
     .eq("id", orderId)
     .eq("tenant_id", tenantId)
     .maybeSingle();
@@ -156,6 +158,7 @@ async function loadOrder(svc: Svc, orderId: string, tenantId: string): Promise<O
     deliveryFee: Number(order.delivery_fee) || 0,
     governorate: order.governorate_code,
     createdAt: order.created_at,
+    heldMinutes: order.offer_window_minutes,
     version: order.version,
   };
 }
@@ -268,14 +271,11 @@ async function loadDeals(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
   const now = Date.now();
   const deals = (await eligibleDealsFor(svc, order.tenantId, order.lines, await readDealRows(svc, order.tenantId)))
     // The clock is real: once it reaches zero the deal is gone for this
-    // order, whatever the page in the browser still shows.
-    // shortcut: the window is read now, while the checkout held the WhatsApp
-    // confirmation for the window it read then. Only an edit of
-    // window_minutes while orders are open can split them (deals are set by
-    // staff, no merchant screen yet); a longer window then ends at the old
-    // time with «العرض خلص». Store the closing time on the order when deals
-    // get a merchant screen.
-    .filter((d) => postPurchaseDealExpiresAt(order.createdAt, d.window_minutes) > now);
+    // order, whatever the page in the browser still shows. It closes at the
+    // earlier of the deal's window now and the one the checkout held the
+    // WhatsApp confirmation for, so a clock changed on the Offers page while
+    // this order is open never outlives the hold.
+    .filter((d) => postPurchaseDealExpiresAt(order.createdAt, d.window_minutes, order.heldMinutes) > now);
   if (deals.length === 0) return [];
 
   const [products, attributes] = await Promise.all([
@@ -309,7 +309,7 @@ async function loadDeals(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
     discount_percentage: Math.round(((p.base - deal.offer_price) / p.base) * 100),
     headline: null,
     description: null,
-    expires_at: new Date(postPurchaseDealExpiresAt(order.createdAt, deal.window_minutes)).toISOString(),
+    expires_at: new Date(postPurchaseDealExpiresAt(order.createdAt, deal.window_minutes, order.heldMinutes)).toISOString(),
     attributes: attributes.get(p.id) ?? [],
   }));
 }

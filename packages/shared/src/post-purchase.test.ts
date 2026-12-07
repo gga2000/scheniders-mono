@@ -115,5 +115,9 @@ describe("eligiblePostPurchaseDeals", () => {
 
   it("expires window minutes after the order was placed", () => {
     expect(postPurchaseDealExpiresAt("2026-12-06T12:00:00.000Z", 10)).toBe(Date.parse("2026-12-06T12:10:00.000Z"));
+    // The merchant made the clock longer after checkout: the held 10 wins.
+    expect(postPurchaseDealExpiresAt("2026-12-06T12:00:00.000Z", 15, 10)).toBe(Date.parse("2026-12-06T12:10:00.000Z"));
+    // Made it shorter: the new 5 wins.
+    expect(postPurchaseDealExpiresAt("2026-12-06T12:00:00.000Z", 5, 10)).toBe(Date.parse("2026-12-06T12:05:00.000Z"));
   });
 });

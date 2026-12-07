@@ -216,11 +216,19 @@ export async function openDealsFor(
  *  last-second yes lands before the message reads the order. */
 export const DEAL_GRACE_SECONDS = 30;
 
+/** The longest clock among these deals (minutes), or null when there is
+ *  none. The checkout saves it on the order (orders.offer_window_minutes)
+ *  so the upsell route never keeps a deal open past the confirmation hold. */
+export function dealHoldMinutes(deals: readonly OpenDeal[]): number | null {
+  if (deals.length === 0) return null;
+  return Math.max(...deals.map((d) => d.deal.window_minutes));
+}
+
 /** How long the WhatsApp confirmation waits for these deals: until the
  *  longest one has closed, or 0 when there is none. */
 export function dealHoldSeconds(deals: readonly OpenDeal[]): number {
-  if (deals.length === 0) return 0;
-  return Math.max(...deals.map((d) => d.deal.window_minutes)) * 60 + DEAL_GRACE_SECONDS;
+  const minutes = dealHoldMinutes(deals);
+  return minutes === null ? 0 : minutes * 60 + DEAL_GRACE_SECONDS;
 }
 
 /** True when the store's thank-you page will show the post-purchase offer

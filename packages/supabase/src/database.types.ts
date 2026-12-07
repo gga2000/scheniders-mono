@@ -4485,6 +4485,7 @@ export type Database = {
           needs_attention: boolean | null
           net_profit: number | null
           notes: string | null
+          offer_window_minutes: number | null
           order_id: string
           original_created_at: string | null
           original_order_id: string | null
@@ -4592,6 +4593,7 @@ export type Database = {
           needs_attention?: boolean | null
           net_profit?: number | null
           notes?: string | null
+          offer_window_minutes?: number | null
           order_id: string
           original_created_at?: string | null
           original_order_id?: string | null
@@ -4699,6 +4701,7 @@ export type Database = {
           needs_attention?: boolean | null
           net_profit?: number | null
           notes?: string | null
+          offer_window_minutes?: number | null
           order_id?: string
           original_created_at?: string | null
           original_order_id?: string | null

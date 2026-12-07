@@ -544,6 +544,30 @@ describe("fixed-price deals", () => {
     expect(deal.attributes).toEqual([expect.objectContaining({ kind: "group_list", value: { top: ["نعناع"] } })]);
   });
 
+  it("closes the deal at the clock the checkout held, when the merchant made it longer since", async () => {
+    const created = new Date(Date.now() - 2 * 60_000).toISOString();
+    install(
+      withDeal({
+        orders: [order({ created_at: created, offer_window_minutes: 10 })],
+        post_purchase_offers: [dealRow({ window_minutes: 15 })],
+      }),
+    );
+    const [deal] = (await (await GET(getReq(proofFor()), ctx())).json()).offers;
+    expect(deal.expires_at).toBe(new Date(Date.parse(created) + 10 * 60_000).toISOString());
+  });
+
+  it("closes the deal sooner when the merchant made the clock shorter since", async () => {
+    const created = new Date(Date.now() - 6 * 60_000).toISOString();
+    install(
+      withDeal({
+        orders: [order({ created_at: created, offer_window_minutes: 10 })],
+        post_purchase_offers: [dealRow({ window_minutes: 5 })],
+      }),
+    );
+    const body = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(body.offers.map((o: Row) => o.kind)).toEqual(["bump"]);
+  });
+
   it("adds the deal to the order at the fixed price", async () => {
     const fake = install(withDeal());
     const res = await POST(postReq({ product_id: DEAL_PRODUCT }, proofFor()), ctx());
