@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
-import { AlertTriangle, Bell, Bot, Check, Clock, Copy, Gift, Info, Loader2, MessageCircle, Send, Users, X } from "lucide-react";
+import { AlertTriangle, Bell, Bot, Check, Clock, Copy, Gift, Info, Loader2, MessageCircle, Phone, Send, Users, X } from "lucide-react";
 import { cn, formatIQD, generateWhatsAppLink } from "@/lib/utils";
 import { fillMessageTemplate } from "@/lib/fill-message-template";
 import { formatPhoneGrouped, validatePhoneDetailed } from "@/lib/order-utils";
+import { isWhatsAppSlot } from "@/lib/whatsapp-contact";
 import {
     bestMessage,
     buildWaView,
@@ -118,7 +119,9 @@ function PanelBody({
 
     const secondaryValid = !isBulk && !!first.secondary_phone && validatePhoneDetailed(first.secondary_phone).isValid;
     const primaryValid = validatePhoneDetailed(first.phone).isValid;
-    const [toSecond, setToSecond] = useState(!primaryValid && secondaryValid);
+    // Start on the number the customer asked to be reached on by WhatsApp, when the order says so.
+    const askedSecond = isWhatsAppSlot(first, "secondary");
+    const [toSecond, setToSecond] = useState((!primaryValid || askedSecond) && secondaryValid);
     const phone = toSecond && first.secondary_phone ? first.secondary_phone : first.phone;
     const overridePhone = !isBulk && phone !== first.phone ? phone : undefined;
 
@@ -264,11 +267,13 @@ function PanelBody({
     );
 
     const storeName = message.data?.values.store_name ?? "";
-    /** The customer's phone with the message as it arrives: beside the controls on wide screens, under them when narrow. */
+    /** The customer's phone with the message as it arrives: beside the controls on wide screens, under them when narrow.
+     *  Wide: capped at the window's room under the header (90vh, less the ~90 px name row), so a long message scrolls
+     *  inside the phone and never pushes the send button out of the window. */
     const customerPhone = (
         <section
             aria-label={isBulk ? t("orders.tpl.previewFirst") : t("orders.tpl.previewLabel")}
-            className="flex flex-col gap-1.5 px-[22px] pb-4 pt-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0 lg:gap-0 lg:border-s lg:border-t lg:border-(--card-border) lg:bg-[#efeae2] lg:p-0 lg:dark:bg-[#0b141a]"
+            className="flex flex-col gap-1.5 px-[22px] pb-4 pt-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:max-h-[calc(90vh-92px)] lg:min-h-0 lg:gap-0 lg:border-s lg:border-t lg:border-(--card-border) lg:bg-[#efeae2] lg:p-0 lg:dark:bg-[#0b141a]"
         >
             <span className="px-0.5 text-[12.5px] font-bold text-muted-foreground lg:hidden">
                 {isBulk ? t("orders.tpl.previewFirst") : t("orders.tpl.previewLabel")}
@@ -431,11 +436,26 @@ function PanelBody({
 
                 <div className="flex flex-col gap-3 border-t border-(--card-border) px-[22px] pb-0.5 pt-3.5 lg:col-start-1 lg:row-start-3 lg:border-t-0">
                     {secondaryValid && first.secondary_phone && (
-                        <div className="flex items-center gap-3">
-                            <span className="whitespace-nowrap text-[13px] font-bold text-muted-foreground">{t("orders.tpl.pickNumber")}</span>
-                            <div role="radiogroup" aria-label={t("orders.tpl.pickNumber")} className="flex flex-1 gap-[3px] rounded-[13px] bg-black/[0.045] p-[3px] dark:bg-white/[0.06]">
-                                <NumberPill on={!toSecond} disabled={!primaryValid} label={t("orders.tpl.first")} phone={first.phone} onPick={() => setToSecond(false)} />
-                                <NumberPill on={toSecond} label={t("orders.tpl.second")} phone={first.secondary_phone} onPick={() => setToSecond(true)} />
+                        <div className="flex flex-col gap-2">
+                            <span id="wa-number-label" className="text-[12.5px] font-bold text-muted-foreground">
+                                {t("orders.tpl.pickNumber")}
+                            </span>
+                            <div role="radiogroup" aria-labelledby="wa-number-label" className="flex gap-2.5">
+                                <NumberCard
+                                    on={!toSecond}
+                                    disabled={!primaryValid}
+                                    label={t("orders.tpl.firstNumber")}
+                                    phone={first.phone}
+                                    asked={isWhatsAppSlot(first, "primary")}
+                                    onPick={() => setToSecond(false)}
+                                />
+                                <NumberCard
+                                    on={toSecond}
+                                    label={t("orders.tpl.secondNumber")}
+                                    phone={first.secondary_phone}
+                                    asked={askedSecond}
+                                    onPick={() => setToSecond(true)}
+                                />
                             </div>
                         </div>
                     )}
@@ -639,7 +659,23 @@ function Note({
     );
 }
 
-function NumberPill({ on, disabled, label, phone, onPick }: { on: boolean; disabled?: boolean; label: string; phone: string; onPick: () => void }) {
+/** One of the order's two numbers, as a card: the number large, and a WhatsApp mark on the one the customer asked for. */
+function NumberCard({
+    on,
+    disabled,
+    label,
+    phone,
+    asked,
+    onPick,
+}: {
+    on: boolean;
+    disabled?: boolean;
+    label: string;
+    phone: string;
+    asked: boolean;
+    onPick: () => void;
+}) {
+    const { t } = useLanguage();
     return (
         <button
             type="button"
@@ -648,14 +684,40 @@ function NumberPill({ on, disabled, label, phone, onPick }: { on: boolean; disab
             disabled={disabled}
             onClick={onPick}
             className={cn(
-                "flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 py-[5px] text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                on ? "bg-(--card-bg) text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08),0_0_0_1px_rgba(0,0,0,0.06)]" : "text-muted-foreground hover:text-foreground",
+                "relative flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-(--card-bg) px-3.5 py-3 text-start transition-shadow disabled:cursor-not-allowed disabled:opacity-40",
+                on ? "shadow-[0_0_0_2px_var(--foreground)]" : "shadow-[0_0_0_1px_var(--card-border)] hover:shadow-[0_0_0_1px_#a8a29e]",
             )}
         >
-            {label}
-            <bdi dir="ltr" className="font-semibold tabular-nums">
-                {formatPhoneGrouped(phone) || phone}
-            </bdi>
+            <span
+                aria-hidden="true"
+                className={cn(
+                    "absolute end-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full",
+                    on ? "bg-foreground text-(--card-bg)" : "shadow-[inset_0_0_0_1.5px_#d6d0c4] dark:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.2)]",
+                )}
+            >
+                {on && <Check className="h-3 w-3" strokeWidth={3} />}
+            </span>
+            <span
+                aria-hidden="true"
+                className={cn(
+                    "flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl",
+                    asked ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400" : "bg-[#f6f4ef] text-stone-600 dark:bg-white/[0.06] dark:text-stone-300",
+                )}
+            >
+                <Phone className="h-[17px] w-[17px]" />
+            </span>
+            <span className="flex min-w-0 flex-col gap-px pe-6">
+                <span className="text-[12.5px] font-bold text-muted-foreground">{label}</span>
+                <bdi dir="ltr" className="truncate text-[16.5px] font-bold tabular-nums text-foreground">
+                    {formatPhoneGrouped(phone) || phone}
+                </bdi>
+                {asked && (
+                    <span className="flex items-center gap-1.5 text-[12px] font-bold text-green-700 dark:text-green-400">
+                        <WhatsAppGlyph className="h-3 w-3" />
+                        {t("orders.tpl.waAsked")}
+                    </span>
+                )}
+            </span>
         </button>
     );
 }
