@@ -641,11 +641,25 @@ describe("post-purchase proof", () => {
 
   it("opens the thank-you page on the deal and holds WhatsApp until it closes", async () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
-    install(dealTables());
+    const fake = install(dealTables());
     const res = await order();
     expect(res).toMatchObject({ success: true, dealPending: true });
     // Ten minutes, and 30 s for a last-second yes to land.
     expect(queuedHold()).toEqual({ holdSeconds: 10 * 60 + 30 });
+    // The order keeps that clock, so a later edit on the Offers page cannot
+    // split the deal from the held confirmation.
+    expect(fake.writes.filter((w) => w.table === "orders" && w.op === "update").map((w) => w.payload)).toEqual([
+      { offer_window_minutes: 10 },
+    ]);
+    vi.unstubAllEnvs();
+  });
+
+  it("saves no offer clock on an order no deal waits for", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    const fake = install(dealTables({ post_purchase_offers: [] }));
+    expect((await order()).success).toBe(true);
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
+    expect(fake.writes.some((w) => w.table === "orders" && w.op === "update")).toBe(false);
     vi.unstubAllEnvs();
   });
 

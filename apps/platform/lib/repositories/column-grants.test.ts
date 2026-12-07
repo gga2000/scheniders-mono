@@ -38,6 +38,7 @@ const WITHHELD: Record<string, Record<string, string>> = {
         shop_id: "set by the till only; the app never reads it from orders",
         till_session_id: "set by the till only; the app never reads it from orders",
         shield_excused: "read only inside the shield functions (20261105184822)",
+        offer_window_minutes: "written and read by the storefront service role only (after-order offer clock)",
     },
     "prime_link_requests.SELECT": {
         new_name: "server-only (Prime link create flow)",

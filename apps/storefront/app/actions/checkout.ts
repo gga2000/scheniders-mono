@@ -38,7 +38,7 @@ import { isTransientDbError } from "@/lib/transient-db-error";
 import { storefrontAvailable } from "@/lib/storefront-stock";
 import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow } from "@/lib/order-duplicate-guard";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
-import { DEAL_COLUMNS, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
+import { DEAL_COLUMNS, dealHoldMinutes, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
 import { readStoreOffersOn } from "@/lib/offer-gate";
 import { recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
 import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
@@ -1168,6 +1168,20 @@ export async function submitCheckout(
   if (typeof createdRowId === "string" && !draftView) {
     const formEvents = formOfferEvents(tenant.id, createdRowId, payload.offerShown, bumpOffers, orderData.items);
     if (formEvents.length > 0) after(() => recordOfferEvents(supabase, formEvents));
+  }
+  const heldMinutes = dealHoldMinutes(openDeals);
+  if (typeof createdRowId === "string" && heldMinutes !== null) {
+    // The clock this order's deals run on, fixed now: the merchant can
+    // change a deal's window on the Offers page while the order is open,
+    // and the upsell route closes the deal at the earlier of the two. A
+    // failed write leaves the deal's current window in charge (the old
+    // behaviour), so it is logged and the order goes on.
+    const { error: windowErr } = await supabase
+      .from("orders")
+      .update({ offer_window_minutes: heldMinutes })
+      .eq("id", createdRowId)
+      .eq("tenant_id", tenant.id);
+    if (windowErr) console.error("[checkout] could not save the offer clock:", windowErr);
   }
   if (typeof createdRowId === "string" && !draftView) {
     queueOrderConfirmation({ id: createdRowId, tenantId: tenant.id }, { holdSeconds: dealHoldSeconds(openDeals) });

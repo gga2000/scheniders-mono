@@ -216,8 +216,22 @@ export function eligiblePostPurchaseDeals(
   return out;
 }
 
-/** When a deal shown for an order stops being accepted (ms since epoch). */
-export function postPurchaseDealExpiresAt(orderCreatedAt: string | Date, windowMinutes: number): number {
+/**
+ * When a deal shown for an order stops being accepted (ms since epoch).
+ *
+ * `heldMinutes` is the clock the checkout held the WhatsApp confirmation
+ * for (orders.offer_window_minutes). The merchant can change a deal's
+ * window on the Offers page while orders are open, so the deal closes at
+ * the earlier of the two: a longer new window never outlives the held
+ * confirmation, a shorter one ends sooner. Null (orders from before the
+ * column, or none held) = the deal's own window.
+ */
+export function postPurchaseDealExpiresAt(
+  orderCreatedAt: string | Date,
+  windowMinutes: number,
+  heldMinutes: number | null = null,
+): number {
   const created = typeof orderCreatedAt === "string" ? Date.parse(orderCreatedAt) : orderCreatedAt.getTime();
-  return created + windowMinutes * 60_000;
+  const minutes = heldMinutes === null ? windowMinutes : Math.min(windowMinutes, heldMinutes);
+  return created + minutes * 60_000;
 }
