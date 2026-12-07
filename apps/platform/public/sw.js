@@ -70,6 +70,9 @@ self.addEventListener('push', (event) => {
         icon: '/icons/icon-192.png',
         badge: '/icons/icon-192.png',
         tag: payload.tag || undefined,
+        // One pop-up per order: a newer step replaces the older one, and still
+        // pops up (without renotify a same-tag update would replace it silently).
+        renotify: Boolean(payload.tag),
         // Buttons let someone act without opening the app first. Chrome shows at
         // most two; anything beyond that is silently dropped, so the sender only
         // ever supplies two.
