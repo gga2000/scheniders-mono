@@ -82,6 +82,16 @@ import { statusRowFit } from "@/lib/orders/status-row-fit";
  *  tools live under «المزيد». */
 const MAIN_STATUS_IDS = ["all", "new", "contacted", "confirmed", "in_transit", "pending_checkout", "delivered", "completed"] as const;
 const PRIME_SLOT = "prime";
+// Chips that are not an order status of their own (or whose status badge is
+// grey) get a colour here, on the status row only; order badges keep theirs.
+const CHIP_COLOURS: Partial<Record<string, string>> = {
+    refunds: "bg-violet-200 text-violet-900",
+    refunded: "bg-purple-100 text-purple-800",
+    refund_pending: "bg-fuchsia-200 text-fuchsia-900",
+    replacements: "bg-cyan-200 text-cyan-900",
+    suspended: "bg-indigo-200 text-indigo-900",
+    no_response: "bg-lime-200 text-lime-900",
+};
 const ROW_GAP_PX = 8; // gap-2
 
 export const StickyFilterBar = memo(function StickyFilterBar({
@@ -230,7 +240,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
 
                     // Status specific colors when enabled
                     useStatusColors && option.id !== "all" && [
-                        getStatusBadgeStyle(option.id as OrderStatus),
+                        CHIP_COLOURS[option.id] ?? getStatusBadgeStyle(option.id as OrderStatus),
                         selected
                             ? "ring-2 ring-current ring-offset-2 border-current! scale-105 font-bold shadow-lg"
                             // The badge style of «مكتمل» and «بانتظار الاسترجاع» carries its own ring
