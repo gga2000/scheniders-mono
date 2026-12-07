@@ -25,7 +25,8 @@ import { diag } from "@/lib/diag";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useNotificationChime } from "@/hooks/use-notification-chime";
-import { countUnreadUnits } from "@/lib/notification-feed-sections";
+import { countBellUnread } from "@/lib/notification-feed-sections";
+import { isNotificationKind, notificationKind, type NotificationKind } from "@/lib/notification-kinds";
 
 export type NotificationCategory =
     | "orders"
@@ -39,8 +40,42 @@ export type NotificationCategory =
     | "support"
     | "system";
 
-/** "prime": what the Prime link wrote (type prime.*), shown as a chip to stores with the link. */
-export type NotificationFilter = "all" | "unread" | "mentions" | "prime";
+/**
+ * What the feed lists: everything, a kind (the bell's buttons, see
+ * lib/notification-kinds.ts), or the older single-purpose lists the chat
+ * mentions hook still reads ("mentions", "unread", "prime").
+ */
+export type NotificationFilter = "all" | "unread" | "mentions" | "prime" | NotificationKind;
+
+/** The order a line is about, as it stands now (order lines only). */
+export interface FeedOrder {
+    customer: string | null;
+    city: string | null;
+    /** IQD, whole. The order's price, shown as on the order card. */
+    total: number | null;
+    /** The first item's name. */
+    item: string | null;
+    /** The first item's quantity. */
+    qty: number;
+    /** How many item lines the order has. */
+    lines: number;
+    image: string | null;
+    /** orders.source: storefront, whatsapp, manual... */
+    source: string | null;
+}
+
+/** One request to the feed: a kind, and the drawer's narrowing. */
+export interface FeedQuery {
+    filter?: NotificationFilter;
+    /** Only lines by this person (actor_name as stored). */
+    actor?: string | null;
+    /** Order number, customer name, or 4+ phone digits. */
+    search?: string;
+    /** ISO time: only lines since then. */
+    since?: string | null;
+    /** Only unread lines, with any kind. */
+    unreadOnly?: boolean;
+}
 
 export interface FeedNotification {
     id: string;
@@ -58,6 +93,9 @@ export interface FeedNotification {
     group_key: string | null;
     created_at: string;
     is_read: boolean;
+    /** Which of the bell's buttons it belongs to (public.notification_kind). */
+    kind: NotificationKind;
+    order: FeedOrder | null;
 }
 
 const PAGE_SIZE = 30;
@@ -67,11 +105,34 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export const notificationKeys = {
     all: ["notifications"] as const,
-    feed: (userId: string | undefined, filter: NotificationFilter) =>
-        ["notifications", "feed", userId, filter] as const,
+    feed: (userId: string | undefined, query: Required<FeedQuery>) =>
+        ["notifications", "feed", userId, query.filter, query.actor, query.search, query.since, query.unreadOnly] as const,
     unread: (userId: string | undefined) =>
         ["notifications", "unread", userId] as const,
+    /** Counts per kind and person (use-notification-center.ts). */
+    facets: ["notifications", "facets"] as const,
+    /** The «يحتاجك» strip (use-notification-center.ts). */
+    attention: ["notifications", "attention"] as const,
 };
+
+const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+function toFeedOrder(row: Record<string, unknown>): FeedOrder | null {
+    if (row.entity_type !== "order") return null;
+    const order: FeedOrder = {
+        customer: text(row.order_customer),
+        city: text(row.order_city),
+        total: num(row.order_total),
+        item: text(row.order_item),
+        qty: num(row.order_item_qty) ?? 1,
+        lines: num(row.order_item_lines) ?? 0,
+        image: text(row.order_item_image),
+        source: text(row.order_source),
+    };
+    // The order is gone (deleted, another shop's id): nothing to show.
+    return order.customer || order.item || order.total !== null ? order : null;
+}
 
 function toFeedNotification(row: Record<string, unknown>): FeedNotification | null {
     const id = row.id;
@@ -96,6 +157,10 @@ function toFeedNotification(row: Record<string, unknown>): FeedNotification | nu
         group_key: typeof row.group_key === "string" ? row.group_key : null,
         created_at: created,
         is_read: row.is_read === true,
+        kind: isNotificationKind(row.kind)
+            ? row.kind
+            : notificationKind(typeof row.type === "string" ? row.type : "", typeof row.category === "string" ? row.category : ""),
+        order: toFeedOrder(row),
     };
 }
 
@@ -152,15 +217,24 @@ export function resetLocaleSyncForTests(): void {
 }
 
 export function useNotificationFeed(
-    filter: NotificationFilter = "all",
+    query: NotificationFilter | FeedQuery = "all",
     { live = true, sound = false }: NotificationFeedOptions = {},
 ) {
     const { user, profile, tenantId } = useAuth();
     const { t, language } = useLanguage();
     const queryClient = useQueryClient();
     const userId = user?.id;
-    const feedKey = notificationKeys.feed(userId, filter);
+    const asked: FeedQuery = typeof query === "string" ? { filter: query } : query;
+    const feedQuery: Required<FeedQuery> = {
+        filter: asked.filter ?? "all",
+        actor: asked.actor ?? null,
+        search: asked.search?.trim() ?? "",
+        since: asked.since ?? null,
+        unreadOnly: asked.unreadOnly ?? false,
+    };
+    const feedKey = notificationKeys.feed(userId, feedQuery);
     const unreadKey = notificationKeys.unread(userId);
+    const me = profile?.display_name ?? null;
 
     // Per-instance channel name: the dropdown mounts in both the desktop and the
     // mobile top bar, and StrictMode double-invokes effects — a static name made
@@ -187,8 +261,12 @@ export function useNotificationFeed(
         queryFn: async ({ pageParam }): Promise<FeedNotification[]> => {
             const { data: rows, error } = await supabase.rpc("notification_feed", {
                 p_limit: PAGE_SIZE,
-                p_before: pageParam,
-                p_filter: filter,
+                p_before: pageParam ?? undefined,
+                p_filter: feedQuery.filter,
+                ...(feedQuery.actor ? { p_actor: feedQuery.actor } : {}),
+                ...(feedQuery.search ? { p_search: feedQuery.search } : {}),
+                ...(feedQuery.since ? { p_since: feedQuery.since } : {}),
+                ...(feedQuery.unreadOnly ? { p_unread: true } : {}),
             });
             if (error) throw error;
             const raw = (rows ?? []) as unknown as Record<string, unknown>[];
@@ -253,8 +331,12 @@ export function useNotificationFeed(
         void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
     }, [queryClient]);
 
+    // The bell's number, the buttons' counts and the «يحتاجك» strip all move
+    // when a line is read or hidden.
     const invalidateUnread = useCallback(() => {
         void queryClient.invalidateQueries({ queryKey: unreadKey });
+        void queryClient.invalidateQueries({ queryKey: notificationKeys.facets });
+        void queryClient.invalidateQueries({ queryKey: notificationKeys.attention });
     }, [queryClient, unreadKey]);
 
     // Held arrivals. `heldRef` records that something changed at all (an edit or
@@ -349,14 +431,14 @@ export function useNotificationFeed(
      */
     /**
      * Edits the loaded pages and lowers the bell by what the edit cleared.
-     * The bell counts an hour of status changes as one, so marking one change
-     * of a busy hour read only lowers it once the whole hour is read.
+     * The bell only counts lines that need someone, new orders and team lines
+     * (lib/notification-kinds.ts), so reading a status change leaves it.
      */
     const patchFeed = useCallback(
         (fn: (n: FeedNotification) => FeedNotification | null) => {
             const current = queryClient.getQueryData<InfiniteData<FeedNotification[], string | null>>(feedKey);
             if (!current) return;
-            const before = countUnreadUnits(current.pages.flat());
+            const before = countBellUnread(current.pages.flat(), me);
             const next = {
                 ...current,
                 pages: current.pages.map((page) =>
@@ -364,12 +446,12 @@ export function useNotificationFeed(
                 ),
             };
             queryClient.setQueryData(feedKey, next);
-            const cleared = before - countUnreadUnits(next.pages.flat());
+            const cleared = before - countBellUnread(next.pages.flat(), me);
             if (cleared > 0) {
                 queryClient.setQueryData<number>(unreadKey, (c) => Math.max(0, (c ?? 0) - cleared));
             }
         },
-        [queryClient, feedKey, unreadKey],
+        [queryClient, feedKey, unreadKey, me],
     );
 
     const markRead = useMutation({

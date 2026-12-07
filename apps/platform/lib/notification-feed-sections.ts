@@ -10,6 +10,7 @@
 // list visibly jump.
 
 import type { FeedNotification } from "@/hooks/use-notification-feed";
+import { countsOnBell } from "@/lib/notification-kinds";
 
 /**
  * Local calendar day as "YYYY-MM-DD". Compared as strings, so no timezone
@@ -21,23 +22,29 @@ const STATUS_CHANGED = "order.status_changed";
 const HOUR_MS = 3_600_000;
 
 /**
- * What the bell counts as one. Order status changes in the same hour are one
- * (they show as one line, "14 orders changed"); everything else is itself.
+ * The line a status change folds into: the same hour, the same person (or
+ * the WhatsApp bot, or Prime), the same new status. "Noor moved 6 orders to
+ * confirmed" says who did what; "14 orders changed status" said neither.
  *
  * The hour is the UTC hour. Iraq is UTC+3 with no daylight saving, so it is
- * the hour the reader sees. `notification_unread_count()` uses the same key
- * (migration 20261111132409); keep the two in step.
+ * the hour the reader sees.
  */
-export function unreadUnitKey(n: Pick<FeedNotification, "id" | "type" | "created_at">): string {
+export function statusGroupKey(n: Pick<FeedNotification, "id" | "type" | "created_at" | "actor_name" | "payload">): string {
     if (n.type !== STATUS_CHANGED) return n.id;
-    return `status-hour:${Math.floor(new Date(n.created_at).getTime() / HOUR_MS)}`;
+    const hour = Math.floor(new Date(n.created_at).getTime() / HOUR_MS);
+    const to = typeof n.payload.new_status === "string" ? n.payload.new_status : "";
+    return `status:${hour}:${n.actor_name ?? ""}:${to}`;
 }
 
-/** How many separate unread things the loaded feed holds, as the bell counts them. */
-export function countUnreadUnits(items: FeedNotification[]): number {
-    const units = new Set<string>();
-    for (const n of items) if (!n.is_read) units.add(unreadUnitKey(n));
-    return units.size;
+/**
+ * How many of the loaded lines the bell counts: unread lines that need
+ * someone, new orders and team lines, never the reader's own
+ * (public.notification_unread_count does the same over every line).
+ */
+export function countBellUnread(items: FeedNotification[], me: string | null): number {
+    let count = 0;
+    for (const n of items) if (countsOnBell(n, me)) count += 1;
+    return count;
 }
 
 export interface FeedGroup {
@@ -49,9 +56,9 @@ export interface FeedGroup {
     rest: FeedNotification[];
     unread: boolean;
     /**
-     * Set when this group is an hour of order status changes: the start of
-     * that hour. Such a group shows as one summary line once it holds two or
-     * more changes, and opens to list them.
+     * Set when this group is one person's status changes to one status within
+     * an hour: the start of that hour. Such a group shows as one summary line
+     * once it holds two or more changes, and opens to list them.
      */
     statusHour?: Date;
 }
@@ -77,10 +84,11 @@ export interface FeedSection {
  * stops repeating itself.
  *
  * Order status changes are the exception: about 2 of every 3 notifications
- * are one, so all the status changes of one hour become one group, wherever
- * they sit in that hour. The group stays where its newest change is; other
- * alerts in between keep their own lines. Its key is the hour itself, so it
- * survives live updates and older pages loading in.
+ * are one, so one person's changes to one status within an hour become one
+ * group, wherever they sit in that hour. The group stays where its newest
+ * change is; other alerts in between keep their own lines. Its key is the
+ * hour, person and status, so it survives live updates and older pages
+ * loading in.
  */
 export function buildFeedSections(
     items: FeedNotification[],
@@ -92,7 +100,7 @@ export function buildFeedSections(
     const yesterdayKey = localDayKey(yesterday);
 
     const sections: FeedSection[] = [];
-    // Hour groups of the current section, by unit key.
+    // Status groups of the current section, by statusGroupKey.
     let hours = new Map<string, FeedGroup>();
 
     for (const n of items) {
@@ -115,7 +123,7 @@ export function buildFeedSections(
         }
 
         if (n.type === STATUS_CHANGED) {
-            const unit = unreadUnitKey(n);
+            const unit = statusGroupKey(n);
             const hour = hours.get(unit);
             if (hour) {
                 hour.rest.push(n);

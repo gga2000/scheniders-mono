@@ -91,6 +91,12 @@ interface FilterUISlice {
   primeQueue: PrimeQueueId | null;
   /** An order a card asked the returns desk to take in; the orders page opens the desk with it. */
   returnIntakeRequest: { orderId: string; at: number } | null;
+  /**
+   * A list another page asked the orders page to show (the bell's «افتحها» on
+   * new orders waiting): that status over every date. Works whether the
+   * orders page is open already or mounts next. Not persisted.
+   */
+  ordersDrillRequest: { status: string; at: number } | null;
   sortConfig: { key: string; direction: "asc" | "desc" } | null;
   sortConfigs: Array<{ key: string; direction: "asc" | "desc" }>;
   columnFilters: Record<string, string>;
@@ -115,6 +121,7 @@ interface FilterUISlice {
   setInTransitTodayOnly: (val: boolean) => void;
   setPrimeQueue: (val: PrimeQueueId | null) => void;
   requestReturnIntake: (orderId: string | null) => void;
+  requestOrdersDrill: (status: string | null) => void;
   toggleSort: (key: string, shiftKey?: boolean) => void;
   setColumnFilters: (filters: Record<string, string>) => void;
   setOpenFilterColumn: (val: string | null) => void;
@@ -291,6 +298,7 @@ export const useOrderStore = create<OrderStore>()(
       inTransitTodayOnly: false,
       primeQueue: null,
       returnIntakeRequest: null,
+      ordersDrillRequest: null,
       sortConfig: null,
       sortConfigs: [],
       columnFilters: {},
@@ -315,6 +323,7 @@ export const useOrderStore = create<OrderStore>()(
       setInTransitTodayOnly: (val) => set({ inTransitTodayOnly: val }),
       setPrimeQueue: (val) => set({ primeQueue: val }),
       requestReturnIntake: (orderId) => set({ returnIntakeRequest: orderId ? { orderId, at: Date.now() } : null }),
+      requestOrdersDrill: (status) => set({ ordersDrillRequest: status ? { status, at: Date.now() } : null }),
       toggleSort: (key, shiftKey) =>
         set((s) => {
           if (shiftKey) {

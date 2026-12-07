@@ -169,6 +169,21 @@ export function useOrdersPageModel() {
         if (days) useOrderStore.getState().setDatePreset(days.preset);
     }, [filtersSettled, setFilters]);
 
+    // The same from inside the app (the bell's «افتحها» on new orders waiting):
+    // a URL the page already holds would not apply again, a request does.
+    const ordersDrillRequest = useOrderStore(s => s.ordersDrillRequest);
+    useEffect(() => {
+        if (!filtersSettled || !ordersDrillRequest) return;
+        useOrderStore.getState().requestOrdersDrill(null);
+        setFilters(prev => ({
+            ...prev,
+            status: ordersDrillRequest.status as OrderFilters['status'],
+            dateFrom: undefined,
+            dateTo: undefined,
+        }));
+        useOrderStore.getState().setDatePreset(null);
+    }, [filtersSettled, ordersDrillRequest, setFilters]);
+
     // Products for Excel import matching, and the oversold count on Stock today.
     const { products } = useProductsCrud();
     const oversoldCount = useMemo(
