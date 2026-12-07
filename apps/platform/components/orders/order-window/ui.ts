@@ -4,6 +4,17 @@
  * a tinted pill without a border is information.
  */
 
+/** A white card on the window's soft body: products, the customer rail, a note. */
+export const OW_CARD = "rounded-[18px] border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_1px_2px_rgba(60,50,30,0.04)]";
+
+/**
+ * The picked one of a set of plain choices (a discount chip, a source, «عادي»).
+ * Its own colours, set on the window: ink on light, the dark theme's "selected"
+ * tint on dark. The hairline is an inset shadow, as the dark theme draws it.
+ */
+export const OW_ON =
+    "border-transparent bg-[var(--ow-on)] text-[var(--ow-on-text)] shadow-[inset_0_0_0_1px_var(--ow-on-line)] hover:bg-[var(--ow-on)]";
+
 /** A labelled button. */
 export const OW_BTN =
     "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-[var(--background)] disabled:cursor-not-allowed disabled:opacity-50";
@@ -19,6 +30,15 @@ export const OW_CHIP_BTN =
 /** A text input or select in edit mode. */
 export const OW_FIELD =
     "h-9 w-full rounded-xl border border-[var(--ow-line)] bg-[var(--card-bg)] px-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--card-border)]";
+
+/**
+ * Ref for a block that opens below the fold of a scrolling column («تفاصيل
+ * أكثر»): brings it into view as it appears. Declared once, so React calls it
+ * when the block mounts and not on every render.
+ */
+export const revealOnOpen = (element: HTMLElement | null) => {
+    element?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+};
 
 /** The caption above a field. */
 export const OW_LABEL = "mb-1 flex min-h-5 items-center gap-1.5 text-xs font-medium text-muted";

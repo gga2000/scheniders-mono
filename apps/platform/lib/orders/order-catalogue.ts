@@ -73,6 +73,15 @@ export function pickedLine(product: CatalogueProduct, variant: CatalogueVariant 
     };
 }
 
+/**
+ * The line one more plain unit of a product joins: its new-box line without a
+ * size, or -1 when the order holds none. An open-box line or a size is a
+ * different thing to pack, so neither takes the extra unit.
+ */
+export function plainLineIndex(items: ReadonlyArray<Pick<OrderItem, "product_id" | "variant_id" | "is_open_box">>, productId: string): number {
+    return items.findIndex((item) => item.product_id === productId && !item.variant_id && !item.is_open_box);
+}
+
 /** One line a reader can pick: a product, or one size or colour of it. */
 export interface CatalogueLine {
     product: CatalogueProduct;

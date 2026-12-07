@@ -11,6 +11,7 @@ import {
     withNewLines,
     withVoiceLines,
     type CatalogueProduct,
+    plainLineIndex,
 } from "./order-catalogue";
 
 const product = (id: string, extra: Partial<Product> = {}) =>
@@ -176,5 +177,23 @@ describe("withVoiceLines", () => {
         const fill = withVoiceLines(catalogue, [{ ref: 2, quantity: 2 }, { ref: 3, quantity: null }], have);
         expect(fill.items.map((line) => [line.variant_id, line.quantity])).toEqual([["m", 2], ["l", 1]]);
         expect(fill.changed).toBe(2);
+    });
+});
+
+describe("plainLineIndex", () => {
+    const items = [
+        { product_id: "a", is_open_box: true },
+        { product_id: "b", variant_id: "v1" },
+        { product_id: "a" },
+    ];
+
+    it("finds the new-box line without a size", () => {
+        expect(plainLineIndex(items, "a")).toBe(2);
+    });
+
+    it("says -1 when the product is only there as an open box or as a size, or not at all", () => {
+        expect(plainLineIndex(items.slice(0, 2), "a")).toBe(-1);
+        expect(plainLineIndex(items, "b")).toBe(-1);
+        expect(plainLineIndex(items, "c")).toBe(-1);
     });
 });

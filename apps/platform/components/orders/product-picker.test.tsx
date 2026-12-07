@@ -6,9 +6,14 @@ import { render, screen, fireEvent, cleanup, within } from "@testing-library/rea
 import type { Product, ProductVariant } from "@/types/product";
 
 // t() returns the key so assertions can target strings without coupling the
-// test to Arabic or English copy.
+// test to Arabic or English copy. Values it is given follow in brackets:
+// t("x.left", { count: 5 }) reads "x.left(5)".
 vi.mock("@/hooks/use-language", () => ({
-    useLanguage: () => ({ t: (key: string) => key, language: "ar" }),
+    useLanguage: () => ({
+        t: (key: string, vars?: unknown) =>
+            vars && typeof vars === "object" ? `${key}(${Object.values(vars).join(",")})` : key,
+        language: "ar",
+    }),
 }));
 
 const products: Product[] = [];
@@ -59,6 +64,13 @@ function renderPicker(onSelect = vi.fn()) {
     return { onSelect, ...render(<ProductPicker open onClose={vi.fn()} onSelect={onSelect} />) };
 }
 
+/** A product's name as shown. A search marks the matched word inside the name, so the name is read whole. */
+const shownName = (name: string) =>
+    screen.queryAllByTestId("picker-name").find((element) => element.textContent === name) ?? null;
+
+/** How many products the list holds, as written in the search box. */
+const shownCount = () => screen.getByTestId("picker-count").textContent;
+
 /** The collapsed group header, which also carries the filler count. */
 const fillerToggle = () =>
     screen.getByText(/orders\.productPicker\.fillerGroup/).closest("button") as HTMLElement;
@@ -86,11 +98,11 @@ describe("ProductPicker filler grouping", () => {
         expect(within(fillerToggle()).getByText(/\(2\)/)).toBeDefined();
     });
 
-    it("counts filler in the header total even while collapsed", () => {
+    it("counts filler in the total even while collapsed", () => {
         setProducts([MAIN, FILLER_A, FILLER_B]);
         renderPicker();
 
-        expect(screen.getByText(/^3 orders\.productPicker\.product/)).toBeDefined();
+        expect(shownCount()).toBe("orders.productPicker.count(3)");
     });
 
     it("reveals filler when the group is opened, and hides it again", () => {
@@ -122,7 +134,8 @@ describe("ProductPicker filler grouping", () => {
             target: { value: "تمر" },
         });
 
-        expect(screen.getByText("تمر كراميل")).toBeDefined();
+        expect(shownName("تمر كراميل")).not.toBeNull();
+        expect(shownCount()).toBe("orders.productPicker.results(1)");
     });
 
     it("leaves the group collapsed while main stock still matches the search", () => {
@@ -133,8 +146,8 @@ describe("ProductPicker filler grouping", () => {
             target: { value: "كراميل" },
         });
 
-        expect(screen.getByText("كراميل مملح")).toBeDefined();
-        expect(screen.queryByText("تمر كراميل")).toBeNull();
+        expect(shownName("كراميل مملح")).not.toBeNull();
+        expect(shownName("تمر كراميل")).toBeNull();
     });
 
     it("still shows the empty state when neither main nor filler matches", () => {
@@ -169,7 +182,7 @@ describe("ProductPicker filler grouping", () => {
         renderPicker();
 
         expect(screen.queryByText(/orders\.productPicker\.fillerGroup/)).toBeNull();
-        expect(screen.getByText(/^1 orders\.productPicker\.product/)).toBeDefined();
+        expect(shownCount()).toBe("orders.productPicker.count(1)");
     });
 });
 
@@ -177,12 +190,8 @@ describe("ProductPicker top-seller ordering", () => {
     const A = makeProduct({ id: "a", name: "عطر ألف" });
     const B = makeProduct({ id: "b", name: "عطر باء" });
     const C = makeProduct({ id: "c", name: "عطر جيم" });
-    const shownNames = () =>
-        [A, B, C].map((p) => p.name).filter((n) => screen.queryByText(n))
-            .sort((x, y) => {
-                const ex = screen.getByText(x), ey = screen.getByText(y);
-                return ex.compareDocumentPosition(ey) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-            });
+    // In the order the list shows them.
+    const shownNames = () => screen.queryAllByTestId("picker-name").map((element) => element.textContent);
 
     it("keeps catalogue order until recent sales load", () => {
         setProducts([A, B, C]);
@@ -246,8 +255,8 @@ describe("ProductPicker stock left", () => {
         setProducts([makeProduct({ id: "s1", name: "انفوي", stock_quantity: 202, reserved_quantity: 17, open_box_quantity: 5 })]);
         renderPicker();
 
-        expect(screen.getByText("جديد 185 متبقي")).toBeDefined();
-        expect(screen.getByText(/مفتوحة 5/)).toBeDefined();
+        expect(screen.getByTestId("picker-stock").textContent).toBe("orders.productPicker.stock.left(185)");
+        expect(screen.getByTestId("picker-open-box").textContent).toBe("orders.productPicker.stock.open(5)");
     });
 
     it("reads an oversold product as how many over, and skips filler", () => {
@@ -257,8 +266,8 @@ describe("ProductPicker stock left", () => {
         ]);
         renderPicker();
 
-        expect(screen.getByText("جديد 94 زيادة")).toBeDefined();
-        expect(screen.queryByText(/جديد 1 زيادة/)).toBeNull();
+        // Only the main product carries a stock mark: filler is not kept on the shelf.
+        expect(screen.getAllByTestId("picker-stock").map((element) => element.textContent)).toEqual(["orders.productPicker.stock.over(94)"]);
     });
 });
 
@@ -329,5 +338,96 @@ describe("ProductPicker sizes and colours", () => {
         expect(sellableVariants(tied).map((v) => v.name)).toEqual(["S", "M", "L"]);
         expect(sellableVariants(tied)).toEqual(sizesOnSale(tied));
         expect(sellableVariants(SHIRT).map((v) => v.id)).toEqual(sizesOnSale(SHIRT).map((v) => v.id));
+    });
+});
+
+describe("ProductPicker search", () => {
+    const ENVOY = makeProduct({ id: "e1", name: "عطر انفوي بلو", short_name: "انفوي", sku: "ENV-01" });
+    const FUSION = makeProduct({ id: "u1", name: "عطر فيوجن" });
+
+    const type = (text: string) => fireEvent.change(screen.getByPlaceholderText("orders.productPicker.search"), { target: { value: text } });
+
+    it("starts with the cursor in the search box", () => {
+        setProducts([ENVOY]);
+        renderPicker();
+        expect(document.activeElement).toBe(screen.getByPlaceholderText("orders.productPicker.search"));
+    });
+
+    it("finds a product when the letters are typed another way", () => {
+        setProducts([ENVOY, FUSION]);
+        renderPicker();
+        type("انفوى");
+        expect(shownName("عطر انفوي بلو")).not.toBeNull();
+        expect(shownName("عطر فيوجن")).toBeNull();
+    });
+
+    it("finds a product by its code", () => {
+        setProducts([ENVOY, FUSION]);
+        renderPicker();
+        type("env-01");
+        expect(shownName("عطر انفوي بلو")).not.toBeNull();
+        expect(shownCount()).toContain("orders.productPicker.results(1)");
+    });
+
+    it("marks the searched word inside the name", () => {
+        setProducts([ENVOY]);
+        renderPicker();
+        type("انفوى");
+        expect(document.querySelector("mark")?.textContent).toBe("انفوي");
+    });
+
+    it("clears the search in one press", () => {
+        setProducts([ENVOY, FUSION]);
+        renderPicker();
+        type("انفوي");
+        fireEvent.click(screen.getByRole("button", { name: "orders.productPicker.clearSearch" }));
+        expect(shownName("عطر فيوجن")).not.toBeNull();
+    });
+});
+
+describe("ProductPicker list parts and summary", () => {
+    const A = makeProduct({ id: "a", name: "عطر ألف", price: 10000 });
+    const B = makeProduct({ id: "b", name: "عطر باء", price: 25000 });
+
+    it("titles what sold in the last 30 days, says how many, and lists the rest under its own title", () => {
+        setProducts([A, B]);
+        recentLines = [{ product_id: "b", quantity: 7 }];
+        renderPicker();
+
+        expect(screen.getByText("orders.productPicker.top")).toBeDefined();
+        expect(screen.getByText("orders.productPicker.rest")).toBeDefined();
+        expect(screen.getByText("orders.productPicker.sold(7)")).toBeDefined();
+    });
+
+    it("shows no titles when nothing sold, and none while searching", () => {
+        setProducts([A, B]);
+        renderPicker();
+        expect(screen.queryByText("orders.productPicker.top")).toBeNull();
+
+        cleanup();
+        recentLines = [{ product_id: "b", quantity: 7 }];
+        renderPicker();
+        fireEvent.change(screen.getByPlaceholderText("orders.productPicker.search"), { target: { value: "عطر" } });
+        expect(screen.queryByText("orders.productPicker.top")).toBeNull();
+    });
+
+    it("says how many pieces are picked and what they come to", () => {
+        setProducts([A, B]);
+        renderPicker();
+        fireEvent.click(screen.getByText("عطر ألف"));
+        fireEvent.click(screen.getByText("عطر باء"));
+        const summary = screen.getByTestId("picker-summary").textContent ?? "";
+        expect(summary).toContain("orders.productPicker.pieces(2)");
+        expect(summary).toContain("35,000");
+    });
+
+    it("marks stock that is low, and stock that is gone", () => {
+        setProducts([
+            makeProduct({ id: "l", name: "قليل", stock_quantity: 3, low_stock_threshold: 5 }),
+            makeProduct({ id: "o", name: "نافد", stock_quantity: 0 }),
+        ]);
+        renderPicker();
+        expect(screen.getAllByTestId("picker-stock").map((element) => element.textContent))
+            .toEqual(["orders.productPicker.stock.low(3)", "orders.productPicker.stock.out"]);
     });
 });

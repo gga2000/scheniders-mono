@@ -97,6 +97,8 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         handleUpdateItemQuantity,
         handleAddItem,
         handleProductSelect,
+        discountRule,
+        applyDiscountRule,
         showProductPicker,
         setShowProductPicker,
         orderDateError,
@@ -104,7 +106,9 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         order,
         setOrder,
         onUpdate,
-        t
+        t,
+        // The wide window shows the rule and lets it follow the products; the phone sheet keeps the stored amount.
+        discountFollowsItems: !isMobile,
     });
 
     const primeEdit = usePrimeEditReview({ order, formData, isEditing, handleSave });
@@ -376,6 +380,8 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         handleUpdateItemQuantity,
         handleAddItem,
         handleProductSelect,
+        discountRule,
+        applyDiscountRule,
         showProductPicker,
         setShowProductPicker,
         orderDateError,

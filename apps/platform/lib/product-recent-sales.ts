@@ -73,3 +73,14 @@ export function sortByRecentSales<T extends { id: string }>(products: T[], units
         .sort((a, b) => b.sold - a.sold || a.index - b.index)
         .map(({ product }) => product);
 }
+
+/**
+ * The products ordered most in the window, best first: what a quick-add row
+ * offers. Only products that sold at all, so a shop with no recent orders gets
+ * none rather than the first few of its catalogue.
+ */
+export function topSellers<T extends { id: string }>(products: T[], units: Map<string, number>, limit: number): T[] {
+    return sortByRecentSales(products, units)
+        .filter((product) => (units.get(product.id) ?? 0) > 0)
+        .slice(0, limit);
+}
