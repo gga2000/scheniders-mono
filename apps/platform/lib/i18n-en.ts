@@ -18,6 +18,7 @@ import { planTranslations } from "@/lib/i18n-plans";
 import { whatsappTranslations } from "@/lib/i18n-whatsapp";
 import { shipExportTranslations } from "@/lib/i18n-ship-export";
 import { bookingsTranslations } from "@/lib/i18n-bookings";
+import { notificationCenterTranslations } from "@/lib/i18n-notification-center";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -37,6 +38,7 @@ export const en: Record<string, string> = {
     ...whatsappTranslations("en"),
     ...shipExportTranslations("en"),
     ...bookingsTranslations("en"),
+    ...notificationCenterTranslations("en"),
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",

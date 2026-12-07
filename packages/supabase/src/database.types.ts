@@ -10430,8 +10430,40 @@ export type Database = {
         }
         Returns: boolean
       }
+      notification_attention: {
+        Args: never
+        Returns: {
+          created_at: string
+          entity_id: string
+          entity_label: string
+          entity_type: string
+          id: string
+          key: string
+          payload: Json
+          priority: string
+          type: string
+        }[]
+      }
+      notification_facets: {
+        Args: { p_since?: string }
+        Returns: {
+          amount: number
+          facet: string
+          key: string
+          total: number
+          unread: number
+        }[]
+      }
       notification_feed: {
-        Args: { p_before?: string; p_filter?: string; p_limit?: number }
+        Args: {
+          p_actor?: string
+          p_before?: string
+          p_filter?: string
+          p_limit?: number
+          p_search?: string
+          p_since?: string
+          p_unread?: boolean
+        }
         Returns: {
           actor_avatar: string
           actor_name: string
@@ -10443,10 +10475,23 @@ export type Database = {
           group_key: string
           id: string
           is_read: boolean
+          kind: string
+          order_city: string
+          order_customer: string
+          order_item: string
+          order_item_image: string
+          order_item_lines: number
+          order_item_qty: number
+          order_source: string
+          order_total: number
           payload: Json
           priority: string
           type: string
         }[]
+      }
+      notification_kind: {
+        Args: { p_category: string; p_type: string }
+        Returns: string
       }
       notification_stats: {
         Args: { p_days?: number }
