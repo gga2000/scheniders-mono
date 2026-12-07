@@ -13,12 +13,15 @@ export function FullCardPrice({ m }: { m: OrderCardModel }) {
     const { delivery, discountAmount, getLayoutId, isReturn, listTotal, order, orderReasonInfo, t, totalBeforeDiscount } = m;
     return (
         <>
-            {/* PRICE SECTION - Hidden on mobile (shown at bottom instead) */}
-            <motion.div layoutId={getLayoutId(`order-price-${order.id}-${order.status}`)} className="hidden md:block text-right min-w-[100px] flex-shrink-0">
+            {/* PRICE SECTION - Hidden on mobile (shown at bottom instead).
+                Tablet (768-1279 px): at most 136 px wide, so a long ad name
+                ("Facebook · Mobile Reels") is cut short instead of pushing the
+                price off the card's first line. */}
+            <motion.div layoutId={getLayoutId(`order-price-${order.id}-${order.status}`)} className="hidden md:block text-right min-w-[100px] flex-shrink-0 md:max-xl:max-w-[136px]">
                 {/* Which ad brought this order in — `source` only says LightFunnels. */}
                 {(order.attribution || order.ad_channel) && (
                     <div className="mb-1 flex justify-end">
-                        <AdChannelBadge attribution={order.attribution} channel={order.ad_channel} />
+                        <AdChannelBadge attribution={order.attribution} channel={order.ad_channel} className="max-w-full" />
                     </div>
                 )}
                 {(order.payment_status === "paid" || order.payment_status === "prepaid") ? (

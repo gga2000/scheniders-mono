@@ -73,10 +73,13 @@ function PrimeBandFor({ m }: { m: OrderCardModel }) {
         <div
             data-prime-band={track.state}
             onClick={(e) => e.stopPropagation()}
-            className={cn("hidden border-t border-dashed border-[#E7E2D9] md:block dark:border-white/10", BAND_BG[track.state])}
+            className={cn("hidden border-t border-dashed border-[#E7E2D9] md:block md:max-xl:@container/prime-band dark:border-white/10", BAND_BG[track.state])}
         >
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 py-3.5 pl-6 pr-4">
-                <div className="grid grid-cols-[minmax(0,1fr)_260px] items-center gap-7">
+                {/* Tablet (768-1279 px) band under 800 px: the five steps take the
+                    full width and the status goes under them, so step names show
+                    in full instead of «…وت». Wider: side by side, as on a computer. */}
+                <div className="grid grid-cols-[minmax(0,1fr)_260px] items-center gap-7 md:max-xl:@max-[800px]/prime-band:grid-cols-1 md:max-xl:@max-[800px]/prime-band:gap-2">
                     <PrimeTrackLine track={track} branchName={band.branchName} />
                     <button
                         type="button"

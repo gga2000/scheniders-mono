@@ -82,7 +82,7 @@ const BOX = "w-0 min-w-full rounded-[10px] border border-[var(--card-border)] bg
  * one line. A click lists every message: who sent it, when it went, arrived and
  * was read, and what the customer pressed or wrote.
  */
-export function WhatsAppStepsStrip({ order, onOpenHistory }: { order: Order; onOpenHistory: () => void }) {
+export function WhatsAppStepsStrip({ order, onOpenHistory, className }: { order: Order; onOpenHistory: () => void; className?: string }) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const live = order.status === "new" || order.status === "contacted";
@@ -113,7 +113,7 @@ export function WhatsAppStepsStrip({ order, onOpenHistory }: { order: Order; onO
                     aria-label={t("orders.wa.panel.open")}
                     data-testid="whatsapp-steps"
                     data-mode={strip.mode}
-                    className={cn(BOX, strip.mode === "running" ? "flex flex-col gap-1.5 px-2 py-1.5" : "flex h-[30px] items-center gap-1.5 px-2")}
+                    className={cn(BOX, strip.mode === "running" ? "flex flex-col gap-1.5 px-2 py-1.5" : "flex h-[30px] items-center gap-1.5 px-2", className)}
                 >
                     {strip.mode === "running" ? (
                         <>

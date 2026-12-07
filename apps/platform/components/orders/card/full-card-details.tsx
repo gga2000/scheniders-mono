@@ -22,7 +22,7 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
             {/* On a tablet (768-1279 px) this column never gets narrower than
                 200 px: the card's row wraps its buttons to a new line first
                 (order-card.tsx), so the product name and phone stay readable. */}
-            <div className="flex-1 min-w-0 md:max-xl:min-w-[200px] space-y-2 hidden md:block overflow-hidden">
+            <div className="flex-1 min-w-0 md:max-xl:@min-[920px]/card-row:min-w-[180px] space-y-2 hidden md:block overflow-hidden">
                 {/* Product Row */}
                 <div className="flex items-center gap-3">
                     {/* Product Thumbnail - hidden in semi-compact */}
@@ -195,8 +195,12 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
                     </div>
                 </div>
 
-                {/* Phone & Address Row - Desktop only */}
-                <div className="hidden md:flex items-center gap-4 text-sm overflow-hidden">
+                {/* Phone & Address Row - Desktop only. Narrow tablet card (under
+                    920 px inside, see order-card.tsx): the address gets a line of
+                    its own under the phone, instead of the one or two letters left
+                    beside it. One line keeps the card no taller than the customer
+                    column beside it. */}
+                <div className="hidden md:flex items-center gap-4 text-sm overflow-hidden md:max-xl:@max-[920px]/card-row:flex-wrap md:max-xl:@max-[920px]/card-row:gap-y-1">
                     {/* Primary Phone */}
                     <div className="flex items-center gap-1.5 text-foreground">
                         {/* Validation indicator */}
@@ -262,9 +266,9 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
                     {/* Divider */}
                     {fullAddress && (
                         <>
-                            <span className="text-[var(--card-border)]">|</span>
+                            <span className="text-[var(--card-border)] md:max-xl:@max-[920px]/card-row:hidden">|</span>
                             {/* Address */}
-                            <div className="flex items-center gap-1.5 text-muted flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 text-muted flex-1 min-w-0 md:max-xl:@max-[920px]/card-row:basis-full">
                                 {/* Only show warning if address_details is empty */}
                                 {(!order.address_details || order.address_details.trim() === '') && (
                                     <span

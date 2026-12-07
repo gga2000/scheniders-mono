@@ -105,7 +105,8 @@ export function AdChannelBadge({ attribution, channel, className, compact = fals
             <ChannelGlyph channel={resolved.channel} className="h-3 w-3 flex-shrink-0" />
             <span dir="ltr" className={iconOnly ? "sr-only" : undefined}>{label}</span>
             {placement && (
-                <span className="font-medium opacity-70" dir="ltr">· {placement}</span>
+                // Shrinks to "· Mob…" when the badge is given less room than it needs.
+                <span className="min-w-0 truncate font-medium opacity-70" dir="ltr">· {placement}</span>
             )}
         </span>
     );

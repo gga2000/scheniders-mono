@@ -152,12 +152,14 @@ export function SavedViewsTabs({
 
                                         {activePresetId === preset.id && <Check className="w-4 h-4 mr-2" />}
 
+                                        {/* Shown on hover with a mouse. A touch screen (iPad) has no hover, so
+                                            there it always shows: a finger never taps an invisible delete. */}
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 onDelete(preset.id);
                                             }}
-                                            className="opacity-0 group-hover:opacity-100 p-1 rounded-full hover:bg-rose-100 text-rose-500 transition-all"
+                                            className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 p-1 rounded-full hover:bg-rose-100 text-rose-500 transition-all"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
                                         </button>

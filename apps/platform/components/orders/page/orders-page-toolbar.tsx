@@ -191,8 +191,10 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                         )}
                                     >
 
-                                    {/* View Group */}
-                                    <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0 min-w-min">
+                                    {/* View Group. Tablet: the groups wrap onto a second line, and each
+                                        group's blur makes its own layer, so the saved views menu opened
+                                        here would slide under the groups below; z-20 keeps it on top. */}
+                                    <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0 min-w-min md:max-xl:relative md:max-xl:z-20">
                                         <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.view")}</span>
                                         <div className="flex items-center gap-1.5">
                                             {/* Saved Views Dropdown */}
