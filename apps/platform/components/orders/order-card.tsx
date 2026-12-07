@@ -191,9 +191,8 @@ function FullOrderCard(props: OrderCardProps) {
                         <div className="flex flex-wrap items-center justify-end gap-1.5 empty:hidden">
                             <PrimeChip order={order} />
                         </div>
-                        <FullCardActions m={m} />
-                        {/* WhatsApp steps under the buttons (Minors #3, Ali 12-06): no wider than the dock above */}
-                        <WhatsAppStepsStrip order={order} onOpenHistory={() => onViewDetails(order)} />
+                        {/* WhatsApp line in the buttons' tray (Minors #3: Ali 12-06 steps, 12-07 one tray + dots); no wider than the buttons */}
+                        <FullCardActions m={m} footer={<WhatsAppStepsStrip order={order} docked={m.actionDock} onOpenHistory={() => onViewDetails(order)} />} />
                     </div>
                 </div>
                 <PrimeBands m={m} />

@@ -3969,6 +3969,92 @@ export type Database = {
           },
         ]
       }
+      offer_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event: string
+          id: string
+          offer_id: string
+          order_id: string
+          placement: string
+          price: number | null
+          product_id: string
+          source: string
+          tenant_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event: string
+          id?: string
+          offer_id: string
+          order_id: string
+          placement: string
+          price?: number | null
+          product_id: string
+          source: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event?: string
+          id?: string
+          offer_id?: string
+          order_id?: string
+          placement?: string
+          price?: number | null
+          product_id?: string
+          source?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offer_settings: {
+        Row: {
+          confirm_helper_enabled: boolean
+          offers_paused: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          confirm_helper_enabled?: boolean
+          offers_paused?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          confirm_helper_enabled?: boolean
+          offers_paused?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_deletion_log: {
         Row: {
           deleted_at: string
@@ -4944,39 +5030,70 @@ export type Database = {
       }
       post_purchase_offers: {
         Row: {
+          copy: Json | null
           created_at: string
           display_order: number
           id: string
           is_active: boolean
+          last_chance_price: number | null
+          last_chance_product_id: string | null
+          look: string
+          loss_confirmed_at: string | null
+          name: string | null
           offer_price: number
           offer_product_id: string
           tenant_id: string
+          trigger_category_ids: string[]
           trigger_product_ids: string[]
+          updated_at: string
           window_minutes: number
         }
         Insert: {
+          copy?: Json | null
           created_at?: string
           display_order?: number
           id?: string
           is_active?: boolean
+          last_chance_price?: number | null
+          last_chance_product_id?: string | null
+          look?: string
+          loss_confirmed_at?: string | null
+          name?: string | null
           offer_price: number
           offer_product_id: string
           tenant_id: string
+          trigger_category_ids?: string[]
           trigger_product_ids?: string[]
+          updated_at?: string
           window_minutes?: number
         }
         Update: {
+          copy?: Json | null
           created_at?: string
           display_order?: number
           id?: string
           is_active?: boolean
+          last_chance_price?: number | null
+          last_chance_product_id?: string | null
+          look?: string
+          loss_confirmed_at?: string | null
+          name?: string | null
           offer_price?: number
           offer_product_id?: string
           tenant_id?: string
+          trigger_category_ids?: string[]
           trigger_product_ids?: string[]
+          updated_at?: string
           window_minutes?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "post_purchase_offers_last_chance_product_id_fkey"
+            columns: ["last_chance_product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "post_purchase_offers_offer_product_id_fkey"
             columns: ["offer_product_id"]
@@ -5538,9 +5655,11 @@ export type Database = {
           description: string | null
           discount_percentage: number
           display_order: number
+          fixed_price: number | null
           headline: string | null
           id: string
           is_active: boolean
+          loss_confirmed_at: string | null
           product_id: string
           tenant_id: string | null
         }
@@ -5550,9 +5669,11 @@ export type Database = {
           description?: string | null
           discount_percentage?: number
           display_order?: number
+          fixed_price?: number | null
           headline?: string | null
           id?: string
           is_active?: boolean
+          loss_confirmed_at?: string | null
           product_id: string
           tenant_id?: string | null
         }
@@ -5562,9 +5683,11 @@ export type Database = {
           description?: string | null
           discount_percentage?: number
           display_order?: number
+          fixed_price?: number | null
           headline?: string | null
           id?: string
           is_active?: boolean
+          loss_confirmed_at?: string | null
           product_id?: string
           tenant_id?: string | null
         }
@@ -9976,6 +10099,24 @@ export type Database = {
         Args: { p_follower_count: number }
         Returns: Database["public"]["Enums"]["lead_tier"]
       }
+      confirm_helper_add_line: {
+        Args: {
+          _offer_id: string
+          _order_id: string
+          _source: string
+          _version: number
+        }
+        Returns: Json
+      }
+      confirm_helper_note: {
+        Args: {
+          _event: string
+          _offer_id: string
+          _order_id: string
+          _source: string
+        }
+        Returns: undefined
+      }
       consume_rate_limit: {
         Args: { _key: string; _limit: number; _window_seconds: number }
         Returns: {
@@ -10459,6 +10600,10 @@ export type Database = {
         }[]
       }
       notification_unread_count: { Args: never; Returns: number }
+      offer_stats: {
+        Args: { _since: string; _tenant_id: string }
+        Returns: Json
+      }
       order_base_id: { Args: { _order_id: string }; Returns: string }
       order_search_matches: {
         Args: {

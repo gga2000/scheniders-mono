@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The deal page: the approved copy and numbers on screen, the real clock
-// closing it at zero, and the last-chance screen at the SAME price. The
+// closing it at zero, and the last-chance screen. The
 // overlay is portalled to <body>, so the tests read the whole document.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,7 +76,7 @@ describe("DealOverlay", () => {
   it("shows the headline, the price, the ladder, the new total and a button that names the price", () => {
     mount("main");
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("حصّل هذا العطر بأقل من سعر الجملة!")).toBeTruthy();
+    expect(screen.getByText(DEAL_COPY_DEFAULTS.deal_headline_i18n.ar)).toBeTruthy();
     expect(screen.getByRole("button", { name: "ضيف انفوي لطلبي بـ 19,000" })).toBeTruthy();
     const text = document.body.textContent ?? "";
     for (const s of ["19,000", "42,000", "24,000", "توفّر 23,000", "55,750", "09:42", "لا شكراً، ما أريد أوفّر 23,000"]) {

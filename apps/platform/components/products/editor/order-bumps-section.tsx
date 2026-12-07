@@ -3,7 +3,8 @@
 import { formatIQD } from "@/lib/utils";
 
 import { useState, useMemo } from "react";
-import { Zap, Plus, Trash2, Search, Package, Check } from "lucide-react";
+import Link from "next/link";
+import { Zap, Plus, Trash2, Search, Package, Check, Gift, ArrowUpRight } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Product } from "@/lib/supabase";
 import { useProductsCrud } from "@/hooks/use-products-crud";
@@ -12,6 +13,10 @@ import { useLanguage } from "@/hooks/use-language";
 export interface OrderBumpFormData {
     bump_product_id: string;
     discount_percentage: number;
+    /** A fixed price set on the Offers page (null = the percentage). This
+     *  section shows it and never writes it: the price and its below-cost
+     *  check are the Offers page's. */
+    fixed_price?: number | null;
     headline: string;
     description: string;
     display_order: number;
@@ -90,6 +95,18 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
 
     return (
         <div className="space-y-5">
+            {/* Offers live on their own page now; this list keeps working. */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--card-border)] px-3 py-2" data-testid="bumps-offers-link">
+                <span className="flex items-center gap-2 text-sm text-foreground" dir="auto">
+                    <Gift className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    {t("offers.links.title")}
+                </span>
+                <Link href="/offers" className="inline-flex items-center gap-1 text-sm font-semibold text-foreground underline underline-offset-4">
+                    {t("offers.links.open")}
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+            </div>
+
             {/* Header */}
             <div className="flex items-center justify-end">
                 <button
@@ -178,7 +195,8 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                         bump_product_image: saved.bump_product_image || live?.image_url || undefined,
                     };
                     const originalPrice = bump.bump_product_price || 0;
-                    const discountedPrice = getDiscountedPrice(originalPrice, bump.discount_percentage);
+                    const fixed = bump.fixed_price != null && bump.fixed_price > 0 ? bump.fixed_price : null;
+                    const discountedPrice = fixed ?? getDiscountedPrice(originalPrice, bump.discount_percentage);
 
                     return (
                         <motion.div
@@ -197,6 +215,8 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                     type="button"
                                     role="switch"
                                     aria-checked={bump.is_active}
+                                    disabled={fixed !== null}
+                                    title={fixed !== null ? t("offers.links.fixedHint") : undefined}
                                     onClick={() => updateBump(index, { is_active: !bump.is_active })}
                                     className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${
                                         bump.is_active ? "bg-emerald-500" : "bg-gray-300"
@@ -231,7 +251,7 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
 
                                 {/* Prices */}
                                 <div className="flex items-center gap-2 shrink-0">
-                                    {bump.discount_percentage > 0 ? (
+                                    {fixed !== null || bump.discount_percentage > 0 ? (
                                         <>
                                             <span className="text-sm text-muted line-through">
                                                 {formatIQD(originalPrice)}
@@ -275,7 +295,15 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                 />
                             </div>
 
-                            {/* Bottom row: discount */}
+                            {/* Bottom row: discount, or the fixed price the Offers page set */}
+                            {fixed !== null ? (
+                                <p className="flex flex-wrap items-center gap-2 text-sm text-foreground" dir="auto" data-testid="bump-fixed-price">
+                                    {t("offers.links.fixed", { price: formatIQD(fixed) })}
+                                    <Link href="/offers" className="font-semibold underline underline-offset-4">
+                                        {t("offers.links.open")}
+                                    </Link>
+                                </p>
+                            ) : (
                             <div className="flex items-center gap-3">
                                 <div className="flex items-center gap-2">
                                     <input
@@ -298,6 +326,7 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                     </span>
                                 )}
                             </div>
+                            )}
 
                             {/* Preview card */}
                             <div className="space-y-1">
@@ -315,7 +344,7 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                                 {bump.description || "Get it at a special price when you order now."}
                                             </p>
                                             <div className="flex items-center gap-2 mt-1">
-                                                {bump.discount_percentage > 0 ? (
+                                                {fixed !== null || bump.discount_percentage > 0 ? (
                                                     <>
                                                         <span className="text-xs text-yellow-700 line-through dark:text-yellow-300">
                                                             {formatIQD(originalPrice)}

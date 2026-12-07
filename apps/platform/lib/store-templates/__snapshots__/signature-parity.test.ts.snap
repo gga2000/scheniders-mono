@@ -1381,12 +1381,12 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "accept_label_i18n": {
-              "ar": "نعم، ضيفها",
+              "ar": "إي، ضيفها",
               "en": "Yes, add it",
             },
             "accepted_i18n": {
-              "ar": "تمت الإضافة ✓ مجموع طلبك الجديد {total}",
-              "en": "Added ✓ Your new order total is {total}",
+              "ar": "انضافت لطلبك. مجموع طلبك هسه {total}",
+              "en": "Added. Your order total is now {total}",
             },
             "decline_label_i18n": {
               "ar": "لا، شكراً",

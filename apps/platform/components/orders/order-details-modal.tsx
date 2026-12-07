@@ -8,6 +8,7 @@ import { OrderItemsEditor } from "./order-items-editor";
 import { OrderNotes } from "./order-notes";
 import { OrderAdProfit } from "./order-ad-profit";
 import { OrderGiftBlock } from "./order-gift-block";
+import { ConfirmHelperBox } from "./confirm-helper-box";
 import { SplitOrderDialog } from "./split-order-dialog";
 import { CreateOrderModal } from "./create-order-modal";
 import { XCircle } from "lucide-react";
@@ -33,7 +34,7 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
         );
     }
     const m: OrderDetailsView = { ...base, ...buildOrderDetailsActions(base, order), order };
-    const { open, onStatusUpdate, checkOrderIdExists, isMobile, t, PromptComponent, recordContact, isEditing, formData, handleEdit, updateFormData, handleRemoveItem, handleUpdateItemQuantity, handleAddItem, handleProductSelect, showProductPicker, setShowProductPicker, orderDateError, hasUnsavedEdits, closeDialog, getBlacklistEntry, addToBlacklist, removeFromBlacklist, blacklistDialogOpen, setBlacklistDialogOpen, blacklistDialogMode, activeTab, isUpdatingStatus, showSplitDialog, setShowSplitDialog, handleSplitOrder, handleStatusChange, showCreateOrderModal, setShowCreateOrderModal, orderInitialData, setOrderInitialData, createOrder, ContentWrapper, primeEdit } = m;
+    const { open, onStatusUpdate, checkOrderIdExists, isMobile, t, PromptComponent, recordContact, isEditing, formData, handleEdit, updateFormData, handleRemoveItem, handleUpdateItemQuantity, handleAddItem, handleProductSelect, showProductPicker, setShowProductPicker, orderDateError, hasUnsavedEdits, closeDialog, getBlacklistEntry, addToBlacklist, removeFromBlacklist, blacklistDialogOpen, setBlacklistDialogOpen, blacklistDialogMode, activeTab, isUpdatingStatus, showSplitDialog, setShowSplitDialog, handleSplitOrder, handleStatusChange, showCreateOrderModal, setShowCreateOrderModal, orderInitialData, setOrderInitialData, createOrder, ContentWrapper, primeEdit, setOrder } = m;
 
     return (
         <>
@@ -96,6 +97,14 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
 
                             {/* The gift: card, sender, receiver, who pays, print */}
                             {!isEditing && <OrderGiftBlock order={order} />}
+
+                            {/* The confirm helper (a shop switch): the offer to suggest while confirming a new order */}
+                            {!isEditing && (
+                                <ConfirmHelperBox
+                                    order={order}
+                                    onAdded={(next) => setOrder((current) => (current ? { ...current, ...next } : current))}
+                                />
+                            )}
 
                             {/* Products Card */}
                             <OrderItemsEditor

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { RenderPage, toSectionTenant, withDefaultSections } from "@scheniders/sections";
+import { RenderPage, toSectionTenant, withDefaultSections, withOfferSection } from "@scheniders/sections";
 import { isBuilderConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listProducts, listCategories } from "@/lib/queries";
@@ -13,6 +13,7 @@ import {
 import { V2Page } from "@/components/v2-page";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { storeDisplayName } from "@/lib/seo";
+import { storeOffersOn } from "@/lib/offer-gate";
 
 interface Props {
   params: Promise<{ tenant: string }>;
@@ -65,13 +66,18 @@ export default async function CheckoutSuccessPage({
   // shoppers a call within 30 minutes, same-day dispatch and a check before
   // paying.
   const v2 = tenant.store_config_v2 ?? null;
-  const page =
+  const shopPage =
     pickV2Page(v2, "checkout_success") ??
     withDefaultSections({ page_id: "checkout_success", sections: [] });
-  const [products, categories] = await Promise.all([
+  const [products, categories, offersOn] = await Promise.all([
     listProducts(tenant.id, { limit: RELATED_POOL }),
     listCategories(tenant.id),
+    storeOffersOn(tenant.id),
   ]);
+  // A shop with offers shows the after-order offer here even when the
+  // merchant never placed the section (lib/post-purchase-deals
+  // thankYouPageShowsOffers says the same to the checkout).
+  const page = offersOn ? withOfferSection(shopPage) : shopPage;
   const runtime = buildRuntimeContext({
     pageId: "checkout_success",
     locale: v2?.default_locale ?? "ar",

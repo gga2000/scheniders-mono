@@ -84,6 +84,9 @@ export const checkoutOrderBodySchema = z.object({
   loyalty_order_number: z.string().trim().min(1).max(40).optional(),
   /** Referral: a friend's code (server re-checks eligibility + prices it). */
   referral_code: z.string().min(1).max(32).optional(),
+  /** The order form's add-on box was on screen: its bump id, counted as
+   *  shown for the merchant's Offers page (checked against the order). */
+  offer_shown: z.string().uuid().optional(),
   // accepted and dropped — not forwarded to the order pipeline
   subtotal: z.number().optional(),
   locale: z.string().optional(),
@@ -142,6 +145,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       redeemPoints: data.redeem_points,
       loyaltyOrderNumber: data.loyalty_order_number,
       referralCode: data.referral_code,
+      ...(data.offer_shown ? { offerShown: data.offer_shown } : {}),
       delivery: data.delivery,
       ...(data.gift ? { gift: data.gift } : {}),
       customer: {

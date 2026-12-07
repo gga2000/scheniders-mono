@@ -35,6 +35,7 @@ export * from "./shop-identity";
 export * from "./order-bumps";
 export * from "./pixel";
 export * from "./post-purchase";
+export * from "./offers";
 export * from "./price-tiers";
 export * from "./product-attribute";
 // MOVED TO SUBPATH EXPORT: export * from "./preview-token";
