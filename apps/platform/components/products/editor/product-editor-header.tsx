@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, RotateCcw, Circle, Copy } from "lucide-react";
+import { ArrowLeft, Save, RotateCcw, Circle, ExternalLink, Lock } from "lucide-react";
 import { motion } from "framer-motion";
+import { Switch } from "@scheniders/ui/switch";
 import { useLanguage } from "@/hooks/use-language";
+import { ProductEditorMenu } from "./product-editor-menu";
 
 interface ProductEditorHeaderProps {
     productName: string;
@@ -14,6 +16,15 @@ interface ProductEditorHeaderProps {
     onSave: () => void;
     onDiscard: () => void;
     onDuplicate?: () => void;
+    /** Archive or bring back (the ⋯ menu); the change is kept with Save, like every field. */
+    onArchive?: () => void;
+    onRestore?: () => void;
+    /** «ظاهر بالمتجر»: left out for a supply, which the store never shows, and for an archived product. */
+    visible?: { on: boolean; onChange: (on: boolean) => void };
+    /** The saved product's page on the store; left out while it cannot be opened there. */
+    storeUrl?: string;
+    /** A member without products.edit: the page reads, nothing saves. */
+    readOnly?: boolean;
     children?: React.ReactNode;
 }
 
@@ -26,6 +37,11 @@ export function ProductEditorHeader({
     onSave,
     onDiscard,
     onDuplicate,
+    onArchive,
+    onRestore,
+    visible,
+    storeUrl,
+    readOnly = false,
     children,
 }: ProductEditorHeaderProps) {
     const router = useRouter();
@@ -59,10 +75,18 @@ export function ProductEditorHeader({
                             {mode === "create" ? t("products.ed.newProduct") : (productName || t("products.ed.untitled"))}
                         </h1>
                     </div>
-                    <span className={`hidden sm:inline px-3 py-1 rounded-full text-xs font-medium shrink-0 ${statusColors[status]}`}>
-                        {t(`products.ed.status.${status}`)}
-                    </span>
-                    {children ? (
+                    {/* Active is the normal case and says nothing; only archived (or an old draft) earns a pill. */}
+                    {status !== "active" && (
+                        <span className={`hidden sm:inline px-3 py-1 rounded-full text-xs font-medium shrink-0 ${statusColors[status]}`}>
+                            {t(`products.ed.status.${status}`)}
+                        </span>
+                    )}
+                    {readOnly ? (
+                        <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-muted shrink-0">
+                            <Lock className="w-3.5 h-3.5" />
+                            {t("products.ed.readOnly")}
+                        </span>
+                    ) : children ? (
                         <div className="shrink-0">{children}</div>
                     ) : isDirty ? (
                         <motion.div
@@ -78,17 +102,32 @@ export function ProductEditorHeader({
 
                 {/* Right: Actions */}
                 <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                    {mode === "edit" && onDuplicate && (
-                        <button
-                            onClick={onDuplicate}
-                            aria-label={t("products.ed.duplicate")}
-                            className="px-3 sm:px-4 py-2.5 bg-[var(--card-bg)] border border-[var(--card-border)] text-foreground rounded-xl text-sm font-medium hover:bg-[var(--background)] transition-colors flex items-center gap-2"
-                        >
-                            <Copy className="w-4 h-4" />
-                            <span className="hidden sm:inline">{t("products.ed.duplicate")}</span>
-                        </button>
+                    {visible && (
+                        <label className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-foreground cursor-pointer has-[:disabled]:cursor-not-allowed">
+                            <Switch
+                                checked={visible.on}
+                                onCheckedChange={visible.onChange}
+                                disabled={readOnly}
+                                aria-describedby="product-visible-note"
+                            />
+                            <span>{t("products.ed.showInStore")}</span>
+                            <span id="product-visible-note" className="sr-only">
+                                {visible.on ? t("products.ed.visible") : t("products.ed.hidden")}
+                            </span>
+                        </label>
                     )}
-                    {isDirty && (
+                    {storeUrl && (
+                        <a
+                            href={storeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 sm:px-4 py-2.5 text-foreground rounded-xl text-sm font-medium hover:bg-[var(--card-bg)] transition-colors flex items-center gap-2"
+                        >
+                            <ExternalLink className="w-4 h-4" />
+                            <span className="hidden sm:inline">{t("products.ed.openInStore")}</span>
+                        </a>
+                    )}
+                    {!readOnly && isDirty && (
                         <button
                             onClick={onDiscard}
                             aria-label={t("products.ed.discard")}
@@ -98,24 +137,29 @@ export function ProductEditorHeader({
                             <span className="hidden sm:inline">{t("products.ed.discard")}</span>
                         </button>
                     )}
-                    <button
-                        onClick={onSave}
-                        data-guide="product-save"
-                        disabled={saving || (!isDirty && mode === "edit")}
-                        className="px-4 sm:px-6 py-2.5 bg-[var(--ink)] text-white rounded-xl text-sm font-medium hover:opacity-90 transition-all disabled:bg-[var(--background)] disabled:text-[var(--foreground-muted)] disabled:border disabled:border-[var(--card-border)] disabled:cursor-not-allowed flex items-center gap-2"
-                    >
-                        {saving ? (
-                            <>
-                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                {t("products.ed.saving")}
-                            </>
-                        ) : (
-                            <>
-                                <Save className="w-4 h-4" />
-                                {mode === "create" ? t("products.ed.create") : t("products.ed.save")}
-                            </>
-                        )}
-                    </button>
+                    {!readOnly && mode === "edit" && (
+                        <ProductEditorMenu onDuplicate={onDuplicate} onArchive={onArchive} onRestore={onRestore} />
+                    )}
+                    {!readOnly && (
+                        <button
+                            onClick={onSave}
+                            data-guide="product-save"
+                            disabled={saving || (!isDirty && mode === "edit")}
+                            className="px-4 sm:px-6 py-2.5 bg-[var(--ink)] text-white rounded-xl text-sm font-medium hover:opacity-90 transition-all disabled:bg-[var(--background)] disabled:text-[var(--foreground-muted)] disabled:border disabled:border-[var(--card-border)] disabled:cursor-not-allowed flex items-center gap-2"
+                        >
+                            {saving ? (
+                                <>
+                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                    {t("products.ed.saving")}
+                                </>
+                            ) : (
+                                <>
+                                    <Save className="w-4 h-4" />
+                                    {mode === "create" ? t("products.ed.create") : t("products.ed.save")}
+                                </>
+                            )}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

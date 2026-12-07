@@ -11,6 +11,8 @@ interface ProductTypeSelectorProps {
     onChange: (type: ProductType) => void;
     disabled?: boolean;
     mode?: "create" | "edit";
+    /** Inside a «خيارات أكثر» row: no box or heading of its own (the row names it). */
+    bare?: boolean;
 }
 
 const PRODUCT_TYPES = [
@@ -40,7 +42,7 @@ const PRODUCT_TYPES = [
     },
 ];
 
-export function ProductTypeSelector({ value, onChange, disabled, mode }: ProductTypeSelectorProps) {
+export function ProductTypeSelector({ value, onChange, disabled, mode, bare = false }: ProductTypeSelectorProps) {
     const { t } = useLanguage();
     const handleSelect = (type: ProductType) => {
         if (disabled) return;
@@ -52,10 +54,12 @@ export function ProductTypeSelector({ value, onChange, disabled, mode }: Product
     };
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-muted uppercase tracking-wider">
-                {t("products.ed.type")}
-            </h2>
+        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4"}>
+            {!bare && (
+                <h2 className="text-sm font-semibold text-muted uppercase tracking-wider">
+                    {t("products.ed.type")}
+                </h2>
+            )}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {PRODUCT_TYPES.map((pt) => {
                     const isActive = value === pt.type;

@@ -14,6 +14,8 @@ interface ProductPricingSectionProps {
     discountPercentage: number | null;
     /** Cost and margin are for admins only (products.manage). */
     showCost?: boolean;
+    /** Inside another card (the editor's daily block): no box and no heading of its own. */
+    bare?: boolean;
 }
 
 export function ProductPricingSection({
@@ -23,14 +25,17 @@ export function ProductPricingSection({
     profitAmount,
     discountPercentage,
     showCost = true,
+    bare = false,
 }: ProductPricingSectionProps) {
     const { t } = useLanguage();
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5">
-            <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                <DollarSign className="w-4 h-4" />
-                {formData.is_supply ? t("products.ed.costPricing") : t("products.ed.pricing")}
-            </h2>
+        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
+            {!bare && (
+                <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
+                    <DollarSign className="w-4 h-4" />
+                    {formData.is_supply ? t("products.ed.costPricing") : t("products.ed.pricing")}
+                </h2>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {!formData.is_supply && (

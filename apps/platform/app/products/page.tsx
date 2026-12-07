@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback, useEffect, useRef, Suspense } from "rea
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useProductsCrud } from "@/hooks/use-products-crud";
-import { useRecomputeInventoryMutation, usePriceHistoryQuery } from "@/hooks/use-products-query";
+import { useRecomputeInventoryMutation } from "@/hooks/use-products-query";
 import { StockCountDialog } from "@/components/products/stock-count-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -41,7 +41,6 @@ import { useFinancialVisibility } from "@/components/providers/financial-visibil
 import { RevealToggle } from "@/components/ui/reveal-toggle";
 
 // Import components
-import { ProductDetailModal } from "@/components/products/product-detail-modal";
 import { LowStockAlert } from "@/components/products/low-stock-alert";
 import { parseFilterParam } from "@/lib/product-filter-param";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
@@ -253,11 +252,6 @@ function ProductsContent() {
         router.replace(targetQuery ? `?${targetQuery}` : window.location.pathname, { scroll: false });
     }, [viewMode, advancedFilters, router, searchParams]);
 
-    // Modal State
-    const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-    const { data: priceHistory = [] } = usePriceHistoryQuery(isDetailModalOpen && selectedProduct ? selectedProduct.id : "");
-
     // Filter and sort products — memoized with stable deps
     // Filler products are catalogue depth, not shelf stock. They stay out of the
     // main list the way supplies do — but behind a toggle rather than for good,
@@ -409,15 +403,10 @@ function ProductsContent() {
         router.push("/products/new?supply=1");
     }, [router]);
 
+    // A click on a product opens its page; members without products.edit see it read-only.
     const handleEditProduct = useCallback((product: Product) => {
         router.push(`/products/${product.id}/edit`);
     }, [router]);
-
-    // Opens at once; the price history loads inside the modal.
-    const handleViewDetails = useCallback((product: Product) => {
-        setSelectedProduct(product);
-        setIsDetailModalOpen(true);
-    }, []);
 
     const reportWriteError = useCallback((err: unknown) => {
         toast.error(t(productWriteErrorKey(err)));
@@ -990,7 +979,7 @@ function ProductsContent() {
                             {/* Low Stock Alert */}
                             <LowStockAlert
                                 products={products}
-                                onViewProduct={handleViewDetails}
+                                onViewProduct={handleEditProduct}
                                 onShowInList={(stockStatus) =>
                                     setAdvancedFilters({ ...(advancedFilters ?? EMPTY_ADVANCED_FILTERS), stockStatus })
                                 }
@@ -1186,7 +1175,7 @@ function ProductsContent() {
                                     selectedIds={selectedIds}
                                     categoriesMap={categoriesMap}
                                     onToggleSelection={handleToggleSelection}
-                                    onViewDetails={handleViewDetails}
+                                    onViewDetails={handleEditProduct}
                                     onEdit={handleEditProduct}
                                     onArchive={handleArchive}
                                     onRestore={handleRestore}
@@ -1206,7 +1195,7 @@ function ProductsContent() {
                                     selectedIds={selectedIds}
                                     categoriesMap={categoriesMap}
                                     onToggleSelection={handleToggleSelection}
-                                    onViewDetails={handleViewDetails}
+                                    onViewDetails={handleEditProduct}
                                     onEdit={handleEditProduct}
                                     onArchive={handleArchive}
                                     onRestore={handleRestore}
@@ -1223,7 +1212,7 @@ function ProductsContent() {
                                     categories={categories || []}
                                     selectedIds={selectedIds}
                                     onToggleSelection={handleToggleSelection}
-                                    onViewDetails={handleViewDetails}
+                                    onViewDetails={handleEditProduct}
                                     onEdit={handleEditProduct}
                                     onArchive={handleArchive}
                                     onRestore={handleRestore}
@@ -1236,12 +1225,12 @@ function ProductsContent() {
                                 <KanbanStockBoard
                                     products={filteredProducts}
                                     selectedIds={selectedIds}
-                                    onViewDetails={handleViewDetails}
+                                    onViewDetails={handleEditProduct}
                                 />
                             ) : viewMode === "heatmap" ? (
                                 <MarginHeatmapView
                                     products={filteredProducts}
-                                    onViewDetails={handleViewDetails}
+                                    onViewDetails={handleEditProduct}
                                 />
                             ) : null}
                         </div>
@@ -1250,17 +1239,6 @@ function ProductsContent() {
             </div>
 
             {/* Modals */}
-            <ProductDetailModal
-                isOpen={isDetailModalOpen}
-                onClose={() => setIsDetailModalOpen(false)}
-                product={selectedProduct}
-                priceHistory={priceHistory}
-                onEdit={() => {
-                    setIsDetailModalOpen(false);
-                    handleEditProduct(selectedProduct!);
-                }}
-            />
-
             <StockCountDialog
                 open={isStockCountOpen}
                 onOpenChange={setIsStockCountOpen}
