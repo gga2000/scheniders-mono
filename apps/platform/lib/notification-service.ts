@@ -1,6 +1,6 @@
 /**
  * Desktop Notification Service
- * Handles browser notifications for new orders
+ * Pop-ups shown by an open tab (new orders, the permission check).
  */
 
 export interface NotificationOptions {
@@ -79,31 +79,6 @@ class NotificationService {
         } catch (error) {
             console.error("Failed to show notification:", error);
         }
-    }
-
-    async showNewOrderNotification(
-        customerName: string,
-        orderId: string,
-        priority?: string,
-        onClick?: () => void
-    ): Promise<void> {
-        const isUrgent = priority === "urgent";
-        const isHighPriority = priority === "high";
-
-        let title = "🛒 New Order!";
-        if (isUrgent) title = "🔥 URGENT Order!";
-        else if (isHighPriority) title = "⚡ High Priority Order!";
-
-        await this.showNotification(
-            {
-                title,
-                body: `${customerName} placed order #${orderId}`,
-                tag: `order-${orderId}`,
-                requireInteraction: isUrgent,
-                onClick,
-            },
-            isUrgent
-        );
     }
 }
 
