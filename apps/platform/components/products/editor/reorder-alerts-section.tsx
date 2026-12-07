@@ -8,9 +8,11 @@ import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 interface ReorderAlertsSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
+    /** Inside a «خيارات أكثر» row: no box or heading of its own (the row names it). */
+    bare?: boolean;
 }
 
-export function ReorderAlertsSection({ formData, updateField }: ReorderAlertsSectionProps) {
+export function ReorderAlertsSection({ formData, updateField, bare = false }: ReorderAlertsSectionProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const reorderPoint = formData.reorder_point;
@@ -18,12 +20,13 @@ export function ReorderAlertsSection({ formData, updateField }: ReorderAlertsSec
     const isAtOrBelowReorder = hasReorderPoint && formData.stock_quantity <= reorderPoint;
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5">
-            {/* Header */}
-            <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                <RefreshCw className="w-4 h-4" />
-                {t("products.ed.reorder.title")}
-            </h2>
+        <div className={bare ? "space-y-5" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
+            {!bare && (
+                <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4" />
+                    {t("products.ed.reorder.title")}
+                </h2>
+            )}
 
             {/* Reorder point input */}
             <div>

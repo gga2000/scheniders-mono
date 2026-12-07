@@ -13,14 +13,18 @@ interface ProductMediaSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
     productId?: string;
+    /** Inside the editor's daily block: no box of its own. */
+    bare?: boolean;
+    /** False when the gallery is laid out elsewhere (the daily block puts it under both columns). */
+    withGallery?: boolean;
 }
 
-export function ProductMediaSection({ formData, updateField, productId }: ProductMediaSectionProps) {
+export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true }: ProductMediaSectionProps) {
     const [editorOpen, setEditorOpen] = useState(false);
     const { t } = useLanguage();
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5">
+        <div className={bare ? "space-y-5" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
             <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
                     <ImageIcon className="w-4 h-4" />
@@ -47,7 +51,7 @@ export function ProductMediaSection({ formData, updateField, productId }: Produc
                 />
             </div>
 
-            {!formData.is_supply && productId && (
+            {withGallery && !formData.is_supply && productId && (
                 <div className="pt-2">
                     <ProductGallerySection productId={productId} />
                 </div>

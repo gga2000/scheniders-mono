@@ -237,10 +237,15 @@ function stampedPhoneSend(order: WaOrder, logged: WaMessage[]): WaMessage | null
     };
 }
 
-/** The shop's automatic sending, as the cron reads app_settings.whatsapp_auto_send. */
+/** The shop's automatic sending, as the cron reads app_settings.whatsapp_auto_send (lib/auto-send-settings). */
 export interface WaAutoSend {
     enabled: boolean;
     reminders: boolean;
+    /** Hours after the order the reminder goes. */
+    reminderDelayHours: number;
+    discounts: boolean;
+    /** Hours after the reminder the discount goes (after the order plus the reminder's hours when the reminder is off). */
+    discountDelayHours: number;
     window: FollowUpWindow;
     discountPercent: number;
 }
@@ -407,16 +412,22 @@ function runningStrip(order: WaOrder, messages: WaMessage[], replies: WaReply[],
         // The reminder is queued only after a confirmation the app sent.
         const queued = !!confirmation && confirmation.via === "api" && confirmation.state !== "failed";
         if (!reminder && contacted && auto.reminders && queued && contactCount < 2) {
-            reminderDue = stillComing(nextSendTime(new Date(created + REMINDER_DELAY_HOURS * HOUR_MS), auto.window, order.id).getTime());
+            reminderDue = stillComing(nextSendTime(new Date(created + auto.reminderDelayHours * HOUR_MS), auto.window, order.id).getTime());
         }
-        // The discount is queued only by the automatic reminder.
+        // The discount is queued by the automatic reminder, or straight after
+        // the confirmation when the shop switched the reminder off.
         const autoReminder = !!reminder && reminder.via === "api" && reminder.sender.kind === "bot" && reminder.state !== "failed";
-        if (!discount && contacted && reminder && autoReminder && contactCount < 3) {
-            discountDue = stillComing(nextSendTime(new Date(ms(reminder.at) + (DISCOUNT_DELAY_HOURS - REMINDER_DELAY_HOURS) * HOUR_MS), auto.window, order.id).getTime());
+        if (!discount && contacted && auto.discounts && contactCount < 3) {
+            if (reminder && autoReminder) {
+                discountDue = stillComing(nextSendTime(new Date(ms(reminder.at) + auto.discountDelayHours * HOUR_MS), auto.window, order.id).getTime());
+            } else if (!reminder && !auto.reminders && queued) {
+                const at = created + (auto.reminderDelayHours + auto.discountDelayHours) * HOUR_MS;
+                discountDue = stillComing(nextSendTime(new Date(at), auto.window, order.id).getTime());
+            }
         }
         reminderOff = reminderDue === null;
-        // Still to come after a reminder that is itself still to come.
-        discountOff = discountDue === null && reminderDue === null;
+        // Still to come after a reminder that is itself still to come (and that will queue it).
+        discountOff = discountDue === null && (reminderDue === null || !auto.discounts);
     } else {
         if (!reminder && contacted) reminderDue = created + REMINDER_DELAY_HOURS * HOUR_MS;
         if (!discount && contacted) discountDue = created + DISCOUNT_DELAY_HOURS * HOUR_MS;

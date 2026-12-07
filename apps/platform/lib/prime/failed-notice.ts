@@ -4,12 +4,13 @@
  * order goes back to the company without an answer before 8 pm. One message per
  * failure, only 10:00 to 20:00 Baghdad, only while nobody on the team has
  * handled the parcel, and only when the store switched it on
- * (app_settings `prime_failed_whatsapp`). The template is the store's own,
+ * (app_settings `prime_failed_whatsapp`) with its WhatsApp bot on. The template is the store's own,
  * created and approved in Interakt.
  */
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { env } from "@/lib/env";
 import { sendNamedTemplate } from "@/lib/interakt";
+import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
 import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { PRIME_RESENDABLE_STEPS } from "@/lib/prime/chip-state";
 import { primeFailedNoticeSendable, primeFailedStatus, type PrimeFailedNoticeTarget } from "@/lib/prime/failed-notice-message";
@@ -88,14 +89,17 @@ export async function sendPrimeFailedNotices(db: ServiceDb, tenantId: string, no
     if (!primeFailedNoticeOpen(now)) return outcome;
     const image = `https://${env.VERCEL_PROJECT_PRODUCTION_URL}${HEADER_IMAGE_PATH}`;
 
-    const { data: setting, error: settingError } = await db
+    // Its own switch, and the shop's main WhatsApp switch (the orders-page
+    // panel, Ali 12-07): with the bot off nothing goes out by itself.
+    const { data: settings, error: settingError } = await db
         .from("app_settings")
-        .select("value")
-        .eq("key", PRIME_FAILED_NOTICE_KEY)
-        .eq("tenant_id", tenantId)
-        .maybeSingle();
+        .select("key, value")
+        .in("key", [PRIME_FAILED_NOTICE_KEY, AUTO_SEND_SETTINGS_KEY])
+        .eq("tenant_id", tenantId);
     if (settingError) throw new Error(settingError.message);
-    if (!primeFailedNoticeSetting(setting?.value).enabled) return outcome;
+    const valueOf = (key: string) => settings?.find((row) => row.key === key)?.value;
+    if (!primeFailedNoticeSetting(valueOf(PRIME_FAILED_NOTICE_KEY)).enabled) return outcome;
+    if (!parseAutoSendSettings(valueOf(AUTO_SEND_SETTINGS_KEY)).enabled) return outcome;
 
     const { data, error } = await db
         .from("prime_shipments")

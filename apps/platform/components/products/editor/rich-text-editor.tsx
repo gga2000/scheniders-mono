@@ -33,11 +33,14 @@ interface RichTextEditorProps {
     className?: string;
     /** Id of the visible label that names the text area. */
     labelledBy?: string;
+    /** False: the text reads but cannot change, and the toolbar is gone (a viewer's editor). */
+    editable?: boolean;
 }
 
-export function RichTextEditor({ value, onChange, placeholder = "Write your product description...", className, labelledBy }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, placeholder = "Write your product description...", className, labelledBy, editable = true }: RichTextEditorProps) {
     const editor = useEditor({
         immediatelyRender: false,
+        editable,
         extensions: [
             StarterKit.configure({
                 heading: {
@@ -72,6 +75,10 @@ export function RichTextEditor({ value, onChange, placeholder = "Write your prod
         },
     });
 
+    useEffect(() => {
+        if (editor && editor.isEditable !== editable) editor.setEditable(editable, false);
+    }, [editor, editable]);
+
     // Sync external value changes (e.g., draft restore)
     useEffect(() => {
         if (editor && value !== editor.getHTML()) {
@@ -87,7 +94,7 @@ export function RichTextEditor({ value, onChange, placeholder = "Write your prod
 
     return (
         <div className={cn("border border-[var(--card-border)] rounded-xl overflow-hidden bg-[var(--background)] focus-within:ring-2 focus-within:ring-[var(--pastel-yellow)] transition-all", className)}>
-            <EditorToolbar editor={editor} />
+            {editable && <EditorToolbar editor={editor} />}
             <EditorContent editor={editor} />
         </div>
     );

@@ -8,8 +8,7 @@ import { Label } from "@scheniders/ui/label";
 import { Button } from "@scheniders/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { useReminderSettings, type ReminderSettings } from "@/hooks/use-reminder-settings";
-import { REMINDER_DELAY_HOURS } from "@/lib/qstash";
-import { DEFAULT_FOLLOW_UP_WINDOW } from "@/lib/follow-up-window";
+import { DEFAULT_FOLLOW_UP_WINDOW, REMINDER_DELAY_HOURS } from "@/lib/follow-up-window";
 
 const pad = (h: number) => `${String(h).padStart(2, "0")}:00`;
 const START_HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -19,7 +18,7 @@ const selectClass =
     "h-9 rounded-md border border-[var(--card-border)] bg-[var(--card-bg)] px-2 text-sm text-foreground";
 
 export function ReminderSettingsForm() {
-    const { settings, isLoading, isSaving, save } = useReminderSettings();
+    const { settings, delayHours, isLoading, isSaving, save } = useReminderSettings();
     const { t } = useLanguage();
     // Edits live in `edited` until saved; until then the saved values show.
     const [edited, setDraft] = useState<ReminderSettings | null>(null);
@@ -45,7 +44,7 @@ export function ReminderSettingsForm() {
                 <Label htmlFor="reminder-enabled" className="flex flex-col gap-1">
                     <span>{t("settings.reminder.auto")}</span>
                     <span className="text-xs font-normal text-muted-foreground">
-                        {t("settings.reminder.hint", { count: REMINDER_DELAY_HOURS })}
+                        {t("settings.reminder.hint", { count: delayHours ?? REMINDER_DELAY_HOURS })}
                     </span>
                 </Label>
                 <Switch

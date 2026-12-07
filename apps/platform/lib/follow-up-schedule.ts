@@ -1,5 +1,6 @@
-import { scheduleFollowUp, REMINDER_DELAY_HOURS } from "@/lib/qstash";
-import { nextSendTime, parseFollowUpWindow, type FollowUpWindow } from "@/lib/follow-up-window";
+import { scheduleFollowUp } from "@/lib/qstash";
+import { nextSendTime, type FollowUpWindow } from "@/lib/follow-up-window";
+import { firstFollowUpAfterConfirmation, parseAutoSendSettings } from "@/lib/auto-send-settings";
 
 /** Base URL QStash calls back, or "" when the deployment has none configured. */
 export function followUpBaseUrl(): string {
@@ -26,24 +27,27 @@ export async function scheduleFollowUpInWindow(params: {
 }
 
 /**
- * A confirmation went out for this order: queue its reminder for
- * REMINDER_DELAY_HOURS after the order, held to the store's window. Does
- * nothing when the store switched reminders off. Never throws, because the
- * confirmation it follows has already been sent.
+ * A confirmation went out for this order: queue what follows it, held to the
+ * store's window. That is the reminder at the shop's hours after the order, or
+ * the discount when the shop switched the reminder off
+ * (firstFollowUpAfterConfirmation). Does nothing when both are off. Never
+ * throws, because the confirmation it follows has already been sent.
  */
-export async function scheduleReminderAfterConfirmation(
+export async function scheduleFollowUpAfterConfirmation(
     order: { id: string; created_at: string },
-    settingsValue: { reminder_enabled?: boolean; reminder_window?: unknown } | null | undefined,
+    settingsValue: unknown,
 ): Promise<void> {
-    if (settingsValue?.reminder_enabled === false) return;
+    const settings = parseAutoSendSettings(settingsValue);
+    const next = firstFollowUpAfterConfirmation(settings, new Date(order.created_at));
+    if (!next) return;
     try {
         await scheduleFollowUpInWindow({
             orderUuid: order.id,
-            templateType: "reminder",
-            earliest: new Date(new Date(order.created_at).getTime() + REMINDER_DELAY_HOURS * 3_600_000),
-            window: parseFollowUpWindow(settingsValue?.reminder_window),
+            templateType: next.templateType,
+            earliest: next.earliest,
+            window: settings.reminder_window,
         });
     } catch (error) {
-        console.error("[Follow-up] Failed to schedule reminder:", error);
+        console.error(`[Follow-up] Failed to schedule ${next.templateType}:`, error);
     }
 }

@@ -9,6 +9,8 @@ import { parseWholeNumber } from "@/lib/utils";
 interface MadeToOrderSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
+    /** Inside a «خيارات أكثر» row: no box of its own (the row names it). */
+    bare?: boolean;
 }
 
 const INPUT =
@@ -19,7 +21,7 @@ const INPUT =
  * The store shows a «حسب الطلب» tag when on, and «تنصنع خلال 10 إلى 14 يوم»
  * only from the days set here. Off by default.
  */
-export function MadeToOrderSection({ formData, updateField }: MadeToOrderSectionProps) {
+export function MadeToOrderSection({ formData, updateField, bare = false }: MadeToOrderSectionProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const on = formData.made_to_order;
@@ -33,7 +35,7 @@ export function MadeToOrderSection({ formData, updateField }: MadeToOrderSection
     };
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4" data-made-to-order>
+        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4"} data-made-to-order>
             <div className="flex items-center justify-between gap-4">
                 <label htmlFor="product-mto-toggle" className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
                     <Hammer className="w-4 h-4" />

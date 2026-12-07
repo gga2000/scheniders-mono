@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
-import { scheduleReminderAfterConfirmation } from "@/lib/follow-up-schedule";
+import { scheduleFollowUpAfterConfirmation } from "@/lib/follow-up-schedule";
+import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
 import { sendTemplateMessage, TEMPLATE_NAMES } from "@/lib/interakt";
 import type { Order } from "@/types/order";
 import { flagOrderForWhatsAppFailure, clearWhatsAppFailureFlags } from "@/lib/whatsapp-error-handler";
@@ -195,18 +196,17 @@ async function handlePost(request: NextRequest) {
                 })
                 .eq("id", order.id);
 
-            // A confirmation sent by hand gets the same automatic reminder as the
-            // automatic one. The reminder job re-checks everything when it fires.
+            // A confirmation sent by hand gets the same automatic follow-ups as the
+            // automatic one. The follow-up job re-checks everything when it fires.
             if (templateType === "confirmation") {
                 const { data: autoSend } = await supabaseAdmin()
                     .from("app_settings")
                     .select("value")
-                    .eq("key", "whatsapp_auto_send")
+                    .eq("key", AUTO_SEND_SETTINGS_KEY)
                     .eq("tenant_id", order.tenant_id)
                     .maybeSingle();
-                const value = autoSend?.value as { enabled?: boolean; reminder_enabled?: boolean; reminder_window?: unknown } | null | undefined;
-                if (value?.enabled === true) {
-                    await scheduleReminderAfterConfirmation(order, value);
+                if (parseAutoSendSettings(autoSend?.value).enabled) {
+                    await scheduleFollowUpAfterConfirmation(order, autoSend?.value);
                 }
             }
 
