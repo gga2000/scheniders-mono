@@ -24,7 +24,7 @@ import { orderItemLabel } from "@/lib/orders/item-label";
 
 /** Compact level 1 in grid mode: a stacked card with more detail. */
 export function SemiCompactGridCard(props: OrderCardProps) {
-    const { blacklistEntry, delivery, editable, governorateCode, isBlacklisted, isHighPriority, isNew, isPinned, isReturn, isUrgent, items, language, listTotal, localSearchQuery, messageTemplates, onCancelWithReason, onOpenTemplatePanel, onRejectWithReason, onStatusUpdate, onViewDetails, openWhatsApp, order, orderStatusLabel, scheduledBadgeClass, scheduledLabel, scheduledState, t } = useOrderCardModel(props);
+    const { blacklistEntry, delivery, editable, governorateCode, isBlacklisted, isHighPriority, isNew, isPinned, isReturn, isUrgent, items, language, listTotal, localSearchQuery, onCancelWithReason, onOpenTemplatePanel, onRejectWithReason, onStatusUpdate, onViewDetails, openWhatsApp, opensMessageWindow, order, orderStatusLabel, scheduledBadgeClass, scheduledLabel, scheduledState, t } = useOrderCardModel(props);
     const isValidPhone = validatePhoneDetailed(order.phone).isValid;
     const itemsText = items.length > 0
         ? items.map(i => `${orderItemLabel(i)}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')
@@ -165,7 +165,7 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                                 e.stopPropagation();
                                 if (!isValidPhone) return;
 
-                                if (onOpenTemplatePanel && messageTemplates?.length > 0) {
+                                if (opensMessageWindow && onOpenTemplatePanel) {
                                     onOpenTemplatePanel(order);
                                 } else {
                                     openWhatsApp(order.phone);

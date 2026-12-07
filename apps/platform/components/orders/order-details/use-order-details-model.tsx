@@ -26,6 +26,7 @@ import { useRecordContact } from "@/hooks/use-record-contact";
 import { usePrimeEditReview } from "./use-prime-edit-review";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useCloseOrder } from "@/hooks/use-close-order";
+import { useAutoSendStatus } from "@/hooks/use-auto-send-status";
 
 export interface OrderDetailsModalProps {
     order: Order | null;
@@ -336,6 +337,10 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
 
 
 
+    // Same rule as the card's chat button: the message window when there is something to send from it.
+    const { data: sendingStatus } = useAutoSendStatus();
+    const opensMessageWindow = (messageTemplates?.length ?? 0) > 0 || sendingStatus?.handSendOn === true;
+
     return {
         propOrder,
         open,
@@ -346,6 +351,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         checkOrderIdExists,
         onOpenTemplatePanel,
         messageTemplates,
+        opensMessageWindow,
         order,
         setOrder,
         isSendingTemplate,
@@ -440,7 +446,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
  * status action rows. Called by OrderDetailsModal after its "no order" guard.
  */
 export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
-    const { onOpenTemplatePanel, messageTemplates, setIsSendingTemplate, isMobile, t, orderStatusLabel, recordContact, startOrderConv, openChat, onClose } = m;
+    const { onOpenTemplatePanel, opensMessageWindow, setIsSendingTemplate, isMobile, t, orderStatusLabel, recordContact, startOrderConv, openChat, onClose } = m;
 
 
 
@@ -458,7 +464,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
     };
 
     const handleWhatsApp = () => {
-        if (onOpenTemplatePanel && messageTemplates && messageTemplates.length > 0) {
+        if (onOpenTemplatePanel && opensMessageWindow) {
             onOpenTemplatePanel(order);
         } else {
             const link = generateWhatsAppLink(

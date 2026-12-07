@@ -66,6 +66,8 @@ async function handleGET(request: NextRequest) {
         }),
         lastSentAt: lastSent.data?.created_at ?? null,
         failedInRow: failedInRow(outcomes),
+        // A hand send goes through the same shared sender (lib/interakt sendRefusal); a demo or unknown shop never sends.
+        handSendOn: sharedSenderAllows(tenantId) && sendCheck !== "demo" && sendCheck !== "unknown_shop",
     };
     return NextResponse.json(status);
 }

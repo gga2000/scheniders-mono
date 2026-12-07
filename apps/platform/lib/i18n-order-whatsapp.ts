@@ -84,6 +84,11 @@ const en: Record<string, string> = {
     "orders.wa.hero.due": "Time for the {step}",
     "orders.wa.hero.dueSub": "Send it from the WhatsApp button",
     "orders.wa.panel.close": "Close",
+    // The line on an order WhatsApp has not touched (Ali 12-07, a line on every card).
+    "orders.wa.quiet.coming": "Confirmation on its way",
+    "orders.wa.quiet.unsent": "Confirmation not sent yet",
+    "orders.wa.quiet.chat": "Ordered in a WhatsApp chat",
+    "orders.wa.quiet.none": "No WhatsApp sent",
 };
 
 const ar: Record<string, string> = {
@@ -167,6 +172,10 @@ const ar: Record<string, string> = {
     "orders.wa.hero.due": "صار وقت {step}",
     "orders.wa.hero.dueSub": "دزه من زر الواتساب",
     "orders.wa.panel.close": "سدّ",
+    "orders.wa.quiet.coming": "التأكيد بالطريق",
+    "orders.wa.quiet.unsent": "بعده ما انرسل التأكيد",
+    "orders.wa.quiet.chat": "انطلب بمحادثة الواتساب",
+    "orders.wa.quiet.none": "ما انرسل له واتساب",
 };
 
 export function orderWhatsAppTranslations(locale: Locale): Record<string, string> {

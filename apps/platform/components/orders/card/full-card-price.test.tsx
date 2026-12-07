@@ -17,6 +17,7 @@ vi.mock("@/components/providers/orders-provider", () => ({
 }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t, language: "ar" }) }));
 vi.mock("@/hooks/use-status-label", () => ({ useStatusLabel: () => () => "" }));
+vi.mock("@/hooks/use-auto-send-status", () => ({ useAutoSendStatus: () => ({ data: undefined }) }));
 
 import { useOrderCardModel } from "./use-order-card-model";
 import { FullCardPrice } from "./full-card-price";
