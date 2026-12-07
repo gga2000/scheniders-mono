@@ -50,15 +50,21 @@ const renderBar = (props: Partial<Parameters<typeof StickyFilterBar>[0]> = {}) =
 describe("status row scroll snap", () => {
     const row = () => document.querySelector<HTMLElement>('[data-guide="order-status-tabs"]');
 
-    it("never scrolls sideways on desktop, so a trackpad swipe over it moves the page", () => {
+    it("on desktop, leaves an up/down swipe to the page, closed or open", () => {
         renderBar();
         expect(row()?.className).not.toMatch(/\bsnap-x\b/);
+        // Closed: nothing in it scrolls sideways.
         for (const el of [row(), ...(row()?.querySelectorAll("*") ?? [])]) {
             expect(el?.getAttribute("class") ?? "").not.toMatch(/\boverflow-x-auto\b/);
         }
         const swipe = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true });
         row()?.querySelector('[data-chip="all"]')?.dispatchEvent(swipe);
         expect(swipe.defaultPrevented).toBe(false);
+        // Open: the row swipes sideways, natively, and still no wheel is taken.
+        fireEvent.click(screen.getByTestId("status-more"));
+        const swipeOpen = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true });
+        row()?.querySelector('[data-chip="cancelled"]')?.dispatchEvent(swipeOpen);
+        expect(swipeOpen.defaultPrevented).toBe(false);
     });
 
     it("still snaps on phones, where a finger swipes the row", () => {
@@ -191,20 +197,39 @@ describe("«المزيد» on desktop", () => {
     const row = () => document.querySelector('[data-guide="order-status-tabs"]')?.firstElementChild as HTMLElement;
     const moreRow = () => screen.getByTestId("status-more-row");
     const toggle = () => screen.getByTestId("status-more");
+    // Chips in sight on the row: the ones behind «المزيد» sit in the row too, hidden.
+    const onRow = () => [...row().querySelectorAll<HTMLElement>("[data-chip]")].filter((c) => !moreRow().contains(c)).map((c) => c.dataset.chip);
 
-    it("keeps the main statuses on the row and the rest, with the tools, under «المزيد»", () => {
+    it("keeps the main statuses on the row and the rest, with the tools, behind «المزيد»", () => {
         renderBar();
-        const onRow = [...row().querySelectorAll<HTMLElement>("[data-chip]")].map((c) => c.dataset.chip);
-        expect(onRow).toEqual(["all", "new", "contacted", "confirmed", "in_transit", "pending_checkout", "delivered", "completed"]);
+        expect(onRow()).toEqual(["all", "new", "contacted", "confirmed", "in_transit", "pending_checkout", "delivered", "completed"]);
         expect(moreRow().querySelector('[data-chip="cancelled"]')).not.toBeNull();
         expect(moreRow().querySelector('[data-chip="no_response"]')).not.toBeNull();
         expect(moreRow().textContent).toContain("فلتر");
         // Closed until clicked; mounted all the same.
         expect(moreRow().className).toMatch(/\bhidden\b/);
         expect(toggle().getAttribute("aria-expanded")).toBe("false");
+        expect(row().className).not.toMatch(/\boverflow-x-auto\b/);
         fireEvent.click(toggle());
         expect(moreRow().className).not.toMatch(/\bhidden\b/);
         expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("opens the rest to the side, in the same row, which then swipes sideways", () => {
+        renderBar();
+        // The rest sits right after «المزيد», inside the row.
+        expect(moreRow().parentElement).toBe(row());
+        expect(toggle().nextElementSibling).toBe(moreRow());
+        fireEvent.click(toggle());
+        expect(moreRow().className).toBe("contents");
+        expect(row().className).toMatch(/\boverflow-x-auto\b/);
+        // A pick keeps it open; «المزيد» closes it and the row stops scrolling.
+        const cancelled = moreRow().querySelector<HTMLElement>('[data-chip="cancelled"]');
+        if (cancelled) fireEvent.click(cancelled);
+        expect(moreRow().className).toBe("contents");
+        fireEvent.click(toggle());
+        expect(moreRow().className).toMatch(/\bhidden\b/);
+        expect(row().className).not.toMatch(/\boverflow-x-auto\b/);
     });
 
     it("moves the main chips that do not fit under «المزيد», in order, and back when there is room", () => {
@@ -215,19 +240,18 @@ describe("«المزيد» on desktop", () => {
         Object.defineProperty(row(), "clientWidth", { value: 500, configurable: true });
         act(() => resizeCallbacks.forEach((cb) => cb()));
         // 80 + 3 × 108 = 404; a fourth chip would need 512.
-        expect([...row().querySelectorAll<HTMLElement>("[data-chip]")].map((c) => c.dataset.chip)).toEqual(["all", "new", "contacted"]);
+        expect(onRow()).toEqual(["all", "new", "contacted"]);
         const firstUnder = moreRow().querySelector<HTMLElement>("[data-chip]");
         expect(firstUnder?.dataset.chip).toBe("confirmed");
 
         Object.defineProperty(row(), "clientWidth", { value: 2000, configurable: true });
         act(() => resizeCallbacks.forEach((cb) => cb()));
-        expect(row().querySelectorAll("[data-chip]")).toHaveLength(8);
+        expect(onRow()).toHaveLength(8);
     });
 
-    it("stays closed when the chosen status lives under it, and the button names that status", () => {
+    it("names the chosen status on «المزيد» when that status is behind it", () => {
         renderBar({ filters: { status: "cancelled" } });
         expect(moreRow().className).toMatch(/\bhidden\b/);
-        expect(toggle().getAttribute("aria-expanded")).toBe("false");
         const label = moreRow().querySelector('[data-chip="cancelled"] span')?.textContent;
         expect(label).toBeTruthy();
         expect(screen.getByTestId("status-more-pick").textContent).toContain(label);
@@ -236,41 +260,6 @@ describe("«المزيد» on desktop", () => {
     it("names nothing while the chosen status is on the row", () => {
         renderBar({ filters: { status: "confirmed" } });
         expect(screen.queryByTestId("status-more-pick")).toBeNull();
-    });
-
-    it("floats over the orders instead of pushing them down", () => {
-        renderBar();
-        expect(moreRow().className).toMatch(/\babsolute\b/);
-        expect(moreRow().className).toMatch(/\btop-full\b/);
-    });
-
-    it("closes when a status in it is picked, but not when Group opens its own menu", () => {
-        const setFilters = vi.fn();
-        renderBar({ setFilters });
-        fireEvent.click(toggle());
-        const group = moreRow().querySelector<HTMLElement>("[aria-haspopup]");
-        expect(group).not.toBeNull();
-        if (group) fireEvent.click(group);
-        expect(moreRow().className).not.toMatch(/\bhidden\b/);
-
-        const cancelled = moreRow().querySelector<HTMLElement>('[data-chip="cancelled"]');
-        if (cancelled) fireEvent.click(cancelled);
-        expect(setFilters).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
-        expect(moreRow().className).toMatch(/\bhidden\b/);
-        expect(toggle().getAttribute("aria-expanded")).toBe("false");
-    });
-
-    it("closes on a click away or Escape, and stays open for a click inside", () => {
-        renderBar();
-        fireEvent.click(toggle());
-        fireEvent.pointerDown(moreRow());
-        expect(moreRow().className).not.toMatch(/\bhidden\b/);
-        fireEvent.pointerDown(document.body);
-        expect(moreRow().className).toMatch(/\bhidden\b/);
-
-        fireEvent.click(toggle());
-        fireEvent.keyDown(document, { key: "Escape" });
-        expect(moreRow().className).toMatch(/\bhidden\b/);
     });
 
     it("phones keep one row a finger swipes, every chip in it", () => {

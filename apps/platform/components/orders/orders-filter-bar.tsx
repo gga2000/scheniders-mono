@@ -173,10 +173,7 @@ export function OrdersFilterBar({
                         isFilterPanelAnimating ? "overflow-hidden" : "overflow-visible"
                     )}
                 >
-                    {/* The card lifts on hover (transform), which traps the «المزيد»
-                        drop-down's z-index inside it: while that is open the card
-                        itself sits above the order list. */}
-                    <div className="pastel-card p-6 space-y-4 orders-search-panel has-[[data-status-more-open]]:relative has-[[data-status-more-open]]:z-40">
+                    <div className="pastel-card p-6 space-y-4 orders-search-panel">
                         <div className="flex flex-col lg:flex-row gap-4">
                             <GlobalSearchField
                                 setFilters={setFilters}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Filter, Layers, ChevronDown, ShieldCheck, Copy, CalendarClock, Package, Check, X, RotateCcw, Repeat, ShoppingCart, Gift, Sparkles } from "lucide-react";
+import { Filter, Layers, ChevronDown, ChevronLeft, ChevronRight, ShieldCheck, Copy, CalendarClock, Package, Check, X, RotateCcw, Repeat, ShoppingCart, Gift, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Order, OrderStatus, OrderPriority } from "@/lib/supabase";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
@@ -83,8 +83,6 @@ import { statusRowFit } from "@/lib/orders/status-row-fit";
 const MAIN_STATUS_IDS = ["all", "new", "contacted", "confirmed", "in_transit", "pending_checkout", "delivered", "completed"] as const;
 const PRIME_SLOT = "prime";
 const ROW_GAP_PX = 8; // gap-2
-// The «المزيد» drop-down never runs past the bar's left edge by less than this.
-const PANEL_EDGE_PX = 8;
 
 export const StickyFilterBar = memo(function StickyFilterBar({
     filters,
@@ -123,13 +121,13 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     const queueFilterOn = useOrderStore((s) =>
         s.filterStuckTransit || s.filterPaymentUnchecked || s.filterLockTime || s.filterWhatsAppUnsent);
 
-    // Desktop: one row that never scrolls sideways (a Mac trackpad's up/down
-    // swipe over it scrolls the page). The main chips that fit stay on it;
-    // the rest, every other status and the tools drop down from «المزيد».
-    const wrapRef = useRef<HTMLDivElement>(null);
+    // Desktop: the main chips that fit stay on one row with «المزيد» after
+    // them. «المزيد» opens the rest (main chips that did not fit, every other
+    // status, the tools) to its side in the same row, which then swipes
+    // sideways. Only a sideways swipe moves it: an up/down swipe over it
+    // (a Mac trackpad's included) always scrolls the page.
     const rowRef = useRef<HTMLDivElement>(null);
     const moreRef = useRef<HTMLButtonElement>(null);
-    const panelRef = useRef<HTMLDivElement>(null);
     const mainEls = useRef<Record<string, HTMLDivElement | null>>({});
     // Last seen width of each main chip: a chip under «المزيد» keeps the width
     // it had on the row, so the row can tell when it fits again.
@@ -137,8 +135,6 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     const mainKeys = [...MAIN_STATUS_IDS.slice(0, 6), PRIME_SLOT, ...MAIN_STATUS_IDS.slice(6)];
     const [fitCount, setFitCount] = useState<number>(mainKeys.length);
     const [moreOpen, setMoreOpen] = useState(false);
-    // Distance from the bar's right edge to the drop-down's: under «المزيد».
-    const [panelRight, setPanelRight] = useState(0);
     const measureRow = useRef<() => void>(() => {});
     // After every render: counts, the selected chip's bold label and the
     // Prime chips arriving all change widths.
@@ -157,14 +153,6 @@ export const StickyFilterBar = memo(function StickyFilterBar({
             const style = getComputedStyle(row);
             const available = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
             setFitCount(statusRowFit(mainKeys.map((k) => mainWidths.current[k] ?? 0), available, ROW_GAP_PX, more.offsetWidth));
-            const wrap = wrapRef.current;
-            const panel = panelRef.current;
-            if (wrap && panel && panel.offsetWidth > 0) {
-                const wrapBox = wrap.getBoundingClientRect();
-                const underMore = wrapBox.right - more.getBoundingClientRect().right;
-                const leftmost = wrapBox.width - panel.offsetWidth - PANEL_EDGE_PX;
-                setPanelRight(Math.max(0, Math.round(Math.min(underMore, leftmost))));
-            }
         };
         if (!isMobile) measureRow.current();
     });
@@ -495,32 +483,22 @@ export const StickyFilterBar = memo(function StickyFilterBar({
         || (primeQueue !== null && hiddenMainKeys.includes(PRIME_SLOT))
         || !!filters.isReturn || !!filterDuplicatesOnly || filterDueToday || !!filters.riskLevel || queueFilterOn
     );
-    // The drop-down closes on a click away from it or on Escape. Clicks in a
-    // menu it opened (Group) land in a portal, not in the panel: not "away".
+    // Opening slides the row so «المزيد» sits at its start, with what it
+    // opened beside it; closing slides back to «كل الطلبات».
     useEffect(() => {
-        if (!moreOpen) return;
-        const onPointerDown = (event: PointerEvent) => {
-            const target = event.target;
-            if (!(target instanceof Element)) return;
-            if (panelRef.current?.contains(target) || moreRef.current?.contains(target)) return;
-            if (target.closest("[data-radix-popper-content-wrapper]")) return;
-            setMoreOpen(false);
-        };
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setMoreOpen(false);
-        };
-        document.addEventListener("pointerdown", onPointerDown);
-        document.addEventListener("keydown", onKeyDown);
-        return () => {
-            document.removeEventListener("pointerdown", onPointerDown);
-            document.removeEventListener("keydown", onKeyDown);
-        };
-    }, [moreOpen]);
+        const row = rowRef.current;
+        const more = moreRef.current;
+        if (isMobile || !row || !more) return;
+        if (!moreOpen) {
+            row.scrollLeft = 0;
+            return;
+        }
+        const padLeft = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+        row.scrollLeft += more.getBoundingClientRect().left - row.getBoundingClientRect().left - padLeft;
+    }, [moreOpen, isMobile]);
 
     return (
         <div
-            // Lets the search card lift itself over the order cards while the drop-down is open.
-            data-status-more-open={moreOpen || undefined}
             className={cn(
                 "group/filters orders-sticky-filter transition-all duration-300 z-30",
                 // Mobile Sticky Styles
@@ -537,8 +515,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                     {tools}
                 </div>
             ) : (
-                <div ref={wrapRef} data-guide="order-status-tabs" className="relative">
-                    <div ref={rowRef} className="flex items-center gap-2 py-6 pl-8 pr-6 min-w-0">
+                <div data-guide="order-status-tabs">
+                    <div
+                        ref={rowRef}
+                        className={cn(
+                            "flex items-center gap-2 py-6 pl-8 pr-6 min-w-0",
+                            moreOpen && "overflow-x-auto scrollbar-hide scroll-smooth"
+                        )}
+                    >
                         {mainKeys.slice(0, fitCount).map(mainNode)}
                         <button
                             ref={moreRef}
@@ -558,32 +542,23 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                             {hiddenActive && <span aria-hidden className="w-2 h-2 rounded-full bg-blue-500" />}
                             <span>{t("common.more")}</span>
                             {hiddenStatus && <span data-testid="status-more-pick" className="font-bold">· {hiddenStatus.label}</span>}
-                            <ChevronDown aria-hidden className={cn("w-4 h-4 transition-transform", moreOpen && "rotate-180")} />
+                            {/* Points to the side the rest opens on; back the other way to close. */}
+                            {moreOpen
+                                ? <ChevronLeft aria-hidden className="w-4 h-4" />
+                                : <ChevronRight aria-hidden className="w-4 h-4" />}
                         </button>
-                    </div>
-                    {/* Always mounted, only hidden: the queue toggles in here end their own
-                        filter when the tab changes, which needs them mounted. It floats over
-                        the orders, so opening it never moves the page. Picking anything in it
-                        closes it, except a button that opens its own menu (Group). */}
-                    <div
-                        ref={panelRef}
-                        id="orders-status-more"
-                        data-testid="status-more-row"
-                        style={{ right: panelRight }}
-                        onClick={(event) => {
-                            const target = event.target;
-                            if (!(target instanceof Element)) return;
-                            const picked = target.closest("button, [role^='menuitem']");
-                            if (picked && !picked.hasAttribute("aria-haspopup")) setMoreOpen(false);
-                        }}
-                        className={cn(
-                            "absolute top-full -mt-4 z-40 w-max max-w-[min(560px,calc(100%-16px))] flex flex-wrap items-center gap-2 p-3.5 rounded-2xl border border-border/60 bg-[var(--card-bg)] shadow-[0_16px_40px_rgba(15,23,42,0.18)] dark:bg-[#1b1a18] dark:border-[#2b2926]",
-                            !moreOpen && "hidden"
-                        )}
-                    >
-                        {mainKeys.slice(fitCount).map(mainNode)}
-                        {extraOptions.map(statusChip)}
-                        {tools}
+                        {/* Always mounted, only hidden: the queue toggles in here end their own
+                            filter when the tab changes, which needs them mounted. Open, its
+                            chips are part of the row («contents»). */}
+                        <div
+                            id="orders-status-more"
+                            data-testid="status-more-row"
+                            className={moreOpen ? "contents" : "hidden"}
+                        >
+                            {mainKeys.slice(fitCount).map(mainNode)}
+                            {extraOptions.map(statusChip)}
+                            {tools}
+                        </div>
                     </div>
                 </div>
             )}
