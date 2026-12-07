@@ -18,14 +18,13 @@ import type { OrderCardModel } from "../use-order-card-model";
  * reaches left over the money column when it is long.
  */
 export function NewCardTopLine({ m }: { m: OrderCardModel }) {
-    const { onToggleReviewed, order, scheduledState, t } = m;
+    const { onToggleReviewed, order, t } = m;
     return (
         <div data-card-area="top-line" className="absolute right-0 top-0 flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap empty:hidden">
             {onToggleReviewed && <PaymentCheckButton order={order} onToggle={onToggleReviewed} />}
             <PrimeChip order={order} />
             <ScheduledChip m={m} />
-            {/* A scheduled order carries its time inside the day chip. */}
-            {!scheduledState && <DeliverySlotChip slot={order.delivery_slot} />}
+            <DeliverySlotChip slot={order.delivery_slot} />
             <GuaranteeChip order={order} />
             <CourierNameChip order={order} />
             {order.delivery_company === "waseet" && (
