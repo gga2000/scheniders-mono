@@ -14,6 +14,7 @@ import { env, providerBaseUrls } from "./env";
 import type { Order } from "@/types/order";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { discountedPriceText } from "@/lib/whatsapp-message-text";
 import { SHOP_DAILY_CAP_REACHED, SHOP_DEMO_NOT_SENT, takeDailySendSlot, whatsappSendRefusal } from "@/lib/whatsapp-wallet";
 import { normalizeIraqiMobile, resolveShopIdentity } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
@@ -438,16 +439,11 @@ function buildReminderBody(order: Order, store: StoreContact, overridePhone?: st
  *
  * Buttons: [تأكيد بالخصم] [لا شكراً]
  */
-function discountedPriceText(order: Order, discountPercent: number, customPrice?: number): string {
-    return customPrice != null
-        ? `${customPrice.toLocaleString("en-US")} د.ع`
-        : `${Math.round(order.price * (1 - discountPercent / 100)).toLocaleString("en-US")} د.ع`;
-}
 
 function buildDiscountBody(order: Order, store: StoreContact, discountPercent: number, overridePhone?: string, customPrice?: number): InteraktTemplateBody {
     const h = getOrderHelpers(order, overridePhone);
 
-    const discountedPrice = discountedPriceText(order, discountPercent, customPrice);
+    const discountedPrice = discountedPriceText(order.price, discountPercent, customPrice);
 
     return {
         countryCode: h.countryCode,
@@ -533,7 +529,7 @@ export function orderTemplateValues(
         total: templateType === "confirmation" ? h.collectibleTotal : h.totalPrice,
         store_whatsapp: store.whatsapp,
         discount: `${discountPercent}%`,
-        discounted_price: discountedPriceText(order, discountPercent, customPrice),
+        discounted_price: discountedPriceText(order.price, discountPercent, customPrice),
     };
 }
 
@@ -591,7 +587,7 @@ export function buildTemplateBody(
  * before sending. Falls back to "-" so a value that normalizes to empty doesn't
  * trip Interakt's separate "variable cannot be empty" rule.
  */
-function sanitizeTemplateVar(value: string): string {
+export function sanitizeTemplateVar(value: string): string {
     const cleaned = (value ?? "")
         .replace(/[\t\r\n]+/g, " ")
         .replace(/ {2,}/g, " ")

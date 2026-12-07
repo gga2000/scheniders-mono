@@ -46,7 +46,7 @@ const TRAY = "bg-black/5 dark:bg-[#1A1A1A] rounded-2xl border border-black/5 dar
  * buttons are docked (Ali 12-07, «صينية وحدة»), and under the buttons otherwise.
  */
 export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: ReactNode }) {
-    const { actionDock, actionsOpen, actionsRef, compact, isBlacklisted, isLoading, isPinned, isReturn, language, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, order, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setMenuPosition, t } = m;
+    const { actionDock, actionsOpen, actionsRef, compact, isBlacklisted, isLoading, isPinned, isReturn, language, menuPosition, menuRef, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, opensMessageWindow, order, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setMenuPosition, t } = m;
     const nextStep = nextStepOf(order, isReturn);
     // The dock is a fixed width so prices line up, which left a hole on cards with
     // fewer buttons (Ali 12-07). The button that moves the order on takes the spare
@@ -101,7 +101,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 e.stopPropagation();
                                 if (!isValidPhone) return;
 
-                                if (onOpenTemplatePanel && messageTemplates?.length > 0) {
+                                if (opensMessageWindow && onOpenTemplatePanel) {
                                     onOpenTemplatePanel(order);
                                 } else {
                                     openWhatsApp(order.phone);
@@ -126,8 +126,11 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                     );
                 })()}
 
-                {/* Chat Button - Secondary Phone */}
-                {order.secondary_phone && validatePhoneDetailed(order.secondary_phone).isValid && (
+                {/* Chat Button - Secondary Phone. When the chat button opens the message window, the
+                    number is picked in there (Ali 12-07: one chat button); otherwise it opens WhatsApp
+                    on the first number, so the second keeps its own button. */}
+                {order.secondary_phone && validatePhoneDetailed(order.secondary_phone).isValid &&
+                    !(opensMessageWindow && validatePhoneDetailed(order.phone).isValid) && (
                     <button
                         type="button"
                         onClick={(e) => {
