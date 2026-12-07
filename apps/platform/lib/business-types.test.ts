@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { getContentPack } from "@/lib/store-templates/content-packs";
 import {
+    ATTRIBUTE_DEFS_UPSERT,
     ATTRIBUTE_TEMPLATES,
     BUSINESS_TYPE_IDS,
     BUSINESS_TYPES,
@@ -105,5 +107,35 @@ describe("business types («شنو تبيع؟»)", () => {
         expect(attributeTemplatesFor(["perfume", "electronics", "clothing"]).map((t) => t.id)).toEqual(["electronics", "clothing"]);
         const merged = mergeAttributeSets(getContentPack("fashion")?.attributes ?? [], ...attributeTemplatesFor(["clothing"]).map((t) => t.attributes));
         expect(merged.map((a) => a.key)).toEqual(["material", "fit", "season", "size_chart", "model_wears"]);
+    });
+});
+
+describe("writing several attribute definitions at once (SCHENIDERS-2V)", () => {
+    it("the clothing starter set mixes rows with and without is_filterable", () => {
+        const rows = mergeAttributeSets(...attributeTemplatesFor(["clothing"]).map((t) => t.attributes));
+        const withFlag = rows.filter((r) => "is_filterable" in r).map((r) => r.key);
+        expect(withFlag.length).toBeGreaterThan(0);
+        expect(withFlag.length).toBeLessThan(rows.length);
+    });
+
+    it("asks PostgREST to give a left-out column its default, not NULL", async () => {
+        const sent: { prefer: string | null; columns: string | null }[] = [];
+        const client = createClient("https://db.example.supabase.co", "anon-key", {
+            auth: { persistSession: false, autoRefreshToken: false },
+            global: {
+                fetch: async (input, init) => {
+                    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+                    sent.push({ prefer: new Headers(init?.headers).get("Prefer"), columns: url.searchParams.get("columns") });
+                    return new Response("[]", { status: 201, headers: { "Content-Type": "application/json" } });
+                },
+            },
+        });
+        const rows = mergeAttributeSets(...attributeTemplatesFor(["clothing"]).map((t) => t.attributes));
+        await client.from("product_attribute_defs").upsert(rows.map((r) => ({ ...r, tenant_id: "t-1" })), ATTRIBUTE_DEFS_UPSERT);
+
+        expect(sent).toHaveLength(1);
+        expect(sent[0].prefer).toContain("missing=default");
+        expect(sent[0].prefer).toContain("resolution=ignore-duplicates");
+        expect(sent[0].columns).toContain("is_filterable");
     });
 });

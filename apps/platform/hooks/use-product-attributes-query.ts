@@ -6,6 +6,7 @@ import { parseProductAttributeDefs, type ProductAttributeDef } from "@scheniders
 import { useAuth } from "@/components/auth/auth-provider";
 import { CACHE_PRESETS } from "@/lib/query-config";
 import type { PackAttribute } from "@/lib/store-templates/content-packs";
+import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/business-types";
 
 export const attributeKeys = {
     all: ["product-attributes"] as const,
@@ -188,7 +189,7 @@ export function useAddAttributeTemplateMutation() {
             }));
             const { data, error } = await supabase
                 .from("product_attribute_defs")
-                .upsert(rows, { onConflict: "tenant_id,key", ignoreDuplicates: true })
+                .upsert(rows, ATTRIBUTE_DEFS_UPSERT)
                 .select("id");
             if (error) throw error;
             return data?.length ?? 0;
