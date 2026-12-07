@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { WaMessage, WaView } from "@/lib/orders/whatsapp-steps";
+import type { WaMessage, WaReply, WaView } from "@/lib/orders/whatsapp-steps";
 import type { OrderMessage } from "@/lib/whatsapp-message-text";
 import type { Order } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authed-fetch";
@@ -19,7 +19,13 @@ vi.mock("@/components/settings/custom-whatsapp/whatsapp-preview", () => ({
     WhatsAppPreview: ({ text }: { text: string }) => <div data-testid="preview-text">{text}</div>,
 }));
 
-const state: { messages: WaMessage[]; view: WaView | null; handSendOn: boolean; auto: boolean } = { messages: [], view: null, handSendOn: true, auto: false };
+const state: { messages: WaMessage[]; replies: WaReply[]; view: WaView | null; handSendOn: boolean; auto: boolean } = {
+    messages: [],
+    replies: [],
+    view: null,
+    handSendOn: true,
+    auto: false,
+};
 const messageCalls: { type: string; number: string }[] = [];
 
 vi.mock("@/hooks/use-order-whatsapp", () => ({ useOrderWhatsApp: () => ({ data: { rows: [], changes: [] } }) }));
@@ -59,7 +65,7 @@ vi.mock("@/lib/orders/whatsapp-steps", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@/lib/orders/whatsapp-steps")>();
     return {
         ...actual,
-        collectOrderWhatsApp: () => ({ messages: state.messages, replies: [] }),
+        collectOrderWhatsApp: () => ({ messages: state.messages, replies: state.replies }),
         buildWaView: () => state.view,
     };
 });
@@ -67,6 +73,7 @@ vi.mock("@/lib/orders/whatsapp-steps", async (importOriginal) => {
 afterEach(() => {
     cleanup();
     state.messages = [];
+    state.replies = [];
     state.view = null;
     state.handSendOn = true;
     state.auto = false;
@@ -108,13 +115,21 @@ const tile = (step: string) => document.querySelector(`[data-step='${step}']`) a
 const sendButton = () => screen.getByTestId("wa-send");
 
 describe("WhatsAppTemplatePanel", () => {
-    it("picks the next message by itself and says what happened to the one before", () => {
+    it("picks the next message by itself and says once what happened to the one before", () => {
         state.messages = [confirmationSent];
         show();
         expect(checked()).toBe("reminder");
         expect(sendButton().textContent).toContain("orders.tpl.send.reminder");
         expect(tile("confirmation").textContent).toContain("orders.wa.state.delivered");
-        expect(screen.getByText(/orders\.tpl\.line\.delivered/)).toBeTruthy();
+        // The tile says it; no second line repeats it (Ali 12-07, round 6).
+        expect(screen.queryByText(/orders\.tpl\.line\./)).toBeNull();
+    });
+
+    it("says the customer's answer, which the tiles can't", () => {
+        state.messages = [confirmationSent];
+        state.replies = [{ key: "r1", at: "2026-12-07T00:20:00Z", action: null, button: null, text: "بعد يومين" }];
+        show();
+        expect(screen.getByText(/orders\.tpl\.line\.reply/).textContent).toContain("بعد يومين");
     });
 
     it("shows the message the customer really gets, and puts the picked discount in without a new read", () => {
