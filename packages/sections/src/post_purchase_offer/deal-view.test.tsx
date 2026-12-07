@@ -53,10 +53,11 @@ const copy: DealCopy = {
 function mount(
   screenName: "main" | "last" | "added",
   handlers: Partial<Record<"onAccept" | "onDecline" | "onExpire" | "onDone", () => void>> = {},
+  shown: Offer = offer,
 ) {
   return render(
     <DealOverlay
-      offer={offer}
+      offer={shown}
       locale="ar"
       copy={copy}
       deadline={NOW + 9 * 60_000 + 42_000}
@@ -128,8 +129,16 @@ describe("DealOverlay", () => {
     expect(text).toContain("19,000");
     expect(text).toContain("بعد ما تطلع، السعر يرجع");
     expect(text).toContain("24,000");
-    fireEvent.click(screen.getByRole("button", { name: "إي، ضيفه قبل لا يطير" }));
+    fireEvent.click(screen.getByRole("button", { name: "إي، ضيف انفوي قبل لا يطير" }));
     expect(onAccept).toHaveBeenCalled();
+  });
+
+  it("names another perfume on the last chance, in the price card and on the button", () => {
+    const fusion: Offer = { ...offer, product_id: "f", name: "فيوجن", base_price: 36750, offer_price: 33000, compare_at_price: 45000 };
+    mount("last", {}, fusion);
+    const card = screen.getByText("33,000").closest("div.rounded-2xl");
+    expect(card?.textContent).toContain("فيوجن");
+    expect(screen.getByRole("button", { name: "إي، ضيف فيوجن قبل لا يطير" })).toBeTruthy();
   });
 });
 

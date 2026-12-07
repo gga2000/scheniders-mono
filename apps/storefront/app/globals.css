@@ -529,7 +529,7 @@ dd,
 /* ===========================
    Deal cover (packages/sections/src/helpers/deal-cover.ts)
    A thank-you page with a post-purchase deal coming opens on the deal's
-   night blue with a small gold spinner, under the deal itself (z-index 70),
+   black with a small gold spinner, under the deal itself (z-index 70),
    instead of flashing the receipt first. The inline <head> script sets the
    attribute before the first paint; the post-purchase section lifts it.
    =========================== */
@@ -541,7 +541,7 @@ html[data-deal-cover]::after {
   position: fixed;
   inset: 0;
   z-index: 68;
-  background: #0b1a2b;
+  background: #0c0c0d;
 }
 html[data-deal-cover]::before {
   content: "";

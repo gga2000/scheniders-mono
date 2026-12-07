@@ -32,6 +32,9 @@ const STRINGS = {
   lastPriceBack: { ar: "بعد ما تطلع، السعر يرجع", en: "Once you leave, the price goes back to", ku: "دوای ڕۆیشتن، نرخ دەگەڕێتەوە بۆ" },
   lastOriginal: { ar: "والسعر الأصلي", en: "And the original price", ku: "و نرخی ڕەسەن" },
   lastAccept: { ar: "إي، ضيفه قبل لا يطير", en: "Yes, add it before it's gone", ku: "بەڵێ، زیادی بکە پێش ئەوەی بڕوات" },
+  /** The story page's last chance names the product: it may be another
+   *  perfume than the first offer. */
+  lastAcceptName: { ar: "إي، ضيف {name} قبل لا يطير", en: "Yes, add {name} before it's gone", ku: "بەڵێ، {name} زیاد بکە پێش ئەوەی بڕوات" },
   lastDecline: { ar: "لا شكراً، روح لطلبي", en: "No thanks, take me to my order", ku: "نەخێر سوپاس، بمبە بۆ داواکاریەکەم" },
   skip: { ar: "لا شكراً", en: "No thanks", ku: "نەخێر سوپاس" },
   addedTitle: { ar: "انضاف لطلبك", en: "Added to your order", ku: "زیادکرا بۆ داواکاریەکەت" },
