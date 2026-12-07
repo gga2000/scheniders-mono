@@ -152,19 +152,14 @@ function FullOrderCard(props: OrderCardProps) {
 
                 {/* Main content row, and the Prime band under it (desktop) */}
                 <div className="flex min-w-0 flex-1 flex-col">
-                {/* Tablet widths (768-1279 px, e.g. an iPad). 1280 px and wider: one
-                    line, as always (every tablet class sits behind md:max-xl:).
-                    - Card narrower than 920 px inside (iPad upright, or landscape
-                      with the menu open): customer, order and price on line 1, and
-                      the buttons on line 2 with the Prime chip beside them (not
-                      above), so the card stays short and the price never drops to
-                      line 2 alone.
-                    - Wider (landscape, menu folded): one line like the computer;
-                      if a long name still leaves no room, the buttons wrap
-                      instead of being cut off at the card's edge. */}
+                {/* Tablet widths (768-1279 px, e.g. an iPad): the card changes shape
+                    with the room it gets, see app/orders/orders-card-tablet.css
+                    (data-card-* hooks below). 1280 px and wider: one line, as
+                    always; the data-card-grid wrapper is display: contents there,
+                    so it adds no box. */}
                 <div
                     className={cn(
-                        "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default md:max-xl:@container/card-row md:max-xl:flex-wrap md:max-xl:gap-y-3",
+                        "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default md:max-xl:@container/card-row",
                         compact === 1 ? "p-2.5" : "p-4",
                         onToggleSelection && "pl-10 md:pl-4" // Extra left padding on mobile for checkbox
                     )}
@@ -174,12 +169,14 @@ function FullOrderCard(props: OrderCardProps) {
                             onViewDetails(order);
                         }
                     }}
+                    data-card-row=""
                 >
+                    <div data-card-grid="" className="contents">
 
                     <FullCardCustomer m={m} />
 
                     {/* DIVIDER */}
-                    <div className="w-px h-16 bg-[var(--card-border)] hidden md:block flex-shrink-0 dark:bg-white/5" />
+                    <div data-card-area="divider" className="w-px h-16 bg-[var(--card-border)] hidden md:block flex-shrink-0 dark:bg-white/5" />
 
                     <FullCardDetails m={m} />
 
@@ -192,12 +189,13 @@ function FullOrderCard(props: OrderCardProps) {
                     <div className="w-px h-16 bg-[var(--card-border)] flex-shrink-0 hidden md:block md:max-xl:hidden dark:bg-white/5" />
 
                     {/* Prime chip sits above the buttons (Ali, 2026-11-07); the wrapper vanishes when the chip renders nothing */}
-                    <div className="hidden flex-shrink-0 flex-col items-end gap-2 md:flex md:max-xl:ms-auto md:max-xl:@max-[920px]/card-row:basis-full md:max-xl:@max-[920px]/card-row:flex-row md:max-xl:@max-[920px]/card-row:items-center md:max-xl:@max-[920px]/card-row:justify-end">
+                    <div data-card-area="actions" className="hidden flex-shrink-0 flex-col items-end gap-2 md:flex">
                         <div className="flex flex-wrap items-center justify-end gap-1.5 empty:hidden">
                             <PrimeChip order={order} />
                         </div>
                         {/* WhatsApp line in the buttons' tray (Minors #3: Ali 12-06 steps, 12-07 one tray + dots); no wider than the buttons */}
                         <FullCardActions m={m} footer={<WhatsAppStepsStrip order={order} docked={m.actionDock} onOpenHistory={() => onViewDetails(order)} />} />
+                    </div>
                     </div>
                 </div>
                 <PrimeBands m={m} />

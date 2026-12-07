@@ -32,7 +32,7 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
     return (
         <>
             {/* LEFT SECTION: Customer Info */}
-            <motion.div layoutId={getLayoutId(`order-customer-${order.id}-${order.status}`)} className={cn("space-y-1 flex-shrink-0", compact === 1 ? "min-w-[140px]" : "min-w-[160px]")}>
+            <motion.div layoutId={getLayoutId(`order-customer-${order.id}-${order.status}`)} data-card-area="customer" className={cn("space-y-1 flex-shrink-0", compact === 1 ? "min-w-[140px]" : "min-w-[160px]")}>
                 {/* Customer Name with sparkle for new */}
                 <motion.div
                     layoutId={getLayoutId(`order-name-${order.id}-${order.status}`)}

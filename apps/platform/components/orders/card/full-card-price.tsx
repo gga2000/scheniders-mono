@@ -14,13 +14,11 @@ export function FullCardPrice({ m }: { m: OrderCardModel }) {
     return (
         <>
             {/* PRICE SECTION - Hidden on mobile (shown at bottom instead).
-                Tablet (768-1279 px): at most 136 px wide, so a long ad name
-                ("Facebook · Mobile Reels") is cut short instead of pushing the
-                price off the card's first line. */}
-            <motion.div layoutId={getLayoutId(`order-price-${order.id}-${order.status}`)} className="hidden md:block text-right min-w-[100px] flex-shrink-0 md:max-xl:max-w-[136px]">
+                Tablet sizes: app/orders/orders-card-tablet.css (data-card-area). */}
+            <motion.div layoutId={getLayoutId(`order-price-${order.id}-${order.status}`)} data-card-area="money" className="hidden md:block text-right min-w-[100px] flex-shrink-0">
                 {/* Which ad brought this order in — `source` only says LightFunnels. */}
                 {(order.attribution || order.ad_channel) && (
-                    <div className="mb-1 flex justify-end">
+                    <div data-card-area="ad" className="mb-1 flex justify-end">
                         <AdChannelBadge attribution={order.attribution} channel={order.ad_channel} className="max-w-full" />
                     </div>
                 )}
@@ -36,17 +34,17 @@ export function FullCardPrice({ m }: { m: OrderCardModel }) {
                         <DeliveryNoteLine note={delivery} className="mt-0.5" />
                     </>
                 ) : (
-                    <div className="flex flex-col items-end">
-                        <p className="text-[11px] text-muted uppercase tracking-wider mb-0.5 dark:text-[#A1A1A1]">{t("orders.card.total")}</p>
+                    <div data-card-price="" className="flex flex-col items-end">
+                        <p data-card-price-part="label" className="text-[11px] text-muted uppercase tracking-wider mb-0.5 dark:text-[#A1A1A1]">{t("orders.card.total")}</p>
                         {totalBeforeDiscount !== null ? (
                             <>
-                                <span className="text-xs text-muted line-through decoration-red-400 decoration-2 font-mono mb-0.5">
+                                <span data-card-price-part="was" className="text-xs text-muted line-through decoration-red-400 decoration-2 font-mono mb-0.5">
                                     {formatIQD(totalBeforeDiscount)}
                                 </span>
-                                <p className="text-xl font-bold tracking-tight tabular-nums text-foreground dark:text-[#00FFAA] dark:drop-shadow-[0_0_8px_rgba(0,255,170,0.3)]">
+                                <p data-card-price-part="total" className="text-xl font-bold tracking-tight tabular-nums text-foreground dark:text-[#00FFAA] dark:drop-shadow-[0_0_8px_rgba(0,255,170,0.3)]">
                                     {formatIQD(listTotal)}
                                 </p>
-                                <div className="mt-1">
+                                <div data-card-price-part="saved" className="mt-1">
                                     <DiscountBadge
                                         price={Number(order.price)}
                                         discountAmount={discountAmount}
