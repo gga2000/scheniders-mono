@@ -403,7 +403,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder={t("orders.productPicker.search")}
-                                className="h-[46px] w-full rounded-[14px] border border-[var(--card-border)] bg-[var(--background)] pl-10 pr-24 text-left text-sm font-medium text-foreground placeholder:font-normal placeholder:text-muted focus:border-gray-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-gray-900/5"
+                                className="h-[46px] w-full rounded-[14px] border border-[var(--card-border)] bg-[var(--background)] pl-10 pr-24 text-left text-sm font-medium text-foreground placeholder:font-normal placeholder:text-muted-foreground focus:border-gray-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-gray-900/5"
                             />
                             <span className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-xs text-muted tabular-nums" data-testid="picker-count">
                                 {t(isSearching ? "orders.productPicker.results" : "orders.productPicker.count", { count: totalShown })}
