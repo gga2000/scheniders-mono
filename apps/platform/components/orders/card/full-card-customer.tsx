@@ -4,10 +4,9 @@ import { AbandonedCartBadge } from "@/components/orders/abandoned-cart-badge";
 import { RiskBadge } from "@/components/orders/risk-badge";
 import { OrderShield } from "@/components/orders/shield/order-shield";
 import { HighlightedText } from "@scheniders/ui/highlighted-text";
-import { getGuaranteeDaysRemaining, cn } from "@/lib/utils";
-import { toast } from "@/hooks/use-toast";
-import { formatShortDate, formatTime, getStatusBadgeStyle, getDisplayOrderId, isSystemActor } from "@/lib/order-format-utils";
-import { Check, XCircle, Truck, Sparkles, FlaskConical, AlertTriangle, Calendar, RotateCcw, FileText, Pin, Clock, Copy, CopyPlus, PhoneOff, History as HistoryIcon, Archive as ArchiveIcon, Bot, Cog, ExternalLink } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { formatShortDate, formatTime, getStatusBadgeStyle } from "@/lib/order-format-utils";
+import { XCircle, Truck, Sparkles, FlaskConical, AlertTriangle, Calendar, RotateCcw, FileText, Pin, Clock, CopyPlus, PhoneOff, Archive as ArchiveIcon, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 import { PriorityBadge } from "./priority-badge";
 import { SourceBadge } from "./source-badge";
@@ -23,12 +22,15 @@ import { PaymentCheckButton } from "./payment-check-button";
 import { EnteredByMark } from "./entered-by-mark";
 import { ClaudeChip } from "./claude-chip";
 import { CardStatusMenu } from "./status-menu";
+import { CardOrderIdCopy, StatusActorAvatar } from "./card-order-id";
+import { GuaranteeChip } from "./guarantee-chip";
+import { CustomerOrdersChip } from "./customer-orders-chip";
 import { RefundOrderChip, RefundOfLink, OriginalRefundChip } from "../refund-chips";
 import type { OrderCardModel } from "./use-order-card-model";
 
 /** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
 export function FullCardCustomer({ m }: { m: OrderCardModel }) {
-    const { ageUrgency, archivedOrderCount, compact, customerOrderCount, editable, getLayoutId, isBlacklisted, isNew, isPinned, isReturn, isVerifiedCustomer, language, linkedOriginalOrder, linkedRefundOrder, localSearchQuery, markImageFailed, onCancelWithReason, onRejectWithReason, onShowDuplicates, onStatusUpdate, onToggleReviewed, onViewDetails, order, orderAge, orderStatusLabel, originalOrderInfo, previousOrder, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, statusAvatarUrl, t } = m;
+    const { ageUrgency, compact, editable, getLayoutId, isBlacklisted, isNew, isPinned, isReturn, isVerifiedCustomer, language, linkedOriginalOrder, linkedRefundOrder, localSearchQuery, onCancelWithReason, onRejectWithReason, onStatusUpdate, onToggleReviewed, onViewDetails, order, orderAge, orderStatusLabel, originalOrderInfo, previousOrder, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, t } = m;
     return (
         <>
             {/* LEFT SECTION: Customer Info */}
@@ -96,60 +98,9 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
 
                         return (
                             <>
-                                <div className="flex items-center gap-1.5">
-                                    {order.order_id?.startsWith('CHK-') && (
-                                        <span className="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] text-sm font-bold text-foreground dark:bg-black/20 dark:border-[#333] dark:text-[#00E5FF]">
-                                            CHK
-                                        </span>
-                                    )}
-                                    <span
-                                        className="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] text-sm font-bold text-foreground cursor-pointer hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 dark:bg-black/20 dark:border-[#333] dark:text-[#00E5FF] dark:hover:bg-[#00E5FF]/10 dark:hover:text-[#00FFFF] dark:hover:border-[#00FFFF]/30 transition-colors"
-                                        onClick={async (e) => {
-                                            e.stopPropagation();
-                                            // Copy order ID to clipboard
-                                            try {
-                                                await navigator.clipboard.writeText(order.order_id);
-                                            } catch {
-                                                toast.error(t("orders.toast.copyFailed"));
-                                            }
-                                        }}
-                                        title={t("orders.card.clickToCopy")}
-                                    >
-                                        {!order.order_id?.startsWith('CHK-') && "#"}
-                                        <HighlightedText text={getDisplayOrderId(baseId)} query={localSearchQuery} />
-                                    </span>
-                                </div>
+                                <CardOrderIdCopy orderId={order.order_id} displayId={baseId} query={localSearchQuery} />
 
-                                {/* Last Status Actor Avatar */}
-                                {order.last_status_changed_by_name && (
-                                    <div
-                                        className="flex items-center -ml-0.5 transition-transform hover:scale-110"
-                                        title={isSystemActor(order.last_status_changed_by_name)
-                                            ? t("orders.card.systemActorTip")
-                                            : t("orders.card.lastUpdatedBy", { name: order.last_status_changed_by_name })}
-                                    >
-                                        {isSystemActor(order.last_status_changed_by_name) ? (
-                                            <div className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 shadow-sm">
-                                                <Cog className="w-3 h-3" />
-                                            </div>
-                                        ) : order.last_status_changed_by_avatar === 'bot' ? (
-                                            <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 shadow-sm">
-                                                <Bot className="w-3 h-3" />
-                                            </div>
-                                        ) : statusAvatarUrl ? (
-                                            <img
-                                                src={statusAvatarUrl}
-                                                alt={order.last_status_changed_by_name}
-                                                onError={() => markImageFailed(statusAvatarUrl)}
-                                                className="w-5 h-5 rounded-full border border-[var(--card-border)] bg-[var(--background)] object-cover shadow-sm"
-                                            />
-                                        ) : (
-                                            <div className="w-5 h-5 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 text-[11px] font-bold shadow-sm">
-                                                {order.last_status_changed_by_name.charAt(0).toUpperCase()}
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
+                                <StatusActorAvatar m={m} />
                                 {order.is_test && (
                                     <span
                                         data-guide="practice-stamp"
@@ -359,39 +310,7 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                     {compact === 0 && <EnteredByMark enteredBy={order.entered_by} source={order.source} />}
 
                     {/* 7-Day Guarantee Countdown - hidden in semi-compact */}
-                    {compact === 0 && order.status === 'delivered' && order.delivered_at && (() => {
-                        const daysLeft = getGuaranteeDaysRemaining(order.delivered_at);
-                        if (daysLeft === null) return null;
-
-                        if (daysLeft > 5) {
-                            return (
-                                <span className="inline-flex h-6 items-center gap-1 px-2 text-[11px] font-bold rounded-full bg-green-100 text-green-700">
-                                    <Check className="h-3 w-3" aria-hidden />
-                                    <bdi>{t("orders.card.guaranteeDays", { count: daysLeft })}</bdi>
-                                </span>
-                            );
-                        } else if (daysLeft > 2) {
-                            return (
-                                <span className="inline-flex h-6 items-center gap-1 px-2 text-[11px] font-bold rounded-full bg-yellow-100 text-yellow-700">
-                                    <Clock className="h-3 w-3" aria-hidden />
-                                    <bdi>{t("orders.card.guaranteeDays", { count: daysLeft })}</bdi>
-                                </span>
-                            );
-                        } else if (daysLeft > 0) {
-                            return (
-                                <span className="inline-flex h-6 items-center gap-1 px-2 text-[11px] font-bold rounded-full bg-red-100 text-red-700 animate-pulse">
-                                    <AlertTriangle className="h-3 w-3" aria-hidden />
-                                    <bdi>{daysLeft === 1 ? t("orders.card.lastDay") : t("orders.card.daysLeft", { count: daysLeft })}</bdi>
-                                </span>
-                            );
-                        } else {
-                            return (
-                                <span className="inline-flex h-6 items-center gap-1 px-2 text-[11px] font-medium rounded-full bg-gray-100 text-gray-500">
-                                    {t("orders.card.guaranteeOver")}
-                                </span>
-                            );
-                        }
-                    })()}
+                    {compact === 0 && <GuaranteeChip order={order} />}
 
                     {/* Refund state of an original order - hidden in semi-compact */}
                     {compact === 0 && !isReturn && (
@@ -410,38 +329,7 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                     )}
 
                     {/* Returning Customer Indicator - hidden in semi-compact */}
-                    {compact === 0 && (customerOrderCount > 1 || archivedOrderCount > 0) && (
-                        <span
-                            className={cn(
-                                "inline-flex h-6 items-center gap-1 px-2 text-[11px] font-medium rounded-full cursor-pointer transition-colors",
-                                isVerifiedCustomer
-                                    ? "bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200"
-                                    : (customerOrderCount > 1 ? "bg-orange-100 text-orange-700 border border-orange-200 hover:bg-orange-200" : "bg-purple-100 text-purple-700 border border-purple-200 hover:bg-purple-200")
-                            )}
-                            title={previousOrder ? t("orders.card.previousOrderTip", { id: previousOrder.order_id }) : t("orders.card.totalOrdersTip", { count: customerOrderCount + archivedOrderCount, archived: archivedOrderCount })}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                if (onShowDuplicates) {
-                                    onShowDuplicates(order);
-                                } else if (previousOrder) {
-                                    onViewDetails(previousOrder);
-                                }
-                            }}
-                        >
-                            {archivedOrderCount > 0 && customerOrderCount === 1 ? (
-                                <>
-                                    <HistoryIcon className="w-3 h-3" />
-                                    {t("orders.card.historicCustomer", { count: archivedOrderCount })}
-                                </>
-                            ) : (
-                                <>
-                                    <Copy className="w-3 h-3" />
-                                    {t("orders.card.ordersCount", { count: customerOrderCount + archivedOrderCount })}
-                                    {archivedOrderCount > 0 && <span className="opacity-70 text-[11px] mr-1">{t("orders.card.archivedCount", { count: archivedOrderCount })}</span>}
-                                </>
-                            )}
-                        </span>
-                    )}
+                    {compact === 0 && <CustomerOrdersChip m={m} />}
 
                     {/* Duplicate Reference Tag - Shows original order ID */}
 
