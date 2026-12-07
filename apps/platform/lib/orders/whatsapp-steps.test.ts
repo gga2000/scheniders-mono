@@ -3,6 +3,7 @@ import {
     baghdadDayOffset,
     buildWaView,
     collectOrderWhatsApp,
+    stepDots,
     waFailureOf,
     type StatusChangeRow,
     type WaAutoSend,
@@ -270,6 +271,39 @@ describe("buildWaView: answered orders", () => {
         const notice = send("m-d", "copy_of_delivery_update", "2026-12-07T13:10:00.000Z", [["delivered", "2026-12-07T13:10:05.000Z"]], { source: "prime-failed-notice" });
         const v = view([...confirmation(), tap("تأكيد", "2026-12-06T05:52:00.000Z"), ...notice], { order: { status: "in_transit" }, now: "2026-12-07T14:00:00.000Z" });
         expect(v?.strip).toMatchObject({ line: { kind: "message", message: { purpose: "deliveryUpdate", state: "delivered" } } });
+    });
+});
+
+describe("stepDots", () => {
+    const tap = (button: string, at: string) => row({ direction: "inbound", status: "received", button, created_at: at });
+    const dots = (v: ReturnType<typeof view>) => {
+        if (!v) throw new Error("expected a view");
+        return stepDots(v);
+    };
+
+    it("follows a waiting order's steps: sent, then the ones still coming", () => {
+        expect(dots(view(confirmation(), { now: "2026-12-06T06:00:00.000Z" }))).toEqual(["sent", "next", "next"]);
+        const failed = send("m-f", "cod_order_confirm_v3", "2026-12-06T05:51:01.000Z", [["failed", "2026-12-06T05:51:09.000Z"]]);
+        expect(dots(view(failed, { now: "2026-12-06T06:00:00.000Z" }))[0]).toBe("fail");
+        expect(dots(view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false } }))).toEqual(["sent", "off", "off"]);
+    });
+
+    it("greens the message the customer said yes after", () => {
+        const quick = view([...confirmation(), tap("تأكيد", "2026-12-06T05:52:00.000Z")], { order: { status: "confirmed" }, now: "2026-12-06T06:00:00.000Z" });
+        expect(dots(quick)).toEqual(["yes", "off", "off"]);
+        const late = view([...confirmation(), ...reminder(), tap("تأكيد الطلب", "2026-12-06T12:05:00.000Z")], { order: { status: "confirmed" }, now: "2026-12-06T13:00:00.000Z" });
+        expect(dots(late)).toEqual(["sent", "yes", "off"]);
+    });
+
+    it("marks a no in rose, and colours nothing when a person answered for them", () => {
+        const no = view([...confirmation(), tap("إلغاء الطلب", "2026-12-06T05:53:00.000Z")], { order: { status: "cancelled" }, now: "2026-12-06T06:00:00.000Z" });
+        expect(dots(no)).toEqual(["no", "off", "off"]);
+        const byHand = view(confirmation(), {
+            order: { status: "confirmed" },
+            now: "2026-12-06T09:00:00.000Z",
+            changes: [{ order_id: ORDER_ID, from_status: "contacted", to_status: "confirmed", changed_by: "Noor", changed_at: "2026-12-06T08:00:00.000Z" }],
+        });
+        expect(dots(byHand)).toEqual(["sent", "off", "off"]);
     });
 });
 
