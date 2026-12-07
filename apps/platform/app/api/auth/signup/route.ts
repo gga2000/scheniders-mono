@@ -10,7 +10,7 @@ import { reportOrderError } from '@/lib/order-telemetry';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { buildStarterStoreConfigV2, SIGNUP_TEMPLATE_ID } from '@/lib/starter-store';
 import { DEFAULT_PACK_ID } from '@/lib/store-templates/content-packs';
-import { attributeTemplatesFor, BUSINESS_TYPE_IDS, mergeAttributeSets, packIdFor } from '@/lib/business-types';
+import { ATTRIBUTE_DEFS_UPSERT, attributeTemplatesFor, BUSINESS_TYPE_IDS, mergeAttributeSets, packIdFor } from '@/lib/business-types';
 import { withFailureReport } from "@/lib/job-monitor";
 import { normalizeIraqiMobile, SHOP_NAME_MAX } from '@scheniders/shared';
 import { env } from '@/lib/env';
@@ -448,7 +448,7 @@ async function handlePOST(request: NextRequest) {
                 .from('product_attribute_defs')
                 .upsert(
                     starterAttributes.map((attribute) => ({ ...attribute, tenant_id: tenant.id })),
-                    { onConflict: 'tenant_id,key', ignoreDuplicates: true },
+                    ATTRIBUTE_DEFS_UPSERT,
                 );
             if (attributesError) {
                 reportOrderError(new Error(`Starter attributes not saved: ${attributesError.message}`), {

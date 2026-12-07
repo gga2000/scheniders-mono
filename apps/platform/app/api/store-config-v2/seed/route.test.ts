@@ -101,7 +101,8 @@ describe("POST /api/store-config-v2/seed — starter taxonomy", () => {
         expect(cats?.rows.every((r) => r.tenant_id === TENANT)).toBe(true);
         expect(attrs?.rows.every((r) => r.tenant_id === TENANT)).toBe(true);
         expect(cats?.options).toEqual({ onConflict: "tenant_id,slug", ignoreDuplicates: true });
-        expect(attrs?.options).toEqual({ onConflict: "tenant_id,key", ignoreDuplicates: true });
+        // A left-out key takes the column default, not NULL (SCHENIDERS-2V).
+        expect(attrs?.options).toEqual({ onConflict: "tenant_id,key", ignoreDuplicates: true, defaultToNull: false });
         expect(json.taxonomy).toEqual({
             categories: body.categories.length,
             attribute_defs: body.attribute_defs.length,

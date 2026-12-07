@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
+import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/business-types";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
 import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
 
@@ -160,7 +161,7 @@ async function handlePOST(request: Request): Promise<NextResponse> {
                 .from("product_attribute_defs")
                 .upsert(
                     attribute_defs.map((a) => ({ ...a, tenant_id })),
-                    { onConflict: "tenant_id,key", ignoreDuplicates: true },
+                    ATTRIBUTE_DEFS_UPSERT,
                 )
                 .select("id");
             if (attrErr) {

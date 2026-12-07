@@ -120,7 +120,8 @@ async function lookUpFees(
                     remember(key, fee);
                 } catch (err) {
                     // Only the fee is missing: the desk shows "—" and the run still goes. Not cached, so the next look tries again.
-                    console.error("Prime charge look-up failed", { state, amount, err });
+                    // The error is its own argument, so the report names Prime's answer (e.g. HTTP 502), not "[object Object]".
+                    console.error(`Prime charge look-up failed (${state}, ${amount} IQD):`, err);
                     fees.set(key, null);
                 }
             }),
