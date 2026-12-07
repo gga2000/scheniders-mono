@@ -38,6 +38,7 @@ import faq_accordion from "./faq_accordion";
 import faq_contact_split from "./faq_contact_split";
 import order_confirmation from "./order_confirmation";
 import order_tracker from "./order_tracker";
+import post_purchase_offer from "./post_purchase_offer";
 import pdp_buy_box from "./pdp_buy_box";
 import pdp_gallery from "./pdp_gallery";
 
@@ -79,6 +80,27 @@ export function withDefaultSections(page: PageConfig): PageConfig {
       }),
     ),
   };
+}
+
+/**
+ * The thank-you page of a shop whose offers are on: it shows the
+ * after-order offer right under the order confirmation, though the merchant
+ * never placed the section (the Offers page is where offers are made). A
+ * section the merchant placed, shown or switched off, is theirs and is left
+ * as it is. The section draws nothing without an offer for the order.
+ */
+export function withOfferSection(page: PageConfig): PageConfig {
+  if (page.page_id !== "checkout_success" || !Array.isArray(page.sections)) return page;
+  if (page.sections.some((s) => s.type === post_purchase_offer.type)) return page;
+  const confirmation = page.sections.findIndex((s) => s.type === order_confirmation.type);
+  const sections = [...page.sections];
+  sections.splice(confirmation + 1, 0, {
+    id: "checkout_success-offers",
+    type: post_purchase_offer.type,
+    enabled: true,
+    base: post_purchase_offer.defaultProps,
+  });
+  return { ...page, sections };
 }
 
 /** True when the store fills `pageId` by itself while it has no sections,

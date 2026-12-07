@@ -107,14 +107,16 @@ export function QuickActionsMenu({
                         }
                     }}
                 >
-                    {/* View Details */}
-                    <DropdownMenu.Item
-                        className={cn(itemClasses, "text-foreground")}
-                        onSelect={onViewDetails}
-                    >
-                        <Eye className="w-4 h-4" />
-                        {t("products.actions.viewDetails")}
-                    </DropdownMenu.Item>
+                    {/* Both open the product's page; a member who cannot edit sees it read-only. */}
+                    {!canEdit && (
+                        <DropdownMenu.Item
+                            className={cn(itemClasses, "text-foreground")}
+                            onSelect={onViewDetails}
+                        >
+                            <Eye className="w-4 h-4" />
+                            {t("products.actions.viewDetails")}
+                        </DropdownMenu.Item>
+                    )}
 
                     {/* Edit */}
                     {canEdit && (

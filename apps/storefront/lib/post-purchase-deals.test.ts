@@ -81,11 +81,15 @@ describe("thankYouPageShowsOffers", () => {
     ({ pages: [{ page_id: "checkout_success", sections }] }) as unknown as StoreConfigV2;
   const offer = (over: Row = {}) => ({ id: "o", type: "post_purchase_offer", enabled: true, base: {}, ...over });
 
-  it("is true only when the thank-you page shows the offer section", () => {
+  it("is true when the page shows the section, or will get it added", () => {
     expect(thankYouPageShowsOffers(config([offer()]))).toBe(true);
+    // No section placed: the success page adds one for a shop with offers.
+    expect(thankYouPageShowsOffers(config([{ id: "c", type: "order_confirmation", enabled: true, base: {} }]))).toBe(true);
+    expect(thankYouPageShowsOffers(config([]))).toBe(true);
+    expect(thankYouPageShowsOffers(null)).toBe(true);
+  });
+
+  it("is false when the merchant placed the section and switched it off", () => {
     expect(thankYouPageShowsOffers(config([offer({ enabled: false })]))).toBe(false);
-    expect(thankYouPageShowsOffers(config([{ id: "c", type: "order_confirmation", enabled: true, base: {} }]))).toBe(false);
-    expect(thankYouPageShowsOffers(config([]))).toBe(false);
-    expect(thankYouPageShowsOffers(null)).toBe(false);
   });
 });

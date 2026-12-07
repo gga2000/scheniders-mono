@@ -8,6 +8,8 @@ import { parseWholeNumber } from "@/lib/utils";
 interface AgeRangeSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
+    /** Inside a «خيارات أكثر» row: no box of its own (the row names it). */
+    bare?: boolean;
 }
 
 const INPUT =
@@ -19,7 +21,7 @@ const INPUT =
  * includes the chosen age, and the card shows «2–8 سنين». Empty by
  * default: a product without a range makes no age claim.
  */
-export function AgeRangeSection({ formData, updateField }: AgeRangeSectionProps) {
+export function AgeRangeSection({ formData, updateField, bare = false }: AgeRangeSectionProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const lo = formData.age_min_years;
@@ -31,7 +33,7 @@ export function AgeRangeSection({ formData, updateField }: AgeRangeSectionProps)
     };
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4" data-age-range>
+        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4"} data-age-range>
             <p className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
                 <Baby className="w-4 h-4" />
                 {t("products.ed.ages")}

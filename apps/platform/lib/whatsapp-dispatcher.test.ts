@@ -14,7 +14,7 @@ import type { Order } from "@/types/order";
 
 const H = vi.hoisted(() => ({
     send: vi.fn(),
-    state: { order: null as Order | null, autoSend: true },
+    state: { order: null as Order | null, autoSend: true, confirmation: true },
     updates: [] as Array<{ table: string; values: Record<string, unknown> }>,
 }));
 
@@ -27,9 +27,9 @@ vi.mock("@/lib/supabase-server", () => ({
                         table === "orders"
                             ? { data: H.state.order, error: null }
                             : table === "app_settings"
-                                ? { data: { value: { enabled: H.state.autoSend } }, error: null }
+                                ? { data: { value: { enabled: H.state.autoSend, confirmation_enabled: H.state.confirmation } }, error: null }
                                 : { data: null, error: null };
-                    const chain = { single: result, eq: () => chain };
+                    const chain = { single: result, maybeSingle: result, eq: () => chain };
                     return chain;
                 },
             }),
@@ -60,6 +60,7 @@ beforeEach(() => {
     H.send.mockReset();
     H.send.mockResolvedValue({ success: true, messageId: "m1" });
     H.state.autoSend = true;
+    H.state.confirmation = true;
     H.updates.length = 0;
     H.state.order = {
         id: "uuid-1",
@@ -93,6 +94,13 @@ describe("whatsapp-dispatcher in-process dispatch", () => {
     it("skips (no send) when auto-send is disabled", async () => {
         H.state.autoSend = false;
         const r = await dispatchWhatsAppEvent({ orderId: "uuid-1" });
+        expect(r.skipped).toBe(true);
+        expect(H.send).not.toHaveBeenCalled();
+    });
+
+    it("skips the confirmation when the shop switched it off, with the main switch on", async () => {
+        H.state.confirmation = false;
+        const r = await dispatchWhatsAppEvent({ orderId: "uuid-1", templateType: "confirmation" });
         expect(r.skipped).toBe(true);
         expect(H.send).not.toHaveBeenCalled();
     });

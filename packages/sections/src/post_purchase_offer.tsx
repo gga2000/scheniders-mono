@@ -7,9 +7,12 @@
 // says thank you and gets out of the way.
 //
 // Offers come from the merchant's fixed-price post-purchase deals first
-// (post_purchase_offers: shown as a full-screen deal page with a real clock
-// and one last-chance screen at the same price), then the merchant's
-// existing order bumps (shown as a card). The section renders NOTHING unless this browser placed
+// (post_purchase_offers, set on the Offers page: a short card or the long
+// story page, as the merchant picked per offer, with a real clock and an
+// optional last chance after a "no"), then the merchant's order bumps
+// (shown as a card). Every shop with offers gets this section on its
+// thank-you page (withOfferSection) unless the merchant placed it, or
+// switched it off, themselves. The section renders NOTHING unless this browser placed
 // the order — it holds the short-lived proof the checkout response minted
 // (apps/storefront/lib/order-upsell-proof), kept in the session stash — and
 // the endpoint has at least one eligible, in-stock offer.
@@ -21,6 +24,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { PostPurchaseOfferRender } from "./post_purchase_offer.lazy";
 import { withClientContext } from "./helpers/client-context";
+import { OFFER_CARD_COPY, withCurrentOfferCardCopy } from "./post_purchase_offer.copy";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -56,12 +60,9 @@ export type Props = z.infer<typeof schema>;
 const defaultProps: Props = {
   eyebrow_i18n: { ar: "عرض لمرة وحدة — خصم {discount}٪", en: "One-time offer — {discount}% off" },
   heading_i18n: { ar: "تضيفها على نفس الطلب؟", en: "Add it to this order?" },
-  accept_label_i18n: { ar: "نعم، ضيفها", en: "Yes, add it" },
+  accept_label_i18n: OFFER_CARD_COPY.accept_label_i18n,
   decline_label_i18n: { ar: "لا، شكراً", en: "No thanks" },
-  accepted_i18n: {
-    ar: "تمت الإضافة ✓ مجموع طلبك الجديد {total}",
-    en: "Added ✓ Your new order total is {total}",
-  },
+  accepted_i18n: OFFER_CARD_COPY.accepted_i18n,
   max_offers: 2,
 };
 
@@ -77,6 +78,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout_success"],
   schema,
   defaultProps,
+  withCurrentCopy: withCurrentOfferCardCopy,
   render: withClientContext(PostPurchaseOfferRender),
 };
 

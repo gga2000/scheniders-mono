@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 interface GiftFieldsSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
+    /** Inside a «خيارات أكثر» row: no box of its own (the row names it). */
+    bare?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ interface GiftFieldsSectionProps {
  * occasion tiles filter by these) and whether it is offered as an extra in
  * the gift flow. Nothing is ticked by default.
  */
-export function GiftFieldsSection({ formData, updateField }: GiftFieldsSectionProps) {
+export function GiftFieldsSection({ formData, updateField, bare = false }: GiftFieldsSectionProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     const picked = new Set(formData.occasions);
@@ -30,7 +32,7 @@ export function GiftFieldsSection({ formData, updateField }: GiftFieldsSectionPr
     const lang = language === "ar" ? "ar" : "en";
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4" data-gift-fields>
+        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4"} data-gift-fields>
             <p className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
                 <Gift className="w-4 h-4" />
                 {t("products.ed.gift")}

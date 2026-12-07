@@ -3,6 +3,9 @@ import {
     baghdadDayOffset,
     buildWaView,
     collectOrderWhatsApp,
+    quietDots,
+    quietLineOf,
+    stepDots,
     waFailureOf,
     type StatusChangeRow,
     type WaAutoSend,
@@ -11,7 +14,15 @@ import {
 } from "./whatsapp-steps";
 
 const ORDER_ID = "0b6f7c1e-0000-4000-8000-000000000001";
-const AUTO: WaAutoSend = { enabled: true, reminders: true, window: { start_hour: 10, end_hour: 20 }, discountPercent: 10 };
+const AUTO: WaAutoSend = {
+    enabled: true,
+    reminders: true,
+    reminderDelayHours: 6,
+    discounts: true,
+    discountDelayHours: 4,
+    window: { start_hour: 10, end_hour: 20 },
+    discountPercent: 10,
+};
 
 function order(overrides: Partial<WaOrder> = {}): WaOrder {
     return { id: ORDER_ID, status: "contacted", created_at: "2026-12-06T05:51:00.000Z", contact_count: 1, ...overrides };
@@ -191,10 +202,40 @@ describe("buildWaView: waiting orders, automatic sending", () => {
         expect(v.strip.caption).toEqual({ kind: "call" });
     });
 
-    it("keeps reminders off when the shop switched them off", () => {
-        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false } });
+    it("keeps reminders and discounts off when the shop switched them off", () => {
+        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false, discounts: false } });
         if (v?.strip.mode !== "running") throw new Error("running");
         expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "off", "off"]);
+    });
+
+    it("with the reminder off, promises the discount at the time it would have followed the reminder", () => {
+        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false } });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "off", "next"]);
+        expect(v.strip.upcoming).toEqual([{ step: "discount", at: "2026-12-06T15:51:00.000Z" }]);
+    });
+
+    it("promises the reminder at the shop's own hours", () => {
+        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminderDelayHours: 2 } });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.upcoming[0]).toEqual({ step: "reminder", at: "2026-12-06T07:51:00.000Z" });
+    });
+
+    it("promises no discount after the reminder when the shop switched discounts off", () => {
+        const v = view([...confirmation(), ...reminder()], {
+            order: { contact_count: 2 },
+            now: "2026-12-06T12:00:00.000Z",
+            auto: { ...AUTO, discounts: false },
+        });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "done", "off"]);
+        expect(v.strip.upcoming).toEqual([]);
+    });
+
+    it("before the reminder goes, shows no discount coming when discounts are off", () => {
+        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, discounts: false } });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "next", "off"]);
     });
 
     it("shows who sent it when a person did", () => {
@@ -273,6 +314,41 @@ describe("buildWaView: answered orders", () => {
     });
 });
 
+describe("stepDots", () => {
+    const tap = (button: string, at: string) => row({ direction: "inbound", status: "received", button, created_at: at });
+    const dots = (v: ReturnType<typeof view>) => {
+        if (!v) throw new Error("expected a view");
+        return stepDots(v);
+    };
+
+    it("follows a waiting order's steps: sent, then the ones still coming", () => {
+        expect(dots(view(confirmation(), { now: "2026-12-06T06:00:00.000Z" }))).toEqual(["sent", "next", "next"]);
+        const failed = send("m-f", "cod_order_confirm_v3", "2026-12-06T05:51:01.000Z", [["failed", "2026-12-06T05:51:09.000Z"]]);
+        expect(dots(view(failed, { now: "2026-12-06T06:00:00.000Z" }))[0]).toBe("fail");
+        expect(dots(view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false, discounts: false } }))).toEqual(["sent", "off", "off"]);
+        // With the reminder off the discount still comes, on its own clock.
+        expect(dots(view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false } }))).toEqual(["sent", "off", "next"]);
+    });
+
+    it("greens the message the customer said yes after", () => {
+        const quick = view([...confirmation(), tap("تأكيد", "2026-12-06T05:52:00.000Z")], { order: { status: "confirmed" }, now: "2026-12-06T06:00:00.000Z" });
+        expect(dots(quick)).toEqual(["yes", "off", "off"]);
+        const late = view([...confirmation(), ...reminder(), tap("تأكيد الطلب", "2026-12-06T12:05:00.000Z")], { order: { status: "confirmed" }, now: "2026-12-06T13:00:00.000Z" });
+        expect(dots(late)).toEqual(["sent", "yes", "off"]);
+    });
+
+    it("marks a no in rose, and colours nothing when a person answered for them", () => {
+        const no = view([...confirmation(), tap("إلغاء الطلب", "2026-12-06T05:53:00.000Z")], { order: { status: "cancelled" }, now: "2026-12-06T06:00:00.000Z" });
+        expect(dots(no)).toEqual(["no", "off", "off"]);
+        const byHand = view(confirmation(), {
+            order: { status: "confirmed" },
+            now: "2026-12-06T09:00:00.000Z",
+            changes: [{ order_id: ORDER_ID, from_status: "contacted", to_status: "confirmed", changed_by: "Noor", changed_at: "2026-12-06T08:00:00.000Z" }],
+        });
+        expect(dots(byHand)).toEqual(["sent", "off", "off"]);
+    });
+});
+
 describe("waFailureOf", () => {
     it("sorts Interakt's reasons into four", () => {
         expect(waFailureOf("Message undeliverable")).toBe("no_whatsapp");
@@ -289,5 +365,36 @@ describe("baghdadDayOffset", () => {
         expect(baghdadDayOffset(new Date("2026-12-06T20:50:00.000Z"), now)).toBe(0);
         expect(baghdadDayOffset(new Date("2026-12-06T21:10:00.000Z"), now)).toBe(1); // 00:10 next day
         expect(baghdadDayOffset(new Date("2026-12-05T20:00:00.000Z"), now)).toBe(-1);
+    });
+});
+
+describe("quietLineOf", () => {
+    const at = "2026-12-07T00:00:00.000Z";
+    const now = (min: number) => new Date(new Date(at).getTime() + min * 60_000);
+
+    it("says the confirmation is on its way for a fresh store order on a shop that sends it", () => {
+        const o = { status: "new" as const, source: "storefront" as const, created_at: at };
+        expect(quietLineOf(o, AUTO, now(1))).toBe("coming");
+        expect(quietLineOf(o, AUTO, now(14))).toBe("coming");
+        // Late: no longer promised.
+        expect(quietLineOf(o, AUTO, now(16))).toBe("unsent");
+        // A shop that sends by hand.
+        expect(quietLineOf(o, null, now(1))).toBe("unsent");
+        // Staff typed it in: nothing goes on its own.
+        expect(quietLineOf({ ...o, source: "manual" }, AUTO, now(1))).toBe("unsent");
+    });
+
+    it("names chat orders, and leaves the rest quiet", () => {
+        expect(quietLineOf({ status: "confirmed", source: "whatsapp", created_at: at }, AUTO, now(1))).toBe("chat");
+        expect(quietLineOf({ status: "new", source: "whatsapp", created_at: at }, AUTO, now(1))).toBe("chat");
+        expect(quietLineOf({ status: "in_transit", source: "storefront", created_at: at }, AUTO, now(1))).toBe("none");
+        expect(quietLineOf({ status: "confirmed", source: undefined, created_at: at }, null, now(1))).toBe("none");
+    });
+
+    it("dots: still to come while the order waits, not needed after", () => {
+        expect(quietDots("coming")).toEqual(["next", "next", "next"]);
+        expect(quietDots("unsent")).toEqual(["next", "next", "next"]);
+        expect(quietDots("chat")).toEqual(["off", "off", "off"]);
+        expect(quietDots("none")).toEqual(["off", "off", "off"]);
     });
 });

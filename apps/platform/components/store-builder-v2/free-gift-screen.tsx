@@ -21,6 +21,7 @@ import { STRINGS, t as tx, tFormat } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { ProductPickerField } from "./resource-picker";
 import { ScreenHeader, settingSwitchCls } from "./screen-header";
+import { OffersPageLink } from "./offers-page-link";
 
 export interface FreeGiftScreenProps {
     builder: UseStoreBuilderV2Return;
@@ -70,6 +71,7 @@ export function FreeGiftScreen({ builder, onClose }: FreeGiftScreenProps): React
             />
 
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5 *:max-w-3xl">
+                <OffersPageLink />
 
                 <label className="flex items-center justify-between gap-3 rounded-xl border border-(--card-border) bg-(--card-bg) p-3">
                     <span className="text-left! text-sm font-medium text-foreground">{tx(STRINGS.free_gift.enable, locale)}</span>

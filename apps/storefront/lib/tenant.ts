@@ -49,6 +49,27 @@ export const PUBLIC_TENANT_COLS = `${BASE_TENANT_COLS}, store_config_v2`;
 export const PREVIEW_TENANT_COLS = `${BASE_TENANT_COLS}, store_config_v2, store_config_v2_draft`;
 
 /**
+ * The store lookup itself failed (timeout, dropped connection, 5xx, any query
+ * error). That is not "no such store": returning null for it made every route
+ * answer 404 "Store not found" while the database was out of reach (7 Dec,
+ * 00:10Z). Thrown instead, so:
+ * - inside `unstable_cache` nothing is stored, and a stale entry keeps being
+ *   served while the background refresh fails;
+ * - on a cache miss the route shows its error page (a 500 the shopper can
+ *   retry), never a 404 that tells them the shop is gone.
+ */
+export class TenantLookupError extends Error {
+  constructor(cause: unknown) {
+    const message =
+      typeof cause === "object" && cause !== null && "message" in cause
+        ? String((cause as { message: unknown }).message)
+        : String(cause);
+    super(`Store lookup failed: ${message}`, { cause });
+    this.name = "TenantLookupError";
+  }
+}
+
+/**
  * Both storefront clients are the same runtime Supabase API, but @supabase/ssr
  * bundles a different @supabase/supabase-js version than the one installed
  * directly, so their `SupabaseClient` generics don't unify. `selectTenant` is
@@ -82,12 +103,12 @@ async function selectTenant(
   const code = (v2.error as { code?: string } | null)?.code;
   if (code !== "42703") {
     console.error("[tenant] resolution error:", v2.error);
-    return null;
+    throw new TenantLookupError(v2.error);
   }
   const legacy = await apply(BASE_TENANT_COLS);
   if (legacy.error) {
     console.error("[tenant] legacy resolution error:", legacy.error);
-    return null;
+    throw new TenantLookupError(legacy.error);
   }
   return redactTenant((legacy.data as Tenant | null) ?? null);
 }
@@ -164,7 +185,12 @@ export async function withDraftView(
 ): Promise<Tenant | null> {
   if (!published) return published;
   if (!(await isDraftViewRequest(published.id))) return published;
-  const withDraft = await loadWithDraft();
+  const withDraft = await loadWithDraft().catch((error: unknown) => {
+    // The published row is already in hand; a failed draft read (logged by
+    // selectTenant) falls back to it rather than failing the merchant's page.
+    if (error instanceof TenantLookupError) return null;
+    throw error;
+  });
   // A draft that fails to load still renders the published config, but the
   // visitor is still the merchant — the flag follows the session, not the
   // config that happened to render.
@@ -200,7 +226,7 @@ const getPublishedTenantByCustomDomain = (domain: string): Promise<Tenant | null
         // Cross-version cast (see ServerClientLike) — same runtime API.
         const supabase =
           createSupabasePublicClient(health) as unknown as ServerClientLike;
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("tenant_domains")
           .select("tenant_id")
           .eq("domain", domain)
@@ -210,6 +236,10 @@ const getPublishedTenantByCustomDomain = (domain: string): Promise<Tenant | null
             ...r,
             data: r.data as Pick<Tables<"tenant_domains">, "tenant_id"> | null,
           }));
+        if (error) {
+          console.error("[tenant] domain resolution error:", error);
+          throw new TenantLookupError(error);
+        }
 
         if (!data?.tenant_id) return null;
         // The domain lookup stays anon (its own RLS policy); the tenant row
@@ -262,13 +292,17 @@ export const getTenantByCustomDomainForPreview = cache(
     // Cross-version cast (see ServerClientLike) — same runtime API.
     const supabase =
       createSupabaseServiceClient() as unknown as ServerClientLike;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("tenant_domains")
       .select("tenant_id")
       .eq("domain", domain)
       .eq("verified", true)
       .maybeSingle()
       .then(r => ({ ...r, data: r.data as Pick<Tables<"tenant_domains">, "tenant_id"> | null }));
+    if (error) {
+      console.error("[tenant] domain resolution error:", error);
+      throw new TenantLookupError(error);
+    }
 
     if (!data?.tenant_id) return null;
     return selectTenant(supabase, { kind: "id", value: data.tenant_id }, { includeDraft: true });

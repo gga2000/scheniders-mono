@@ -4,11 +4,12 @@ import { useLanguage } from "@/hooks/use-language";
 import type { Order, OrderItem } from "@/types/order";
 import { formatIQD } from "@/lib/utils";
 import { cn } from "@/lib/utils";
-import { Package, X } from "lucide-react";
+import { Package, Sparkles, X } from "lucide-react";
 import { DiscountBadge } from "./discount-badge";
 import { DiscountPresetSelector } from "./discount-preset-selector";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { offerMarkOf, isOfferLine } from "@scheniders/shared";
 import { computeRefundPayout, orderReceipt, refundFeeOverItems } from "@/lib/order-money";
 
 interface OrderItemsEditorProps {
@@ -125,6 +126,7 @@ export function OrderItemsEditor({
                                         </span>
                                     ) : null}
                                 </div>
+                                <OfferLineTag item={item} />
                                 <div className="flex items-center gap-2 text-xs text-muted">
                                     {isEditing ? (
                                         <div className="flex items-center gap-1">
@@ -263,5 +265,23 @@ export function OrderItemsEditor({
                 )}
             </div>
         </div>
+    );
+}
+
+/** «انضاف بعد الطلب · انفوي بـ 19,000»: where an offer line came from, and
+ *  the offer's name when it has one. */
+function OfferLineTag({ item }: { item: OrderItem }) {
+    const { t } = useLanguage();
+    if (!isOfferLine(item)) return null;
+    const mark = offerMarkOf(item);
+    const placement = mark?.placement ?? (item.added_after_order === "confirm_helper" ? "confirm_helper" : "after_order");
+    return (
+        <p className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full bg-[#121212] px-2 py-0.5 text-[11px] font-semibold text-[#EFFF00] dark:bg-[#EFFF00]/15" dir="auto" data-testid="order-line-offer">
+            <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+                {t(`orderDetail.offer.${placement}`)}
+                {mark?.name ? ` · ${mark.name}` : ""}
+            </span>
+        </p>
     );
 }

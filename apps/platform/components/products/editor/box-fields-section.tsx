@@ -10,6 +10,8 @@ import { parseWholeNumber } from "@/lib/utils";
 interface BoxFieldsSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
+    /** Inside a «خيارات أكثر» row: no box of its own (the row names it). */
+    bare?: boolean;
 }
 
 /**
@@ -18,14 +20,14 @@ interface BoxFieldsSectionProps {
  * are the products of the chosen category. Off by default, and saved as no
  * box unless both the count and the category are set.
  */
-export function BoxFieldsSection({ formData, updateField }: BoxFieldsSectionProps) {
+export function BoxFieldsSection({ formData, updateField, bare = false }: BoxFieldsSectionProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const on = formData.box_slots !== null;
     const incomplete = on && (!formData.box_category_id || !formData.box_slots);
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4" data-box-fields>
+        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4"} data-box-fields>
             <div className="flex items-center justify-between gap-4">
                 <label htmlFor="product-box-toggle" className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
                     <Boxes className="w-4 h-4" />

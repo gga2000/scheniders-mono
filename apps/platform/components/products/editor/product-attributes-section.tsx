@@ -225,7 +225,9 @@ function Field({
 export function ProductAttributesSection({ productId }: { productId: string }) {
     const { t } = useLanguage();
     const { data: defs = [] } = useAttributeDefsQuery();
-    const { data: rows = [] } = useProductAttributeValuesQuery(productId);
+    // No `= []` default: a fresh array each render re-ran the effect below and
+    // looped until React stopped it ("Maximum update depth exceeded").
+    const { data: rows } = useProductAttributeValuesQuery(productId);
     const setValue = useSetProductAttributeValue(productId);
     const clearValue = useClearProductAttributeValue(productId);
     const [error, setError] = useState<string | null>(null);
@@ -234,7 +236,7 @@ export function ProductAttributesSection({ productId }: { productId: string }) {
     // the round-trip, or a slider feels broken on a slow connection.
     const [local, setLocal] = useState<Record<string, unknown>>({});
     useEffect(() => {
-        setLocal(Object.fromEntries(rows.map((r) => [r.attribute_def_id, r.value])));
+        setLocal(Object.fromEntries((rows ?? []).map((r) => [r.attribute_def_id, r.value])));
     }, [rows]);
 
     if (defs.length === 0) {

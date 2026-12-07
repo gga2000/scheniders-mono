@@ -38,7 +38,7 @@ export class DealReadError extends Error {}
 
 /** The columns every deal reader selects. */
 export const DEAL_COLUMNS =
-  "id, offer_product_id, trigger_product_ids, offer_price, window_minutes, is_active, display_order";
+  "id, offer_product_id, trigger_product_ids, trigger_category_ids, offer_price, window_minutes, is_active, display_order, name, look, copy, last_chance_product_id, last_chance_price";
 
 export interface OrderableProduct {
   id: string;
@@ -50,10 +50,52 @@ export interface OrderableProduct {
   compareAt: number | null;
 }
 
-/** A deal the order qualifies for, with the product it sells. */
+/** A deal the order qualifies for, with the product it sells, and its last
+ *  chance when that one can be sold too. */
 export interface OpenDeal {
   deal: PostPurchaseDeal;
   product: OrderableProduct;
+  lastChance: { product: OrderableProduct; price: number } | null;
+}
+
+/** The categories each of these products sits in (its primary category and
+ *  its memberships), for deals triggered by a category. */
+export async function readCategoryMap(
+  svc: Svc,
+  tenantId: string,
+  productIds: readonly string[],
+): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  if (productIds.length === 0) return out;
+  const [primary, memberships] = await Promise.all([
+    svc.from("products").select("id, category_id").in("id", [...productIds]).eq("tenant_id", tenantId),
+    svc.from("product_categories").select("product_id, category_id").in("product_id", [...productIds]).eq("tenant_id", tenantId),
+  ]);
+  if (primary.error) throw new DealReadError(`category read failed: ${primary.error.message}`);
+  if (memberships.error) throw new DealReadError(`category read failed: ${memberships.error.message}`);
+  const add = (pid: string, cid: string | null) => {
+    if (!cid) return;
+    const set = out.get(pid) ?? new Set<string>();
+    set.add(cid);
+    out.set(pid, set);
+  };
+  for (const p of primary.data ?? []) add(p.id, p.category_id);
+  for (const m of memberships.data ?? []) add(m.product_id, m.category_id);
+  return out;
+}
+
+/** The deals this order's lines trigger, reading categories only when some
+ *  deal is triggered by one. */
+export async function eligibleDealsFor(
+  svc: Svc,
+  tenantId: string,
+  lines: readonly OrderedLine[],
+  rows: readonly PostPurchaseDealRow[],
+): Promise<PostPurchaseDeal[]> {
+  const byCategory = rows.some((r) => (r.trigger_category_ids?.length ?? 0) > 0);
+  const paid = [...new Set(lines.filter((l) => l.price > 0).map((l) => l.product_id))];
+  const categories = byCategory ? await readCategoryMap(svc, tenantId, paid) : undefined;
+  return eligiblePostPurchaseDeals(lines, rows, categories);
 }
 
 /** The store's active deals. */
@@ -131,16 +173,29 @@ export async function loadOrderable(
 }
 
 /** Keep the deals whose product can be sold now, at a price below today's.
- *  A "deal" at or above the price anyone pays today is not one. */
+ *  A "deal" at or above the price anyone pays today is not one. The same
+ *  bar holds for the last chance; one that fails it is dropped, the deal
+ *  stays. */
 export function sellableDeals(
   deals: readonly PostPurchaseDeal[],
   products: ReadonlyMap<string, OrderableProduct>,
 ): OpenDeal[] {
   return deals.flatMap((deal) => {
     const product = products.get(deal.product_id);
-    return product && deal.offer_price < product.base ? [{ deal, product }] : [];
+    if (!product || deal.offer_price >= product.base) return [];
+    const lastProduct = deal.lastChance ? products.get(deal.lastChance.product_id) : undefined;
+    const lastChance =
+      deal.lastChance && lastProduct && deal.lastChance.price < lastProduct.base
+        ? { product: lastProduct, price: deal.lastChance.price }
+        : null;
+    return [{ deal, product, lastChance }];
   });
 }
+
+/** Every product a set of deals may sell: the offers and their last chances. */
+export const dealProductIds = (deals: readonly PostPurchaseDeal[]): string[] => [
+  ...new Set(deals.flatMap((d) => [d.product_id, ...(d.lastChance ? [d.lastChance.product_id] : [])])),
+];
 
 /** The deals an order with these lines can be offered right now, from the
  *  store's deal rows. Reads only when one is eligible. */
@@ -150,9 +205,10 @@ export async function openDealsFor(
   lines: readonly OrderedLine[],
   rows: readonly PostPurchaseDealRow[],
 ): Promise<OpenDeal[]> {
-  const eligible = eligiblePostPurchaseDeals(lines, rows);
+  if (rows.length === 0) return [];
+  const eligible = await eligibleDealsFor(svc, tenantId, lines, rows);
   if (eligible.length === 0) return [];
-  const products = await loadOrderable(svc, tenantId, eligible.map((d) => d.product_id));
+  const products = await loadOrderable(svc, tenantId, dealProductIds(eligible));
   return sellableDeals(eligible, products);
 }
 
@@ -167,19 +223,22 @@ export function dealHoldSeconds(deals: readonly OpenDeal[]): number {
   return Math.max(...deals.map((d) => d.deal.window_minutes)) * 60 + DEAL_GRACE_SECONDS;
 }
 
-/** True when the store's thank-you page shows the post-purchase offer
- *  section, so a deal can be seen at all. The page's default sections hold
- *  no offer, so a page with none shows none. */
+/** True when the store's thank-you page will show the post-purchase offer
+ *  section, so a deal can be seen at all. A page without the section gets
+ *  it for every shop with offers (withOfferSection, the success page); only
+ *  a section the merchant placed and switched off keeps offers away. */
 export function thankYouPageShowsOffers(v2: StoreConfigV2 | null | undefined): boolean {
-  if (!isBuilderConfig(v2)) return false;
+  if (!isBuilderConfig(v2)) return true;
   const page = v2.pages.find((p) => p.page_id === "checkout_success");
-  if (!page || !Array.isArray(page.sections)) return false;
+  if (!page || !Array.isArray(page.sections)) return true;
+  const placed = page.sections.filter((s) => s.type === "post_purchase_offer");
+  if (placed.length === 0) return true;
   const runtime = buildRuntimeContext({
     pageId: "checkout_success",
     locale: v2.default_locale ?? "ar",
     now: new Date(),
   });
-  return page.sections.some((s) => s.type === "post_purchase_offer" && isSectionEnabled(s, runtime));
+  return placed.some((s) => isSectionEnabled(s, runtime));
 }
 
 /** The deals a just-placed order opens, from the deal rows the checkout

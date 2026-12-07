@@ -5,6 +5,7 @@ import { orderMatchesAdCampaign } from "@/lib/ad-campaign-filter";
 import { ORDER_CHIP_PREDICATES, isOrderChipId, isReplacementOrder } from "./order-chips";
 import { orderMatchesProduct } from "./product-match";
 import { abandonedCartChip } from "./abandoned-cart";
+import { hasOfferLine } from "@scheniders/shared";
 
 /**
  * The `OrderFilters` fields `filterOrders` reads. Everything else on the filter
@@ -85,6 +86,9 @@ export function filterOrders(rows: readonly Order[], f: OrderFilters, opts: Filt
             // Orders that started as an abandoned cart and moved on: the ones
             // carrying the «من سلة متروكة» / «رجع وطلب» chip.
             if (!abandonedCartChip(order)) return false;
+        } else if (orderType === "offer") {
+            // Orders that took an offer: the ones carrying the «بيها عرض» chip.
+            if (!hasOfferLine(order.items)) return false;
         }
 
         // Date range — the same rule the server fetch and realtime use

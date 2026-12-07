@@ -191,7 +191,7 @@ export function ProductGallerySection({ productId }: ProductGallerySectionProps)
                     onDragEnd={handleDragEnd}
                 >
                     <SortableContext items={images.map((img) => img.id)} strategy={rectSortingStrategy}>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-3">
                             {images.map((image) => (
                                 <SortableImageItem 
                                     key={image.id} 
@@ -224,7 +224,7 @@ export function ProductGallerySection({ productId }: ProductGallerySectionProps)
                         <h4 className="text-xs font-semibold text-muted uppercase tracking-wider">{t("products.ed.gallery.imported")}</h4>
                         <span className="text-xs text-muted">({galleryUrls.length})</span>
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-3">
                         {galleryUrls.map((url, i) => (
                             <div
                                 key={`${i}-${url}`}

@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { verifyQstashCallback } from "@/lib/qstash-verify";
 import { sendTemplateMessage, TEMPLATE_NAMES, type TemplateType } from "@/lib/interakt";
 import { env } from "@/lib/env";
-import { DISCOUNT_DELAY_HOURS, REMINDER_DELAY_HOURS } from "@/lib/qstash";
 import { scheduleFollowUpInWindow } from "@/lib/follow-up-schedule";
-import { isInsideWindow, parseFollowUpWindow } from "@/lib/follow-up-window";
+import { isInsideWindow } from "@/lib/follow-up-window";
+import { AUTO_SEND_SETTINGS_KEY, firstFollowUpAfterConfirmation, parseAutoSendSettings } from "@/lib/auto-send-settings";
 import { flagOrderForWhatsAppFailure } from "@/lib/whatsapp-error-handler";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { automationFollowUpStamp } from "@/lib/follow-up-state";
@@ -20,8 +20,10 @@ export const maxDuration = 30;
 /**
  * QStash callback: Auto-send follow-up WhatsApp templates.
  *
- * Called by QStash after a scheduled delay (6h for reminder, 10h for discount).
- * Verifies the order is still in "contacted" status before sending.
+ * Called by QStash after the shop's delay (lib/auto-send-settings: the
+ * reminder some hours after the order, the discount some hours after the
+ * reminder). Verifies the order is still in "contacted" status, and that the
+ * shop still sends this message, before sending.
  */
 async function runFollowUp(request: Request) {
     // Verify QStash signature
@@ -73,19 +75,16 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "test_order" });
     }
 
-    // Check if auto-send is enabled for this tenant
-    let settingsQuery = supabaseAdmin()
+    // Check the shop's automatic sending (the main switch, then this message's own)
+    const { data: settingsRow } = await supabaseAdmin()
         .from("app_settings")
         .select("value")
-        .eq("key", "whatsapp_auto_send");
+        .eq("key", AUTO_SEND_SETTINGS_KEY)
+        .eq("tenant_id", order.tenant_id)
+        .maybeSingle();
+    const settings = parseAutoSendSettings(settingsRow?.value);
 
-    if (order.tenant_id) {
-        settingsQuery = settingsQuery.eq("tenant_id", order.tenant_id);
-    }
-
-    const { data: settings } = await settingsQuery.single();
-
-    if (!settings?.value?.enabled) {
+    if (!settings.enabled) {
         console.log("[Auto Follow-up] Auto-send is disabled, skipping");
         return NextResponse.json({ skipped: true, reason: "auto_send_disabled" });
     }
@@ -107,16 +106,24 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "already_sent" });
     }
 
-    // The store can switch automatic reminders off; a reminder already queued
-    // must then stay unsent. (The discount follow-up is not a reminder.)
-    if (templateType === "reminder" && settings.value.reminder_enabled === false) {
+    // The store can switch the reminder off; a reminder already queued then
+    // stays unsent, and the discount takes its place on the discount's own
+    // clock (as if the reminder had gone), when the discount is still on.
+    const window = settings.reminder_window;
+    if (templateType === "reminder" && !settings.reminder_enabled) {
+        const instead = firstFollowUpAfterConfirmation(settings, new Date(order.created_at));
+        if (instead?.templateType === "discount") {
+            await scheduleFollowUpInWindow({ orderUuid, templateType: "discount", earliest: instead.earliest, window });
+        }
         return NextResponse.json({ skipped: true, reason: "reminders_disabled" });
+    }
+    if (templateType === "discount" && !settings.discount_enabled) {
+        return NextResponse.json({ skipped: true, reason: "discounts_disabled" });
     }
 
     // Never message a customer outside the store's daytime window. QStash can
     // fire late or retry, so the window is re-checked here and the send is
     // re-queued for the next opening instead of going out at night.
-    const window = parseFollowUpWindow(settings.value.reminder_window);
     if (!isInsideWindow(new Date(), window)) {
         await scheduleFollowUpInWindow({ orderUuid, templateType, earliest: new Date(), window });
         return NextResponse.json({ skipped: true, reason: "outside_window" });
@@ -147,12 +154,11 @@ async function runFollowUp(request: Request) {
     }
 
     // 2. Send the template
-    const defaultDiscount = settings.value.default_discount_percent || 10;
     const result = await sendTemplateMessage(
         order,
         templateType,
         undefined,
-        templateType === "discount" ? defaultDiscount : undefined,
+        templateType === "discount" ? settings.default_discount_percent : undefined,
     );
 
     if (!result.success) {
@@ -199,12 +205,13 @@ async function runFollowUp(request: Request) {
 
     console.log(`[Auto Follow-up] ${templateType} sent for ${order.order_id} (count: ${contactCount} → ${newContactCount})`);
 
-    // If this was a reminder, schedule the discount follow-up, again held to the window.
-    if (templateType === "reminder") {
+    // If this was a reminder, schedule the discount the shop's hours later,
+    // again held to the window, unless the shop switched the discount off.
+    if (templateType === "reminder" && settings.discount_enabled) {
         await scheduleFollowUpInWindow({
             orderUuid,
             templateType: "discount",
-            earliest: new Date(Date.now() + (DISCOUNT_DELAY_HOURS - REMINDER_DELAY_HOURS) * 3_600_000),
+            earliest: new Date(Date.now() + settings.discount_delay_hours * 3_600_000),
             window,
         });
     }

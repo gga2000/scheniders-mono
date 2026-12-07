@@ -21,6 +21,17 @@ import { usePermission } from "@/hooks/use-permission";
 import { uniqueCopyValue } from "@/lib/unique-copy-value";
 import { PERMISSIONS } from "@/lib/permissions";
 
+/**
+ * The editor field a refused save points at. The page opens the folded row
+ * that holds it, so a save never fails on a field the merchant cannot see.
+ */
+export type EditorInvalidField = "name" | "price" | "prices" | "variants" | "sku" | "slug" | "tiers" | "bundle";
+
+/** One refused save. A new object each time, so the same field refused twice still reaches the page. */
+export interface EditorRefusal {
+    field: EditorInvalidField;
+}
+
 export interface ProductOptionFormData {
     id?: string;
     name: string;
@@ -113,7 +124,6 @@ export interface ProductEditorFormData {
     // Pricing & commerce
     tiered_prices: TieredPriceFormData[];
     order_bumps: OrderBumpFormData[];
-    related_products: RelatedProductFormData[];
 
     // Funnel PDP note cards (products.feature_cards jsonb column)
     feature_cards: NoteCardFormData[];
@@ -143,15 +153,6 @@ export interface OrderBumpFormData {
     bump_product_name?: string;
     bump_product_price?: number;
     bump_product_image?: string;
-}
-
-export interface RelatedProductFormData {
-    related_product_id: string;
-    relation_type: 'complementary' | 'similar' | 'upsell';
-    display_order: number;
-    name?: string;
-    price?: number;
-    image_url?: string;
 }
 
 /** Form row for one funnel-PDP note card (products.feature_cards jsonb).
@@ -301,7 +302,6 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     bundle_items: [],
     tiered_prices: [],
     order_bumps: [],
-    related_products: [],
     feature_cards: [],
     inventory_history: [],
     suppliers: [],
@@ -524,7 +524,6 @@ export function productToFormData(product: Product): ProductEditorFormData {
         bundle_items: [],
         tiered_prices: [], // loaded separately from product_tiered_pricing table
         order_bumps: [], // loaded separately from product_order_bumps table
-        related_products: [], // loaded separately from product_related table
         feature_cards: coerceFeatureCards(product.feature_cards), // jsonb column on products
         inventory_history: [], // loaded separately from inventory_history table
         suppliers: [], // loaded separately from product_suppliers table
@@ -642,6 +641,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
 
     const [formData, setFormData] = useState<ProductEditorFormData>(initialData);
     const [saving, setSaving] = useState(false);
+    const [refusal, setRefusal] = useState<EditorRefusal | null>(null);
     const initialDataRef = useRef(initialData);
     // The product's updated_at when this editor loaded it (then after each of
     // its own saves). A save only applies if the row still carries it.
@@ -675,7 +675,6 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     options,
                     tieredPrices,
                     orderBumps,
-                    relatedProducts,
                     inventoryHistory,
                     suppliers,
                     activityLog,
@@ -685,7 +684,6 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     productRepository.getProductOptions(product!.id),
                     productRepository.getTieredPrices(product!.id),
                     productRepository.getOrderBumps(product!.id),
-                    productRepository.getRelatedProducts(product!.id),
                     productRepository.getInventoryHistory(product!.id),
                     productRepository.getSuppliers(product!.id),
                     productRepository.getActivityLog(product!.id),
@@ -711,15 +709,11 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     order_bumps: orderBumps.map((b) => ({
                         bump_product_id: b.bump_product_id,
                         discount_percentage: b.discount_percentage,
+                        fixed_price: b.fixed_price ?? null,
                         headline: b.headline || "",
                         description: b.description || "",
                         display_order: b.display_order,
                         is_active: b.is_active,
-                    })),
-                    related_products: relatedProducts.map((r) => ({
-                        related_product_id: r.related_product_id,
-                        relation_type: r.relation_type,
-                        display_order: r.display_order,
                     })),
                     inventory_history: inventoryHistory.map((h) => ({
                         change_type: h.change_type,
@@ -1028,11 +1022,6 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 display_order: b.display_order,
                 is_active: b.is_active,
             })),
-            product_related: formData.related_products.map((r) => ({
-                related_product_id: r.related_product_id,
-                relation_type: r.relation_type,
-                display_order: r.display_order,
-            })),
             ...(canEditSuppliers && { product_suppliers: formData.suppliers.map((s) => ({
                 supplier_name: s.supplier_name,
                 supplier_contact: s.supplier_contact || undefined,
@@ -1053,20 +1042,20 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
 
     // Save
     const save = useCallback(async () => {
+        setRefusal(null);
+        const refuse = (field: EditorInvalidField, message: string) => {
+            setRefusal({ field });
+            toast.error(message);
+            return false;
+        };
         if (mode === "edit" && !relatedDataLoaded) {
             // Saving before the tiers, bumps and options arrive would replace
             // them with empty lists.
             toast.error(t("products.ed.err.relatedNotLoaded"));
             return false;
         }
-        if (!formData.name.trim()) {
-            toast.error(t("products.ed.err.name"));
-            return false;
-        }
-        if (!formData.is_supply && formData.price <= 0) {
-            toast.error(t("products.ed.err.price"));
-            return false;
-        }
+        if (!formData.name.trim()) return refuse("name", t("products.ed.err.name"));
+        if (!formData.is_supply && formData.price <= 0) return refuse("price", t("products.ed.err.price"));
 
         // IQD has no fractions: a decimal here would be refused by the price and
         // purchase-order functions later.
@@ -1074,31 +1063,23 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             ![formData.price, formData.cost, formData.compare_at_price].every((n) => Number.isInteger(n)) ||
             (formData.website_price != null && !Number.isInteger(formData.website_price))
         ) {
-            toast.error(t("products.ed.err.wholeNumbers"));
-            return false;
+            return refuse("prices", t("products.ed.err.wholeNumbers"));
         }
 
         // An enabled variant sold at 0 or a fraction of a dinar cannot be bought.
         if (formData.variants.some((v) => (v.is_enabled ?? true) && (!Number.isInteger(v.price) || v.price <= 0))) {
-            toast.error(t("products.ed.err.variantPrice"));
-            return false;
+            return refuse("variants", t("products.ed.err.variantPrice"));
         }
 
         // Validate SKU uniqueness format (no spaces)
-        if (formData.sku && /\s/.test(formData.sku)) {
-            toast.error(t("products.ed.err.sku"));
-            return false;
-        }
+        if (formData.sku && /\s/.test(formData.sku)) return refuse("sku", t("products.ed.err.sku"));
 
         // Validate slug format. Checked against slugify rather than an ASCII
         // pattern: slugify is Unicode-aware by design for this market, so an
         // ASCII-only rule rejected the Arabic slugs the system itself had
         // generated (رفقات, ويفر, بستاشيو…) and blocked every save on those
         // products — including edits that never touched the slug.
-        if (formData.slug && !isCanonicalSlug(formData.slug)) {
-            toast.error(t("products.ed.err.slug"));
-            return false;
-        }
+        if (formData.slug && !isCanonicalSlug(formData.slug)) return refuse("slug", t("products.ed.err.slug"));
 
         // Validate digital product fields
         if (formData.product_type === "digital") {
@@ -1114,8 +1095,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 const prev = sorted[i - 1];
                 const curr = sorted[i];
                 if (prev.max_quantity !== null && curr.min_quantity <= prev.max_quantity) {
-                    toast.error(t("products.ed.err.tiers"));
-                    return false;
+                    return refuse("tiers", t("products.ed.err.tiers"));
                 }
             }
         }
@@ -1126,14 +1106,12 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         if (formData.tiered_prices.some((tp) =>
             tp.min_quantity < 2 || tp.price <= 0 || tp.price >= formData.price
         )) {
-            toast.error(t("products.ed.err.tierPrice"));
-            return false;
+            return refuse("tiers", t("products.ed.err.tierPrice"));
         }
 
         // Validate bundle has items
         if (formData.product_type === "bundle" && formData.bundle_items.length === 0) {
-            toast.error(t("products.ed.err.bundle"));
-            return false;
+            return refuse("bundle", t("products.ed.err.bundle"));
         }
 
         // Variant SKUs are unique per store: a repeat is refused before anything is written,
@@ -1141,10 +1119,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         const variantSkus = formData.variants.map((v) => v.sku.trim()).filter(Boolean);
         const takenElsewhere = takenVariantSkus;
         const repeatedSku = variantSkus.find((sku, i) => variantSkus.indexOf(sku) !== i || takenElsewhere.has(sku));
-        if (repeatedSku) {
-            toast.error(t("products.ed.err.variantSkuTaken", { sku: repeatedSku }));
-            return false;
-        }
+        if (repeatedSku) return refuse("variants", t("products.ed.err.variantSkuTaken", { sku: repeatedSku }));
 
         // Validate cost is not greater than price (warning only for negative margin)
         if (formData.cost > 0 && formData.cost > formData.price && !formData.is_supply) {
@@ -1464,7 +1439,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 display_order: formData.display_order,
                 category_id: formData.category_id,
                 website_price: storeOverride(formData.website_price, formData.price),
-                // A copy starts as a draft with no stock; the store follows that until set.
+                // A copy starts hidden with no stock; the store follows that until set.
                 storefront_stock: null,
                 storefront_sold_out: false,
                 ...boxColumns(formData),
@@ -1472,7 +1447,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 ...giftColumns(formData),
                 ...ageColumns(formData),
                 short_description: formData.short_description || undefined,
-                status: "draft" as const,
+                status: "active" as const,
                 product_type: formData.product_type,
                 weight: formData.weight,
                 dimensions_json: (formData.dimensions_length || formData.dimensions_width || formData.dimensions_height)
@@ -1540,6 +1515,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         isDirty,
         saving,
         mode,
+        refusal,
 
         // Actions
         save,

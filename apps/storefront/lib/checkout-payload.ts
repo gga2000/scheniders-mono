@@ -31,6 +31,9 @@ export const submitCheckoutPayloadSchema = z.object({
   loyaltyOrderNumber: z.string().trim().min(1).max(40).optional(),
   /** Referral: a friend's code; eligibility + amount are re-resolved server-side. */
   referralCode: z.string().min(1).max(32).optional(),
+  /** The order form's add-on box was on screen (its bump id). Counting only:
+   *  recorded as shown when it is a live bump of a product in this order. */
+  offerShown: z.string().uuid().optional(),
   /** The delivery day and window the shopper chose (Menu template). Checked
    *  again against the store's schedule at submit (`findDeliveryOption`). */
   delivery: z
