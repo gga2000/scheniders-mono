@@ -16,7 +16,12 @@ import { boxSummary } from "@scheniders/shared";
  * card and the new one; the new card shows the close reason in the status chip
  * and the unsent-WhatsApp flag under the address, so it switches those off here.
  */
-export function CardProducts({ m, showReason = true, showUnsent = true, showPieces = true }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean; showPieces?: boolean }) {
+/**
+ * `oneLine` (the new card, Ali: never two rows): the products stay on one line
+ * whatever their names, a quiet «+» between them, at most two shown with a
+ * «+N» for the rest, names cut short with the full one on hover.
+ */
+export function CardProducts({ m, showReason = true, showUnsent = true, showPieces = true, oneLine = false }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean; showPieces?: boolean; oneLine?: boolean }) {
     const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items, markImageFailed, order, orderReasonInfo, riskLevel, t, thumbnailUrl } = m;
     const attention = order.needs_attention ? (order.attention_reasons ?? []) : [];
     return (
@@ -66,15 +71,16 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                 {/* Product Names */}
                 <div className="flex-1 min-w-0">
                     {items.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
+                        <div className={cn("flex gap-2", oneLine ? "min-w-0 flex-nowrap" : "flex-wrap")}>
                             <div
                                 className={cn(
                                     "contents",
-                                    items.length > 1 && "!flex flex-wrap items-center gap-y-1 rounded-2xl border border-amber-200 bg-amber-50 p-1 dark:border-amber-500/20 dark:bg-amber-500/10"
+                                    items.length > 1 && "!flex items-center rounded-2xl border border-amber-200 bg-amber-50 p-1 dark:border-amber-500/20 dark:bg-amber-500/10",
+                                    items.length > 1 && (oneLine ? "min-w-0 flex-nowrap" : "flex-wrap gap-y-1"),
                                 )}
                                 data-multi-item={items.length > 1 ? "true" : undefined}
                             >
-                            {items.map((item, idx) => {
+                            {(oneLine && items.length > 2 ? items.slice(0, 2) : items).map((item, idx) => {
                                 // Only color quantity badge if > 1
                                 const quantityColor = item.quantity === 1
                                     ? 'bg-[var(--background)] text-muted border-[var(--card-border)]'
@@ -84,9 +90,11 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
 
                                 return (
                                     <Fragment key={idx}>
-                                    {idx > 0 && (
+                                    {idx > 0 && (oneLine ? (
+                                        <span aria-hidden="true" className="mx-1 flex-shrink-0 text-[13px] font-semibold leading-none text-amber-500/70 dark:text-amber-400/60">+</span>
+                                    ) : (
                                         <span aria-hidden="true" className="mx-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-extrabold text-white">+</span>
-                                    )}
+                                    ))}
                                     <span
                                         className={cn(
                                             "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-medium text-foreground",
@@ -97,8 +105,9 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                         data-product-line={items.length > 1 ? undefined : ""}
                                         // --product-hue lets the dark theme re-tone the product's own colour to the shared lightness step.
                                         style={items.length > 1 ? undefined : ({ borderLeftColor: item.tag_color || '#22c55e', "--product-hue": item.tag_color || '#22c55e' } as CSSProperties)}
+                                        title={oneLine ? item.name : undefined}
                                     >
-                                        {item.name}
+                                        {oneLine ? <span className="max-w-[9rem] truncate">{item.name}</span> : item.name}
                                         {item.variant_name?.trim() && (
                                             <span className="text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-variant">
                                                 {item.variant_name.trim()}
@@ -139,6 +148,14 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                     </Fragment>
                                 );
                             })}
+                            {oneLine && items.length > 2 && (
+                                <span
+                                    className="mx-1 flex-shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-white/5 dark:text-amber-400"
+                                    title={items.slice(2).map((item) => `${item.name} ×${item.quantity}`).join("، ")}
+                                >
+                                    +{items.length - 2}
+                                </span>
+                            )}
                             {showPieces && items.length > 1 && (
                                 <span className="px-2 text-xs font-extrabold text-amber-700 dark:text-amber-400">
                                     {t("orders.card.totalPieces", { count: items.reduce((sum, item) => sum + item.quantity, 0) })}

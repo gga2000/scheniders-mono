@@ -234,6 +234,17 @@ export const formatScheduledDate = (scheduledDate: string | null | undefined, la
 };
 
 /**
+ * The scheduled day as numbers, "08/12": day first, the same way the card
+ * writes the order's own date (Iraq reads 08/12 as the 8th of December).
+ */
+export const formatScheduledNumeric = (scheduledDate: string | null | undefined) => {
+    const key = toBaghdadDayKey(scheduledDate);
+    if (!key) return "";
+    const [, month, day] = key.split("-");
+    return `${day}/${month}`;
+};
+
+/**
  * Colour band for the age badge.
  *
  * An order parked for a future day is `scheduled`, not overdue — nobody is

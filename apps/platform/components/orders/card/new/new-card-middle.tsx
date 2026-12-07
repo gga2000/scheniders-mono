@@ -32,9 +32,14 @@ export function NewCardMiddle({ m }: { m: OrderCardModel }) {
 
     return (
         <div data-card-area="details" className="flex min-w-[200px] flex-1 flex-col items-start gap-2 overflow-hidden">
-            <div className="flex max-w-full items-center gap-2">
-                <CardProducts m={m} showReason={false} showUnsent={false} showPieces={false} />
-                <OfferChip items={order.items} />
+            <div className="flex min-w-0 max-w-full items-center gap-2">
+                {/* The products give way (names cut short), the offer chip never does. */}
+                <div className="flex min-w-0 items-center gap-2 [&_[data-card-area=product]]:min-w-0">
+                    <CardProducts m={m} showReason={false} showUnsent={false} showPieces={false} oneLine />
+                </div>
+                <div className="flex-shrink-0 empty:hidden">
+                    <OfferChip items={order.items} />
+                </div>
             </div>
 
             <div data-card-area="contact" className="flex max-w-full items-center gap-2 whitespace-nowrap text-[15px]">

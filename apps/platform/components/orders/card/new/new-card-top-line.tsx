@@ -1,13 +1,13 @@
 "use client";
 
-import { Calendar, ExternalLink, Truck } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ExternalLink, Truck } from "lucide-react";
 import { AdChannelBadge } from "@/components/orders/ad-channel-badge";
 import { PrimeChip } from "../prime-chip";
 import { PaymentCheckButton } from "../payment-check-button";
 import { DeliverySlotChip } from "../delivery-slot-chip";
 import { GuaranteeChip } from "../guarantee-chip";
 import { CourierNameChip } from "../courier-name-chip";
+import { ScheduledChip } from "./scheduled-chip";
 import type { OrderCardModel } from "../use-order-card-model";
 
 /**
@@ -18,18 +18,14 @@ import type { OrderCardModel } from "../use-order-card-model";
  * reaches left over the money column when it is long.
  */
 export function NewCardTopLine({ m }: { m: OrderCardModel }) {
-    const { onToggleReviewed, order, scheduledBadgeClass, scheduledLabel, scheduledState, t } = m;
+    const { onToggleReviewed, order, scheduledState, t } = m;
     return (
         <div data-card-area="top-line" className="absolute right-0 top-0 flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap empty:hidden">
             {onToggleReviewed && <PaymentCheckButton order={order} onToggle={onToggleReviewed} />}
             <PrimeChip order={order} />
-            {scheduledState && (
-                <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-bold", scheduledBadgeClass)} title={t("orderDetail.scheduledFor")}>
-                    <Calendar className="h-3 w-3" aria-hidden="true" />
-                    {scheduledLabel}
-                </span>
-            )}
-            <DeliverySlotChip slot={order.delivery_slot} />
+            <ScheduledChip m={m} />
+            {/* A scheduled order carries its time inside the day chip. */}
+            {!scheduledState && <DeliverySlotChip slot={order.delivery_slot} />}
             <GuaranteeChip order={order} />
             <CourierNameChip order={order} />
             {order.delivery_company === "waseet" && (
