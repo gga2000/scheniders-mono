@@ -133,7 +133,7 @@ export function ProductImageUpload({ value, onChange, productId }: ProductImageU
 
             {/* Current Image Preview */}
             {value && (
-                <div className="relative w-full h-40 rounded-xl overflow-hidden border border-[var(--card-border)]">
+                <div className="relative w-full aspect-square rounded-xl overflow-hidden border border-[var(--card-border)]">
                     <img
                         src={value}
                         alt={t("products.image.previewAlt")}
@@ -169,7 +169,7 @@ export function ProductImageUpload({ value, onChange, productId }: ProductImageU
                                 onDrop={handleDrop}
                                 onClick={() => inputRef.current?.click()}
                                 className={cn(
-                                    "relative w-full h-40 rounded-xl border-2 border-dashed transition-all cursor-pointer",
+                                    "relative w-full aspect-[4/3] rounded-xl border-2 border-dashed transition-all cursor-pointer",
                                     "flex flex-col items-center justify-center gap-3",
                                     dragActive
                                         ? "border-[var(--ink)] bg-[var(--ink)]/5"

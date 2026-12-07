@@ -9,18 +9,22 @@ interface ProductStorefrontSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
     autoGenerateSlug: () => void;
+    /** Inside a «خيارات أكثر» row: no box or heading of its own (the row names it). */
+    bare?: boolean;
 }
 
-export function ProductStorefrontSection({ formData, updateField, autoGenerateSlug }: ProductStorefrontSectionProps) {
+export function ProductStorefrontSection({ formData, updateField, autoGenerateSlug, bare = false }: ProductStorefrontSectionProps) {
     const { t } = useLanguage();
     if (formData.is_supply) return null;
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5">
-            <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                <Globe className="w-4 h-4" />
-                {t("products.ed.storefront")}
-            </h2>
+        <div className={bare ? "space-y-5" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
+            {!bare && (
+                <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
+                    <Globe className="w-4 h-4" />
+                    {t("products.ed.storefront")}
+                </h2>
+            )}
 
             <div>
                 <label htmlFor="product-url-handle" className="block text-sm font-medium text-foreground mb-2">
