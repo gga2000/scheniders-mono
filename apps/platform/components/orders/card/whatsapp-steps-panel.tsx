@@ -12,7 +12,7 @@ import type { useWaText } from "./whatsapp-steps-text";
 
 type WaText = ReturnType<typeof useWaText>;
 
-type Item =
+export type HistoryItem =
     | { kind: "message"; key: string; m: WaMessage }
     | { kind: "reply"; key: string; r: WaReply }
     | { kind: "upcoming"; key: string; step: StepKey; dueAt: string | null };
@@ -98,17 +98,7 @@ export function WhatsAppStepsPanel({
     const dir = useTextDir();
     const hero = heroOf(view, auto, text, now);
 
-    const items: Item[] = [
-        ...[
-            ...view.messages.map((m): Item & { at: number } => ({ kind: "message", key: m.key, m, at: new Date(m.at).getTime() })),
-            ...view.replies.map((r): Item & { at: number } => ({ kind: "reply", key: r.key, r, at: new Date(r.at).getTime() })),
-        ].sort((a, b) => a.at - b.at),
-        ...(view.strip.mode === "running"
-            ? view.strip.steps
-                  .filter((s) => !s.message && s.mark === "next")
-                  .map((s): Item => ({ kind: "upcoming", key: `next:${s.key}`, step: s.key, dueAt: s.dueAt }))
-            : []),
-    ];
+    const items = historyItemsOf(view);
 
     return (
         <div dir={dir} role="group" aria-label={t("orders.wa.panel.title")} className="flex flex-col">
@@ -137,11 +127,14 @@ export function WhatsAppStepsPanel({
             </div>
 
             {items.length > 0 && (
-                <ol className="grid max-h-[min(55vh,420px)] grid-cols-[max-content_22px_minmax(0,1fr)_max-content] gap-x-2.5 overflow-y-auto border-t border-[var(--card-border)] px-[18px] pb-1 pt-3.5">
-                    {items.map((item, i) => (
-                        <Row key={item.key} item={item} last={i === items.length - 1} view={view} auto={auto} text={text} now={now} />
-                    ))}
-                </ol>
+                <WhatsAppHistoryList
+                    items={items}
+                    view={view}
+                    auto={auto}
+                    text={text}
+                    now={now}
+                    className="max-h-[min(55vh,420px)] overflow-y-auto border-t border-[var(--card-border)] px-[18px] pb-1 pt-3.5"
+                />
             )}
 
             <div className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] px-[18px] py-2.5">
@@ -161,8 +154,48 @@ export function WhatsAppStepsPanel({
     );
 }
 
+/** Every message and answer in time order, then the bot's sends still to come. */
+export function historyItemsOf(view: WaView): HistoryItem[] {
+    return [
+        ...[
+            ...view.messages.map((m): HistoryItem & { at: number } => ({ kind: "message", key: m.key, m, at: new Date(m.at).getTime() })),
+            ...view.replies.map((r): HistoryItem & { at: number } => ({ kind: "reply", key: r.key, r, at: new Date(r.at).getTime() })),
+        ].sort((a, b) => a.at - b.at),
+        ...(view.strip.mode === "running"
+            ? view.strip.steps
+                  .filter((s) => !s.message && s.mark === "next")
+                  .map((s): HistoryItem => ({ kind: "upcoming", key: `next:${s.key}`, step: s.key, dueAt: s.dueAt }))
+            : []),
+    ];
+}
+
+/** The record as a list: the card's WhatsApp box and the message window both show it. */
+export function WhatsAppHistoryList({
+    items,
+    view,
+    auto,
+    text,
+    now,
+    className,
+}: {
+    items: HistoryItem[];
+    view: WaView;
+    auto: WaAutoSend | null;
+    text: WaText;
+    now: number;
+    className?: string;
+}) {
+    return (
+        <ol className={cn("grid grid-cols-[max-content_22px_minmax(0,1fr)_max-content] gap-x-2.5", className)}>
+            {items.map((item, i) => (
+                <Row key={item.key} item={item} last={i === items.length - 1} view={view} auto={auto} text={text} now={now} />
+            ))}
+        </ol>
+    );
+}
+
 /** One line of the record: time | who | what | how far it got. The four columns line up down the list. */
-function Row({ item, last, view, auto, text, now }: { item: Item; last: boolean; view: WaView; auto: WaAutoSend | null; text: WaText; now: number }) {
+function Row({ item, last, view, auto, text, now }: { item: HistoryItem; last: boolean; view: WaView; auto: WaAutoSend | null; text: WaText; now: number }) {
     const upcoming = item.kind === "upcoming";
     const time =
         item.kind === "message"
@@ -195,7 +228,7 @@ function Row({ item, last, view, auto, text, now }: { item: Item; last: boolean;
     );
 }
 
-function Rail({ item, text }: { item: Item; text: WaText }) {
+function Rail({ item, text }: { item: HistoryItem; text: WaText }) {
     if (item.kind === "message") return <WaAvatar sender={item.m.sender} people={text.people} size="md" />;
     if (item.kind === "reply") {
         return (

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Bot, Check, Clock, MessageSquareText, PhoneCall, Send, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
-import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useOrderWhatsApp } from "@/hooks/use-order-whatsapp";
 import { useWaAutoSend } from "@/hooks/use-wa-auto-send";
@@ -22,7 +21,8 @@ import {
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 import { WaAvatar } from "./whatsapp-steps-avatar";
-import { useWaText, type WaLead, type WaPeople } from "./whatsapp-steps-text";
+import { useWaPeople } from "./use-wa-people";
+import { useWaText, type WaLead } from "./whatsapp-steps-text";
 import { WhatsAppStepsPanel } from "./whatsapp-steps-panel";
 
 /** Re-render once a minute while the order waits, so "goes at 2:00" turns into "call them" on time. */
@@ -34,22 +34,6 @@ function useMinuteClock(active: boolean): number {
         return () => clearInterval(id);
     }, [active]);
     return now;
-}
-
-function usePeople(order: Order): WaPeople {
-    const { data: members } = useTenantMembers();
-    return useMemo(() => {
-        const byId = new Map((members ?? []).map((m) => [m.user_id, { name: m.display_name, avatar: m.avatar_url }]));
-        const stampName = order.last_followup_by_name?.trim() || null;
-        const stampAvatar = order.last_followup_by_avatar && order.last_followup_by_avatar !== "bot" ? order.last_followup_by_avatar : null;
-        return {
-            of(sender: WaSender) {
-                if (sender.kind === "bot") return null;
-                if (sender.userId) return byId.get(sender.userId) ?? { name: null, avatar: null };
-                return { name: sender.name, avatar: sender.name && sender.name === stampName ? stampAvatar : null };
-            },
-        };
-    }, [members, order.last_followup_by_name, order.last_followup_by_avatar]);
 }
 
 /** The three step dots (Ali 12-07): sent, the one the customer said yes / no after, failed, coming, not needed. */
@@ -93,7 +77,7 @@ export function WhatsAppStepsStrip({ order, docked, onOpenHistory }: { order: Or
     const now = useMinuteClock(live);
     const auto = useWaAutoSend();
     const { data, isError } = useOrderWhatsApp(order);
-    const people = usePeople(order);
+    const people = useWaPeople(order);
     const text = useWaText(people);
     const [open, setOpen] = useState(false);
 
