@@ -1,6 +1,6 @@
-// The notification center's strings (round 1, 7 Dec 2026): the bell's kind
-// buttons, the «يحتاجك» strip, the richer lines and the side drawer. Merged
-// into lib/i18n-ar.ts and lib/i18n-en.ts like the Till strings.
+// The notification center's strings (rounds 1 and 2, 7 Dec 2026): the bell's
+// kind buttons, the «يحتاجك» strip, the order lines and the side drawer.
+// Merged into lib/i18n-ar.ts and lib/i18n-en.ts like the Till strings.
 import type { Locale } from "@/lib/i18n";
 
 const en: Record<string, string> = {
@@ -37,6 +37,22 @@ const en: Record<string, string> = {
     "notifications.actorWhatsApp": "WhatsApp",
     "notifications.cart.afterReminder": "Came back after the WhatsApp reminder: {name}",
     "notifications.cart.later": "An abandoned cart came back: {name}",
+
+    // Order lines (round 2): what changed, and where the order is now
+    "notifications.now": "Now: {status}",
+    "notifications.edit.added": "Added {item}",
+    "notifications.edit.addedQty": "Added {item} ×{qty}",
+    "notifications.edit.removed": "Removed {item}",
+    "notifications.edit.more": "+{count} more",
+    "notifications.edit.offer": "The customer added {items} from the after-order offer",
+    "notifications.edit.changed": "Order edited",
+    "notifications.actorStoreCustomer": "Customer · store",
+    "notifications.primeLine.cancelled": "Prime cancelled the parcel",
+    "notifications.primeLine.returning": "The parcel is coming back",
+    "notifications.primeLine.partial": "Part of it was delivered · check it",
+    "notifications.primeLine.priceChanged": "Delivered at a new price · check it",
+    "notifications.primeLine.delivered": "Delivered · moved to Delivered",
+    "notifications.primeLine.deliveredOnly": "Delivered",
 
     // Side drawer
     "notifications.drawer.title": "Activity history",
@@ -87,6 +103,21 @@ const ar: Record<string, string> = {
     "notifications.actorWhatsApp": "واتساب",
     "notifications.cart.afterReminder": "رجع بعد تذكير الواتساب: {name}",
     "notifications.cart.later": "رجعت سلة متروكة: {name}",
+
+    "notifications.now": "هسه: {status}",
+    "notifications.edit.added": "ضاف {item}",
+    "notifications.edit.addedQty": "ضاف {item} ×{qty}",
+    "notifications.edit.removed": "شال {item}",
+    "notifications.edit.more": "+{count} تغيير",
+    "notifications.edit.offer": "الزبون ضاف {items} من عرض بعد الطلب",
+    "notifications.edit.changed": "تعدّل الطلب",
+    "notifications.actorStoreCustomer": "الزبون · المتجر",
+    "notifications.primeLine.cancelled": "برايم ألغت الطرد",
+    "notifications.primeLine.returning": "الطرد راجع",
+    "notifications.primeLine.partial": "تسلّم جزء منه · راجعه",
+    "notifications.primeLine.priceChanged": "تسلّم بسعر جديد · راجعه",
+    "notifications.primeLine.delivered": "تسلّم · انتقل لـ«تم التوصيل»",
+    "notifications.primeLine.deliveredOnly": "تسلّم",
 
     "notifications.drawer.title": "سجل النشاطات",
     "notifications.drawer.kinds": "الأنواع",

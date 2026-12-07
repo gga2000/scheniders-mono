@@ -1,6 +1,5 @@
--- Behaviour test for the notification center, round 1 (7 Dec 2026), run
--- against the migrations 20261207013725_notification_center_kinds and
--- 20261207014035_notification_center_unread_filter (see run.sh).
+-- Behaviour test for the notification center, rounds 1 and 2 (7 Dec 2026),
+-- run against the migrations listed in notification-center.migrations.
 --
 -- Rules under test:
 --   - every line has one kind; the bell's buttons filter by it;
@@ -15,7 +14,12 @@
 --     status changes and never the reader's own actions;
 --   - «يحتاجك» lists what is still not fixed (stock, Prime parcels, wallet,
 --     waiting orders) and drops each line once it is fixed, read or hidden;
---   - nobody sees another shop's lines; the helpers are not callable.
+--   - nobody sees another shop's lines; the helpers are not callable;
+--   - round 2: an order line says where the order is now, an edit line says
+--     what changed (from the order's history, same statement), the same
+--     for every member of the shop (orders are open to all members);
+--   - a person's change of address, governorate, city, second phone, price,
+--     delivery fee or discount writes an edit line; automation's does not.
 
 \set ON_ERROR_STOP 1
 
@@ -349,3 +353,105 @@ SELECT pg_temp.check((SELECT array_agg(pronargs) FROM pg_proc WHERE proname = 'n
 SELECT pg_temp.check(NOT has_function_privilege('anon', 'public.notification_feed(integer, timestamptz, text, text, text, timestamptz, boolean)', 'EXECUTE')
                  AND has_function_privilege('authenticated', 'public.notification_feed(integer, timestamptz, text, text, text, timestamptz, boolean)', 'EXECUTE'),
   'the newest feed: signed in only');
+
+-- ── Round 2: which order, and what changed ─────────────────────────────────
+-- Sara is an employee in shop A: no money, and (like every member) she opens orders.
+INSERT INTO public.user_profiles (id, display_name) VALUES ('a1000000-0000-4000-8000-000000000004', 'Sara');
+INSERT INTO public.test_members (user_id, tenant_id, money)
+VALUES ('a1000000-0000-4000-8000-000000000004', 'aa000000-0000-4000-8000-00000000000a', false);
+
+INSERT INTO public.orders (id, tenant_id, order_id, customer_name, phone, city, address_details, price, items, source, status, created_at)
+VALUES ('0d000000-0000-4000-8000-000000000101', 'aa000000-0000-4000-8000-00000000000a', '4261207999', 'سارة كريم', '07811112222',
+        'الحلة', 'قرب المركز', 55750, '[{"name":"Fusion"},{"name":"Envoy"}]', 'storefront', 'confirmed', now() - interval '2 hours');
+-- karrar's edit and its line share one moment, as one statement writes them;
+-- a later edit (notes) is another moment and must not be matched.
+INSERT INTO public.order_events (tenant_id, order_id, kind, actor_name, data, created_at) VALUES
+  ('aa000000-0000-4000-8000-00000000000a', '0d000000-0000-4000-8000-000000000101', 'edit', 'karrar',
+   '{"fields":[{"f":"items","old":"Fusion","new":"Fusion، Envoy"},{"f":"price","old":36750,"new":55750}]}', now() - interval '20 minutes'),
+  ('aa000000-0000-4000-8000-00000000000a', '0d000000-0000-4000-8000-000000000101', 'courier_status',
+   NULL, '{"status":"ONWAY"}', now() - interval '20 minutes'),
+  ('aa000000-0000-4000-8000-00000000000a', '0d000000-0000-4000-8000-000000000101', 'edit', 'karrar',
+   '{"fields":[{"f":"notes","old":"","new":"اتصل العصر"}]}', now() - interval '5 minutes');
+INSERT INTO public.notifications (id, tenant_id, type, category, actor_name, entity_type, entity_id, entity_label, payload, created_at) VALUES
+  ('f2000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-00000000000a', 'order.updated', 'orders', 'karrar',
+   'order', '0d000000-0000-4000-8000-000000000101', '#4261207999', '{}', now() - interval '20 minutes'),
+  ('f2000000-0000-4000-8000-000000000002', 'aa000000-0000-4000-8000-00000000000a', 'order.status_changed', 'orders', 'Automation',
+   'order', '0d000000-0000-4000-8000-000000000101', '#4261207999', '{"old_status":"new","new_status":"contacted"}', now() - interval '40 minutes'),
+  ('f2000000-0000-4000-8000-000000000003', 'aa000000-0000-4000-8000-00000000000a', 'order.updated', 'orders', 'karrar',
+   'order', '0d000000-0000-4000-8000-000000000101', '#4261207999', '{}', now() - interval '50 minutes'),
+  ('f2000000-0000-4000-8000-000000000004', 'aa000000-0000-4000-8000-00000000000a', 'prime.delivered', 'delivery', 'Prime',
+   'order', '0d000000-0000-4000-8000-000000000101', '#4261207999', '{"customer":"سارة كريم","city":"الحلة","count":1}', now() - interval '1 minute');
+
+SELECT pg_temp.as_user('a1000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-00000000000a');
+SELECT pg_temp.check((SELECT order_edit ->> 'by' FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000001') = 'karrar',
+  'an edit line says who edited');
+SELECT pg_temp.check((SELECT jsonb_array_length(order_edit -> 'fields') FROM public.notification_feed(100)
+                      WHERE id = 'f2000000-0000-4000-8000-000000000001') = 2
+                 AND (SELECT order_edit -> 'fields' -> 1 ->> 'new' FROM public.notification_feed(100)
+                      WHERE id = 'f2000000-0000-4000-8000-000000000001') = '55750',
+  'an edit line says what changed: its own edit, not a later one');
+SELECT pg_temp.check((SELECT order_edit FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000003') IS NULL,
+  'an edit line with no history of that moment says nothing made up');
+SELECT pg_temp.check((SELECT order_edit FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000002') IS NULL,
+  'only edit lines carry an edit');
+SELECT pg_temp.check((SELECT order_status FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000002') = 'confirmed',
+  'a status line says where the order is now');
+SELECT pg_temp.check((SELECT payload ->> 'customer' FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000004') = 'سارة كريم',
+  'a Prime line names the customer');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notification_feed(100, NULL, 'all', NULL, 'سارة') WHERE id = 'f2000000-0000-4000-8000-000000000001'),
+  'search finds an order by customer name');
+
+-- Sara reads the same lines: orders are open to every member of the shop
+-- (orders RLS is shop membership only; 'orders.view' is an inert key since
+-- 20261111131639), so the bell names the order for her too.
+SELECT pg_temp.as_user('a1000000-0000-4000-8000-000000000004', 'aa000000-0000-4000-8000-00000000000a');
+SELECT pg_temp.check((SELECT order_customer FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000002') = 'سارة كريم'
+                 AND (SELECT order_status FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000002') = 'confirmed',
+  'an employee without money still sees whose order it is and where it is now');
+SELECT pg_temp.check((SELECT order_edit ->> 'by' FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000001') = 'karrar',
+  'an employee sees what an edit changed');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notification_feed(100, NULL, 'all', NULL, '1111 2222') WHERE id = 'f2000000-0000-4000-8000-000000000001'),
+  'an employee finds an order by phone');
+
+-- The strip names a parcel's customer for every member.
+INSERT INTO public.orders (id, tenant_id, customer_name, city, price, items, status, created_at)
+VALUES ('0d000000-0000-4000-8000-000000000102', 'aa000000-0000-4000-8000-00000000000a', 'نصير', 'الكوت', 24000, '[]', 'in_transit', now() - interval '1 day');
+INSERT INTO public.prime_shipments (tenant_id, order_id) VALUES ('aa000000-0000-4000-8000-00000000000a', '0d000000-0000-4000-8000-000000000102');
+INSERT INTO public.notifications (id, tenant_id, type, category, actor_name, entity_type, entity_id, entity_label, payload, priority, created_at)
+VALUES ('f2000000-0000-4000-8000-000000000005', 'aa000000-0000-4000-8000-00000000000a', 'prime.cancelled', 'delivery', 'Prime',
+        'order', '0d000000-0000-4000-8000-000000000102', '#4261207888', '{"customer":"نصير","city":"الكوت"}', 'high', now() - interval '30 minutes');
+SELECT pg_temp.check((SELECT payload ->> 'customer' FROM public.notification_attention() WHERE id = 'f2000000-0000-4000-8000-000000000005') = 'نصير',
+  'the strip names the parcel''s customer for an employee');
+SELECT pg_temp.as_user('a1000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-00000000000a');
+
+-- Which edits write a line.
+CREATE FUNCTION pg_temp.edit_lines() RETURNS bigint LANGUAGE sql AS $$
+  SELECT count(*) FROM public.notifications
+  WHERE type = 'order.updated' AND entity_id = '0d000000-0000-4000-8000-000000000101'
+$$;
+CREATE TEMP TABLE before_count AS SELECT pg_temp.edit_lines() AS c;
+-- Automation re-prices: no line.
+SELECT pg_temp.as_user(NULL, NULL);
+UPDATE public.orders SET price = 56000, delivery_fee = 5000 WHERE id = '0d000000-0000-4000-8000-000000000101';
+SELECT pg_temp.check(pg_temp.edit_lines() = (SELECT c FROM before_count), 'automation''s price change writes no line');
+-- Automation changes the products: a line, as before.
+UPDATE public.orders SET items = '[{"name":"Fusion"},{"name":"Envoy"},{"name":"Wave"}]' WHERE id = '0d000000-0000-4000-8000-000000000101';
+SELECT pg_temp.check(pg_temp.edit_lines() = (SELECT c FROM before_count) + 1, 'a products change writes a line from anyone');
+SELECT pg_temp.check((SELECT actor_name FROM public.notifications WHERE type = 'order.updated'
+                      AND entity_id = '0d000000-0000-4000-8000-000000000101' ORDER BY created_at DESC, id LIMIT 1) = 'Automation',
+  'automation''s line is signed Automation');
+-- Ali changes the address, then the discount, by hand: a line each.
+SELECT pg_temp.as_user('a1000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-00000000000a');
+UPDATE public.orders SET address_details = 'حي حطين - قرب المركز' WHERE id = '0d000000-0000-4000-8000-000000000101';
+UPDATE public.orders SET discount_amount = 750 WHERE id = '0d000000-0000-4000-8000-000000000101';
+UPDATE public.orders SET governorate_code = 'BAB', city = 'الحلة' WHERE id = '0d000000-0000-4000-8000-000000000101';
+SELECT pg_temp.check(pg_temp.edit_lines() = (SELECT c FROM before_count) + 4, 'a person''s address, discount and governorate changes write lines');
+SELECT pg_temp.check((SELECT count(*) FROM public.notifications WHERE type = 'order.updated'
+                      AND entity_id = '0d000000-0000-4000-8000-000000000101' AND actor_name = 'Ali') = 3,
+  'signed with the person''s name');
+-- A status change by hand is a status line, not an edit line.
+UPDATE public.orders SET status = 'in_transit' WHERE id = '0d000000-0000-4000-8000-000000000101';
+SELECT pg_temp.check(pg_temp.edit_lines() = (SELECT c FROM before_count) + 4, 'a status change is not an edit line');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notifications WHERE type = 'order.status_changed'
+                             AND entity_id = '0d000000-0000-4000-8000-000000000101' AND payload ->> 'new_status' = 'in_transit'),
+  'a status change writes its status line');

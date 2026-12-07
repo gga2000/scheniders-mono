@@ -27,6 +27,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useNotificationChime } from "@/hooks/use-notification-chime";
 import { countBellUnread } from "@/lib/notification-feed-sections";
 import { isNotificationKind, notificationKind, type NotificationKind } from "@/lib/notification-kinds";
+import { parseOrderEdit, type OrderEdit } from "@/lib/order-edit";
 
 export type NotificationCategory =
     | "orders"
@@ -62,6 +63,10 @@ export interface FeedOrder {
     image: string | null;
     /** orders.source: storefront, whatsapp, manual... */
     source: string | null;
+    /** Where the order is now (it may have moved on since the line). */
+    status: string | null;
+    /** For an edit line: what changed, from the order's history. */
+    edit: OrderEdit | null;
 }
 
 /** One request to the feed: a kind, and the drawer's narrowing. */
@@ -129,6 +134,8 @@ function toFeedOrder(row: Record<string, unknown>): FeedOrder | null {
         lines: num(row.order_item_lines) ?? 0,
         image: text(row.order_item_image),
         source: text(row.order_source),
+        status: text(row.order_status),
+        edit: parseOrderEdit(row.order_edit),
     };
     // The order is gone (deleted, another shop's id): nothing to show.
     return order.customer || order.item || order.total !== null ? order : null;

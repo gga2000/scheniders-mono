@@ -5,17 +5,16 @@ import {
     ArrowRight, BadgeCheck, CircleSlash, Copy, Flag, Gift, Link2, MessageCircle, PackagePlus, PencilLine,
     Pin, Printer, Reply, StickyNote, Truck, Undo2,
 } from "lucide-react";
-import { governorateLabel } from "@scheniders/shared";
 import { whatsappPurposeOf } from "@scheniders/shared/whatsapp-templates";
 import { cn, formatIQD, getBaseOrderId } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { toast } from "@/hooks/use-toast";
 import { orderStatusTone } from "@/lib/order-status-labels";
-import { formatScheduledDate, formatTime } from "@/lib/order-format-utils";
+import { formatTime } from "@/lib/order-format-utils";
 import { formatBaghdadDate } from "@/lib/baghdad-date";
-import { formatDeliverySlot, parseDeliverySlot } from "@/lib/orders/delivery-slot";
 import { formatDuration, type ActivityEvent, type FieldChange, type OrderActivity } from "@/lib/orders/order-activity";
+import { useOrderFieldValue } from "@/hooks/use-order-field-value";
 import { HistoryActor } from "./history-actor";
 
 type Tone = { icon: typeof ArrowRight; ring: string };
@@ -35,7 +34,6 @@ const TONES: Record<string, Tone> = {
     related: { icon: Link2, ring: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-500/15 dark:text-fuchsia-200" },
 };
 
-const MONEY_FIELDS = new Set(["price", "delivery_fee", "discount"]);
 /** The confirmation and reminder templates under every name they were sent as. */
 
 function StatusPill({ status, isReturn }: { status: string; isReturn: boolean }) {
@@ -51,31 +49,10 @@ function Chip({ children, className }: { children: ReactNode; className?: string
     return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold", className)}>{children}</span>;
 }
 
-function useFieldValue() {
-    const { t, language } = useLanguage();
-    return (f: string, value: string | null): string => {
-        if (value === null || value.trim() === "") return t("orders.history.emptyValue");
-        if (MONEY_FIELDS.has(f)) {
-            const n = Number(value);
-            return Number.isFinite(n) ? formatIQD(n) : value;
-        }
-        if (f === "governorate") return governorateLabel(value, language);
-        if (f === "scheduled_date") return formatScheduledDate(value, language);
-        if (f === "order_date") return formatBaghdadDate(value);
-        if (f === "delivery_slot") {
-            const slot = parseDeliverySlot(value);
-            return slot ? formatDeliverySlot(slot, language) : value;
-        }
-        if (f === "priority") return t(`orderDetail.priority.${value}`, value);
-        if (f === "payment_status") return t(`orders.confirm.payment.${value}`, value);
-        if (f === "order_number") return `#${getBaseOrderId(value)}`;
-        return value;
-    };
-}
 
 function FieldDiff({ fields }: { fields: FieldChange[] }) {
     const { t } = useLanguage();
-    const value = useFieldValue();
+    const value = useOrderFieldValue();
     return (
         <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
             {fields.map((c, i) => (

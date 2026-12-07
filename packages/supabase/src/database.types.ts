@@ -10619,11 +10619,13 @@ export type Database = {
           kind: string
           order_city: string
           order_customer: string
+          order_edit: Json
           order_item: string
           order_item_image: string
           order_item_lines: number
           order_item_qty: number
           order_source: string
+          order_status: string
           order_total: number
           payload: Json
           priority: string

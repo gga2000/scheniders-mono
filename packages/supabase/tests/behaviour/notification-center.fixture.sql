@@ -1,5 +1,5 @@
 -- Throwaway Postgres 16 database shaped like the live objects the bell reads
--- (notification center round 1, 7 Dec 2026): notifications and the per-user
+-- (notification center rounds 1 and 2, 7 Dec 2026): notifications and the per-user
 -- read/dismiss/mute/prefs state, plus the orders, carts, products, Prime
 -- parcels and wallet the new functions look at (columns copied from the live
 -- project; only what the functions read). auth.uid(), the reader's shops,
@@ -19,7 +19,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.uid', true), '')::uuid
 $$;
 
--- Who belongs to which shop, and who may see money.
+-- Who belongs to which shop and who may see money.
 CREATE TABLE public.test_members (
     user_id uuid NOT NULL,
     tenant_id uuid NOT NULL,
@@ -33,13 +33,15 @@ CREATE FUNCTION public.get_current_tenant_id() RETURNS uuid LANGUAGE sql STABLE 
 $$;
 CREATE FUNCTION public.has_tenant_permission(p_tenant_id uuid, p_permission text)
 RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT coalesce((SELECT money FROM public.test_members
+    SELECT coalesce((SELECT money
+                     FROM public.test_members
                      WHERE user_id = auth.uid() AND tenant_id = p_tenant_id), false)
 $$;
 
 CREATE TABLE public.user_profiles (
     id uuid PRIMARY KEY,
-    display_name character varying
+    display_name character varying,
+    avatar_url text
 );
 
 CREATE TABLE public.notifications (
@@ -94,10 +96,16 @@ CREATE TABLE public.notification_prefs (
 CREATE TABLE public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL,
+    order_id text,
     customer_name text,
     phone text,
+    secondary_phone text,
+    governorate_code text,
     city text,
+    address_details text,
     price numeric,
+    delivery_fee numeric,
+    discount_amount numeric,
     items jsonb,
     source text,
     status text NOT NULL DEFAULT 'new',
@@ -106,6 +114,30 @@ CREATE TABLE public.orders (
     deleted_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- An order's history: one 'edit' row per update with what changed (log_order_events).
+CREATE TABLE public.order_events (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    kind text NOT NULL,
+    actor_id uuid,
+    actor_name text,
+    data jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- The order lines' trigger as live (statement level); the function is
+-- replaced by the migration under test.
+CREATE FUNCTION public.log_order_update_notifications() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER trg_log_order_update_notifications
+AFTER UPDATE ON public.orders
+REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows
+FOR EACH STATEMENT EXECUTE FUNCTION public.log_order_update_notifications();
 
 CREATE TABLE public.abandoned_carts (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
