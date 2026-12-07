@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Upload, X, Image as ImageIcon, Link, Loader2 } from "lucide-react";
+import { Upload, X, Link, Loader2, Pencil, RefreshCw } from "lucide-react";
 import { uploadProductImage } from "@/lib/upload-product-image";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -12,9 +12,17 @@ interface ProductImageUploadProps {
     value: string;
     onChange: (url: string) => void;
     productId?: string;
+    /**
+     * The editor's first screen: the photo is the page's centrepiece, its
+     * actions (replace, edit, remove) show on hover, and a photo dropped on it
+     * replaces it.
+     */
+    hero?: boolean;
+    /** Opens the photo editor (crop, rotate); hero only. */
+    onEdit?: () => void;
 }
 
-export function ProductImageUpload({ value, onChange, productId }: ProductImageUploadProps) {
+export function ProductImageUpload({ value, onChange, productId, hero = false, onEdit }: ProductImageUploadProps) {
     const { t } = useLanguage();
     const [dragActive, setDragActive] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -95,8 +103,13 @@ export function ProductImageUpload({ value, onChange, productId }: ProductImageU
         setUrlInput("");
     };
 
+    const fileInput = (
+        <input ref={inputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+    );
+
     return (
         <div className="space-y-3">
+            {(!hero || !value) && (
             <div className="flex items-center justify-between">
                 <label className="block text-sm font-medium text-foreground">
                     {t("products.image.label")}
@@ -130,11 +143,72 @@ export function ProductImageUpload({ value, onChange, productId }: ProductImageU
                     </button>
                 </div>
             </div>
+            )}
 
             {/* Current Image Preview */}
-            {value && (
+            {value && hero && (
+                <div
+                    onDragEnter={handleDrag}
+                    onDragLeave={handleDrag}
+                    onDragOver={handleDrag}
+                    onDrop={handleDrop}
+                    className={cn(
+                        "group relative w-full aspect-square rounded-[22px] overflow-hidden bg-[var(--card-bg)] shadow-[0_1px_2px_rgba(60,40,20,0.06),0_24px_48px_-24px_rgba(60,40,20,0.35)]",
+                        dragActive && "ring-2 ring-[var(--ink)] ring-offset-4 ring-offset-[var(--background)]",
+                    )}
+                >
+                    {fileInput}
+                    <img
+                        // A new photo gets a fresh element: onError hides a broken one inline.
+                        key={value}
+                        src={value}
+                        alt={t("products.image.previewAlt")}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = "none";
+                        }}
+                    />
+                    {uploading && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+                            <Loader2 className="w-8 h-8 text-white animate-spin" />
+                        </div>
+                    )}
+                    {/* Shown on hover and on keyboard focus; never covers the photo otherwise. */}
+                    <div className="absolute inset-x-3 bottom-3 flex justify-end gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <button
+                            type="button"
+                            onClick={() => inputRef.current?.click()}
+                            className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 text-[13px] font-medium text-[#1E1E1E] shadow-sm hover:bg-white"
+                        >
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            {t("products.ed.photo.replace")}
+                        </button>
+                        {onEdit && (
+                            <button
+                                type="button"
+                                onClick={onEdit}
+                                className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 text-[13px] font-medium text-[#1E1E1E] shadow-sm hover:bg-white"
+                            >
+                                <Pencil className="w-3.5 h-3.5" />
+                                {t("products.ed.editImage")}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={handleRemove}
+                            aria-label={t("products.ed.photo.remove")}
+                            className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/95 text-[#1E1E1E] shadow-sm hover:bg-white"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+            )}
+            {value && !hero && (
                 <div className="relative w-full aspect-square rounded-xl overflow-hidden border border-[var(--card-border)]">
                     <img
+                        // A new photo gets a fresh element: onError hides a broken one inline.
+                        key={value}
                         src={value}
                         alt={t("products.image.previewAlt")}
                         className="w-full h-full object-cover"
@@ -145,6 +219,7 @@ export function ProductImageUpload({ value, onChange, productId }: ProductImageU
                     <button
                         type="button"
                         onClick={handleRemove}
+                        aria-label={t("products.ed.photo.remove")}
                         className="absolute top-2 right-2 p-1.5 bg-black/50 hover:bg-black/70 rounded-lg transition-colors"
                     >
                         <X className="w-4 h-4 text-white" />
@@ -169,21 +244,16 @@ export function ProductImageUpload({ value, onChange, productId }: ProductImageU
                                 onDrop={handleDrop}
                                 onClick={() => inputRef.current?.click()}
                                 className={cn(
-                                    "relative w-full aspect-[4/3] rounded-xl border-2 border-dashed transition-all cursor-pointer",
+                                    "relative w-full rounded-xl border-2 border-dashed transition-all cursor-pointer",
+                                    hero ? "aspect-square rounded-[22px]" : "aspect-[4/3]",
                                     "flex flex-col items-center justify-center gap-3",
                                     dragActive
                                         ? "border-[var(--ink)] bg-[var(--ink)]/5"
-                                        : "border-[var(--card-border)] hover:border-[var(--ink)]/50 bg-[var(--background)]",
+                                        : "border-[var(--card-border)] hover:border-[var(--ink)]/50 bg-[var(--card-bg)]",
                                     uploading && "pointer-events-none opacity-50"
                                 )}
                             >
-                                <input
-                                    ref={inputRef}
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleFileChange}
-                                    className="hidden"
-                                />
+                                {fileInput}
 
                                 {uploading ? (
                                     <>
@@ -221,7 +291,7 @@ export function ProductImageUpload({ value, onChange, productId }: ProductImageU
                                     value={urlInput}
                                     onChange={(e) => setUrlInput(e.target.value)}
                                     placeholder="https://example.com/image.jpg"
-                                    className="flex-1 px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
+                                    className="flex-1 px-4 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
                                 />
                                 <button
                                     type="button"

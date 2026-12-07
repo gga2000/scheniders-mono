@@ -1,9 +1,8 @@
 "use client";
 
 import { IqdInput } from "./iqd-input";
-import { DollarSign, TrendingUp, TrendingDown, Percent } from "lucide-react";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { formatCount } from "@/lib/utils";
 
 interface ProductPricingSectionProps {
@@ -14,8 +13,32 @@ interface ProductPricingSectionProps {
     discountPercentage: number | null;
     /** Cost and margin are for admins only (products.manage). */
     showCost?: boolean;
-    /** Inside another card (the editor's daily block): no box and no heading of its own. */
+    /** Inside another block (the editor's first screen): no box and no heading of its own. */
     bare?: boolean;
+}
+
+const label = "block text-[12.5px] font-medium text-muted mb-1";
+// The selling price is the number a merchant checks most: set as big type on a
+// solid line under the number and its unit, so it reads as a price tag and still looks typed into.
+const bigLine =
+    "inline-flex max-w-full items-baseline gap-2 border-b-2 border-foreground pb-0.5 focus-within:border-[var(--pastel-yellow)] transition-colors";
+const bigField =
+    "min-w-0 bg-transparent border-0 p-0 text-[44px] leading-tight font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none";
+// Before-discount and cost sit beside it, quieter, on a dashed line that turns solid on hover.
+const smallField =
+    "max-w-full bg-transparent border-0 border-b border-dashed border-[var(--card-border)] hover:border-solid hover:border-[var(--foreground-muted)] rounded-none px-0 pb-0.5 text-2xl tabular-nums placeholder:text-[var(--foreground-muted)] focus:outline-none focus:border-solid focus:border-[var(--pastel-yellow)] transition-colors";
+
+/** "You make 26,100 IQD a piece" with the amount in bold, whichever language puts it where. */
+function Sentence({ text, strong }: { text: string; strong: string }) {
+    const at = text.indexOf(strong);
+    if (at < 0) return <>{text}</>;
+    return (
+        <>
+            {text.slice(0, at)}
+            <b className="font-semibold text-foreground">{strong}</b>
+            {text.slice(at + strong.length)}
+        </>
+    );
 }
 
 export function ProductPricingSection({
@@ -28,94 +51,115 @@ export function ProductPricingSection({
     bare = false,
 }: ProductPricingSectionProps) {
     const { t } = useLanguage();
-    return (
-        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
-            {!bare && (
-                <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                    <DollarSign className="w-4 h-4" />
-                    {formData.is_supply ? t("products.ed.costPricing") : t("products.ed.pricing")}
-                </h2>
-            )}
+    const textDir = useTextDir();
+    const unit = <span className="text-lg text-muted">{t("products.ed.iqd")}</span>;
+    const discounted = formData.compare_at_price > formData.price && formData.price > 0;
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {!formData.is_supply && (
-                    <>
-                        {/* The setup guide lights this field alone, not the whole box; self-start
-                            keeps the light as tall as the field, not the grid row (new-merchant test, 29 Nov). */}
-                        <div data-guide="product-price" className="self-start">
-                            <label htmlFor="product-price" className="block text-sm font-medium text-foreground mb-2">
-                                {t("products.ed.price")} <span className="text-rose-500">*</span>
-                            </label>
+    const saves = discountPercentage !== null ? formatCount(formData.compare_at_price - formData.price) : null;
+    const margin = showCost && profitMargin !== null && profitAmount !== null ? formatCount(Math.abs(profitAmount)) : null;
+
+    const fields = (
+        <div className="flex flex-wrap items-end gap-x-9 gap-y-4">
+            {!formData.is_supply && (
+                <>
+                    {/* The setup guide lights this field alone, not the row (new-merchant test, 29 Nov). */}
+                    <div data-guide="product-price" className="min-w-0">
+                        <label htmlFor="product-price" className={label}>
+                            {t("products.ed.price")} <span className="text-rose-500">*</span>
+                        </label>
+                        <div className={bigLine}>
                             <IqdInput
                                 id="product-price"
+                                autoWidth
                                 value={formData.price || 0}
                                 onChange={(v) => updateField("price", v)}
-                                className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
+                                className={bigField}
                             />
+                            {unit}
                         </div>
+                    </div>
 
-                        <div>
-                            <label htmlFor="product-compare-at" className="block text-sm font-medium text-foreground mb-2">
-                                {t("products.ed.compareAt")}
-                            </label>
-                            <IqdInput
-                                id="product-compare-at"
-                                value={formData.compare_at_price || 0}
-                                onChange={(v) => updateField("compare_at_price", v)}
-                                className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
-                            />
-                            {/* Under the field, so the three price inputs line up. */}
-                            <p className="mt-1.5 text-xs text-muted">{t("products.ed.compareAtHint")}</p>
-                        </div>
-                    </>
-                )}
+                    <div className="min-w-0 pb-1.5">
+                        <label htmlFor="product-compare-at" className={label}>
+                            {t("products.ed.compareAt")}
+                        </label>
+                        <IqdInput
+                            id="product-compare-at"
+                            autoWidth
+                            value={formData.compare_at_price || 0}
+                            onChange={(v) => updateField("compare_at_price", v)}
+                            // Struck through like a shop tag while it is a real discount; plain while typing.
+                            className={`${smallField} text-muted ${discounted ? "not-focus:line-through decoration-[1.5px]" : ""}`}
+                        />
+                    </div>
+                </>
+            )}
 
-                {showCost && (
-                <div>
-                    <label htmlFor="product-cost" className="block text-sm font-medium text-foreground mb-2">
+            {showCost && (
+                <div className={formData.is_supply ? "min-w-0" : "min-w-0 pb-1.5"}>
+                    <label htmlFor="product-cost" className={label}>
                         {t("products.ed.cost")}
                         {formData.is_supply && <span className="text-rose-500 ms-1">*</span>}
                     </label>
-                    <IqdInput
-                        id="product-cost"
-                                value={formData.cost || 0}
-                                onChange={(v) => updateField("cost", v)}
-                                className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
-                            />
-                </div>
-                )}
-            </div>
-
-            {/* Profit & Discount indicators */}
-            {!formData.is_supply && ((showCost && profitMargin !== null) || discountPercentage !== null) && (
-                <div className="flex flex-row items-center gap-2">
-                    {showCost && profitMargin !== null && profitAmount !== null && (
-                        profitAmount < 0 ? (
-                            // Selling below cost loses money on every unit; say so in red.
-                            <div className="inline-flex items-center gap-2 px-3 py-2 bg-rose-100 dark:bg-rose-950/40 rounded-xl">
-                                <TrendingDown className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300" />
-                                <span className="text-sm font-bold text-rose-900 dark:text-rose-200">{profitMargin.toFixed(1)}%</span>
-                                <span className="text-xs text-rose-700 dark:text-rose-300">{t("products.ed.lossPerUnit", { amount: formatCount(Math.abs(profitAmount)) })}</span>
-                            </div>
-                        ) : (
-                            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--pastel-green)] rounded-xl">
-                                <TrendingUp className="w-3.5 h-3.5 text-green-700 dark:text-green-300" />
-                                <span className="text-sm font-bold text-green-900 dark:text-green-300">{profitMargin.toFixed(1)}%</span>
-                                <span className="text-xs text-green-700 dark:text-green-300">{t("products.ed.perUnit", { amount: formatCount(profitAmount) })}</span>
-                            </div>
-                        )
-                    )}
-                    {discountPercentage !== null && (
-                        <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--pastel-pink)] rounded-xl">
-                            <Percent className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300" />
-                            <span className="text-sm font-bold text-rose-900 dark:text-rose-300">{discountPercentage}%</span>
-                            <span className="text-xs text-rose-700 dark:text-rose-300">
-                                {t("products.ed.saveAmount", { amount: formatCount(formData.compare_at_price - formData.price) })}
-                            </span>
+                    {formData.is_supply ? (
+                        <div className={bigLine}>
+                            <IqdInput id="product-cost" autoWidth value={formData.cost || 0} onChange={(v) => updateField("cost", v)} className={bigField} />
+                            {unit}
                         </div>
+                    ) : (
+                        <IqdInput
+                            id="product-cost"
+                            autoWidth
+                            value={formData.cost || 0}
+                            onChange={(v) => updateField("cost", v)}
+                            className={`${smallField} text-foreground`}
+                        />
                     )}
                 </div>
             )}
+        </div>
+    );
+
+    // One plain sentence instead of coloured pills: what the shopper saves and what the shop makes.
+    const sentence = !formData.is_supply && (saves !== null || margin !== null) && (
+        <p dir={textDir} className="text-left text-[14.5px] text-muted tabular-nums">
+            {saves !== null && (
+                <span>
+                    <Sentence text={t("products.ed.saveAmount", { amount: saves })} strong={saves} /> ({discountPercentage}%)
+                </span>
+            )}
+            {saves !== null && margin !== null && <span aria-hidden> · </span>}
+            {margin !== null && profitAmount !== null && profitMargin !== null && (
+                profitAmount < 0 ? (
+                    // Selling below cost loses money on every unit; say so in red.
+                    <span className="text-rose-700 dark:text-rose-300">
+                        {t("products.ed.lossPerUnit", { amount: margin })} ({profitMargin.toFixed(0)}%)
+                    </span>
+                ) : (
+                    <span>
+                        <Sentence text={t("products.ed.perUnit", { amount: margin })} strong={margin} /> ({profitMargin.toFixed(0)}%)
+                    </span>
+                )
+            )}
+        </p>
+    );
+
+    if (bare) {
+        return (
+            <div className="space-y-3">
+                {fields}
+                {sentence}
+            </div>
+        );
+    }
+
+    return (
+        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-4">
+            <h2 dir={textDir} className="text-left text-lg font-semibold text-foreground">
+                {formData.is_supply ? t("products.ed.costPricing") : t("products.ed.pricing")}
+            </h2>
+            {fields}
+            {sentence}
         </div>
     );
 }

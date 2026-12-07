@@ -1,9 +1,9 @@
 "use client";
 
 import { useLanguage } from "@/hooks/use-language";
-import { StickyNote } from "lucide-react";
 import { NoteCardsTab } from "./note-cards-tab";
 import type { NoteCardFormData } from "./note-cards-tab";
+import { EditorChapter } from "./editor-chapter";
 
 interface ProductCMSTabsProps {
     noteCards: NoteCardFormData[];
@@ -12,6 +12,7 @@ interface ProductCMSTabsProps {
     productId?: string;
 }
 
+/** The note cards under the product on the store page, as one chapter with its count. */
 export function ProductCMSTabs({
     noteCards,
     onNoteCardsChange,
@@ -19,26 +20,12 @@ export function ProductCMSTabs({
 }: ProductCMSTabsProps) {
     const { t } = useLanguage();
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl overflow-hidden">
-            {/* Header */}
-            <div className="flex border-b border-[var(--card-border)] bg-[var(--background)]">
-                <div className="px-4 py-3 flex items-center gap-2 text-sm font-medium text-foreground border-b-2 border-[var(--foreground)]">
-                    <StickyNote className="w-4 h-4" />
-                    {t("products.ed.noteCards")}
-                    <span className="ms-1 px-1.5 py-0.5 rounded-full text-xs bg-[var(--card-border)] text-muted">
-                        {noteCards.length}
-                    </span>
-                </div>
-            </div>
-
-            {/* Content */}
-            <div className="p-6">
-                <NoteCardsTab
-                    noteCards={noteCards}
-                    onChange={onNoteCardsChange}
-                    productId={productId}
-                />
-            </div>
-        </div>
+        <EditorChapter id="section-notes" title={t("products.ed.noteCards")} count={noteCards.length}>
+            <NoteCardsTab
+                noteCards={noteCards}
+                onChange={onNoteCardsChange}
+                productId={productId}
+            />
+        </EditorChapter>
     );
 }

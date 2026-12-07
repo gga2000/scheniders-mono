@@ -6,6 +6,7 @@ import { render, screen, fireEvent, cleanup, within } from "@testing-library/rea
 
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (key: string) => key, language: "ar" }),
+    useTextDir: () => "rtl",
 }));
 
 const state: { types: string[] } = { types: [] };

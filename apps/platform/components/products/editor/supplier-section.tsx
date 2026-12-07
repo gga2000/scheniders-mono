@@ -80,7 +80,7 @@ export function SupplierSection({ suppliers, onChange, showCost = true }: Suppli
                 <button
                     type="button"
                     onClick={addSupplier}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-[var(--pastel-mint)] text-teal-700 rounded-lg text-sm font-medium hover:bg-[var(--pastel-green)] transition-colors"
+                    className="h-9 px-4 flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors disabled:opacity-50"
                 >
                     <Plus className="w-4 h-4" />
                     {t("products.ed.supplier.add")}

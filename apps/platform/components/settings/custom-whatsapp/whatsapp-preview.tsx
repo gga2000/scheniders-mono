@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode } from "react";
 import Image from "next/image";
 import { Reply } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { CUSTOM_TEMPLATE_BUTTONS, type CustomTemplatePurpose } from "@scheniders/shared/whatsapp-custom-templates";
 
 /** Each message's header picture (lib/interakt TEMPLATE_HEADER_IMAGES), the same on a shop's own wording. */
@@ -21,12 +22,23 @@ function withBold(line: string): ReactNode[] {
 
 /**
  * The message as the customer's phone shows it: picture, text, and the two fixed buttons.
- * `phoneWidth` keeps the bubble as wide as a phone shows it, inside a wider window.
+ * `phoneWidth` keeps the bubble as wide as a phone shows it, inside a wider window;
+ * `className` lets a window that draws the chat ground itself drop this one's.
  */
-export function WhatsAppPreview({ purpose, text, phoneWidth = false }: { purpose: CustomTemplatePurpose; text: string; phoneWidth?: boolean }) {
+export function WhatsAppPreview({
+    purpose,
+    text,
+    phoneWidth = false,
+    className,
+}: {
+    purpose: CustomTemplatePurpose;
+    text: string;
+    phoneWidth?: boolean;
+    className?: string;
+}) {
     return (
-        <div className="rounded-2xl bg-[#efeae2] p-3 dark:bg-[#0b141a]">
-            <div className={phoneWidth ? "max-w-[330px]" : undefined}>
+        <div className={cn("rounded-2xl bg-[#efeae2] p-3 dark:bg-[#0b141a]", className)}>
+            <div className={phoneWidth ? "max-w-[300px]" : undefined}>
                 <div className="overflow-hidden rounded-xl bg-white shadow-sm dark:bg-[#202c33]">
                     <Image src={HEADER_IMAGES[purpose]} alt="" width={1200} height={628} className="h-auto w-full" />
                     <p dir="auto" className="whitespace-pre-wrap break-words px-3 py-2 text-[13px] leading-relaxed text-[#111b21] dark:text-[#e9edef]">

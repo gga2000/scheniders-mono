@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { compose, needsOrder } from "../../../supabase/functions/send-order-push/compose";
+
+/*
+ * What a computer pop-up says (send-order-push, concept B, 7 Dec 2026). The
+ * audit found raw status codes («confirmed → in_transit»), emojis, formal
+ * Arabic, the old shop name and a «تأكيد» button that confirmed nothing. Only
+ * types that ring reach this function now (public.push_rings).
+ */
+
+const ORDER = {
+    order_id: "4261207011",
+    customer_name: "علي حسن",
+    city: "الكرادة",
+    price: 34000,
+    items: [{ name: "Envoy", quantity: 2 }, { name: "Fusion", quantity: 1 }],
+};
+const UUID = "6d4e6d9b-eaf5-42f9-abd1-a8afee593d9d";
+const EMOJI = /\p{Extended_Pictographic}/u;
+const STATUS_CODE = /in_transit|return_pending|no_response|pending_checkout|→/;
+
+const RINGING_TYPES = [
+    "order.created", "order.status_changed", "order.sla_breached",
+    "inventory.out_of_stock", "inventory.low_stock", "inventory.bulk_low",
+    "delivery.export_failed", "finance.wallet_empty", "finance.wallet_low",
+    "wallet.auto_refill_failed", "whatsapp.custom_rejected",
+    "prime.returning", "prime.cancelled", "prime.price_changed", "prime.partial", "prime.ticket_reply",
+    "chat.mention", "support.reply", "team.member_joined", "team.role_changed", "digest",
+];
+
+describe("order push wording", () => {
+    it("a new order reads like the phone card: amount, customer, place, product", () => {
+        const n = { type: "order.created", entity_type: "order", entity_id: UUID, entity_label: "#4261207011", payload: { new_status: "new" } };
+        expect(needsOrder(n)).toBe(true);
+        expect(compose(n, "ar", ORDER)).toEqual({
+            title: "طلب جديد · 34,000 د.ع",
+            body: "علي حسن · الكرادة\nEnvoy ×2 و1 غيره",
+            url: `/orders?order=${UUID}`,
+            actions: [{ action: "open", title: "افتح" }],
+        });
+    });
+
+    it("a new order whose row could not be read still says what it is", () => {
+        const n = { type: "order.created", entity_type: "order", entity_id: UUID, entity_label: "#4261207011" };
+        expect(compose(n, "ar", null)).toMatchObject({ title: "طلب جديد", body: "الزبون" });
+    });
+
+    it("status pushes name what happened in words, never as status codes", () => {
+        const base = { type: "order.status_changed", entity_type: "order", entity_id: UUID };
+        expect(compose({ ...base, actor_name: "Automation", payload: { old_status: "contacted", new_status: "cancelled" } }, "ar", ORDER).title)
+            .toBe("علي حسن لغى على الواتساب");
+        expect(compose({ ...base, actor_name: "noor", payload: { old_status: "in_transit", new_status: "rejected" } }, "ar", ORDER).title)
+            .toBe("علي حسن رفض الطلب عند الباب");
+        expect(compose({ ...base, actor_name: "noor", payload: { old_status: "in_transit", new_status: "return_pending" } }, "ar", ORDER))
+            .toMatchObject({ title: "طلب علي حسن راجع للمحل", body: "34,000 د.ع · الكرادة · Envoy ×2 و1 غيره" });
+    });
+
+    it("every ringing type, in both languages: no emoji, no status code, the Fermi name, only open buttons", () => {
+        for (const locale of ["ar", "en"] as const) {
+            for (const type of RINGING_TYPES) {
+                const shown = compose({
+                    type, entity_type: "order", entity_id: UUID, entity_label: "#4261207011", actor_name: "noor",
+                    payload: { old_status: "contacted", new_status: "cancelled", count: 3, hours: 2, stock: 1, balance: 2500, customer: "زينب", new_role: "employee" },
+                }, locale, ORDER);
+                const text = `${shown.title} ${shown.body}`;
+                expect(text, `${locale} ${type}`).not.toMatch(EMOJI);
+                expect(text, `${locale} ${type}`).not.toMatch(STATUS_CODE);
+                expect(text, `${locale} ${type}`).not.toMatch(/شنايدر|Schenider|Scheniders/i);
+                expect(shown.title.length, `${locale} ${type}`).toBeGreaterThan(0);
+                for (const action of shown.actions) expect(action.action).toBe("open");
+            }
+        }
+    });
+
+    it("Prime problems open the order they are about", () => {
+        const shown = compose({ type: "prime.cancelled", entity_type: "order", entity_id: UUID, entity_label: "#4261206002", payload: { customer: "يونس" } });
+        expect(shown).toMatchObject({ title: "Prime لغت طرد", body: "طرد يونس · شوف شنو صار", url: `/orders?order=${UUID}` });
+    });
+});

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Tags, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { ProductAttributeDef } from "@scheniders/shared";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import {
@@ -11,6 +11,7 @@ import {
     useClearProductAttributeValue,
 } from "@/hooks/use-product-attribute-values";
 import { useLanguage } from "@/hooks/use-language";
+import { EditorChapter } from "./editor-chapter";
 import { cn } from "@/lib/utils";
 
 /** Pick the merchant's own label, falling back across languages. */
@@ -20,7 +21,7 @@ function label(i18n: Record<string, string> | undefined, lang: string, fallback 
 }
 
 const inputCls =
-    "w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ink)]/20";
+    "w-full px-3 py-2 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
 
 /**
  * Values for ONE attribute. Each kind gets the control that suits it, and
@@ -241,18 +242,14 @@ export function ProductAttributesSection({ productId }: { productId: string }) {
 
     if (defs.length === 0) {
         return (
-            <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6">
-                <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                    <Tags className="w-4 h-4" />
-                    {t("attributes.title")}
-                </h2>
-                <p className="mt-3 text-sm text-muted">
+            <EditorChapter id="section-attributes" title={t("products.ed.nav.details")}>
+                <p className="text-sm text-muted">
                     {t("attributes.value.noTaxonomy")}{" "}
                     <Link href="/products?tab=attributes" className="underline hover:no-underline">
                         {t("attributes.value.defineThem")}
                     </Link>
                 </p>
-            </div>
+            </EditorChapter>
         );
     }
 
@@ -262,45 +259,46 @@ export function ProductAttributesSection({ productId }: { productId: string }) {
     };
 
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5">
-            <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                    <Tags className="w-4 h-4" />
-                    {t("attributes.title")}
-                </h2>
-                <Link href="/products?tab=attributes" className="text-xs text-muted underline hover:no-underline">
+        <EditorChapter
+            id="section-attributes"
+            title={t("products.ed.nav.details")}
+            actions={
+                <Link href="/products?tab=attributes" className="text-sm text-muted underline hover:no-underline">
                     {t("attributes.value.manage")}
                 </Link>
-            </div>
-
+            }
+        >
             <div className="space-y-5">
-                {defs.map((def) => (
-                    <AttributeField
-                        key={def.id}
-                        def={def}
-                        value={local[def.id]}
-                        onDraft={(v) => setLocal((s) => ({ ...s, [def.id]: v }))}
-                        onSave={(v) => {
-                            setLocal((s) => ({ ...s, [def.id]: v }));
-                            run(setValue.mutateAsync({ defId: def.id, value: v }));
-                        }}
-                        onClear={() => {
-                            setLocal((s) => {
-                                const next = { ...s };
-                                delete next[def.id];
-                                return next;
-                            });
-                            run(clearValue.mutateAsync(def.id));
-                        }}
-                    />
-                ))}
-            </div>
 
-            {error && (
-                <p role="alert" className="text-sm text-red-500 break-words">
-                    {error}
-                </p>
-            )}
-        </div>
+                <div className="space-y-5">
+                    {defs.map((def) => (
+                        <AttributeField
+                            key={def.id}
+                            def={def}
+                            value={local[def.id]}
+                            onDraft={(v) => setLocal((s) => ({ ...s, [def.id]: v }))}
+                            onSave={(v) => {
+                                setLocal((s) => ({ ...s, [def.id]: v }));
+                                run(setValue.mutateAsync({ defId: def.id, value: v }));
+                            }}
+                            onClear={() => {
+                                setLocal((s) => {
+                                    const next = { ...s };
+                                    delete next[def.id];
+                                    return next;
+                                });
+                                run(clearValue.mutateAsync(def.id));
+                            }}
+                        />
+                    ))}
+                </div>
+
+                {error && (
+                    <p role="alert" className="text-sm text-red-500 break-words">
+                        {error}
+                    </p>
+                )}
+            </div>
+        </EditorChapter>
     );
 }

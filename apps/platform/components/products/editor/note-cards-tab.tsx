@@ -56,7 +56,7 @@ export function NoteCardsTab({ noteCards, onChange, productId }: NoteCardsTabPro
                 <button
                     type="button"
                     onClick={addCard}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-[var(--pastel-mint)] text-teal-700 rounded-lg text-sm font-medium hover:bg-[var(--pastel-green)] transition-colors shrink-0"
+                    className="h-9 px-4 inline-flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors shrink-0"
                 >
                     <Plus className="w-4 h-4" />
                     {t("products.notes.add")}
@@ -65,8 +65,8 @@ export function NoteCardsTab({ noteCards, onChange, productId }: NoteCardsTabPro
 
             {/* Empty state */}
             {noteCards.length === 0 ? (
-                <div className="p-8 bg-[var(--background)] rounded-xl border border-dashed border-[var(--card-border)] text-center">
-                    <StickyNote className="w-8 h-8 text-muted mx-auto mb-2" />
+                <div className="px-5 py-6 rounded-xl border border-dashed border-[var(--card-border)] text-center">
+                    <StickyNote className="w-6 h-6 text-muted mx-auto mb-2" />
                     <p className="text-muted text-sm">
                         {t("products.notes.empty")}
                     </p>

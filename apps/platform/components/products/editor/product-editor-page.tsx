@@ -14,6 +14,7 @@ import type { Product } from "@/types/product";
 import { ProductEditorHeader } from "./product-editor-header";
 import { AutoSaveIndicator } from "./auto-save-indicator";
 import { ProductStatsStrip } from "./product-stats-strip";
+import { ProductJumpBar, type JumpItem } from "./product-jump-bar";
 import { ProductDailyCard } from "./product-daily-card";
 import { ProductStorePageCard } from "./product-store-page-card";
 import { ProductMoreOptions, MORE_ROW } from "./product-more-options";
@@ -50,9 +51,11 @@ const REFUSAL_TARGETS: Record<EditorInvalidField, { row?: string; focus: string 
 };
 
 /**
- * One page, ordered by how often a field is touched (live usage, 6 Dec):
- * the daily block first (photo, name, price, stock), then what the shopper
- * reads, then «خيارات أكثر», a closed list of everything else.
+ * One page set like a product sheet, ordered by how often a field is touched
+ * (live usage, 6 Dec): the first screen is the product itself (photo, name,
+ * price, stock), then chapters for what the shopper reads, sizes, details and
+ * note cards, then «خيارات أكثر», a closed list of everything else. A bar
+ * under the header jumps between them (Ali picked B, 7 Dec).
  */
 export function ProductEditorPage({ product, mode, defaultIsSupply = false, readOnly = false }: ProductEditorPageProps) {
     const editor = useProductEditor({ product, mode, defaultIsSupply });
@@ -64,10 +67,12 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     // null while the count loads: the toggle stays locked until it is known. If
     // the count cannot be read, the database still refuses a bad untick.
     const recipeUses = checkRecipeUses ? (recipeUsesCount ?? (recipeUsesFailed ? 0 : null)) : 0;
-    // Photos and fields stand side by side only when the fields keep a usable
+    // Photo and fields stand side by side only when the fields keep a usable
     // width: from lg with the app menu folded, from xl with it open.
     const { sidebarExpanded } = useSidebar();
-    const columnsClass = sidebarExpanded ? "xl:grid-cols-[340px_minmax(0,1fr)]" : "lg:grid-cols-[340px_minmax(0,1fr)]";
+    const columnsClass = sidebarExpanded
+        ? "xl:grid-cols-[minmax(300px,420px)_minmax(0,1fr)]"
+        : "lg:grid-cols-[minmax(300px,420px)_minmax(0,1fr)]";
     const productId = mode === "edit" ? product?.id : undefined;
 
     // The saved product's store page, for «شوف بالمتجر»: only once it is saved,
@@ -106,10 +111,27 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         handledRefusal.current = refusal;
         const el = document.getElementById(target.focus);
         el?.scrollIntoView({ behavior: "smooth", block: "center" });
-        if (el instanceof HTMLInputElement) el.focus({ preventScroll: true });
+        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.focus({ preventScroll: true });
     }, [editor.refusal, openRows, openRow]);
 
     const isPhysicalProduct = formData.product_type === "physical" && !formData.is_supply;
+
+    // One stop per chapter, in page order; the first product in the setup guide has one screen only.
+    const jumpItems: JumpItem[] = guideFocus
+        ? []
+        : [
+              { id: "section-daily", label: t("products.ed.nav.basics") },
+              { id: "section-store-page", label: formData.is_supply ? t("products.ed.description") : t("products.ed.nav.storePage") },
+              ...(isPhysicalProduct
+                  ? [{ id: "section-variants", label: t("products.ed.nav.sizes"), note: formData.variant_options.length === 0 ? t("products.ed.nav.empty") : undefined }]
+                  : []),
+              ...(productId && !formData.is_supply ? [{ id: "section-attributes", label: t("products.ed.nav.details") }] : []),
+              { id: "section-notes", label: t("products.ed.noteCards"), note: formData.feature_cards.length > 0 ? String(formData.feature_cards.length) : undefined },
+              { id: "section-more", label: t("products.ed.more.title") },
+          ];
+    const lifetime = mode === "edit" && !formData.is_supply && (
+        <ProductStatsStrip timesSold={product?.times_sold} totalRevenue={product?.total_revenue} averageOrderValue={product?.average_order_value} />
+    );
 
     // One switch for «ظاهر بالمتجر» (Ali, 6 Dec): the store shows a product that
     // is active and visible. Drafts are gone; an old one turns active when shown.
@@ -136,6 +158,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 visible={formData.is_supply || archived ? undefined : { on: shownInStore, onChange: setShownInStore }}
                 storeUrl={storeUrl}
                 readOnly={readOnly}
+                nav={jumpItems.length > 0 ? <ProductJumpBar items={jumpItems} aside={lifetime || undefined} /> : undefined}
             >
                 {mode === "edit" && (
                     <AutoSaveIndicator isDirty={editor.isDirty} saving={editor.saving} onSave={() => { editor.save(); }} />
@@ -149,7 +172,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="max-w-6xl mx-auto px-6"
+                        className="max-w-[1320px] mx-auto px-3 sm:px-8"
                     >
                         <div className="mt-4 p-4 bg-[var(--pastel-blue)] rounded-xl flex items-center justify-between">
                             <p className="text-sm text-blue-800 dark:text-blue-300">{t("products.ed.draftFound")}</p>
@@ -172,16 +195,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 )}
             </AnimatePresence>
 
-            <div className="max-w-6xl mx-auto px-6 py-6 space-y-6">
-                {mode === "edit" && !formData.is_supply && (
-                    <ProductStatsStrip
-                        timesSold={product?.times_sold}
-                        totalRevenue={product?.total_revenue}
-                        averageOrderValue={product?.average_order_value}
-                        profitMargin={editor.showCost ? editor.profitMargin : null}
-                    />
-                )}
-
+            <div className="max-w-[1320px] mx-auto px-3 sm:px-8 pt-8 pb-24 space-y-10">
                 <ProductDailyCard
                     formData={formData}
                     updateField={updateField}
@@ -204,7 +218,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 {formData.product_type === "digital" && <DigitalFieldsSection formData={formData} updateField={updateField} />}
                                 {formData.product_type === "service" && <ServiceFieldsSection formData={formData} updateField={updateField} />}
                                 {formData.product_type === "bundle" && (
-                                    <div id="section-bundle" className="scroll-mt-28">
+                                    <div id="section-bundle" className="scroll-mt-36">
                                         <BundleBuilderSection formData={formData} updateField={updateField} currentProductId={productId} />
                                     </div>
                                 )}
@@ -214,7 +228,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         <ProductStorePageCard formData={formData} updateField={updateField} readOnly={readOnly} />
 
                         {isPhysicalProduct && (
-                            <fieldset id="section-variants" disabled={readOnly} className="min-w-0 space-y-4 scroll-mt-28">
+                            <fieldset id="section-variants" disabled={readOnly} className="min-w-0 space-y-4 scroll-mt-36">
                                 <VariantOptionsBuilder options={formData.variant_options} onChange={editor.updateVariantOptions} />
                                 {formData.variants.length > 0 && (
                                     <VariantMatrixTable
