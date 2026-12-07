@@ -7196,6 +7196,8 @@ export const en: Record<string, string> = {
     "orders.autoSend.toggleFailed": "Couldn't change auto-send. It is still as it was.",
     "orders.toolbar.viewCards": "Cards",
     "orders.toolbar.viewTable": "Table",
+    "orders.toolbar.cardLookClassic": "Back to the classic card",
+    "orders.toolbar.cardLookNew": "Try the new card",
     "orders.toolbar.compactOff": "Switch to Compact",
     "orders.toolbar.compactOn": "Compact View",
     "orders.toolbar.compactUltra": "Ultra Compact",

@@ -13,7 +13,7 @@ import { OrdersFilterBar } from "@/components/orders/orders-filter-bar";
 import { EASE_CHROME, EASE_PANEL } from "@/components/layout/page-transition";
 import { OrderPipeline } from "@/components/orders/order-pipeline";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Download, Package, CheckSquare, MapPin, CalendarDays, BarChart3, Trash2, LayoutGrid, Table, Bell, BellOff, List, GitBranch, SlidersHorizontal, LayoutList, Rows3, Archive, RotateCcw, Minimize2, Truck, PackageX, Boxes, Eye } from "lucide-react";
+import { Plus, Download, Package, CheckSquare, MapPin, CalendarDays, BarChart3, Trash2, LayoutGrid, Table, Bell, BellOff, List, GitBranch, SlidersHorizontal, LayoutList, Rows3, Archive, RotateCcw, Minimize2, Truck, PackageX, Boxes, Eye, Sparkles, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdsTodayChips } from "@/components/ads/ads-today-chips";
 import { AdsChipsToggle } from "@/components/ads/ads-chips-toggle";
@@ -23,12 +23,14 @@ import { ShieldDangerToggle } from "@/components/orders/shield/shield-danger-tog
 import { ShieldDangerPanel } from "@/components/orders/shield/shield-danger-panel";
 import { notificationService } from "@/lib/notification-service";
 import { toast } from "@/hooks/use-toast";
+import { useCardLook } from "@/hooks/use-card-look";
 import { OrdersDatePicker, SavedViewsTabs, StickyFilterBar } from "@/components/orders/page/lazy";
 import type { OrdersPageModel } from "./use-orders-page-model";
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
     const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastAction, canUndo, statusCounts, attentionCounts, oversoldCount, isMobile, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, filteredOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, isBulkProcessing, setShipConfirmOpen, setShipConfirmKey, guardedBulkActions, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
+    const [cardLook, setCardLook] = useCardLook();
     const showDangerPanel = useOrderStore((s) => s.showDangerPanel);
     const setShowDangerPanel = useOrderStore((s) => s.setShowDangerPanel);
     const dangerBand = useOrderStore((s) => s.dangerBand);
@@ -266,6 +268,19 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                             ? <LayoutList className="w-4 h-4" />
                                                             : <List className="w-4 h-4" />
                                                     }
+                                                </button>
+                                            )}
+
+                                            {/* Card look: new card (default) or the classic one, per device; computer screens only */}
+                                            {(viewMode === "cards" || viewMode === "list") && compactView === 0 && (
+                                                <button
+                                                    onClick={() => setCardLook(cardLook === "new" ? "classic" : "new")}
+                                                    data-card-look-toggle={cardLook}
+                                                    className="hidden rounded-xl p-2.5 text-muted-foreground transition-all duration-300 hover:bg-amber-200/60 hover:text-foreground xl:inline-flex dark:hover:bg-white/5"
+                                                    title={t(cardLook === "new" ? "orders.toolbar.cardLookClassic" : "orders.toolbar.cardLookNew")}
+                                                    aria-label={t(cardLook === "new" ? "orders.toolbar.cardLookClassic" : "orders.toolbar.cardLookNew")}
+                                                >
+                                                    {cardLook === "new" ? <Undo2 className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
                                                 </button>
                                             )}
 

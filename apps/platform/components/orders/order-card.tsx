@@ -19,6 +19,9 @@ import { FullCardActions } from "./card/full-card-actions";
 import { PrimeChip } from "./card/prime-chip";
 import { WhatsAppStepsStrip } from "./card/whatsapp-steps-strip";
 import { PrimeBands } from "./card/prime-bands";
+import { NewCardRow } from "./card/new/new-card-row";
+import { ImportanceCorner } from "./card/new/importance-corner";
+import { useCardLook, useNewCardRoom } from "@/hooks/use-card-look";
 
 export const OrderCard = memo(function OrderCard(props: OrderCardProps) {
     const { compact = 0, gridMode = false } = props;
@@ -31,6 +34,12 @@ export const OrderCard = memo(function OrderCard(props: OrderCardProps) {
 /** The full card (compact level 0, and level 1 as a list). */
 function FullOrderCard(props: OrderCardProps) {
     const m = useOrderCardModel(props);
+    const [look] = useCardLook();
+    const room = useNewCardRoom();
+    // The new card (Ali, 2026-12-07) on computer screens with room for it (see
+    // useNewCardRoom); tablets, phones and the semi-compact list keep the classic one. One click in the
+    // toolbar brings the classic card back on any device.
+    const newLook = look === "new" && room && props.compact !== 1;
     const { actionsOpen, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, compact, duplicateAlert, getLayoutId, hasDuplicates, hasRefund, isBlacklisted, isNew, isReturn, isSelected, isShopOrder, isUrgent, items, onAddToBlacklist, onCancelWithReason, onRemoveFromBlacklist, onShowDuplicates, onToggleSelection, onViewDetails, order, setBlacklistDialogOpen } = m;
     return (
         <>
@@ -77,8 +86,8 @@ function FullOrderCard(props: OrderCardProps) {
                     // Priority order: blacklisted > return/rejected > urgent > shop > refunded > duplicates > new
                     isBlacklisted && "ring-2 ring-red-500",
                     !isBlacklisted && (isReturn || order.status === 'rejected') && "ring-2 ring-red-400",
-                    !isBlacklisted && !(isReturn || order.status === 'rejected') && isUrgent && "ring-2 ring-red-400",
-                    !isBlacklisted && !(isReturn || order.status === 'rejected') && !isUrgent && isShopOrder && "ring-2 ring-amber-300 bg-amber-50/30",
+                    !isBlacklisted && !(isReturn || order.status === 'rejected') && isUrgent && !newLook && "ring-2 ring-red-400",
+                    !isBlacklisted && !(isReturn || order.status === 'rejected') && (!isUrgent || newLook) && isShopOrder && "ring-2 ring-amber-300 bg-amber-50/30",
                     // Refunded orders - rose ring (MUST be before duplicates/new so it overrides them)
                     !isBlacklisted && !(isReturn || order.status === 'rejected') && !isUrgent && !isShopOrder && hasRefund && "ring-2 ring-rose-300",
                     !isBlacklisted && !(isReturn || order.status === 'rejected') && !isUrgent && !isShopOrder && !hasRefund && !hasDuplicates && isNew && "ring-2 ring-orange-300",
@@ -89,6 +98,8 @@ function FullOrderCard(props: OrderCardProps) {
                         : "ring-2 ring-amber-400 bg-amber-50/50 dark:bg-amber-500/[0.06]")
                 )}
             >
+                {newLook && <ImportanceCorner priority={order.priority} />}
+
                 {/* Shop Order Glow */}
                 {isShopOrder && !isReturn && !isBlacklisted && (
                     <div className="absolute -inset-0.5 bg-amber-200 rounded-[22px] blur-md opacity-30 group-hover:opacity-50 transition-opacity -z-10" />
@@ -161,6 +172,8 @@ function FullOrderCard(props: OrderCardProps) {
                     className={cn(
                         "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default md:max-xl:@container/card-row",
                         compact === 1 ? "p-2.5" : "p-4",
+                        newLook && "@container/new-card",
+                        newLook && (order.priority === "urgent" || order.priority === "high") && "pt-7",
                         onToggleSelection && "pl-10 md:pl-4" // Extra left padding on mobile for checkbox
                     )}
                     onClick={(e) => {
@@ -171,8 +184,9 @@ function FullOrderCard(props: OrderCardProps) {
                     }}
                     data-card-row=""
                 >
-                    <div data-card-grid="" className="contents">
+                    <div data-card-grid="" data-card-look={newLook ? "new" : undefined} className="contents">
 
+                    {newLook ? <NewCardRow m={m} /> : <>
                     <FullCardCustomer m={m} />
 
                     {/* DIVIDER */}
@@ -196,6 +210,7 @@ function FullOrderCard(props: OrderCardProps) {
                         {/* WhatsApp line in the buttons' tray (Minors #3: Ali 12-06 steps, 12-07 one tray + dots); no wider than the buttons */}
                         <FullCardActions m={m} footer={<WhatsAppStepsStrip order={order} docked={m.actionDock} onOpenHistory={() => onViewDetails(order)} />} />
                     </div>
+                    </>}
                     </div>
                 </div>
                 <PrimeBands m={m} />

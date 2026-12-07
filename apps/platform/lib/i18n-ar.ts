@@ -8007,6 +8007,8 @@ export const ar: Record<string, string> = {
     "orders.autoSend.toggleFailed": "ما كدرنا نغيّر الإرسال التلقائي، وبقى مثل ما كان.",
     "orders.toolbar.viewCards": "بطاقات",
     "orders.toolbar.viewTable": "جدول",
+    "orders.toolbar.cardLookClassic": "رجّع البطاقة القديمة",
+    "orders.toolbar.cardLookNew": "جرّب البطاقة الجديدة",
     "orders.toolbar.compactOff": "عرض مضغوط",
     "orders.toolbar.compactOn": "مضغوط",
     "orders.toolbar.compactUltra": "مضغوط كلش",
