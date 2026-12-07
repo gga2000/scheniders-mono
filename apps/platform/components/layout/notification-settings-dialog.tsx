@@ -2,38 +2,32 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@scheniders/ui/dialog";
 import { Switch } from "@scheniders/ui/switch";
+import { useNotificationSettings } from "@/hooks/use-notification-settings";
 import {
-    useNotificationSettings,
-    NOTIFICATION_CATEGORIES,
-    type NotificationCategoryKey,
-    type NotificationChannel,
-    type DigestMode,
-} from "@/hooks/use-notification-settings";
+    NOTIFICATION_DEVICES,
+    NOTIFICATION_SWITCHES,
+    type NotificationDevice,
+    type NotificationSwitch,
+} from "@/lib/notification-switches";
 import { useNotificationPush } from "@/hooks/use-notification-push";
 import { AndroidAppSettings } from "@/components/android/android-app-settings";
 import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
-import { Monitor, BellRing, Volume2, Moon, Layers, AlertTriangle } from "lucide-react";
+import { Monitor, Smartphone, Moon, AlertTriangle } from "lucide-react";
 
 interface Props {
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
-const CHANNELS: { key: NotificationChannel; icon: typeof Monitor; labelKey: string; fallback: string }[] = [
-    { key: "in_app", icon: Monitor, labelKey: "notifications.channelInApp", fallback: "In app" },
-    { key: "push", icon: BellRing, labelKey: "notifications.channelPush", fallback: "Push" },
-    { key: "sound", icon: Volume2, labelKey: "notifications.channelSound", fallback: "Sound" },
-];
+const DEVICE_ICON: Record<NotificationDevice, typeof Monitor> = { computer: Monitor, phone: Smartphone };
 
-const CATEGORY_FALLBACKS: Record<NotificationCategoryKey, string> = {
-    orders: "Orders",
-    chat: "Mentions",
-    inventory: "Inventory",
-    delivery: "Delivery",
-    finance: "Finance",
-    customer: "Customers",
-    team: "Team",
+/** What each switch covers, under its name. new_orders needs none. */
+const HINTS: Partial<Record<NotificationSwitch, string>> = {
+    attention: "notifications.switch.attentionHint",
+    changes: "notifications.switch.changesHint",
+    team: "notifications.switch.teamHint",
+    money: "notifications.switch.moneyHint",
 };
 
 /** "13:45" <-> minutes from midnight, so the inputs stay plain <input type="time">. */
@@ -50,17 +44,8 @@ function fromTime(value: string): number | null {
 
 export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
     const { t } = useLanguage();
-    const {
-        prefs, quietHours, digestMode, ready, busy,
-        setChannel, setQuietHours, setDigestMode,
-    } = useNotificationSettings();
+    const { prefs, quietHours, ready, busy, setSwitch, setQuietHours } = useNotificationSettings();
     const push = useNotificationPush();
-
-    const digestOptions: { key: DigestMode; label: string }[] = [
-        { key: "off", label: t("notifications.digestOff", "As it happens") },
-        { key: "hourly", label: t("notifications.digestHourly", "Hourly summary") },
-        { key: "daily", label: t("notifications.digestDaily", "Daily summary") },
-    ];
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -91,34 +76,41 @@ export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
                 {/* The Android app: this phone's ringing switch, or a QR to get it. */}
                 <AndroidAppSettings />
 
-                {/* Category × channel */}
+                {/* 5 kinds × computer / phone: the bell's kind buttons. */}
                 <section className="mt-2">
-                    <div className="grid grid-cols-[1fr_repeat(3,3.25rem)] items-center gap-y-1">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                            {t("notifications.category", "Category")}
-                        </span>
-                        {CHANNELS.map(({ key, icon: Icon, labelKey, fallback }) => (
-                            <span key={key} className="flex flex-col items-center gap-0.5 text-muted-foreground">
-                                <Icon className="w-4 h-4" />
-                                <span className="text-[10px] font-medium">{t(labelKey, fallback)}</span>
-                            </span>
-                        ))}
-
-                        {NOTIFICATION_CATEGORIES.map((category) => (
-                            <div key={category} className="contents">
-                                <span className="py-2 text-sm text-foreground border-t border-[var(--card-border)]">
-                                    {t(`notifications.category.${category}`, CATEGORY_FALLBACKS[category])}
+                    <div className="grid grid-cols-[1fr_repeat(2,4.5rem)] items-center gap-y-1">
+                        <span />
+                        {NOTIFICATION_DEVICES.map((device) => {
+                            const Icon = DEVICE_ICON[device];
+                            return (
+                                <span key={device} className="flex flex-col items-center gap-0.5 text-muted-foreground">
+                                    <Icon className="w-4 h-4" />
+                                    <span className="text-[11px] font-medium">{t(`notifications.device.${device}`)}</span>
                                 </span>
-                                {CHANNELS.map(({ key }) => (
+                            );
+                        })}
+
+                        {NOTIFICATION_SWITCHES.map((key) => (
+                            <div key={key} className="contents">
+                                <span className="py-2.5 border-t border-[var(--card-border)]">
+                                    <span className="block text-sm font-medium text-foreground">
+                                        {t(`notifications.kind.${key}`)}
+                                    </span>
+                                    {HINTS[key] && (
+                                        <span className="block text-xs text-muted-foreground">{t(HINTS[key])}</span>
+                                    )}
+                                </span>
+                                {NOTIFICATION_DEVICES.map((device) => (
                                     <span
-                                        key={key}
-                                        className="flex justify-center py-2 border-t border-[var(--card-border)]"
+                                        key={device}
+                                        className="flex justify-center py-2.5 border-t border-[var(--card-border)]"
                                     >
                                         <Switch
-                                            id={`pref-${category}-${key}`}
-                                            checked={prefs[category][key]}
+                                            id={`pref-${key}-${device}`}
+                                            aria-label={`${t(`notifications.kind.${key}`)} · ${t(`notifications.device.${device}`)}`}
+                                            checked={prefs[key][device]}
                                             disabled={!ready || busy}
-                                            onCheckedChange={(v) => setChannel(category, key, v)}
+                                            onCheckedChange={(v) => setSwitch(key, device, v)}
                                         />
                                     </span>
                                 ))}
@@ -142,8 +134,7 @@ export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
                         />
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        {t("notifications.quietHoursDesc",
-                            "Push and sound stay silent in this window. The feed still fills up.")}
+                        {t("notifications.quietHoursDesc")}
                     </p>
                     <div className={cn(
                         "mt-3 flex items-center gap-2",
@@ -180,36 +171,6 @@ export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
                     </div>
                 </section>
 
-                {/* Digest */}
-                <section className="mt-4 rounded-lg border border-[var(--card-border)] p-3">
-                    <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                        <Layers className="w-4 h-4 text-muted-foreground" />
-                        {t("notifications.digest", "Delivery pace")}
-                    </span>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {t("notifications.digestDesc",
-                            "Batch push into a summary instead of one alert at a time.")}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                        {digestOptions.map(({ key, label }) => (
-                            <button
-                                key={key}
-                                type="button"
-                                onClick={() => setDigestMode(key)}
-                                aria-pressed={digestMode === key}
-                                disabled={!ready || busy}
-                                className={cn(
-                                    "rounded-full px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50",
-                                    digestMode === key
-                                        ? "bg-foreground text-[var(--card-bg)]"
-                                        : "border border-[var(--card-border)] text-muted-foreground hover:bg-muted",
-                                )}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </section>
             </DialogContent>
         </Dialog>
     );

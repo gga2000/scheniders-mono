@@ -1,1 +1,1 @@
-notification_kind push_rings log_team_notification accept_team_invite dispatch_notification
+notification_kind notification_switch push_rings log_team_notification accept_team_invite dispatch_notification

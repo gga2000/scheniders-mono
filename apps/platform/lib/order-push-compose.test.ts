@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compose, needsOrder } from "../../../supabase/functions/send-order-push/compose";
+import { compose, needsOrder } from "../../../supabase/functions/_shared/push-compose";
 
 /*
  * What a computer pop-up says (send-order-push, concept B, 7 Dec 2026). The

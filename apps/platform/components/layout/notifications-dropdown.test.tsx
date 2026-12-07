@@ -40,7 +40,7 @@ vi.mock("@scheniders/ui/popover", () => ({
 }));
 
 vi.mock("@/hooks/use-notification-push", () => ({
-    useNotificationPush: () => ({ ready: false, availability: "unsupported", enabled: false, busy: false, toggle: vi.fn() }),
+    useNotificationPush: () => ({ ready: false, availability: "unsupported", enabled: false, busy: false, toggle: vi.fn(), onOldAddress: false }),
 }));
 vi.mock("@/hooks/use-notification-settings", () => ({
     useNotificationMute: () => ({ mute: vi.fn() }),

@@ -45,6 +45,12 @@ export interface NotificationPushState {
     busy: boolean;
     /** Safe to render the control. */
     ready: boolean;
+    /**
+     * This person's pop-ups still come through a sign-up made on another
+     * address (the old one), and this browser has none here: turning on
+     * retires that one (api/chat/push/subscribe).
+     */
+    onOldAddress: boolean;
 }
 
 export function useNotificationPush(): NotificationPushState {
@@ -72,6 +78,22 @@ export function useNotificationPush(): NotificationPushState {
             if (error) throw error;
             // No row means nothing has been muted yet.
             return data ? data.push : true;
+        },
+    });
+
+    // Sign-ups this person has anywhere, by the address each was made on.
+    const { data: origins = [] } = useQuery({
+        queryKey: ["push-subscription-origins", user?.id] as const,
+        enabled: identified && !held,
+        staleTime: 60_000,
+        queryFn: async (): Promise<(string | null)[]> => {
+            if (!user?.id) return [];
+            const { data, error } = await supabase
+                .from("chat_push_subscriptions")
+                .select("origin")
+                .eq("user_id", user.id);
+            if (error) throw error;
+            return (data ?? []).map((r) => r.origin);
         },
     });
 
@@ -133,8 +155,12 @@ export function useNotificationPush(): NotificationPushState {
             // record, and recording it anyway would recreate the original lie.
             if (!push.subscribed) await push.enable();
             writePref.mutate(true);
+            void qc.invalidateQueries({ queryKey: ["push-subscription-origins", user?.id] });
         })();
-    }, [busy, availability, enabled, push, writePref]);
+    }, [busy, availability, enabled, push, writePref, qc, user?.id]);
+
+    const here = typeof window === "undefined" ? null : window.location.origin;
+    const onOldAddress = !push.subscribed && origins.some((o) => o !== here);
 
     return {
         enabled,
@@ -142,5 +168,6 @@ export function useNotificationPush(): NotificationPushState {
         toggle,
         busy,
         ready: identified && availability !== "loading",
+        onOldAddress,
     };
 }

@@ -1,23 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
     soundUrlFor,
-    soundOnByDefault,
     isWithinQuietHours,
     minutesOfDay,
     shouldChime,
 } from "@/lib/notification-chime";
-import type { CategoryPref, QuietHours } from "@/hooks/use-notification-settings";
+import type { QuietHours } from "@/hooks/use-notification-settings";
+import { resolveSwitches, type SwitchPrefs } from "@/lib/notification-switches";
 
-const audible: CategoryPref = { in_app: true, push: true, sound: true };
-const muted: CategoryPref = { in_app: true, push: true, sound: false };
+const defaults: SwitchPrefs = resolveSwitches([]);
 const noQuiet: QuietHours = { enabled: false, start: 1320, end: 420 };
 
 const input = (over: Partial<Parameters<typeof shouldChime>[0]> = {}) =>
     shouldChime({
+        type: "order.created",
         category: "orders",
-        priority: "normal",
         isOwnAction: false,
-        prefs: { orders: audible },
+        prefs: defaults,
         quietHours: noQuiet,
         nowMinutes: 12 * 60,
         ...over,
@@ -61,40 +60,34 @@ describe("isWithinQuietHours", () => {
 });
 
 describe("shouldChime", () => {
-    it("sounds for someone else's action on an audible category", () => {
+    it("sounds for someone else's new order", () => {
         expect(input()).toBe(true);
     });
 
-    it("stays silent when the category's sound switch is off", () => {
-        expect(input({ prefs: { orders: muted } })).toBe(false);
+    it("stays silent when the kind's computer switch is off", () => {
+        expect(input({ prefs: resolveSwitches([{ category: "new_orders", push: false, phone: null }]) })).toBe(false);
+    });
+
+    it("follows the changes switch for status moves and delivery news", () => {
+        const off = resolveSwitches([{ category: "changes", push: false, phone: null }]);
+        expect(input({ type: "order.status_changed", prefs: off })).toBe(false);
+        expect(input({ type: "prime.delivered", category: "delivery", prefs: off })).toBe(false);
+        expect(input({ type: "order.status_changed" })).toBe(true);
     });
 
     it("stays silent for the reader's own action", () => {
         expect(input({ isOwnAction: true })).toBe(false);
     });
 
-    it("stays silent inside quiet hours even for an urgent notification", () => {
+    it("stays silent inside quiet hours", () => {
         expect(input({
-            priority: "urgent",
             quietHours: { enabled: true, start: 1320, end: 420 },
             nowMinutes: 1380,
         })).toBe(false);
     });
 
-    it("falls back to audible for orders and chat when no preference is stored", () => {
-        expect(input({ category: "orders", prefs: {} })).toBe(true);
-        expect(input({ category: "chat", prefs: {} })).toBe(true);
-    });
-
-    it("falls back to silent for every other category", () => {
-        for (const category of ["inventory", "delivery", "finance", "customer", "team", "system"]) {
-            expect(soundOnByDefault(category)).toBe(false);
-            expect(input({ category, prefs: {} })).toBe(false);
-        }
-    });
-
-    it("respects a stored preference for a category the dialog does not list", () => {
-        expect(input({ category: "system", prefs: { system: muted } })).toBe(false);
+    it("keeps money quiet on the computer until someone turns it on", () => {
+        expect(input({ type: "billing.renewed", category: "finance" })).toBe(false);
     });
 });
 

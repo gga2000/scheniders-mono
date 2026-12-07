@@ -404,7 +404,6 @@ export function useNotificationFeed(
                     if (soundRef.current) {
                         chime({
                             category: typeof row.category === "string" ? row.category : "system",
-                            priority: typeof row.priority === "string" ? row.priority : "normal",
                             isOwnAction,
                             type: typeof row.type === "string" ? row.type : "",
                             payload: isRecord(row.payload) ? row.payload : {},

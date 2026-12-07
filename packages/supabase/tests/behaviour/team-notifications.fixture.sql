@@ -118,7 +118,7 @@ CREATE TABLE public.notification_mutes (
 -- someone their own action" rule decides here.
 CREATE FUNCTION public.member_has_permission(p_tenant_id uuid, p_user_id uuid, p_permission text)
 RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
-CREATE FUNCTION public.notification_channel_enabled(p_user_id uuid, p_tenant_id uuid, p_category text, p_channel text)
+CREATE FUNCTION public.notify_device_on(p_user_id uuid, p_tenant_id uuid, p_switch text, p_device text)
 RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
 
 -- pg_net's http_post, recording the push it was asked to send.

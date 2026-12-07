@@ -1,11 +1,12 @@
 // apps/platform/hooks/use-notification-settings.ts
 //
-// Everything a person can decide about their own notifications: which
-// categories reach them on which channel, when to stay quiet, whether to batch,
-// and which individual orders to stop hearing about.
+// Everything a person decides about their own notifications: which of the 5
+// kinds reach their computer and their phone, when to stay quiet, and which
+// individual orders to stop hearing about.
 //
-// All four resolve through one SQL gate (`notification_channel_enabled`), so the
-// settings here and what the dispatcher actually does cannot drift apart.
+// The switches resolve through one SQL gate (`notify_device_on`), which both
+// senders ask, and lib/notification-switches.ts mirrors its defaults, so the
+// dialog and what actually rings cannot drift apart.
 
 import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,29 +15,15 @@ import { useAuth } from "@/hooks/use-auth";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { diag } from "@/lib/diag";
 import { toast } from "@/hooks/use-toast";
-import { soundOnByDefault } from "@/lib/notification-chime";
 import { useLanguage } from "@/components/providers/language-provider";
-
-/** Categories a person can tune. `*` is the fallback for anything unlisted. */
-export const NOTIFICATION_CATEGORIES = [
-    "orders",
-    "chat",
-    "inventory",
-    "delivery",
-    "finance",
-    "customer",
-    "team",
-] as const;
-
-export type NotificationCategoryKey = (typeof NOTIFICATION_CATEGORIES)[number];
-export type NotificationChannel = "in_app" | "push" | "sound";
-export type DigestMode = "off" | "hourly" | "daily";
-
-export interface CategoryPref {
-    in_app: boolean;
-    push: boolean;
-    sound: boolean;
-}
+import {
+    NOTIFICATION_SWITCHES,
+    resolveSwitches,
+    type NotificationDevice,
+    type NotificationSwitch,
+    type SwitchPrefs,
+    type SwitchRow,
+} from "@/lib/notification-switches";
 
 export interface QuietHours {
     enabled: boolean;
@@ -45,16 +32,12 @@ export interface QuietHours {
     end: number;
 }
 
-const defaultPref = (category: string): CategoryPref => ({
-    in_app: true,
-    push: true,
-    sound: soundOnByDefault(category),
-});
-
 export const settingsKeys = {
     prefs: (u?: string, t?: string | null) => ["notification-prefs", u, t] as const,
     settings: (u?: string, t?: string | null) => ["notification-settings", u, t] as const,
 };
+
+const SWITCH_KEYS: readonly string[] = NOTIFICATION_SWITCHES;
 
 export function useNotificationSettings() {
     const { user, tenantId } = useAuth();
@@ -70,12 +53,13 @@ export function useNotificationSettings() {
         queryKey: prefsKey,
         enabled,
         staleTime: 60_000,
-        queryFn: async () => {
+        queryFn: async (): Promise<SwitchRow[]> => {
             const { data, error } = await supabase
                 .from("notification_prefs")
-                .select("category,in_app,push,sound")
+                .select("category,push,phone")
                 .eq("user_id", user!.id)
-                .eq("tenant_id", tenantId!);
+                .eq("tenant_id", tenantId!)
+                .in("category", [...SWITCH_KEYS]);
             if (error) throw error;
             return data ?? [];
         },
@@ -88,7 +72,7 @@ export function useNotificationSettings() {
         queryFn: async () => {
             const { data, error } = await supabase
                 .from("notification_settings")
-                .select("quiet_hours_enabled,quiet_start,quiet_end,digest_mode")
+                .select("quiet_hours_enabled,quiet_start,quiet_end")
                 .eq("user_id", user!.id)
                 .eq("tenant_id", tenantId!)
                 .maybeSingle();
@@ -97,27 +81,13 @@ export function useNotificationSettings() {
         },
     });
 
-    /** Category -> effective preference, falling back to `*` then to all-on. */
-    const prefs = useMemo(() => {
-        const byCategory = new Map(prefRows.map((r) => [r.category, r]));
-        const fallback = byCategory.get("*");
-        const resolve = (category: string): CategoryPref => {
-            const row = byCategory.get(category) ?? fallback;
-            return row
-                ? { in_app: row.in_app, push: row.push, sound: row.sound }
-                : defaultPref(category);
-        };
-        return Object.fromEntries(
-            NOTIFICATION_CATEGORIES.map((c) => [c, resolve(c)]),
-        ) as Record<NotificationCategoryKey, CategoryPref>;
-    }, [prefRows]);
+    const prefs: SwitchPrefs = useMemo(() => resolveSwitches(prefRows), [prefRows]);
 
     const quietHours: QuietHours = {
         enabled: settings?.quiet_hours_enabled ?? false,
-        start: settings?.quiet_start ?? 1320,
-        end: settings?.quiet_end ?? 420,
+        start: settings?.quiet_start ?? 0,
+        end: settings?.quiet_end ?? 480,
     };
-    const digestMode = (settings?.digest_mode ?? "off") as DigestMode;
 
     const fail = useCallback(
         (error: unknown) => {
@@ -127,21 +97,18 @@ export function useNotificationSettings() {
         [t],
     );
 
-    const setChannel = useMutation({
-        mutationFn: async (input: {
-            category: NotificationCategoryKey;
-            channel: NotificationChannel;
-            value: boolean;
-        }) => {
+    const setSwitch = useMutation({
+        mutationFn: async (input: { key: NotificationSwitch; device: NotificationDevice; value: boolean }) => {
             if (!enabled) return;
-            const current = prefs[input.category];
+            const current = prefs[input.key];
+            const next = { ...current, [input.device]: input.value };
             const { error } = await supabase.from("notification_prefs").upsert(
                 {
                     user_id: user!.id,
                     tenant_id: tenantId!,
-                    category: input.category,
-                    ...current,
-                    [input.channel]: input.value,
+                    category: input.key,
+                    push: next.computer,
+                    phone: next.phone,
                     updated_at: new Date().toISOString(),
                 },
                 { onConflict: "user_id,tenant_id,category" },
@@ -150,16 +117,13 @@ export function useNotificationSettings() {
         },
         onMutate: async (input) => {
             await qc.cancelQueries({ queryKey: prefsKey });
-            const previous = qc.getQueryData(prefsKey);
-            qc.setQueryData(prefsKey, (old: typeof prefRows | undefined) => {
-                const rows = [...(old ?? [])];
-                const idx = rows.findIndex((r) => r.category === input.category);
-                const base = idx >= 0 ? rows[idx] : { category: input.category, ...prefs[input.category] };
-                const next = { ...base, [input.channel]: input.value };
-                if (idx >= 0) rows[idx] = next;
-                else rows.push(next);
-                return rows;
-            });
+            const previous = qc.getQueryData<SwitchRow[]>(prefsKey);
+            const current = prefs[input.key];
+            const next = { ...current, [input.device]: input.value };
+            qc.setQueryData<SwitchRow[]>(prefsKey, (old) => [
+                ...(old ?? []).filter((r) => r.category !== input.key),
+                { category: input.key, push: next.computer, phone: next.phone },
+            ]);
             return { previous };
         },
         onError: (error, _input, ctx) => {
@@ -174,7 +138,6 @@ export function useNotificationSettings() {
             quiet_hours_enabled: boolean;
             quiet_start: number;
             quiet_end: number;
-            digest_mode: DigestMode;
         }>) => {
             if (!enabled) return;
             const { error } = await supabase.from("notification_settings").upsert(
@@ -184,7 +147,8 @@ export function useNotificationSettings() {
                     quiet_hours_enabled: quietHours.enabled,
                     quiet_start: quietHours.start,
                     quiet_end: quietHours.end,
-                    digest_mode: digestMode,
+                    // The senders read quiet hours in this zone; the browser knows it.
+                    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                     ...patch,
                     updated_at: new Date().toISOString(),
                 },
@@ -199,21 +163,16 @@ export function useNotificationSettings() {
     return {
         prefs,
         quietHours,
-        digestMode,
         ready: enabled,
-        busy: setChannel.isPending || saveSettings.isPending,
-        setChannel: (
-            category: NotificationCategoryKey,
-            channel: NotificationChannel,
-            value: boolean,
-        ) => setChannel.mutate({ category, channel, value }),
+        busy: setSwitch.isPending || saveSettings.isPending,
+        setSwitch: (key: NotificationSwitch, device: NotificationDevice, value: boolean) =>
+            setSwitch.mutate({ key, device, value }),
         setQuietHours: (patch: Partial<QuietHours>) =>
             saveSettings.mutate({
                 ...(patch.enabled !== undefined ? { quiet_hours_enabled: patch.enabled } : {}),
                 ...(patch.start !== undefined ? { quiet_start: patch.start } : {}),
                 ...(patch.end !== undefined ? { quiet_end: patch.end } : {}),
             }),
-        setDigestMode: (mode: DigestMode) => saveSettings.mutate({ digest_mode: mode }),
     };
 }
 

@@ -65,6 +65,11 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         return NextResponse.json({ error: "Failed to store subscription" }, { status: 500 });
     }
 
+    // The address this browser signed up on. Pop-ups always show it, so a
+    // sign-up left on an old address (scheniders-platform.vercel.app before
+    // 3 Dec 2026) shows the old name on every pop-up.
+    const origin = request.headers.get("origin") ?? request.nextUrl.origin;
+
     // 5. Upsert using the user-scoped client so RLS (user_id = auth.uid()) is
     //    satisfied naturally — the anon key + user JWT means auth.uid() = user.id.
     const supabase = createSupabaseServerClientWithToken(raw);
@@ -76,12 +81,27 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
             p256dh: body.p256dh,
             auth: body.auth,
             user_agent: body.userAgent ?? null,
+            origin,
         },
         { onConflict: "user_id,endpoint" }
     );
 
     if (upsertError) {
         console.error("[push/subscribe] upsert error:", upsertError.message);
+        return NextResponse.json({ error: "Failed to store subscription" }, { status: 500 });
+    }
+
+    // 6. This person's sign-ups from another address (or from before addresses
+    //    were recorded) are retired, so their pop-ups come from here only and
+    //    never twice.
+    const { error: retireError } = await supabase
+        .from("chat_push_subscriptions")
+        .delete()
+        .eq("user_id", user.id)
+        .neq("endpoint", body.endpoint)
+        .or(`origin.is.null,origin.neq."${origin}"`);
+    if (retireError) {
+        console.error("[push/subscribe] retire old address error:", retireError.message);
         return NextResponse.json({ error: "Failed to store subscription" }, { status: 500 });
     }
 
