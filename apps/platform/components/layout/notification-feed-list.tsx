@@ -6,7 +6,7 @@
 // reads.
 
 import {
-    Bell, Bot, Check, Clock, Plus, Package, RefreshCw, Sparkles, ArrowRight,
+    Bell, Bot, Check, Clock, Plus, Package, RefreshCw,
     AtSign, X, Loader2, Layers, BellMinus, PackageX, Truck, Wallet, Star, Users,
     TimerReset, ChevronDown, LifeBuoy,
 } from "lucide-react";
@@ -18,11 +18,12 @@ import type { FeedNotification } from "@/hooks/use-notification-feed";
 import type { FeedGroup, FeedSection } from "@/lib/notification-feed-sections";
 import { cn } from "@/lib/utils";
 import { useStatusLabel } from "@/hooks/use-status-label";
-import { getStatusBadgeStyle, isSystemActor } from "@/lib/order-format-utils";
+import { isSystemActor } from "@/lib/order-format-utils";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useDescribeNotification } from "@/hooks/use-describe-notification";
-import { formatIQD } from "@/lib/utils";
-import type { Order } from "@/lib/supabase";
+import {
+    isOrderLine, isShopperEdit, OrderLineBody, OrderPhoto, OrderWho, StatusMove,
+} from "@/components/layout/notification-order-line";
 
 /** Read a string field out of a notification's structured payload. */
 function payloadText(n: FeedNotification, key: string): string | null {
@@ -111,32 +112,6 @@ export function NotificationFeedList({
         return parts.length > 0 ? parts.join(" · ") : getActorName(n);
     };
 
-    /** A new order, said the way the orders page says it: who, where, what, how much. */
-    const renderNewOrder = (n: FeedNotification) => {
-        const order = n.order;
-        if (!order) return null;
-        const what = order.item
-            ? `${order.item} ×${order.qty}${order.lines > 1 ? ` ${t("notifications.order.moreItems", { count: order.lines - 1 })}` : ""}`
-            : null;
-        return (
-            <>
-                <p className="text-sm text-foreground font-medium truncate">
-                    {order.customer ?? n.entity_label ?? t("notifications.kind.new_orders")}
-                    {order.city && <span className="font-normal text-muted-foreground"> · {order.city}</span>}
-                </p>
-                {(what || order.total !== null) && (
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        {what}
-                        {what && order.total !== null && " · "}
-                        {order.total !== null && (
-                            <span className="font-semibold text-foreground tabular-nums">{formatIQD(order.total)}</span>
-                        )}
-                    </p>
-                )}
-            </>
-        );
-    };
-
     const getIcon = (n: FeedNotification) => {
         if (n.category === "chat") return <AtSign className="w-4 h-4 text-blue-500" />;
         if (isPrime(n)) {
@@ -176,27 +151,19 @@ export function NotificationFeedList({
         }
     };
 
-    const statusPill = (status: string) => (
-        <div data-status={status} className={cn(
-            "px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-sm",
-            getStatusBadgeStyle(status as Order["status"]),
-        )}>
-            {status === "new" && <Sparkles className="w-2.5 h-2.5 opacity-70" />}
-            {orderStatusLabel(status)}
-        </div>
-    );
-
+    /** A status move on a line the reader can't open the order of (no orders.view): just from → to. */
     const statusPills = (n: FeedNotification) => {
         const from = oldStatus(n);
         const to = newStatus(n);
         if (!from || !to) return null;
-        return (
-            <div className="flex items-center gap-2 mt-2">
-                {statusPill(from)}
-                <ArrowRight className="w-3 h-3 text-muted-foreground opacity-50" />
-                {statusPill(to)}
-            </div>
-        );
+        return <StatusMove from={from} to={to} className="mt-2" />;
+    };
+
+    /** Who to name on the meta line: the shopper for their own add-on, the source for a new order. */
+    const metaActor = (n: FeedNotification) => {
+        if (isShopperEdit(n)) return t("notifications.actorStoreCustomer");
+        if (n.type === "order.created" && n.order) return orderSource(n);
+        return getActorName(n);
     };
 
     /** "9:00 – 10:00 AM", in the reader's language. */
@@ -301,14 +268,26 @@ export function NotificationFeedList({
                                     className="flex w-full items-start gap-2 py-2 pl-[4.25rem] pr-4 text-left hover:bg-[var(--background)] transition-colors"
                                 >
                                     {!m.is_read && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
+                                    {isOrderLine(m) && m.order.image && <OrderPhoto n={m} image={m.order.image} size="sm" />}
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="truncate text-xs font-medium text-foreground">{describe(m)}</span>
+                                            {isOrderLine(m) ? (
+                                                <span className="min-w-0 truncate text-xs">
+                                                    <OrderWho n={m} order={m.order} className="inline text-xs" />
+                                                    {m.order.item && (
+                                                        <span className="text-muted-foreground"> · <bdi>{m.order.item}</bdi> ×{m.order.qty}</span>
+                                                    )}
+                                                </span>
+                                            ) : (
+                                                <span className="truncate text-xs font-medium text-foreground">{describe(m)}</span>
+                                            )}
                                             {openingId === m.id
                                                 ? <Loader2 className="w-3 h-3 shrink-0 animate-spin text-muted-foreground" />
                                                 : <span className="shrink-0 text-[11px] text-muted-foreground">{ago(m.created_at)}</span>}
                                         </div>
-                                        {statusPills(m)}
+                                        {isOrderLine(m) && oldStatus(m) && newStatus(m)
+                                            ? <StatusMove from={oldStatus(m) ?? ""} to={newStatus(m) ?? ""} now={m.order.status} className="mt-1.5" />
+                                            : statusPills(m)}
                                     </div>
                                 </button>
                             </li>
@@ -367,12 +346,8 @@ export function NotificationFeedList({
                                     )}
 
                                     <div className="flex items-start gap-3 pl-3">
-                                        {n.type === "order.created" && n.order?.image ? (
-                                            <img
-                                                src={n.order.image}
-                                                alt=""
-                                                className="w-8 h-8 rounded-lg shrink-0 mt-0.5 object-cover border border-[var(--card-border)] bg-[var(--background)]"
-                                            />
+                                        {isOrderLine(n) && n.order.image ? (
+                                            <OrderPhoto n={n} image={n.order.image} />
                                         ) : (
                                             <div className={cn(
                                                 "p-2 rounded-lg shrink-0 mt-0.5",
@@ -384,7 +359,7 @@ export function NotificationFeedList({
 
                                         <div className="flex-1 min-w-0 pr-20 sm:pr-0">
                                             {/* A Prime line mixes words, names and money: it reads in its own direction, still left-aligned. */}
-                                            {n.type === "order.created" && n.order ? renderNewOrder(n) : (
+                                            {isOrderLine(n) ? <OrderLineBody n={n} /> : (
                                                 <p dir={isPrime(n) || n.category === "support" ? "auto" : undefined} className={cn(
                                                     "text-sm text-foreground font-medium",
                                                     (n.category === "chat" || n.category === "support") && "line-clamp-2",
@@ -420,10 +395,16 @@ export function NotificationFeedList({
                                                     </div>
                                                 )}
                                                 <span className="text-xs text-muted-foreground font-medium truncate">
-                                                    {n.type === "order.created" && n.order
-                                                        ? [n.entity_label, orderSource(n)].filter(Boolean).join(" · ")
-                                                        : getActorName(n)}
+                                                    {metaActor(n)}
                                                 </span>
+                                                {isOrderLine(n) && n.entity_label && (
+                                                    <>
+                                                        <span className="text-xs text-muted-foreground shrink-0">•</span>
+                                                        <span data-order-number="" className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                                                            {n.entity_label}
+                                                        </span>
+                                                    </>
+                                                )}
                                                 <span className="text-xs text-muted-foreground shrink-0">•</span>
                                                 <div className="flex items-center gap-1 text-xs text-muted-foreground whitespace-nowrap shrink-0">
                                                     <Clock className="w-3 h-3 shrink-0" />
@@ -431,7 +412,7 @@ export function NotificationFeedList({
                                                 </div>
                                             </div>
 
-                                            {statusPills(n)}
+                                            {!isOrderLine(n) && statusPills(n)}
                                         </div>
 
                                         {/*

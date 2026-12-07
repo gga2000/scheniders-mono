@@ -390,7 +390,7 @@ describe("NotificationsDropdown kind buttons and «يحتاجك»", () => {
             actor_avatar: "bot",
             entity_label: "#4261207022",
             is_read: false,
-            order: { customer: "يونس علي", city: "بغداد", total: 44750, item: "Perseviron", qty: 2, lines: 3, image: null, source: "storefront" },
+            order: { customer: "يونس علي", city: "بغداد", total: 44750, item: "Perseviron", qty: 2, lines: 3, image: null, source: "storefront", status: "new", edit: null },
         })];
         const { container } = render(<NotificationsDropdown />);
         const row = container.querySelector("[data-group-key='o']");
@@ -399,6 +399,7 @@ describe("NotificationsDropdown kind buttons and «يحتاجك»", () => {
         expect(row?.textContent).toContain("Perseviron ×2");
         expect(row?.textContent).toContain("notifications.order.moreItems");
         expect(row?.textContent).toContain("44,750");
-        expect(row?.textContent).toContain("#4261207022 · notifications.source.storefront");
+        expect(row?.textContent).toContain("notifications.source.storefront");
+        expect(row?.querySelector("[data-order-number]")?.textContent).toBe("#4261207022");
     });
 });
