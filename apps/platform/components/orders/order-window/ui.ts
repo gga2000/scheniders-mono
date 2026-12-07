@@ -27,9 +27,12 @@ export const OW_ICON_BTN =
 export const OW_CHIP_BTN =
     "inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-[var(--ow-line)] bg-[var(--card-bg)] px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-[var(--background)] disabled:cursor-not-allowed disabled:opacity-50";
 
-/** A text input or select in edit mode. */
+/**
+ * A text input or select in edit mode. Inside a part with a field tone
+ * (FIELD_TONE) it takes that part's soft colour; elsewhere it stays white.
+ */
 export const OW_FIELD =
-    "h-9 w-full rounded-xl border border-[var(--ow-line)] bg-[var(--card-bg)] px-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--card-border)]";
+    "h-9 w-full rounded-xl border border-[var(--ow-field-line,var(--ow-line))] bg-[var(--ow-field-bg,var(--card-bg))] px-3 text-sm font-medium text-foreground transition-[background-color,box-shadow] focus:bg-[var(--card-bg)] focus:outline-none focus:ring-2 focus:ring-[var(--ow-field-ring,var(--card-border))]";
 
 /**
  * Ref for a block that opens below the fold of a scrolling column («تفاصيل

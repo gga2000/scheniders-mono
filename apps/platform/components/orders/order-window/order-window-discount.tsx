@@ -6,7 +6,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn, formatIQDChange } from "@/lib/utils";
 import { DISCOUNT_QUICK_AMOUNTS, NO_DISCOUNT, discountShare, roundOffDiscount, type DiscountRule } from "@/lib/orders/discount-rule";
 import { OW_CHIP_BTN, OW_FIELD, OW_ON } from "./ui";
-import { SectionTitle } from "./order-window-section";
+import { FIELD_TONE, SectionTitle } from "./order-window-section";
 
 type CustomMode = "amount" | "percent" | "final";
 const CUSTOM_MODES: readonly CustomMode[] = ["amount", "percent", "final"];
@@ -79,7 +79,7 @@ export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule
     const follows = rule.kind !== "amount";
 
     return (
-        <div className="flex flex-col gap-2.5" data-order-window-discount="">
+        <div className={cn("flex flex-col gap-2.5", FIELD_TONE.discount)} data-order-window-discount="">
             <SectionTitle tone="discount" icon={<Tag />}>{t("orderWindow.items.discount")}</SectionTitle>
 
             <div className="flex flex-wrap items-center gap-1.5">
