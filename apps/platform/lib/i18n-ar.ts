@@ -930,6 +930,7 @@ export const ar: Record<string, string> = {
     // Toolbar sections
     "orders.toolbar.view": "عرض",
     "orders.toolbar.filter": "فلتر",
+    "orders.status.moreTip": "باقي الحالات والأدوات",
     "orders.toolbar.tools": "أدوات",
     "orders.toolbar.export": "تصدير",
     "orders.toolbar.actions": "إجراءات",

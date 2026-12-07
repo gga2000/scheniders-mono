@@ -798,6 +798,7 @@ export const en: Record<string, string> = {
     // Toolbar sections
     "orders.toolbar.view": "View",
     "orders.toolbar.filter": "Filter",
+    "orders.status.moreTip": "Other statuses and tools",
     "orders.toolbar.tools": "Tools",
     "orders.toolbar.export": "Export",
     "orders.toolbar.actions": "Actions",
