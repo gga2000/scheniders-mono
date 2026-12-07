@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { WaMessage, WaReply, WaView } from "@/lib/orders/whatsapp-steps";
 import type { OrderMessage } from "@/lib/whatsapp-message-text";
 import type { Order } from "@/lib/supabase";
@@ -200,7 +200,17 @@ describe("WhatsAppTemplatePanel", () => {
 
         show({ order: { ...order, secondary_phone: "07701452290" } as Order });
         expect(screen.getByText("orders.tpl.pickNumber")).toBeTruthy();
-        fireEvent.click(screen.getByText("orders.tpl.second"));
+        expect(screen.queryByText("orders.tpl.waAsked")).toBeNull();
+        fireEvent.click(screen.getByText("orders.tpl.secondNumber"));
+        expect(messageCalls[messageCalls.length - 1]).toEqual({ type: "confirmation", number: "second" });
+    });
+
+    it("starts on the number the customer asked WhatsApp on, and marks it", () => {
+        show({ order: { ...order, secondary_phone: "07701452290", whatsapp_contact_slot: "secondary" } as Order });
+        const group = screen.getByRole("radiogroup", { name: "orders.tpl.pickNumber" });
+        const picked = within(group).getByRole("radio", { checked: true });
+        expect(picked.textContent).toContain("orders.tpl.secondNumber");
+        expect(picked.textContent).toContain("orders.tpl.waAsked");
         expect(messageCalls[messageCalls.length - 1]).toEqual({ type: "confirmation", number: "second" });
     });
 
