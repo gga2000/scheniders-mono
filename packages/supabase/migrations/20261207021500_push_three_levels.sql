@@ -11,34 +11,8 @@
 -- now sends a push only for rows where push_rings() is true. The Android app
 -- keeps its own per-order rules (dispatch_app_alert), which already match.
 --
--- The kinds come from notification_kind(), the bell's own grouping (thread
--- "Make the notification center world class", 20261207013725). It is repeated
--- here unchanged so this file stands on its own; change it in a newer
--- migration, never by editing either copy.
-
-CREATE OR REPLACE FUNCTION public.notification_kind(p_type text, p_category text)
- RETURNS text
- LANGUAGE sql
- IMMUTABLE PARALLEL SAFE
- SET search_path TO ''
-AS $function$
-    SELECT CASE
-        WHEN p_type IN (
-            'inventory.out_of_stock', 'inventory.low_stock', 'inventory.low', 'inventory.bulk_low',
-            'order.sla_breached',
-            'prime.returning', 'prime.cancelled', 'prime.price_changed', 'prime.partial', 'prime.ticket_reply',
-            'delivery.export_failed',
-            'finance.wallet_empty', 'finance.wallet_low', 'wallet.auto_refill_failed',
-            'whatsapp.custom_rejected'
-        ) THEN 'attention'
-        WHEN p_type IN ('order.created', 'customer.cart_recovered') THEN 'new_orders'
-        WHEN p_type IN ('order.status_changed', 'order.updated', 'order.bulk_status_changed') THEN 'changes'
-        WHEN p_type LIKE 'prime.%' OR p_type LIKE 'delivery.%' OR p_category = 'delivery' THEN 'delivery'
-        WHEN p_category IN ('chat', 'team', 'support') THEN 'team'
-        WHEN p_category = 'finance' OR p_type LIKE 'wallet.%' OR p_type LIKE 'billing.%' THEN 'money'
-        ELSE 'other'
-    END
-$function$;
+-- The kinds come from notification_kind(), the bell's own grouping
+-- (20261207013725_notification_center_kinds).
 
 -- True when this notification should ring: pop up on the computer.
 --   ring: a new order; anything the bell marks "needs you"; the customer
