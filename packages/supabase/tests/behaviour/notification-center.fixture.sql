@@ -19,12 +19,11 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.uid', true), '')::uuid
 $$;
 
--- Who belongs to which shop, who may see money and who may open orders.
+-- Who belongs to which shop and who may see money.
 CREATE TABLE public.test_members (
     user_id uuid NOT NULL,
     tenant_id uuid NOT NULL,
-    money boolean NOT NULL DEFAULT true,
-    orders boolean NOT NULL DEFAULT true
+    money boolean NOT NULL DEFAULT true
 );
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
     SELECT tenant_id FROM public.test_members WHERE user_id = auth.uid()
@@ -34,7 +33,7 @@ CREATE FUNCTION public.get_current_tenant_id() RETURNS uuid LANGUAGE sql STABLE 
 $$;
 CREATE FUNCTION public.has_tenant_permission(p_tenant_id uuid, p_permission text)
 RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT coalesce((SELECT CASE p_permission WHEN 'orders.view' THEN orders ELSE money END
+    SELECT coalesce((SELECT money
                      FROM public.test_members
                      WHERE user_id = auth.uid() AND tenant_id = p_tenant_id), false)
 $$;

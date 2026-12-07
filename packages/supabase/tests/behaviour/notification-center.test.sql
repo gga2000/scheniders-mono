@@ -16,9 +16,8 @@
 --     waiting orders) and drops each line once it is fixed, read or hidden;
 --   - nobody sees another shop's lines; the helpers are not callable;
 --   - round 2: an order line says where the order is now, an edit line says
---     what changed (from the order's history, same statement), and someone
---     who cannot open orders gets the line without customer, city, money or
---     edit, and cannot find orders by customer name;
+--     what changed (from the order's history, same statement), the same
+--     for every member of the shop (orders are open to all members);
 --   - a person's change of address, governorate, city, second phone, price,
 --     delivery fee or discount writes an edit line; automation's does not.
 
@@ -356,10 +355,10 @@ SELECT pg_temp.check(NOT has_function_privilege('anon', 'public.notification_fee
   'the newest feed: signed in only');
 
 -- ── Round 2: which order, and what changed ─────────────────────────────────
--- Sara works in shop A and cannot open orders.
+-- Sara is an employee in shop A: no money, and (like every member) she opens orders.
 INSERT INTO public.user_profiles (id, display_name) VALUES ('a1000000-0000-4000-8000-000000000004', 'Sara');
-INSERT INTO public.test_members (user_id, tenant_id, money, orders)
-VALUES ('a1000000-0000-4000-8000-000000000004', 'aa000000-0000-4000-8000-00000000000a', false, false);
+INSERT INTO public.test_members (user_id, tenant_id, money)
+VALUES ('a1000000-0000-4000-8000-000000000004', 'aa000000-0000-4000-8000-00000000000a', false);
 
 INSERT INTO public.orders (id, tenant_id, order_id, customer_name, phone, city, address_details, price, items, source, status, created_at)
 VALUES ('0d000000-0000-4000-8000-000000000101', 'aa000000-0000-4000-8000-00000000000a', '4261207999', 'سارة كريم', '07811112222',
@@ -398,41 +397,32 @@ SELECT pg_temp.check((SELECT order_edit FROM public.notification_feed(100) WHERE
 SELECT pg_temp.check((SELECT order_status FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000002') = 'confirmed',
   'a status line says where the order is now');
 SELECT pg_temp.check((SELECT payload ->> 'customer' FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000004') = 'سارة كريم',
-  'a Prime line names the customer for people who open orders');
+  'a Prime line names the customer');
 SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notification_feed(100, NULL, 'all', NULL, 'سارة') WHERE id = 'f2000000-0000-4000-8000-000000000001'),
   'search finds an order by customer name');
 
--- Sara gets the lines, without who, where, how much or what changed.
+-- Sara reads the same lines: orders are open to every member of the shop
+-- (orders RLS is shop membership only; 'orders.view' is an inert key since
+-- 20261111131639), so the bell names the order for her too.
 SELECT pg_temp.as_user('a1000000-0000-4000-8000-000000000004', 'aa000000-0000-4000-8000-00000000000a');
-SELECT pg_temp.check((SELECT count(*) FROM public.notification_feed(100) WHERE entity_id = '0d000000-0000-4000-8000-000000000101') = 4,
-  'no orders permission: the lines are still there');
-SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.notification_feed(100)
-                                 WHERE order_customer IS NOT NULL OR order_city IS NOT NULL OR order_total IS NOT NULL
-                                    OR order_item IS NOT NULL OR order_status IS NOT NULL OR order_edit IS NOT NULL),
-  'no orders permission: no customer, city, total, item, status or edit');
-SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.notification_feed(100) WHERE payload ? 'customer' OR payload ? 'city'),
-  'no orders permission: no customer or city in any payload');
-SELECT pg_temp.check((SELECT entity_label FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000001') = '#4261207999',
-  'no orders permission: the order number stays');
-SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.notification_feed(100, NULL, 'all', NULL, 'سارة')),
-  'no orders permission: no finding orders by customer name');
-SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.notification_feed(100, NULL, 'all', NULL, '1111 2222')),
-  'no orders permission: no finding orders by phone');
-SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notification_feed(100, NULL, 'all', NULL, '4261207999')),
-  'no orders permission: the order number still finds the line');
+SELECT pg_temp.check((SELECT order_customer FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000002') = 'سارة كريم'
+                 AND (SELECT order_status FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000002') = 'confirmed',
+  'an employee without money still sees whose order it is and where it is now');
+SELECT pg_temp.check((SELECT order_edit ->> 'by' FROM public.notification_feed(100) WHERE id = 'f2000000-0000-4000-8000-000000000001') = 'karrar',
+  'an employee sees what an edit changed');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notification_feed(100, NULL, 'all', NULL, '1111 2222') WHERE id = 'f2000000-0000-4000-8000-000000000001'),
+  'an employee finds an order by phone');
 
--- The strip masks a parcel's customer the same way.
+-- The strip names a parcel's customer for every member.
 INSERT INTO public.orders (id, tenant_id, customer_name, city, price, items, status, created_at)
 VALUES ('0d000000-0000-4000-8000-000000000102', 'aa000000-0000-4000-8000-00000000000a', 'نصير', 'الكوت', 24000, '[]', 'in_transit', now() - interval '1 day');
 INSERT INTO public.prime_shipments (tenant_id, order_id) VALUES ('aa000000-0000-4000-8000-00000000000a', '0d000000-0000-4000-8000-000000000102');
 INSERT INTO public.notifications (id, tenant_id, type, category, actor_name, entity_type, entity_id, entity_label, payload, priority, created_at)
 VALUES ('f2000000-0000-4000-8000-000000000005', 'aa000000-0000-4000-8000-00000000000a', 'prime.cancelled', 'delivery', 'Prime',
         'order', '0d000000-0000-4000-8000-000000000102', '#4261207888', '{"customer":"نصير","city":"الكوت"}', 'high', now() - interval '30 minutes');
-SELECT pg_temp.check((SELECT payload FROM public.notification_attention() WHERE id = 'f2000000-0000-4000-8000-000000000005') = '{}'::jsonb,
-  'no orders permission: the strip''s parcel line has no customer');
-SELECT pg_temp.as_user('a1000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-00000000000a');
 SELECT pg_temp.check((SELECT payload ->> 'customer' FROM public.notification_attention() WHERE id = 'f2000000-0000-4000-8000-000000000005') = 'نصير',
-  'the strip names the parcel''s customer for people who open orders');
+  'the strip names the parcel''s customer for an employee');
+SELECT pg_temp.as_user('a1000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-00000000000a');
 
 -- Which edits write a line.
 CREATE FUNCTION pg_temp.edit_lines() RETURNS bigint LANGUAGE sql AS $$
