@@ -1,6 +1,6 @@
 "use client";
 
-import { Filter, Layers, ChevronDown, ShieldCheck, Copy, CalendarClock, Package, Check, X, RotateCcw, Repeat, ShoppingCart, Gift } from "lucide-react";
+import { Filter, Layers, ChevronDown, ShieldCheck, Copy, CalendarClock, Package, Check, X, RotateCcw, Repeat, ShoppingCart, Gift, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Order, OrderStatus, OrderPriority } from "@/lib/supabase";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
@@ -23,7 +23,7 @@ interface FilterState {
     priority?: OrderPriority;
     riskLevel?: 'low' | 'medium' | 'high' | 'blocked' | 'flagged';
     isReturn?: boolean;
-    orderType?: 'refund' | 'replacement' | 'abandoned_cart' | 'take';
+    orderType?: 'refund' | 'replacement' | 'abandoned_cart' | 'take' | 'offer';
 }
 
 interface StickyFilterBarProps {
@@ -127,7 +127,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     // Refund / replacement sub-filter only makes sense in the Confirmed & All
     // tabs (other tabs already isolate their own order types).
     const showOrderTypeFilter = !filters.status || filters.status === "all" || filters.status === "confirmed";
-    const toggleOrderType = (type: 'refund' | 'replacement' | 'abandoned_cart' | 'take') =>
+    const toggleOrderType = (type: 'refund' | 'replacement' | 'abandoned_cart' | 'take' | 'offer') =>
         setFilters({ ...filters, orderType: filters.orderType === type ? undefined : type });
 
     const filterOptions = [
@@ -478,6 +478,22 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                     >
                         <ShoppingCart className="w-3.5 h-3.5" />
                         <span>{t("orders.toolbar.fromAbandonedCarts")}</span>
+                    </button>
+
+                    {/* Orders that took an offer (any kind: form add-on, after the order, confirm helper). */}
+                    <button
+                        onClick={() => toggleOrderType("offer")}
+                        data-testid="orders-filter-offer"
+                        className={cn(
+                            "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border",
+                            isMobile ? "px-4 py-2 text-xs font-semibold" : "px-3 py-1.5 text-xs font-medium",
+                            filters.orderType === "offer"
+                                ? "bg-[#121212] text-[#EFFF00] border-[#121212] shadow-sm dark:bg-[#EFFF00] dark:text-[#121212] dark:border-[#EFFF00]"
+                                : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
+                        )}
+                    >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>{t("orders.offer.filter")}</span>
                     </button>
 
                     <button

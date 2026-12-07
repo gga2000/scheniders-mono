@@ -78,7 +78,7 @@ describe("eligiblePostPurchaseDeals", () => {
 
   it("offers the deal after an order with a trigger product", () => {
     expect(eligiblePostPurchaseDeals([{ product_id: FUSION, quantity: 1, price: 24000 }], [DEAL])).toEqual([
-      { id: "d1", product_id: ENVOY, offer_price: 19000, window_minutes: 10 },
+      { id: "d1", product_id: ENVOY, offer_price: 19000, window_minutes: 10, name: null, look: "card", copy: null, lastChance: null },
     ]);
   });
 

@@ -1,3 +1,4 @@
+import type { OfferLineMark } from "@scheniders/shared";
 import type { DeliverySlot } from '@/lib/orders/delivery-slot';
 // =============================================
 // ORDER DOMAIN TYPES
@@ -78,6 +79,11 @@ export interface OrderItem {
      *  wrap, `gift_wrap_price` per unit. */
     gift_wrap?: boolean;
     gift_wrap_price?: number;
+    /** The offer this line came from (order-form add-on, after-order offer,
+     *  its last chance, or the confirm helper): see @scheniders/shared offers. */
+    offer?: OfferLineMark;
+    /** Older mark on a line appended after the order. */
+    added_after_order?: string;
 }
 
 /** One line the picker hands back: a product, or one size or colour of it. */
@@ -318,7 +324,7 @@ export interface OrderFilters {
     searchQuery?: string;
     riskLevel?: RiskLevel;
     /** Sub-filter for the Confirmed / All tabs to narrow to return or replacement orders. */
-    orderType?: 'refund' | 'replacement' | 'abandoned_cart' | 'take';
+    orderType?: 'refund' | 'replacement' | 'abandoned_cart' | 'take' | 'offer';
     /** Ad channel (`orders.ad_channel`) the list is pinned to; undefined = every channel. */
     adChannel?: string;
     /** Normalized campaign name (lib/ad-campaign-filter) the list is pinned to, or NO_CAMPAIGN; undefined = every campaign. */

@@ -14,7 +14,7 @@
 // and allows one add-on per order.
 // =====================================================================
 
-import { applyBumpDiscount, type OrderBumpOffer } from "./order-bumps";
+import { bumpPrice, type OrderBumpOffer } from "./order-bumps";
 
 export interface OrderedLine {
   product_id: string;
@@ -25,11 +25,15 @@ export interface OrderedLine {
 }
 
 export interface PostPurchaseOffer {
+  /** The bump row (product_order_bumps.id), when known. */
+  bump_id: string | null;
   /** The product being offered. */
   product_id: string;
   /** The ordered product this offer hangs off. */
   parent_product_id: string;
   discount_percentage: number;
+  /** The merchant's fixed price, when the bump has one (wins over %). */
+  fixed_price: number | null;
   headline?: string | null;
   description?: string | null;
 }
@@ -71,9 +75,11 @@ export function eligiblePostPurchaseOffers(
     const existing = best.get(b.bump_product_id);
     if (existing && existing.discount_percentage >= pct) continue;
     best.set(b.bump_product_id, {
+      bump_id: b.id ?? null,
       product_id: b.bump_product_id,
       parent_product_id: b.product_id,
       discount_percentage: pct,
+      fixed_price: b.fixed_price ?? null,
       headline: b.headline,
       description: b.description,
     });
@@ -95,7 +101,7 @@ export function eligiblePostPurchaseOffers(
 
 /** Price the shopper pays for an accepted offer. */
 export function postPurchasePrice(basePrice: number, offer: PostPurchaseOffer): number {
-  return applyBumpDiscount(basePrice, offer.discount_percentage);
+  return bumpPrice(basePrice, offer);
 }
 
 // =====================================================================
@@ -107,15 +113,29 @@ export function postPurchasePrice(basePrice: number, offer: PostPurchaseOffer): 
 // and only for a limited window after the order is placed.
 // =====================================================================
 
+/** How the after-order offer looks: a short card (default) or the long
+ *  story page. */
+export type DealLook = "card" | "story";
+
 export interface PostPurchaseDealRow {
   id: string;
   offer_product_id: string;
-  /** Empty = any order with a paid line triggers the deal. */
+  /** Both empty = any order with a paid line triggers the deal. */
   trigger_product_ids: readonly string[] | null;
+  /** A paid line in one of these categories triggers it too. */
+  trigger_category_ids?: readonly string[] | null;
   offer_price: number;
   window_minutes: number;
   is_active?: boolean | null;
   display_order?: number | null;
+  name?: string | null;
+  look?: string | null;
+  /** Per-offer words (DealCopyOverrides keys), or null. */
+  copy?: unknown;
+  /** One more offer after a "no": its product (may be the same one) and
+   *  price. Both or neither. */
+  last_chance_product_id?: string | null;
+  last_chance_price?: number | null;
 }
 
 export interface PostPurchaseDeal {
@@ -123,20 +143,43 @@ export interface PostPurchaseDeal {
   product_id: string;
   offer_price: number;
   window_minutes: number;
+  name: string | null;
+  look: DealLook;
+  copy: unknown;
+  lastChance: { product_id: string; price: number } | null;
+}
+
+/** The order's paid products and the categories they sit in (primary
+ *  category and memberships), for category triggers. */
+export type ProductCategoryMap = ReadonlyMap<string, ReadonlySet<string>>;
+
+function dealTriggered(
+  d: PostPurchaseDealRow,
+  paid: ReadonlySet<string>,
+  categories: ProductCategoryMap | undefined,
+): boolean {
+  const products = d.trigger_product_ids ?? [];
+  const cats = d.trigger_category_ids ?? [];
+  if (products.length === 0 && cats.length === 0) return true;
+  if (products.some((t) => paid.has(t))) return true;
+  if (cats.length === 0 || !categories) return false;
+  const wanted = new Set(cats);
+  return [...paid].some((pid) => [...(categories.get(pid) ?? [])].some((c) => wanted.has(c)));
 }
 
 /**
  * Which fixed-price deals this order qualifies for, merchant order first.
  *
  * - Only active deals with a positive whole price.
- * - A trigger must be a line the shopper PAID for (the free gift never
- *   triggers anything).
+ * - A trigger (a product, or a product in a trigger category) must be a line
+ *   the shopper PAID for (the free gift never triggers anything).
  * - Never a product already in the order.
  * - One entry per offered product.
  */
 export function eligiblePostPurchaseDeals(
   lines: readonly OrderedLine[],
   deals: readonly PostPurchaseDealRow[] | null | undefined,
+  categories?: ProductCategoryMap,
 ): PostPurchaseDeal[] {
   if (!deals?.length || !lines.length) return [];
   const ordered = new Set(lines.map((l) => l.product_id));
@@ -151,14 +194,23 @@ export function eligiblePostPurchaseDeals(
     const price = Math.round(Number(d.offer_price));
     if (!Number.isFinite(price) || price <= 0) continue;
     if (ordered.has(d.offer_product_id) || seen.has(d.offer_product_id)) continue;
-    const triggers = d.trigger_product_ids ?? [];
-    if (triggers.length > 0 && !triggers.some((t) => paid.has(t))) continue;
+    if (!dealTriggered(d, paid, categories)) continue;
     seen.add(d.offer_product_id);
+    const lastPrice = Math.round(Number(d.last_chance_price));
+    const lastProduct = d.last_chance_product_id ?? null;
     out.push({
       id: d.id,
       product_id: d.offer_product_id,
       offer_price: price,
       window_minutes: Math.min(60, Math.max(1, Math.round(Number(d.window_minutes) || 10))),
+      name: d.name?.trim() || null,
+      look: d.look === "story" ? "story" : "card",
+      copy: d.copy ?? null,
+      // A last chance for something already in the order is no offer.
+      lastChance:
+        lastProduct && Number.isFinite(lastPrice) && lastPrice > 0 && (lastProduct === d.offer_product_id || !ordered.has(lastProduct))
+          ? { product_id: lastProduct, price: lastPrice }
+          : null,
     });
   }
   return out;

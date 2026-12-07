@@ -59,8 +59,11 @@ const FORMS = [
   "track_order_lookup.client.tsx",
   "newsletter_inline.client.tsx",
   "order_confirmation_call_card.client.tsx",
-  // The post-purchase deal page's fixed lines.
+  // The after-order offer: its fixed lines and its default words.
+  "post_purchase_offer.tsx",
+  "post_purchase_offer.client.tsx",
   "post_purchase_offer/deal-strings.ts",
+  "post_purchase_offer/deal-copy.ts",
   "product_reviews.client.tsx",
   // The return-window label of the checkout's pills and the order box.
   "helpers/promise-settings.ts",

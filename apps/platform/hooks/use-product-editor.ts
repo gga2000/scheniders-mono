@@ -711,6 +711,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     order_bumps: orderBumps.map((b) => ({
                         bump_product_id: b.bump_product_id,
                         discount_percentage: b.discount_percentage,
+                        fixed_price: b.fixed_price ?? null,
                         headline: b.headline || "",
                         description: b.description || "",
                         display_order: b.display_order,

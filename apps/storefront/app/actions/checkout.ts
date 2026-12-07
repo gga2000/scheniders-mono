@@ -13,7 +13,8 @@ import {
   stampCodRisk,
   normalizeReferralCode,
   normalizeIraqiMobile,
-  priceOrderLines,
+  priceOrderLinesWithBumps,
+  hasOfferLine,
   resolveFreeGift,
   qualifiesForFreeGift,
   type PriceTier,
@@ -38,6 +39,8 @@ import { storefrontAvailable } from "@/lib/storefront-stock";
 import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow } from "@/lib/order-duplicate-guard";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { DEAL_COLUMNS, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
+import { readStoreOffersOn } from "@/lib/offer-gate";
+import { recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
 import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
 import { checkoutIsBot } from "@/lib/checkout-bot-check";
 import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/checkout-payload";
@@ -185,6 +188,49 @@ async function loyaltyRedemptionRefusal(
  *
  * Mirrors the order shape used by `hooks/use-order-crud.ts` in the platform repo.
  */
+/**
+ * The order form's add-on counts for a new order (offer_events): "shown"
+ * when the form's box was on screen, which the form says and this checks (a
+ * live bump of a product in this order), and "taken" for the line priced at
+ * a bump. A taken add-on was shown too.
+ */
+function formOfferEvents(
+  tenantId: string,
+  orderId: string,
+  shownBumpId: string | undefined,
+  bumps: readonly OrderBumpOffer[],
+  items: ReadonlyArray<{ product_id: string; price: number; offer?: { id: string } }>,
+): OfferEvent[] {
+  const inOrder = new Set(items.map((i) => i.product_id));
+  const event = (bump: OrderBumpOffer, kind: OfferEvent["event"], price: number | null): OfferEvent[] =>
+    bump.id
+      ? [
+          {
+            tenant_id: tenantId,
+            order_id: orderId,
+            source: "bump",
+            offer_id: bump.id,
+            product_id: bump.bump_product_id,
+            placement: "form",
+            event: kind,
+            price,
+          },
+        ]
+      : [];
+  const shown = bumps.find((b) => b.id === shownBumpId && b.is_active !== false && inOrder.has(b.product_id));
+  const taken = items.flatMap((item) => {
+    const bump = item.offer ? bumps.find((b) => b.id === item.offer?.id) : undefined;
+    return bump ? [{ bump, price: item.price }] : [];
+  });
+  return [
+    ...(shown ? event(shown, "shown", null) : []),
+    ...taken.flatMap(({ bump, price }) => [
+      ...(bump.id === shown?.id ? [] : event(bump, "shown", null)),
+      ...event(bump, "taken", price),
+    ]),
+  ];
+}
+
 export async function submitCheckout(
   input: unknown,
 ): Promise<SubmitCheckoutResult> {
@@ -359,7 +405,7 @@ export async function submitCheckout(
   // variants, price breaks, bumps) only need the order's own ids, so they go
   // out together: one wait instead of five. Each result is checked in the
   // order it always was, so a failed read answers the shopper exactly as before.
-  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead] = await Promise.all([
+  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn] = await Promise.all([
     supabase
       .from("products")
       .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id")
@@ -383,7 +429,7 @@ export async function submitCheckout(
       .eq("tenant_id", payload.tenantId),
     supabase
       .from("product_order_bumps")
-      .select("product_id, bump_product_id, discount_percentage, is_active")
+      .select("id, product_id, bump_product_id, discount_percentage, fixed_price, is_active")
       .in("product_id", productIds)
       .eq("tenant_id", payload.tenantId),
     // The store's post-purchase deals: whether the thank-you page opens on
@@ -394,6 +440,9 @@ export async function submitCheckout(
       .select(DEAL_COLUMNS)
       .eq("tenant_id", payload.tenantId)
       .eq("is_active", true),
+    // Offers belong to the 25,000 plans and up, and the merchant can pause
+    // them: with offers off, no add-on price and no deal (lib/offer-gate).
+    readStoreOffersOn(supabase, payload.tenantId),
   ]);
   const { data: products, error: productsErr } = productsRead;
 
@@ -516,9 +565,10 @@ export async function submitCheckout(
   // the price check below rejects anything it did not compute. The discount
   // only applies when the bump's PARENT product is in this same order —
   // otherwise the bump price would be a coupon claimable by ordering the
-  // add-on on its own.
+  // add-on on its own. A store whose offers are off (plan or pause) prices
+  // every line at full price.
   const bumpOffers: OrderBumpOffer[] = [];
-  {
+  if (offersOn) {
     const { data: bumpRows, error: bumpsErr } = bumpsRead;
     if (bumpsErr || !bumpRows) {
       // Fail closed, for the same reason as the tier read above.
@@ -527,9 +577,11 @@ export async function submitCheckout(
     }
     for (const row of bumpRows) {
       bumpOffers.push({
+        id: row.id,
         product_id: row.product_id,
         bump_product_id: row.bump_product_id,
         discount_percentage: Number(row.discount_percentage),
+        fixed_price: row.fixed_price,
         is_active: row.is_active,
       });
     }
@@ -610,7 +662,7 @@ export async function submitCheckout(
   // line-pricing). A bump discounts one unit of its add-on per order, only
   // beside a full-price parent, and only for a line priced at the bump (an
   // offer the shopper accepted, not a rule: the cart has no bump UI).
-  const serverPrices = priceOrderLines(
+  const serverPrices = priceOrderLinesWithBumps(
     candidates.map(({ item, basePrice }) => ({
       productId: item.product_id,
       basePrice,
@@ -622,9 +674,13 @@ export async function submitCheckout(
     bumpOffers,
   );
   const verifiedItems: CheckoutItem[] = [];
+  // The line priced at a bump is the order form's add-on: it is marked on
+  // the order (`offer`) and counted for the merchant's Offers page.
+  const formAddOns = new Map<CheckoutItem, OrderBumpOffer>();
   candidates.forEach(({ item }, idx) => {
     const wrap = wrapFor(item);
-    const unitPrice = serverPrices[idx] + wrap;
+    const { price: goodsPrice, bump } = serverPrices[idx];
+    const unitPrice = goodsPrice + wrap;
     // Price moved since add-to-cart (or was tampered with) — surface it, don't
     // silently charge a different amount than the shopper saw; they
     // re-confirm at the server's price.
@@ -639,7 +695,9 @@ export async function submitCheckout(
       return;
     }
     // Only a line the store really wraps stays marked wrapped.
-    verifiedItems.push({ ...item, price: unitPrice, gift_wrap: wrapped(item) });
+    const verified = { ...item, price: unitPrice, gift_wrap: wrapped(item) };
+    verifiedItems.push(verified);
+    if (bump) formAddOns.set(verified, bump);
   });
 
   if (issues.length > 0) {
@@ -882,6 +940,7 @@ export async function submitCheckout(
         | { name?: string | null; short_name?: string | null }
         | undefined;
       const look = lineLooks.get(i.product_id);
+      const formAddOn = formAddOns.get(i);
       return {
         product_id: i.product_id,
         variant_id: i.variant_id,
@@ -902,6 +961,9 @@ export async function submitCheckout(
           : {}),
         // Wrapped as a gift: the line's price already includes the wrap.
         ...(i.gift_wrap === true ? { gift_wrap: true, gift_wrap_price: wrapPrice ?? 0 } : {}),
+        // Taken from the order form's add-on box (@scheniders/shared offers):
+        // the orders page tags it, and no after-order offer follows it.
+        ...(formAddOn?.id ? { offer: { source: "bump" as const, id: formAddOn.id, placement: "form" as const } } : {}),
       };
     }),
     price: subtotal - discountAmount,
@@ -1095,10 +1157,18 @@ export async function submitCheckout(
   // product, holds nothing and covers nothing.
   const createdRowId = orderRow?.id;
   const proofSecret = upsellProofSecret();
+  // One add-on per order: an order that took the form's add-on is offered
+  // nothing after it; nor is one the COD risk check flagged.
+  const offersAfterOrder =
+    offersOn && !hasOfferLine(orderData.items) && risk?.needs_attention !== true;
   const openDeals =
-    orderId && proofSecret && thankYouPageShowsOffers(tenant.store_config_v2)
+    orderId && proofSecret && offersAfterOrder && thankYouPageShowsOffers(tenant.store_config_v2)
       ? await dealsOpenAtCheckout(supabase, payload.tenantId, orderData.items, dealsRead)
       : [];
+  if (typeof createdRowId === "string" && !draftView) {
+    const formEvents = formOfferEvents(tenant.id, createdRowId, payload.offerShown, bumpOffers, orderData.items);
+    if (formEvents.length > 0) after(() => recordOfferEvents(supabase, formEvents));
+  }
   if (typeof createdRowId === "string" && !draftView) {
     queueOrderConfirmation({ id: createdRowId, tenantId: tenant.id }, { holdSeconds: dealHoldSeconds(openDeals) });
   }
@@ -1202,7 +1272,9 @@ export async function submitCheckout(
     orderId && proofSecret
       ? signUpsellProof({ tenantId: payload.tenantId, orderId }, proofSecret)
       : undefined;
-  const dealPending = upsellToken !== undefined && openDeals.length > 0;
+  // The night-blue cover (helpers/deal-cover) is for the long story page,
+  // which takes the whole screen; the short card rises over the receipt.
+  const dealPending = upsellToken !== undefined && openDeals.some((d) => d.deal.look === "story");
 
   return {
     success: true,

@@ -17,6 +17,7 @@ import { ScribbleHeading } from "@/components/schneiders/primitives";
 import { pickV2Page } from "@/lib/storefront-runtime";
 import { V2ProductPage } from "@/components/v2-product-page";
 import { getStorefrontBase, metaDescription, storeDisplayName } from "@/lib/seo";
+import { storeOffersOn } from "@/lib/offer-gate";
 
 interface Props {
   params: Promise<{ tenant: string; slug: string }>;
@@ -66,11 +67,15 @@ export default async function ProductPage({ params }: Props) {
   // the merchant's redirect (N3) — so here it is a cached, narrowed read.
   const { tenant, product } = await requireProduct(tenantParam, slug);
 
-  const [images, variants, categories] = await Promise.all([
+  const [images, variants, categories, offersOn] = await Promise.all([
     getProductImages(tenant.id, product.id),
     getProductVariants(tenant.id, product.id),
     listCategories(tenant.id),
+    storeOffersOn(tenant.id),
   ]);
+  // The order form's add-on box belongs to shops with offers (25,000 plans
+  // and up, not paused). The checkout prices it the same way.
+  const shown = offersOn ? product : { ...product, order_bumps: [], order_bump_products: [] };
 
   const allImages = images.length > 0 ? images : product.image_url ? [product.image_url] : [];
 
@@ -81,7 +86,7 @@ export default async function ProductPage({ params }: Props) {
       <V2ProductPage
         tenantParam={tenantParam}
         tenant={tenant}
-        product={product}
+        product={shown}
         v2={v2}
         page={v2Page}
         images={allImages}
@@ -99,7 +104,7 @@ export default async function ProductPage({ params }: Props) {
     return (
       <SchneidersPageShell tenant={tenant} categories={categories} showBack hideBottomBar>
         <SchneidersProductDetailClient
-          product={product}
+          product={shown}
           images={allImages}
           variants={variants}
           whatsappNumber={whatsappNumber}
@@ -131,7 +136,7 @@ export default async function ProductPage({ params }: Props) {
       <StoreHeader tenant={tenant} categories={categories} />
       <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <ProductDetailClient
-          product={product}
+          product={shown}
           images={allImages}
           variants={variants}
           whatsappNumber={whatsappNumber}

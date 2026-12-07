@@ -253,7 +253,7 @@ async function withOrderBumps(
 ): Promise<Product> {
   const { data, error } = await supabase
     .from("product_order_bumps")
-    .select("product_id, bump_product_id, discount_percentage, headline, description, is_active, display_order")
+    .select("id, product_id, bump_product_id, discount_percentage, fixed_price, headline, description, is_active, display_order")
     .eq("tenant_id", tenantId)
     .eq("product_id", product.id)
     .eq("is_active", true)
@@ -292,9 +292,11 @@ async function withOrderBumps(
   return {
     ...product,
     order_bumps: data.map((b) => ({
+      id: b.id,
       product_id: b.product_id,
       bump_product_id: b.bump_product_id,
       discount_percentage: Number(b.discount_percentage),
+      fixed_price: b.fixed_price,
       headline: b.headline,
       description: b.description,
       is_active: b.is_active,
