@@ -3,6 +3,7 @@ import { NotificationFeedList } from "@/components/layout/notification-feed-list
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { buildFeedSections, firstUnreadBoundary } from "@/lib/notification-feed-sections";
 import type { FeedNotification } from "@/hooks/use-notification-feed";
+import { notificationKind } from "@/lib/notification-kinds";
 
 /**
  * The Activity Feed list, at the 384px the dropdown gives it.
@@ -19,9 +20,16 @@ const midday = (dayOffset: number, hour: number) => {
     return d.toISOString();
 };
 
+/** A test line with the kind and order fields the feed adds (lib/notification-kinds.ts). */
+const withKind = (n: Omit<FeedNotification, "kind" | "order"> & Partial<Pick<FeedNotification, "kind" | "order">>): FeedNotification => ({
+    ...n,
+    kind: n.kind ?? notificationKind(n.type, n.category),
+    order: n.order ?? null,
+});
+
 const note = (
     over: Partial<FeedNotification> & { id: string; created_at: string },
-): FeedNotification => ({
+): FeedNotification => withKind({
     type: "order.status_changed",
     category: "orders",
     actor_name: "WhatsApp Bot",

@@ -17,7 +17,8 @@ import { flagOrderForWhatsAppFailure, clearWhatsAppFailureFlags } from "@/lib/wh
 import type { Order } from "@/types/order";
 import { automationFollowUpStamp } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
-import { scheduleReminderAfterConfirmation } from "@/lib/follow-up-schedule";
+import { scheduleFollowUpAfterConfirmation } from "@/lib/follow-up-schedule";
+import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
 
 let _admin: ReturnType<typeof createSupabaseServiceClient> | null = null;
 const admin = () => (_admin ??= createSupabaseServiceClient());
@@ -70,17 +71,21 @@ export async function dispatchWhatsAppEvent({
     // A test order never messages a real phone.
     if (order.is_test) return { success: true, skipped: true };
 
-    // 2. Check if whatsapp_auto_send is enabled
+    // 2. Check the shop's automatic sending: the main switch, then this message's own
     const { data: settings } = await supabaseAdmin
         .from("app_settings")
         .select("value")
-        .eq("key", "whatsapp_auto_send")
+        .eq("key", AUTO_SEND_SETTINGS_KEY)
         .eq("tenant_id", order.tenant_id)
-        .single();
+        .maybeSingle();
 
-    const settingsValue = settings?.value as { enabled?: boolean; reminder_window?: unknown; reminder_enabled?: boolean } | null | undefined;
-    if (settingsValue?.enabled !== true) {
+    const autoSend = parseAutoSendSettings(settings?.value);
+    if (!autoSend.enabled) {
         console.log(`[WhatsApp Dispatcher] Skipping order ${orderId} because whatsapp_auto_send is disabled.`);
+        return { success: true, skipped: true };
+    }
+    if (templateType === "confirmation" && !autoSend.confirmation_enabled) {
+        console.log(`[WhatsApp Dispatcher] Skipping order ${orderId}: the shop switched the automatic confirmation off.`);
         return { success: true, skipped: true };
     }
 
@@ -188,9 +193,9 @@ export async function dispatchWhatsAppEvent({
         });
     }
 
-    // The confirmation is out: queue the reminder (held to the store's window).
+    // The confirmation is out: queue what follows it (held to the store's window).
     if (templateType === "confirmation") {
-        await scheduleReminderAfterConfirmation(order, settingsValue);
+        await scheduleFollowUpAfterConfirmation(order, settings?.value);
     }
 
     console.log(`[WhatsApp Dispatcher] Successfully processed order ${orderId}.`);

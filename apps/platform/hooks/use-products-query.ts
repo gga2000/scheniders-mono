@@ -497,12 +497,3 @@ export function useDeleteVariantMutation() {
     });
 }
 
-export function usePriceHistoryQuery(productId: string) {
-    return useQuery({
-        queryKey: [...productKeys.detail(productId), "history"],
-        queryFn: async () => {
-            return productRepository.getPriceHistory(productId);
-        },
-        enabled: !!productId,
-    });
-}

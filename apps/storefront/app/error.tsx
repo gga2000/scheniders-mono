@@ -4,10 +4,13 @@ import { useEffect } from "react";
 
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  /** Re-fetches the page from the server, then re-renders it. `reset` only
+   *  re-renders what the browser already has, so after a server-side failure
+   *  (a store lookup that timed out) the button did nothing. */
+  retry: () => void;
 }) {
   useEffect(() => {
     // Imported here, not at the top: a static import would put the whole SDK
@@ -23,7 +26,7 @@ export default function Error({
         <h1 className="text-4xl font-bold text-zinc-900 mb-2">صار خطأ</h1>
         <p className="text-zinc-600 mb-6">ما كدرنا نفتح هاي الصفحة. جرّب مرة ثانية.</p>
         <button
-          onClick={reset}
+          onClick={retry}
           className="inline-block bg-brand-primary text-white px-6 py-2 rounded-lg font-medium hover:opacity-90"
         >
           جرّب مرة ثانية

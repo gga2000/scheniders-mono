@@ -30,10 +30,18 @@ vi.mock("@/hooks/use-language", () => ({ useLanguage: () => language }));
 vi.mock("@/components/providers/financial-visibility-provider", () => ({ useFinancialVisibility: () => visibility }));
 
 import { NotificationFeedList } from "./notification-feed-list";
+import { notificationKind } from "@/lib/notification-kinds";
 
 const NOW = new Date("2026-11-04T12:00:00");
 
-const notice = (type: string, payload: Record<string, unknown>, over: Partial<FeedNotification> = {}): FeedNotification => ({
+/** A test line with the kind and order fields the feed adds (lib/notification-kinds.ts). */
+const withKind = (n: Omit<FeedNotification, "kind" | "order"> & Partial<Pick<FeedNotification, "kind" | "order">>): FeedNotification => ({
+    ...n,
+    kind: n.kind ?? notificationKind(n.type, n.category),
+    order: n.order ?? null,
+});
+
+const notice = (type: string, payload: Record<string, unknown>, over: Partial<FeedNotification> = {}): FeedNotification => withKind({
     id: `${type}-${Math.random()}`,
     type,
     category: "finance",

@@ -237,10 +237,15 @@ function stampedPhoneSend(order: WaOrder, logged: WaMessage[]): WaMessage | null
     };
 }
 
-/** The shop's automatic sending, as the cron reads app_settings.whatsapp_auto_send. */
+/** The shop's automatic sending, as the cron reads app_settings.whatsapp_auto_send (lib/auto-send-settings). */
 export interface WaAutoSend {
     enabled: boolean;
     reminders: boolean;
+    /** Hours after the order the reminder goes. */
+    reminderDelayHours: number;
+    discounts: boolean;
+    /** Hours after the reminder the discount goes (after the order plus the reminder's hours when the reminder is off). */
+    discountDelayHours: number;
     window: FollowUpWindow;
     discountPercent: number;
 }
@@ -292,7 +297,7 @@ function isStep(purpose: WaMessage["purpose"]): purpose is StepKey {
 }
 
 /** The step's best message: the one that got furthest, the latest of equals. */
-function bestMessage(messages: WaMessage[], key: StepKey): WaMessage | null {
+export function bestMessage(messages: WaMessage[], key: StepKey): WaMessage | null {
     let best: WaMessage | null = null;
     for (const m of messages) {
         if (m.purpose !== key) continue;
@@ -333,6 +338,34 @@ export function stepDots(view: WaView): StepDot[] {
         dots[STEP_KEYS.indexOf(line.after ?? "confirmation")] = line.action === "confirmed" ? "yes" : "no";
     }
     return dots;
+}
+
+/**
+ * What the line says on an order WhatsApp has not touched (Ali 12-07, «سطر
+ * لكل طلب»), so every tray in the All tab carries one:
+ * - coming: a store order the shop confirms automatically, in its first
+ *   minutes (2 s at the median, up to ~10 min while an after-order offer
+ *   holds the confirmation);
+ * - unsent: a waiting order nobody has messaged yet;
+ * - chat: an order staff took in a WhatsApp chat, so no confirmation goes;
+ * - none: anything else that never got a message.
+ */
+export type WaQuiet = "coming" | "unsent" | "chat" | "none";
+
+/** Past this, a store order's automatic confirmation is late, not on its way. */
+export const CONFIRM_GRACE_MS = 15 * 60_000;
+
+export function quietLineOf(order: Pick<Order, "status" | "source" | "created_at">, auto: WaAutoSend | null, now: Date): WaQuiet {
+    if (order.source === "whatsapp") return "chat";
+    if (!RUNNING.has(order.status)) return "none";
+    const fresh = now.getTime() - ms(order.created_at) < CONFIRM_GRACE_MS;
+    return auto?.enabled && order.source === "storefront" && fresh ? "coming" : "unsent";
+}
+
+/** The quiet line's dots: still to come on a waiting order, not needed on the rest. */
+export function quietDots(quiet: WaQuiet): StepDot[] {
+    const dot: StepDot = quiet === "coming" || quiet === "unsent" ? "next" : "off";
+    return [dot, dot, dot];
 }
 
 /** Build the strip for one order, or null when WhatsApp never touched it. */
@@ -379,16 +412,22 @@ function runningStrip(order: WaOrder, messages: WaMessage[], replies: WaReply[],
         // The reminder is queued only after a confirmation the app sent.
         const queued = !!confirmation && confirmation.via === "api" && confirmation.state !== "failed";
         if (!reminder && contacted && auto.reminders && queued && contactCount < 2) {
-            reminderDue = stillComing(nextSendTime(new Date(created + REMINDER_DELAY_HOURS * HOUR_MS), auto.window, order.id).getTime());
+            reminderDue = stillComing(nextSendTime(new Date(created + auto.reminderDelayHours * HOUR_MS), auto.window, order.id).getTime());
         }
-        // The discount is queued only by the automatic reminder.
+        // The discount is queued by the automatic reminder, or straight after
+        // the confirmation when the shop switched the reminder off.
         const autoReminder = !!reminder && reminder.via === "api" && reminder.sender.kind === "bot" && reminder.state !== "failed";
-        if (!discount && contacted && reminder && autoReminder && contactCount < 3) {
-            discountDue = stillComing(nextSendTime(new Date(ms(reminder.at) + (DISCOUNT_DELAY_HOURS - REMINDER_DELAY_HOURS) * HOUR_MS), auto.window, order.id).getTime());
+        if (!discount && contacted && auto.discounts && contactCount < 3) {
+            if (reminder && autoReminder) {
+                discountDue = stillComing(nextSendTime(new Date(ms(reminder.at) + auto.discountDelayHours * HOUR_MS), auto.window, order.id).getTime());
+            } else if (!reminder && !auto.reminders && queued) {
+                const at = created + (auto.reminderDelayHours + auto.discountDelayHours) * HOUR_MS;
+                discountDue = stillComing(nextSendTime(new Date(at), auto.window, order.id).getTime());
+            }
         }
         reminderOff = reminderDue === null;
-        // Still to come after a reminder that is itself still to come.
-        discountOff = discountDue === null && reminderDue === null;
+        // Still to come after a reminder that is itself still to come (and that will queue it).
+        discountOff = discountDue === null && (reminderDue === null || !auto.discounts);
     } else {
         if (!reminder && contacted) reminderDue = created + REMINDER_DELAY_HOURS * HOUR_MS;
         if (!discount && contacted) discountDue = created + DISCOUNT_DELAY_HOURS * HOUR_MS;

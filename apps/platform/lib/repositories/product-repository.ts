@@ -30,7 +30,6 @@ export interface ProductChildren {
     product_options?: { name: string; values: string[]; display_order: number; option_type: string; values_metadata: unknown }[];
     product_tiered_pricing?: { min_quantity: number; max_quantity: number | null; price: number }[];
     product_order_bumps?: { bump_product_id: string; discount_percentage: number; headline?: string | null; description?: string | null; display_order: number; is_active: boolean }[];
-    product_related?: { related_product_id: string; relation_type: string; display_order: number }[];
     product_suppliers?: { supplier_name: string; supplier_contact?: string; supplier_email?: string; lead_time_days?: number | null; minimum_order_quantity?: number | null; unit_cost?: number | null; notes?: string; is_primary: boolean }[];
     product_bundle_items?: { child_product_id: string; quantity: number; display_order: number }[];
 }
@@ -722,25 +721,6 @@ export const productRepository = {
         return withRetry('productRepository.getOrderBumps', async () => {
             const { data, error } = await supabase
                 .from("product_order_bumps")
-                .select("*")
-                .eq("product_id", productId)
-                .order("display_order", { ascending: true });
-
-            if (error) throw error;
-            return data || [];
-        });
-    },
-
-
-    // =============================================
-    // RELATED PRODUCTS
-    // =============================================
-
-    /** Fetch related products, ordered by display_order. */
-    async getRelatedProducts(productId: string) {
-        return withRetry('productRepository.getRelatedProducts', async () => {
-            const { data, error } = await supabase
-                .from("product_related")
                 .select("*")
                 .eq("product_id", productId)
                 .order("display_order", { ascending: true });

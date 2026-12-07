@@ -6,7 +6,6 @@ import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useProductDetails } from "@/hooks/use-products-query";
 import { useLanguage } from "@/hooks/use-language";
 import { RoleGuard } from "@/components/auth/role-guard";
-import { AccessDenied } from "@/components/auth/access-denied";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ProductEditorPage } from "@/components/products/editor/product-editor-page";
 
@@ -72,8 +71,10 @@ function EditProductContent() {
         );
     }
 
+    // Clicking a product opens this page for everyone (the overview window is
+    // gone); a member without products.edit reads it, nothing more.
     return (
-        <RoleGuard requiredPermission={PERMISSIONS.EDIT_PRODUCTS} fallback={<AccessDenied />}>
+        <RoleGuard requiredPermission={PERMISSIONS.EDIT_PRODUCTS} fallback={<ProductEditorPage product={product} mode="edit" readOnly />}>
             <ProductEditorPage product={product} mode="edit" />
         </RoleGuard>
     );

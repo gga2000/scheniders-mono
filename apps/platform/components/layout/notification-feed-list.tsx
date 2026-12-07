@@ -16,14 +16,12 @@ import { enUS as enLocale } from "date-fns/locale";
 import { arIQ as arLocale } from "@/lib/date-fns-iraqi";
 import type { FeedNotification } from "@/hooks/use-notification-feed";
 import type { FeedGroup, FeedSection } from "@/lib/notification-feed-sections";
-import { formatBillingDate } from "@/components/settings/billing/billing-format";
 import { cn } from "@/lib/utils";
 import { useStatusLabel } from "@/hooks/use-status-label";
-import { usePlayApp } from "@/hooks/use-play-app";
 import { getStatusBadgeStyle, isSystemActor } from "@/lib/order-format-utils";
 import { useLanguage } from "@/components/providers/language-provider";
-import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
-import { FINANCIAL_MASK, formatIQD } from "@/lib/utils";
+import { useDescribeNotification } from "@/hooks/use-describe-notification";
+import { formatIQD } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
 
 /** Read a string field out of a notification's structured payload. */
@@ -32,13 +30,12 @@ function payloadText(n: FeedNotification, key: string): string | null {
     return typeof v === "string" && v.length > 0 ? v : null;
 }
 
-/** Read a number field out of a notification's structured payload (0 when absent). */
-function payloadNumber(n: FeedNotification, key: string): number {
-    const v = n.payload[key];
-    return typeof v === "number" && Number.isFinite(v) ? v : 0;
-}
-
 const isPrime = (n: FeedNotification) => n.type.startsWith("prime.");
+
+/** Statuses only the WhatsApp bot moves an order to on its own (the customer answered, or did not). */
+const WHATSAPP_BOT_STATUSES: ReadonlySet<string> = new Set(["contacted", "confirmed", "no_response"]);
+
+const isAutomation = (name: string | null) => name === "Automation" || isSystemActor(name);
 
 export interface NotificationFeedListProps {
     sections: FeedSection[];
@@ -63,9 +60,6 @@ export function NotificationFeedList({
     onMute,
 }: NotificationFeedListProps) {
     const { t, language } = useLanguage();
-    const { revealed } = useFinancialVisibility();
-    // Google Play's copy of the app: wallet lines say how it stands, never to top up (hooks/use-play-app.ts).
-    const playApp = usePlayApp();
     // Hour groups the reader has opened, by group key (stable across updates).
     const [openHours, setOpenHours] = useState<ReadonlySet<string>>(() => new Set());
     const toggleHour = (key: string) =>
@@ -75,13 +69,8 @@ export function NotificationFeedList({
             else next.add(key);
             return next;
         });
-    const money = (n: number) => (revealed ? formatIQD(n) : FINANCIAL_MASK);
-    /** Which order message a shop's own wording line is about (whatsapp.custom_*). */
-    const customWaMessage = (n: FeedNotification) => {
-        const purpose = payloadText(n, "purpose");
-        return purpose ? t(`customWa.purpose.${purpose}`) : "";
-    };
     const orderStatusLabel = useStatusLabel();
+    const describe = useDescribeNotification();
     const dateLocale = language === "ar" ? arLocale : enLocale;
     // Strict, not the fuzzy form: "منذ 13 ساعة" instead of "منذ 13 ساعة تقريباً".
     // The row has 384px to hold a name and a time, and the approximation wrapped
@@ -97,185 +86,55 @@ export function NotificationFeedList({
                 ? t("notifications.yesterday", "Yesterday")
                 : format(section.date, "EEEE, d MMMM", { locale: dateLocale });
 
-    /**
-     * The sentence is built here, not stored. A trigger writes structured columns
-     * (`type`, `entity_label`, `payload`) precisely so the feed can be rendered in
-     * the viewer's language — the old `message` column was English prose, which is
-     * why the feed used to read English inside an Arabic UI.
-     */
-    /** Who a Prime parcel line is about: the customer, else the order number. */
-    const customerOf = (n: FeedNotification) => payloadText(n, "customer") ?? (n.entity_label || t("notifications.prime.customer"));
-
-    const describe = (n: FeedNotification): string => {
-        const ref = n.entity_label ?? "";
-        switch (n.type) {
-            case "order.created":
-                return t("notifications.msgCreated", "New order {ref} created", { ref });
-            case "order.status_changed":
-                return t("notifications.msgStatusChanged", "Order {ref} status changed", { ref });
-            case "order.updated":
-                return t("notifications.msgUpdated", "Order {ref} was updated", { ref });
-            case "order.bulk_status_changed": {
-                // A mass status change arrives as one summary row rather than one
-                // per order, so a bulk action cannot bury the rest of the feed.
-                const count = typeof n.payload.count === "number" ? n.payload.count : 0;
-                const to = payloadText(n, "new_status");
-                return t(
-                    "notifications.msgBulkStatus",
-                    "{count} orders moved to {status}",
-                    { count, status: to ? orderStatusLabel(to) : "" },
-                );
-            }
-            case "order.sla_breached": {
-                const count = typeof n.payload.count === "number" ? n.payload.count : 0;
-                const hours = typeof n.payload.hours === "number" ? n.payload.hours : 2;
-                return t("notifications.msgSla",
-                    "{count} orders waiting more than {hours}h", { count, hours });
-            }
-            case "inventory.out_of_stock":
-                return t("notifications.msgOutOfStock", "{ref} is out of stock", { ref });
-            case "inventory.low_stock": {
-                const stock = typeof n.payload.stock === "number" ? n.payload.stock : 0;
-                return t("notifications.msgLowStock",
-                    "{ref} is low — {stock} left", { ref, stock });
-            }
-            case "inventory.bulk_low": {
-                const count = typeof n.payload.count === "number" ? n.payload.count : 0;
-                return t("notifications.msgBulkLowStock",
-                    "{count} products need restocking", { count });
-            }
-            case "delivery.export_failed": {
-                const orders = typeof n.payload.order_count === "number" ? n.payload.order_count : 0;
-                return t("notifications.msgExportFailed",
-                    "Shipping export to {ref} failed — {count} orders", { ref, count: orders });
-            }
-            case "finance.wallet_empty":
-                return t(playApp ? "billing.runway.empty" : "notifications.msgWalletEmpty");
-            case "finance.wallet_low": {
-                // Since Fermi B3 part 2 the line says how many days of the shop's
-                // own spend are left; older rows only knew the balance was low.
-                const days = n.payload.days;
-                return typeof days === "number" && Number.isFinite(days)
-                    ? t("billing.runway.low", { count: days })
-                    : t("notifications.msgWalletLow");
-            }
-            case "billing.renewal_soon": {
-                const due = payloadText(n, "due_at");
-                const short = payloadNumber(n, "short");
-                const vars = {
-                    date: due ? formatBillingDate(due, language) : "",
-                    price: money(payloadNumber(n, "price")),
-                    short: money(short),
-                };
-                if (short <= 0) return t("notifications.billing.renewalSoon", vars);
-                return t(playApp ? "androidApp.play.renewalShort" : "notifications.billing.renewalShort", vars);
-            }
-            case "wallet.topup_approved":
-                return t("notifications.wallet.topupApproved", { amount: money(payloadNumber(n, "amount")) });
-            case "wallet.topup_rejected": {
-                // Our team's reason, when they gave one (every refusal since Fermi B3 has one).
-                const reason = payloadText(n, "reason");
-                return reason
-                    ? t("notifications.wallet.topupRejectedReason", { amount: money(payloadNumber(n, "amount")), reason })
-                    : t("notifications.wallet.topupRejected", { amount: money(payloadNumber(n, "amount")) });
-            }
-            case "wallet.auto_refill_failed":
-                return t(
-                    n.payload.card_removed === true
-                        ? "notifications.wallet.autoRefillCardRemoved"
-                        : n.payload.stopped === true ? "notifications.wallet.autoRefillStopped" : "notifications.wallet.autoRefillFailed",
-                    { amount: money(payloadNumber(n, "amount")) });
-            case "whatsapp.custom_live":
-                return t("notifications.customWa.live", { message: customWaMessage(n) });
-            case "whatsapp.custom_rejected":
-                return t(
-                    payloadText(n, "by") === "meta" ? "notifications.customWa.rejectedMeta" : "notifications.customWa.rejectedFermi",
-                    { message: customWaMessage(n), amount: money(payloadNumber(n, "amount")), reason: payloadText(n, "reason") ?? "" });
-            // Staff took a live message down (admin_custom_whatsapp_template_step), with or without a refund.
-            case "whatsapp.custom_withdrawn":
-                return t(
-                    n.payload.refunded === true ? "notifications.customWa.takenDownRefunded" : "notifications.customWa.takenDown",
-                    { message: customWaMessage(n), amount: money(payloadNumber(n, "amount")), reason: payloadText(n, "reason") ?? "" });
-            case "customer.review_created": {
-                const rating = typeof n.payload.rating === "number" ? n.payload.rating : null;
-                return t("notifications.msgReview",
-                    "New {rating}★ review on {ref}", { rating: rating ?? "?", ref });
-            }
-            case "customer.cart_recovered":
-                return t("notifications.msgCartRecovered", "An abandoned cart was recovered");
-            // The member's name as they had it then; a member with no name has
-            // none in the row, and the line says it without one.
-            case "team.member_joined": {
-                const name = ref.trim();
-                return name
-                    ? t("notifications.msgMemberJoined", "{ref} joined the team", { ref: name })
-                    : t("notifications.msgMemberJoinedNoName", "A new teammate joined the team");
-            }
-            case "team.role_changed": {
-                const name = ref.trim();
-                const to = payloadText(n, "new_role");
-                const role = to ? t(`team.role.${to}`, to) : "";
-                return name
-                    ? t("notifications.msgRoleChanged", "{ref}'s role is now {role}", { ref: name, role })
-                    : t("notifications.msgRoleChangedNoName", "A teammate's role is now {role}", { role });
-            }
-            case "team.google_link_made": {
-                const name = ref.trim();
-                return name
-                    ? t("notifications.msgGoogleLinkMade", "A Google sign-in link was made for {ref}", { ref: name })
-                    : t("notifications.msgGoogleLinkMadeNoName", "A Google sign-in link was made for a teammate");
-            }
-            case "chat.mention":
-            case "chat.message":
-                return payloadText(n, "preview") ?? t("notifications.mentions");
-            case "prime.delivered": {
-                const count = payloadNumber(n, "count");
-                const city = payloadText(n, "city");
-                if (count === 1) return t("notifications.prime.deliveredOne", { name: payloadText(n, "customer") ?? ref });
-                return city ? t("notifications.prime.deliveredIn", { count, city }) : t("notifications.prime.delivered", { count });
-            }
-            case "prime.returning":
-                return t("notifications.prime.returning", { name: customerOf(n) });
-            case "prime.cancelled":
-                return t("notifications.prime.cancelled", { name: customerOf(n) });
-            case "prime.price_changed":
-                return t("notifications.prime.priceChanged", { name: customerOf(n) });
-            case "prime.partial":
-                return t("notifications.prime.partial", { name: customerOf(n) });
-            case "prime.payment": {
-                const line = t("notifications.prime.payment", { amount: money(payloadNumber(n, "amount")) });
-                const parcels = payloadNumber(n, "parcels");
-                if (parcels === 0) return line;
-                return `${line} · ${t("notifications.prime.paymentMatch", { matched: payloadNumber(n, "matched"), different: payloadNumber(n, "different") })}`;
-            }
-            case "prime.ticket_reply": {
-                const preview = payloadText(n, "preview");
-                return preview
-                    ? t("notifications.prime.ticketReply", { name: customerOf(n), preview })
-                    : t("notifications.prime.ticketReplyNoText", { name: customerOf(n) });
-            }
-            case "prime.link_done":
-                return t("notifications.prime.linkDone");
-            case "support.reply":
-                return t("notifications.support.reply", { preview: payloadText(n, "preview") ?? "" });
-            case "support.solved":
-                return t("notifications.support.solved");
-            case "prime.daily":
-                return t("notifications.prime.daily", {
-                    delivered: payloadNumber(n, "delivered"),
-                    returning: payloadNumber(n, "returning"),
-                    cash: money(payloadNumber(n, "collected")),
-                });
-            default:
-                return payloadText(n, "preview") ?? n.type;
-        }
-    };
+    const oldStatus = (n: FeedNotification) => payloadText(n, "old_status");
+    const newStatus = (n: FeedNotification) => payloadText(n, "new_status");
 
     const getActorName = (n: FeedNotification) => {
         if (isPrime(n)) return t("prime.page.title");
         if (n.category === "support") return t("support.title");
         const name = n.actor_name;
-        return name === "Automation" || isSystemActor(name) ? t("notifications.actorAutomation", "Automation") : name ?? "";
+        if (!isAutomation(name)) return name ?? "";
+        // The bot's own moves (it asked, the customer answered) read as WhatsApp's.
+        const to = n.type === "order.status_changed" ? newStatus(n) : null;
+        return to && WHATSAPP_BOT_STATUSES.has(to)
+            ? t("notifications.actorWhatsApp")
+            : t("notifications.actorAutomation", "Automation");
+    };
+
+    /** Who a new order came from: the teammate who typed it, and where it came in. */
+    const orderSource = (n: FeedNotification) => {
+        const parts: string[] = [];
+        if (n.actor_name && !isAutomation(n.actor_name)) parts.push(n.actor_name);
+        const source = n.order?.source;
+        if (source === "storefront") parts.push(t("notifications.source.storefront"));
+        else if (source === "whatsapp") parts.push(t("notifications.source.whatsapp"));
+        return parts.length > 0 ? parts.join(" · ") : getActorName(n);
+    };
+
+    /** A new order, said the way the orders page says it: who, where, what, how much. */
+    const renderNewOrder = (n: FeedNotification) => {
+        const order = n.order;
+        if (!order) return null;
+        const what = order.item
+            ? `${order.item} ×${order.qty}${order.lines > 1 ? ` ${t("notifications.order.moreItems", { count: order.lines - 1 })}` : ""}`
+            : null;
+        return (
+            <>
+                <p className="text-sm text-foreground font-medium truncate">
+                    {order.customer ?? n.entity_label ?? t("notifications.kind.new_orders")}
+                    {order.city && <span className="font-normal text-muted-foreground"> · {order.city}</span>}
+                </p>
+                {(what || order.total !== null) && (
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                        {what}
+                        {what && order.total !== null && " · "}
+                        {order.total !== null && (
+                            <span className="font-semibold text-foreground tabular-nums">{formatIQD(order.total)}</span>
+                        )}
+                    </p>
+                )}
+            </>
+        );
     };
 
     const getIcon = (n: FeedNotification) => {
@@ -317,9 +176,6 @@ export function NotificationFeedList({
         }
     };
 
-    const oldStatus = (n: FeedNotification) => payloadText(n, "old_status");
-    const newStatus = (n: FeedNotification) => payloadText(n, "new_status");
-
     const statusPill = (status: string) => (
         <div data-status={status} className={cn(
             "px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-sm",
@@ -350,9 +206,10 @@ export function NotificationFeedList({
     };
 
     /**
-     * An hour of order status changes, folded into one line ("14 orders
-     * changed status"). Opening it lists every change; each still opens its
-     * order. Mark read and dismiss act on the whole hour.
+     * One person's status changes to one status within an hour, folded into
+     * one line ("Noor moved 6 orders to confirmed"). Opening it lists every
+     * change; each still opens its order. Mark read and dismiss act on the
+     * whole group.
      */
     const renderStatusHour = (group: FeedGroup & { statusHour: Date }) => {
         const members = [group.head, ...group.rest];
@@ -391,9 +248,16 @@ export function NotificationFeedList({
                         </div>
                         <div className="flex-1 min-w-0 pr-20 sm:pr-0">
                             <p className="text-sm text-foreground font-medium">
-                                {t("notifications.statusHour", "{count} orders changed status", { count: orders })}
+                                {newStatus(group.head)
+                                    ? t("notifications.msgBulkStatus", "{count} orders moved to {status}", {
+                                        count: orders,
+                                        status: orderStatusLabel(newStatus(group.head) ?? ""),
+                                    })
+                                    : t("notifications.statusHour", "{count} orders changed status", { count: orders })}
                             </p>
                             <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
+                                <span className="font-medium truncate">{getActorName(group.head)}</span>
+                                <span className="shrink-0">•</span>
                                 <Clock className="w-3 h-3 shrink-0" />
                                 <span className="whitespace-nowrap">{hourRange(group.statusHour)}</span>
                                 <span className="shrink-0">•</span>
@@ -503,22 +367,32 @@ export function NotificationFeedList({
                                     )}
 
                                     <div className="flex items-start gap-3 pl-3">
-                                        <div className={cn(
-                                            "p-2 rounded-lg shrink-0 mt-0.5",
-                                            n.category === "chat" ? "bg-blue-50 dark:bg-blue-900/20" : "bg-muted/50",
-                                        )}>
-                                            {getIcon(n)}
-                                        </div>
+                                        {n.type === "order.created" && n.order?.image ? (
+                                            <img
+                                                src={n.order.image}
+                                                alt=""
+                                                className="w-8 h-8 rounded-lg shrink-0 mt-0.5 object-cover border border-[var(--card-border)] bg-[var(--background)]"
+                                            />
+                                        ) : (
+                                            <div className={cn(
+                                                "p-2 rounded-lg shrink-0 mt-0.5",
+                                                n.category === "chat" ? "bg-blue-50 dark:bg-blue-900/20" : "bg-muted/50",
+                                            )}>
+                                                {getIcon(n)}
+                                            </div>
+                                        )}
 
                                         <div className="flex-1 min-w-0 pr-20 sm:pr-0">
                                             {/* A Prime line mixes words, names and money: it reads in its own direction, still left-aligned. */}
-                                            <p dir={isPrime(n) || n.category === "support" ? "auto" : undefined} className={cn(
-                                                "text-sm text-foreground font-medium",
-                                                (n.category === "chat" || n.category === "support") && "line-clamp-2",
-                                                (isPrime(n) || n.category === "support") && "text-left",
-                                            )}>
-                                                {describe(n)}
-                                            </p>
+                                            {n.type === "order.created" && n.order ? renderNewOrder(n) : (
+                                                <p dir={isPrime(n) || n.category === "support" ? "auto" : undefined} className={cn(
+                                                    "text-sm text-foreground font-medium",
+                                                    (n.category === "chat" || n.category === "support") && "line-clamp-2",
+                                                    (isPrime(n) || n.category === "support") && "text-left",
+                                                )}>
+                                                    {describe(n)}
+                                                </p>
+                                            )}
                                             {group.rest.length > 0 && (
                                                 <p className="text-xs text-muted-foreground">
                                                     {group.rest.length === 1
@@ -546,7 +420,9 @@ export function NotificationFeedList({
                                                     </div>
                                                 )}
                                                 <span className="text-xs text-muted-foreground font-medium truncate">
-                                                    {getActorName(n)}
+                                                    {n.type === "order.created" && n.order
+                                                        ? [n.entity_label, orderSource(n)].filter(Boolean).join(" · ")
+                                                        : getActorName(n)}
                                                 </span>
                                                 <span className="text-xs text-muted-foreground shrink-0">•</span>
                                                 <div className="flex items-center gap-1 text-xs text-muted-foreground whitespace-nowrap shrink-0">

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import type { WhatsAppCategory } from "@scheniders/shared/whatsapp-templates";
@@ -26,7 +27,9 @@ export const SHOP_WHATSAPP_PAUSED = "Store's automatic WhatsApp is paused";
  */
 export const SHOP_DEMO_NOT_SENT = "Demo store, not sent";
 
-const SEND_CHECK_REFUSALS: Record<string, string> = {
+const sendCheckSchema = z.enum(["ok", "wallet_empty", "trial_cap", "unknown_shop", "paused", "demo"]);
+
+const SEND_CHECK_REFUSALS: Record<Exclude<z.infer<typeof sendCheckSchema>, "ok">, string> = {
     wallet_empty: SHOP_WALLET_EMPTY,
     trial_cap: SHOP_TRIAL_CAP_REACHED,
     unknown_shop: SHOP_UNKNOWN,
@@ -39,15 +42,20 @@ const SEND_CHECK_REFUSALS: Record<string, string> = {
  * it may (whatsapp_send_check).
  */
 export async function whatsappSendRefusal(tenantId: string, category: WhatsAppCategory): Promise<string | null> {
+    const answer = await whatsappSendCheck(tenantId, category);
+    return answer === "ok" ? null : SEND_CHECK_REFUSALS[answer];
+}
+
+/** whatsapp_send_check's own answer: "ok", or the reason the shop may not send. */
+export async function whatsappSendCheck(tenantId: string, category: WhatsAppCategory): Promise<z.infer<typeof sendCheckSchema>> {
     const { data, error } = await createSupabaseServiceClient().rpc("whatsapp_send_check", {
         _tenant_id: tenantId,
         _marketing: category === "marketing",
     });
     if (error) throw error;
-    if (data === "ok") return null;
-    const refusal = typeof data === "string" ? SEND_CHECK_REFUSALS[data] : undefined;
-    if (!refusal) throw new Error(`whatsapp_send_check answered ${JSON.stringify(data)}`);
-    return refusal;
+    const answer = sendCheckSchema.safeParse(data);
+    if (!answer.success) throw new Error(`whatsapp_send_check answered ${JSON.stringify(data)}`);
+    return answer.data;
 }
 
 /**

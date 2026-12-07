@@ -1,19 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
 import {
     useNotificationFeed,
-    type FeedNotification,
     type NotificationFilter,
 } from "@/hooks/use-notification-feed";
-import { useChatStore } from "@/store/use-chat-store";
-import { useSupportStore } from "@/store/use-support-store";
-import { useOrderStore } from "@/store/use-order-store";
-import { orderRepository } from "@/lib/repositories/order-repository";
 import { Popover, PopoverTrigger, PopoverContent } from "@scheniders/ui/popover";
 import {
-    Bell, BellOff, BellRing, CheckCheck, Trash2, Loader2, Settings, ArrowUp,
+    Bell, BellOff, BellRing, CheckCheck, Trash2, Loader2, Settings, ArrowUp, Maximize2,
 } from "lucide-react";
 import { useNotificationPush } from "@/hooks/use-notification-push";
 import { useNotificationMute } from "@/hooks/use-notification-settings";
@@ -21,12 +15,39 @@ import { useTitleBadge } from "@/hooks/use-title-badge";
 import { NotificationSettingsDialog } from "./notification-settings-dialog";
 import { buildFeedSections, firstUnreadBoundary } from "@/lib/notification-feed-sections";
 import { NotificationFeedList } from "./notification-feed-list";
+import { NotificationNeedsStrip } from "./notification-needs-strip";
+import { NotificationDrawer } from "./notification-drawer";
 import { cn } from "@/lib/utils";
-import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
-import { usePrimeConnection } from "@/hooks/use-prime-link";
-import { billingNotificationPath } from "@/lib/billing/lock-routes";
-import { CUSTOM_WHATSAPP_SETTINGS_PATH } from "@/hooks/use-custom-whatsapp-templates";
+import { useAuth } from "@/hooks/use-auth";
+import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
+import { useOpenNotification } from "@/hooks/use-open-notification";
+import { useNotificationAttention, useNotificationFacets } from "@/hooks/use-notification-center";
+import { diag } from "@/lib/diag";
+import type { NotificationKind } from "@/lib/notification-kinds";
+
+/** The bell's buttons, in this order. «الفلوس» only for people who may see money. */
+type BellChip = "all" | NotificationKind;
+const BELL_CHIPS: readonly BellChip[] = ["all", "attention", "new_orders", "changes", "delivery", "team", "money"];
+/** Buttons that show their unread count: the kinds the bell's number counts. */
+const COUNTED: ReadonlySet<BellChip> = new Set(["new_orders", "team"]);
+/** «يحتاجك» lines shown above everything before the "+N" button. */
+const STRIP_LIMIT = 3;
+
+const chipStorageKey = (userId: string) => `notifChip:${userId}`;
+const isBellChip = (v: string | null): v is BellChip => v !== null && (BELL_CHIPS as readonly string[]).includes(v);
+
+/** The button this person left the bell on, on this device. */
+function readChip(userId: string | undefined): BellChip {
+    if (!userId) return "all";
+    try {
+        const saved = localStorage.getItem(chipStorageKey(userId));
+        return isBellChip(saved) ? saved : "all";
+    } catch (err) {
+        diag.warn("[notifications] localStorage unreadable — the bell opens on «الكل»", err);
+        return "all";
+    }
+}
 
 interface NotificationsDropdownProps {
     onOpenChange?: (open: boolean) => void;
@@ -39,10 +60,28 @@ interface NotificationsDropdownProps {
 }
 
 export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: NotificationsDropdownProps) {
+    const { user } = useAuth();
+    const userId = user?.id;
     // Open state is held here, not left to Radix, because the feed freezes while
     // the panel is on screen.
     const [open, setOpen] = useState(false);
-    const [filter, setFilter] = useState<NotificationFilter>("all");
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    // The button the reader picked, remembered per person (read again when the person changes).
+    const [chipState, setChipState] = useState(() => ({ userId, chip: readChip(userId) }));
+    if (chipState.userId !== userId) setChipState({ userId, chip: readChip(userId) });
+    const chip = chipState.chip;
+    const setChip = (next: BellChip) => {
+        setChipState({ userId, chip: next });
+        if (!userId) return;
+        try {
+            localStorage.setItem(chipStorageKey(userId), next);
+        } catch (err) {
+            diag.warn("[notifications] localStorage unwritable — the bell forgets its button", err);
+        }
+    };
+    const [unreadOnly, setUnreadOnly] = useState(false);
+    const filter: NotificationFilter = chip;
+
     const {
         notifications,
         unreadCount,
@@ -50,24 +89,23 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
         refresh,
         hasMore,
         isLoadingMore,
+        isLoading,
         loadMore,
         markAsRead,
         dismiss,
         markAllAsRead,
         clearAll,
-    } = useNotificationFeed(filter, { live: !open, sound: ownsTitleBadge });
+    } = useNotificationFeed({ filter, unreadOnly }, { live: !open, sound: ownsTitleBadge });
 
-    const { open: openChat } = useChatStore();
-    const openSupport = useSupportStore((s) => s.open);
-    const { openOrderDetails } = useOrderStore();
+    const facets = useNotificationFacets(null, open);
+    const attention = useNotificationAttention(open);
+    const { canReveal } = useFinancialVisibility();
+
     const push = useNotificationPush();
     const { mute } = useNotificationMute();
     const [settingsOpen, setSettingsOpen] = useState(false);
     const { t } = useLanguage();
-    const router = useRouter();
-    const pathname = usePathname();
-    const [openingId, setOpeningId] = useState<string | null>(null);
-    const prime = usePrimeConnection();
+    const { open: openNotification, openingId } = useOpenNotification(markAsRead);
 
     useTitleBadge(ownsTitleBadge ? unreadCount : 0);
 
@@ -78,70 +116,27 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
     // something unread, with something already-read above it.
     const unreadBoundary = firstUnreadBoundary(sections);
 
-    /**
-     * Every row leads somewhere. Order rows open the order — the details modal
-     * only renders on /orders, so navigate there when we're elsewhere; the store
-     * survives client-side navigation, so the modal opens as that page mounts.
-     */
-    const handleClick = async (n: FeedNotification) => {
-        if (!n.is_read) markAsRead(n.id);
-        if (openingId) return;
+    const chips = BELL_CHIPS.filter((c) =>
+        c !== "money" || chip === "money" || (canReveal && (facets.data?.kinds.money.total ?? 0) > 0),
+    );
+    const chipCount = (c: BellChip): number => {
+        if (c === "attention") return attention.lines.length;
+        if (!COUNTED.has(c)) return 0;
+        return facets.data?.kinds[c as NotificationKind].unread ?? 0;
+    };
 
-        if (n.category === "chat") {
-            if (n.entity_id) openChat(n.entity_id);
-            return;
-        }
+    // «يحتاجك» sits on top of «الكل» (the first few) and is the whole top of its own button.
+    const showStrip = chip === "all" || chip === "attention";
+    const stripEmpty = attention.lines.length === 0;
 
-        // Our support team answered or closed the merchant's chat: open it.
-        if (n.category === "support") {
-            openSupport();
-            return;
-        }
-
-        // Prime answered a ticket: open that ticket's chat on the Prime page.
-        if (n.type === "prime.ticket_reply") {
-            const ticket = typeof n.payload.ticket === "number" ? n.payload.ticket : null;
-            router.push(ticket === null ? "/prime?tab=tickets" : `/prime?tab=tickets&ticket=${ticket}`);
-            return;
-        }
-
-        // Wallet and billing lines open the billing page, or the pay form when they ask for money.
-        const billingPath = billingNotificationPath(n);
-        if (billingPath) {
-            router.push(billingPath);
-            return;
-        }
-
-        // The shop's own wording for an order message was approved or refused: open where it is managed.
-        if (n.type.startsWith("whatsapp.custom_")) {
-            router.push(CUSTOM_WHATSAPP_SETTINGS_PATH);
-            return;
-        }
-
-        // A Prime line about no single order (a delivered batch, a payment, the day) opens the Prime page.
-        if (n.type.startsWith("prime.") && n.entity_type !== "order") {
-            router.push(n.type === "prime.payment" ? "/prime?tab=statements" : "/prime");
-            return;
-        }
-
-        if (n.entity_type !== "order" || !n.entity_id) return;
-        setOpeningId(n.id);
-        try {
-            const order = await orderRepository.findById(n.entity_id);
-            if (!order) {
-                toast.error(t("notifications.orderGone", "That order no longer exists"));
-                return;
-            }
-            openOrderDetails(order);
-            if (pathname !== "/orders") router.push("/orders");
-        } catch {
-            toast.error(t("notifications.orderOpenFailed", "Couldn't open that order"));
-        } finally {
-            setOpeningId(null);
-        }
+    const openDrawer = () => {
+        setOpen(false);
+        onOpenChange?.(false);
+        setDrawerOpen(true);
     };
 
     return (
+        <>
         <Popover
             open={open}
             onOpenChange={(next) => {
@@ -169,18 +164,17 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
                 align="end"
                 className={cn(
                     "p-0 overflow-hidden bg-[var(--card-bg)] border-[var(--card-border)] shadow-xl",
-                    // A 384px popover is desktop furniture; on a phone the feed
-                    // gets the whole screen.
+                    // A desktop popover; on a phone the feed gets the whole screen.
                     "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:rounded-t-2xl",
-                    "sm:w-96 sm:rounded-2xl",
+                    "sm:w-[480px] sm:rounded-2xl",
                 )}
                 style={{ zIndex: "var(--z-header-overlay)" }}
             >
                 {/* Header */}
-                <div className="px-4 py-3 bg-[var(--background)] border-b border-[var(--card-border)] flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <Bell className="w-5 h-5 text-primary" />
-                        <h3 className="font-semibold text-foreground">{t("notifications.title")}</h3>
+                <div className="px-4 py-3 bg-[var(--background)] border-b border-[var(--card-border)] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <Bell className="w-5 h-5 text-primary shrink-0" />
+                        <h3 className="font-semibold text-foreground truncate">{t("notifications.title")}</h3>
                         {unreadCount > 0 && (
                             <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-xs font-bold">
                                 {unreadCount > 99 ? "99+" : unreadCount}
@@ -188,7 +182,21 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
                         )}
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setUnreadOnly((v) => !v)}
+                            aria-pressed={unreadOnly}
+                            className={cn(
+                                "mr-1 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
+                                unreadOnly
+                                    ? "border-primary bg-primary/10 text-primary"
+                                    : "border-[var(--card-border)] text-muted-foreground hover:bg-muted",
+                            )}
+                        >
+                            <span className={cn("h-1.5 w-1.5 rounded-full", unreadOnly ? "bg-primary" : "bg-muted-foreground/50")} />
+                            {t("notifications.unreadOnly")}
+                        </button>
                         <button
                             onClick={() => setSettingsOpen(true)}
                             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
@@ -236,34 +244,52 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
                                 <Trash2 className="w-4 h-4 text-muted-foreground" />
                             </button>
                         )}
+                        <button
+                            type="button"
+                            onClick={openDrawer}
+                            className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+                            title={t("notifications.openHistory")}
+                            aria-label={t("notifications.openHistory")}
+                        >
+                            <Maximize2 className="w-4 h-4 text-muted-foreground" />
+                        </button>
                     </div>
                 </div>
 
-                {/* Filters */}
-                <div className="flex items-center gap-1 px-3 py-2 border-b border-[var(--card-border)] bg-[var(--background)]">
-                    {([
-                        ["all", t("notifications.filterAll", "All")],
-                        ["unread", t("notifications.filterUnread", "Unread")],
-                        ["mentions", t("notifications.mentions")],
-                        ...(prime.connected || filter === "prime" ? [["prime", t("notifications.prime.filter")] as const] : []),
-                    ] satisfies (readonly [NotificationFilter, string])[]).map(([key, label]) => (
-                        <button
-                            key={key}
-                            onClick={() => setFilter(key)}
-                            aria-pressed={filter === key}
-                            className={cn(
-                                "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors",
-                                filter === key
-                                    ? "bg-foreground text-[var(--card-bg)]"
-                                    : "text-muted-foreground hover:bg-muted",
-                            )}
-                        >
-                            {label}
-                            {key === "unread" && unreadCount > 0 && (
-                                <span className="opacity-60 tabular-nums">{unreadCount}</span>
-                            )}
-                        </button>
-                    ))}
+                {/* Kind buttons */}
+                <div className="flex items-center gap-1 px-3 py-2 border-b border-[var(--card-border)] bg-[var(--background)] overflow-x-auto [scrollbar-width:none]">
+                    {chips.map((key) => {
+                        const count = chipCount(key);
+                        return (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => setChip(key)}
+                                aria-pressed={chip === key}
+                                data-chip={key}
+                                className={cn(
+                                    "inline-flex shrink-0 items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap",
+                                    chip === key
+                                        ? "bg-foreground text-[var(--card-bg)]"
+                                        : "text-muted-foreground hover:bg-muted",
+                                )}
+                            >
+                                {t(`notifications.kind.${key}`)}
+                                {count > 0 && (
+                                    <span
+                                        className={cn(
+                                            "tabular-nums",
+                                            key === "attention"
+                                                ? "min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 text-white"
+                                                : "opacity-60",
+                                        )}
+                                    >
+                                        {count > 99 ? "99+" : count}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
                 </div>
 
                 {/*
@@ -282,24 +308,49 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
                 )}
 
                 {/* Feed */}
-                <div className="max-h-[500px] max-sm:max-h-[calc(100vh-14rem)] overflow-y-auto">
+                <div className="max-h-[520px] max-sm:max-h-[calc(100vh-14rem)] overflow-y-auto">
+                    {showStrip && (
+                        <NotificationNeedsStrip
+                            lines={attention.lines}
+                            limit={chip === "all" ? STRIP_LIMIT : undefined}
+                            onMore={() => setChip("attention")}
+                            onHide={attention.hide}
+                            onRead={markAsRead}
+                            onNavigate={() => {
+                                setOpen(false);
+                                onOpenChange?.(false);
+                            }}
+                        />
+                    )}
                     {!hasAnything ? (
-                        <div className="flex flex-col items-center justify-center py-12 text-center">
-                            <div className="w-16 h-16 rounded-full bg-muted/30 flex items-center justify-center mb-3">
-                                <Bell className="w-8 h-8 text-muted-foreground" />
+                        chip === "attention" && !stripEmpty ? null : (
+                            <div className="flex flex-col items-center justify-center py-12 text-center">
+                                <div className="w-16 h-16 rounded-full bg-muted/30 flex items-center justify-center mb-3">
+                                    <Bell className="w-8 h-8 text-muted-foreground" />
+                                </div>
+                                {isLoading ? (
+                                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                                ) : chip === "all" && !unreadOnly ? (
+                                    <>
+                                        <p className="text-sm text-muted-foreground">{t("notifications.empty")}</p>
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {t("notifications.emptyDesc")}
+                                        </p>
+                                    </>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        {chip === "attention" ? t("notifications.needs.allClear") : t("notifications.kindEmpty")}
+                                    </p>
+                                )}
                             </div>
-                            <p className="text-sm text-muted-foreground">{t("notifications.empty")}</p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                                {t("notifications.emptyDesc")}
-                            </p>
-                        </div>
+                        )
                     ) : (
                         <>
                             <NotificationFeedList
                                 sections={sections}
                                 unreadBoundary={unreadBoundary}
                                 openingId={openingId}
-                                onOpen={(n) => void handleClick(n)}
+                                onOpen={(n) => void openNotification(n)}
                                 onMarkRead={markAsRead}
                                 onDismiss={dismiss}
                                 onMute={mute}
@@ -319,14 +370,27 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
                     )}
                 </div>
 
-                {hasAnything && (
-                    <div className="px-4 py-2 bg-[var(--background)] border-t border-[var(--card-border)] text-center">
-                        <p className="text-xs text-muted-foreground">{t("notifications.footer")}</p>
-                    </div>
-                )}
+                <div className="px-4 py-2 bg-[var(--background)] border-t border-[var(--card-border)] flex items-center justify-between gap-3">
+                    <p className="text-xs text-muted-foreground truncate">{t("notifications.footer")}</p>
+                    <button
+                        type="button"
+                        onClick={openDrawer}
+                        className="shrink-0 text-xs font-semibold text-primary hover:underline"
+                    >
+                        {t("notifications.openHistory")}
+                    </button>
+                </div>
             </PopoverContent>
 
             <NotificationSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
         </Popover>
+        {drawerOpen && (
+            <NotificationDrawer
+                open={drawerOpen}
+                onOpenChange={setDrawerOpen}
+                initialKind={chip}
+            />
+        )}
+        </>
     );
 }
