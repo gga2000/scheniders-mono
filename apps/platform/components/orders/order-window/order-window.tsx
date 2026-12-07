@@ -19,7 +19,7 @@ import { OrderWindowDelivery } from "./order-window-delivery";
 import { OrderWindowRail } from "./order-window-rail";
 import { OrderWindowRailEdit } from "./order-window-rail-edit";
 import { OrderWindowFooter } from "./order-window-footer";
-import { OW_CARD } from "./ui";
+import { OW_CARD, OW_OVERLAY, OW_WINDOW_FRAME, OW_WINDOW_VARS } from "./ui";
 
 /**
  * From 1140px wide the window shows two columns that scroll on their own; below
@@ -41,8 +41,7 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
     return (
         <DialogWindowContent
             data-order-window=""
-            // A warm dim with no blur: the list stays readable behind the window.
-            overlayClassName="bg-[rgba(24,22,18,0.46)] backdrop-blur-none"
+            overlayClassName={OW_OVERLAY}
             // Escape backs out of an open photo or the id box first; only the next press closes the window.
             onEscapeKeyDown={(event) => {
                 if (zoomed) {
@@ -55,19 +54,8 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
                 cancelIdEdit();
             }}
             className={cn(
-                // Window-only colours: field/chip outline, the soft strip tone, the body the cards sit
-                // on and the tint of a card's closing row. Dark gets its own values here, so the
-                // window does not lean on the dark sheet's class-name rules.
-                "[--ow-top:clamp(12px,4.4dvh,40px)] [--ow-line:#CFCAC4] [--ow-soft:var(--background-soft)] dark:[--ow-line:#4a4842] dark:[--ow-soft:#242320]",
-                "[--ow-body:#F7F4EF] [--ow-tint:#FBFAF7] dark:[--ow-body:#131211] dark:[--ow-tint:#211F1D]",
-                // The picked chip: ink on light. Dark follows the dark theme's own "selected" look
-                // (accent tint, accent text, hairline), the same as every other dialog there.
-                "[--ow-on:#1E1E1E] [--ow-on-text:#FFFFFF] [--ow-on-line:#1E1E1E]",
-                "dark:[--ow-on:rgba(229,36,59,0.12)] dark:[--ow-on-text:#E5243B] dark:[--ow-on-line:rgba(229,36,59,0.4)]",
-                // Centred with auto margins, never a transform: a transform would trap the
-                // reasons dialog (position: fixed) inside the window.
-                "inset-x-0 top-[var(--ow-top)] mx-auto w-[min(1160px,calc(100vw-32px))]",
-                "max-h-[calc(100dvh-var(--ow-top)-16px)] rounded-[24px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]",
+                OW_WINDOW_VARS,
+                OW_WINDOW_FRAME,
                 // Editing gets the full height at once, so the window does not jump as fields appear.
                 isEditing && "h-[844px]",
             )}

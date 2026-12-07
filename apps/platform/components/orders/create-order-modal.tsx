@@ -10,21 +10,21 @@ import { CreateOrderDetailsSection } from "./create-order/create-order-details-s
 import { CreateOrderCustomerSection } from "./create-order/create-order-customer-section";
 import { CreateOrderProductsSection } from "./create-order/create-order-products-section";
 import { CreateOrderTakeSection } from "./create-order/create-order-take-section";
-import { useTenant } from "@/hooks/use-tenant";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { FillMark } from "./create-order/fill-effect";
 import { CreateOrderScrollArea } from "./create-order/create-order-scroll-area";
 import { CreateOrderDraftNotes } from "./create-order/create-order-draft-notes";
 import { CreateOrderDraftsMenu } from "./create-order/create-order-drafts-menu";
+import { CreateOrderTestFill } from "./create-order/create-order-test-fill";
+import { CreateOrderWindow } from "./create-order/create-order-window";
 export type { CreateOrderModalInitialData } from "./create-order/use-create-order-model";
 
 export function CreateOrderModal(props: CreateOrderModalProps) {
     const m = useCreateOrderModel(props);
-    const { open, onCreate, t, limitWarning, limitBlocked, setOrderType, formData, setFormData, isCreating, stockWarning, showProductPicker, setShowProductPicker, showBulkUpload, setShowBulkUpload, createAndNew, setCreateAndNew, handleClose, handleCancel, handleSaveDraft, canSaveDraft, hasTyped, updateField, handleProductSelect, handleClearFields, handleCreate, total } = m;
-    // The fake-customer "Test" fill is for the operator's own house store only
-    // (board O2): other shops never see it.
-    const { data: tenant } = useTenant();
-    const showTestFill = tenant?.plan === "internal";
+    const { open, onCreate, t, limitWarning, limitBlocked, formData, isCreating, stockWarning, showProductPicker, setShowProductPicker, showBulkUpload, setShowBulkUpload, createAndNew, setCreateAndNew, handleClose, handleCancel, handleSaveDraft, canSaveDraft, hasTyped, updateField, handleProductSelect, handleClearFields, handleCreate, total } = m;
+    // Wide screens get the two-column window (create-order-window.tsx); phones keep this sheet.
+    const isMobile = useIsMobile();
 
     return (
         <>
@@ -33,6 +33,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                 form and threw its scroll back to the top after every added product. The
                 picker is a Radix dialog of its own and stacks on top of this one. */}
             <Dialog open={open} onOpenChange={() => { if (!showProductPicker) handleClose(); }}>
+                {!isMobile ? <CreateOrderWindow m={m} /> : (
                 <DialogContent className="max-w-2xl bg-white border border-[var(--card-border)] !rounded-2xl overflow-hidden p-0 create-order-modal">
                     {/* Header */}
                     <DialogHeader className="px-6 py-4 border-b border-[var(--card-border)] bg-[var(--background)]">
@@ -57,30 +58,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                     <RefreshCw className="h-3 w-3" />
                                     {t("orders.create.clear")}
                                 </button>
-                                {showTestFill && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setOrderType("delivery");
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            customer_name: "علي-تيست",
-                                            phone: "07801234567",
-                                            secondary_phone: "07811262261",
-                                            city: "واسط",
-                                            address_details: "العزيزية - الجمعية",
-                                            source: "tiktok",
-                                            is_test: true,
-                                            items: prev.items.length > 0 ? prev.items : [{ name: "Test Product", price: 15000, quantity: 1 }]
-                                        }));
-
-                                        }}
-                                        className="px-2 py-1 flex items-center gap-1 text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200 rounded-md hover:bg-purple-100 transition-all opacity-50 hover:opacity-100 shadow-sm"
-                                        title={t("orders.create.fillTestTip")}
-                                    >
-                                        Test
-                                    </button>
-                                )}
+                                <CreateOrderTestFill m={m} />
                             </div>
                         </DialogTitle>
                     </DialogHeader>
@@ -240,6 +218,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                         </div>
                     </DialogFooter>
                 </DialogContent>
+                )}
             </Dialog>
 
             {/* Product Picker */}
