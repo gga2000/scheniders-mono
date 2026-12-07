@@ -1,16 +1,13 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
-import { FileSpreadsheet, Globe, Megaphone, MessageCircle, PenLine, Send, Sparkles, Store } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileSpreadsheet, Globe, Megaphone, MessageCircle, PenLine, Send, Store } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { channelLabel, placementLabel, type AdAttribution } from "@/lib/ad-attribution";
 import { cn } from "@/lib/utils";
 import type { Order, OrderSource } from "@/types/order";
 import { ChannelGlyph } from "../ad-channel-badge";
-
-/** Where a wording puts the campaign or ad name. */
-const NAME_SLOT = "{name}";
 
 const TILE = "flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]";
 const NEUTRAL = "bg-[var(--background)] text-foreground";
@@ -50,10 +47,25 @@ function EnteredBy({ userId }: { userId: string }) {
     return <>{name ? t("orders.enteredBy.named", { name }) : t("orders.enteredBy.staff")}</>;
 }
 
+/** One step of the path: a word and, after the first, an arrow pointing the way it is read. */
+function Steps({ steps, dir, className }: { steps: { key: string; node: ReactNode }[]; dir: "rtl" | "ltr"; className?: string }) {
+    const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
+    return (
+        <bdi dir={dir} className={cn("inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left", className)}>
+            {steps.map((step, index) => (
+                <Fragment key={step.key}>
+                    {index > 0 && <Arrow aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-45" />}
+                    <span className="min-w-0 truncate">{step.node}</span>
+                </Fragment>
+            ))}
+        </bdi>
+    );
+}
+
 /**
- * Where the order came from, in the order window: the ad the customer saw
- * (network, placement, campaign, ad), or the channel when there was no ad, and
- * how it got into the list (the store took it, or who typed it in).
+ * Where the order came from, in the order window, as a short path read with
+ * arrows: the network, its placement and how the order arrived
+ * (Facebook → Reels → المتجر), and under it the campaign and the ad.
  */
 export function OrderWindowSource({ order }: { order: Order }) {
     const { t } = useLanguage();
@@ -65,55 +77,34 @@ export function OrderWindowSource({ order }: { order: Order }) {
     const adName = channelLabel(ad);
     const placement = placementLabel(ad);
     const mark = sourceMark(source);
+    const isAd = Boolean(ad && adName);
 
-    const names = [
-        { key: "campaign", label: t("orderWindow.source.campaign"), name: ad?.campaign },
-        { key: "adName", label: t("orderWindow.source.adName"), name: ad?.content },
-    ].filter((part): part is { key: string; label: string; name: string } => Boolean(part.name));
-    const trail = names.map((part) => part.label.replace(NAME_SLOT, part.name)).join(" · ");
-
-    const arrival = order.created_via === "claude" ? { icon: <Sparkles className="h-3.5 w-3.5" />, text: t("orderWindow.source.byClaude") }
-        : order.entered_by ? { icon: <PenLine className="h-3.5 w-3.5" />, text: <EnteredBy userId={order.entered_by} /> }
-            : source === "storefront" ? { icon: <Store className="h-3.5 w-3.5" />, text: t("orderWindow.source.fromStore") }
+    const arrival = order.created_via === "claude" ? t("orderWindow.source.byClaude")
+        : order.entered_by ? <EnteredBy userId={order.entered_by} />
+            // The store as the source already says the store took it.
+            : source === "storefront" && isAd ? t("orderWindow.source.store")
                 : null;
+
+    const path = [
+        { key: "from", node: isAd ? adName : t(`reports.source.name.${source}`, source) },
+        ...(isAd && placement ? [{ key: "placement", node: placement }] : []),
+        ...(arrival ? [{ key: "arrival", node: arrival }] : []),
+    ];
+    // Each name on its own: a name such as «انفوي - Copy» must not reorder the words around it.
+    const names = [ad?.campaign, ad?.content]
+        .filter((name): name is string => Boolean(name))
+        .map((name, index) => ({ key: `name-${index}`, node: <bdi>{name}</bdi> }));
 
     return (
         // Its own attribute names: the dark orders page restyles anything marked data-source / data-ad-channel as a chip.
-        <div data-testid="order-source" data-order-source={source} data-order-ad={ad?.channel}>
-            <div className="flex items-center gap-2.5">
-                <span aria-hidden="true" className={cn(TILE, ad && adName ? AD_TILE[ad.channel] ?? NEUTRAL : mark.tone)}>
-                    {ad && adName ? <ChannelGlyph channel={ad.channel} className="h-[18px] w-[18px]" /> : mark.icon}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <bdi dir={dir} className="truncate text-left text-[13.5px] font-bold text-foreground">
-                        {ad && adName
-                            ? `${t("orderWindow.source.ad", { channel: adName })}${placement ? ` · ${placement}` : ""}`
-                            : t(`reports.source.name.${source}`, source)}
-                    </bdi>
-                    {names.length > 0 && (
-                        <bdi dir={dir} className="truncate text-left text-xs text-muted" title={trail}>
-                            {names.map((part, index) => {
-                                const [before, after = ""] = part.label.split(NAME_SLOT);
-                                return (
-                                    <Fragment key={part.key}>
-                                        {index > 0 && " · "}
-                                        {before}
-                                        {/* On its own: a name such as «انفوي - Copy» must not reorder the words around it. */}
-                                        <bdi>{part.name}</bdi>
-                                        {after}
-                                    </Fragment>
-                                );
-                            })}
-                        </bdi>
-                    )}
-                </div>
+        <div data-testid="order-source" data-order-source={source} data-order-ad={ad?.channel} className="flex items-center gap-2.5">
+            <span aria-hidden="true" className={cn(TILE, isAd && ad ? AD_TILE[ad.channel] ?? NEUTRAL : mark.tone)}>
+                {isAd && ad ? <ChannelGlyph channel={ad.channel} className="h-[18px] w-[18px]" /> : mark.icon}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                <Steps steps={path} dir={dir} className="text-[13.5px] font-bold text-foreground" />
+                {names.length > 0 && <Steps steps={names} dir={dir} className="text-xs text-muted" />}
             </div>
-            {arrival && (
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-                    {arrival.icon}
-                    <bdi dir={dir}>{arrival.text}</bdi>
-                </p>
-            )}
         </div>
     );
 }

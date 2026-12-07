@@ -7,7 +7,7 @@ import { isPrepaid } from "@/lib/order-money";
 import { cn, formatIQD } from "@/lib/utils";
 import type { PaymentStatus } from "@/types/order";
 import { GiftToggle } from "../gift-toggle";
-import { OW_LABEL } from "./ui";
+import { SectionTitle } from "./order-window-section";
 
 /** «عند الاستلام · المندوب يستلم 60,000 د.ع»: how an order is paid, in the words of what the courier does. */
 export function paymentLine(t: (key: string, vars?: Record<string, string | number>) => string, prepaid: boolean, collect: number): string {
@@ -62,7 +62,7 @@ export function OrderWindowPayment({ status, codAmount, isGift, onStatus, onGift
 
     return (
         <div data-order-window-payment="">
-            <span className={OW_LABEL}><Wallet className="h-3.5 w-3.5" />{t("orderWindow.pay.title")}</span>
+            <SectionTitle tone="payment" icon={<Wallet />} className="mb-1.5">{t("orderWindow.pay.title")}</SectionTitle>
             <div className="flex flex-wrap items-center gap-2.5">
                 <div role="radiogroup" aria-label={t("orderWindow.pay.title")} className="flex min-w-0 flex-1 flex-wrap items-stretch gap-2.5">
                     {choice(

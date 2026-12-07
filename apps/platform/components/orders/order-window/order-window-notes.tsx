@@ -4,6 +4,7 @@ import { showReorderNote } from "@/lib/order-format-utils";
 import { cn } from "@/lib/utils";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
+import { editAt } from "./order-window-section";
 
 type NotesKey = "notes" | "internal_notes";
 
@@ -25,7 +26,7 @@ const TONES = {
  * (amber) and the one only staff see (blue). The colours are the labels.
  */
 export function OrderWindowNotes({ m }: { m: OrderDetailsView }) {
-    const { order, isEditing, formData, updateFormData, t } = m;
+    const { order, isEditing, formData, updateFormData, handleEdit, t } = m;
 
     const valueOf = (key: NotesKey): string => (isEditing && formData[key] !== undefined ? formData[key] ?? "" : order[key] ?? "");
 
@@ -33,7 +34,11 @@ export function OrderWindowNotes({ m }: { m: OrderDetailsView }) {
         const tone = TONES[key];
         const value = valueOf(key);
         return (
-            <div className={cn("flex min-h-[84px] flex-col gap-1.5 rounded-2xl border px-3.5 py-2.5", tone.panel)}>
+            <div
+                className={cn("flex min-h-[84px] flex-col gap-1.5 rounded-2xl border px-3.5 py-2.5", tone.panel, !isEditing && "cursor-text")}
+                onDoubleClick={isEditing ? undefined : () => editAt(handleEdit, key)}
+                title={isEditing ? undefined : t("orderWindow.quickEdit")}
+            >
                 <span className={cn("flex items-baseline gap-1.5", tone.title)}>
                     <span className="text-[12.5px] font-bold">{t(titleKey)}</span>
                     <span className="text-[11.5px] font-medium">{t(hintKey)}</span>
@@ -43,6 +48,7 @@ export function OrderWindowNotes({ m }: { m: OrderDetailsView }) {
                         <textarea
                             value={value}
                             onChange={(e) => updateFormData(key, e.target.value)}
+                            data-edit-field={key}
                             placeholder={t(placeholderKey)}
                             aria-label={t(titleKey)}
                             className={cn("h-full min-h-[44px] w-full resize-none rounded-[10px] border bg-[var(--card-bg)] py-2 pl-3 pr-10 text-[13.5px] font-medium text-foreground focus:outline-none focus:ring-2", tone.field)}

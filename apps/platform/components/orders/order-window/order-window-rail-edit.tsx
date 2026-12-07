@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpDown, Calendar, CalendarClock, ChevronDown, Clock, MapPin, Megaphone, Phone, Truck, User, X } from "lucide-react";
+import { ArrowUpDown, Calendar, CalendarClock, Check, ChevronDown, Clock, MapPin, Megaphone, Phone, Truck, User, X } from "lucide-react";
 import { DateTimePicker } from "@scheniders/ui/datetime-picker";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@scheniders/ui/dropdown-menu";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useGroupedPhoneInput } from "@/hooks/use-grouped-phone-input";
 import { validatePhoneDetailed } from "@/lib/order-utils";
@@ -12,13 +13,14 @@ import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { isWhatsAppSlot, swapPhones, type WhatsAppSlot } from "@/lib/whatsapp-contact";
 import { cn } from "@/lib/utils";
 import type { Order, OrderSource } from "@/types/order";
-import { GovernorateOptions } from "../governorate-options";
 import { PrimeDistrictField } from "../prime-district-field";
 import { DeliverySlotPicker } from "../delivery-slot-picker";
 import { DesignateWhatsAppButton, PICKABLE_SOURCES } from "../order-customer-card";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { sourceMark } from "./order-window-source";
 import { OW_CARD, OW_CHIP_BTN, OW_FIELD, OW_LABEL, OW_ON, revealOnOpen } from "./ui";
+import { FIELD_TONE, SectionTitle } from "./order-window-section";
+import { OrderWindowGovernorate } from "./order-window-governorate";
 
 const SECTION = "border-t border-[var(--card-border)] px-[18px] py-2.5 first:border-t-0";
 const SELECT = cn(OW_FIELD, "appearance-none pr-9");
@@ -29,8 +31,10 @@ const SOURCE_CHIP = cn(OW_CHIP_BTN, "h-[30px] rounded-[10px] px-1.5");
 /** The sources picked most; the rest of the list sits in the «مصدر ثاني» menu. */
 const MAIN_SOURCES: readonly OrderSource[] = ["whatsapp", "meta", "tiktok"];
 const OTHER_SOURCES = PICKABLE_SOURCES.filter((source) => !MAIN_SOURCES.includes(source));
+/** Sources no shop takes new orders from any more; listed only on an order that already has one. */
+const RETIRED_SOURCES: readonly OrderSource[] = ["lightfunnels"];
 /** The shared date picker's trigger, dressed as a field of this window; its text stays on one line. */
-const DATE_FIELD = "h-9 rounded-xl border-[var(--ow-line)] bg-[var(--card-bg)] hover:bg-[var(--card-bg)] [&>span]:truncate [&>span]:font-sans [&>span]:text-[12.5px] [&>span]:font-medium";
+const DATE_FIELD = "h-9 rounded-xl border-[var(--ow-field-line,var(--ow-line))] bg-[var(--ow-field-bg,var(--card-bg))] hover:bg-[var(--ow-field-bg,var(--card-bg))] [&>span]:truncate [&>span]:font-sans [&>span]:text-[12.5px] [&>span]:font-medium";
 
 function SelectChevron() {
     return <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />;
@@ -99,6 +103,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
         <div className="flex items-center gap-2">
             <input
                 {...input}
+                data-edit-field={slot === "primary" ? "phone" : "secondary_phone"}
                 inputMode="tel"
                 dir="ltr"
                 placeholder={slot === "secondary" ? t("orderDetail.optional") : undefined}
@@ -122,10 +127,11 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
 
     return (
         <div className={OW_CARD} data-order-window-rail-edit="">
-            <div className={cn(SECTION, "flex flex-col gap-2")}>
+            <div className={cn(SECTION, "flex flex-col gap-3")}>
+                <div className={cn("flex flex-col gap-2", FIELD_TONE.customer)}>
                 <label className="block">
-                    <span className={OW_LABEL}><User className="h-3.5 w-3.5" />{t("orderDetail.name")}</span>
-                    <input value={(valueOf("customer_name") || "") as string} onChange={(e) => updateFormData("customer_name", e.target.value)} className={OW_FIELD} />
+                    <SectionTitle tone="customer" icon={<User />} className="mb-1">{t("orderDetail.name")}</SectionTitle>
+                    <input value={(valueOf("customer_name") || "") as string} onChange={(e) => updateFormData("customer_name", e.target.value)} data-edit-field="customer_name" className={OW_FIELD} />
                 </label>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -147,28 +153,25 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                         {phoneField("secondary", secondaryPhoneInput, secondaryPhone, secondaryCheck && !secondaryCheck.isValid ? secondaryCheck.errorMessageAr ?? "" : null)}
                     </div>
                 </div>
+                </div>
 
+                <div className={cn("flex flex-col gap-2", FIELD_TONE.address)}>
                 {/* The governorate, and beside it its Prime area on a Prime-linked shop; alone it takes the row. */}
                 <div className="flex items-end gap-3">
-                    <label className="block min-w-0 flex-1">
-                        <span className={OW_LABEL}><MapPin className="h-3.5 w-3.5" />{t("orderDetail.province")}</span>
-                        <span className="relative block">
-                            <select
-                                value={(valueOf("city") || "") as string}
-                                onChange={(e) => {
-                                    updateFormData("city", e.target.value);
-                                    // Picking the governorate fills its code.
-                                    const picked = governorates.find((g) => g.nameAr === e.target.value);
-                                    if (picked) updateFormData("governorate_code", picked.code);
-                                }}
-                                className={SELECT}
-                            >
-                                <option value="" disabled>{t("orderDetail.selectProvince")}</option>
-                                <GovernorateOptions />
-                            </select>
-                            <SelectChevron />
-                        </span>
-                    </label>
+                    <div className="min-w-0 flex-1">
+                        <SectionTitle tone="address" icon={<MapPin />} className="mb-1">{t("orderDetail.province")}</SectionTitle>
+                        <OrderWindowGovernorate
+                            value={(valueOf("city") || "") as string}
+                            onPick={(gov) => {
+                                updateFormData("city", gov.nameAr);
+                                // Picking the governorate fills its code.
+                                updateFormData("governorate_code", gov.code);
+                            }}
+                            placeholder={t("orderDetail.selectProvince")}
+                            searchPlaceholder={t("orderWindow.governorate.search")}
+                            emptyText={t("orderWindow.governorate.none")}
+                        />
+                    </div>
                     <PrimeDistrictField
                         compact
                         className="min-w-0 flex-1"
@@ -184,15 +187,17 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                     <textarea
                         value={(valueOf("address_details") || "") as string}
                         onChange={(e) => updateFormData("address_details", e.target.value)}
+                        data-edit-field="address_details"
                         rows={2}
                         className={cn(OW_FIELD, "h-auto resize-none py-2 leading-snug")}
                     />
                 </label>
+                </div>
             </div>
 
-            <div className={cn(SECTION, "flex flex-col gap-2")}>
+            <div className={cn(SECTION, "flex flex-col gap-2", FIELD_TONE.delivery)}>
                 <div>
-                    <span className={OW_LABEL}><CalendarClock className="h-3.5 w-3.5" />{t("orderDetail.scheduledFor")}</span>
+                    <SectionTitle tone="delivery" icon={<CalendarClock />} className="mb-1">{t("orderDetail.scheduledFor")}</SectionTitle>
                     {/* Postpone in one press; the X takes the order off the schedule. */}
                     <div className="flex items-center gap-1.5">
                         <div className="min-w-0 flex-1">
@@ -229,7 +234,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
             </div>
 
             <div className={SECTION}>
-                <span className={OW_LABEL}><Megaphone className="h-3.5 w-3.5" />{t("orderWindow.rail.source")}</span>
+                <SectionTitle tone="source" icon={<Megaphone />} className="mb-1.5">{t("orderWindow.rail.source")}</SectionTitle>
                 <div role="group" aria-label={t("orderWindow.rail.source")} className="flex flex-wrap items-center gap-1" data-source-choices="">
                     {sourceChoices.map((choice) => (
                         <button
@@ -244,21 +249,24 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                         </button>
                     ))}
                     {/* The rest of the list, as a menu shaped like a chip. */}
-                    <span className="relative inline-flex">
-                        <select
-                            value={otherPicked ? source : ""}
-                            onChange={(e) => { if (e.target.value) updateFormData("source", e.target.value); }}
-                            aria-label={t("orderWindow.source.another")}
-                            // A fixed width: a native menu is otherwise as wide as its longest option.
-                            className={cn(SOURCE_CHIP, "cursor-pointer appearance-none truncate pr-5", otherPicked ? cn(OW_ON, "w-[124px]") : "w-[76px]")}
-                        >
-                            <option value="" disabled>{t("orderWindow.source.another")}</option>
-                            {OTHER_SOURCES.map((s) => (
-                                <option key={s} value={s}>{t(`reports.source.name.${s}`, s)}</option>
+                    <DropdownMenu dir={dir} modal={false}>
+                        <DropdownMenuTrigger asChild>
+                            <button type="button" aria-pressed={otherPicked} data-source-more="" className={cn(SOURCE_CHIP, "gap-1 px-2", otherPicked && OW_ON)}>
+                                {otherPicked && sourceMark(source, "h-3.5 w-3.5").icon}
+                                {otherPicked ? t(`reports.source.name.${source}`, source) : t("orderWindow.source.another")}
+                                <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 opacity-60" />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" sideOffset={6} className="z-[70] min-w-[180px] rounded-xl border-[var(--card-border)] bg-[var(--card-bg)] p-1 shadow-[0_18px_44px_-14px_rgba(40,30,15,0.28)]">
+                            {OTHER_SOURCES.filter((s) => !RETIRED_SOURCES.includes(s) || s === source).map((s) => (
+                                <DropdownMenuItem key={s} onSelect={() => updateFormData("source", s)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium">
+                                    <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">{sourceMark(s, "h-3.5 w-3.5").icon}</span>
+                                    <span className="flex-1">{t(`reports.source.name.${s}`, s)}</span>
+                                    {source === s && <Check aria-hidden="true" className="h-4 w-4 text-violet-600 dark:text-violet-300" />}
+                                </DropdownMenuItem>
                             ))}
-                        </select>
-                        <ChevronDown aria-hidden="true" className={cn("pointer-events-none absolute right-1 top-1/2 h-3.5 w-3.5 -translate-y-1/2", otherPicked ? "text-[var(--ow-on-text)]" : "text-muted")} />
-                    </span>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
 
