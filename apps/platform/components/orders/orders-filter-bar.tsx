@@ -397,7 +397,7 @@ export function OrdersFilterBar({
                                                                         </button>
                                                                         <button
                                                                             onClick={() => deleteFilterPreset(preset.id)}
-                                                                            className="p-1 text-purple-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 transition-all"
+                                                                            className="p-1 text-purple-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-all"
                                                                         >
                                                                             <Trash2 className="w-3 h-3" />
                                                                         </button>

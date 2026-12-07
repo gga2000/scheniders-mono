@@ -18,13 +18,11 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
     const attention = order.needs_attention ? (order.attention_reasons ?? []) : [];
     return (
         <>
-            {/* CENTER SECTION: Product, Phone, Address */}
-            {/* On a tablet (768-1279 px) this column never gets narrower than
-                200 px: the card's row wraps its buttons to a new line first
-                (order-card.tsx), so the product name and phone stay readable. */}
-            <div className="flex-1 min-w-0 md:max-xl:min-w-[200px] space-y-2 hidden md:block overflow-hidden">
+            {/* CENTER SECTION: Product, Phone, Address. Tablet sizes:
+                app/orders/orders-card-tablet.css (data-card-area). */}
+            <div data-card-area="details" className="flex-1 min-w-0 space-y-2 hidden md:block overflow-hidden">
                 {/* Product Row */}
-                <div className="flex items-center gap-3">
+                <div data-card-area="product" className="flex items-center gap-3">
                     {/* Product Thumbnail - hidden in semi-compact */}
                     {compact === 0 && items.length > 1 && (
                         <div className="relative h-12 w-14 flex-shrink-0" data-multi-item-stack="true">
@@ -195,8 +193,12 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
                     </div>
                 </div>
 
-                {/* Phone & Address Row - Desktop only */}
-                <div className="hidden md:flex items-center gap-4 text-sm overflow-hidden">
+                {/* Phone & Address Row - Desktop only. On a tablet the address
+                    gets a line of its own (and on the narrowest card a place under
+                    the customer); the phones wrapper only exists for that, it is
+                    display: contents everywhere else. */}
+                <div data-card-area="contact" className="hidden md:flex items-center gap-4 text-sm overflow-hidden">
+                    <div data-card-area="phones" className="contents">
                     {/* Primary Phone */}
                     <div className="flex items-center gap-1.5 text-foreground">
                         {/* Validation indicator */}
@@ -259,12 +261,14 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
                         </>
                     )}
 
+                    </div>
+
                     {/* Divider */}
                     {fullAddress && (
                         <>
-                            <span className="text-[var(--card-border)]">|</span>
+                            <span data-card-area="address-divider" className="text-[var(--card-border)]">|</span>
                             {/* Address */}
-                            <div className="flex items-center gap-1.5 text-muted flex-1 min-w-0">
+                            <div data-card-area="address" className="flex items-center gap-1.5 text-muted flex-1 min-w-0">
                                 {/* Only show warning if address_details is empty */}
                                 {(!order.address_details || order.address_details.trim() === '') && (
                                     <span
@@ -276,7 +280,7 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
                                     </span>
                                 )}
                                 <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-                                <span className="truncate text-right" title={fullAddress}>{editable("address_details", order.address_details || "", <HighlightedText text={fullAddress} query={localSearchQuery} />)}</span>
+                                <span data-card-area="address-text" className="truncate text-right" title={fullAddress}>{editable("address_details", order.address_details || "", <HighlightedText text={fullAddress} query={localSearchQuery} />)}</span>
                                 {/* Show governorate code - computed from stored value or extracted from city */}
                                 {governorateCode && (
                                     <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-semibold flex-shrink-0">
@@ -290,7 +294,7 @@ export function FullCardDetails({ m }: { m: OrderCardModel }) {
 
                 {/* Notes Row - Order Notes (amber) and Internal Notes (blue) - hidden in semi-compact and for abandoned orders */}
                 {compact === 0 && order.status !== "pending_checkout" && (
-                    <div className="flex flex-wrap gap-2">
+                    <div data-card-area="notes" className="flex flex-wrap gap-2">
                         {actualNotes && (
                             <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 rounded-lg px-2 py-1 max-w-full overflow-hidden border border-amber-200">
                                 <FileText className="w-3 h-3 flex-shrink-0" />

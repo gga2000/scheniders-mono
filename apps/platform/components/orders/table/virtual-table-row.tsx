@@ -252,7 +252,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                         </button>
                     )}
                     {!validatePhoneDetailed(order.phone).isValid && <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" title={t("orders.tip.invalidPhone")} />}
-                    <button onClick={(e) => { e.stopPropagation(); copyToClipboard(order.phone.replace(/^\+964/, "0").replace(/^964/, "0"), order.phone, t); }} className="p-0.5 rounded opacity-0 group-hover/phone:opacity-100 transition-opacity hover:bg-gray-100" title={t("orders.tip.copyPhone")}>
+                    <button onClick={(e) => { e.stopPropagation(); copyToClipboard(order.phone.replace(/^\+964/, "0").replace(/^964/, "0"), order.phone, t); }} className="p-0.5 rounded opacity-0 group-hover/phone:opacity-100 pointer-coarse:opacity-100 transition-opacity hover:bg-gray-100" title={t("orders.tip.copyPhone")}>
                         <Copy className="w-3 h-3 text-muted" />
                     </button>
                 </div>

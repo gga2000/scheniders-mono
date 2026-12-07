@@ -380,7 +380,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                                         e.stopPropagation();
                                                         setOpenFilterColumn(openFilterColumn === col.key ? null : col.key);
                                                     }}
-                                                    className={cn("p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-200", columnFilters[col.key] && "opacity-100 text-blue-600")}
+                                                    className={cn("p-1 rounded opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity hover:bg-gray-200", columnFilters[col.key] && "opacity-100 text-blue-600")}
                                                 >
                                                     <FilterIcon className="w-3 h-3" />
                                                 </button>
@@ -449,7 +449,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                             e.stopPropagation();
                                             setOpenFilterColumn(openFilterColumn === 'product' ? null : 'product');
                                         }}
-                                        className={cn("p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-200", filters.product && "opacity-100 text-blue-600")}
+                                        className={cn("p-1 rounded opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity hover:bg-gray-200", filters.product && "opacity-100 text-blue-600")}
                                     >
                                         <FilterIcon className="w-3 h-3" />
                                     </button>

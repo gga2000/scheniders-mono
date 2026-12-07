@@ -298,7 +298,7 @@ function SortableReasonRow({ reason, accent, count, onUpdate, onToggleActive, on
                 <button
                     onClick={onDelete}
                     title={t("orders.reasons.delete")}
-                    className="shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-rose-500 opacity-0 group-hover:opacity-100 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all"
+                    className="shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-rose-500 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all"
                 >
                     <Trash2 className="w-3.5 h-3.5" />
                 </button>
