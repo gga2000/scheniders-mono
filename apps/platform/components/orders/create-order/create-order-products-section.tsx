@@ -5,13 +5,14 @@ import { formatIQD, cn } from "@/lib/utils";
 import { toWholeIqd } from "@/lib/order-money";
 import { Package, Trash2, Truck, Pencil } from "lucide-react";
 import { DiscountPresetSelector } from "../discount-preset-selector";
+import { QuickAddRow } from "../quick-add-row";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
-    const { t, orderType, formData, errors, setShowProductPicker, discount, setDiscount, deliveryFee, setDeliveryFee, includeDeliveryFee, setIncludeDeliveryFee, editingPriceIndex, setEditingPriceIndex, updateItem, removeItem, subtotal, actualDeliveryFee, total } = m;
+    const { t, orderType, formData, errors, setShowProductPicker, handleProductSelect, discount, setDiscount, deliveryFee, setDeliveryFee, includeDeliveryFee, setIncludeDeliveryFee, editingPriceIndex, setEditingPriceIndex, updateItem, removeItem, subtotal, actualDeliveryFee, total } = m;
     return (
         <>
             {/* Products — Card */}
@@ -142,6 +143,14 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                         </div>
                     )}
                     <FillMark field="items" />
+                    {/* The shop's usual few products in one press; the list above holds the rest. */}
+                    <QuickAddRow
+                        items={formData.items}
+                        onAdd={handleProductSelect}
+                        onQuantity={(index, quantity) => updateItem(index, "quantity", quantity)}
+                        onBrowse={() => setShowProductPicker(true)}
+                        className="mt-2.5"
+                    />
                 </div>
 
                 {/* Pricing Summary — inside products card */}

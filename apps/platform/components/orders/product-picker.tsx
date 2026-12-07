@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Package, Search, X, Check, Plus, Minus, ChevronDown, ChevronLeft, Layers } from "lucide-react";
+import { Package, Search, X, Check, Plus, Minus, ChevronDown, ChevronLeft, Layers, Zap } from "lucide-react";
+import { normalizeArabic, searchTokens } from "@scheniders/shared";
 import { cn, formatIQD } from "@/lib/utils";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import type { Product } from "@/lib/supabase";
@@ -12,24 +13,13 @@ import { useLanguage } from "@/hooks/use-language";
 import { useRecentOrderLines } from "@/hooks/use-recent-order-lines";
 import { foldUnitsSold, sortByRecentSales } from "@/lib/product-recent-sales";
 import { pickedLine, sellableVariants } from "@/lib/orders/order-catalogue";
+import { matchRange } from "@/lib/products/search-highlight";
 
 interface ProductPickerProps {
     open: boolean;
     onClose: () => void;
     onSelect: (line: PickedOrderLine) => void;
-    /**
-     * "list" (the default) is the narrow list. "grid" is the wide picker of the
-     * order window: cards with large photos, so a piece is known by its look,
-     * and tabs for the best sellers, the whole catalogue and open boxes.
-     */
-    layout?: "list" | "grid";
 }
-
-type PickerTab = "top" | "all" | "open";
-const PICKER_TABS: readonly PickerTab[] = ["top", "all", "open"];
-
-const GRID_CARD = "flex flex-col gap-2 rounded-2xl border border-[var(--card-border)] bg-white p-2.5 text-start transition-colors";
-const GRID_CARD_ON = "border-green-600 shadow-[inset_0_0_0_1px_#16a34a]";
 
 interface SelectedLine {
     product: Product;
@@ -41,7 +31,7 @@ interface SelectedLine {
 
 const lineKey = (productId: string, variantId?: string | null) => (variantId ? `${productId}:${variantId}` : productId);
 
-export function ProductPicker({ open, onClose, onSelect, layout = "list" }: ProductPickerProps) {
+export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
     const { products, loading } = useProductsCrud();
     const { data: recentLines } = useRecentOrderLines(open);
     const [search, setSearch] = useState("");
@@ -51,8 +41,6 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
     const { t } = useLanguage();
 
     const [fillerOpen, setFillerOpen] = useState(false);
-    const [tab, setTab] = useState<PickerTab>("top");
-    const isGrid = layout === "grid";
 
     // Only show active (non-archived) products that are not supplies, split by
     // whether the shop actually keeps them in stock. Filler is catalogue depth —
@@ -60,18 +48,44 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
     // behind a collapsed group rather than padding out the everyday list.
     // Both lists lead with the last 30 days' top sellers (units sold), then the rest
     // in catalogue order. Until the sales load, the catalogue order shows as before.
-    const { mainProducts, fillerProducts } = useMemo(() => {
+    // Search reads the name, the short name and the codes, with letters that read
+    // the same folded together (ى/ي، ة/ه، أ/ا): staff type what their keyboard offers.
+    const tokens = useMemo(() => searchTokens(search), [search]);
+    const isSearching = tokens.length > 0;
+    const { mainProducts, fillerProducts, unitsSold } = useMemo(() => {
         const active = products.filter(p => !p.is_archived && !p.is_supply);
-        const sellable = recentLines ? sortByRecentSales(active, foldUnitsSold(recentLines, active)) : active;
-        const searchLower = search.trim().toLowerCase();
-        const matched = searchLower
-            ? sellable.filter(p => p.name.toLowerCase().includes(searchLower))
+        const units = recentLines ? foldUnitsSold(recentLines, active) : null;
+        const sellable = units ? sortByRecentSales(active, units) : active;
+        const matched = tokens.length > 0
+            ? sellable.filter((p) => {
+                const text = normalizeArabic([p.name, p.short_name, p.sku, p.barcode].filter(Boolean).join(" "));
+                return tokens.every((token) => text.includes(token));
+            })
             : sellable;
         return {
             mainProducts: matched.filter(p => !p.is_filler),
             fillerProducts: matched.filter(p => p.is_filler),
+            unitsSold: units,
         };
-    }, [products, search, recentLines]);
+    }, [products, tokens, recentLines]);
+
+    // The everyday list in two parts when nothing is searched: what sold in the
+    // last 30 days (already first, by units), then the rest.
+    const soldCount = unitsSold ? mainProducts.filter((p) => (unitsSold.get(p.id) ?? 0) > 0).length : 0;
+    const showParts = !isSearching && soldCount > 0;
+
+    /** A name with the searched word marked, so the eye lands on the match. */
+    const nameOf = (name: string): ReactNode => {
+        const range = isSearching ? matchRange(name, tokens) : null;
+        if (!range) return name;
+        return (
+            <>
+                {name.slice(0, range[0])}
+                <mark className="rounded-[4px] bg-amber-200 px-0.5 text-inherit dark:bg-amber-400/30">{name.slice(range[0], range[1])}</mark>
+                {name.slice(range[1])}
+            </>
+        );
+    };
 
     const totalShown = mainProducts.length + fillerProducts.length;
     const pickedProductIds = useMemo(
@@ -84,7 +98,7 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
     // Derived, not stored: searching a real product name and being told there
     // is nothing — with the answer one collapsed click away — is the failure
     // this guards against.
-    const fillerExpanded = fillerOpen || (search.trim().length > 0 && mainProducts.length === 0);
+    const fillerExpanded = fillerOpen || (isSearching && mainProducts.length === 0);
 
     /** A plain product toggles in or out; one sold in sizes shows or hides its sizes. */
     const toggleProduct = (product: Product) => {
@@ -158,7 +172,6 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
         setSearch("");
         setSelectedLines(new Map());
         setExpanded(new Set());
-        setTab("top");
         onClose();
     };
 
@@ -203,7 +216,7 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
                 key={product.id}
                 className={cn(
                     "rounded-xl transition-all",
-                    picked.length > 0 ? "bg-[var(--pastel-green-light)] ring-1 ring-green-300" : isOpen ? "bg-[var(--background)]" : "",
+                    picked.length > 0 ? PICKED_ROW : isOpen ? "bg-[var(--background)]" : "",
                 )}
                 data-testid="picker-variant-product"
             >
@@ -215,7 +228,7 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
                 >
                     <ProductThumb product={product} />
                     <span className="flex-1 min-w-0">
-                        <span className="block font-semibold text-sm text-foreground truncate">{product.name}</span>
+                        <span dir="auto" data-testid="picker-name" className="line-clamp-2 text-left text-[13.5px] font-bold leading-snug text-foreground">{nameOf(product.name)}</span>
                         <span className="block text-[11px] text-muted">
                             {isOpen ? t("orders.productPicker.pickVariant") : t("orders.productPicker.variantCount", { count: String(variants.length) })}
                         </span>
@@ -275,188 +288,85 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
     const renderRow = (product: Product) => {
         const variants = sellableVariants(product);
         if (variants.length > 0) return renderVariantRow(product, variants);
-        const isSelected = selectedLines.has(product.id);
-        const selectedData = selectedLines.get(product.id);
+        const line = selectedLines.get(product.id);
+        const sold = unitsSold?.get(product.id) ?? 0;
 
         return (
             <div
                 key={product.id}
+                data-testid="picker-row"
+                data-picked={line ? "" : undefined}
                 className={cn(
-                    "flex items-center gap-3 p-2.5 rounded-xl transition-all cursor-pointer",
-                    isSelected
-                        ? "bg-[var(--pastel-green-light)] ring-1 ring-green-300"
-                        : "hover:bg-[var(--background)]"
+                    "flex cursor-pointer items-center gap-3 rounded-[14px] px-2.5 py-2 transition-colors",
+                    line ? PICKED_ROW : "hover:bg-[var(--background)]",
                 )}
-                onClick={() => !isSelected && toggleProduct(product)}
+                onClick={() => !line && toggleProduct(product)}
             >
                 <ProductThumb product={product} />
 
-                {/* Product Info */}
-                <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm text-foreground truncate">{product.name}</p>
-                    <div className="flex flex-wrap items-baseline gap-x-2">
-                        <p className="text-sm font-mono text-green-700 font-bold">{formatIQD(product.price)}</p>
+                <div className="min-w-0 flex-1">
+                    {/* The whole name, on two lines if it needs them: a cut name hides which of two perfumes this is. */}
+                    <p dir="auto" data-testid="picker-name" className="line-clamp-2 text-left text-[13.5px] font-bold leading-snug text-foreground">{nameOf(product.name)}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="text-[13px] font-bold text-foreground tabular-nums">{formatIQD(product.price)}</span>
                         {!product.is_filler && <StockLeft product={product} />}
+                        {sold > 0 && <span className="text-[11.5px] text-muted tabular-nums">{t("orders.productPicker.sold", { count: sold })}</span>}
                     </div>
-                    {isSelected && selectedData && (
-                        <div className="flex items-center gap-1 mt-1.5" onClick={(e) => e.stopPropagation()}>
+                    {line && (
+                        <div className="mt-1.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                             <button
                                 type="button"
                                 onClick={() => setOpenBox(product.id, false)}
                                 className={cn(
-                                    "px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all",
-                                    !selectedData.isOpenBox
-                                        ? "bg-green-600 text-white"
-                                        : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                                    "rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors",
+                                    !line.isOpenBox ? "bg-green-600 text-white" : TOGGLE_OFF,
                                 )}
                             >
-                                جديد
+                                {t("orderDetail.newBox")}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setOpenBox(product.id, true)}
                                 className={cn(
-                                    "px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all",
-                                    selectedData.isOpenBox
-                                        ? "bg-amber-500 text-white"
-                                        : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                                    "rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors",
+                                    line.isOpenBox ? "bg-amber-500 text-white" : TOGGLE_OFF,
                                 )}
                             >
-                                علبة مفتوحة{product.open_box_quantity > 0 ? ` (${product.open_box_quantity})` : ""}
+                                {t("orderDetail.openBox")}{product.open_box_quantity > 0 ? ` (${product.open_box_quantity})` : ""}
                             </button>
                         </div>
                     )}
                 </div>
 
-                {/* Quantity Controls or Checkbox */}
-                {isSelected && selectedData ? (
-                    lineControls(product.id, selectedData.quantity)
+                {line ? (
+                    lineControls(product.id, line.quantity)
                 ) : (
                     <button
+                        type="button"
                         onClick={(e) => { e.stopPropagation(); toggleProduct(product); }}
-                        className="w-8 h-8 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 flex items-center justify-center transition-colors shrink-0"
+                        aria-label={t("orders.quickAdd.add", { name: product.name })}
+                        className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-green-100 text-green-700 transition-colors hover:bg-green-200"
                     >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="h-4 w-4" />
                     </button>
                 )}
             </div>
         );
     };
 
-    // The wide picker. A search looks through everything; otherwise the tab
-    // decides: the everyday stock by sales, the whole catalogue (the filler
-    // included), or only what has an open box on the shelf.
-    const everything = [...mainProducts, ...fillerProducts];
-    const gridProducts = search.trim() !== "" || (tab === "top" && mainProducts.length === 0) ? everything
-        : tab === "top" ? mainProducts
-            : tab === "all" ? everything
-                : everything.filter((p) => (p.open_box_quantity ?? 0) > 0);
-
-    /** One product of the wide picker: its photo large, price, what is left, and the count once picked. */
-    const renderCard = (product: Product) => {
-        const variants = sellableVariants(product);
-        if (variants.length > 0) {
-            const hasPicked = variants.some((variant) => selectedLines.has(lineKey(product.id, variant.id)));
-            // Sizes need room: an opened or picked product takes the whole row.
-            if (expanded.has(product.id) || hasPicked) {
-                return <div key={product.id} className="col-span-full">{renderVariantRow(product, variants)}</div>;
-            }
-            return (
-                <button key={product.id} type="button" onClick={() => toggleProduct(product)} aria-expanded={false} className={cn(GRID_CARD, "hover:border-green-400")} data-testid="picker-card">
-                    <ProductPhoto product={product} />
-                    <span dir="auto" className="line-clamp-2 min-h-[2.5rem] w-full text-left text-sm font-bold leading-5 text-foreground">{product.name}</span>
-                    <span className="flex items-center justify-between gap-2 text-xs text-muted">
-                        {t("orders.productPicker.variantCount", { count: String(variants.length) })}
-                        <ChevronDown className="h-4 w-4 shrink-0" />
-                    </span>
-                </button>
-            );
-        }
-        const line = selectedLines.get(product.id);
-        return (
-            <div key={product.id} className={cn(GRID_CARD, line ? GRID_CARD_ON : "hover:border-green-400")} data-testid="picker-card" data-picked={line ? "" : undefined}>
-                <button
-                    type="button"
-                    onClick={() => {
-                        toggleProduct(product);
-                        // From the open-box tab, the piece picked is the open one.
-                        if (tab === "open" && !line) setOpenBox(product.id, true);
-                    }}
-                    aria-pressed={Boolean(line)}
-                    className="flex flex-col gap-2 text-start"
-                >
-                    <ProductPhoto product={product} />
-                    {/* dir="auto": a long Arabic name is cut at its end, not at its first letters. */}
-                    <span dir="auto" className="line-clamp-2 min-h-[2.5rem] w-full text-left text-sm font-bold leading-5 text-foreground">{product.name}</span>
-                </button>
-                <div className="flex items-end justify-between gap-2">
-                    <div className="min-w-0">
-                        <p className="text-sm font-bold tabular-nums text-foreground">{formatIQD(product.price)}</p>
-                        {!product.is_filler && <StockLeft product={product} />}
-                    </div>
-                    {line ? (
-                        <div className="flex h-8 shrink-0 items-center rounded-[10px] border border-green-600 text-green-700">
-                            <button
-                                type="button"
-                                // At one, taking one off takes the product out.
-                                onClick={() => (line.quantity > 1 ? updateQuantity(product.id, -1) : removeLine(product.id))}
-                                className="flex h-full w-8 items-center justify-center rounded-l-[9px] hover:bg-green-50"
-                                aria-label={t("orderWindow.items.less")}
-                            >
-                                <Minus className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="w-6 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
-                            <button
-                                type="button"
-                                onClick={() => updateQuantity(product.id, 1)}
-                                className="flex h-full w-8 items-center justify-center rounded-r-[9px] hover:bg-green-50"
-                                aria-label={t("orderWindow.items.more")}
-                            >
-                                <Plus className="h-3.5 w-3.5" />
-                            </button>
-                        </div>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                toggleProduct(product);
-                                if (tab === "open") setOpenBox(product.id, true);
-                            }}
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-green-300 bg-green-50 text-green-700 transition-colors hover:bg-green-100"
-                            aria-label={`${t("orders.productPicker.addOne")}: ${product.name}`}
-                        >
-                            <Plus className="h-4 w-4" />
-                        </button>
-                    )}
-                </div>
-                {line && (
-                    <div role="group" className="flex items-center gap-1">
-                        <button
-                            type="button"
-                            aria-pressed={!line.isOpenBox}
-                            onClick={() => setOpenBox(product.id, false)}
-                            className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors", !line.isOpenBox ? "bg-green-600 text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200")}
-                        >
-                            {t("orderDetail.newBox")}
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={line.isOpenBox}
-                            onClick={() => setOpenBox(product.id, true)}
-                            className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors", line.isOpenBox ? "bg-amber-500 text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200")}
-                        >
-                            {t("orderDetail.openBox")}{product.open_box_quantity > 0 ? ` (${product.open_box_quantity})` : ""}
-                        </button>
-                    </div>
-                )}
-            </div>
-        );
-    };
+    /** The title of a part of the list. */
+    const partTitle = (label: string, count?: number, icon?: ReactNode) => (
+        <div className="flex items-center gap-1.5 px-2.5 pb-1 pt-2.5 text-[11.5px] font-bold text-muted">
+            {icon}
+            <span>{label}</span>
+            {count !== undefined && <span className="ml-auto tabular-nums">{count}</span>}
+        </div>
+    );
 
     const totalSelected = selectedLines.size;
-    const totalValue = Array.from(selectedLines.values()).reduce(
-        (sum, { product, variant, quantity }) => sum + ((variant?.price ?? product.price) * quantity), 0
-    );
+    const picked = Array.from(selectedLines.values());
+    const totalPieces = picked.reduce((sum, { quantity }) => sum + quantity, 0);
+    const totalValue = picked.reduce((sum, { product, variant, quantity }) => sum + ((variant?.price ?? product.price) * quantity), 0);
 
     // A Radix dialog, not a bare body portal: opened over another Radix
     // dialog (order details, the Replace sheet) it joins that dialog's layer
@@ -468,66 +378,48 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
                 <DialogPrimitive.Overlay className="fixed inset-0 z-[9999] bg-black/50 data-[state=open]:animate-fade-in" />
                 <DialogPrimitive.Content
                     aria-describedby={undefined}
-                    data-picker-layout={layout}
-                    className={cn(
-                        "fixed left-1/2 top-1/2 z-[9999] flex w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--card-border)] bg-white shadow-2xl data-[state=open]:animate-fade-in",
-                        isGrid ? "max-w-[860px]" : "max-w-md",
-                    )}
-                    style={{ maxHeight: isGrid ? 'min(86vh, 740px)' : 'min(80vh, 600px)' }}
+                    className="fixed left-1/2 top-1/2 z-[9999] flex w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[22px] border border-[var(--card-border)] bg-white shadow-2xl data-[state=open]:animate-fade-in"
+                    style={{ maxHeight: 'min(88vh, 740px)' }}
                 >
-                    {/* Header */}
-                    <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--card-border)] bg-[var(--background)] shrink-0">
-                        <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-[var(--pastel-green)] flex items-center justify-center">
-                                <Package className="w-4 h-4 text-green-700" />
-                            </div>
-                            <div>
-                                <DialogPrimitive.Title className="font-bold text-foreground">{t("orders.productPicker.title")}</DialogPrimitive.Title>
-                                <p className="text-xs text-muted">{totalShown} {t("orders.productPicker.product")} • {totalSelected} {t("orders.productPicker.selected")}</p>
-                            </div>
+                    {/* Title and search: the cursor waits in the search box, so typing finds a product at once. */}
+                    <div className="shrink-0 border-b border-[var(--card-border)] bg-white px-4 pb-3 pt-3.5">
+                        <div className="flex items-center justify-between gap-3">
+                            <DialogPrimitive.Title className="text-base font-bold text-foreground">{t("orders.productPicker.title")}</DialogPrimitive.Title>
+                            <button
+                                type="button"
+                                onClick={handleClose}
+                                aria-label={t("orders.productPicker.close")}
+                                className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--background)] text-muted transition-colors hover:text-foreground"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
                         </div>
-                        <button
-                            onClick={handleClose}
-                            className="w-8 h-8 rounded-lg hover:bg-[var(--card-border)] flex items-center justify-center transition-all"
-                        >
-                            <X className="w-4 h-4 text-muted" />
-                        </button>
-                    </div>
-
-                    {/* Search */}
-                    <div className="p-3 border-b border-[var(--card-border)] bg-white shrink-0">
-                        <div className="relative">
-                            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+                        <div className="relative mt-3">
+                            <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-muted" />
                             <input
                                 type="text"
+                                dir="auto"
+                                autoFocus
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder={t("orders.productPicker.search")}
-                                className="w-full h-10 pr-10 pl-4 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-sm text-right focus:outline-none focus:ring-2 focus:ring-[var(--pastel-green)] focus:border-transparent"
+                                className="h-[46px] w-full rounded-[14px] border border-[var(--card-border)] bg-[var(--background)] pl-10 pr-24 text-left text-sm font-medium text-foreground placeholder:font-normal placeholder:text-muted focus:border-gray-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-gray-900/5"
                             />
+                            <span className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-xs text-muted tabular-nums" data-testid="picker-count">
+                                {t(isSearching ? "orders.productPicker.results" : "orders.productPicker.count", { count: totalShown })}
+                                {search !== "" && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearch("")}
+                                        aria-label={t("orders.productPicker.clearSearch")}
+                                        className="flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors hover:bg-[var(--card-border)] hover:text-foreground"
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
+                            </span>
                         </div>
                     </div>
-
-                    {/* The wide picker's tabs; a search looks through everything, so they rest while one is typed. */}
-                    {isGrid && search.trim() === "" && (
-                        <div role="tablist" className="flex shrink-0 items-center gap-1.5 bg-white px-4 pt-3">
-                            {PICKER_TABS.map((option) => (
-                                <button
-                                    key={option}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={tab === option}
-                                    onClick={() => setTab(option)}
-                                    className={cn(
-                                        "h-[30px] rounded-[10px] border px-3 text-xs font-semibold transition-colors",
-                                        tab === option ? "border-gray-900 bg-gray-900 text-white" : "border-[var(--card-border)] bg-white text-foreground hover:bg-[var(--background)]",
-                                    )}
-                                >
-                                    {t(`orders.productPicker.tab.${option}`)}
-                                </button>
-                            ))}
-                        </div>
-                    )}
 
                     {/* Product List - Scrollable */}
                     <div className="flex-1 overflow-y-auto overscroll-contain" style={{ minHeight: 0 }}>
@@ -540,20 +432,16 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
                                 <Package className="w-10 h-10 mx-auto mb-2 opacity-40" />
                                 <p className="text-sm">{t("orders.productPicker.noProducts")}</p>
                             </div>
-                        ) : isGrid ? (
-                            gridProducts.length === 0 ? (
-                                <div className="py-12 text-center text-muted">
-                                    <Package className="mx-auto mb-2 h-10 w-10 opacity-40" />
-                                    <p className="text-sm">{t("orders.productPicker.noProducts")}</p>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-3 gap-3 p-4 lg:grid-cols-4" data-testid="picker-grid">
-                                    {gridProducts.map(renderCard)}
-                                </div>
-                            )
                         ) : (
-                            <div className="p-2 space-y-1.5">
-                                {mainProducts.map(renderRow)}
+                            <div className="space-y-1 p-2">
+                                {showParts && partTitle(t("orders.productPicker.top"), undefined, <Zap aria-hidden="true" className="h-3.5 w-3.5" />)}
+                                {(showParts ? mainProducts.slice(0, soldCount) : mainProducts).map(renderRow)}
+                                {showParts && mainProducts.length > soldCount && (
+                                    <>
+                                        {partTitle(t("orders.productPicker.rest"), mainProducts.length - soldCount)}
+                                        {mainProducts.slice(soldCount).map(renderRow)}
+                                    </>
+                                )}
 
                                 {fillerProducts.length > 0 && (
                                     <div className="pt-1.5">
@@ -582,7 +470,7 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
                                         </button>
 
                                         {fillerExpanded && (
-                                            <div className="mt-1.5 space-y-1.5">
+                                            <div className="mt-1.5 space-y-1">
                                                 {fillerProducts.map(renderRow)}
                                             </div>
                                         )}
@@ -592,29 +480,30 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
                         )}
                     </div>
 
-                    {/* Footer */}
-                    <div className="flex items-center justify-between p-4 bg-[var(--background)] border-t border-[var(--card-border)] shrink-0">
-                        <div>
+                    {/* Footer: what is picked so far, in pieces and money. */}
+                    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--background)] px-4 py-3">
+                        <div className="min-w-0" data-testid="picker-summary">
                             {totalSelected > 0 && (
-                                <p className="text-sm">
-                                    <span className="text-muted">{totalSelected} {t("orders.productPicker.product")}</span>
-                                    <span className="mx-2">•</span>
-                                    <span className="font-bold font-mono text-green-700">{formatIQD(totalValue)}</span>
-                                </p>
+                                <>
+                                    <p className="text-[13.5px] font-bold text-foreground">{t("orders.productPicker.pieces", { count: totalPieces })}</p>
+                                    <p className="text-xs text-muted tabular-nums">{formatIQD(totalValue)}</p>
+                                </>
                             )}
                         </div>
                         <div className="flex items-center gap-2">
                             <button
+                                type="button"
                                 onClick={handleClose}
                                 className="px-4 py-2 text-sm font-medium text-muted hover:text-foreground transition-colors"
                             >
                                 {t("orders.productPicker.cancel")}
                             </button>
                             <button
+                                type="button"
                                 onClick={handleConfirm}
                                 disabled={totalSelected === 0}
                                 className={cn(
-                                    "flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all",
+                                    "flex h-[42px] items-center gap-2 rounded-[13px] px-5 text-sm font-bold transition-all",
                                     totalSelected > 0
                                         ? "bg-[var(--button-success)] text-white hover:bg-[var(--button-success-hover)] shadow-md"
                                         : "bg-gray-200 text-gray-400 cursor-not-allowed"
@@ -631,27 +520,18 @@ export function ProductPicker({ open, onClose, onSelect, layout = "list" }: Prod
     );
 }
 
-/** The large photo of a card in the wide picker; a product without one shows its colour. */
-function ProductPhoto({ product }: { product: Product }) {
-    return product.image_url ? (
-        <img src={product.image_url} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-[11px] object-cover" />
-    ) : (
-        <span className="flex aspect-[4/3] w-full items-center justify-center rounded-[11px]" style={{ backgroundColor: product.tag_color || '#e5e7eb' }}>
-            <Package className="h-8 w-8 text-white/80" />
-        </span>
-    );
-}
-
 function ProductThumb({ product }: { product: Product }) {
     return product.image_url ? (
         <img
             src={product.image_url}
-            alt={product.name}
-            className="w-12 h-12 rounded-lg object-cover shrink-0"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="h-11 w-11 shrink-0 rounded-xl object-cover"
         />
     ) : (
         <div
-            className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
             style={{ backgroundColor: product.tag_color || '#e5e7eb' }}
         >
             <Package className="w-5 h-5 text-white/80" />
@@ -659,26 +539,41 @@ function ProductThumb({ product }: { product: Product }) {
     );
 }
 
+/** A row or size group the order already holds. The pastel has no dark value, so dark gets its own tint. */
+const PICKED_ROW = "bg-[var(--pastel-green-light)] ring-1 ring-green-300 dark:bg-green-400/10 dark:ring-green-500/40";
+/** The new / open-box choice that is not the picked one. */
+const TOGGLE_OFF = "bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-zinc-700/70 dark:text-zinc-200 dark:hover:bg-zinc-700";
+
+const STOCK_PILL = "inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold tabular-nums";
+const STOCK_TONE = {
+    ok: "bg-green-50 text-green-700 dark:bg-green-400/15 dark:text-green-300",
+    low: "bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-200",
+    out: "bg-red-50 text-red-700 dark:bg-red-400/15 dark:text-red-300",
+    quiet: "bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300",
+} as const;
+
 /**
- * What is free to sell, so staff see it while adding the item: new = on hand
- * minus confirmed orders; open box = open_box_quantity (already net of
- * confirmed open-box orders). Below zero reads as oversold.
+ * What is free to sell, in a colour that says it before the number is read:
+ * new = on hand minus confirmed orders; open box = open_box_quantity (already
+ * net of confirmed open-box orders). Below zero reads as oversold.
  */
 function StockLeft({ product }: { product: Product }) {
+    const { t } = useLanguage();
     const fresh = (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0);
     const openBox = product.open_box_quantity ?? 0;
-    const tone = (n: number, lowAt: number) =>
-        n < 0 ? "text-red-600" : n === 0 ? "text-gray-400" : n <= lowAt ? "text-amber-600" : "text-gray-500";
+    const freshLabel = fresh < 0 ? t("orders.productPicker.stock.over", { count: Math.abs(fresh) })
+        : fresh === 0 ? t("orders.productPicker.stock.out")
+            : fresh <= (product.low_stock_threshold ?? 5) ? t("orders.productPicker.stock.low", { count: fresh })
+                : t("orders.productPicker.stock.left", { count: fresh });
+    const freshTone = fresh <= 0 ? STOCK_TONE.out : fresh <= (product.low_stock_threshold ?? 5) ? STOCK_TONE.low : STOCK_TONE.ok;
     return (
-        <span className="text-[11px] font-medium tabular-nums">
-            <span className={tone(fresh, product.low_stock_threshold ?? 5)}>
-                جديد {fresh < 0 ? `${Math.abs(fresh)} زيادة` : `${fresh} متبقي`}
-            </span>
+        <>
+            <span data-testid="picker-stock" className={cn(STOCK_PILL, freshTone)}>{freshLabel}</span>
             {openBox !== 0 && (
-                <span className={tone(openBox, 1)}>
-                    {" · "}مفتوحة {openBox < 0 ? `${Math.abs(openBox)} زيادة` : openBox}
+                <span data-testid="picker-open-box" className={cn(STOCK_PILL, openBox < 0 ? STOCK_TONE.out : STOCK_TONE.quiet)}>
+                    {openBox < 0 ? t("orders.productPicker.stock.openOver", { count: Math.abs(openBox) }) : t("orders.productPicker.stock.open", { count: openBox })}
                 </span>
             )}
-        </span>
+        </>
     );
 }

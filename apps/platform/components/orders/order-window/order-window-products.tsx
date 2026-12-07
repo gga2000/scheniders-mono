@@ -10,6 +10,7 @@ import { computeCodAmount, computeRefundPayout, isPrepaid, orderReceipt, refundF
 import { discountShare, inferDiscountRule } from "@/lib/orders/discount-rule";
 import { GiftChip } from "../card/gift-chip";
 import { OrderAdProfit } from "../order-ad-profit";
+import { QuickAddRow } from "../quick-add-row";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OrderWindowDiscount } from "./order-window-discount";
 import { OrderWindowPayment, paymentLine } from "./order-window-payment";
@@ -30,7 +31,7 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
  */
 export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
-    const { order, isEditing, formData, updateFormData, handleAddItem, handleUpdateItemQuantity, handleRemoveItem, discountRule, applyDiscountRule, t } = m;
+    const { order, isEditing, formData, updateFormData, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, discountRule, applyDiscountRule, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
     const currentItems = (): OrderItem[] => formData.items ?? order.items ?? [];
@@ -172,6 +173,14 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
 
             {isEditing ? (
                 <>
+                    {/* The shop's usual few products in one press; the button above opens the whole list. */}
+                    <QuickAddRow
+                        items={items}
+                        onAdd={handleProductSelect}
+                        onQuantity={handleUpdateItemQuantity}
+                        onBrowse={handleAddItem}
+                        className="border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5"
+                    />
                     <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
                         <OrderWindowDiscount
                             subtotal={editedSubtotal}

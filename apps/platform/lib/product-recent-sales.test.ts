@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { foldUnitsSold, linesFromOrderItems, sortByRecentSales } from "./product-recent-sales";
+import { foldUnitsSold, linesFromOrderItems, sortByRecentSales, topSellers } from "./product-recent-sales";
 
 const products = [
     { id: "p1", name: "Blue", sku: "SKU-1" },
@@ -47,5 +47,19 @@ describe("sortByRecentSales", () => {
     it("is stable for ties and leaves the list untouched with no sales", () => {
         expect(sortByRecentSales(products, new Map([["p4", 2], ["p2", 2]])).map((p) => p.id)).toEqual(["p2", "p4", "p1", "p3"]);
         expect(sortByRecentSales(products, new Map()).map((p) => p.id)).toEqual(["p1", "p2", "p3", "p4"]);
+    });
+});
+
+describe("topSellers", () => {
+    const products = [{ id: "p1" }, { id: "p2" }, { id: "p3" }, { id: "p4" }];
+
+    it("gives the most sold first, up to the limit", () => {
+        const units = new Map([["p2", 4], ["p3", 9], ["p1", 1]]);
+        expect(topSellers(products, units, 2).map((p) => p.id)).toEqual(["p3", "p2"]);
+    });
+
+    it("leaves out what did not sell, so a quiet shop is offered nothing", () => {
+        expect(topSellers(products, new Map([["p4", 2]]), 4).map((p) => p.id)).toEqual(["p4"]);
+        expect(topSellers(products, new Map(), 4)).toEqual([]);
     });
 });
