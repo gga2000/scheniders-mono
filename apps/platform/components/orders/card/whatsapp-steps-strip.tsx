@@ -7,7 +7,6 @@ import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useOrderWhatsApp } from "@/hooks/use-order-whatsapp";
 import { readSetting, useSettings } from "@/hooks/use-settings";
-import { parseFollowUpWindow } from "@/lib/follow-up-window";
 import { buildWaView, type StepMark, type WaAutoSend, type WaCaption, type WaLine, type WaSender, type WaView } from "@/lib/orders/whatsapp-steps";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
@@ -35,9 +34,12 @@ function useAutoSend(): WaAutoSend | null | undefined {
         if (!value.enabled) return null;
         return {
             enabled: true,
-            reminders: value.reminder_enabled !== false,
-            window: parseFollowUpWindow(value.reminder_window),
-            discountPercent: value.default_discount_percent || 10,
+            reminders: value.reminder_enabled,
+            reminderDelayHours: value.reminder_delay_hours,
+            discounts: value.discount_enabled,
+            discountDelayHours: value.discount_delay_hours,
+            window: value.reminder_window,
+            discountPercent: value.default_discount_percent,
         };
     }, [settings, loaded]);
 }

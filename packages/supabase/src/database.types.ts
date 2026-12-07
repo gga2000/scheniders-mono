@@ -10978,6 +10978,10 @@ export type Database = {
       uuid_generate_v4: { Args: never; Returns: string }
       value_tier_calc: { Args: { p_completed: number }; Returns: string }
       wallet_daily_spend_iqd: { Args: { _tenant_id: string }; Returns: number }
+      whatsapp_auto_send_stats: {
+        Args: { _days?: number; _tenant_id: string }
+        Returns: Json
+      }
       whatsapp_message_price: {
         Args: { _marketing: boolean; _tenant_id: string }
         Returns: number

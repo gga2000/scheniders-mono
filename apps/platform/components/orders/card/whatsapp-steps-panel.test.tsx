@@ -17,7 +17,15 @@ afterEach(cleanup);
 const people: WaPeople = { of: () => ({ name: "Noor", avatar: null }) };
 const order = { id: "o1", order_id: "4261207013", customer_name: "Hussein" } as Order;
 const NOW = new Date("2026-12-06T23:30:00Z").getTime();
-const AUTO: WaAutoSend = { enabled: true, reminders: true, window: DEFAULT_FOLLOW_UP_WINDOW, discountPercent: 10 };
+const AUTO: WaAutoSend = {
+    enabled: true,
+    reminders: true,
+    reminderDelayHours: 6,
+    discounts: true,
+    discountDelayHours: 4,
+    window: DEFAULT_FOLLOW_UP_WINDOW,
+    discountPercent: 10,
+};
 
 function message(over: Partial<WaMessage>): WaMessage {
     return {

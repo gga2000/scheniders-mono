@@ -11,7 +11,15 @@ import {
 } from "./whatsapp-steps";
 
 const ORDER_ID = "0b6f7c1e-0000-4000-8000-000000000001";
-const AUTO: WaAutoSend = { enabled: true, reminders: true, window: { start_hour: 10, end_hour: 20 }, discountPercent: 10 };
+const AUTO: WaAutoSend = {
+    enabled: true,
+    reminders: true,
+    reminderDelayHours: 6,
+    discounts: true,
+    discountDelayHours: 4,
+    window: { start_hour: 10, end_hour: 20 },
+    discountPercent: 10,
+};
 
 function order(overrides: Partial<WaOrder> = {}): WaOrder {
     return { id: ORDER_ID, status: "contacted", created_at: "2026-12-06T05:51:00.000Z", contact_count: 1, ...overrides };
@@ -191,10 +199,40 @@ describe("buildWaView: waiting orders, automatic sending", () => {
         expect(v.strip.caption).toEqual({ kind: "call" });
     });
 
-    it("keeps reminders off when the shop switched them off", () => {
-        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false } });
+    it("keeps reminders and discounts off when the shop switched them off", () => {
+        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false, discounts: false } });
         if (v?.strip.mode !== "running") throw new Error("running");
         expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "off", "off"]);
+    });
+
+    it("with the reminder off, promises the discount at the time it would have followed the reminder", () => {
+        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false } });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "off", "next"]);
+        expect(v.strip.upcoming).toEqual([{ step: "discount", at: "2026-12-06T15:51:00.000Z" }]);
+    });
+
+    it("promises the reminder at the shop's own hours", () => {
+        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminderDelayHours: 2 } });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.upcoming[0]).toEqual({ step: "reminder", at: "2026-12-06T07:51:00.000Z" });
+    });
+
+    it("promises no discount after the reminder when the shop switched discounts off", () => {
+        const v = view([...confirmation(), ...reminder()], {
+            order: { contact_count: 2 },
+            now: "2026-12-06T12:00:00.000Z",
+            auto: { ...AUTO, discounts: false },
+        });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "done", "off"]);
+        expect(v.strip.upcoming).toEqual([]);
+    });
+
+    it("before the reminder goes, shows no discount coming when discounts are off", () => {
+        const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, discounts: false } });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "next", "off"]);
     });
 
     it("shows who sent it when a person did", () => {

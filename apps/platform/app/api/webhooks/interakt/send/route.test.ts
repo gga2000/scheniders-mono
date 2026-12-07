@@ -41,7 +41,7 @@ vi.mock("@/lib/whatsapp-error-handler", () => ({
     flagOrderForWhatsAppFailure: vi.fn(),
     clearWhatsAppFailureFlags: vi.fn(),
 }));
-vi.mock("@/lib/follow-up-schedule", () => ({ scheduleReminderAfterConfirmation: vi.fn() }));
+vi.mock("@/lib/follow-up-schedule", () => ({ scheduleFollowUpAfterConfirmation: vi.fn() }));
 
 import { POST } from "./route";
 import { sendTemplateMessage } from "@/lib/interakt";
