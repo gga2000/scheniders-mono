@@ -28,6 +28,7 @@ const state: { messages: WaMessage[]; replies: WaReply[]; view: WaView | null; h
 };
 const messageCalls: { type: string; number: string }[] = [];
 
+vi.mock("@/components/orders/card/use-wa-people", () => ({ useWaPeople: () => ({ of: () => null }) }));
 vi.mock("@/hooks/use-order-whatsapp", () => ({ useOrderWhatsApp: () => ({ data: { rows: [], changes: [] } }) }));
 vi.mock("@/hooks/use-wa-auto-send", () => ({
     useWaAutoSend: () =>
@@ -125,11 +126,35 @@ describe("WhatsAppTemplatePanel", () => {
         expect(screen.queryByText(/orders\.tpl\.line\./)).toBeNull();
     });
 
-    it("says the customer's answer, which the tiles can't", () => {
+    it("lists what passed with the customer, his own words included, and what the bot sends next", () => {
+        state.auto = true;
         state.messages = [confirmationSent];
-        state.replies = [{ key: "r1", at: "2026-12-07T00:20:00Z", action: null, button: null, text: "بعد يومين" }];
+        const reply: WaReply = { key: "r1", at: "2026-12-07T00:20:00Z", action: null, button: null, text: "بعد يومين" };
+        state.view = {
+            strip: {
+                mode: "running",
+                steps: [
+                    { key: "confirmation", mark: "done", message: confirmationSent, dueAt: null },
+                    { key: "reminder", mark: "next", message: null, dueAt: "2099-01-01T06:12:00Z" },
+                    { key: "discount", mark: "next", message: null, dueAt: null },
+                ],
+                caption: null,
+                upcoming: [],
+            },
+            messages: [confirmationSent],
+            replies: [reply],
+            discountPercent: 10,
+        };
         show();
-        expect(screen.getByText(/orders\.tpl\.line\.reply/).textContent).toContain("بعد يومين");
+        const list = screen.getByRole("region", { name: "orders.tpl.history" });
+        const rows = [...list.querySelectorAll("li")].map((li) => li.getAttribute("data-kind"));
+        expect(rows).toEqual(["message", "reply", "upcoming", "upcoming"]);
+        expect(list.textContent).toContain("بعد يومين");
+    });
+
+    it("leaves the list out when nothing has passed yet and the bot sends nothing", () => {
+        show();
+        expect(screen.queryByRole("region", { name: "orders.tpl.history" })).toBeNull();
     });
 
     it("shows the message the customer really gets, and puts the picked discount in without a new read", () => {

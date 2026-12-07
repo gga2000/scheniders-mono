@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
-import { AlertTriangle, Bell, Bot, Check, Copy, Gift, Info, Loader2, MessageCircle, Send, Users, X } from "lucide-react";
+import { AlertTriangle, Bell, Bot, Check, Clock, Copy, Gift, Info, Loader2, MessageCircle, Send, Users, X } from "lucide-react";
 import { cn, formatIQD, generateWhatsAppLink } from "@/lib/utils";
 import { fillMessageTemplate } from "@/lib/fill-message-template";
 import { formatPhoneGrouped, validatePhoneDetailed } from "@/lib/order-utils";
@@ -16,7 +16,6 @@ import {
     STEP_KEYS,
     type StepKey,
     type WaMessage,
-    type WaReply,
 } from "@/lib/orders/whatsapp-steps";
 import { orderMessageText } from "@/lib/whatsapp-message-text";
 import type { MessageTemplate, Order } from "@/lib/supabase";
@@ -29,6 +28,8 @@ import { STORE_CONTACT_MISSING, useWhatsAppMessage } from "@/hooks/use-whatsapp-
 import { authedFetch } from "@/lib/authed-fetch";
 import { useWaText } from "@/components/orders/card/whatsapp-steps-text";
 import { WhatsAppGlyph } from "@/components/orders/auto-send/whatsapp-glyph";
+import { historyItemsOf, WhatsAppHistoryList } from "@/components/orders/card/whatsapp-steps-panel";
+import { useWaPeople } from "@/components/orders/card/use-wa-people";
 import { WhatsAppPreview } from "@/components/settings/custom-whatsapp/whatsapp-preview";
 
 interface WhatsAppTemplatePanelProps {
@@ -46,7 +47,6 @@ const ICONS: Record<StepKey, typeof MessageCircle> = { confirmation: MessageCirc
 /** contact_count once each message went (the cron's own rule, cron/auto-follow-up). */
 const SENT_BY_COUNT: Record<StepKey, number> = { confirmation: 1, reminder: 2, discount: 3 };
 const DISCOUNT_STEPS = [5, 10, 15, 20];
-const NO_PEOPLE = { of: () => null };
 
 /**
  * Send one of the three order messages from the shop's WhatsApp number, to one
@@ -85,7 +85,8 @@ function PanelBody({
 }: WhatsAppTemplatePanelProps & { targets: Order[]; first: Order }) {
     const { t } = useLanguage();
     const dir = useTextDir();
-    const text = useWaText(NO_PEOPLE);
+    const people = useWaPeople(first);
+    const text = useWaText(people);
     const queryClient = useQueryClient();
     const recordContact = useRecordContact();
     const isBulk = targets.length > 1;
@@ -96,14 +97,15 @@ function PanelBody({
     const auto = useWaAutoSend();
     const { data } = useOrderWhatsApp(first);
     const story = useMemo(() => {
-        const { messages, replies } = data ? collectOrderWhatsApp(data.rows, first) : { messages: [], replies: [] };
+        const { messages } = data ? collectOrderWhatsApp(data.rows, first) : { messages: [] };
         const sent = Object.fromEntries(STEP_KEYS.map((k) => [k, bestMessage(messages, k)])) as Record<StepKey, WaMessage | null>;
         const view = data && auto !== undefined ? buildWaView({ order: first, rows: data.rows, changes: data.changes, auto, now: new Date(now) }) : null;
         const due = Object.fromEntries(
             STEP_KEYS.map((k) => [k, view?.strip.mode === "running" ? (view.strip.steps.find((s) => s.key === k)?.dueAt ?? null) : null]),
         ) as Record<StepKey, string | null>;
-        return { messages, replies, sent, due };
+        return { sent, due, view };
     }, [data, auto, first, now]);
+    const history = !isBulk && story.view ? historyItemsOf(story.view) : [];
 
     // Several orders: who still needs each message, by the same count the bot goes by.
     const needs = (k: StepKey) => targets.filter((o) => (o.contact_count || 0) < SENT_BY_COUNT[k]);
@@ -373,7 +375,6 @@ function PanelBody({
                 </div>
 
                 <div className="flex flex-col gap-3 px-[22px] pt-3.5 empty:hidden lg:col-start-1 lg:row-start-2 lg:pb-2">
-                    {!isBulk && <StoryLine messages={story.messages} replies={story.replies} text={text} now={now} />}
                     {!isBulk && <BotLine step={step} order={first} sent={story.sent} due={story.due} auto={!!auto?.enabled} text={text} now={now} />}
                     {isBulk && <BulkNames targets={targets} />}
                     {isBulk && skipped > 0 && (
@@ -405,6 +406,24 @@ function PanelBody({
                         <div role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-800 dark:bg-rose-500/10 dark:text-rose-300">
                             {error}
                         </div>
+                    )}
+                    {/* What already passed with this customer, his own words included, and what the bot sends next
+                        (Ali 12-07: fill the space beside the phone). The same list as the card's WhatsApp box. */}
+                    {story.view && history.length > 0 && (
+                        <section aria-label={t("orders.tpl.history")} className="flex flex-col gap-2.5 pt-1">
+                            <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-muted-foreground">
+                                <Clock className="h-3.5 w-3.5" />
+                                {t("orders.tpl.history")}
+                            </span>
+                            <WhatsAppHistoryList
+                                items={history}
+                                view={story.view}
+                                auto={auto ?? null}
+                                text={text}
+                                now={now}
+                                className="max-h-[300px] overflow-y-auto overscroll-contain"
+                            />
+                        </section>
                     )}
                 </div>
 
@@ -534,33 +553,6 @@ function Path({
 }
 
 type WaTextApi = ReturnType<typeof useWaText>;
-
-/**
- * What the path's tiles cannot say: the customer's last answer, or why a message
- * did not arrive. Sent, delivered and read are on the tiles, so not said twice.
- */
-function StoryLine({ messages, replies, text, now }: { messages: WaMessage[]; replies: WaReply[]; text: WaTextApi; now: number }) {
-    const { t } = text;
-    const last = [...messages].reverse().find((m) => m.purpose === "confirmation" || m.purpose === "reminder" || m.purpose === "discount") ?? null;
-    const reply = replies[replies.length - 1] ?? null;
-    if (reply && (!last || new Date(reply.at).getTime() >= new Date(last.at).getTime())) {
-        return (
-            <Note tone="plain" icon={MessageCircle}>
-                {reply.text
-                    ? t("orders.tpl.line.reply", { time: text.when(reply.at, now), text: reply.text })
-                    : t("orders.tpl.line.tapped", { time: text.when(reply.at, now), button: reply.button ?? "" })}
-            </Note>
-        );
-    }
-    if (last && last.via !== "phone" && last.state === "failed") {
-        return (
-            <Note tone="warn" icon={AlertTriangle}>
-                {t("orders.tpl.line.failed", { step: text.title(last.purpose), reason: text.failure(last.failure) })}
-            </Note>
-        );
-    }
-    return null;
-}
 
 /** When the bot will send this message by itself, so it is not sent twice. */
 function BotLine({
