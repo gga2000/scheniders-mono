@@ -63,6 +63,8 @@ export const autoSendStatusSchema = z.object({
     /** The last automatic message that went out (ISO), or null. */
     lastSentAt: z.string().nullable(),
     failedInRow: z.number().int().min(0),
+    /** Whether staff can send from the shop's number at all (the message window); the wallet can still refuse one send. */
+    handSendOn: z.boolean(),
 });
 
 export type AutoSendStatus = z.infer<typeof autoSendStatusSchema>;

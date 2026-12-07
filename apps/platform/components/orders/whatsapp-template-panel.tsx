@@ -1,642 +1,699 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
-import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@scheniders/ui/dialog";
-import {
-    MessageCircle,
-    Copy,
-    Check,
-    Bell,
-    Gift,
-    ArrowRight,
-    Phone,
-    Eye,
-    EyeOff,
-    Send,
-    Loader2,
-    Clock,
-} from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
+import { AlertTriangle, Bell, Bot, Check, Copy, Eye, Gift, Info, Loader2, MessageCircle, Send, Users, X } from "lucide-react";
 import { cn, formatIQD, generateWhatsAppLink } from "@/lib/utils";
 import { fillMessageTemplate } from "@/lib/fill-message-template";
-import { formatPhoneGrouped } from "@/lib/order-utils";
+import { formatPhoneGrouped, validatePhoneDetailed } from "@/lib/order-utils";
+import {
+    bestMessage,
+    buildWaView,
+    collectOrderWhatsApp,
+    CONFIRM_GRACE_MS,
+    STEP_KEYS,
+    type StepKey,
+    type WaMessage,
+    type WaReply,
+} from "@/lib/orders/whatsapp-steps";
+import { orderMessageText } from "@/lib/whatsapp-message-text";
 import type { MessageTemplate, Order } from "@/lib/supabase";
-import { motion, AnimatePresence } from "framer-motion";
 import { useRecordContact } from "@/hooks/use-record-contact";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useOrderWhatsApp } from "@/hooks/use-order-whatsapp";
+import { useWaAutoSend } from "@/hooks/use-wa-auto-send";
+import { useAutoSendStatus } from "@/hooks/use-auto-send-status";
+import { STORE_CONTACT_MISSING, useWhatsAppMessage } from "@/hooks/use-whatsapp-message";
 import { authedFetch } from "@/lib/authed-fetch";
+import { useWaText } from "@/components/orders/card/whatsapp-steps-text";
+import { WhatsAppGlyph } from "@/components/orders/auto-send/whatsapp-glyph";
+import { WhatsAppPreview } from "@/components/settings/custom-whatsapp/whatsapp-preview";
 
 interface WhatsAppTemplatePanelProps {
     open: boolean;
     onClose: () => void;
     order?: Order | null;
     bulkOrders?: Order[];
+    /** The shop's own saved texts (Settings): what "open the chat" pre-fills, when it has one for the message. */
     templates: MessageTemplate[];
     onContactSent?: (orderId: string, newCount: number) => void;
     onStatusUpdate?: (orderId: string, newStatus: Order["status"]) => void;
 }
 
-// Template type configuration
-const templateConfig = {
-    confirmation: {
-        icon: MessageCircle,
-        labelKey: "orders.tpl.confirmation",
-        descriptionKey: "orders.tpl.confirmationHint",
-        color: "emerald",
-        bgClass: "bg-emerald-50 border-emerald-200",
-        iconBgClass: "bg-emerald-100",
-        iconClass: "text-emerald-600",
-        badgeClass: "bg-emerald-100 text-emerald-700",
-        recommended: true,
-        sendLabelKey: "orders.tpl.confirmationSend",
-        gradient: "from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700",
-    },
-    reminder: {
-        icon: Bell,
-        labelKey: "orders.tpl.reminder",
-        descriptionKey: "orders.tpl.reminderHint",
-        color: "amber",
-        bgClass: "bg-amber-50 border-amber-200",
-        iconBgClass: "bg-amber-100",
-        iconClass: "text-amber-600",
-        badgeClass: "bg-amber-100 text-amber-700",
-        recommended: false,
-        sendLabelKey: "orders.tpl.reminderSend",
-        gradient: "from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700",
-    },
-    discount: {
-        icon: Gift,
-        labelKey: "orders.tpl.discount",
-        descriptionKey: "orders.tpl.discountHint",
-        color: "rose",
-        bgClass: "bg-rose-50 border-rose-200",
-        iconBgClass: "bg-rose-100",
-        iconClass: "text-rose-600",
-        badgeClass: "bg-rose-100 text-rose-700",
-        recommended: false,
-        sendLabelKey: "orders.tpl.discountSend",
-        gradient: "from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700",
-    },
-};
+const ICONS: Record<StepKey, typeof MessageCircle> = { confirmation: MessageCircle, reminder: Bell, discount: Gift };
+/** contact_count once each message went (the cron's own rule, cron/auto-follow-up). */
+const SENT_BY_COUNT: Record<StepKey, number> = { confirmation: 1, reminder: 2, discount: 3 };
+const DISCOUNT_STEPS = [5, 10, 15, 20];
+const NO_PEOPLE = { of: () => null };
 
 /**
- * Format elapsed time since contact for display
+ * Send one of the three order messages from the shop's WhatsApp number, to one
+ * order's customer or to several (Ali 12-07, round 5, design D «المسار»). On
+ * top, the three messages as a path, like the order window's status path; in
+ * the middle what happened and what the bot will do; then the message exactly
+ * as the customer gets it; at the bottom one send button.
  */
-function formatTimeSinceContact(lastContactedAt: string | undefined): string | null {
-    if (!lastContactedAt) return null;
-    const elapsed = Date.now() - new Date(lastContactedAt).getTime();
-    if (elapsed < 0) return null;
-
-    const hours = Math.floor(elapsed / 3600000);
-    const minutes = Math.floor((elapsed % 3600000) / 60000);
-
-    if (hours >= 24) {
-        const days = Math.floor(hours / 24);
-        const remainingHours = hours % 24;
-        return `${days}d ${remainingHours}h`;
-    }
-    if (hours > 0) return `${hours}h ${minutes}m`;
-    return `${minutes}m`;
+export function WhatsAppTemplatePanel(props: WhatsAppTemplatePanelProps) {
+    const { open, onClose, order, bulkOrders } = props;
+    const targets = bulkOrders && bulkOrders.length > 0 ? bulkOrders : order ? [order] : [];
+    const first = targets[0] ?? null;
+    return (
+        <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+            <DialogContent hideCloseButton className="md:max-w-[560px] [&>div:first-child]:p-0 md:[&>div:first-child]:p-0">
+                {first && <PanelBody key={`${first.id}:${targets.length}`} {...props} targets={targets} first={first} />}
+            </DialogContent>
+        </Dialog>
+    );
 }
 
-export function WhatsAppTemplatePanel({
-    open,
+type Done = { step: StepKey; count: number; phone: string; at: number };
+
+function PanelBody({
     onClose,
-    order,
-    bulkOrders,
     templates,
     onContactSent,
     onStatusUpdate,
-}: WhatsAppTemplatePanelProps) {
+    targets,
+    first,
+}: WhatsAppTemplatePanelProps & { targets: Order[]; first: Order }) {
     const { t } = useLanguage();
-    const isBulkMode = !!(bulkOrders && bulkOrders.length > 0);
-    const targetOrders = bulkOrders && bulkOrders.length > 0 ? bulkOrders : (order ? [order] : []);
-    const previewOrder = targetOrders[0] || null;
-
-    const [selectedType, setSelectedType] = useState<'confirmation' | 'reminder' | 'discount'>('confirmation');
-    // Only for the "open in WhatsApp" path: Interakt sends are stamped by the send route.
+    const dir = useTextDir();
+    const text = useWaText(NO_PEOPLE);
+    const queryClient = useQueryClient();
     const recordContact = useRecordContact();
-    const [showPreview, setShowPreview] = useState(false);
-    const [copiedId, setCopiedId] = useState<string | null>(null);
-    const [discountPercent, setDiscountPercent] = useState(10);
-    const [customPrice, setCustomPrice] = useState<string>("");
+    const isBulk = targets.length > 1;
+    // The moment the window opened: every "at 3:12" and "due at 9:12" reads from it.
+    const [now] = useState(() => Date.now());
+
+    // What already went to this customer, and what the bot will still send.
+    const auto = useWaAutoSend();
+    const { data } = useOrderWhatsApp(first);
+    const story = useMemo(() => {
+        const { messages, replies } = data ? collectOrderWhatsApp(data.rows, first) : { messages: [], replies: [] };
+        const sent = Object.fromEntries(STEP_KEYS.map((k) => [k, bestMessage(messages, k)])) as Record<StepKey, WaMessage | null>;
+        const view = data && auto !== undefined ? buildWaView({ order: first, rows: data.rows, changes: data.changes, auto, now: new Date(now) }) : null;
+        const due = Object.fromEntries(
+            STEP_KEYS.map((k) => [k, view?.strip.mode === "running" ? (view.strip.steps.find((s) => s.key === k)?.dueAt ?? null) : null]),
+        ) as Record<StepKey, string | null>;
+        return { messages, replies, sent, due };
+    }, [data, auto, first, now]);
+
+    // Several orders: who still needs each message, by the same count the bot goes by.
+    const needs = (k: StepKey) => targets.filter((o) => (o.contact_count || 0) < SENT_BY_COUNT[k]);
+    const suggested: StepKey = isBulk
+        ? "confirmation"
+        : (STEP_KEYS.find((k) => !story.sent[k] || story.sent[k]?.state === "failed") ?? "confirmation");
+    const [picked, setPicked] = useState<StepKey | null>(null);
+    const step = picked ?? suggested;
+    const stepName = text.stepName(step);
+
+    const secondaryValid = !isBulk && !!first.secondary_phone && validatePhoneDetailed(first.secondary_phone).isValid;
+    const primaryValid = validatePhoneDetailed(first.phone).isValid;
+    const [toSecond, setToSecond] = useState(!primaryValid && secondaryValid);
+    const phone = toSecond && first.secondary_phone ? first.secondary_phone : first.phone;
+    const overridePhone = !isBulk && phone !== first.phone ? phone : undefined;
+
+    const [discountPercent, setDiscountPercent] = useState(auto?.discountPercent ?? 10);
+    const [customPrice, setCustomPrice] = useState("");
     const [useCustomPrice, setUseCustomPrice] = useState(false);
-    const [sendingTo, setSendingTo] = useState<string | null>(null);
-    const [sendResult, setSendResult] = useState<{ success: boolean; message: string } | null>(null);
+    const custom = step === "discount" && useCustomPrice && customPrice ? Number(customPrice) : null;
+    const discountedPrice = custom ?? Math.round((first.price || 0) * (1 - discountPercent / 100));
 
-    const contactCount = previewOrder?.contact_count || 0;
-    const lastContactedAt = previewOrder?.last_contacted_at;
-    const timeSinceContact = formatTimeSinceContact(lastContactedAt);
+    // The message exactly as it goes out (Fermi's wording or the shop's own), this order's values in.
+    const message = useWhatsAppMessage(first.id, step, overridePhone ? "second" : "first");
+    const content = message.data
+        ? orderMessageText(message.data, step === "discount" ? { price: first.price || 0, percent: discountPercent, customPrice: custom } : null)
+        : "";
+    const storeNumberMissing = message.error instanceof Error && message.error.message === STORE_CONTACT_MISSING;
+    const { data: sendingStatus } = useAutoSendStatus();
+    const sendingOff = sendingStatus?.handSendOn === false;
 
-    // Compute effective discounted price
-    const effectiveDiscountedPrice = useMemo(() => {
-        if (!previewOrder) return 0;
-        if (useCustomPrice && customPrice) {
-            return Number(customPrice);
-        }
-        return Math.round((previewOrder.price || 0) * (1 - discountPercent / 100));
-    }, [useCustomPrice, customPrice, previewOrder, discountPercent]);
-
-    // Get the template for the selected type
-    const selectedTemplate = useMemo(() => {
-        return templates.find(t => t.template_type === selectedType) || templates[0];
-    }, [templates, selectedType]);
-
-    // Fill the template with the order and emoji shortcodes (lib/fill-message-template).
-    const processTemplate = (content: string): string =>
-        previewOrder
-            ? fillMessageTemplate(content, previewOrder, {
-                  discountPercent,
-                  customPrice: useCustomPrice && customPrice ? Number(customPrice) : null,
-              })
-            : content;
+    const recipients = isBulk ? needs(step) : targets;
+    const [copied, setCopied] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [done, setDone] = useState<Done | null>(null);
 
     const handleCopy = async () => {
-        if (!selectedTemplate) return;
-        const processed = processTemplate(selectedTemplate.content_ar || selectedTemplate.content);
-        await navigator.clipboard.writeText(processed);
-        setCopiedId(selectedTemplate.id);
-        setTimeout(() => setCopiedId(null), 2000);
+        if (!content) return;
+        await navigator.clipboard.writeText(content);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
     };
 
-    const handleSendWhatsApp = (phone: string) => {
-        if (!selectedTemplate || !previewOrder) return;
-        const processed = processTemplate(selectedTemplate.content_ar || selectedTemplate.content);
-        const link = generateWhatsAppLink(phone, processed);
-        window.open(link, "_blank");
-
-        const newCount = (previewOrder.contact_count || 0) + 1;
-        if (onContactSent) {
-            onContactSent(previewOrder.id, newCount);
+    // The shop's own saved text for this message, when it has one; else an empty chat.
+    const saved = templates.find((tpl) => tpl.template_type === step) ?? null;
+    const handleOpenChat = () => {
+        const prefill = saved
+            ? fillMessageTemplate(saved.content_ar || saved.content, first, { discountPercent, customPrice: custom })
+            : "";
+        window.open(generateWhatsAppLink(phone, prefill), "_blank");
+        if (prefill) {
+            onContactSent?.(first.id, (first.contact_count || 0) + 1);
+            recordContact(first.id, step);
         }
-        recordContact(previewOrder.id, selectedType);
         onClose();
     };
 
-    /**
-     * Send template via Interakt API (works for all template types)
-     */
-    const handleSendTemplate = async (phoneToOverride?: string) => {
-        if (!previewOrder) return;
-        setSendingTo(isBulkMode ? "bulk" : (phoneToOverride || previewOrder.phone));
-        setSendResult(null);
-
+    /** Sends the approved message from the shop's number (Interakt), to one order or to each that still needs it. */
+    const handleSend = async () => {
+        setSending(true);
+        setError(null);
         try {
             let successCount = 0;
-            let failCount = 0;
             let lastError = "";
             // Orders left unsent because the store hit its hourly send limit.
             let notSentForLimit = 0;
 
-            // Loop through all target orders (1 in single mode, N in bulk mode)
-            for (const [index, target] of targetOrders.entries()) {
-                // Determine override phone (only works in single mode)
-                const effectiveOverridePhone = !isBulkMode && phoneToOverride !== target.phone ? phoneToOverride : undefined;
-
-                // The send endpoint requires a signed-in caller and re-reads
-                // the order under that caller's RLS.
+            for (const [index, target] of recipients.entries()) {
+                // The send endpoint requires a signed-in caller and re-reads the order under that caller's RLS.
                 const res = await authedFetch("/api/webhooks/interakt/send", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         order: target,
-                        templateType: selectedType,
-                        overridePhone: effectiveOverridePhone,
-                        discountPercent: selectedType === 'discount' ? discountPercent : undefined,
-                        customPrice: selectedType === 'discount' && useCustomPrice && customPrice
-                            ? Number(customPrice)
-                            : undefined,
+                        templateType: step,
+                        overridePhone: isBulk ? undefined : overridePhone,
+                        discountPercent: step === "discount" ? discountPercent : undefined,
+                        customPrice: custom ?? undefined,
                     }),
                 });
-
-                // 429: the hourly limit is reached and every later send would be
-                // refused too, so stop instead of hammering the limiter.
+                // 429: the hourly limit is reached and every later send would be refused too.
                 if (res.status === 429) {
-                    notSentForLimit = targetOrders.length - index;
+                    notSentForLimit = recipients.length - index;
                     break;
                 }
-
-                const data = await res.json();
-
-                if (data.success) {
+                const result = await res.json();
+                if (result.success) {
                     successCount++;
-                    const newCount = (target.contact_count || 0) + 1;
-                    if (onContactSent) {
-                        onContactSent(target.id, newCount);
-                    }
-                    if (onStatusUpdate) {
-                        onStatusUpdate(target.id, "contacted");
-                    }
+                    onContactSent?.(target.id, (target.contact_count || 0) + 1);
+                    onStatusUpdate?.(target.id, "contacted");
                 } else {
-                    failCount++;
-                    lastError = data.error || t("orders.tpl.sendFailed");
+                    lastError = result.error || t("orders.tpl.sendFailed");
                 }
             }
+            if (successCount > 0) void queryClient.invalidateQueries({ queryKey: ["order-whatsapp"] });
 
-            const typeLabel = t(templateConfig[selectedType].labelKey);
-
+            const failed = recipients.length - successCount - notSentForLimit;
             if (notSentForLimit > 0) {
-                const message = t("orders.tpl.limitReached", { ok: successCount, left: notSentForLimit });
-                setSendResult({ success: false, message });
-                toast.warning(t("orders.tpl.limitReachedTitle"), message);
-            } else if (isBulkMode) {
-                const total = targetOrders.length;
-                if (failCount === 0) {
-                    setSendResult({ success: true, message: t("orders.tpl.bulkAllSent", { count: successCount }) });
-                    toast.success(t("orders.tpl.bulkAllSentTitle"), t("orders.tpl.bulkAllSentBody", { label: typeLabel, count: successCount }));
-                } else if (successCount === 0) {
-                    setSendResult({ success: false, message: t("orders.tpl.bulkAllFailed", { error: lastError }) });
-                    toast.error(t("orders.tpl.bulkAllFailedTitle"), t("orders.tpl.bulkAllFailedBody", { count: total }));
-                } else {
-                    setSendResult({ success: false, message: t("orders.tpl.bulkPartial", { ok: successCount, failed: failCount }) });
-                    toast.warning(t("orders.tpl.bulkPartialTitle"), t("orders.tpl.bulkPartial", { ok: successCount, failed: failCount }));
-                }
-
-                setTimeout(() => {
-                    onClose();
-                    setSendResult(null);
-                }, 2000);
+                const words = t("orders.tpl.limitReached", { ok: successCount, left: notSentForLimit });
+                setError(words);
+                toast.warning(t("orders.tpl.limitReachedTitle"), words);
+            } else if (successCount === 0) {
+                setError(lastError);
+                toast.error(t("orders.tpl.sendErrorTitle"), lastError);
             } else {
-                if (failCount === 0) {
-                    setSendResult({ success: true, message: t("orders.tpl.singleSent", { label: typeLabel }) });
-                    toast.success(t("orders.tpl.singleSentTitle"), t("orders.tpl.singleSent", { label: typeLabel }));
-                    setTimeout(() => {
-                        onClose();
-                        setSendResult(null);
-                    }, 1500);
-                } else {
-                    setSendResult({ success: false, message: lastError });
-                    toast.error(t("orders.tpl.sendErrorTitle"), lastError);
-                }
+                if (failed > 0) toast.warning(t("orders.tpl.bulkPartialTitle"), t("orders.tpl.bulkPartial", { ok: successCount, failed }));
+                setDone({ step, count: successCount, phone, at: Date.now() });
             }
-
         } catch (err) {
             console.error("Fetch error sending template:", err);
-            setSendResult({ success: false, message: t("orders.tpl.connectionError") });
+            setError(t("orders.tpl.connectionError"));
             toast.error(t("orders.tpl.connectionError"), t("orders.tpl.connectionErrorBody"));
         } finally {
-            setSendingTo(null);
+            setSending(false);
         }
     };
 
-    const processedContent = selectedTemplate
-        ? processTemplate(selectedTemplate.content_ar || selectedTemplate.content)
-        : "";
+    const header = (
+        <div className="flex items-start gap-3 px-[22px] pb-4 pt-1">
+            <div className="min-w-0 flex-1">
+                <DialogTitle className="flex items-center gap-2 truncate text-[21px] font-extrabold leading-tight text-foreground">
+                    {isBulk ? (
+                        <>
+                            <Users className="h-5 w-5 shrink-0" />
+                            {t("orders.tpl.bulkTitle", { count: targets.length })}
+                        </>
+                    ) : (
+                        <>
+                            <span className="truncate">{first.customer_name}</span>
+                            {first.order_id && <bdi className="shrink-0 text-[14px] font-semibold tabular-nums text-muted-foreground">#{first.order_id}</bdi>}
+                        </>
+                    )}
+                </DialogTitle>
+                <DialogDescription className="mt-1 flex flex-wrap items-center gap-1.5 text-[13.5px] text-muted-foreground">
+                    {isBulk ? (
+                        t("orders.tpl.bulkHint")
+                    ) : (
+                        <>
+                            <bdi dir="ltr" className="tabular-nums">{formatPhoneGrouped(first.phone) || first.phone}</bdi>
+                            {first.city && <span>· {first.city}</span>}
+                            <span className="tabular-nums">· {formatIQD(first.price || 0)}</span>
+                        </>
+                    )}
+                </DialogDescription>
+            </div>
+            <button
+                type="button"
+                onClick={onClose}
+                aria-label={t("orders.wa.panel.close")}
+                className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-black/[0.045] text-stone-600 transition-colors hover:text-foreground dark:bg-white/[0.06] dark:text-stone-300"
+            >
+                <X className="h-[18px] w-[18px]" />
+            </button>
+        </div>
+    );
 
-    const primaryDisplay = previewOrder ? (formatPhoneGrouped(previewOrder.phone) || previewOrder.phone) : "";
-    const secondaryDisplay = previewOrder?.secondary_phone ? formatPhoneGrouped(previewOrder.secondary_phone) : null;
-    const currentConfig = templateConfig[selectedType];
-    const currentLabel = t(currentConfig.labelKey);
-    const primaryPhone = previewOrder?.phone ?? "";
-    const secondaryPhone = previewOrder?.secondary_phone ?? null;
+    /** One stop on the path: what happened to that message, or when it goes. */
+    const tileOf = (k: StepKey): { tone: "done" | "fail" | "later"; sub: string } => {
+        if (isBulk) {
+            const n = needs(k).length;
+            return { tone: n === 0 ? "done" : "later", sub: n === 0 ? t("orders.tpl.tile.allReached") : t("orders.tpl.tile.need", { count: n }) };
+        }
+        const m = story.sent[k];
+        if (m) {
+            if (m.via === "phone") return { tone: "done", sub: t("orders.tpl.tile.phone") };
+            if (m.state === "failed") return { tone: "fail", sub: t("orders.wa.state.failed") };
+            const at = m.state === "read" ? (m.readAt ?? m.at) : m.state === "delivered" ? (m.deliveredAt ?? m.at) : m.at;
+            return { tone: "done", sub: `${t(`orders.wa.state.${m.state}`)} ${text.when(at, now)}` };
+        }
+        const due = story.due[k];
+        if (due) return { tone: "later", sub: t("orders.tpl.tile.auto", { time: text.whenNext(due, now) }) };
+        return { tone: "later", sub: k === suggested ? t("orders.tpl.tile.next") : t("orders.tpl.tile.notSent") };
+    };
 
+    if (done) {
+        const upcoming = isBulk ? null : nextAfter(done.step, story.due);
+        return (
+            <div dir={dir} className="flex flex-col">
+                {header}
+                <Path step={null} tileOf={tileOf} />
+                <div role="status" className="flex flex-col items-center gap-2.5 px-[22px] pb-6 pt-8 text-center">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400">
+                        <Check className="h-8 w-8" strokeWidth={2.6} />
+                    </span>
+                    <span className="text-[24px] font-extrabold text-foreground">
+                        {isBulk ? t("orders.tpl.done.bulk", { step: text.stepName(done.step), count: done.count }) : t("orders.tpl.done.title", { step: text.stepName(done.step) })}
+                    </span>
+                    {!isBulk && (
+                        <span className="text-[14.5px] text-muted-foreground">
+                            {t("orders.tpl.done.to", { time: text.when(new Date(done.at).toISOString(), done.at) })}{" "}
+                            <bdi dir="ltr" className="tabular-nums">{formatPhoneGrouped(done.phone) || done.phone}</bdi>
+                        </span>
+                    )}
+                    {upcoming && (
+                        <Note tone="bot" icon={Bot} className="mt-2 w-full text-start">
+                            {t("orders.tpl.done.next", { step: text.stepName(upcoming.step), time: text.whenNext(upcoming.at, now) })}
+                        </Note>
+                    )}
+                </div>
+                <div className="flex border-t border-(--card-border) px-[22px] pb-0.5 pt-3.5">
+                    <button type="button" onClick={onClose} className="h-12 flex-1 rounded-full bg-foreground text-[15px] font-extrabold text-(--card-bg) transition-opacity hover:opacity-90">
+                        {t("orders.tpl.done.ok")}
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    const skipped = isBulk ? targets.length - recipients.length : 0;
+    const blocked = sendingOff || storeNumberMissing;
     return (
-        <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center shadow-lg">
-                            <MessageCircle className="w-5 h-5 text-white" />
+        <div dir={dir} className="flex flex-col">
+            {header}
+            <Path step={step} tileOf={tileOf} onPick={setPicked} />
+
+            <div className="flex flex-col gap-3 px-[22px] pb-4 pt-3.5">
+                {!isBulk && <StoryLine messages={story.messages} replies={story.replies} text={text} now={now} />}
+                {!isBulk && <BotLine step={step} order={first} sent={story.sent} due={story.due} auto={!!auto?.enabled} text={text} now={now} />}
+                {isBulk && <BulkNames targets={targets} />}
+                {isBulk && skipped > 0 && (
+                    <Note tone="good" icon={Info}>
+                        {t("orders.tpl.bulk.skip", { count: skipped, step: stepName })}
+                    </Note>
+                )}
+                {sendingOff && (
+                    <Note tone="warn" icon={AlertTriangle}>
+                        {t("orders.tpl.sendingOff")}
+                    </Note>
+                )}
+                {step === "discount" && (
+                    <DiscountBox
+                        percent={discountPercent}
+                        onPercent={setDiscountPercent}
+                        custom={useCustomPrice}
+                        onCustom={(next) => {
+                            setUseCustomPrice(next);
+                            if (next) setCustomPrice(String(discountedPrice));
+                        }}
+                        customPrice={customPrice}
+                        onCustomPrice={setCustomPrice}
+                        price={isBulk ? null : first.price || 0}
+                        discounted={discountedPrice}
+                    />
+                )}
+
+                <div className="flex flex-col gap-1.5">
+                    <span className="flex items-center gap-1.5 px-0.5 text-[12.5px] font-bold text-muted-foreground">
+                        <Eye className="h-3.5 w-3.5" />
+                        {isBulk ? t("orders.tpl.previewFirst") : t("orders.tpl.previewLabel")}
+                    </span>
+                    {storeNumberMissing ? (
+                        <Note tone="warn" icon={AlertTriangle}>
+                            {t("orders.tpl.storeNumberMissing")}
+                        </Note>
+                    ) : message.isError ? (
+                        <Note tone="plain" icon={Info}>
+                            {t("orders.tpl.previewError")}
+                        </Note>
+                    ) : content ? (
+                        <div data-testid="wa-preview" className="max-h-[340px] overflow-y-auto overscroll-contain rounded-2xl">
+                            <WhatsAppPreview purpose={step} text={content} phoneWidth />
                         </div>
-                        <div className="flex-1">
-                            <span className="text-lg">{t("orders.tpl.title")}</span>
-                            <p className="text-sm text-muted font-normal">
-                                {t("orders.tpl.sendingTo")} <strong>{previewOrder.customer_name}</strong>
-                            </p>
-                        </div>
-                        {/* Contact info badges */}
-                        <div className="flex flex-col items-end gap-1">
-                            {contactCount > 0 && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">
-                                    <MessageCircle className="w-3 h-3" />
-                                    {t("orders.tpl.contactedTimes", { count: contactCount })}
-                                </span>
-                            )}
-                            {timeSinceContact && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-semibold">
-                                    <Clock className="w-3 h-3" />
-                                    {t("orders.tpl.ago", { time: timeSinceContact })}
-                                </span>
-                            )}
-                        </div>
-                    </DialogTitle>
-                </DialogHeader>
-
-                <div className="flex-1 overflow-y-auto py-4 space-y-4">
-                    {/* Template Type Selection */}
-                    <div className="grid grid-cols-3 gap-3">
-                        {(Object.keys(templateConfig) as Array<keyof typeof templateConfig>).map((type) => {
-                            const config = templateConfig[type];
-                            const Icon = config.icon;
-                            const isSelected = selectedType === type;
-                            const hasTemplate = templates.some(t => t.template_type === type);
-
-                            return (
-                                <motion.button
-                                    key={type}
-                                    onClick={() => {
-                                        setSelectedType(type);
-                                        setShowPreview(true);
-                                    }}
-                                    disabled={!hasTemplate}
-                                    whileHover={{ scale: hasTemplate ? 1.02 : 1 }}
-                                    whileTap={{ scale: hasTemplate ? 0.98 : 1 }}
-                                    className={cn(
-                                        "relative p-4 rounded-xl border-2 transition-all text-center",
-                                        isSelected
-                                            ? `${config.bgClass} border-2 shadow-md`
-                                            : "border-[var(--card-border)] hover:border-gray-300 bg-white",
-                                        !hasTemplate && "opacity-50 cursor-not-allowed"
-                                    )}
-                                >
-                                    {config.recommended && (
-                                        <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500 text-white shadow-sm">
-                                            {t("orders.tpl.recommended")}
-                                        </span>
-                                    )}
-
-                                    <div className={cn(
-                                        "w-12 h-12 rounded-xl mx-auto mb-2 flex items-center justify-center",
-                                        isSelected ? config.iconBgClass : "bg-gray-100"
-                                    )}>
-                                        <Icon className={cn(
-                                            "w-6 h-6",
-                                            isSelected ? config.iconClass : "text-gray-500"
-                                        )} />
-                                    </div>
-
-                                    <h3 className="font-bold text-foreground text-sm text-right">
-                                        {t(config.labelKey)}
-                                    </h3>
-                                    <p className="text-[11px] text-muted mt-0.5">
-                                        {t(config.descriptionKey)}
-                                    </p>
-                                </motion.button>
-                            );
-                        })}
-                    </div>
-
-                    {/* Discount Controls (only for discount type) */}
-                    <AnimatePresence>
-                        {selectedType === 'discount' && (
-                            <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                className="overflow-hidden"
-                            >
-                                <div className="bg-rose-50 rounded-xl p-4 border border-rose-200">
-                                    <div className="flex items-center justify-between mb-3">
-                                        <div className="flex-1 min-w-0">
-                                            <h3 className="font-semibold text-gray-900 truncate text-right">
-                                                {isBulkMode ? t("orders.tpl.bulkHeading", { label: currentLabel }) : t("orders.tpl.singleHeading", { label: currentLabel })}
-                                            </h3>
-                                            {!isBulkMode ? (
-                                                <div className="flex flex-row-reverse items-center gap-1.5 mt-0.5 text-right">
-                                                    <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                                    <p className="text-sm text-gray-500 font-medium truncate">
-                                                        {formatPhoneGrouped(previewOrder?.phone || "")}
-                                                    </p>
-                                                </div>
-                                            ) : (
-                                                <div className="flex flex-row-reverse items-center gap-1.5 mt-0.5 text-right">
-                                                    <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                                    <p className="text-sm text-gray-500 font-medium truncate">
-                                                        يندز لـ {targetOrders.length} زبون
-                                                    </p>
-                                                </div>
-                                            )}
-                                        </div>
-                                        {!useCustomPrice && (
-                                            <span className="text-2xl font-bold text-rose-600">{discountPercent}%</span>
-                                        )}
-                                    </div>
-
-                                    {!useCustomPrice && (
-                                        <>
-                                            <input
-                                                type="range"
-                                                min="5"
-                                                max="30"
-                                                step="5"
-                                                value={discountPercent}
-                                                onChange={(e) => setDiscountPercent(Number(e.target.value))}
-                                                className="w-full h-2 bg-rose-200 rounded-lg appearance-none cursor-pointer accent-rose-500"
-                                            />
-                                            <div className="flex justify-between text-xs text-rose-600 mt-1">
-                                                <span>5%</span>
-                                                <span>30%</span>
-                                            </div>
-                                        </>
-                                    )}
-
-                                    {/* Custom price toggle + input */}
-                                    <div className="mt-3 flex items-center gap-2">
-                                        <button
-                                            onClick={() => {
-                                                setUseCustomPrice(!useCustomPrice);
-                                                if (!useCustomPrice) {
-                                                    setCustomPrice(effectiveDiscountedPrice.toString());
-                                                }
-                                            }}
-                                            className={cn(
-                                                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all border",
-                                                useCustomPrice
-                                                    ? "bg-rose-600 text-white border-rose-600"
-                                                    : "bg-white text-rose-600 border-rose-300 hover:bg-rose-50"
-                                            )}
-                                        >
-                                            {useCustomPrice ? t("orders.tpl.customPriceOn") : t("orders.tpl.customPriceEnter")}
-                                        </button>
-
-                                        {useCustomPrice && (
-                                            <div className="flex-1 flex items-center gap-2">
-                                                <input
-                                                    type="number"
-                                                    value={customPrice}
-                                                    onChange={(e) => setCustomPrice(e.target.value)}
-                                                    placeholder={t("orders.tpl.pricePlaceholder")}
-                                                    className="flex-1 px-3 py-1.5 rounded-lg border border-rose-300 text-sm font-mono font-bold text-rose-700 bg-white focus:outline-none focus:ring-2 focus:ring-rose-400"
-                                                    dir="ltr"
-                                                />
-                                                <span className="text-xs font-bold text-rose-600">{t("common.iqd")}</span>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Price summary */}
-                                    <div className="mt-3 p-2 bg-white rounded-lg border border-rose-100">
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-muted">{t("orders.tpl.originalPrice")}</span>
-                                            <span className="font-mono">{formatIQD(previewOrder?.price || 0)}</span>
-                                        </div>
-                                        <div className="flex justify-between text-sm font-bold text-rose-600">
-                                            <span>{t("orders.tpl.afterDiscount")}</span>
-                                            <span className="font-mono">{formatIQD(effectiveDiscountedPrice)}</span>
-                                        </div>
-                                        {previewOrder && effectiveDiscountedPrice < previewOrder.price && (
-                                            <div className="flex justify-between text-xs text-muted mt-1">
-                                                <span>{t("orders.tpl.savings")}</span>
-                                                <span className="font-mono text-emerald-600">
-                                                    {formatIQD(effectiveDiscountedPrice - previewOrder.price)} ({Math.round((1 - effectiveDiscountedPrice / previewOrder.price) * 100)}%)
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-
-                    {/* Preview Section */}
-                    <div className="space-y-2">
-                        <button
-                            onClick={() => setShowPreview(!showPreview)}
-                            className="flex items-center gap-2 text-sm font-medium text-muted hover:text-foreground transition-colors"
-                        >
-                            {showPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                            {showPreview ? t("orders.tpl.hidePreview") : t("orders.tpl.showPreview")}
-                        </button>
-
-                        <AnimatePresence>
-                            {showPreview && selectedTemplate && (
-                                <motion.div
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: 'auto', opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    className="overflow-hidden"
-                                >
-                                    <div className="bg-[#e5ddd5] rounded-xl p-4 border border-gray-200">
-                                        <div className="bg-[#dcf8c6] rounded-lg p-3 max-w-[90%] ml-auto shadow-sm">
-                                            <p
-                                                className="text-sm text-gray-900 whitespace-pre-wrap leading-relaxed text-right"
-                                            >
-                                                {processedContent}
-                                            </p>
-                                            <div className="flex items-center justify-end gap-1 mt-2">
-                                                <span className="text-[11px] text-gray-500">
-                                                    {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                                                </span>
-                                                <Check className="w-3 h-3 text-blue-500" />
-                                                <Check className="w-3 h-3 text-blue-500 -ml-2" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
-
-                    {/* Send Result Message */}
-                    <AnimatePresence>
-                        {sendResult && (
-                            <motion.div
-                                initial={{ opacity: 0, y: -10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0 }}
-                                className={cn(
-                                    "p-3 rounded-xl text-center text-sm font-semibold",
-                                    sendResult.success
-                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                        : "bg-red-50 text-red-700 border border-red-200"
-                                )}
-                            >
-                                {sendResult.message}
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                    ) : (
+                        <div className="h-[220px] animate-pulse rounded-2xl bg-[#efeae2] dark:bg-white/5" />
+                    )}
                 </div>
 
-                {/* Action Buttons */}
-                <DialogFooter className="border-t border-[var(--card-border)] pt-4 mt-2">
-                    <div className="flex flex-col gap-3 w-full">
-                        {/* Row 1: Send Template via Interakt API (works for ALL template types) */}
-                        <div className="flex items-center gap-2">
+                {error && (
+                    <div role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-800 dark:bg-rose-500/10 dark:text-rose-300">
+                        {error}
+                    </div>
+                )}
+            </div>
+
+            <div className="flex flex-col gap-3 border-t border-(--card-border) px-[22px] pb-0.5 pt-3.5">
+                {secondaryValid && first.secondary_phone && (
+                    <div className="flex items-center gap-3">
+                        <span className="whitespace-nowrap text-[13px] font-bold text-muted-foreground">{t("orders.tpl.pickNumber")}</span>
+                        <div role="radiogroup" aria-label={t("orders.tpl.pickNumber")} className="flex flex-1 gap-[3px] rounded-[13px] bg-black/[0.045] p-[3px] dark:bg-white/[0.06]">
+                            <NumberPill on={!toSecond} disabled={!primaryValid} label={t("orders.tpl.first")} phone={first.phone} onPick={() => setToSecond(false)} />
+                            <NumberPill on={toSecond} label={t("orders.tpl.second")} phone={first.secondary_phone} onPick={() => setToSecond(true)} />
+                        </div>
+                    </div>
+                )}
+                <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={handleSend}
+                        disabled={sending || blocked || recipients.length === 0}
+                        data-testid="wa-send"
+                        className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full bg-foreground px-5 text-[15px] font-extrabold text-(--card-bg) transition-opacity hover:opacity-90 disabled:opacity-40"
+                    >
+                        {sending ? <Loader2 className="h-[17px] w-[17px] animate-spin" /> : <Send className="h-[17px] w-[17px]" />}
+                        <span className="truncate">
+                            {isBulk
+                                ? t("orders.tpl.sendStepToN", { step: stepName, count: recipients.length })
+                                : step === "discount"
+                                  ? t("orders.tpl.send.discountPct", { pct: useCustomPrice ? formatIQD(discountedPrice) : `${discountPercent}%` })
+                                  : t(`orders.tpl.send.${step}`)}
+                        </span>
+                    </button>
+                    {!isBulk && (
+                        <>
                             <button
-                                onClick={() => handleSendTemplate()}
-                                disabled={!!sendingTo}
+                                type="button"
+                                onClick={handleOpenChat}
+                                className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-(--card-border) bg-(--card-bg) px-4 text-[14px] font-bold text-foreground transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5"
+                            >
+                                <WhatsAppGlyph className="h-4 w-4 text-[#008069] dark:text-[#25d366]" />
+                                {t("orders.tpl.openChat")}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleCopy}
+                                disabled={!content}
+                                title={copied ? t("orders.tpl.copied") : t("orders.tpl.copyMessage")}
+                                aria-label={copied ? t("orders.tpl.copied") : t("orders.tpl.copyMessage")}
+                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-(--card-border) bg-(--card-bg) text-foreground transition-colors hover:bg-black/[0.03] disabled:opacity-40 dark:hover:bg-white/5"
+                            >
+                                {copied ? <Check className="h-[18px] w-[18px] text-green-600" /> : <Copy className="h-[18px] w-[18px]" />}
+                            </button>
+                        </>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/** The step the bot sends after this one, when it still will. */
+function nextAfter(step: StepKey, due: Record<StepKey, string | null>): { step: StepKey; at: string } | null {
+    const later = STEP_KEYS.slice(STEP_KEYS.indexOf(step) + 1).find((k) => due[k]);
+    return later ? { step: later, at: due[later] as string } : null;
+}
+
+/** The three messages as a path, like the order window's status path. */
+function Path({
+    step,
+    tileOf,
+    onPick,
+}: {
+    step: StepKey | null;
+    tileOf: (k: StepKey) => { tone: "done" | "fail" | "later"; sub: string };
+    onPick?: (k: StepKey) => void;
+}) {
+    const { t } = useLanguage();
+    return (
+        <div className="flex flex-col gap-2 border-y border-(--card-border) bg-[#f7f5f0] px-[22px] py-3 dark:bg-white/[0.03]">
+            <span className="text-[12.5px] font-bold text-muted-foreground">{t("orders.tpl.path")}</span>
+            <div role="radiogroup" aria-label={t("orders.tpl.path")} className="flex items-center gap-1.5">
+                {STEP_KEYS.map((k, i) => {
+                    const tile = tileOf(k);
+                    const on = step === k;
+                    const Icon = tile.tone === "done" && !on ? Check : tile.tone === "fail" && !on ? AlertTriangle : ICONS[k];
+                    return (
+                        <div key={k} className="flex min-w-0 flex-1 items-center gap-1.5">
+                            {i > 0 && <span aria-hidden="true" className="h-0.5 w-3 shrink-0 rounded-full bg-[#d6d0c4] dark:bg-white/15" />}
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                disabled={!onPick}
+                                onClick={() => onPick?.(k)}
+                                data-step={k}
                                 className={cn(
-                                    "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white font-semibold transition-all shadow-md hover:shadow-lg disabled:opacity-60 bg-gradient-to-r",
-                                    currentConfig.gradient
+                                    "flex min-w-0 flex-1 flex-col items-start gap-px rounded-[14px] border px-[11px] py-[7px] text-start transition-colors disabled:cursor-default",
+                                    on
+                                        ? "border-foreground bg-foreground text-(--card-bg) shadow-[0_6px_14px_-6px_rgba(0,0,0,0.45)]"
+                                        : tile.tone === "done"
+                                          ? "border-green-200 bg-green-50 text-green-800 hover:border-green-300 dark:border-green-500/25 dark:bg-green-500/10 dark:text-green-300"
+                                          : tile.tone === "fail"
+                                            ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300"
+                                            : "border-dashed border-[#cfc8ba] bg-(--card-bg) text-foreground hover:border-stone-400 dark:border-white/20",
                                 )}
                             >
-                                {sendingTo ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                ) : (
-                                    <Send className="w-4 h-4" />
-                                )}
-                                <span>{isBulkMode ? t("orders.tpl.sendToN", { count: targetOrders.length }) : t(currentConfig.sendLabelKey)}</span>
-                                {!isBulkMode && <span className="text-xs opacity-75">({primaryDisplay})</span>}
+                                <span className="flex items-center gap-1.5 text-[14.5px] font-extrabold">
+                                    <Icon className="h-[15px] w-[15px] shrink-0" strokeWidth={tile.tone === "done" && !on ? 2.6 : 2} />
+                                    {t(`orders.wa.title.${k}`)}
+                                </span>
+                                <span
+                                    className={cn(
+                                        "w-full truncate text-[12px] font-semibold",
+                                        on ? "text-stone-300 dark:text-stone-600" : tile.tone === "done" ? "text-green-700 dark:text-green-400" : tile.tone === "fail" ? "text-amber-700" : "text-muted-foreground",
+                                    )}
+                                >
+                                    {tile.sub}
+                                </span>
                             </button>
-
-                            {!isBulkMode && secondaryPhone && (
-                                <button
-                                    onClick={() => handleSendTemplate(secondaryPhone)}
-                                    disabled={!!sendingTo}
-                                    className={cn(
-                                        "flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-white font-semibold transition-all disabled:opacity-60 bg-gradient-to-r",
-                                        currentConfig.gradient
-                                    )}
-                                    title={t("orders.tpl.sendToNumber", { phone: secondaryDisplay ?? secondaryPhone })}
-                                >
-                                    {sendingTo === secondaryPhone ? (
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                    ) : (
-                                        <Send className="w-4 h-4" />
-                                    )}
-                                    <span className="text-xs">{t("orders.tpl.second")}</span>
-                                </button>
-                            )}
                         </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
 
-                        {/* Row 2: Copy + WhatsApp Web (hidden in bulk mode) */}
-                        {!isBulkMode && (
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={handleCopy}
-                                    className={cn(
-                                        "flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all",
-                                        copiedId
-                                            ? "bg-emerald-100 text-emerald-700"
-                                            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                                    )}
-                                >
-                                    {copiedId ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                                    {copiedId ? t("orders.tpl.copied") : t("orders.ui.copy")}
-                                </button>
+type WaTextApi = ReturnType<typeof useWaText>;
 
-                                <div className="flex-1 flex gap-2">
-                                    <button
-                                        onClick={() => handleSendWhatsApp(primaryPhone)}
-                                        className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold hover:from-green-600 hover:to-emerald-700 transition-all shadow-md hover:shadow-lg"
-                                    >
-                                        <MessageCircle className="w-5 h-5" />
-                                        <span>{t("orders.tpl.sendWhatsApp")}</span>
-                                        <ArrowRight className="w-4 h-4" />
-                                    </button>
+/** The last thing that happened between the shop and the customer, in one line. */
+function StoryLine({ messages, replies, text, now }: { messages: WaMessage[]; replies: WaReply[]; text: WaTextApi; now: number }) {
+    const { t } = text;
+    const last = [...messages].reverse().find((m) => m.purpose === "confirmation" || m.purpose === "reminder" || m.purpose === "discount") ?? null;
+    const reply = replies[replies.length - 1] ?? null;
+    let words: string;
+    if (reply && (!last || new Date(reply.at).getTime() >= new Date(last.at).getTime())) {
+        words = reply.text
+            ? t("orders.tpl.line.reply", { time: text.when(reply.at, now), text: reply.text })
+            : t("orders.tpl.line.tapped", { time: text.when(reply.at, now), button: reply.button ?? "" });
+    } else if (last) {
+        const step = text.title(last.purpose);
+        if (last.via === "phone") words = t("orders.tpl.line.phone", { step, time: text.when(last.at, now) });
+        else if (last.state === "failed") words = t("orders.tpl.line.failed", { step, reason: text.failure(last.failure) });
+        else if (last.state === "read") words = t("orders.tpl.line.read", { step, time: text.when(last.readAt ?? last.at, now) });
+        else if (last.state === "delivered") words = t("orders.tpl.line.delivered", { step, time: text.when(last.deliveredAt ?? last.at, now) });
+        else words = t("orders.tpl.line.sent", { step, time: text.when(last.at, now) });
+    } else {
+        words = t("orders.tpl.nothingYet");
+    }
+    return (
+        <Note tone="plain" icon={reply && !last ? MessageCircle : Eye}>
+            {words}
+        </Note>
+    );
+}
 
-                                    {secondaryPhone && (
-                                        <button
-                                            onClick={() => handleSendWhatsApp(secondaryPhone)}
-                                            className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-600 transition-all"
-                                            title={t("orders.tpl.sendSecondary")}
-                                        >
-                                            <Phone className="w-4 h-4" />
-                                            <span className="text-xs">{t("orders.tpl.second")}</span>
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+/** When the bot will send this message by itself, so it is not sent twice. */
+function BotLine({
+    step,
+    order,
+    sent,
+    due,
+    auto,
+    text,
+    now,
+}: {
+    step: StepKey;
+    order: Order;
+    sent: Record<StepKey, WaMessage | null>;
+    due: Record<StepKey, string | null>;
+    auto: boolean;
+    text: WaTextApi;
+    now: number;
+}) {
+    if (!auto || sent[step]) return null;
+    const at = due[step];
+    if (at) {
+        return (
+            <Note tone="bot" icon={Bot}>
+                {text.t("orders.tpl.bot.due", { step: text.stepName(step), time: text.whenNext(at, now) })}
+            </Note>
+        );
+    }
+    // A store order's own confirmation goes within minutes of the order (the storefront webhook).
+    const fresh = order.source === "storefront" && now - new Date(order.created_at).getTime() < CONFIRM_GRACE_MS;
+    if (step === "confirmation" && fresh && order.status === "new") {
+        return (
+            <Note tone="bot" icon={Bot}>
+                {text.t("orders.tpl.bot.coming")}
+            </Note>
+        );
+    }
+    return null;
+}
+
+function BulkNames({ targets }: { targets: Order[] }) {
+    const { t } = useLanguage();
+    const shown = targets.slice(0, 5);
+    const more = targets.length - shown.length;
+    return (
+        <div className="flex flex-wrap gap-1.5">
+            {shown.map((o) => (
+                <span key={o.id} className="max-w-[160px] truncate rounded-full bg-(--card-bg) px-[11px] py-1 text-[13.5px] font-bold text-foreground shadow-[0_0_0_1px_var(--card-border)]">
+                    {o.customer_name || t("orders.tpl.noName")}
+                </span>
+            ))}
+            {more > 0 && (
+                <span className="rounded-full bg-(--card-bg) px-[11px] py-1 text-[13.5px] font-bold tabular-nums text-muted-foreground shadow-[0_0_0_1px_var(--card-border)]">+{more}</span>
+            )}
+        </div>
+    );
+}
+
+function Note({
+    tone,
+    icon: Icon,
+    className,
+    children,
+}: {
+    tone: "plain" | "bot" | "good" | "warn";
+    icon: typeof Info;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div
+            className={cn(
+                "flex items-start gap-2 text-[13.5px] font-semibold leading-relaxed",
+                tone === "plain" && "text-muted-foreground",
+                tone === "bot" && "rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200",
+                tone === "good" && "rounded-xl bg-green-50 px-3 py-2 text-green-800 dark:bg-green-500/10 dark:text-green-300",
+                tone === "warn" && "rounded-xl bg-amber-50 px-3 py-2 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300",
+                className,
+            )}
+        >
+            <Icon className="mt-[3px] h-4 w-4 shrink-0" />
+            <span className="min-w-0">{children}</span>
+        </div>
+    );
+}
+
+function NumberPill({ on, disabled, label, phone, onPick }: { on: boolean; disabled?: boolean; label: string; phone: string; onPick: () => void }) {
+    return (
+        <button
+            type="button"
+            role="radio"
+            aria-checked={on}
+            disabled={disabled}
+            onClick={onPick}
+            className={cn(
+                "flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 py-[5px] text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                on ? "bg-(--card-bg) text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08),0_0_0_1px_rgba(0,0,0,0.06)]" : "text-muted-foreground hover:text-foreground",
+            )}
+        >
+            {label}
+            <bdi dir="ltr" className="font-semibold tabular-nums">
+                {formatPhoneGrouped(phone) || phone}
+            </bdi>
+        </button>
+    );
+}
+
+function DiscountBox({
+    percent,
+    onPercent,
+    custom,
+    onCustom,
+    customPrice,
+    onCustomPrice,
+    price,
+    discounted,
+}: {
+    percent: number;
+    onPercent: (n: number) => void;
+    custom: boolean;
+    onCustom: (on: boolean) => void;
+    customPrice: string;
+    onCustomPrice: (v: string) => void;
+    price: number | null;
+    discounted: number;
+}) {
+    const { t } = useLanguage();
+    const chip = (on: boolean) =>
+        cn(
+            "h-8 rounded-full px-3.5 text-[13.5px] font-bold tabular-nums transition-colors",
+            on ? "bg-foreground text-(--card-bg)" : "bg-(--card-bg) text-foreground shadow-[0_0_0_1px_var(--card-border)] hover:shadow-[0_0_0_1px_#a8a29e]",
+        );
+    return (
+        <div className="flex flex-col gap-2.5 rounded-2xl bg-[#f6f4ef] px-3.5 py-3 dark:bg-white/[0.04]">
+            <div className="flex flex-wrap items-center gap-1.5">
+                <span className="me-1 text-[13px] font-bold text-muted-foreground">{t("orders.tpl.howMuch")}</span>
+                {DISCOUNT_STEPS.map((n) => (
+                    <button key={n} type="button" onClick={() => { onCustom(false); onPercent(n); }} className={chip(!custom && percent === n)}>
+                        {n}%
+                    </button>
+                ))}
+                <button type="button" onClick={() => onCustom(!custom)} className={chip(custom)}>
+                    {t("orders.tpl.customPrice")}
+                </button>
+            </div>
+            {custom && (
+                <div className="flex items-center gap-2">
+                    <input
+                        type="number"
+                        inputMode="numeric"
+                        value={customPrice}
+                        onChange={(e) => onCustomPrice(e.target.value)}
+                        placeholder={t("orders.tpl.pricePlaceholder")}
+                        aria-label={t("orders.tpl.customPrice")}
+                        dir="ltr"
+                        className="h-9 min-w-0 flex-1 rounded-[10px] border border-(--card-border) bg-(--card-bg) px-3 text-[14px] font-bold tabular-nums text-foreground outline-none focus:border-foreground"
+                    />
+                    <span className="text-[13px] font-bold text-muted-foreground">{t("common.iqd")}</span>
+                </div>
+            )}
+            {price !== null && (
+                <div className="flex flex-wrap items-baseline gap-2 text-[13.5px] text-muted-foreground">
+                    <span>{t("orders.tpl.newPrice")}</span>
+                    <span className="text-[19px] font-extrabold tabular-nums text-foreground">{formatIQD(discounted)}</span>
+                    <span className="tabular-nums line-through">{formatIQD(price)}</span>
+                    {price > discounted && (
+                        <span className="ms-auto font-bold text-amber-700 dark:text-amber-400">{t("orders.tpl.cut", { amount: formatIQD(price - discounted) })}</span>
+                    )}
+                </div>
+            )}
+        </div>
     );
 }

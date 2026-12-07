@@ -24,7 +24,7 @@ vi.mock("@/hooks/use-auto-send", () => ({
     useAutoSendSettings: () => ({ settings: state.settings ?? undefined, isLoading: false, isError: false, refetch: vi.fn(), patch: state.patch }),
 }));
 vi.mock("@/hooks/use-auto-send-status", () => ({
-    useAutoSendStatus: () => ({ data: { problem: state.problem, lastSentAt: null, failedInRow: 0 } }),
+    useAutoSendStatus: () => ({ data: { problem: state.problem, lastSentAt: null, failedInRow: 0, handSendOn: true } }),
     useAutoSendStats: () => ({
         data: {
             confirmation: { sent: 161, confirmed: 128 },

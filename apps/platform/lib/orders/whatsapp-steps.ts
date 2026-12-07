@@ -297,7 +297,7 @@ function isStep(purpose: WaMessage["purpose"]): purpose is StepKey {
 }
 
 /** The step's best message: the one that got furthest, the latest of equals. */
-function bestMessage(messages: WaMessage[], key: StepKey): WaMessage | null {
+export function bestMessage(messages: WaMessage[], key: StepKey): WaMessage | null {
     let best: WaMessage | null = null;
     for (const m of messages) {
         if (m.purpose !== key) continue;

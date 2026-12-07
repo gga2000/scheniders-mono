@@ -17,6 +17,7 @@ import { isWhatsAppSlot } from "@/lib/whatsapp-contact";
 import type { BlacklistEntry } from "@/hooks/use-order-auxiliary";
 
 import { useStatusLabel } from "@/hooks/use-status-label";
+import { useAutoSendStatus } from "@/hooks/use-auto-send-status";
 import { useOrderInlineEdit, type InlineEditableField } from "@/hooks/use-order-inline-edit";
 import { orderListTotal } from "@/lib/order-money";
 import { deliveryNote } from "@/lib/orders/delivery-note";
@@ -136,6 +137,10 @@ export function useOrderCardModel(props: OrderCardProps) {
     const orderStatusLabel = useStatusLabel();
     const isLoading = loadingId === order.id;
     const isNew = order.status === "new";
+    // The chat button opens the message window when there is something to send from it: the shop's
+    // own saved texts, or sending from the shop's number (Ali 12-07, round 5). Else it opens WhatsApp.
+    const { data: sendingStatus } = useAutoSendStatus();
+    const opensMessageWindow = !!onOpenTemplatePanel && (messageTemplates.length > 0 || sendingStatus?.handSendOn === true);
     const isReturn = order.is_return;
     const isShopOrder = order.source === "shop" || order.is_shop_order;
     const isUrgent = order.priority === "urgent";
@@ -299,7 +304,7 @@ export function useOrderCardModel(props: OrderCardProps) {
     const thumbnailUrl = firstImageUrl && !failedImageUrls.has(firstImageUrl) ? firstImageUrl : null;
     const statusAvatarUrl = order.last_status_changed_by_avatar && !failedImageUrls.has(order.last_status_changed_by_avatar) ? order.last_status_changed_by_avatar : null;
 
-    return { actionDock, actionsOpen, actionsRef, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, firstImageUrl, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, setMenuPosition, statusAvatarUrl, t, thumbnailUrl, totalBeforeDiscount };
+    return { actionDock, actionsOpen, actionsRef, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, firstImageUrl, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, opensMessageWindow, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, setMenuPosition, statusAvatarUrl, t, thumbnailUrl, totalBeforeDiscount };
 }
 
 export type OrderCardModel = ReturnType<typeof useOrderCardModel>;

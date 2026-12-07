@@ -6,14 +6,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover"
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useOrderWhatsApp } from "@/hooks/use-order-whatsapp";
-import { readSetting, useSettings } from "@/hooks/use-settings";
+import { useWaAutoSend } from "@/hooks/use-wa-auto-send";
 import {
     buildWaView,
     quietDots,
     quietLineOf,
     stepDots,
     type StepDot,
-    type WaAutoSend,
     type WaCaption,
     type WaLine,
     type WaQuiet,
@@ -35,25 +34,6 @@ function useMinuteClock(active: boolean): number {
         return () => clearInterval(id);
     }, [active]);
     return now;
-}
-
-/** The shop's automatic sending as the server reads it; null until the settings are in. */
-function useAutoSend(): WaAutoSend | null | undefined {
-    const { settings, loaded } = useSettings();
-    return useMemo(() => {
-        if (!loaded) return undefined;
-        const value = readSetting(settings, "whatsapp_auto_send");
-        if (!value.enabled) return null;
-        return {
-            enabled: true,
-            reminders: value.reminder_enabled,
-            reminderDelayHours: value.reminder_delay_hours,
-            discounts: value.discount_enabled,
-            discountDelayHours: value.discount_delay_hours,
-            window: value.reminder_window,
-            discountPercent: value.default_discount_percent,
-        };
-    }, [settings, loaded]);
 }
 
 function usePeople(order: Order): WaPeople {
@@ -111,7 +91,7 @@ export function WhatsAppStepsStrip({ order, docked, onOpenHistory }: { order: Or
     const dir = useTextDir();
     const live = order.status === "new" || order.status === "contacted";
     const now = useMinuteClock(live);
-    const auto = useAutoSend();
+    const auto = useWaAutoSend();
     const { data, isError } = useOrderWhatsApp(order);
     const people = usePeople(order);
     const text = useWaText(people);
