@@ -8,7 +8,8 @@ import type { OrderCardModel } from "../use-order-card-model";
 /**
  * Address column of the new card, in two steps (Ali, after launch): a small
  * label line for where in the country (code + governorate), then the place
- * itself: the area name big and bold, the street quiet under it. The «ما اندزت» WhatsApp pair
+ * itself: the area name big and bold, the street quiet under it. Right
+ * aligned, the way Arabic addresses read (Ali). The «ما اندزت» WhatsApp pair
  * sits under the address (Ali, round 7).
  */
 export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inline?: boolean }) {
@@ -47,7 +48,7 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
         );
     }
     return (
-        <div data-card-area="address" className="hidden w-[176px] min-w-[176px] flex-shrink-0 flex-col items-start gap-1.5 @min-[1260px]/new-card:flex">
+        <div data-card-area="address" className="hidden w-[176px] min-w-[176px] flex-shrink-0 flex-col items-end gap-1.5 @min-[1260px]/new-card:flex">
             {/* 1. Where in the country: code + governorate, a label above the place. */}
             {(order.city || governorateCode) && (
                 <div className="flex max-w-full items-center gap-1.5">
@@ -57,7 +58,7 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
                         </span>
                     )}
                     {order.city && (
-                        <span dir="auto" className="truncate text-left text-[13px] font-semibold text-foreground/70" title={order.city}>
+                        <span dir="auto" className="truncate text-right text-[13px] font-semibold text-foreground/70" title={order.city}>
                             <HighlightedText text={order.city} query={localSearchQuery} />
                         </span>
                     )}
@@ -71,17 +72,17 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
                         <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-yellow-500" />
                     </span>
                 )}
-                <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex min-w-0 flex-col items-end gap-0.5">
                     {editable(
                         "address_details",
                         details,
                         area ? (
                             <>
-                                <span data-address-area="" dir="auto" className="truncate text-left text-[15px] font-bold leading-tight text-foreground">
+                                <span data-address-area="" dir="auto" className="truncate text-right text-[15px] font-bold leading-tight text-foreground">
                                     <HighlightedText text={area} query={localSearchQuery} />
                                 </span>
                                 {rest && (
-                                    <span dir="auto" className="line-clamp-2 text-left text-[12.5px] leading-snug text-muted">
+                                    <span dir="auto" className="line-clamp-2 text-right text-[12.5px] leading-snug text-muted">
                                         <HighlightedText text={rest} query={localSearchQuery} />
                                     </span>
                                 )}

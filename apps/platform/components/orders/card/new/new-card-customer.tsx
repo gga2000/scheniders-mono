@@ -5,8 +5,8 @@ import { RiskBadge } from "@/components/orders/risk-badge";
 import { OrderShield } from "@/components/orders/shield/order-shield";
 import { HighlightedText } from "@scheniders/ui/highlighted-text";
 import { cn } from "@/lib/utils";
-import { formatShortDate, formatTime, getStatusBadgeStyle } from "@/lib/order-format-utils";
-import { AlertTriangle, Archive as ArchiveIcon, Clock, FlaskConical, Pin, RotateCcw, Sparkles } from "lucide-react";
+import { formatShortDate, formatTime, getStatusBadgeStyle, SETTLED_STATUSES } from "@/lib/order-format-utils";
+import { AlertTriangle, Archive as ArchiveIcon, CalendarClock, Clock, FlaskConical, Pin, RotateCcw, Sparkles } from "lucide-react";
 import { SourceBadge } from "../source-badge";
 import { GiftChip } from "../gift-chip";
 import { TakeChip } from "../take-chip";
@@ -26,12 +26,13 @@ const RISK_STATUSES = new Set(["new", "contacted", "confirmed", "in_transit", "r
  * with its how/why, source, who entered it) and when (date, time, age).
  */
 export function NewCardCustomer({ m }: { m: OrderCardModel }) {
-    const { ageUrgency, editable, isBlacklisted, isNew, isPinned, isReturn, language, linkedOriginalOrder, linkedRefundOrder, localSearchQuery, onCancelWithReason, onRejectWithReason, onStatusUpdate, onViewDetails, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, riskAssessment, riskLevel, t } = m;
+    const { ageUrgency, editable, isBlacklisted, isNew, isPinned, isReturn, language, linkedOriginalOrder, linkedRefundOrder, localSearchQuery, onCancelWithReason, onRejectWithReason, onStatusUpdate, onViewDetails, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, riskAssessment, riskLevel, scheduledState, t } = m;
     const deliveredBy = useDeliveredBy(order);
     // How or why the order got its status, said inside the status chip (Ali, round 6).
     const suffix = orderReasonInfo?.reason ?? deliveredBy?.label ?? null;
     const suffixTip = orderReasonInfo?.reason ?? deliveredBy?.tip;
     const showRisk = (riskLevel === "high" || riskLevel === "blocked" || riskLevel === "medium") && RISK_STATUSES.has(order.status);
+    const scheduledOpen = scheduledState !== null && !SETTLED_STATUSES.has(order.status);
     const dateFixed = order.original_created_at && new Date(order.original_created_at).getTime() !== new Date(order.created_at).getTime();
 
     return (
@@ -129,8 +130,23 @@ export function NewCardCustomer({ m }: { m: OrderCardModel }) {
 
             {/* When: date, time and how long ago, together (needed for old orders) */}
             <div className="flex items-center gap-2 text-xs">
-                <span className="font-semibold text-foreground/80">{formatShortDate(order.created_at)}</span>
-                <span className="font-mono text-muted">{formatTime(order.created_at, language)}</span>
+                {scheduledOpen ? (
+                    // A scheduled order: the date and time sit in a soft blue pill, so
+                    // the eye catches that this one is parked for a day (Ali, round 9).
+                    <span
+                        data-scheduled-when=""
+                        className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2 py-px ring-1 ring-blue-200/80 dark:bg-blue-400/10 dark:ring-blue-400/25"
+                    >
+                        <CalendarClock className="h-3 w-3 text-blue-500 dark:text-blue-300" aria-hidden="true" />
+                        <span className="font-semibold text-blue-800 dark:text-blue-100">{formatShortDate(order.created_at)}</span>
+                        <span className="font-mono text-blue-600/80 dark:text-blue-200/80">{formatTime(order.created_at, language)}</span>
+                    </span>
+                ) : (
+                    <>
+                        <span className="font-semibold text-foreground/80">{formatShortDate(order.created_at)}</span>
+                        <span className="font-mono text-muted">{formatTime(order.created_at, language)}</span>
+                    </>
+                )}
                 <span
                     data-age={ageUrgency}
                     className={cn(
