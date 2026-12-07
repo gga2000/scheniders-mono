@@ -20,7 +20,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 const STATUS_CODE = /in_transit|return_pending|no_response|pending_checkout|→/;
 
 const RINGING_TYPES = [
-    "order.created", "order.status_changed", "order.sla_breached",
+    "order.created", "order.status_changed", "order.bulk_status_changed", "order.sla_breached",
     "inventory.out_of_stock", "inventory.low_stock", "inventory.bulk_low",
     "delivery.export_failed", "finance.wallet_empty", "finance.wallet_low",
     "wallet.auto_refill_failed", "whatsapp.custom_rejected",
@@ -52,7 +52,29 @@ describe("order push wording", () => {
         expect(compose({ ...base, actor_name: "noor", payload: { old_status: "in_transit", new_status: "rejected" } }, "ar", ORDER).title)
             .toBe("علي حسن رفض الطلب عند الباب");
         expect(compose({ ...base, actor_name: "noor", payload: { old_status: "in_transit", new_status: "return_pending" } }, "ar", ORDER))
-            .toMatchObject({ title: "طلب علي حسن راجع للمحل", body: "34,000 د.ع · الكرادة · Envoy ×2 و1 غيره" });
+            .toMatchObject({ title: "طلب علي حسن راجع للمحل", body: "34,000 د.ع · الكرادة · Envoy ×2 و1 غيره · noor" });
+    });
+
+    it("every status move is named in words, with the teammate who made it", () => {
+        const base = { type: "order.status_changed", entity_type: "order", entity_id: UUID };
+        const title = (actor: string, from: string, to: string) =>
+            compose({ ...base, actor_name: actor, payload: { old_status: from, new_status: to } }, "ar", ORDER).title;
+        expect(title("Automation", "new", "contacted")).toBe("اندزت رسالة التأكيد لـ علي حسن");
+        expect(title("Automation", "contacted", "confirmed")).toBe("علي حسن أكّد على الواتساب");
+        expect(title("karrar", "new", "confirmed")).toBe("تأكّد طلب علي حسن");
+        expect(title("Automation", "contacted", "no_response")).toBe("علي حسن ما رد");
+        expect(title("Mohammed", "confirmed", "cancelled")).toBe("انلغى طلب علي حسن");
+        expect(title("noor", "confirmed", "in_transit")).toBe("طلب علي حسن صار عند المندوب");
+        expect(title("Automation", "in_transit", "delivered")).toBe("وصل طلب علي حسن");
+        const byNoor = compose({ ...base, actor_name: "noor", payload: { old_status: "confirmed", new_status: "in_transit" } }, "ar", ORDER);
+        expect(byNoor.body).toBe("34,000 د.ع · الكرادة · Envoy ×2 و1 غيره · noor");
+        const byBot = compose({ ...base, actor_name: "Automation", payload: { old_status: "in_transit", new_status: "delivered" } }, "ar", ORDER);
+        expect(byBot.body).not.toContain("Automation");
+    });
+
+    it("a bulk move is one pop-up with the count and the status in words", () => {
+        expect(compose({ type: "order.bulk_status_changed", payload: { count: 12, new_status: "in_transit" } }, "ar"))
+            .toMatchObject({ title: "تحديث عدة طلبات", body: "12 طلب صار عند المندوب" });
     });
 
     it("every ringing type, in both languages: no emoji, no status code, the Fermi name, only open buttons", () => {

@@ -1,6 +1,5 @@
 -- Behaviour test for public.push_rings: which notifications pop up on the
--- computer (concept B, 7 Dec 2026). Shop #100012 got ~373 pushes a day; only
--- new orders and things that need someone may ring.
+-- computer (concept B, 7 Dec 2026; status changes back the same day).
 
 \set ON_ERROR_STOP 1
 
@@ -18,12 +17,14 @@ SELECT pg_temp.check(pg_temp.rings('order.created', 'orders', 'Automation', '{"n
 SELECT pg_temp.check(pg_temp.rings('order.created', 'orders', 'karrar', '{"new_status":"confirmed"}'), 'an order made confirmed rings');
 SELECT pg_temp.check(NOT pg_temp.rings('order.created', 'orders', 'Automation', '{"new_status":"pending_checkout"}'), 'an unfinished checkout stays quiet');
 
--- The WhatsApp bot and teammates moving orders along stay in the bell.
-SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"new","new_status":"contacted"}'), 'bot sent the confirm message: bell');
-SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"contacted","new_status":"confirmed"}'), 'customer confirmed: bell on the computer');
-SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'noor', '{"old_status":"confirmed","new_status":"in_transit"}'), 'handed to the courier: bell');
-SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"in_transit","new_status":"delivered"}'), 'delivered: bell');
-SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'Mohammed', '{"old_status":"confirmed","new_status":"cancelled"}'), 'a teammate cancelling: bell');
+-- Every real status move rings (Ali, 7 Dec 05:46: "bring status changes on pc").
+SELECT pg_temp.check(pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"new","new_status":"contacted"}'), 'bot sent the confirm message rings');
+SELECT pg_temp.check(pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"contacted","new_status":"confirmed"}'), 'customer confirmed rings');
+SELECT pg_temp.check(pg_temp.rings('order.status_changed', 'orders', 'noor', '{"old_status":"confirmed","new_status":"in_transit"}'), 'handed to the courier rings');
+SELECT pg_temp.check(pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"in_transit","new_status":"delivered"}', '30000000-0000-4000-8000-0000000000a1'), 'delivered rings, Prime order too');
+SELECT pg_temp.check(pg_temp.rings('order.status_changed', 'orders', 'Mohammed', '{"old_status":"confirmed","new_status":"cancelled"}'), 'a teammate cancelling rings');
+SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'noor', '{"old_status":"confirmed","new_status":"confirmed"}'), 'no real move: quiet');
+SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'noor', '{}'), 'no status in the row: quiet');
 
 -- The customer cancelling on WhatsApp rings.
 SELECT pg_temp.check(pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"contacted","new_status":"cancelled"}'), 'customer cancelled on WhatsApp rings');
@@ -46,10 +47,10 @@ SELECT pg_temp.check(pg_temp.rings('order.sla_breached', 'orders', 'Automation',
 SELECT pg_temp.check(pg_temp.rings('inventory.out_of_stock', 'inventory', 'Automation', '{}'), 'out of stock rings');
 SELECT pg_temp.check(pg_temp.rings('finance.wallet_empty', 'finance', 'Automation', '{}'), 'wallet empty rings');
 
--- Carts and edits stay in the bell.
+-- Carts and edits stay in the bell; a bulk move rings once.
 SELECT pg_temp.check(NOT pg_temp.rings('customer.cart_recovered', 'customer', 'Automation', '{}'), 'cart came back: bell');
 SELECT pg_temp.check(NOT pg_temp.rings('order.updated', 'orders', 'noor', '{}'), 'order edited: bell');
-SELECT pg_temp.check(NOT pg_temp.rings('order.bulk_status_changed', 'orders', 'noor', '{}'), 'bulk move: bell');
+SELECT pg_temp.check(pg_temp.rings('order.bulk_status_changed', 'orders', 'noor', '{}'), 'bulk move rings');
 
 -- People: mentions, support replies, who joins the shop.
 SELECT pg_temp.check(pg_temp.rings('chat.mention', 'chat', 'noor', '{}'), 'a mention rings');

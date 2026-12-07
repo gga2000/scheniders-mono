@@ -1,9 +1,8 @@
 // supabase/functions/send-order-push/compose.ts
 //
 // What a computer pop-up says. Since 7 Dec 2026 (concept B) the database sends
-// only what RINGS (public.push_rings): new orders, things that need someone,
-// the customer cancelling, a parcel refused or coming back, mentions, support
-// replies, people joining the shop. Each one is worded in the merchant app's
+// only what RINGS (public.push_rings): new orders, every status move, things
+// that need someone, mentions, support replies, people joining the shop. Each one is worded in the merchant app's
 // Iraqi Arabic, with no emojis and no raw status codes, and an order pop-up
 // carries what the phone card carries: amount, customer, place, product.
 //
@@ -59,6 +58,25 @@ const COPY = {
         customerCancelled: (w: string) => `${w} لغى على الواتساب`,
         rejected: (w: string) => `${w} رفض الطلب عند الباب`,
         returning: (w: string) => `طلب ${w} راجع للمحل`,
+        status: {
+            contacted: (w: string) => `اندزت رسالة التأكيد لـ ${w}`,
+            customerConfirmed: (w: string) => `${w} أكّد على الواتساب`,
+            confirmed: (w: string) => `تأكّد طلب ${w}`,
+            noResponse: (w: string) => `${w} ما رد`,
+            cancelled: (w: string) => `انلغى طلب ${w}`,
+            inTransit: (w: string) => `طلب ${w} صار عند المندوب`,
+            delivered: (w: string) => `وصل طلب ${w}`,
+            completed: (w: string) => `خلص طلب ${w}`,
+            backToNew: (w: string) => `طلب ${w} رجع جديد`,
+            other: (w: string) => `تغيّرت حالة طلب ${w}`,
+        },
+        bulk: (c: number, s: string) => s ? `${c} طلب صار ${s}` : `تغيّرت حالة ${c} طلب`,
+        bulkTitle: "تحديث عدة طلبات",
+        statusWord: {
+            new: "جديد", contacted: "بانتظار الرد", confirmed: "مؤكد", no_response: "ما رد",
+            cancelled: "ملغي", in_transit: "عند المندوب", delivered: "واصل", completed: "مكتمل",
+            rejected: "مرفوض عند الباب", return_pending: "راجع للمحل",
+        } as Record<string, string>,
         waiting: "طلبات تنتظرك",
         untouched: (c: number, h: number) => `${c} طلب ما أحد لمسه من ${h} ساعة`,
         outOfStock: "خلص المخزون",
@@ -110,6 +128,25 @@ const COPY = {
         customerCancelled: (w: string) => `${w} cancelled on WhatsApp`,
         rejected: (w: string) => `${w} refused the order at the door`,
         returning: (w: string) => `${w}'s order is coming back`,
+        status: {
+            contacted: (w: string) => `Confirmation message sent to ${w}`,
+            customerConfirmed: (w: string) => `${w} confirmed on WhatsApp`,
+            confirmed: (w: string) => `${w}'s order confirmed`,
+            noResponse: (w: string) => `${w} didn't answer`,
+            cancelled: (w: string) => `${w}'s order cancelled`,
+            inTransit: (w: string) => `${w}'s order is with the courier`,
+            delivered: (w: string) => `Delivered to ${w}`,
+            completed: (w: string) => `${w}'s order completed`,
+            backToNew: (w: string) => `${w}'s order is new again`,
+            other: (w: string) => `${w}'s order changed`,
+        },
+        bulk: (c: number, s: string) => s ? `${c} orders moved to ${s}` : `${c} orders changed`,
+        bulkTitle: "Several orders updated",
+        statusWord: {
+            new: "new", contacted: "waiting for reply", confirmed: "confirmed", no_response: "no answer",
+            cancelled: "cancelled", in_transit: "with the courier", delivered: "delivered", completed: "completed",
+            rejected: "refused at the door", return_pending: "coming back",
+        } as Record<string, string>,
         waiting: "Orders waiting for you",
         untouched: (c: number, h: number) => `${c} orders untouched for ${h}h`,
         outOfStock: "Out of stock",
@@ -201,14 +238,36 @@ export function compose(n: DispatchPayload, locale: Locale = "ar", order: OrderF
                 actions: open,
             };
         case "order.status_changed": {
+            const from = str(p.old_status);
             const to = str(p.new_status);
+            const bot = str(n.actor_name) === "Automation";
+            const byCustomer = bot && ["new", "contacted", "no_response"].includes(from);
             const title = to === "rejected" ? t.rejected(who)
                 : to === "return_pending" ? t.returning(who)
-                : t.customerCancelled(who);
+                : to === "cancelled" ? (byCustomer ? t.customerCancelled(who) : t.status.cancelled(who))
+                : to === "confirmed" ? (byCustomer ? t.status.customerConfirmed(who) : t.status.confirmed(who))
+                : to === "contacted" ? t.status.contacted(who)
+                : to === "no_response" ? t.status.noResponse(who)
+                : to === "in_transit" ? t.status.inTransit(who)
+                : to === "delivered" ? t.status.delivered(who)
+                : to === "completed" ? t.status.completed(who)
+                : to === "new" ? t.status.backToNew(who)
+                : t.status.other(who);
+            // A teammate's move says who did it; the bot and Prime do not.
+            const by = bot ? "" : str(n.actor_name);
             return {
                 title,
-                body: [amount, place, product].filter(Boolean).join(" · ") || ref,
+                body: [amount, place, product, by].filter(Boolean).join(" · ") || ref,
                 url: orderUrl,
+                actions: open,
+            };
+        }
+        case "order.bulk_status_changed": {
+            const to = str(p.new_status);
+            return {
+                title: t.bulkTitle,
+                body: t.bulk(num(p.count), t.statusWord[to] ?? ""),
+                url: "/orders",
                 actions: open,
             };
         }
