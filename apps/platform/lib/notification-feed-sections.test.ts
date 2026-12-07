@@ -1,17 +1,25 @@
 import { describe, expect, it } from "vitest";
 import {
     buildFeedSections,
-    countUnreadUnits,
+    countBellUnread,
     firstUnreadBoundary,
-    unreadUnitKey,
+    statusGroupKey,
 } from "@/lib/notification-feed-sections";
 import type { FeedNotification } from "@/hooks/use-notification-feed";
+import { notificationKind } from "@/lib/notification-kinds";
 
 const NOW = new Date("2026-10-03T12:00:00");
 
 const at = (iso: string): string => new Date(iso).toISOString();
 
-const note = (over: Partial<FeedNotification> & { id: string; created_at: string }): FeedNotification => ({
+/** A test line with the kind and order fields the feed adds (lib/notification-kinds.ts). */
+const withKind = (n: Omit<FeedNotification, "kind" | "order"> & Partial<Pick<FeedNotification, "kind" | "order">>): FeedNotification => ({
+    ...n,
+    kind: n.kind ?? notificationKind(n.type, n.category),
+    order: n.order ?? null,
+});
+
+const note = (over: Partial<FeedNotification> & { id: string; created_at: string }): FeedNotification => withKind({
     type: "order.updated",
     category: "orders",
     actor_name: "Automation",
@@ -170,11 +178,20 @@ describe("firstUnreadBoundary", () => {
     });
 });
 
-describe("hour groups of order status changes", () => {
+describe("status changes grouped by hour, person and new status", () => {
     const status = (id: string, iso: string, over: Partial<FeedNotification> = {}) =>
-        note({ id, type: "order.status_changed", created_at: at(iso), entity_id: id, group_key: `order:${id}`, ...over });
+        note({
+            id,
+            type: "order.status_changed",
+            created_at: at(iso),
+            entity_id: id,
+            group_key: `order:${id}`,
+            actor_name: "noor",
+            payload: { old_status: "new", new_status: "confirmed" },
+            ...over,
+        });
 
-    it("folds every status change of one hour into one group, around other alerts", () => {
+    it("folds one person's changes to one status within an hour, around other alerts", () => {
         const sections = buildFeedSections(
             [
                 status("a", "2026-10-03T09:50:00"),
@@ -192,7 +209,23 @@ describe("hour groups of order status changes", () => {
         expect(groups[1].statusHour).toBeUndefined();
     });
 
-    it("keys the group by its hour, so older pages loading in keep it in place", () => {
+    it("keeps another person, or another new status, on its own line", () => {
+        const sections = buildFeedSections(
+            [
+                status("a", "2026-10-03T09:50:00"),
+                status("b", "2026-10-03T09:40:00", { actor_name: "Automation" }),
+                status("c", "2026-10-03T09:30:00", { payload: { old_status: "confirmed", new_status: "cancelled" } }),
+                status("d", "2026-10-03T09:20:00"),
+            ],
+            NOW,
+        );
+        const groups = sections[0].groups;
+        expect(groups.map((g) => g.head.id)).toEqual(["a", "b", "c"]);
+        expect(groups[0].rest.map((n) => n.id)).toEqual(["d"]);
+        expect(statusGroupKey(groups[0].head)).not.toBe(statusGroupKey(groups[1].head));
+    });
+
+    it("keys the group by hour, person and status, so older pages loading in keep it in place", () => {
         const first = buildFeedSections([status("a", "2026-10-03T09:50:00"), status("b", "2026-10-03T09:30:00")], NOW);
         const more = buildFeedSections(
             [status("a", "2026-10-03T09:50:00"), status("b", "2026-10-03T09:30:00"), status("c", "2026-10-03T09:01:00")],
@@ -201,7 +234,7 @@ describe("hour groups of order status changes", () => {
         expect(more[0].groups[0].key).toBe(first[0].groups[0].key);
     });
 
-    it("counts an unread hour once in the day's number", () => {
+    it("counts an unread group once in the day's number", () => {
         const sections = buildFeedSections(
             [
                 status("a", "2026-10-03T09:50:00", { is_read: false }),
@@ -214,18 +247,17 @@ describe("hour groups of order status changes", () => {
     });
 });
 
-describe("countUnreadUnits", () => {
-    it("counts an hour of status changes once and every other alert alone", () => {
-        const sc = "order.status_changed";
+describe("countBellUnread", () => {
+    it("counts unread new orders, needs-you and team lines, never status changes or your own", () => {
         const items = [
-            note({ id: "a", type: sc, created_at: at("2026-10-03T09:50:00"), is_read: false }),
-            note({ id: "b", type: sc, created_at: at("2026-10-03T09:10:00"), is_read: false }),
-            note({ id: "c", type: sc, created_at: at("2026-10-03T08:10:00"), is_read: false }),
+            note({ id: "a", type: "order.status_changed", created_at: at("2026-10-03T09:50:00"), is_read: false }),
             note({ id: "x", type: "order.created", created_at: at("2026-10-03T09:40:00"), is_read: false }),
             note({ id: "y", type: "order.created", created_at: at("2026-10-03T09:41:00"), is_read: true }),
+            note({ id: "z", type: "order.created", created_at: at("2026-10-03T09:42:00"), is_read: false, actor_name: "Ali" }),
+            note({ id: "s", type: "inventory.out_of_stock", category: "inventory", created_at: at("2026-10-03T09:43:00"), is_read: false }),
+            note({ id: "m", type: "chat.mention", category: "chat", created_at: at("2026-10-03T09:44:00"), is_read: false, actor_name: "noor" }),
         ];
-        expect(countUnreadUnits(items)).toBe(3);
-        expect(unreadUnitKey(items[0])).toBe(unreadUnitKey(items[1]));
-        expect(unreadUnitKey(items[3])).toBe("x");
+        expect(countBellUnread(items, "Ali")).toBe(3);
+        expect(countBellUnread(items, null)).toBe(4);
     });
 });

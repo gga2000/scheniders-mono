@@ -104,12 +104,16 @@ describe("order notifications access path", () => {
     });
 
     it("clicking an order notification opens the order", () => {
-        const dropdown = fs.readFileSync(
-            path.join(APP_ROOT, "components/layout/notifications-dropdown.tsx"),
+        // The bell and the history drawer share one opener.
+        const opener = fs.readFileSync(
+            path.join(APP_ROOT, "hooks/use-open-notification.ts"),
             "utf8",
         );
-        expect(dropdown).toContain("openOrderDetails");
-        expect(dropdown).toContain("orderRepository.findById");
+        expect(opener).toContain("openOrderDetails");
+        expect(opener).toContain("orderRepository.findById");
+        for (const file of ["components/layout/notifications-dropdown.tsx", "components/layout/notification-drawer.tsx"]) {
+            expect(fs.readFileSync(path.join(APP_ROOT, file), "utf8")).toContain("useOpenNotification(");
+        }
     });
 
     /**

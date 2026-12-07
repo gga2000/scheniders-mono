@@ -19,6 +19,7 @@ import { planTranslations } from "@/lib/i18n-plans";
 import { whatsappTranslations } from "@/lib/i18n-whatsapp";
 import { shipExportTranslations } from "@/lib/i18n-ship-export";
 import { bookingsTranslations } from "@/lib/i18n-bookings";
+import { notificationCenterTranslations } from "@/lib/i18n-notification-center";
 import { offersTranslations } from "@/lib/i18n-offers";
 
 export const ar: Record<string, string> = {
@@ -40,6 +41,7 @@ export const ar: Record<string, string> = {
     ...whatsappTranslations("ar"),
     ...shipExportTranslations("ar"),
     ...bookingsTranslations("ar"),
+    ...notificationCenterTranslations("ar"),
     ...offersTranslations("ar"),
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",

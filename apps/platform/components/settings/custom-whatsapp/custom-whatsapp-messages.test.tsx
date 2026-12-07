@@ -207,6 +207,8 @@ describe("the bell", () => {
         group_key: type,
         created_at: new Date("2026-11-26T12:00:00").toISOString(),
         is_read: false,
+        kind: "money",
+        order: null,
     });
     const show = (n: FeedNotification) =>
         render(
