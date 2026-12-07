@@ -3,6 +3,8 @@ import {
     baghdadDayOffset,
     buildWaView,
     collectOrderWhatsApp,
+    quietDots,
+    quietLineOf,
     stepDots,
     waFailureOf,
     type StatusChangeRow,
@@ -323,5 +325,36 @@ describe("baghdadDayOffset", () => {
         expect(baghdadDayOffset(new Date("2026-12-06T20:50:00.000Z"), now)).toBe(0);
         expect(baghdadDayOffset(new Date("2026-12-06T21:10:00.000Z"), now)).toBe(1); // 00:10 next day
         expect(baghdadDayOffset(new Date("2026-12-05T20:00:00.000Z"), now)).toBe(-1);
+    });
+});
+
+describe("quietLineOf", () => {
+    const at = "2026-12-07T00:00:00.000Z";
+    const now = (min: number) => new Date(new Date(at).getTime() + min * 60_000);
+
+    it("says the confirmation is on its way for a fresh store order on a shop that sends it", () => {
+        const o = { status: "new" as const, source: "storefront" as const, created_at: at };
+        expect(quietLineOf(o, AUTO, now(1))).toBe("coming");
+        expect(quietLineOf(o, AUTO, now(14))).toBe("coming");
+        // Late: no longer promised.
+        expect(quietLineOf(o, AUTO, now(16))).toBe("unsent");
+        // A shop that sends by hand.
+        expect(quietLineOf(o, null, now(1))).toBe("unsent");
+        // Staff typed it in: nothing goes on its own.
+        expect(quietLineOf({ ...o, source: "manual" }, AUTO, now(1))).toBe("unsent");
+    });
+
+    it("names chat orders, and leaves the rest quiet", () => {
+        expect(quietLineOf({ status: "confirmed", source: "whatsapp", created_at: at }, AUTO, now(1))).toBe("chat");
+        expect(quietLineOf({ status: "new", source: "whatsapp", created_at: at }, AUTO, now(1))).toBe("chat");
+        expect(quietLineOf({ status: "in_transit", source: "storefront", created_at: at }, AUTO, now(1))).toBe("none");
+        expect(quietLineOf({ status: "confirmed", source: undefined, created_at: at }, null, now(1))).toBe("none");
+    });
+
+    it("dots: still to come while the order waits, not needed after", () => {
+        expect(quietDots("coming")).toEqual(["next", "next", "next"]);
+        expect(quietDots("unsent")).toEqual(["next", "next", "next"]);
+        expect(quietDots("chat")).toEqual(["off", "off", "off"]);
+        expect(quietDots("none")).toEqual(["off", "off", "off"]);
     });
 });

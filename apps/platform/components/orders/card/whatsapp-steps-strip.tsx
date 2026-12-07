@@ -1,14 +1,26 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Bot, Check, MessageSquareText, PhoneCall, Send, X } from "lucide-react";
+import { AlertTriangle, Bot, Check, Clock, MessageSquareText, PhoneCall, Send, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useOrderWhatsApp } from "@/hooks/use-order-whatsapp";
 import { readSetting, useSettings } from "@/hooks/use-settings";
 import { parseFollowUpWindow } from "@/lib/follow-up-window";
-import { buildWaView, stepDots, type StepDot, type WaAutoSend, type WaCaption, type WaLine, type WaSender, type WaView } from "@/lib/orders/whatsapp-steps";
+import {
+    buildWaView,
+    quietDots,
+    quietLineOf,
+    stepDots,
+    type StepDot,
+    type WaAutoSend,
+    type WaCaption,
+    type WaLine,
+    type WaQuiet,
+    type WaSender,
+    type WaView,
+} from "@/lib/orders/whatsapp-steps";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 import { WaAvatar } from "./whatsapp-steps-avatar";
@@ -69,8 +81,18 @@ const DOT: Record<StepDot, string> = {
 };
 
 /** Docked: the bottom row of the buttons' grey tray. Otherwise its own quiet box under the buttons. */
-const ROW_DOCKED = "rounded-b-[15px] border-t border-black/[0.06] px-2.5 hover:bg-black/[0.035] dark:border-white/5 dark:hover:bg-white/5";
-const ROW_BOX = "rounded-[10px] border border-[var(--card-border)] bg-[var(--background)] px-2 hover:border-stone-300 dark:bg-white/5 dark:hover:border-white/20";
+const ROW = "flex h-[30px] w-0 min-w-full items-center gap-1.5 text-start";
+const ROW_DOCKED = "rounded-b-[15px] border-t border-black/[0.06] px-2.5 dark:border-white/5";
+const ROW_BOX = "rounded-[10px] border border-[var(--card-border)] bg-[var(--background)] px-2 dark:bg-white/5";
+const HOVER_DOCKED = "hover:bg-black/[0.035] dark:hover:bg-white/5";
+const HOVER_BOX = "hover:border-stone-300 dark:hover:border-white/20";
+
+const QUIET_KEY: Record<WaQuiet, string> = {
+    coming: "orders.wa.quiet.coming",
+    unsent: "orders.wa.quiet.unsent",
+    chat: "orders.wa.quiet.chat",
+    none: "orders.wa.quiet.none",
+};
 
 /**
  * Under the order buttons: what WhatsApp did for this order, on one line
@@ -78,7 +100,9 @@ const ROW_BOX = "rounded-[10px] border border-[var(--card-border)] bg-[var(--bac
  * comes next, then three dots for the confirmation, reminder and discount.
  * Docked buttons hold it as the bottom row of their tray. A click lists every
  * message: who sent it, when it went, arrived and was read, and what the
- * customer pressed or wrote.
+ * customer pressed or wrote. Every card carries the line (Ali 12-07 «سطر
+ * لكل طلب»): an order WhatsApp has not touched says why, and the row keeps its
+ * place while the messages load, so the trays in the All tab match.
  */
 export function WhatsAppStepsStrip({ order, docked, onOpenHistory }: { order: Order; docked: boolean; onOpenHistory: () => void }) {
     const { t } = useLanguage();
@@ -86,7 +110,7 @@ export function WhatsAppStepsStrip({ order, docked, onOpenHistory }: { order: Or
     const live = order.status === "new" || order.status === "contacted";
     const now = useMinuteClock(live);
     const auto = useAutoSend();
-    const { data } = useOrderWhatsApp(order);
+    const { data, isError } = useOrderWhatsApp(order);
     const people = usePeople(order);
     const text = useWaText(people);
     const [open, setOpen] = useState(false);
@@ -98,7 +122,9 @@ export function WhatsAppStepsStrip({ order, docked, onOpenHistory }: { order: Or
         return buildWaView({ order, rows: data.rows, changes: data.changes, auto, now: new Date(now) });
     }, [data, auto, order, now]);
 
-    if (!view || auto === undefined) return null;
+    if (isError && !data) return null;
+    if (!data || auto === undefined) return <LoadingRow docked={docked} />;
+    if (!view) return <QuietRow quiet={quietLineOf(order, auto, new Date(now))} docked={docked} />;
     const { strip } = view;
 
     return (
@@ -111,7 +137,7 @@ export function WhatsAppStepsStrip({ order, docked, onOpenHistory }: { order: Or
                     aria-label={t("orders.wa.panel.open")}
                     data-testid="whatsapp-steps"
                     data-mode={strip.mode}
-                    className={cn("flex h-[30px] w-0 min-w-full items-center gap-1.5 text-start transition-colors", docked ? ROW_DOCKED : ROW_BOX)}
+                    className={cn(ROW, "transition-colors", docked ? cn(ROW_DOCKED, HOVER_DOCKED) : cn(ROW_BOX, HOVER_BOX))}
                 >
                     {strip.mode === "running" ? (
                         <CaptionRow caption={strip.caption} text={text} now={now} />
@@ -161,6 +187,47 @@ function CaptionRow({ caption, text, now }: { caption: WaCaption | null; text: W
                 {line}
             </span>
         </span>
+    );
+}
+
+/** An order WhatsApp has not touched: why, in grey, with the dots it would fill. Nothing to open. */
+function QuietRow({ quiet, docked }: { quiet: WaQuiet; docked: boolean }) {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const words = t(QUIET_KEY[quiet]);
+    const waiting = quiet === "coming" || quiet === "unsent";
+    const Icon = quiet === "coming" ? Bot : quiet === "unsent" ? Clock : MessageSquareText;
+    return (
+        <div dir={dir} data-testid="whatsapp-steps" data-mode="quiet" data-quiet={quiet} className={cn(ROW, docked ? ROW_DOCKED : ROW_BOX)}>
+            <span
+                className={cn(
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
+                    quiet === "coming" && "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300",
+                    quiet === "unsent" && "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300",
+                    !waiting && "bg-stone-100 text-stone-500 dark:bg-white/10 dark:text-stone-400",
+                )}
+            >
+                <Icon className="h-2.5 w-2.5" strokeWidth={2.4} aria-hidden="true" />
+            </span>
+            <span className={cn("min-w-0 flex-1 truncate text-[12px]", waiting ? "font-bold text-foreground/80" : "font-semibold text-muted")} title={words}>
+                {words}
+            </span>
+            <Dots dots={quietDots(quiet)} />
+        </div>
+    );
+}
+
+/** Holds the line's place while the messages load, so the card does not jump when they arrive. */
+function LoadingRow({ docked }: { docked: boolean }) {
+    const dir = useTextDir();
+    return (
+        <div aria-hidden="true" dir={dir} data-testid="whatsapp-steps-loading" className={cn(ROW, docked ? ROW_DOCKED : ROW_BOX)}>
+            <span className="h-4 w-4 shrink-0 rounded-full bg-black/[0.06] dark:bg-white/10" />
+            <span className="min-w-0 flex-1">
+                <span className="block h-2 w-28 max-w-full rounded-full bg-black/[0.06] dark:bg-white/10" />
+            </span>
+            <Dots dots={["off", "off", "off"]} />
+        </div>
     );
 }
 

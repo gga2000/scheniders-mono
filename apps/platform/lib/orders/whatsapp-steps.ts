@@ -335,6 +335,34 @@ export function stepDots(view: WaView): StepDot[] {
     return dots;
 }
 
+/**
+ * What the line says on an order WhatsApp has not touched (Ali 12-07, «سطر
+ * لكل طلب»), so every tray in the All tab carries one:
+ * - coming: a store order the shop confirms automatically, in its first
+ *   minutes (2 s at the median, up to ~10 min while an after-order offer
+ *   holds the confirmation);
+ * - unsent: a waiting order nobody has messaged yet;
+ * - chat: an order staff took in a WhatsApp chat, so no confirmation goes;
+ * - none: anything else that never got a message.
+ */
+export type WaQuiet = "coming" | "unsent" | "chat" | "none";
+
+/** Past this, a store order's automatic confirmation is late, not on its way. */
+export const CONFIRM_GRACE_MS = 15 * 60_000;
+
+export function quietLineOf(order: Pick<Order, "status" | "source" | "created_at">, auto: WaAutoSend | null, now: Date): WaQuiet {
+    if (order.source === "whatsapp") return "chat";
+    if (!RUNNING.has(order.status)) return "none";
+    const fresh = now.getTime() - ms(order.created_at) < CONFIRM_GRACE_MS;
+    return auto?.enabled && order.source === "storefront" && fresh ? "coming" : "unsent";
+}
+
+/** The quiet line's dots: still to come on a waiting order, not needed on the rest. */
+export function quietDots(quiet: WaQuiet): StepDot[] {
+    const dot: StepDot = quiet === "coming" || quiet === "unsent" ? "next" : "off";
+    return [dot, dot, dot];
+}
+
 /** Build the strip for one order, or null when WhatsApp never touched it. */
 export function buildWaView(input: {
     order: WaOrder;
