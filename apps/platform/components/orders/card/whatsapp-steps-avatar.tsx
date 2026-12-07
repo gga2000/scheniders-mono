@@ -7,11 +7,11 @@ import type { WaPeople } from "./whatsapp-steps-text";
 
 /** The sender's face in the WhatsApp strip: the bot, their photo, or their initial. */
 export function WaAvatar({ sender, people, size }: { sender: WaSender; people: WaPeople; size: "sm" | "md" }) {
-    const box = size === "sm" ? "h-4 w-4 text-[9px]" : "h-7 w-7 text-[12px]";
+    const box = size === "sm" ? "h-4 w-4 text-[9px]" : "h-[22px] w-[22px] text-[11px]";
     if (sender.kind === "bot") {
         return (
             <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300", box)}>
-                <Bot className={size === "sm" ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} aria-hidden="true" />
+                <Bot className={size === "sm" ? "h-2.5 w-2.5" : "h-3 w-3"} aria-hidden="true" />
             </span>
         );
     }

@@ -19,6 +19,7 @@ import {
     UsersRound,
     ScanBarcode,
     CalendarClock,
+    Gift,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -69,6 +70,9 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
                     { key: "nav.internalSupplies", label: "Internal Supplies", href: "/products?tab=supplies", tab: "supplies" },
                 ],
             },
+            // The shop's offers by the step the shopper sees them (order form,
+            // after the order, confirmation). Members read; products.edit writes.
+            { key: "nav.offers", icon: Gift, href: "/offers" },
             { key: "nav.printing", icon: Printer, href: "/printing" },
             // Shown only while the tenant ships through the Prime API (see Sidebar).
             { key: "nav.prime", icon: Truck, href: "/prime" },

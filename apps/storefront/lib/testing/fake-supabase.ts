@@ -72,8 +72,10 @@ export function createFakeSupabase(
 
   function from(table: string) {
     const predicates: Array<(r: Row) => boolean> = [];
-    let op: "select" | "update" | "insert" = "select";
+    let op: "select" | "update" | "insert" | "upsert" = "select";
     let payload: Row = {};
+    let upsertRows: Row[] = [];
+    let conflictCols: string[] = [];
 
     const matching = (): Row[] =>
       (tables[table] ?? []).filter((r) => predicates.every((p) => p(r)));
@@ -87,6 +89,19 @@ export function createFakeSupabase(
         list.push({ ...payload });
         writes.push({ table, op, payload, matched: 1 });
         return { data: [payload], error: null };
+      }
+      if (op === "upsert") {
+        // ignoreDuplicates: a row matching the conflict columns stays as it is.
+        const list = tables[table] ?? (tables[table] = []);
+        const added: Row[] = [];
+        for (const row of upsertRows) {
+          const clash = list.some((r) => conflictCols.length > 0 && conflictCols.every((c) => r[c] === row[c]));
+          if (clash) continue;
+          list.push({ ...row });
+          added.push(row);
+          writes.push({ table, op: "insert", payload: row, matched: 1 });
+        }
+        return { data: added, error: null };
       }
       if (op === "update") options.beforeUpdate?.(table, tables);
       const rows = matching();
@@ -138,6 +153,12 @@ export function createFakeSupabase(
       insert: (values: Row) => {
         op = "insert";
         payload = values;
+        return chain;
+      },
+      upsert: (values: Row | Row[], opts?: { onConflict?: string }) => {
+        op = "upsert";
+        upsertRows = Array.isArray(values) ? values : [values];
+        conflictCols = (opts?.onConflict ?? "").split(",").map((c) => c.trim()).filter(Boolean);
         return chain;
       },
       maybeSingle: (): Promise<Result> => {

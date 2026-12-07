@@ -33,6 +33,7 @@ import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { verifyUpsellProof } from "@/lib/order-upsell-proof";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
+import { flushAfter } from "@/lib/testing/after-tasks";
 
 const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const OTHER_TENANT = "0e0e0e0e-b5a6-4789-8f12-cd34ef567890";
@@ -62,6 +63,7 @@ function baseTables(over: Record<string, Row[]> = {}): Record<string, Row[]> {
       {
         id: TENANT,
         status: "active",
+        plan: "growth",
         restrictions: null,
         store_config_v2: { commerce: { shipping: { default_rate: { fee_iqd: 5000 } } } },
       },
@@ -178,12 +180,14 @@ describe("quantity price breaks", () => {
 });
 
 const ADDON = "b1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+const BUMP = "c9b2c3d4-e5f6-4789-ab12-cd34ef567890";
 
 function bumpTables(over: Row = {}): Record<string, Row[]> {
   return baseTables({
     products: [product(PERFUME, 35000), product(ADDON, 10000)],
     product_order_bumps: [
       {
+        id: BUMP,
         tenant_id: TENANT,
         product_id: PERFUME,
         bump_product_id: ADDON,
@@ -333,6 +337,76 @@ describe("order bumps", () => {
     const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
     expect(res.success).toBe(false);
     expect(recordedOrder(fake)).toBeUndefined();
+  });
+
+  it("honours the merchant's fixed add-on price", async () => {
+    const fake = install(bumpTables({ fixed_price: 6500 }));
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      items: [line(PERFUME, 35000, 1), line(ADDON, 6500, 1)],
+    });
+    expect(res.success).toBe(true);
+    expect(recordedOrder(fake)?.items[1]).toMatchObject({ product_id: ADDON, price: 6500 });
+  });
+
+  it("marks the add-on line as taken in the order form, and counts it", async () => {
+    const fake = install(bumpTables());
+    await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      offerShown: BUMP,
+      items: [line(PERFUME, 35000, 1), line(ADDON, 7000, 1)],
+    });
+    expect(recordedOrder(fake)?.items[0]).not.toHaveProperty("offer");
+    expect(recordedOrder(fake)?.items[1]).toMatchObject({
+      offer: { source: "bump", id: BUMP, placement: "form" },
+    });
+    await flushAfter();
+    expect((fake.tables.offer_events ?? []).map((e) => [e.placement, e.event, e.offer_id, e.price])).toEqual([
+      ["form", "shown", BUMP, null],
+      ["form", "taken", BUMP, 7000],
+    ]);
+  });
+
+  it("counts the add-on box as shown when the shopper ordered without it", async () => {
+    const fake = install(bumpTables());
+    await submitCheckout({ tenantId: TENANT, customer, offerShown: BUMP, items: [line(PERFUME, 35000, 1)] });
+    await flushAfter();
+    expect((fake.tables.offer_events ?? []).map((e) => [e.event, e.offer_id])).toEqual([["shown", BUMP]]);
+  });
+
+  it("does not count a box the order could not have shown", async () => {
+    const fake = install(bumpTables());
+    // The bump hangs off PERFUME; this order holds only the add-on.
+    await submitCheckout({ tenantId: TENANT, customer, offerShown: BUMP, items: [line(ADDON, 10000, 1)] });
+    await flushAfter();
+    expect(fake.tables.offer_events ?? []).toEqual([]);
+  });
+
+  it("gives no add-on price on the 9,000 plan", async () => {
+    const t = bumpTables();
+    t.tenants[0].plan = "starter";
+    const fake = install(t);
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      items: [line(PERFUME, 35000, 1), line(ADDON, 7000, 1)],
+    });
+    expect(res.issues).toEqual([{ product_id: ADDON, variant_id: null, reason: "price_changed", new_price: 10000 }]);
+    expect(recordedOrder(fake)).toBeUndefined();
+  });
+
+  it("gives no add-on price while the merchant has paused offers", async () => {
+    const t = bumpTables();
+    t.tenants[0].offer_settings = { offers_paused: true };
+    install(t);
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      items: [line(PERFUME, 35000, 1), line(ADDON, 7000, 1)],
+    });
+    expect(res.issues?.[0]).toMatchObject({ product_id: ADDON, reason: "price_changed", new_price: 10000 });
   });
 });
 
@@ -536,6 +610,7 @@ describe("post-purchase proof", () => {
     window_minutes: 10,
     is_active: true,
     display_order: 0,
+    look: "story",
     ...over,
   });
 
@@ -574,6 +649,16 @@ describe("post-purchase proof", () => {
     vi.unstubAllEnvs();
   });
 
+  it("holds WhatsApp for a short-card deal, without covering the receipt", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    install(dealTables({ post_purchase_offers: [deal({ look: "card" })] }));
+    const res = await order();
+    expect(res.success).toBe(true);
+    expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 10 * 60 + 30 });
+    vi.unstubAllEnvs();
+  });
+
   it("says nothing when the store's deal waits on another product, or is another store's", async () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
     install(
@@ -606,14 +691,76 @@ describe("post-purchase proof", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each([
-    ["has no offer section", () => baseTables({ products: [product(PERFUME, 35000), dealProduct()], post_purchase_offers: [deal()] })],
-    ["switched the offer section off", () =>
-      withOfferSection(baseTables({ products: [product(PERFUME, 35000), dealProduct()], post_purchase_offers: [deal()] }), false)],
-  ])("holds nothing when the thank-you page %s", async (_label, make) => {
+  it("holds nothing when the merchant switched the thank-you page's offer section off", async () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
-    install(make());
+    install(
+      withOfferSection(baseTables({ products: [product(PERFUME, 35000), dealProduct()], post_purchase_offers: [deal()] }), false),
+    );
     const res = await order();
+    expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
+    vi.unstubAllEnvs();
+  });
+
+  it("holds for a thank-you page without the section: the store adds it for shops with offers", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    install(baseTables({ products: [product(PERFUME, 35000), dealProduct()], post_purchase_offers: [deal()] }));
+    const res = await order();
+    expect(res.dealPending).toBe(true);
+    expect(queuedHold()).toEqual({ holdSeconds: 10 * 60 + 30 });
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["the 9,000 plan", (t: Record<string, Row[]>) => Object.assign(t.tenants[0], { plan: "starter" })],
+    ["offers paused", (t: Record<string, Row[]>) => Object.assign(t.tenants[0], { offer_settings: { offers_paused: true } })],
+  ])("neither covers the page nor holds WhatsApp on %s", async (_label, change) => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    const t = dealTables();
+    change(t);
+    install(t);
+    const res = await order();
+    expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
+    vi.unstubAllEnvs();
+  });
+
+  it("holds nothing after the order form's add-on: one add-on per order", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    const t = dealTables();
+    t.products.push(product(ADDON, 10000));
+    t.product_order_bumps = [
+      { id: BUMP, tenant_id: TENANT, product_id: PERFUME, bump_product_id: ADDON, discount_percentage: 30, is_active: true },
+    ];
+    install(t);
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      items: [line(PERFUME, 35000, 1), line(ADDON, 7000, 1)],
+    });
+    expect(res.success).toBe(true);
+    expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
+    vi.unstubAllEnvs();
+  });
+
+  it("holds nothing on an order the COD risk check flagged", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    const fake = createFakeSupabase(dealTables(), {
+      rpc: {
+        cod_risk_signals: () => ({
+          data: { level: "high", value_tier: "newcomer", open_orders_24h: 0, duplicate_of_order_id: null, reasons: ["high_risk_customer"] },
+          error: null,
+        }),
+        create_storefront_order: () => ({
+          data: { id: "11111111-1111-4111-8111-111111111111", order_id: "SH-0001" },
+          error: null,
+        }),
+      },
+    });
+    vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
+    const res = await order();
+    expect(res.success).toBe(true);
     expect(res.dealPending).toBeUndefined();
     expect(queuedHold()).toEqual({ holdSeconds: 0 });
     vi.unstubAllEnvs();

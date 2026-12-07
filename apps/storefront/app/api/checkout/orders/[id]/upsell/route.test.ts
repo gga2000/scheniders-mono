@@ -23,6 +23,7 @@ const ORDER = "11111111-1111-4111-8111-111111111111";
 const OTHER_ORDER = "22222222-2222-4222-8222-222222222222";
 const PARENT = "a1b2c3d4-e5f6-4789-ab12-cd34ef567890";
 const ADDON = "b1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+const BUMP = "e1b2c3d4-e5f6-4789-ab12-cd34ef567890";
 
 const parentLine = { product_id: PARENT, variant_id: null, name: "X", variant_name: null, price: 30000, quantity: 1 };
 
@@ -50,16 +51,19 @@ function tables(over: Record<string, Row[]> = {}): Record<string, Row[]> {
       {
         id: TENANT,
         status: "active",
+        plan: "growth",
         restrictions: null,
         store_config_v2: { commerce: { shipping: { default_rate: { fee_iqd: 5000, free_threshold_iqd: 60000 } } } },
       },
     ],
     product_order_bumps: [
       {
+        id: BUMP,
         tenant_id: TENANT,
         product_id: PARENT,
         bump_product_id: ADDON,
         discount_percentage: 20,
+        fixed_price: null,
         headline: null,
         description: null,
         is_active: true,
@@ -123,8 +127,15 @@ function install(t: Record<string, Row[]>, beforeAppend?: (t: Record<string, Row
   return fake;
 }
 
-/** Every write the route made: table updates and inserts, and appends. */
-const writesOf = (fake: ReturnType<typeof install>) => [...fake.writes, ...fake.rpcCalls];
+/** Every write the route made to the order or the store: table updates and
+ *  inserts, and appends. The offer counts (offer_events) are read apart. */
+const writesOf = (fake: ReturnType<typeof install>) => [
+  ...fake.writes.filter((w) => w.table !== "offer_events"),
+  ...fake.rpcCalls,
+];
+/** The offer counts the route wrote, as [placement, event, offer id]. */
+const eventsOf = (fake: ReturnType<typeof install>) =>
+  (fake.tables.offer_events ?? []).map((e) => [e.placement, e.event, e.offer_id]);
 const appendsOf = (fake: ReturnType<typeof install>) => fake.rpcCalls.filter((c) => c.fn === APPEND_RPC);
 
 const proofFor = (orderId = ORDER, tenantId = TENANT, nowMs = Date.now()) =>
@@ -429,6 +440,7 @@ describe("what lands on the order", () => {
       image_url: "https://x/addon.png",
       tag_color: "#123456",
       added_after_order: "post_purchase_bump",
+      offer: { source: "bump", id: BUMP, placement: "after_order", name: null },
     });
   });
 
@@ -611,5 +623,162 @@ describe("fixed-price deals", () => {
     install(withDeal({ post_purchase_offers: [dealRow({ tenant_id: OTHER_TENANT })] }));
     const body = await (await GET(getReq(proofFor()), ctx())).json();
     expect(body.offers.map((o: Row) => o.kind)).toEqual(["bump"]);
+  });
+
+  it("is triggered by a product in one of its categories", async () => {
+    const CAT = "f9b2c3d4-e5f6-4789-ab12-cd34ef567890";
+    const t = withDeal({ post_purchase_offers: [dealRow({ trigger_product_ids: [], trigger_category_ids: [CAT] })] });
+    t.products.push({ id: PARENT, tenant_id: TENANT, category_id: null });
+    t.product_categories = [{ tenant_id: TENANT, product_id: PARENT, category_id: CAT }];
+    install(t);
+    const body = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(body.offers.map((o: Row) => o.kind)).toEqual(["deal", "bump"]);
+  });
+
+  it("counts the first offer the page opens on as shown, once", async () => {
+    const fake = install(withDeal());
+    await GET(getReq(proofFor()), ctx());
+    await GET(getReq(proofFor()), ctx());
+    expect(eventsOf(fake)).toEqual([["after_order", "shown", "deal-1"]]);
+  });
+
+  it("carries the merchant's name, look and words for the offer", async () => {
+    install(withDeal({ post_purchase_offers: [dealRow({ name: "Envoy after Fusion", look: "story", copy: { accept_label_i18n: { ar: "ضيفه لطلبي" }, junk: 1 } })] }));
+    const [deal] = (await (await GET(getReq(proofFor()), ctx())).json()).offers;
+    expect(deal).toMatchObject({ offer_id: "deal-1", offer_name: "Envoy after Fusion", look: "story" });
+    expect(deal.copy).toEqual({ accept_label_i18n: { ar: "ضيفه لطلبي" } });
+  });
+
+  it("marks the line with the offer it came from, and counts the yes", async () => {
+    const fake = install(withDeal({ post_purchase_offers: [dealRow({ name: "Envoy after Fusion" })] }));
+    await POST(postReq({ product_id: DEAL_PRODUCT }, proofFor()), ctx());
+    expect(storedOrder(fake).items.at(-1)).toMatchObject({
+      offer: { source: "deal", id: "deal-1", placement: "after_order", name: "Envoy after Fusion" },
+    });
+    expect(eventsOf(fake)).toEqual([["after_order", "taken", "deal-1"]]);
+  });
+
+  describe("last chance", () => {
+    const withLast = (over: Row = {}) =>
+      withDeal({
+        post_purchase_offers: [dealRow({ last_chance_product_id: DEAL_PRODUCT, last_chance_price: 17000, ...over })],
+      });
+
+    it("comes with the deal, priced for this order", async () => {
+      install(withLast());
+      const [deal] = (await (await GET(getReq(proofFor()), ctx())).json()).offers;
+      expect(deal.last_chance).toMatchObject({
+        product_id: DEAL_PRODUCT,
+        offer_price: 17000,
+        base_price: 24000,
+        total_if_added: 30000 + 17000 + 5000,
+      });
+    });
+
+    it("is dropped when its price is not below today's, while the deal stays", async () => {
+      install(withLast({ last_chance_price: 24000 }));
+      const [deal] = (await (await GET(getReq(proofFor()), ctx())).json()).offers;
+      expect(deal.kind).toBe("deal");
+      expect(deal.last_chance).toBeNull();
+    });
+
+    it("cannot be taken before the main offer's no", async () => {
+      const fake = install(withLast());
+      const res = await POST(postReq({ product_id: DEAL_PRODUCT, placement: "last_chance" }, proofFor()), ctx());
+      expect(res.status).toBe(409);
+      expect(writesOf(fake)).toEqual([]);
+    });
+
+    it("opens after the main no, keeps the order open, and sells at its own price", async () => {
+      const fake = install(withLast());
+      const no = await POST(postReq({ declined: true, step: "main" }, proofFor()), ctx());
+      expect(await no.json()).toEqual({ success: true, last_chance: true });
+      // The step goes on: the WhatsApp confirmation still waits.
+      expect(queueOrderConfirmation).not.toHaveBeenCalled();
+
+      const yes = await POST(postReq({ product_id: DEAL_PRODUCT, placement: "last_chance" }, proofFor()), ctx());
+      expect(yes.status).toBe(200);
+      expect(storedOrder(fake).items.at(-1)).toMatchObject({
+        product_id: DEAL_PRODUCT,
+        price: 17000,
+        offer: { source: "deal", id: "deal-1", placement: "last_chance" },
+      });
+      expect(queueOrderConfirmation).toHaveBeenCalledWith(
+        { id: ORDER, tenantId: TENANT },
+        { holdSeconds: 0, dealSettled: true },
+      );
+      expect(eventsOf(fake)).toEqual([
+        ["after_order", "declined", "deal-1"],
+        ["last_chance", "shown", "deal-1"],
+        ["last_chance", "taken", "deal-1"],
+      ]);
+    });
+
+    it("a no to the last chance ends the step and is counted against it", async () => {
+      const fake = install(withLast());
+      await POST(postReq({ declined: true, step: "main" }, proofFor()), ctx());
+      await POST(postReq({ declined: true }, proofFor()), ctx());
+      expect(queueOrderConfirmation).toHaveBeenCalledTimes(1);
+      expect(eventsOf(fake)).toContainEqual(["last_chance", "declined", "deal-1"]);
+      expect(writesOf(fake)).toEqual([]);
+    });
+
+    it("without one, the main no is the final no", async () => {
+      install(withDeal());
+      const res = await POST(postReq({ declined: true, step: "main" }, proofFor()), ctx());
+      expect(await res.json()).toEqual({ success: true });
+      expect(queueOrderConfirmation).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe("which shops and orders get offers", () => {
+  const tenantWith = (over: Row) => {
+    const t = tables();
+    Object.assign(t.tenants[0], over);
+    return t;
+  };
+
+  it.each([
+    ["the 9,000 plan", { plan: "starter" }],
+    ["no plan on file", { plan: null }],
+  ])("offers nothing on %s, and accepts nothing", async (_label, over) => {
+    const fake = install(tenantWith(over));
+    expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
+    expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
+    expect(writesOf(fake)).toEqual([]);
+  });
+
+  it.each(["growth", "professional", "enterprise", "internal"])("offers on the %s plan", async (plan) => {
+    install(tenantWith({ plan }));
+    expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toHaveLength(1);
+  });
+
+  it("offers nothing while the merchant has paused offers", async () => {
+    const t = tenantWith({ offer_settings: { offers_paused: true } });
+    const fake = install(t);
+    expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
+    expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
+    expect(writesOf(fake)).toEqual([]);
+  });
+
+  it("offers nothing on an order the COD risk check flagged", async () => {
+    const fake = install(tables({ orders: [order({ needs_attention: true })] }));
+    expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
+    expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
+    expect(writesOf(fake)).toEqual([]);
+  });
+
+  it("offers nothing after an add-on taken in the order form", async () => {
+    const formLine = {
+      ...parentLine,
+      product_id: "d1b2c3d4-e5f6-4789-ab12-cd34ef567890",
+      price: 8000,
+      offer: { source: "bump", id: BUMP, placement: "form" },
+    };
+    const fake = install(tables({ orders: [order({ items: [parentLine, formLine] })] }));
+    expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
+    expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
+    expect(writesOf(fake)).toEqual([]);
   });
 });

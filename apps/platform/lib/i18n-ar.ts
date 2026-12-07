@@ -18,6 +18,7 @@ import { planTranslations } from "@/lib/i18n-plans";
 import { whatsappTranslations } from "@/lib/i18n-whatsapp";
 import { shipExportTranslations } from "@/lib/i18n-ship-export";
 import { bookingsTranslations } from "@/lib/i18n-bookings";
+import { offersTranslations } from "@/lib/i18n-offers";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -37,6 +38,7 @@ export const ar: Record<string, string> = {
     ...whatsappTranslations("ar"),
     ...shipExportTranslations("ar"),
     ...bookingsTranslations("ar"),
+    ...offersTranslations("ar"),
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
@@ -1300,6 +1302,13 @@ export const ar: Record<string, string> = {
     "orders.card.waN.many": "واتساب · اندزت {count} رسالة",
     "orders.card.undoStatus": "تراجع عن تغيير الحالة",
     "orders.card.markComplete": "طلب تام",
+    // The order card's next-step button shows its word when the dock has room (Minors #3 round 2).
+    "orders.card.next.contacted": "اتصلت",
+    "orders.card.next.confirmed": "أكّد",
+    "orders.card.next.in_transit": "للتوصيل",
+    "orders.card.next.delivered": "انوصل",
+    "orders.card.next.completed": "مكتمل",
+    "orders.card.next.refund_delivered": "رجع",
     "orders.card.noResponse": "لم يرد",
     "orders.card.refundDelivered": "تم الاسترجاع",
     "orders.card.refundFailed": "فشل الاسترجاع",
@@ -2470,6 +2479,30 @@ export const ar: Record<string, string> = {
     "orderDetail.cancelAction": "إلغاء",
     "orderDetail.sendConfirmTemplate": "إرسال قالب التأكيد",
     "orderDetail.sendConfirmTooltip": "دز رسالة تأكيد (بس للطلبات الجديدة)",
+    // The wide order window (components/orders/order-window)
+    "orderWindow.priority": "الأولوية",
+    "orderWindow.editing": "دا تعدّل الطلب",
+    "orderWindow.pager.position": "{n} من {total}",
+    "orderWindow.pager.prev": "الطلب اللي قبله",
+    "orderWindow.pager.next": "الطلب اللي بعده",
+    "orderWindow.status.path": "مسار الطلب",
+    "orderWindow.status.other": "حالات ثانية",
+    "orderWindow.status.locked": "الحالة تبقى «{status}» وانت تعدّل. احفظ التعديلات حتى تغيّرها.",
+    "orderWindow.items.subtotal": "مجموع المنتجات",
+    "orderWindow.items.discount": "الخصم",
+    "orderWindow.items.less": "قلّل العدد",
+    "orderWindow.items.more": "زيّد العدد",
+    "orderWindow.profit.breakdown": "كلفة المنتج {product} · التوصيل والتغليف {other} · الإعلان {ad}",
+    "orderWindow.profit.details": "التفاصيل",
+    "orderWindow.phone.noSecond": "ماكو رقم ثاني",
+    "orderWindow.block": "حظر",
+    "orderWindow.trackingNo": "رقم شركة التوصيل",
+    "orderWindow.orderDateHint": "حتى تأجل الطلب استعمل «مجدول لـ»",
+    "orderWindow.unsaved": "اكو تعديلات ما انحفظت",
+    "orderWindow.split": "قسّم الطلب",
+    "orderWindow.delete": "امسح الطلب",
+    "orderWindow.sendTemplate": "دز قالب التأكيد",
+    "orderWindow.openWhatsApp": "افتح واتساب",
 
     // ── Keyboard Shortcuts ──
     "shortcuts.title": "اختصارات لوحة المفاتيح",

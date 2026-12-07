@@ -851,6 +851,10 @@ export const STRINGS = {
             ku: "هیچ قەبارەیەک پێشنیار ناکرێت تا ئەمە چالاک بکەیت.",
         },
     },
+    offers_link: {
+        title: { en: "Offers now have their own page: add-ons, the offer after the order, and their numbers.", ar: "العروض صار إلها صفحة وحدها: المكمّلات، عرض بعد الطلب، وأرقامهم.", ku: "ئۆفەرەکان ئێستا پەڕەی خۆیان هەیە." },
+        open: { en: "Open Offers", ar: "افتح العروض", ku: "ئۆفەرەکان بکەرەوە" },
+    },
     free_gift: {
         title: { en: "Free gift", ar: "الهدية المجانية", ku: "دیاری بەخۆڕایی" },
         close: { en: "Close free gift", ar: "إغلاق الهدية المجانية", ku: "داخستنی دیاری" },

@@ -18,6 +18,7 @@ import { planTranslations } from "@/lib/i18n-plans";
 import { whatsappTranslations } from "@/lib/i18n-whatsapp";
 import { shipExportTranslations } from "@/lib/i18n-ship-export";
 import { bookingsTranslations } from "@/lib/i18n-bookings";
+import { offersTranslations } from "@/lib/i18n-offers";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -37,6 +38,7 @@ export const en: Record<string, string> = {
     ...whatsappTranslations("en"),
     ...shipExportTranslations("en"),
     ...bookingsTranslations("en"),
+    ...offersTranslations("en"),
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",
@@ -1139,6 +1141,13 @@ export const en: Record<string, string> = {
     "orders.card.waN.one": "WhatsApp - 1 message sent",
     "orders.card.undoStatus": "Undo status change",
     "orders.card.markComplete": "Mark as complete",
+    // The order card's next-step button shows its word when the dock has room (Minors #3 round 2).
+    "orders.card.next.contacted": "Called",
+    "orders.card.next.confirmed": "Confirm",
+    "orders.card.next.in_transit": "Ship",
+    "orders.card.next.delivered": "Delivered",
+    "orders.card.next.completed": "Complete",
+    "orders.card.next.refund_delivered": "Returned",
     "orders.card.noResponse": "No response",
     "orders.card.refundDelivered": "Refund delivered",
     "orders.card.refundFailed": "Refund failed",
@@ -2151,6 +2160,30 @@ export const en: Record<string, string> = {
     "orderDetail.cancelAction": "Cancel",
     "orderDetail.sendConfirmTemplate": "Send Confirmation Template",
     "orderDetail.sendConfirmTooltip": "Send confirmation message (new orders only)",
+    // The wide order window (components/orders/order-window)
+    "orderWindow.priority": "Priority",
+    "orderWindow.editing": "Editing this order",
+    "orderWindow.pager.position": "{n} of {total}",
+    "orderWindow.pager.prev": "Previous order",
+    "orderWindow.pager.next": "Next order",
+    "orderWindow.status.path": "Order path",
+    "orderWindow.status.other": "Other statuses",
+    "orderWindow.status.locked": "The status stays “{status}” while you edit. Save your changes to change it.",
+    "orderWindow.items.subtotal": "Products subtotal",
+    "orderWindow.items.discount": "Discount",
+    "orderWindow.items.less": "One less",
+    "orderWindow.items.more": "One more",
+    "orderWindow.profit.breakdown": "Product cost {product} · Delivery and packing {other} · Ads {ad}",
+    "orderWindow.profit.details": "Details",
+    "orderWindow.phone.noSecond": "No second number",
+    "orderWindow.block": "Block",
+    "orderWindow.trackingNo": "Courier number",
+    "orderWindow.orderDateHint": "To postpone the order, use “Scheduled for”",
+    "orderWindow.unsaved": "You have unsaved changes",
+    "orderWindow.split": "Split order",
+    "orderWindow.delete": "Delete order",
+    "orderWindow.sendTemplate": "Send confirmation template",
+    "orderWindow.openWhatsApp": "Open WhatsApp",
 
     // ── Keyboard Shortcuts ──
     "shortcuts.title": "Keyboard Shortcuts",

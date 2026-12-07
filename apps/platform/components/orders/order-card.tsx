@@ -156,8 +156,9 @@ function FullOrderCard(props: OrderCardProps) {
                     line, as always (every tablet class sits behind md:max-xl:).
                     - Card narrower than 920 px inside (iPad upright, or landscape
                       with the menu open): customer, order and price on line 1, and
-                      a line 2 with the WhatsApp steps beside the buttons, so the
-                      card stays short and the price never drops to line 2 alone.
+                      the buttons on line 2 with the Prime chip beside them (not
+                      above), so the card stays short and the price never drops to
+                      line 2 alone.
                     - Wider (landscape, menu folded): one line like the computer;
                       if a long name still leaves no room, the buttons wrap
                       instead of being cut off at the card's edge. */}
@@ -191,20 +192,12 @@ function FullOrderCard(props: OrderCardProps) {
                     <div className="w-px h-16 bg-[var(--card-border)] flex-shrink-0 hidden md:block md:max-xl:hidden dark:bg-white/5" />
 
                     {/* Prime chip sits above the buttons (Ali, 2026-11-07); the wrapper vanishes when the chip renders nothing */}
-                    <div className="hidden flex-shrink-0 flex-col items-end gap-2 md:flex md:max-xl:ms-auto md:max-xl:@max-[920px]/card-row:basis-full md:max-xl:@max-[920px]/card-row:flex-row md:max-xl:@max-[920px]/card-row:flex-wrap-reverse md:max-xl:@max-[920px]/card-row:items-center md:max-xl:@max-[920px]/card-row:justify-end">
+                    <div className="hidden flex-shrink-0 flex-col items-end gap-2 md:flex md:max-xl:ms-auto md:max-xl:@max-[920px]/card-row:basis-full md:max-xl:@max-[920px]/card-row:flex-row md:max-xl:@max-[920px]/card-row:items-center md:max-xl:@max-[920px]/card-row:justify-end">
                         <div className="flex flex-wrap items-center justify-end gap-1.5 empty:hidden">
                             <PrimeChip order={order} />
                         </div>
-                        <FullCardActions m={m} />
-                        {/* WhatsApp steps under the buttons (Minors #3, Ali 12-06): no wider than the dock above.
-                            Narrow tablet card: beside the buttons, on their left, at the dock's width. With a
-                            Prime chip too the three don't fit one line: wrap-reverse then keeps the buttons on
-                            top at the right edge, and puts the steps and the chip on the line under them. */}
-                        <WhatsAppStepsStrip
-                            order={order}
-                            onOpenHistory={() => onViewDetails(order)}
-                            className="md:max-xl:@max-[920px]/card-row:order-first md:max-xl:@max-[920px]/card-row:w-[280px] md:max-xl:@max-[920px]/card-row:min-w-0"
-                        />
+                        {/* WhatsApp line in the buttons' tray (Minors #3: Ali 12-06 steps, 12-07 one tray + dots); no wider than the buttons */}
+                        <FullCardActions m={m} footer={<WhatsAppStepsStrip order={order} docked={m.actionDock} onOpenHistory={() => onViewDetails(order)} />} />
                     </div>
                 </div>
                 <PrimeBands m={m} />

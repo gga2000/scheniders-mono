@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Order } from "@/lib/supabase";
 import { copyOrderToClipboard, cn } from "@/lib/utils";
@@ -9,17 +10,55 @@ import type { OrderCardModel } from "./use-order-card-model";
 import { PrimeTrackToggle } from "./prime-track-toggle";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 
-/** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
-export function FullCardActions({ m }: { m: OrderCardModel }) {
+/** The next-step button grows into the dock's spare room; its word shows once its inside is 4rem wide (button about 84 px). */
+const NEXT = "@container min-w-10 flex-1 gap-1.5 px-2.5";
+
+/** The status the card's main button moves the order to, or null when the card has none. */
+export function nextStepOf(order: Pick<Order, "status" | "is_test">, isReturn: boolean): Order["status"] | null {
+    switch (order.status) {
+        case "new":
+            return "contacted";
+        case "contacted":
+            return "confirmed";
+        case "confirmed":
+            return order.is_test ? null : "in_transit";
+        case "in_transit":
+            return "delivered";
+        case "delivered":
+            return "completed";
+        case "return_pending":
+            return isReturn ? "refund_delivered" : null;
+        default:
+            return null;
+    }
+}
+
+function NextWord({ step, t }: { step: string; t: OrderCardModel["t"] }) {
+    return <span className="hidden min-w-0 truncate text-[13px] font-bold @min-[4rem]:inline">{t(`orders.card.next.${step}`)}</span>;
+}
+
+/** The grey tray the docked buttons sit in. */
+const TRAY = "bg-black/5 dark:bg-[#1A1A1A] rounded-2xl border border-black/5 dark:border-white/5 shadow-inner";
+
+/**
+ * One section of the full order card; see FullOrderCard in ../order-card.tsx.
+ * `footer` (the WhatsApp line) sits inside the tray as its bottom row when the
+ * buttons are docked (Ali 12-07, «صينية وحدة»), and under the buttons otherwise.
+ */
+export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: ReactNode }) {
     const { actionDock, actionsOpen, actionsRef, compact, isBlacklisted, isLoading, isPinned, isReturn, language, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, order, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setMenuPosition, t } = m;
-    return (
-        <>
-            {/* ACTION BUTTONS - Desktop only */}
+    const nextStep = nextStepOf(order, isReturn);
+    // The dock is a fixed width so prices line up, which left a hole on cards with
+    // fewer buttons (Ali 12-07). The button that moves the order on takes the spare
+    // room and shows its word when it fits; with no next step, all buttons share it.
+    const fill = nextStep ? "w-10" : "min-w-10 flex-1";
+    const buttons = (
+            /* ACTION BUTTONS - Desktop only */
             <div className={cn(
                 // Fixed width (six buttons) so the price column lines up on every card.
                 "hidden md:flex flex-shrink-0 items-center justify-end md:min-w-[280px]",
                 actionDock
-                    ? "bg-black/5 dark:bg-[#1A1A1A] p-1 gap-1 flex-row rounded-2xl border border-black/5 dark:border-white/5 shadow-inner"
+                    ? cn("p-1 gap-1 flex-row", !footer && TRAY)
                     : "gap-2"
             )}>
                 {/* Prime band on/off, on cards whose parcel is with Prime */}
@@ -70,7 +109,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                             }}
                             disabled={!isValidPhone}
                             className={cn(
-                                "w-10 h-10 transition-all flex items-center justify-center relative",
+                                fill, "h-10 transition-all flex items-center justify-center relative",
                                 actionDock ? "rounded-xl shadow-none" : "rounded-xl shadow-md",
                                 getButtonStyle()
                             )}
@@ -96,7 +135,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                             openWhatsApp(order.secondary_phone);
                         }}
                         className={cn(
-                            "w-10 h-10 bg-emerald-500 text-white hover:bg-emerald-600 transition-all flex items-center justify-center relative dark:bg-[rgba(0,255,100,0.15)] dark:text-[#00FFAA] dark:hover:bg-[rgba(0,255,100,0.25)]",
+                            fill, "h-10 bg-emerald-500 text-white hover:bg-emerald-600 transition-all flex items-center justify-center relative dark:bg-[rgba(0,255,100,0.15)] dark:text-[#00FFAA] dark:hover:bg-[rgba(0,255,100,0.25)]",
                             actionDock ? "rounded-xl shadow-none" : "rounded-xl shadow-md shadow-emerald-500/20 dark:shadow-none"
                         )}
                         title={t("orders.tip.whatsappSecondary")}
@@ -115,7 +154,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                         onViewDetails(order);
                     }}
                     className={cn(
-                        "w-10 h-10 flex items-center justify-center transition-all bg-[var(--background)] text-foreground hover:bg-[var(--card-border)] dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-white/5",
+                        fill, "h-10 flex items-center justify-center transition-all bg-[var(--background)] text-foreground hover:bg-[var(--card-border)] dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-white/5",
                         actionDock
                             ? "rounded-xl border-transparent bg-transparent dark:bg-transparent dark:border-transparent"
                             : "rounded-xl border border-[var(--card-border)] dark:bg-black/20 dark:border-white/5 dark:hover:border-white/20"
@@ -126,7 +165,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                 </button>
 
                 {/* More Actions Dropdown - hidden in semi-compact */}
-                {compact === 0 && <div ref={actionsRef} className={cn("relative", actionsOpen && "z-50")}>
+                {compact === 0 && <div ref={actionsRef} className={cn("relative", actionsOpen && "z-50", !nextStep && "flex min-w-10 flex-1")}>
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
@@ -142,7 +181,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                             setActionsOpen(true);
                         }}
                         className={cn(
-                            "w-10 h-10 transition-all flex items-center justify-center",
+                            nextStep ? "w-10" : "w-full", "h-10 transition-all flex items-center justify-center",
                             actionDock ? "rounded-xl border-transparent" : "rounded-xl border",
                             actionsOpen
                                 ? (actionDock ? "bg-black/5 text-gray-700 dark:bg-white/10 dark:text-white" : "bg-gray-100 border-gray-300 text-gray-700 dark:bg-white/10 dark:border-white/20 dark:text-white")
@@ -290,7 +329,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                             e.stopPropagation();
                             onSplit(order);
                         }}
-                        className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 hover:bg-orange-100 transition-all flex items-center justify-center"
+                        className={cn(fill, "h-10 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 hover:bg-orange-100 transition-all flex items-center justify-center")}
                         title={t("orders.tip.splitOrder")}
                     >
                         <Scissors className="w-4 h-4" />
@@ -311,7 +350,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                             onStatusUpdate(order.id, prevStatus);
                         }}
                         disabled={isLoading}
-                        className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50 dark:bg-white/10 dark:border-white/20 dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-white/20"
+                        className={cn(fill, "h-10 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50 dark:bg-white/10 dark:border-white/20 dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-white/20")}
                         title={t("orders.card.undoStatus")}
                     >
                         <RotateCcw className="w-4 h-4" />
@@ -332,10 +371,11 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                 }}
                                 data-next-step="contacted"
                                 disabled={isLoading}
-                                className="w-10 h-10 rounded-xl bg-[var(--pastel-yellow)] text-amber-800 hover:bg-[var(--pastel-yellow-dark)] transition-all flex items-center justify-center disabled:opacity-50"
+                                className={cn(NEXT, "h-10 rounded-xl bg-[var(--pastel-yellow)] text-amber-800 hover:bg-[var(--pastel-yellow-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markContacted")}
                             >
-                                <PhoneCall className="w-4 h-4" />
+                                <PhoneCall className="w-4 h-4 shrink-0" />
+                                <NextWord step="contacted" t={t} />
                             </button>
                         )}
 
@@ -349,10 +389,11 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                 data-next-step={order.status === "contacted" ? "confirmed" : undefined}
                                 data-guide={guideConfirmTarget(order) ? "practice-confirm" : undefined}
                                 disabled={isLoading}
-                                className="w-10 h-10 rounded-xl bg-[var(--pastel-green)] text-green-800 hover:bg-[var(--pastel-green-dark)] transition-all flex items-center justify-center disabled:opacity-50"
+                                className={cn(order.status === "contacted" ? NEXT : fill, "h-10 rounded-xl bg-[var(--pastel-green)] text-green-800 hover:bg-[var(--pastel-green-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markConfirmed")}
                             >
-                                <CheckCircle className="w-4 h-4" />
+                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                {order.status === "contacted" && <NextWord step="confirmed" t={t} />}
                             </button>
                         )}
 
@@ -365,10 +406,11 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                 }}
                                 data-next-step="in_transit"
                                 disabled={isLoading}
-                                className="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 hover:bg-blue-200 transition-all flex items-center justify-center disabled:opacity-50"
+                                className={cn(NEXT, "h-10 rounded-xl bg-blue-100 text-blue-800 hover:bg-blue-200 transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markInTransit")}
                             >
-                                <Truck className="w-4 h-4" />
+                                <Truck className="w-4 h-4 shrink-0" />
+                                <NextWord step="in_transit" t={t} />
                             </button>
                         )}
 
@@ -381,10 +423,11 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                 }}
                                 data-next-step="delivered"
                                 disabled={isLoading}
-                                className="w-10 h-10 rounded-xl bg-[var(--pastel-mint)] text-teal-800 hover:bg-[var(--pastel-mint-dark)] transition-all flex items-center justify-center disabled:opacity-50"
+                                className={cn(NEXT, "h-10 rounded-xl bg-[var(--pastel-mint)] text-teal-800 hover:bg-[var(--pastel-mint-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markDelivered")}
                             >
-                                <CheckCircle className="w-4 h-4" />
+                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                <NextWord step="delivered" t={t} />
                             </button>
                         )}
 
@@ -400,7 +443,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                     }
                                 }}
                                 disabled={isLoading}
-                                className="w-10 h-10 rounded-xl bg-[var(--pastel-pink)] text-rose-800 hover:bg-[var(--pastel-pink-dark)] transition-all flex items-center justify-center disabled:opacity-50"
+                                className={cn(fill, "h-10 rounded-xl bg-[var(--pastel-pink)] text-rose-800 hover:bg-[var(--pastel-pink-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markRejected")}
                             >
                                 <XCircle className="w-4 h-4" />
@@ -416,10 +459,11 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                 }}
                                 data-next-step="completed"
                                 disabled={isLoading}
-                                className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 ring-2 ring-emerald-300/50 transition-all flex items-center justify-center disabled:opacity-50 shadow-[0_0_8px_rgba(16,185,129,0.3)]"
+                                className={cn(NEXT, "h-10 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 ring-2 ring-emerald-300/50 transition-all flex items-center justify-center disabled:opacity-50 shadow-[0_0_8px_rgba(16,185,129,0.3)]")}
                                 title={t("orders.card.markComplete")}
                             >
-                                <CheckCircle className="w-4 h-4" />
+                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                <NextWord step="completed" t={t} />
                             </button>
                         )}
 
@@ -431,7 +475,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                     onStatusUpdate(order.id, "no_response");
                                 }}
                                 disabled={isLoading}
-                                className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50"
+                                className={cn(fill, "h-10 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.card.noResponse")}
                             >
                                 <PhoneCall className="w-4 h-4" />
@@ -449,7 +493,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                     }
                                 }}
                                 disabled={isLoading}
-                                className="w-10 h-10 rounded-xl bg-[var(--pastel-pink-light)] border border-[var(--pastel-pink)] text-rose-700 hover:bg-[var(--pastel-pink)] transition-all flex items-center justify-center disabled:opacity-50"
+                                className={cn(fill, "h-10 rounded-xl bg-[var(--pastel-pink-light)] border border-[var(--pastel-pink)] text-rose-700 hover:bg-[var(--pastel-pink)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.cancelOrder")}
                             >
                                 <Ban className="w-4 h-4" />
@@ -466,10 +510,11 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                     }}
                                     data-next-step="refund_delivered"
                                     disabled={isLoading}
-                                    className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 ring-2 ring-emerald-300/50 transition-all flex items-center justify-center disabled:opacity-50"
+                                    className={cn(NEXT, "h-10 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 ring-2 ring-emerald-300/50 transition-all flex items-center justify-center disabled:opacity-50")}
                                     title={t("orders.card.refundDelivered")}
                                 >
-                                    <CheckCircle className="w-4 h-4" />
+                                    <CheckCircle className="w-4 h-4 shrink-0" />
+                                <NextWord step="refund_delivered" t={t} />
                                 </button>
                                 <button
                                     onClick={(e) => {
@@ -477,7 +522,7 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                                         onStatusUpdate(order.id, "refund_failed");
                                     }}
                                     disabled={isLoading}
-                                    className="w-10 h-10 rounded-xl bg-red-100 text-red-700 hover:bg-red-200 ring-2 ring-red-300/50 transition-all flex items-center justify-center disabled:opacity-50"
+                                    className={cn(fill, "h-10 rounded-xl bg-red-100 text-red-700 hover:bg-red-200 ring-2 ring-red-300/50 transition-all flex items-center justify-center disabled:opacity-50")}
                                     title={t("orders.card.refundFailed")}
                                 >
                                     <XCircle className="w-4 h-4" />
@@ -487,6 +532,20 @@ export function FullCardActions({ m }: { m: OrderCardModel }) {
                     </>
                 )}
             </div>
+    );
+    if (!footer) return buttons;
+    if (actionDock) {
+        return (
+            <div className={cn("hidden md:flex flex-shrink-0 flex-col", TRAY)}>
+                {buttons}
+                {footer}
+            </div>
+        );
+    }
+    return (
+        <>
+            {buttons}
+            {footer}
         </>
     );
 }

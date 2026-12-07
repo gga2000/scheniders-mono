@@ -310,6 +310,31 @@ function markOf(m: WaMessage): StepMark {
     return m.state === "sent" ? "half" : "done";
 }
 
+/** One dot per step on the strip's line (Ali 12-07): what it did, and which one the customer answered. */
+export type StepDot = "sent" | "yes" | "no" | "fail" | "next" | "off";
+
+/**
+ * The three dots, confirmation / reminder / discount. A waiting order follows
+ * its steps (sent, failed, coming, not needed). An answered one shows which
+ * steps went out and colours the one the customer answered after: green for
+ * yes, rose for no. An answer by a person or the system colours nothing.
+ */
+export function stepDots(view: WaView): StepDot[] {
+    if (view.strip.mode === "running") {
+        return view.strip.steps.map((s): StepDot => (s.mark === "warn" ? "fail" : s.mark === "next" ? "next" : s.mark === "off" ? "off" : "sent"));
+    }
+    const dots = STEP_KEYS.map((key): StepDot => {
+        const m = bestMessage(view.messages, key);
+        if (!m) return "off";
+        return markOf(m) === "warn" ? "fail" : "sent";
+    });
+    const line = view.strip.line;
+    if (line?.kind === "answered" && line.by === "whatsapp") {
+        dots[STEP_KEYS.indexOf(line.after ?? "confirmation")] = line.action === "confirmed" ? "yes" : "no";
+    }
+    return dots;
+}
+
 /** Build the strip for one order, or null when WhatsApp never touched it. */
 export function buildWaView(input: {
     order: WaOrder;

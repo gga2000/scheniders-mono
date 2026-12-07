@@ -50,6 +50,7 @@ export function useWaText(people: WaPeople) {
             people,
             when,
             whenNext,
+            stepName,
             title,
             failure,
             senderName,
@@ -94,27 +95,28 @@ export function useWaText(people: WaPeople) {
                 }
             },
 
-            line(l: WaLine, now: number): { line: string; tone: "ok" | "no" | "info" | "warn" } {
+            /** The finished order's line: what happened (head) and when, or why it failed (tail). The strip joins them; the box shows head big and tail under it. */
+            line(l: WaLine, now: number): { head: string; tail: string; tone: "ok" | "no" | "info" | "warn" } {
                 switch (l.kind) {
                     case "answered": {
                         const ok = l.action === "confirmed";
                         const tone = ok ? "ok" : "no";
-                        const time = when(l.at, now);
-                        if (l.by === "person") return { line: t(ok ? "orders.wa.done.confirmedBy" : "orders.wa.done.cancelledBy", { name: l.name, time }), tone };
-                        if (l.by === "system") return { line: t(ok ? "orders.wa.done.confirmedAuto" : "orders.wa.done.cancelledAuto", { time }), tone };
-                        if (l.after) return { line: t(ok ? "orders.wa.done.confirmedAfter" : "orders.wa.done.cancelledAfter", { step: stepName(l.after), time }), tone };
-                        return { line: t(ok ? "orders.wa.done.confirmedWa" : "orders.wa.done.cancelledWa", { time }), tone };
+                        const tail = when(l.at, now);
+                        if (l.by === "person") return { head: t(ok ? "orders.wa.done.confirmedBy" : "orders.wa.done.cancelledBy", { name: l.name }), tail, tone };
+                        if (l.by === "system") return { head: t(ok ? "orders.wa.done.confirmedAuto" : "orders.wa.done.cancelledAuto"), tail, tone };
+                        if (l.after) return { head: t(ok ? "orders.wa.done.confirmedAfter" : "orders.wa.done.cancelledAfter", { step: stepName(l.after) }), tail, tone };
+                        return { head: t(ok ? "orders.wa.done.confirmedWa" : "orders.wa.done.cancelledWa"), tail, tone };
                     }
                     case "message": {
                         const m = l.message;
-                        if (m.state === "failed") return { line: t("orders.wa.done.failed", { title: title(m.purpose), reason: failure(m.failure) }), tone: "warn" };
+                        if (m.state === "failed") return { head: t("orders.wa.done.failed", { title: title(m.purpose) }), tail: failure(m.failure), tone: "warn" };
                         const arrived = m.state === "delivered" || m.state === "read";
-                        return { line: t(arrived ? "orders.wa.done.arrived" : "orders.wa.done.sent", { title: title(m.purpose), time: when(m.at, now) }), tone: "info" };
+                        return { head: t(arrived ? "orders.wa.done.arrived" : "orders.wa.done.sent", { title: title(m.purpose) }), tail: when(m.at, now), tone: "info" };
                     }
                     case "reply":
                         return l.reply.text
-                            ? { line: t("orders.wa.done.text", { time: when(l.reply.at, now) }), tone: "info" }
-                            : { line: t("orders.wa.done.pressed", { button: l.reply.button ?? "", time: when(l.reply.at, now) }), tone: "info" };
+                            ? { head: t("orders.wa.done.text"), tail: when(l.reply.at, now), tone: "info" }
+                            : { head: t("orders.wa.done.pressed", { button: l.reply.button ?? "" }), tail: when(l.reply.at, now), tone: "info" };
                 }
             },
         };

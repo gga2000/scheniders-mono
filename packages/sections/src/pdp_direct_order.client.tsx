@@ -44,7 +44,7 @@ import {
   buildPriceLadder,
   resolveTierPrice,
   offersForProduct,
-  applyBumpDiscount,
+  bumpPrice as priceOfBump,
   quoteDelivery,
   summarizeDelivery,
   formatHours,
@@ -751,10 +751,8 @@ export function PdpDirectOrderRender({
   const bumpBasePrice = bumpProduct
     ? resolveTierPrice(bumpProduct.price_tiers, 1, bumpProduct.price)
     : 0;
-  const bumpPrice =
-    bumpOffer && bumpProduct
-      ? applyBumpDiscount(bumpBasePrice, bumpOffer.discount_percentage)
-      : 0;
+  // The merchant's fixed add-on price, or the percentage off.
+  const bumpPrice = bumpOffer && bumpProduct ? priceOfBump(bumpBasePrice, bumpOffer) : 0;
   const acceptedBump =
     bumpAccepted && bumpProduct && bumpAvailable
       ? { product: bumpProduct, price: bumpPrice }
@@ -1093,6 +1091,9 @@ export function PdpDirectOrderRender({
       ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
         ? { referral_code: normalizeReferralCode(referralCode) }
         : {}),
+      // The add-on box was on this form: the merchant's Offers page counts
+      // it as shown (the server checks it against the order).
+      ...(bumpAvailable && bumpOffer?.id ? { offer_shown: bumpOffer.id } : {}),
       ...(purchaseEventIdRef.current
         ? { event_id: purchaseEventIdRef.current }
         : {}),

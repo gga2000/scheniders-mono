@@ -38,6 +38,16 @@ const DialogOverlay = forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/**
+ * A click on a portal-rendered control (a date picker's popup, marked
+ * `data-portal-ignore="true"`) lands outside the dialog's own element. It must
+ * not close the dialog.
+ */
+function keepOpenForPortals(e: { target: EventTarget | null; preventDefault: () => void }) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('[data-portal-ignore="true"]')) e.preventDefault();
+}
+
 // Standard dialog content (existing behavior)
 interface DialogContentProps extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
     hideCloseButton?: boolean;
@@ -53,22 +63,8 @@ const DialogContent = forwardRef<
             ref={ref}
             aria-describedby={props["aria-describedby"] ?? undefined}
             // Prevent dialog from closing when clicking on portal-rendered components (like DateTimePicker)
-            onPointerDownOutside={(e) => {
-                // Check if the click target is inside a portal element that should be ignored
-                const target = e.target as HTMLElement;
-                const portalElement = target.closest('[data-portal-ignore="true"]');
-                if (portalElement) {
-                    e.preventDefault();
-                }
-            }}
-            onInteractOutside={(e) => {
-                // Also prevent interaction-based closing for portals
-                const target = e.target as HTMLElement;
-                const portalElement = target.closest('[data-portal-ignore="true"]');
-                if (portalElement) {
-                    e.preventDefault();
-                }
-            }}
+            onPointerDownOutside={keepOpenForPortals}
+            onInteractOutside={keepOpenForPortals}
             className={cn(
                 // Mobile: Full screen with safe areas
                 "fixed inset-0 z-50 md:inset-auto",
@@ -106,6 +102,40 @@ const DialogContent = forwardRef<
     </DialogPortal>
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
+
+/**
+ * A bare dialog surface for a window that lays out its own header, scrolling
+ * body and footer (the order window). Unlike DialogContent it adds no padding,
+ * no inner scroll area and no close button, and its overlay can be restyled.
+ * The caller sets position and size through `className`.
+ */
+interface DialogWindowContentProps extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+    overlayClassName?: string;
+}
+
+const DialogWindowContent = forwardRef<
+    ElementRef<typeof DialogPrimitive.Content>,
+    DialogWindowContentProps
+>(({ className, overlayClassName, children, ...props }, ref) => (
+    <DialogPortal>
+        <DialogOverlay className={overlayClassName} />
+        <DialogPrimitive.Content
+            ref={ref}
+            aria-describedby={props["aria-describedby"] ?? undefined}
+            onPointerDownOutside={keepOpenForPortals}
+            onInteractOutside={keepOpenForPortals}
+            className={cn(
+                "fixed z-50 flex flex-col overflow-hidden bg-[var(--card-bg)] duration-200",
+                "data-[state=open]:animate-fade-in",
+                className
+            )}
+            {...props}
+        >
+            {children}
+        </DialogPrimitive.Content>
+    </DialogPortal>
+));
+DialogWindowContent.displayName = "DialogWindowContent";
 
 // Bottom Sheet Content - Mobile-First with Swipe Gestures
 interface BottomSheetContentProps extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
@@ -348,6 +378,7 @@ export {
     DialogClose,
     DialogTrigger,
     DialogContent,
+    DialogWindowContent,
     BottomSheetContent,
     SheetContent,
     DialogHeader,

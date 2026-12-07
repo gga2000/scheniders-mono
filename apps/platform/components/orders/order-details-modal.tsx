@@ -8,6 +8,7 @@ import { OrderItemsEditor } from "./order-items-editor";
 import { OrderNotes } from "./order-notes";
 import { OrderAdProfit } from "./order-ad-profit";
 import { OrderGiftBlock } from "./order-gift-block";
+import { ConfirmHelperBox } from "./confirm-helper-box";
 import { SplitOrderDialog } from "./split-order-dialog";
 import { CreateOrderModal } from "./create-order-modal";
 import { XCircle } from "lucide-react";
@@ -16,6 +17,7 @@ import { useOrderDetailsModel, buildOrderDetailsActions, type OrderDetailsView, 
 import { OrderDetailsHeaderSection } from "./order-details/order-details-header-section";
 import { OrderDetailsStatusSection } from "./order-details/order-details-status-section";
 import { OrderDetailsFooterSection } from "./order-details/order-details-footer-section";
+import { OrderWindow } from "./order-window/order-window";
 
 export function OrderDetailsModal(props: OrderDetailsModalProps) {
     const base = useOrderDetailsModel(props);
@@ -32,11 +34,25 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
         );
     }
     const m: OrderDetailsView = { ...base, ...buildOrderDetailsActions(base, order), order };
-    const { open, onStatusUpdate, checkOrderIdExists, isMobile, t, PromptComponent, recordContact, isEditing, formData, handleEdit, updateFormData, handleRemoveItem, handleUpdateItemQuantity, handleAddItem, handleProductSelect, showProductPicker, setShowProductPicker, orderDateError, getBlacklistEntry, addToBlacklist, removeFromBlacklist, blacklistDialogOpen, setBlacklistDialogOpen, blacklistDialogMode, activeTab, isUpdatingStatus, showSplitDialog, setShowSplitDialog, handleSplitOrder, handleStatusChange, showCreateOrderModal, setShowCreateOrderModal, orderInitialData, setOrderInitialData, createOrder, ContentWrapper, primeEdit } = m;
+    const { open, onStatusUpdate, checkOrderIdExists, isMobile, t, PromptComponent, recordContact, isEditing, formData, handleEdit, updateFormData, handleRemoveItem, handleUpdateItemQuantity, handleAddItem, handleProductSelect, showProductPicker, setShowProductPicker, orderDateError, hasUnsavedEdits, closeDialog, getBlacklistEntry, addToBlacklist, removeFromBlacklist, blacklistDialogOpen, setBlacklistDialogOpen, blacklistDialogMode, activeTab, isUpdatingStatus, showSplitDialog, setShowSplitDialog, handleSplitOrder, handleStatusChange, showCreateOrderModal, setShowCreateOrderModal, orderInitialData, setOrderInitialData, createOrder, ContentWrapper, primeEdit, setOrder } = m;
 
     return (
         <>
-            <Dialog open={open && !showCreateOrderModal} onOpenChange={(isOpen) => { if (!showProductPicker) onClose(); }} modal={!showProductPicker}>
+            <Dialog
+                open={open && !showCreateOrderModal}
+                onOpenChange={() => {
+                    if (showProductPicker) return;
+                    // Escape belongs to the reasons dialog while it is up, not to the window under it.
+                    if (closeDialog.open) return;
+                    // A stray click beside the wide window, or Escape, must not throw away
+                    // an edit in progress: «إلغاء» and the X are the ways out of one.
+                    if (!isMobile && hasUnsavedEdits) return;
+                    onClose();
+                }}
+                modal={!showProductPicker}
+            >
+                {/* Wide screens: the two-column order window. Phones keep the bottom sheet below. */}
+                {!isMobile ? <OrderWindow m={m} /> : (
                 <ContentWrapper
                     className={isMobile ? "" : "max-w-4xl"}
                     hideCloseButton={true}
@@ -82,6 +98,14 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                             {/* The gift: card, sender, receiver, who pays, print */}
                             {!isEditing && <OrderGiftBlock order={order} />}
 
+                            {/* The confirm helper (a shop switch): the offer to suggest while confirming a new order */}
+                            {!isEditing && (
+                                <ConfirmHelperBox
+                                    order={order}
+                                    onAdded={(next) => setOrder((current) => (current ? { ...current, ...next } : current))}
+                                />
+                            )}
+
                             {/* Products Card */}
                             <OrderItemsEditor
                                 isEditing={isEditing}
@@ -120,6 +144,7 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
 
                     <OrderDetailsFooterSection m={m} />
                 </ContentWrapper>
+                )}
             </Dialog >
 
             {showSplitDialog && order && (
