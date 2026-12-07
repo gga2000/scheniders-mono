@@ -16,7 +16,7 @@ import { boxSummary } from "@scheniders/shared";
  * card and the new one; the new card shows the close reason in the status chip
  * and the unsent-WhatsApp flag under the address, so it switches those off here.
  */
-export function CardProducts({ m, showReason = true, showUnsent = true }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean }) {
+export function CardProducts({ m, showReason = true, showUnsent = true, showPieces = true }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean; showPieces?: boolean }) {
     const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items, markImageFailed, order, orderReasonInfo, riskLevel, t, thumbnailUrl } = m;
     const attention = order.needs_attention ? (order.attention_reasons ?? []) : [];
     return (
@@ -139,7 +139,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true }: { m: O
                                     </Fragment>
                                 );
                             })}
-                            {items.length > 1 && (
+                            {showPieces && items.length > 1 && (
                                 <span className="px-2 text-xs font-extrabold text-amber-700 dark:text-amber-400">
                                     {t("orders.card.totalPieces", { count: items.reduce((sum, item) => sum + item.quantity, 0) })}
                                 </span>
