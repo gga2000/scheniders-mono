@@ -2,8 +2,8 @@
 //
 // Sends order alerts to the Fermi Android app. Invoked with `Authorization:
 // Bearer <EDGE_PUSH_SECRET>` by:
-//   - `trg_dispatch_app_alert` on `public.notifications` (order events and
-//     Prime payments),
+//   - `trg_dispatch_app_alert` on `public.notifications` (order events, Prime
+//     payments, and since 7 Dec 2026 «يحتاجك» things and team notes),
 //   - `send_app_day_summaries()` at 23:00 Baghdad (the night summary),
 //   - `send_app_test_ring()` when someone presses "Test ring" in Settings.
 // The caller has already decided WHAT happened and WHICH phones hear about it;
@@ -21,6 +21,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
+import { compose, type DispatchPayload } from "../_shared/push-compose.ts";
 
 const EDGE_PUSH_SECRET = Deno.env.get("EDGE_PUSH_SECRET");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -60,6 +61,8 @@ const Devices = z.array(z.string().uuid()).max(200);
 /** versionCode of Fermi 1.5, the first app with order cards and the courier bar. */
 const CARDS_APP_VERSION = 6;
 const ROUND_ONE_KINDS: ReadonlySet<string> = new Set(["new_order", "customer_confirmed", "customer_cancelled", "test"]);
+/** versionCode of Fermi 1.7, the first app that shows notes (needs_you, team_note). Older apps drop them. */
+const NOTES_APP_VERSION = 8;
 
 /**
  * One order event. `devices` hear it as drawn in the spec; `self_devices`
@@ -97,7 +100,29 @@ const TestRingSchema = z.object({
     devices: z.array(z.string().uuid()).length(1),
 });
 
-const BodySchema = z.union([OrderAlertSchema, CourierPaidSchema, DaySummarySchema, TestRingSchema]);
+/**
+ * Something that is not one order's journey, worded exactly as the computer
+ * pop-up words it: «يحتاجك» things ring with the cancel sound, mentions and
+ * support replies arrive silently.
+ */
+const NoteSchema = z.object({
+    notification_id: z.string().uuid(),
+    tenant_id: z.string().uuid(),
+    kind: z.enum(["needs_you", "team_note"]),
+    devices: Devices.min(1),
+});
+
+const NotificationRowSchema = z.object({
+    type: z.string(),
+    category: z.string(),
+    actor_name: z.string().nullish(),
+    entity_type: z.string().nullish(),
+    entity_id: z.string().nullish(),
+    entity_label: z.string().nullish(),
+    payload: z.record(z.unknown()).nullish(),
+});
+
+const BodySchema = z.union([OrderAlertSchema, CourierPaidSchema, DaySummarySchema, TestRingSchema, NoteSchema]);
 
 const ServiceAccountSchema = z.object({
     project_id: z.string().min(1),
@@ -524,7 +549,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!body.success) return json({ error: "bad_body" }, 400);
     const n = body.data;
 
-    const selfDevices = new Set(n.kind !== "test" && "self_devices" in n ? n.self_devices ?? [] : []);
+    const selfDevices = new Set("self_devices" in n ? n.self_devices ?? [] : []);
+    const isNote = n.kind === "needs_you" || n.kind === "team_note";
     const wanted = [...new Set([...n.devices, ...selfDevices])];
     if (wanted.length === 0) return json({ sent: 0 });
 
@@ -541,8 +567,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (devError) return json({ error: `devices: ${devError.message}` }, 500);
     // Phones older than 1.5 know only the round-1 kinds and would ring for a
     // person's own change, so they get only what they got before.
-    const devices = (deviceRows ?? []).filter((d) => (d.app_version ?? 0) >= CARDS_APP_VERSION
-        || (ROUND_ONE_KINDS.has(n.kind) && !selfDevices.has(d.id)));
+    // Notes need 1.7.
+    const devices = (deviceRows ?? []).filter((d) => isNote
+        ? (d.app_version ?? 0) >= NOTES_APP_VERSION
+        : (d.app_version ?? 0) >= CARDS_APP_VERSION || (ROUND_ONE_KINDS.has(n.kind) && !selfDevices.has(d.id)));
     if (devices.length === 0) return json({ sent: 0 });
 
     const userIds = [...new Set(devices.map((d) => d.user_id))];
@@ -589,6 +617,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
                 p.different ? t.paidDifferent(p.different) : "",
             ].filter(Boolean).join(" · ");
             return { ...blankMessage(t.paidTitle(iqd(p.amount, locale)), body, t.paidLocked, "/prime") };
+        };
+    } else if (n.kind === "needs_you" || n.kind === "team_note") {
+        notificationId = n.notification_id;
+        const { data: row, error } = await sb
+            .from("notifications")
+            .select("type, category, actor_name, entity_type, entity_id, entity_label, payload")
+            .eq("id", n.notification_id)
+            .eq("tenant_id", n.tenant_id)
+            .maybeSingle();
+        if (error) return json({ error: `note: ${error.message}` }, 500);
+        const note = NotificationRowSchema.safeParse(row);
+        if (!note.success) return json({ skipped: "no_notification" });
+        const payload: DispatchPayload = { ...note.data, tenant_id: n.tenant_id };
+        const sound = n.kind === "needs_you" ? "cancel" as const : "none" as const;
+        loud = sound !== "none";
+        ttl = "3600s";
+        messageFor = (userId) => {
+            const words = compose(payload, localeOf.get(userId) ?? "ar");
+            return { ...blankMessage(words.title, words.body, words.title, words.url), sound };
         };
     } else if (n.kind === "day_summary") {
         const start = today.start.toISOString();

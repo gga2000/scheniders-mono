@@ -2,16 +2,16 @@
 //
 // Whether an arriving notification should make a sound.
 //
-// The settings dialog has offered a per-category "Sound" switch since the
-// notification overhaul, but nothing on the feed side ever read it: the only
-// code that played audio was the old order-realtime path, which fires on new
-// orders alone. Every other notification — a status change, a mention, a
-// low-stock warning — arrived silently however the switch was set.
+// An open tab sounds for what the person's computer switch lets through (one of
+// the 5 switches in the settings, lib/notification-switches.ts), outside quiet
+// hours, never for their own action.
 //
 // The decision is kept here, away from the audio element, so it can be tested
 // without a browser.
 
-import type { CategoryPref, QuietHours } from "@/hooks/use-notification-settings";
+import type { QuietHours } from "@/hooks/use-notification-settings";
+import { notificationKind } from "@/lib/notification-kinds";
+import { notificationSwitch, type SwitchPrefs } from "@/lib/notification-switches";
 
 /** Minutes elapsed since local midnight — the unit quiet hours are stored in. */
 export const minutesOfDay = (date: Date): number =>
@@ -19,9 +19,9 @@ export const minutesOfDay = (date: Date): number =>
 
 /**
  * Quiet hours are two minute-of-day marks, and the window may wrap midnight
- * (the default, 22:00 → 07:00, does). `start === end` is treated as no window
- * rather than as a silent 24 hours: someone who drags both handles together has
- * not asked to be deafened forever.
+ * (the default, 00:00 → 08:00, does not; 22:00 → 07:00 would). `start === end`
+ * is treated as no window rather than as a silent 24 hours: someone who drags
+ * both handles together has not asked to be deafened forever.
  */
 export function isWithinQuietHours(nowMinutes: number, quiet: QuietHours): boolean {
     if (!quiet.enabled) return false;
@@ -32,35 +32,24 @@ export function isWithinQuietHours(nowMinutes: number, quiet: QuietHours): boole
         : nowMinutes >= start || nowMinutes < end;
 }
 
-/**
- * Only these groups are audible until someone turns another one on: new
- * orders and order changes ("orders") and customer messages ("chat"). Stock,
- * delivery, finance, customer and team events stay silent by default.
- */
-const AUDIBLE_BY_DEFAULT: ReadonlySet<string> = new Set(["orders", "chat"]);
-
-export const soundOnByDefault = (category: string): boolean =>
-    AUDIBLE_BY_DEFAULT.has(category);
-
 export interface ChimeInput {
+    type: string;
     category: string;
-    priority: string;
     /** The reader did this themselves — their own click shouldn't ping back. */
     isOwnAction: boolean;
-    prefs: Partial<Record<string, CategoryPref>>;
+    prefs: SwitchPrefs;
     quietHours: QuietHours;
     nowMinutes: number;
 }
 
 /**
- * A category with no stored preference follows `soundOnByDefault`, matching
- * what the settings hook resolves to, so the dialog and the feed never
- * disagree about a missing row.
+ * An open tab sounds for what the person's computer switch lets through, the
+ * same switch the pop-ups follow (round 2: the separate "Sound" column went).
  */
 export function shouldChime(input: ChimeInput): boolean {
     if (input.isOwnAction) return false;
     if (isWithinQuietHours(input.nowMinutes, input.quietHours)) return false;
-    return input.prefs[input.category]?.sound ?? soundOnByDefault(input.category);
+    return input.prefs[notificationSwitch(notificationKind(input.type, input.category))].computer;
 }
 
 export const SOUND_URLS = {

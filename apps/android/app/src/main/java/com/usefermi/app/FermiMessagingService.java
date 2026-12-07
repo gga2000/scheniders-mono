@@ -38,7 +38,8 @@ public final class FermiMessagingService extends FirebaseMessagingService {
 
         Alerts.Alert alert = Alerts.Alert.from(data);
         if (alert == null) return;
-        if (Alerts.KIND_DAY_SUMMARY.equals(alert.kind) || Alerts.KIND_COURIER_PAID.equals(alert.kind)) {
+        if (Alerts.KIND_DAY_SUMMARY.equals(alert.kind) || Alerts.KIND_COURIER_PAID.equals(alert.kind)
+                || Alerts.KIND_NEEDS_YOU.equals(alert.kind) || Alerts.KIND_TEAM_NOTE.equals(alert.kind)) {
             Alerts.showNote(this, alert);
             return;
         }

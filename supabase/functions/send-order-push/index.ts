@@ -8,7 +8,7 @@
 // preference, Do Not Disturb, quiet hours, digest mode, mutes and
 // self-suppression are all decided in SQL, and since 7 Dec 2026 only what
 // rings is sent (public.push_rings) — so this function only has to turn one
-// notification into one message (compose.ts), deliver it, and record what
+// notification into one message (_shared/push-compose.ts), deliver it, and record what
 // happened.
 //
 // (It kept its original name so `chat_push_config.order_function_url` and the
@@ -19,7 +19,7 @@
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
-import { compose, needsOrder, type DispatchPayload, type Locale, type OrderFacts } from "./compose.ts";
+import { compose, needsOrder, type DispatchPayload, type Locale, type OrderFacts } from "../_shared/push-compose.ts";
 
 const EDGE_PUSH_SECRET = Deno.env.get("EDGE_PUSH_SECRET");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";

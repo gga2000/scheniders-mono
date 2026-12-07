@@ -1796,6 +1796,7 @@ export type Database = {
           created_at: string
           endpoint: string
           id: string
+          origin: string | null
           p256dh: string
           tenant_id: string | null
           user_agent: string | null
@@ -1806,6 +1807,7 @@ export type Database = {
           created_at?: string
           endpoint: string
           id?: string
+          origin?: string | null
           p256dh: string
           tenant_id?: string | null
           user_agent?: string | null
@@ -1816,6 +1818,7 @@ export type Database = {
           created_at?: string
           endpoint?: string
           id?: string
+          origin?: string | null
           p256dh?: string
           tenant_id?: string | null
           user_agent?: string | null
@@ -3797,6 +3800,7 @@ export type Database = {
         Row: {
           category: string
           in_app: boolean
+          phone: boolean | null
           push: boolean
           sound: boolean
           tenant_id: string
@@ -3806,6 +3810,7 @@ export type Database = {
         Insert: {
           category: string
           in_app?: boolean
+          phone?: boolean | null
           push?: boolean
           sound?: boolean
           tenant_id: string
@@ -3815,6 +3820,7 @@ export type Database = {
         Update: {
           category?: string
           in_app?: boolean
+          phone?: boolean | null
           push?: boolean
           sound?: boolean
           tenant_id?: string

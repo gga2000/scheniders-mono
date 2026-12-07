@@ -13,6 +13,7 @@ import { useNotificationPush } from "@/hooks/use-notification-push";
 import { useNotificationMute } from "@/hooks/use-notification-settings";
 import { useTitleBadge } from "@/hooks/use-title-badge";
 import { NotificationSettingsDialog } from "./notification-settings-dialog";
+import { PushTurnOnLine } from "./push-turn-on-line";
 import { buildFeedSections, firstUnreadBoundary } from "@/lib/notification-feed-sections";
 import { NotificationFeedList } from "./notification-feed-list";
 import { NotificationNeedsStrip } from "./notification-needs-strip";
@@ -255,6 +256,8 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
                         </button>
                     </div>
                 </div>
+
+                <PushTurnOnLine push={push} />
 
                 {/* Kind buttons */}
                 <div className="flex items-center gap-1 px-3 py-2 border-b border-[var(--card-border)] bg-[var(--background)] overflow-x-auto [scrollbar-width:none]">

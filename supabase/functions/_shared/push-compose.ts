@@ -1,8 +1,10 @@
-// supabase/functions/send-order-push/compose.ts
+// supabase/functions/_shared/push-compose.ts
 //
-// What a computer pop-up says. Since 7 Dec 2026 (concept B) the database sends
-// only what RINGS (public.push_rings): new orders, every status move, things
-// that need someone, mentions, support replies, people joining the shop. Each one is worded in the merchant app's
+// What a pop-up says, on the computer (send-order-push) and, for «يحتاجك» and
+// team notes, on the phone (send-app-alert), so both say the same words. Since
+// 7 Dec 2026 (concept B) the database sends only what RINGS (public.push_rings):
+// new orders, every status move, things that need someone, mentions, support
+// replies, people joining the shop. Each one is worded in the merchant app's
 // Iraqi Arabic, with no emojis and no raw status codes, and an order pop-up
 // carries what the phone card carries: amount, customer, place, product.
 //

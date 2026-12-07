@@ -19,6 +19,8 @@
     <string name="channel_courier_bar">شريط المندوب</string>
     <string name="channel_courier_bar_desc">كم طلب عند المندوب وكم وصل اليوم، بدون صوت</string>
     <string name="channel_day">خلاصة اليوم والدفعات</string>
+    <string name="channel_needs_you">يحتاجك</string>
+    <string name="channel_needs_you_desc">خلص المخزون، المحفظة، مشكلة ويا Prime، طلبات تنتظر</string>
     <string name="channel_day_desc">خلاصة اليوم الساعة 11 بالليل، ودفعات Prime، بدون صوت</string>
 
     <string name="action_call">اتصل</string>

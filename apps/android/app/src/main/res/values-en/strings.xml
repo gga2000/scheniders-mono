@@ -16,6 +16,8 @@
     <string name="channel_courier_bar">Courier bar</string>
     <string name="channel_courier_bar_desc">How many orders are with the courier and how many were delivered today, no sound</string>
     <string name="channel_day">Daily summary and payments</string>
+    <string name="channel_needs_you">Needs you</string>
+    <string name="channel_needs_you_desc">Out of stock, wallet, a Prime problem, orders waiting</string>
     <string name="channel_day_desc">Summary of the day at 11 PM, and Prime payments, no sound</string>
 
     <string name="action_call">Call</string>

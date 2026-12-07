@@ -38,6 +38,10 @@ final class Alerts {
     static final String KIND_TEST = "test";
     static final String KIND_DAY_SUMMARY = "day_summary";
     static final String KIND_COURIER_PAID = "courier_paid";
+    /** «يحتاجك»: out of stock, wallet, a Prime problem, orders waiting. Rings with the cancel sound (1.7). */
+    static final String KIND_NEEDS_YOU = "needs_you";
+    /** A mention or a support reply: a silent note (1.7). */
+    static final String KIND_TEAM_NOTE = "team_note";
 
     static final String SOUND_ORDER = "order";
     static final String SOUND_CONFIRM = "confirm";
@@ -50,6 +54,7 @@ final class Alerts {
     static final String CHANNEL_CANCELLED = "order_cancelled_v1";
     static final String CHANNEL_COURIER_BAR = "courier_bar_v1";
     static final String CHANNEL_DAY = "day_summary_v1";
+    static final String CHANNEL_NEEDS_YOU = "needs_you_v1";
 
     /**
      * Channels of earlier versions, removed on start. new_orders_v2 had the coin
@@ -211,8 +216,15 @@ final class Alerts {
         day.enableVibration(false);
         day.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
 
+        // Ali's cancel sound: something went wrong and someone should look.
+        NotificationChannel needsYou = new NotificationChannel(
+                CHANNEL_NEEDS_YOU, context.getString(R.string.channel_needs_you), NotificationManager.IMPORTANCE_HIGH);
+        needsYou.setDescription(context.getString(R.string.channel_needs_you_desc));
+        needsYou.setSound(sound(context, R.raw.order_cancelled), notificationAudio());
+        needsYou.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+
         for (String retired : RETIRED_CHANNELS) manager.deleteNotificationChannel(retired);
-        manager.createNotificationChannels(Arrays.asList(newOrders, confirmed, cancelled, courierBar, day));
+        manager.createNotificationChannels(Arrays.asList(newOrders, confirmed, cancelled, courierBar, day, needsYou));
     }
 
     @Nullable
@@ -380,30 +392,34 @@ final class Alerts {
     /** The night summary and Prime payments: silent, one card each. */
     static void showNote(Context context, Alert alert) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return;
-        // One summary at a time; each payment its own card.
-        String tag = KIND_COURIER_PAID.equals(alert.kind) ? alert.kind + ":" + alert.notificationId : alert.kind;
+        // One summary at a time; each payment and each note its own card.
+        String tag = KIND_DAY_SUMMARY.equals(alert.kind) ? alert.kind : alert.kind + ":" + alert.notificationId;
+        // A «يحتاجك» note rings with Ali's cancel sound; every other note is silent.
+        boolean rings = KIND_NEEDS_YOU.equals(alert.kind) && SOUND_CANCEL.equals(alert.sound);
+        String channel = rings ? CHANNEL_NEEDS_YOU : CHANNEL_DAY;
         int color = ContextCompat.getColor(context, R.color.fermi_red);
         String firstLine = alert.body.contains("\n") ? alert.body.substring(0, alert.body.indexOf('\n')) : alert.body;
 
-        Notification locked = new NotificationCompat.Builder(context, CHANNEL_DAY)
+        Notification locked = new NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_fermi)
                 .setColor(color)
                 .setContentTitle(alert.publicTitle)
                 .build();
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DAY)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_fermi)
                 .setColor(color)
                 .setContentTitle(alert.title)
                 .setContentText(firstLine)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(alert.body))
-                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setCategory(rings ? NotificationCompat.CATEGORY_REMINDER : NotificationCompat.CATEGORY_STATUS)
+                .setPriority(rings ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(locked)
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true)
                 .setAutoCancel(true)
-                .setSilent(true)
+                .setSilent(!rings)
                 .setContentIntent(open(context, alert.openPath, (tag + ":open").hashCode()));
         post(context, tag, CARD_ID, builder.build());
     }

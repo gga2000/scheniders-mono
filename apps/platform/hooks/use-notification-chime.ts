@@ -16,7 +16,6 @@ const MIN_GAP_MS = 1_500;
 
 export interface ChimeRequest {
     category: string;
-    priority: string;
     isOwnAction: boolean;
     type: string;
     payload: Record<string, unknown>;
@@ -32,8 +31,8 @@ export function useNotificationChime(): (request: ChimeRequest) => void {
             if (typeof window === "undefined") return;
 
             if (!shouldChime({
+                type: request.type,
                 category: request.category,
-                priority: request.priority,
                 isOwnAction: request.isOwnAction,
                 prefs,
                 quietHours,
