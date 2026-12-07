@@ -9,10 +9,10 @@ import { orderItemLabel } from "@/lib/orders/item-label";
 import { computeCodAmount, computeRefundPayout, isPrepaid, orderReceipt, refundFeeOverItems } from "@/lib/order-money";
 import { discountShare, inferDiscountRule } from "@/lib/orders/discount-rule";
 import { GiftChip } from "../card/gift-chip";
-import { OrderAdProfit } from "../order-ad-profit";
 import { QuickAddRow } from "../quick-add-row";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OrderWindowDiscount } from "./order-window-discount";
+import { editAt, SectionTitle } from "./order-window-section";
 import { OrderWindowPayment, paymentLine } from "./order-window-payment";
 import { OW_CARD, OW_CHIP_BTN } from "./ui";
 
@@ -31,7 +31,7 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
  */
 export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
-    const { order, isEditing, formData, updateFormData, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, discountRule, applyDiscountRule, t } = m;
+    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, discountRule, applyDiscountRule, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
     const currentItems = (): OrderItem[] => formData.items ?? order.items ?? [];
@@ -66,9 +66,19 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     const photo = "h-14 w-14 shrink-0 rounded-[13px]";
 
     return (
-        <section className={cn(OW_CARD, "shrink-0 overflow-hidden")} data-order-window-products="">
+        <section
+            className={cn(OW_CARD, "shrink-0 overflow-hidden")}
+            data-order-window-products=""
+            onDoubleClick={isEditing ? undefined : (event) => {
+                // The photo opens large on its own press; only the rest of the card starts an edit.
+                if ((event.target as HTMLElement).closest("button")) return;
+                editAt(handleEdit);
+            }}
+        >
             <div className="flex min-h-[52px] items-center gap-2 px-[18px] py-2">
-                <h2 className="text-[15px] font-bold text-foreground">{t("orderDetail.products")}</h2>
+                <h2>
+                    <SectionTitle tone="products" icon={<Package />} className="text-[15px] text-foreground">{t("orderDetail.products")}</SectionTitle>
+                </h2>
                 <span className="text-xs text-muted tabular-nums"><bdi dir={dir}>{items.length} {t("orderDetail.item")}</bdi></span>
                 {isEditing && (
                     <button
@@ -279,7 +289,6 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                             </p>
                         )}
                     </div>
-                    <OrderAdProfit order={order} variant="inline" />
                 </>
             )}
         </section>

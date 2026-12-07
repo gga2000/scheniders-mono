@@ -15,6 +15,7 @@ import { OrderWindowHeader } from "./order-window-header";
 import { OrderWindowStatus } from "./order-window-status";
 import { OrderWindowProducts, type ZoomedImage } from "./order-window-products";
 import { OrderWindowNotes } from "./order-window-notes";
+import { OrderWindowDelivery } from "./order-window-delivery";
 import { OrderWindowRail } from "./order-window-rail";
 import { OrderWindowRailEdit } from "./order-window-rail-edit";
 import { OrderWindowFooter } from "./order-window-footer";
@@ -99,6 +100,7 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
                         <OrderWindowProducts m={m} onZoom={setZoomed} />
                         {/* The gift: card, sender, receiver, who pays, print */}
                         {!isEditing && <OrderGiftBlock order={order} />}
+                        {!isEditing && <OrderWindowDelivery m={m} />}
                         <OrderWindowNotes m={m} />
                         {order.status === "rejected" && order.rejection_reason && (
                             <div className={cn(OW_CARD, "shrink-0 p-4")}>

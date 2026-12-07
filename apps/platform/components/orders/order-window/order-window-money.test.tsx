@@ -145,20 +145,20 @@ describe("OrderWindowPayment", () => {
 describe("OrderWindowSource", () => {
     const order = (over: Partial<Order>) => ({ id: "o1", order_id: "4261207014", status: "confirmed", items: [], ...over }) as Order;
 
-    it("names the ad the customer saw: network, placement, campaign and ad", () => {
+    it("reads the ad as a path: network, placement, how it arrived, then campaign and ad", () => {
         show(<OrderWindowSource order={order({ source: "storefront", ad_channel: "instagram", attribution: { channel: "instagram", medium: "Instagram_Reels", campaign: "Fusion", content: "Multi ads" } })} />);
-        const text = screen.getByTestId("order-source").textContent ?? "";
-        expect(text).toContain("إعلان Instagram · Reels");
-        expect(text).toContain("الحملة «Fusion»");
-        expect(text).toContain("الإعلان «Multi ads»");
+        const block = screen.getByTestId("order-source");
+        const lines = [...block.querySelectorAll(":scope > div > bdi")].map((line) => [...line.querySelectorAll(":scope > span")].map((step) => step.textContent));
+        expect(lines).toEqual([["Instagram", "Reels", "المتجر"], ["Fusion", "Multi ads"]]);
+        // Arrows between the steps, none before the first.
+        expect(block.querySelectorAll("svg.lucide-arrow-left")).toHaveLength(3);
         // Each name is isolated, so a mixed Arabic and English name cannot reorder the line.
         expect(screen.getByText("Fusion").tagName).toBe("BDI");
-        expect(text).toContain("طلب من المتجر");
     });
 
     it("falls back to the channel column on a row from before ad details were kept", () => {
         show(<OrderWindowSource order={order({ source: "lightfunnels", ad_channel: "tiktok" })} />);
-        expect(screen.getByTestId("order-source").textContent).toContain("إعلان TikTok");
+        expect(screen.getByTestId("order-source").textContent).toBe("TikTok");
     });
 
     it("names the source when there was no ad", () => {

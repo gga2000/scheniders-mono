@@ -52,11 +52,18 @@ function renderRow(part: "status" | "footer", m: Partial<OrderDetailsView>) {
 }
 
 describe("order window: status row", () => {
-    it("shows the order's path first, then the side statuses, with cancel and reject last", () => {
+    it("shows the road as pills and keeps the other statuses behind one button", () => {
         const { container } = renderRow("status", view({ status: "confirmed" }));
         const shown = [...container.querySelectorAll("[data-status-option]")].map((el) => el.getAttribute("data-status-option"));
-        expect(shown).toEqual(ALL_STATUSES);
-        expect(shown.slice(-2)).toEqual(["cancelled", "rejected"]);
+        expect(shown).toEqual(STATUS_PATH);
+        expect(container.querySelector("[data-status-more]")).toBeTruthy();
+    });
+
+    it("shows an order that sits off the road as a pill of its own", () => {
+        const { container } = renderRow("status", view({ status: "no_response" }));
+        const current = container.querySelectorAll("[data-current]");
+        expect(current).toHaveLength(1);
+        expect(current[0].getAttribute("data-status-option")).toBe("no_response");
     });
 
     it("marks the current status and does not let it be pressed again", () => {
@@ -67,17 +74,20 @@ describe("order window: status row", () => {
         expect((current[0] as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it("hands a press to the model, which asks for a reason before closing an order", () => {
+    it("hands a press to the model", () => {
         const m = view({ status: "confirmed" });
         const { container } = renderRow("status", m);
-        fireEvent.click(container.querySelector('[data-status-option="cancelled"]') as HTMLButtonElement);
-        expect(m.handleStatusChange).toHaveBeenCalledWith("cancelled");
+        fireEvent.click(container.querySelector('[data-status-option="in_transit"]') as HTMLButtonElement);
+        expect(m.handleStatusChange).toHaveBeenCalledWith("in_transit");
     });
 
-    it("parks the status while the order is being edited", () => {
+    it("is hidden while the order is being edited", () => {
         const { container } = renderRow("status", view({ status: "in_transit" }, { isEditing: true }));
-        expect(container.querySelectorAll("[data-status-option]")).toHaveLength(0);
-        expect(screen.getByText(/label:in_transit/)).toBeTruthy();
+        expect(container.firstChild).toBeNull();
+    });
+
+    it("keeps every side and closing status reachable", () => {
+        expect([...STATUS_PATH, ...STATUS_SIDE, ...STATUS_ENDS]).toEqual(ALL_STATUSES);
     });
 });
 

@@ -1,20 +1,20 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { BadgeCheck, Ban, Check, ChevronDown, MapPin, Megaphone, MessageCircle, Phone, Truck } from "lucide-react";
+import { BadgeCheck, Ban, Check, ChevronDown, MapPin, Megaphone, MessageCircle, Phone, User } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { formatPhoneGrouped, validatePhoneDetailed } from "@/lib/order-utils";
 import { readPrimeDistrict } from "@/lib/prime/district";
 import { extractGovernorate } from "@/lib/address-validator";
-import { formatDeliverySlot, parseDeliverySlot } from "@/lib/orders/delivery-slot";
-import { formatOrderNamedDateTime, formatScheduledDate, isScheduledToday, scheduleDayFromToday } from "@/lib/order-format-utils";
+import { formatOrderNamedDateTime } from "@/lib/order-format-utils";
 import { isWhatsAppSlot, type WhatsAppSlot } from "@/lib/whatsapp-contact";
 import { cn } from "@/lib/utils";
 import { AfterSaleLossChip } from "../after-sale-loss-chip";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OrderWindowSource } from "./order-window-source";
-import { OW_CARD, OW_CHIP_BTN, OW_ICON_BTN, OW_LABEL, revealOnOpen } from "./ui";
+import { OW_CARD, OW_CHIP_BTN, OW_ICON_BTN, revealOnOpen } from "./ui";
+import { editAt, QUICK_EDIT, SectionTitle } from "./order-window-section";
 
 /** One "label … value" line of the delivery facts. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -26,17 +26,18 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
     );
 }
 
+
 /**
- * Right column of the order window while viewing, as one card: who the
- * customer is, where the parcel goes, when it travels and where the order came
- * from. What is rarely read (order date, courier number, governorate code)
- * waits behind «تفاصيل أكثر». Values are plain text; only what can be pressed
- * has a border.
+ * Right column of the order window while viewing, as three cards: who the
+ * customer is, where the parcel goes, and where the order came from with the
+ * rarely read details (order date, courier number, governorate code) behind
+ * «تفاصيل أكثر». Each card has its own colour on its title tile. A double-click
+ * on the name, a number or the address opens editing at that field.
  */
 export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
     const { language } = useLanguage();
     const dir = useTextDir();
-    const { order, setOrder, onUpdate, t, handleEdit, recordContact, isBlacklisted, canBlock, canUnblock, setBlacklistDialogMode, setBlacklistDialogOpen } = m;
+    const { order, t, handleEdit, recordContact, isBlacklisted, canBlock, canUnblock, setBlacklistDialogMode, setBlacklistDialogOpen } = m;
 
     const [showMore, setShowMore] = useState(false);
     const storedArea = readPrimeDistrict(order.prime_district);
@@ -56,18 +57,6 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
 
     const dateCorrected = Boolean(order.original_created_at)
         && new Date(order.original_created_at as string).getTime() !== new Date(order.created_at).getTime();
-    const slot = parseDeliverySlot(order.delivery_slot);
-    const scheduledDate = order.scheduled_date || null;
-
-    // One press postpones the order; the day shows at once and moves back if the save fails.
-    const scheduleIn = async (days: number) => {
-        const next = scheduleDayFromToday(days);
-        const previous = order.scheduled_date;
-        setOrder((prev) => (prev ? { ...prev, scheduled_date: next } : null));
-        const result = await onUpdate(order.id, { scheduled_date: next });
-        if (!result.success) setOrder((prev) => (prev ? { ...prev, scheduled_date: previous } : null));
-    };
-
     const phoneRow = (slotName: WhatsAppSlot, number: string | null | undefined) => {
         const check = number ? validatePhoneDetailed(number) : null;
         const invalid = check !== null && !check.isValid;
@@ -111,15 +100,19 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
         );
     };
 
-    const section = "border-t border-[var(--card-border)] px-[18px] py-3 first:border-t-0";
-    const caption = cn(OW_LABEL, "mb-1.5 font-semibold");
-
     return (
-        <aside className={OW_CARD} data-order-window-rail="">
+        <aside className="flex flex-col gap-3" data-order-window-rail="">
             {/* Customer */}
-            <div className={cn(section, "flex flex-col gap-1.5")}>
+            <section className={cn(OW_CARD, "shrink-0 px-[18px] py-3.5")}>
+                <SectionTitle tone="customer" icon={<User />} className="mb-2">{t("orderWindow.rail.customer")}</SectionTitle>
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="text-[19px] font-extrabold leading-tight text-foreground">{order.customer_name}</h2>
+                    <h2
+                        onDoubleClick={() => editAt(handleEdit, "customer_name")}
+                        title={t("orderWindow.quickEdit")}
+                        className={cn(QUICK_EDIT, "-mx-1.5 px-1.5 text-[19px] font-extrabold leading-tight text-foreground")}
+                    >
+                        {order.customer_name}
+                    </h2>
                     {blocked && canUnblock ? (
                         <button
                             type="button"
@@ -148,13 +141,26 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                     ) : null}
                     <AfterSaleLossChip phone={order.phone} />
                 </div>
-                {phoneRow("primary", order.phone)}
-                {phoneRow("secondary", order.secondary_phone)}
-            </div>
+                <div
+                    onDoubleClick={(event) => {
+                        if ((event.target as HTMLElement).closest("button")) return;
+                        editAt(handleEdit, "phone");
+                    }}
+                    title={t("orderWindow.quickEdit")}
+                    className={cn(QUICK_EDIT, "-mx-1.5 mt-1 px-1.5")}
+                >
+                    {phoneRow("primary", order.phone)}
+                    {phoneRow("secondary", order.secondary_phone)}
+                </div>
+            </section>
 
             {/* Address */}
-            <div className={cn(section, "flex flex-col gap-1")}>
-                <span className={cn(caption, "mb-0.5")}><MapPin className="h-3.5 w-3.5" />{t("orderWindow.rail.address")}</span>
+            <section
+                onDoubleClick={() => editAt(handleEdit, "address_details")}
+                title={t("orderWindow.quickEdit")}
+                className={cn(OW_CARD, "flex shrink-0 cursor-text flex-col gap-1 px-[18px] py-3.5 transition-colors hover:border-[var(--ow-line)]")}
+            >
+                <SectionTitle tone="address" icon={<MapPin />} className="mb-1">{t("orderWindow.rail.address")}</SectionTitle>
                 <span className="text-[15px] font-bold text-foreground">{order.city || "—"}</span>
                 {order.address_details?.trim() ? (
                     <p dir="auto" className="text-left text-[13.5px] font-medium leading-relaxed text-foreground">{order.address_details}</p>
@@ -172,52 +178,26 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                         <span dir={dir}>{t("orders.prime.newOrder.areaLine", { area: storedArea.name })}</span>
                     </p>
                 )}
-            </div>
+            </section>
 
-            {/* Delivery */}
-            <div className={section}>
-                <span className={caption}><Truck className="h-3.5 w-3.5" />{t("orderWindow.rail.delivery")}</span>
-                <Fact label={t("orderDetail.scheduledFor")}>
-                    {scheduledDate ? (
-                        <bdi dir={dir} className="tabular-nums text-blue-700 dark:text-blue-300">
-                            {isScheduledToday(scheduledDate)
-                                ? `${t("orderDetail.scheduledToday")} · ${formatScheduledDate(scheduledDate, language)}`
-                                : formatScheduledDate(scheduledDate, language)}
-                        </bdi>
-                    ) : (
-                        <span className="font-normal text-muted">{t("orderDetail.notScheduled")}</span>
-                    )}
-                    <button type="button" onClick={() => void scheduleIn(1)} disabled={scheduledDate === scheduleDayFromToday(1)} className={OW_CHIP_BTN}>
-                        {t("orderDetail.tomorrow")}
+            {/* Where the order came from; the rarely read details wait under it. */}
+            <section className={cn(OW_CARD, "shrink-0")}>
+                <div className="px-[18px] pb-3 pt-3.5">
+                    <SectionTitle tone="source" icon={<Megaphone />} className="mb-2.5">{t("orderWindow.rail.source")}</SectionTitle>
+                    <OrderWindowSource order={order} />
+                </div>
+                <div className="border-t border-[var(--card-border)]">
+                    <button
+                        type="button"
+                        onClick={() => setShowMore((open) => !open)}
+                        aria-expanded={showMore}
+                        className="flex w-full items-center gap-2 rounded-b-[18px] px-[18px] py-2.5 text-left transition-colors hover:bg-[var(--ow-tint)]"
+                        data-order-window-more=""
+                    >
+                        <span className="shrink-0 text-[12.5px] font-bold text-foreground/80">{t("orderWindow.more.view")}</span>
+                        {!showMore && <bdi dir={dir} className="min-w-0 flex-1 truncate text-xs text-muted">{t("orderWindow.more.hint")}</bdi>}
+                        <ChevronDown aria-hidden="true" className={cn("ml-auto h-4 w-4 shrink-0 text-muted transition-transform", showMore && "rotate-180")} />
                     </button>
-                    <button type="button" onClick={() => void scheduleIn(3)} disabled={scheduledDate === scheduleDayFromToday(3)} className={OW_CHIP_BTN}>
-                        {t("orderDetail.inThreeDays")}
-                    </button>
-                </Fact>
-                <Fact label={t("orderDetail.preferredDelivery")}>
-                    {slot ? formatDeliverySlot(slot, language === "ar" ? "ar" : "en") : <span className="font-normal text-muted">{t("orderDetail.unspecified")}</span>}
-                </Fact>
-            </div>
-
-            {/* Where the order came from */}
-            <div className={section}>
-                <span className={cn(caption, "mb-2")}><Megaphone className="h-3.5 w-3.5" />{t("orderWindow.rail.source")}</span>
-                <OrderWindowSource order={order} />
-            </div>
-
-            {/* Rarely read: closed until asked for. */}
-            <div className="border-t border-[var(--card-border)]">
-                <button
-                    type="button"
-                    onClick={() => setShowMore((open) => !open)}
-                    aria-expanded={showMore}
-                    className="flex w-full items-center gap-2 rounded-b-[18px] px-[18px] py-2.5 text-left transition-colors hover:bg-[var(--ow-tint)]"
-                    data-order-window-more=""
-                >
-                    <span className="shrink-0 text-[12.5px] font-bold text-foreground/80">{t("orderWindow.more.view")}</span>
-                    {!showMore && <bdi dir={dir} className="min-w-0 flex-1 truncate text-xs text-muted">{t("orderWindow.more.hint")}</bdi>}
-                    <ChevronDown aria-hidden="true" className={cn("ml-auto h-4 w-4 shrink-0 text-muted transition-transform", showMore && "rotate-180")} />
-                </button>
                 {showMore && (
                     <div ref={revealOnOpen} className="px-[18px] pb-2.5">
                         <Fact label={t("orderDetail.orderDate")}>
@@ -240,7 +220,8 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                         </Fact>
                     </div>
                 )}
-            </div>
+                </div>
+            </section>
         </aside>
     );
 }

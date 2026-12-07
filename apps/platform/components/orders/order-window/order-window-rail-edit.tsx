@@ -19,6 +19,7 @@ import { DesignateWhatsAppButton, PICKABLE_SOURCES } from "../order-customer-car
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { sourceMark } from "./order-window-source";
 import { OW_CARD, OW_CHIP_BTN, OW_FIELD, OW_LABEL, OW_ON, revealOnOpen } from "./ui";
+import { SectionTitle } from "./order-window-section";
 
 const SECTION = "border-t border-[var(--card-border)] px-[18px] py-2.5 first:border-t-0";
 const SELECT = cn(OW_FIELD, "appearance-none pr-9");
@@ -99,6 +100,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
         <div className="flex items-center gap-2">
             <input
                 {...input}
+                data-edit-field={slot === "primary" ? "phone" : "secondary_phone"}
                 inputMode="tel"
                 dir="ltr"
                 placeholder={slot === "secondary" ? t("orderDetail.optional") : undefined}
@@ -124,8 +126,8 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
         <div className={OW_CARD} data-order-window-rail-edit="">
             <div className={cn(SECTION, "flex flex-col gap-2")}>
                 <label className="block">
-                    <span className={OW_LABEL}><User className="h-3.5 w-3.5" />{t("orderDetail.name")}</span>
-                    <input value={(valueOf("customer_name") || "") as string} onChange={(e) => updateFormData("customer_name", e.target.value)} className={OW_FIELD} />
+                    <SectionTitle tone="customer" icon={<User />} className="mb-1">{t("orderDetail.name")}</SectionTitle>
+                    <input value={(valueOf("customer_name") || "") as string} onChange={(e) => updateFormData("customer_name", e.target.value)} data-edit-field="customer_name" className={OW_FIELD} />
                 </label>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -151,7 +153,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                 {/* The governorate, and beside it its Prime area on a Prime-linked shop; alone it takes the row. */}
                 <div className="flex items-end gap-3">
                     <label className="block min-w-0 flex-1">
-                        <span className={OW_LABEL}><MapPin className="h-3.5 w-3.5" />{t("orderDetail.province")}</span>
+                        <SectionTitle tone="address" icon={<MapPin />} className="mb-1">{t("orderDetail.province")}</SectionTitle>
                         <span className="relative block">
                             <select
                                 value={(valueOf("city") || "") as string}
@@ -184,6 +186,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                     <textarea
                         value={(valueOf("address_details") || "") as string}
                         onChange={(e) => updateFormData("address_details", e.target.value)}
+                        data-edit-field="address_details"
                         rows={2}
                         className={cn(OW_FIELD, "h-auto resize-none py-2 leading-snug")}
                     />
@@ -192,7 +195,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
 
             <div className={cn(SECTION, "flex flex-col gap-2")}>
                 <div>
-                    <span className={OW_LABEL}><CalendarClock className="h-3.5 w-3.5" />{t("orderDetail.scheduledFor")}</span>
+                    <SectionTitle tone="delivery" icon={<CalendarClock />} className="mb-1">{t("orderDetail.scheduledFor")}</SectionTitle>
                     {/* Postpone in one press; the X takes the order off the schedule. */}
                     <div className="flex items-center gap-1.5">
                         <div className="min-w-0 flex-1">
@@ -229,7 +232,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
             </div>
 
             <div className={SECTION}>
-                <span className={OW_LABEL}><Megaphone className="h-3.5 w-3.5" />{t("orderWindow.rail.source")}</span>
+                <SectionTitle tone="source" icon={<Megaphone />} className="mb-1.5">{t("orderWindow.rail.source")}</SectionTitle>
                 <div role="group" aria-label={t("orderWindow.rail.source")} className="flex flex-wrap items-center gap-1" data-source-choices="">
                     {sourceChoices.map((choice) => (
                         <button
