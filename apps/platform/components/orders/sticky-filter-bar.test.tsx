@@ -224,10 +224,53 @@ describe("«المزيد» on desktop", () => {
         expect(row().querySelectorAll("[data-chip]")).toHaveLength(8);
     });
 
-    it("opens by itself when the chosen status lives under it, so the filter stays in sight", () => {
+    it("stays closed when the chosen status lives under it, and the button names that status", () => {
         renderBar({ filters: { status: "cancelled" } });
+        expect(moreRow().className).toMatch(/\bhidden\b/);
+        expect(toggle().getAttribute("aria-expanded")).toBe("false");
+        const label = moreRow().querySelector('[data-chip="cancelled"] span')?.textContent;
+        expect(label).toBeTruthy();
+        expect(screen.getByTestId("status-more-pick").textContent).toContain(label);
+    });
+
+    it("names nothing while the chosen status is on the row", () => {
+        renderBar({ filters: { status: "confirmed" } });
+        expect(screen.queryByTestId("status-more-pick")).toBeNull();
+    });
+
+    it("floats over the orders instead of pushing them down", () => {
+        renderBar();
+        expect(moreRow().className).toMatch(/\babsolute\b/);
+        expect(moreRow().className).toMatch(/\btop-full\b/);
+    });
+
+    it("closes when a status in it is picked, but not when Group opens its own menu", () => {
+        const setFilters = vi.fn();
+        renderBar({ setFilters });
+        fireEvent.click(toggle());
+        const group = moreRow().querySelector<HTMLElement>("[aria-haspopup]");
+        expect(group).not.toBeNull();
+        if (group) fireEvent.click(group);
         expect(moreRow().className).not.toMatch(/\bhidden\b/);
-        expect(toggle().getAttribute("aria-expanded")).toBe("true");
+
+        const cancelled = moreRow().querySelector<HTMLElement>('[data-chip="cancelled"]');
+        if (cancelled) fireEvent.click(cancelled);
+        expect(setFilters).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
+        expect(moreRow().className).toMatch(/\bhidden\b/);
+        expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("closes on a click away or Escape, and stays open for a click inside", () => {
+        renderBar();
+        fireEvent.click(toggle());
+        fireEvent.pointerDown(moreRow());
+        expect(moreRow().className).not.toMatch(/\bhidden\b/);
+        fireEvent.pointerDown(document.body);
+        expect(moreRow().className).toMatch(/\bhidden\b/);
+
+        fireEvent.click(toggle());
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(moreRow().className).toMatch(/\bhidden\b/);
     });
 
     it("phones keep one row a finger swipes, every chip in it", () => {
