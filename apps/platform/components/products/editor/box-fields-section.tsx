@@ -62,7 +62,7 @@ export function BoxFieldsSection({ formData, updateField, bare = false }: BoxFie
                                 const n = parseWholeNumber(e.target.value);
                                 updateField("box_slots", n === null ? 0 : Math.min(60, Math.max(0, n)));
                             }}
-                            className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
+                            className="w-full px-4 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
                         />
                     </div>
                     <div>

@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("ProductStatsStrip", () => {
-    it("shows -- for sales it was not given, never 0, and no margin without cost access", () => {
+    it("shows -- for sales it was not given, never 0; the margin sits by the price, not here", () => {
         render(<ProductStatsStrip />);
         expect(statValue("products.ed.perf.totalSales")).toBe("--");
         expect(statValue("products.ed.perf.revenue")).toBe("--");
@@ -33,11 +33,10 @@ describe("ProductStatsStrip", () => {
     });
 
     it("shows the figures it is given, a real zero included", () => {
-        render(<ProductStatsStrip timesSold={0} totalRevenue={25000} averageOrderValue={12500} profitMargin={40} />);
+        render(<ProductStatsStrip timesSold={0} totalRevenue={25000} averageOrderValue={12500} />);
         expect(statValue("products.ed.perf.totalSales")).toBe("0");
         expect(statValue("products.ed.perf.revenue")).toBe(formatIQD(25000));
         expect(statValue("products.ed.perf.avgOrderValue")).toBe(formatIQD(12500));
-        expect(statValue("products.ed.perf.profitMargin")).toBe("40.0%");
     });
 
     it("hides money until the eye is opened, like every other money figure", () => {

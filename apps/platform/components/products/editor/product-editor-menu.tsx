@@ -26,7 +26,7 @@ export function ProductEditorMenu({ onDuplicate, onArchive, onRestore }: Product
                 <button
                     type="button"
                     aria-label={t("products.ed.menu")}
-                    className="w-10 h-10 flex items-center justify-center rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-[var(--background)] transition-colors"
+                    className="w-10 h-10 flex items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:border-[var(--foreground-muted)] transition-colors"
                 >
                     <MoreHorizontal className="w-4 h-4" />
                 </button>

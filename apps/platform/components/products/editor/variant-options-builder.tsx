@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { resolveI18n } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
+import { EditorChapter } from "./editor-chapter";
 import { useBusinessTypes } from "@/hooks/use-tenant";
 import { variantPresetsFor, type VariantPreset } from "@/lib/business-types";
 import type { VariantOptionType, OptionValueMetadata } from "@/types/product";
@@ -86,7 +87,7 @@ const OPTION_TYPE_CONFIG: Record<
 // ---------------------------------------------------------------------------
 
 const METADATA_INPUT =
-    "px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
+    "px-2 py-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
 
 /** A size value's own outer size, in cm (read by pieceSizeFromMeta). */
 const SIZE_CM_FIELDS = ["width_cm", "depth_cm", "height_cm"] as const;
@@ -245,7 +246,7 @@ function SortableValueChip({
                         onBlur={() => setEditingHex(false)}
                         placeholder="#FF0000"
                         autoFocus
-                        className="w-24 px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                        className="w-24 px-2 py-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                     />
                 </div>
             )}
@@ -308,7 +309,7 @@ function SortableValueChip({
                         onBlur={() => setEditingDescription(false)}
                         placeholder={t("products.vo.materialPh")}
                         autoFocus
-                        className="w-40 px-2 py-1 bg-[var(--background)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                        className="w-40 px-2 py-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-md text-xs text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                     />
                 </div>
             )}
@@ -808,129 +809,121 @@ export function VariantOptionsBuilder({
         [groupIds, options, onChange]
     );
 
+    const actions = disabled ? undefined : (
+        <>
+            {atMaxGroups && (
+                <span className="text-xs text-amber-600 flex items-center gap-1 dark:text-amber-300">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    {t("products.variants.maxOptions")}
+                </span>
+            )}
+            <button
+                type="button"
+                onClick={addOption}
+                disabled={atMaxGroups}
+                className="h-9 px-4 inline-flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+                <Plus className="w-4 h-4" />
+                {t("products.variants.addOption")}
+            </button>
+        </>
+    );
+
     return (
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                    <Settings className="w-4 h-4" />
-                    {t("products.variants.title")}
-                </h2>
-                {!disabled && (
-                    <div className="flex items-center gap-2">
-                        {atMaxGroups && (
-                            <span className="text-xs text-amber-600 flex items-center gap-1 dark:text-amber-300">
-                                <AlertTriangle className="w-3.5 h-3.5" />
-                                {t("products.variants.maxOptions")}
-                            </span>
-                        )}
-                        <button
-                            type="button"
-                            onClick={addOption}
-                            disabled={atMaxGroups}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                                atMaxGroups
-                                    ? "bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-gray-500/15"
-                                    : "bg-[var(--pastel-mint)] text-teal-700 hover:bg-[var(--pastel-green)]"
-                            }`}
-                        >
-                            <Plus className="w-4 h-4" />
-                            {t("products.variants.addOption")}
-                        </button>
+        <EditorChapter title={t("products.ed.nav.sizes")} actions={actions}>
+            <div className="space-y-5">
+
+                {/* Ready sizes and colours for what the store sells */}
+                {!disabled && !atMaxGroups && presets.length > 0 && (
+                    <div data-testid="variant-presets" className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-medium text-muted" title={t("products.variants.presetHint")}>
+                            {t("products.variants.presets")}
+                        </span>
+                        {presets.map((preset) => (
+                            <button
+                                key={preset.name}
+                                type="button"
+                                onClick={() => addPreset(preset)}
+                                title={preset.values.join("، ")}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-2.5 py-1 text-sm text-foreground transition-colors hover:border-foreground"
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                <span dir="auto">{preset.name}</span>
+                                <span dir="auto" className="text-xs text-muted">
+                                    {preset.values.slice(0, 3).join(" · ")}
+                                    {preset.values.length > 3 ? " …" : ""}
+                                </span>
+                            </button>
+                        ))}
                     </div>
                 )}
-            </div>
 
-            {/* Ready sizes and colours for what the store sells */}
-            {!disabled && !atMaxGroups && presets.length > 0 && (
-                <div data-testid="variant-presets" className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-muted" title={t("products.variants.presetHint")}>
-                        {t("products.variants.presets")}
-                    </span>
-                    {presets.map((preset) => (
-                        <button
-                            key={preset.name}
-                            type="button"
-                            onClick={() => addPreset(preset)}
-                            title={preset.values.join("، ")}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-2.5 py-1 text-sm text-foreground transition-colors hover:border-foreground"
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            <span dir="auto">{preset.name}</span>
-                            <span dir="auto" className="text-xs text-muted">
-                                {preset.values.slice(0, 3).join(" · ")}
-                                {preset.values.length > 3 ? " …" : ""}
-                            </span>
-                        </button>
-                    ))}
-                </div>
-            )}
+                {/* Combination warning */}
+                {showCombinationWarning && (
+                    <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300">
+                        <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                        <span>
+                            {t("products.variants.combinationWarning", {
+                                count: combinationCount,
+                            }) ||
+                                `This will create ${combinationCount} variants. Large variant counts may slow performance.`}
+                        </span>
+                    </div>
+                )}
 
-            {/* Combination warning */}
-            {showCombinationWarning && (
-                <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300">
-                    <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                    <span>
-                        {t("products.variants.combinationWarning", {
-                            count: combinationCount,
-                        }) ||
-                            `This will create ${combinationCount} variants. Large variant counts may slow performance.`}
-                    </span>
-                </div>
-            )}
-
-            {/* Empty state */}
-            {options.length === 0 ? (
-                <div className="p-8 bg-[var(--background)] rounded-xl border border-dashed border-[var(--card-border)] text-center">
-                    <Settings className="w-8 h-8 text-muted mx-auto mb-2" />
-                    <p className="text-muted text-sm">
-                        {t("products.variants.noOptions")}
-                    </p>
-                </div>
-            ) : (
-                <DndContext
-                    id={dndId}
-                    sensors={groupSensors}
-                    collisionDetection={closestCenter}
-                    onDragEnd={handleGroupDragEnd}
-                >
-                    <SortableContext
-                        items={groupIds}
-                        strategy={verticalListSortingStrategy}
+                {/* Empty state */}
+                {options.length === 0 ? (
+                    <div className="px-5 py-6 rounded-xl border border-dashed border-[var(--card-border)] text-center">
+                        <Settings className="w-6 h-6 text-muted mx-auto mb-2" />
+                        <p className="text-muted text-sm">
+                            {t("products.variants.noOptions")}
+                        </p>
+                    </div>
+                ) : (
+                    <DndContext
+                        id={dndId}
+                        sensors={groupSensors}
+                        collisionDetection={closestCenter}
+                        onDragEnd={handleGroupDragEnd}
                     >
-                        <div className="space-y-3">
-                            {options.map((option, index) => (
-                                <SortableOptionGroup
-                                    key={option.id || groupIds[index]}
-                                    id={groupIds[index]}
-                                    option={option}
-                                    groupIndex={index}
-                                    disabled={!!disabled}
-                                    valueInput={valueInputs[index] || ""}
-                                    onValueInputChange={(v) =>
-                                        setValueInputs((prev) => ({
-                                            ...prev,
-                                            [index]: v,
-                                        }))
-                                    }
-                                    onUpdateName={(name) => updateOptionName(index, name)}
-                                    onUpdateType={(type) => updateOptionType(index, type)}
-                                    onAddValue={(raw) => addValue(index, raw)}
-                                    onRemoveValue={(vi) => removeValue(index, vi)}
-                                    onReorderValues={(oldI, newI) =>
-                                        reorderValues(index, oldI, newI)
-                                    }
-                                    onUpdateValueMetadata={(vi, meta) =>
-                                        updateValueMetadata(index, vi, meta)
-                                    }
-                                    onRemoveGroup={() => removeOption(index)}
-                                    t={t}
-                                />
-                            ))}
-                        </div>
-                    </SortableContext>
-                </DndContext>
-            )}
-        </div>
+                        <SortableContext
+                            items={groupIds}
+                            strategy={verticalListSortingStrategy}
+                        >
+                            <div className="space-y-3">
+                                {options.map((option, index) => (
+                                    <SortableOptionGroup
+                                        key={option.id || groupIds[index]}
+                                        id={groupIds[index]}
+                                        option={option}
+                                        groupIndex={index}
+                                        disabled={!!disabled}
+                                        valueInput={valueInputs[index] || ""}
+                                        onValueInputChange={(v) =>
+                                            setValueInputs((prev) => ({
+                                                ...prev,
+                                                [index]: v,
+                                            }))
+                                        }
+                                        onUpdateName={(name) => updateOptionName(index, name)}
+                                        onUpdateType={(type) => updateOptionType(index, type)}
+                                        onAddValue={(raw) => addValue(index, raw)}
+                                        onRemoveValue={(vi) => removeValue(index, vi)}
+                                        onReorderValues={(oldI, newI) =>
+                                            reorderValues(index, oldI, newI)
+                                        }
+                                        onUpdateValueMetadata={(vi, meta) =>
+                                            updateValueMetadata(index, vi, meta)
+                                        }
+                                        onRemoveGroup={() => removeOption(index)}
+                                        t={t}
+                                    />
+                                ))}
+                            </div>
+                        </SortableContext>
+                    </DndContext>
+                )}
+            </div>
+        </EditorChapter>
     );
 }

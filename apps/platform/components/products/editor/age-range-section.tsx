@@ -13,7 +13,7 @@ interface AgeRangeSectionProps {
 }
 
 const INPUT =
-    "w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all";
+    "w-full px-4 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all";
 
 /**
  * «يناسب عمر»: the ages a product suits, in whole years (the Kids

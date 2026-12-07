@@ -112,7 +112,7 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                 <button
                     type="button"
                     onClick={() => setShowSearch(!showSearch)}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-[var(--pastel-mint)] text-teal-700 rounded-lg text-sm font-medium hover:bg-[var(--pastel-green)] transition-colors"
+                    className="h-9 px-4 flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors disabled:opacity-50"
                 >
                     <Plus className="w-4 h-4" />
                     {t("products.ed.bump.add")}
@@ -284,14 +284,14 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                     value={bump.headline}
                                     onChange={(e) => updateBump(index, { headline: e.target.value })}
                                     placeholder={t("products.ed.bump.headline")}
-                                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                                    className="w-full px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                                 />
                                 <textarea
                                     value={bump.description}
                                     onChange={(e) => updateBump(index, { description: e.target.value })}
                                     placeholder={t("products.ed.bump.description")}
                                     rows={2}
-                                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] resize-none"
+                                    className="w-full px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] resize-none"
                                 />
                             </div>
 
@@ -316,7 +316,7 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                         }
                                         min={0}
                                         max={100}
-                                        className="w-20 px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-sm text-center text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                                        className="w-20 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-center text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                                     />
                                     <span className="text-sm text-muted">% off</span>
                                 </div>

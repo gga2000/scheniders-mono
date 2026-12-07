@@ -31,7 +31,7 @@ export function ProductStorefrontSection({ formData, updateField, autoGenerateSl
                     {t("products.ed.urlHandle")}
                 </label>
                 <div className="flex gap-2">
-                    <div className="flex-1 flex items-center bg-[var(--background)] border border-[var(--card-border)] rounded-xl overflow-hidden">
+                    <div className="flex-1 flex items-center bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl overflow-hidden">
                         <span className="px-3 text-sm text-foreground/70 border-e border-[var(--card-border)] bg-[var(--card-bg)] py-3 shrink-0">
                             /products/
                         </span>
@@ -78,7 +78,7 @@ export function ProductStorefrontSection({ formData, updateField, autoGenerateSl
                     }}
                     placeholder={t("products.ed.websitePricePh", { price: formatCount(formData.price) })}
                     min={0}
-                    className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
+                    className="w-full px-4 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
                 />
             </div>
         </div>

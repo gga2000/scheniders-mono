@@ -43,7 +43,7 @@ export function ReorderAlertsSection({ formData, updateField, bare = false }: Re
                     }}
                     placeholder={String(formData.low_stock_threshold)}
                     min={0}
-                    className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
+                    className="w-full px-4 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
                 />
                 <p dir={textDir} className="text-left text-xs text-muted mt-1.5">
                     {t("products.ed.reorder.hint")} {t("products.ed.reorder.fallback", { n: formData.low_stock_threshold })}

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, RotateCcw, Circle, ExternalLink, Lock } from "lucide-react";
 import { motion } from "framer-motion";
 import { Switch } from "@scheniders/ui/switch";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { ProductEditorMenu } from "./product-editor-menu";
 
 interface ProductEditorHeaderProps {
@@ -25,8 +25,15 @@ interface ProductEditorHeaderProps {
     storeUrl?: string;
     /** A member without products.edit: the page reads, nothing saves. */
     readOnly?: boolean;
+    /** The save state (saved, unsaved, saving, failed). */
     children?: React.ReactNode;
+    /** The row under the header that jumps to each part of the page; it stays on screen with the header. */
+    nav?: React.ReactNode;
 }
+
+/** Pill buttons share one shape across the header (the app's rounded look). */
+const pill =
+    "h-10 px-4 inline-flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors";
 
 export function ProductEditorHeader({
     productName,
@@ -43,9 +50,11 @@ export function ProductEditorHeader({
     storeUrl,
     readOnly = false,
     children,
+    nav,
 }: ProductEditorHeaderProps) {
     const router = useRouter();
     const { t } = useLanguage();
+    const textDir = useTextDir();
 
     const statusColors = {
         draft: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
@@ -53,25 +62,31 @@ export function ProductEditorHeader({
         archived: "bg-gray-100 text-gray-600 dark:bg-gray-500/15 dark:text-gray-300",
     };
 
+    const goBack = () => {
+        if (isDirty && !window.confirm(t("products.ed.leaveUnsaved"))) return;
+        // Back to the list as it was left (search and filters live in its URL).
+        if (window.history.length > 1) router.back();
+        else router.push("/products");
+    };
+
     return (
-        <div className="sticky top-0 z-30 bg-[var(--background)]/80 backdrop-blur-xl border-b border-[var(--card-border)]">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
-                {/* Left: Back + Title */}
-                <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+        <div className="sticky top-0 z-30 bg-[var(--background)]/90 backdrop-blur-xl border-b border-[var(--card-border)]">
+            <div className="max-w-[1320px] mx-auto px-3 sm:px-8 pt-3 sm:pt-4 pb-2 flex items-center justify-between gap-2 sm:gap-4">
+                {/* Left: back, where you are, save state */}
+                <div className="flex items-center gap-3 min-w-0">
                     <button
-                        onClick={() => {
-                            if (isDirty && !window.confirm(t("products.ed.leaveUnsaved"))) return;
-                            // Back to the list as it was left (search and filters live in its URL).
-                            if (window.history.length > 1) router.back();
-                            else router.push("/products");
-                        }}
+                        onClick={goBack}
                         aria-label={t("products.ed.back")}
-                        className="p-2 rounded-xl hover:bg-[var(--card-bg)] transition-colors shrink-0"
+                        className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--foreground-muted)] transition-colors"
                     >
-                        <ArrowLeft className="w-5 h-5 text-muted" />
+                        <ArrowLeft className="w-4 h-4 text-foreground" />
                     </button>
-                    <div className="min-w-0">
-                        <h1 className="text-lg font-bold text-foreground truncate">
+                    <div dir={textDir} className="min-w-0 flex items-baseline gap-2 text-sm">
+                        <button type="button" onClick={goBack} className="shrink-0 text-muted hover:text-foreground transition-colors">
+                            {t("nav.products")}
+                        </button>
+                        <span aria-hidden className="text-[var(--foreground-muted)]/60">/</span>
+                        <h1 className="min-w-0 max-w-[22rem] truncate font-semibold text-foreground">
                             {mode === "create" ? t("products.ed.newProduct") : (productName || t("products.ed.untitled"))}
                         </h1>
                     </div>
@@ -100,39 +115,30 @@ export function ProductEditorHeader({
                     ) : null}
                 </div>
 
-                {/* Right: Actions */}
+                {/* Right: actions */}
                 <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                     {visible && (
-                        <label className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-foreground cursor-pointer has-[:disabled]:cursor-not-allowed">
+                        <label className="flex items-center gap-2.5 px-2 text-sm font-medium text-foreground cursor-pointer has-[:disabled]:cursor-not-allowed">
+                            <span>{t("products.ed.showInStore")}</span>
                             <Switch
                                 checked={visible.on}
                                 onCheckedChange={visible.onChange}
                                 disabled={readOnly}
                                 aria-describedby="product-visible-note"
                             />
-                            <span>{t("products.ed.showInStore")}</span>
                             <span id="product-visible-note" className="sr-only">
                                 {visible.on ? t("products.ed.visible") : t("products.ed.hidden")}
                             </span>
                         </label>
                     )}
                     {storeUrl && (
-                        <a
-                            href={storeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 sm:px-4 py-2.5 text-foreground rounded-xl text-sm font-medium hover:bg-[var(--card-bg)] transition-colors flex items-center gap-2"
-                        >
+                        <a href={storeUrl} target="_blank" rel="noopener noreferrer" className={pill}>
                             <ExternalLink className="w-4 h-4" />
                             <span className="hidden sm:inline">{t("products.ed.openInStore")}</span>
                         </a>
                     )}
                     {!readOnly && isDirty && (
-                        <button
-                            onClick={onDiscard}
-                            aria-label={t("products.ed.discard")}
-                            className="px-3 sm:px-4 py-2.5 bg-[var(--card-bg)] border border-[var(--card-border)] text-foreground rounded-xl text-sm font-medium hover:bg-[var(--background)] transition-colors flex items-center gap-2"
-                        >
+                        <button onClick={onDiscard} aria-label={t("products.ed.discard")} className={pill}>
                             <RotateCcw className="w-4 h-4" />
                             <span className="hidden sm:inline">{t("products.ed.discard")}</span>
                         </button>
@@ -145,7 +151,7 @@ export function ProductEditorHeader({
                             onClick={onSave}
                             data-guide="product-save"
                             disabled={saving || (!isDirty && mode === "edit")}
-                            className="px-4 sm:px-6 py-2.5 bg-[var(--ink)] text-white rounded-xl text-sm font-medium hover:opacity-90 transition-all disabled:bg-[var(--background)] disabled:text-[var(--foreground-muted)] disabled:border disabled:border-[var(--card-border)] disabled:cursor-not-allowed flex items-center gap-2"
+                            className="h-10 px-5 sm:px-6 inline-flex items-center gap-2 rounded-full bg-[var(--ink)] text-white text-sm font-semibold hover:opacity-90 transition-all disabled:bg-transparent disabled:text-[var(--foreground-muted)] disabled:border disabled:border-[var(--card-border)] disabled:cursor-not-allowed"
                         >
                             {saving ? (
                                 <>
@@ -162,6 +168,7 @@ export function ProductEditorHeader({
                     )}
                 </div>
             </div>
+            {nav && <div className="max-w-[1320px] mx-auto px-3 sm:px-8">{nav}</div>}
         </div>
     );
 }
