@@ -1,6 +1,6 @@
 "use client";
 
-import { Filter, Layers, ChevronDown, ShieldCheck, Copy, CalendarClock, Package, Check, X, RotateCcw, Repeat, ShoppingCart, Gift, Sparkles } from "lucide-react";
+import { Filter, Layers, ChevronDown, ChevronLeft, ChevronRight, ShieldCheck, Copy, CalendarClock, Package, Check, X, RotateCcw, Repeat, ShoppingCart, Gift, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Order, OrderStatus, OrderPriority } from "@/lib/supabase";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
@@ -74,8 +74,15 @@ interface StickyFilterBarProps {
     riskCountHidden?: boolean;
 }
 
-import { Fragment, memo, useRef, useState, type ReactNode } from "react";
-import { useWheelScrollsSideways } from "@/hooks/use-wheel-scrolls-sideways";
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { statusRowFit } from "@/lib/orders/status-row-fit";
+
+/** The statuses that stay on the desktop row, in order; the Prime queue chips
+ *  («معالجة» / «راجع») sit right after «متروكة». Every other status and the
+ *  tools live under «المزيد». */
+const MAIN_STATUS_IDS = ["all", "new", "contacted", "confirmed", "in_transit", "pending_checkout", "delivered", "completed"] as const;
+const PRIME_SLOT = "prime";
+const ROW_GAP_PX = 8; // gap-2
 
 export const StickyFilterBar = memo(function StickyFilterBar({
     filters,
@@ -107,13 +114,55 @@ export const StickyFilterBar = memo(function StickyFilterBar({
 }: StickyFilterBarProps) {
     const { t } = useLanguage();
     const [useStatusColors, setUseStatusColors] = useState(true);
-    // The status chips run past the right edge at 1440: a plain mouse wheel over
-    // them moves them sideways, so «ملغي» and «مرفوض» are reachable without a trackpad.
-    const statusRowRef = useRef<HTMLDivElement>(null);
-    useWheelScrollsSideways(statusRowRef);
     // A Prime queue chip («معالجة» / «راجع») replaces the status chips while on.
     const primeQueue = useOrderStore((s) => s.primeQueue);
     const setPrimeQueue = useOrderStore((s) => s.setPrimeQueue);
+    // Queue toggles that live under «المزيد» on desktop.
+    const queueFilterOn = useOrderStore((s) =>
+        s.filterStuckTransit || s.filterPaymentUnchecked || s.filterLockTime || s.filterWhatsAppUnsent);
+
+    // Desktop: the main chips that fit stay on one row with «المزيد» after
+    // them. «المزيد» opens the rest (main chips that did not fit, every other
+    // status, the tools) to its side in the same row, which then swipes
+    // sideways. Only a sideways swipe moves it: an up/down swipe over it
+    // (a Mac trackpad's included) always scrolls the page.
+    const rowRef = useRef<HTMLDivElement>(null);
+    const moreRef = useRef<HTMLButtonElement>(null);
+    const mainEls = useRef<Record<string, HTMLDivElement | null>>({});
+    // Last seen width of each main chip: a chip under «المزيد» keeps the width
+    // it had on the row, so the row can tell when it fits again.
+    const mainWidths = useRef<Record<string, number>>({});
+    const mainKeys = [...MAIN_STATUS_IDS.slice(0, 6), PRIME_SLOT, ...MAIN_STATUS_IDS.slice(6)];
+    const [fitCount, setFitCount] = useState<number>(mainKeys.length);
+    const [moreOpen, setMoreOpen] = useState(false);
+    const measureRow = useRef<() => void>(() => {});
+    // After every render: counts, the selected chip's bold label and the
+    // Prime chips arriving all change widths.
+    useLayoutEffect(() => {
+        measureRow.current = () => {
+            const row = rowRef.current;
+            const more = moreRef.current;
+            if (!row || !more) return;
+            for (const key of mainKeys) {
+                const el = mainEls.current[key];
+                // A chip under a closed «المزيد» measures 0: keep what it had.
+                if (el && el.isConnected && (el.offsetWidth > 0 || el.parentElement === row)) {
+                    mainWidths.current[key] = el.offsetWidth;
+                }
+            }
+            const style = getComputedStyle(row);
+            const available = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+            setFitCount(statusRowFit(mainKeys.map((k) => mainWidths.current[k] ?? 0), available, ROW_GAP_PX, more.offsetWidth));
+        };
+        if (!isMobile) measureRow.current();
+    });
+    useEffect(() => {
+        const row = rowRef.current;
+        if (isMobile || !row) return;
+        const observer = new ResizeObserver(() => measureRow.current());
+        observer.observe(row);
+        return () => observer.disconnect();
+    }, [isMobile]);
 
     // Contextual product sub-filters: show the most common products in the
     // current view as chips, with the long tail tucked into a "more" menu.
@@ -149,6 +198,305 @@ export const StickyFilterBar = memo(function StickyFilterBar({
         { id: "no_response", label: t("orders.status.noResponse"), count: statusCounts.no_response || 0 },
     ];
 
+    const statusChip = (option: (typeof filterOptions)[number]) => {
+        const selected = primeQueue === null && (filters.status === option.id || (option.id === "all" && !filters.status));
+        const countPending = !countsHidden && transitCountPending && option.id === "in_transit";
+        const countClass = cn(
+            "px-2 py-0.5 rounded-full text-[12px] font-black min-w-[24px] text-center",
+            selected
+                ? "bg-background/20 text-current"
+                : "bg-muted-foreground/20 text-muted-foreground group-hover/filters:bg-muted-foreground/30"
+        );
+        return (
+            <button
+                key={option.id}
+                data-chip={option.id}
+                data-chip-count={countsHidden || countPending ? undefined : option.count}
+                aria-busy={countPending || undefined}
+                onClick={() => {
+                    setPrimeQueue(null);
+                    setFilters({ ...filters, status: option.id === "all" ? undefined : option.id as Order["status"] });
+                }}
+                className={cn(
+                    "rounded-full whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0 border",
+                    // Mobile: Larger touch targets (48px min height for better accessibility)
+                    isMobile
+                        ? "min-h-[48px] px-5 py-3 text-sm font-semibold"
+                        : "px-4 py-2 text-sm font-medium",
+
+                    selected
+                        ? "bg-primary text-(--primary-fg) border-primary font-bold shadow-[0_0_15px_rgba(229,36,59,0.2)] scale-105"
+                        : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:border-[rgba(0,255,255,0.4)] dark:hover:text-white dark:hover:bg-[#242424]",
+
+                    // Status specific colors when enabled
+                    useStatusColors && option.id !== "all" && [
+                        getStatusBadgeStyle(option.id as OrderStatus),
+                        selected
+                            ? "ring-2 ring-current ring-offset-2 border-current! scale-105 font-bold shadow-lg"
+                            // The badge style of «مكتمل» and «بانتظار الاسترجاع» carries its own ring
+                            // and glow, which read as "selected" on a chip that is not.
+                            : "ring-0 shadow-none opacity-85 hover:opacity-100"
+                    ]
+                )}
+            >
+                <span>{isMobile ? option.label : (option.fullLabel || option.label)}</span>
+                {countPending ? (
+                    <span aria-hidden className={cn(countClass, "animate-pulse")}>{"\u00a0"}</span>
+                ) : !countsHidden && (
+                    <span className={countClass}>{option.count}</span>
+                )}
+            </button>
+        );
+    };
+    // Filter, group, refunds, duplicates, due today, the queue toggles, risk and colours.
+    const tools = (
+        <>
+            {/* Vertical Divider */}
+            <div className="w-px h-8 bg-border shrink-0 mx-1" />
+
+            {/* Filters Toggle */}
+            <button
+                onClick={() => setShowFilters(!showFilters)}
+                className={cn(
+                    "rounded-full whitespace-nowrap transition-all flex items-center gap-2 shrink-0 border",
+                    isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                    showFilters || hasActiveFilters
+                        ? "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
+                        : "bg-background text-muted-foreground border-border/50 hover:bg-muted dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
+                )}
+            >
+                <Filter className="w-4 h-4" />
+                {!isMobile && t("orders.toolbar.filter")}
+                {hasActiveFilters && (
+                    <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                )}
+            </button>
+
+            {/* Grouping Toggle */}
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <button
+                        className={cn(
+                            "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
+                            isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                            groupBy !== 'none'
+                                ? "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-400/15 dark:text-purple-200 dark:border-purple-400/35"
+                                : "bg-background text-muted-foreground border-border/50 hover:bg-muted dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
+                        )}
+                    >
+                        <Layers className="w-4 h-4" />
+                        {!isMobile && `${t("common.group")}: ${groupBy === 'none' ? t("common.none") : t(`common.${groupBy}`)}`}
+                        {isMobile && groupBy !== 'none' && t(`common.${groupBy}`)}
+                        <ChevronDown className="w-3 h-3 opacity-50" />
+                    </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onClick={() => setGroupBy('none')}>{t("common.none")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setGroupBy('status')}>{t("common.status")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setGroupBy('city')}>{t("common.city")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setGroupBy('verified')}>{t("common.verified")}</DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Return Filter Toggle */}
+            <button
+                onClick={() => {
+                    setFilters({ ...filters, isReturn: !filters.isReturn });
+                }}
+                className={cn(
+                    "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
+                    isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                    filters.isReturn
+                        ? "bg-purple-100 text-purple-700 border-purple-300 shadow-sm dark:bg-purple-400/15 dark:text-purple-200 dark:border-purple-400/35"
+                        : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
+                )}
+            >
+                <div className="flex items-center gap-1.5">
+                    {/* Simple Return Icon */}
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="w-4 h-4"
+                    >
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                    </svg>
+                    <span>{!isMobile && t("orders.filter.refunds")}</span>
+                </div>
+            </button>
+
+            {/* Duplicates Filter Toggle */}
+            {setFilterDuplicatesOnly && (
+                <button
+                    onClick={() => {
+                        setFilterDuplicatesOnly(!filterDuplicatesOnly);
+                    }}
+                    className={cn(
+                        "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
+                        isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                        filterDuplicatesOnly
+                            ? "bg-orange-100 text-orange-700 border-orange-300 shadow-sm dark:bg-[rgba(255,106,0,0.15)] dark:text-[#FF8C42] dark:border-[rgba(255,106,0,0.3)]"
+                            : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
+                    )}
+                >
+                    <Copy className="w-4 h-4" />
+                    <span>{!isMobile && t("orders.filter.duplicates")}</span>
+                </button>
+            )}
+
+            {/* Due-Today Filter Toggle — postponed orders whose day has come round.
+                Shown only while that queue has something in it; stays visible
+                while toggled on so it can be switched back off. */}
+            {setFilterDueToday && (dueTodayCountHidden || dueTodayCount > 0 || filterDueToday) && (
+                <button
+                    type="button"
+                    onClick={() => setFilterDueToday(!filterDueToday)}
+                    aria-pressed={filterDueToday}
+                    aria-label={t("orders.filter.dueToday")}
+                    className={cn(
+                        "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
+                        isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                        filterDueToday
+                            ? "bg-blue-100 text-blue-700 border-blue-300 shadow-sm dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
+                            : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
+                    )}
+                >
+                    <CalendarClock className="w-4 h-4" />
+                    <span>{!isMobile && t("orders.filter.dueToday")}</span>
+                    {!dueTodayCountHidden && <span data-badge="due-today" className={cn(
+                        "px-1.5 py-0.5 rounded-full text-[11px] font-bold",
+                        filterDueToday ? "bg-blue-200/70 text-blue-800" : "bg-muted text-muted-foreground"
+                    )}>
+                        {dueTodayCount}
+                    </span>}
+                </button>
+            )}
+
+            {queueChips}
+
+            {/* Risk Filter Toggle */}
+            <button
+                type="button"
+                aria-pressed={!!filters.riskLevel}
+                aria-label={t("orders.filter.risk")}
+                title={t("orders.filter.riskTip")}
+                onClick={() => {
+                    if (filters.riskLevel) {
+                        // Toggle OFF — just remove the risk filter
+                        setFilters({ ...filters, riskLevel: undefined });
+                    } else {
+                        // Toggle ON — every status, within the days already picked,
+                        // so the badge counted before the click is the list after it.
+                        setFilters({ ...filters, riskLevel: 'flagged', status: 'all' });
+                    }
+                }}
+                className={cn(
+                    "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
+                    isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                    filters.riskLevel
+                        ? "bg-red-100 text-red-700 border-red-300 shadow-sm dark:bg-red-400/15 dark:text-red-200 dark:border-red-400/35"
+                        : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
+                )}
+            >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{!isMobile && t("orders.filter.risk")}</span>
+                {!riskCountHidden && totalRiskCount !== undefined && totalRiskCount > 0 && (
+                    <span data-badge="risk" className={cn(
+                        "px-2 py-0.5 rounded-full text-[11px] font-bold min-w-[24px] text-center",
+                        filters.riskLevel
+                            ? "bg-red-200 text-red-800"
+                            : "bg-muted-foreground/10 text-muted-foreground group-hover/filters:bg-muted-foreground/20"
+                    )}>
+                        {totalRiskCount}
+                    </span>
+                )}
+            </button>
+
+            {/* Color Scheme Toggle */}
+            <button
+                onClick={() => setUseStatusColors(!useStatusColors)}
+                title={useStatusColors ? t("orders.filters.statusColorsOff") : t("orders.filters.statusColorsOn")}
+                className={cn(
+                    "p-2 rounded-full transition-all border shrink-0",
+                    useStatusColors
+                        ? "bg-linear-to-br from-indigo-500 via-purple-500 to-pink-500 text-white border-transparent shadow-md scale-110 active:scale-95"
+                        : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:text-foreground active:scale-90"
+                )}
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
+                    <path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
+                    <path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+                    <path d="M12 2v2" />
+                    <path d="M12 20v2" />
+                    <path d="m4.93 4.93 1.41 1.41" />
+                    <path d="m17.66 17.66 1.41 1.41" />
+                    <path d="M2 12h2" />
+                    <path d="M20 12h2" />
+                    <path d="m6.34 17.66-1.41 1.41" />
+                    <path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+            </button>
+        </>
+    );
+
+    const mainOptions = MAIN_STATUS_IDS.map((id) => filterOptions.find((o) => o.id === id)).filter((o) => o !== undefined);
+    const extraOptions = filterOptions.filter((o) => !(MAIN_STATUS_IDS as readonly string[]).includes(o.id));
+    // One main chip (or the Prime queue pair) in a box the row can measure.
+    const mainNode = (key: string) => {
+        const option = mainOptions.find((o) => o.id === key);
+        return (
+            <div
+                key={key}
+                ref={(el) => { mainEls.current[key] = el; }}
+                className="flex items-center gap-2 shrink-0 snap-start empty:hidden"
+            >
+                {option ? statusChip(option) : afterAbandonedChips}
+            </div>
+        );
+    };
+    // Something under «المزيد» is narrowing the list: the button turns blue
+    // with a dot, and names the status when the pick is one.
+    const hiddenMainKeys = isMobile ? [] : mainKeys.slice(fitCount);
+    const selectedStatus = filters.status ?? "all";
+    const hiddenStatus = primeQueue === null
+        ? [...extraOptions, ...mainOptions.filter((o) => hiddenMainKeys.includes(o.id))].find((o) => o.id === selectedStatus)
+        : undefined;
+    const hiddenActive = !isMobile && (
+        !!hiddenStatus
+        || (primeQueue !== null && hiddenMainKeys.includes(PRIME_SLOT))
+        || !!filters.isReturn || !!filterDuplicatesOnly || filterDueToday || !!filters.riskLevel || queueFilterOn
+    );
+    // Opening slides the row so «المزيد» sits at its start, with what it
+    // opened beside it; closing slides back to «كل الطلبات».
+    useEffect(() => {
+        const row = rowRef.current;
+        const more = moreRef.current;
+        if (isMobile || !row || !more) return;
+        if (!moreOpen) {
+            row.scrollLeft = 0;
+            return;
+        }
+        const padLeft = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+        row.scrollLeft += more.getBoundingClientRect().left - row.getBoundingClientRect().left - padLeft;
+    }, [moreOpen, isMobile]);
+
     return (
         <div
             className={cn(
@@ -158,272 +506,62 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 className
             )}
         >
-            {/* scroll-pl-8 matches pl-8, so the row loads at «كل الطلبات» instead of snapping 30 px in.
-                Snap only on phones, where a finger swipes the row. On desktop the mouse wheel moves it
-                (useWheelScrollsSideways), and a snap would pull each step back to the last chip, short
-                of the row's end. */}
-            <div ref={statusRowRef} data-guide="order-status-tabs" className={cn(
-                "flex items-center gap-2 overflow-x-auto scrollbar-hide scroll-pl-8 py-6 pl-8 pr-6",
-                // Mobile adjustments for touch targets
-                isMobile ? "min-h-[50px] snap-x" : ""
-            )}>
-                {/* Status Pills */}
-                {filterOptions.map((option) => {
-                    const selected = primeQueue === null && (filters.status === option.id || (option.id === "all" && !filters.status));
-                    const countPending = !countsHidden && transitCountPending && option.id === "in_transit";
-                    const countClass = cn(
-                        "px-2 py-0.5 rounded-full text-[12px] font-black min-w-[24px] text-center",
-                        selected
-                            ? "bg-background/20 text-current"
-                            : "bg-muted-foreground/20 text-muted-foreground group-hover/filters:bg-muted-foreground/30"
-                    );
-                    return (
-                    <Fragment key={option.id}>
-                    <button
-                        data-chip={option.id}
-                        data-chip-count={countsHidden || countPending ? undefined : option.count}
-                        aria-busy={countPending || undefined}
-                        onClick={() => {
-                            setPrimeQueue(null);
-                            setFilters({ ...filters, status: option.id === "all" ? undefined : option.id as Order["status"] });
-                        }}
+            {isMobile ? (
+                /* Phones: one row a finger swipes sideways, every chip in order. scroll-pl-8 matches
+                   pl-8, so the row loads at «كل الطلبات» instead of snapping 30 px in. */
+                <div data-guide="order-status-tabs" className="flex items-center gap-2 overflow-x-auto scrollbar-hide scroll-pl-8 py-6 pl-8 pr-6 min-h-[50px] snap-x">
+                    {mainKeys.map(mainNode)}
+                    {extraOptions.map(statusChip)}
+                    {tools}
+                </div>
+            ) : (
+                <div data-guide="order-status-tabs">
+                    <div
+                        ref={rowRef}
                         className={cn(
-                            "rounded-full whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0 border",
-                            // Mobile: Larger touch targets (48px min height for better accessibility)
-                            isMobile
-                                ? "min-h-[48px] px-5 py-3 text-sm font-semibold"
-                                : "px-4 py-2 text-sm font-medium",
-
-                            selected
-                                ? "bg-primary text-(--primary-fg) border-primary font-bold shadow-[0_0_15px_rgba(229,36,59,0.2)] scale-105"
-                                : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:border-[rgba(0,255,255,0.4)] dark:hover:text-white dark:hover:bg-[#242424]",
-
-                            // Status specific colors when enabled
-                            useStatusColors && option.id !== "all" && [
-                                getStatusBadgeStyle(option.id as OrderStatus),
-                                selected
-                                    ? "ring-2 ring-current ring-offset-2 border-current! scale-105 font-bold shadow-lg"
-                                    // The badge style of «مكتمل» and «بانتظار الاسترجاع» carries its own ring
-                                    // and glow, which read as "selected" on a chip that is not.
-                                    : "ring-0 shadow-none opacity-85 hover:opacity-100"
-                            ]
+                            "flex items-center gap-2 py-6 pl-8 pr-6 min-w-0",
+                            moreOpen && "overflow-x-auto scrollbar-hide scroll-smooth"
                         )}
                     >
-                        <span>{isMobile ? option.label : (option.fullLabel || option.label)}</span>
-                        {countPending ? (
-                            <span aria-hidden className={cn(countClass, "animate-pulse")}>{"\u00a0"}</span>
-                        ) : !countsHidden && (
-                            <span className={countClass}>{option.count}</span>
-                        )}
-                    </button>
-                    {option.id === "pending_checkout" && afterAbandonedChips}
-                    </Fragment>
-                    );
-                })}
-
-                {/* Vertical Divider */}
-                <div className="w-px h-8 bg-border shrink-0 mx-1" />
-
-                {/* Filters Toggle */}
-                <button
-                    onClick={() => setShowFilters(!showFilters)}
-                    className={cn(
-                        "rounded-full whitespace-nowrap transition-all flex items-center gap-2 shrink-0 border",
-                        isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
-                        showFilters || hasActiveFilters
-                            ? "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
-                            : "bg-background text-muted-foreground border-border/50 hover:bg-muted dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
-                    )}
-                >
-                    <Filter className="w-4 h-4" />
-                    {!isMobile && t("orders.toolbar.filter")}
-                    {hasActiveFilters && (
-                        <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                    )}
-                </button>
-
-                {/* Grouping Toggle */}
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+                        {mainKeys.slice(0, fitCount).map(mainNode)}
                         <button
+                            ref={moreRef}
+                            type="button"
+                            data-testid="status-more"
+                            aria-expanded={moreOpen}
+                            aria-controls="orders-status-more"
+                            title={t("orders.status.moreTip")}
+                            onClick={() => setMoreOpen((open) => !open)}
                             className={cn(
-                                "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                                isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
-                                groupBy !== 'none'
-                                    ? "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-400/15 dark:text-purple-200 dark:border-purple-400/35"
-                                    : "bg-background text-muted-foreground border-border/50 hover:bg-muted dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
+                                "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border px-4 py-2 text-sm font-medium",
+                                moreOpen || hiddenActive
+                                    ? "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
+                                    : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
                             )}
                         >
-                            <Layers className="w-4 h-4" />
-                            {!isMobile && `${t("common.group")}: ${groupBy === 'none' ? t("common.none") : t(`common.${groupBy}`)}`}
-                            {isMobile && groupBy !== 'none' && t(`common.${groupBy}`)}
-                            <ChevronDown className="w-3 h-3 opacity-50" />
+                            {hiddenActive && <span aria-hidden className="w-2 h-2 rounded-full bg-blue-500" />}
+                            <span>{t("common.more")}</span>
+                            {hiddenStatus && <span data-testid="status-more-pick" className="font-bold">· {hiddenStatus.label}</span>}
+                            {/* Points to the side the rest opens on; back the other way to close. */}
+                            {moreOpen
+                                ? <ChevronLeft aria-hidden className="w-4 h-4" />
+                                : <ChevronRight aria-hidden className="w-4 h-4" />}
                         </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                        <DropdownMenuItem onClick={() => setGroupBy('none')}>{t("common.none")}</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setGroupBy('status')}>{t("common.status")}</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setGroupBy('city')}>{t("common.city")}</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setGroupBy('verified')}>{t("common.verified")}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-
-                {/* Return Filter Toggle */}
-                <button
-                    onClick={() => {
-                        setFilters({ ...filters, isReturn: !filters.isReturn });
-                    }}
-                    className={cn(
-                        "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                        isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
-                        filters.isReturn
-                            ? "bg-purple-100 text-purple-700 border-purple-300 shadow-sm dark:bg-purple-400/15 dark:text-purple-200 dark:border-purple-400/35"
-                            : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
-                    )}
-                >
-                    <div className="flex items-center gap-1.5">
-                        {/* Simple Return Icon */}
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="w-4 h-4"
+                        {/* Always mounted, only hidden: the queue toggles in here end their own
+                            filter when the tab changes, which needs them mounted. Open, its
+                            chips are part of the row («contents»). */}
+                        <div
+                            id="orders-status-more"
+                            data-testid="status-more-row"
+                            className={moreOpen ? "contents" : "hidden"}
                         >
-                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                            <path d="M3 3v5h5" />
-                        </svg>
-                        <span>{!isMobile && t("orders.filter.refunds")}</span>
+                            {mainKeys.slice(fitCount).map(mainNode)}
+                            {extraOptions.map(statusChip)}
+                            {tools}
+                        </div>
                     </div>
-                </button>
-
-                {/* Duplicates Filter Toggle */}
-                {setFilterDuplicatesOnly && (
-                    <button
-                        onClick={() => {
-                            setFilterDuplicatesOnly(!filterDuplicatesOnly);
-                        }}
-                        className={cn(
-                            "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                            isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
-                            filterDuplicatesOnly
-                                ? "bg-orange-100 text-orange-700 border-orange-300 shadow-sm dark:bg-[rgba(255,106,0,0.15)] dark:text-[#FF8C42] dark:border-[rgba(255,106,0,0.3)]"
-                                : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
-                        )}
-                    >
-                        <Copy className="w-4 h-4" />
-                        <span>{!isMobile && t("orders.filter.duplicates")}</span>
-                    </button>
-                )}
-
-                {/* Due-Today Filter Toggle — postponed orders whose day has come round.
-                    Shown only while that queue has something in it; stays visible
-                    while toggled on so it can be switched back off. */}
-                {setFilterDueToday && (dueTodayCountHidden || dueTodayCount > 0 || filterDueToday) && (
-                    <button
-                        type="button"
-                        onClick={() => setFilterDueToday(!filterDueToday)}
-                        aria-pressed={filterDueToday}
-                        aria-label={t("orders.filter.dueToday")}
-                        className={cn(
-                            "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                            isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
-                            filterDueToday
-                                ? "bg-blue-100 text-blue-700 border-blue-300 shadow-sm dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
-                                : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
-                        )}
-                    >
-                        <CalendarClock className="w-4 h-4" />
-                        <span>{!isMobile && t("orders.filter.dueToday")}</span>
-                        {!dueTodayCountHidden && <span data-badge="due-today" className={cn(
-                            "px-1.5 py-0.5 rounded-full text-[11px] font-bold",
-                            filterDueToday ? "bg-blue-200/70 text-blue-800" : "bg-muted text-muted-foreground"
-                        )}>
-                            {dueTodayCount}
-                        </span>}
-                    </button>
-                )}
-
-                {queueChips}
-
-                {/* Risk Filter Toggle */}
-                <button
-                    type="button"
-                    aria-pressed={!!filters.riskLevel}
-                    aria-label={t("orders.filter.risk")}
-                    title={t("orders.filter.riskTip")}
-                    onClick={() => {
-                        if (filters.riskLevel) {
-                            // Toggle OFF — just remove the risk filter
-                            setFilters({ ...filters, riskLevel: undefined });
-                        } else {
-                            // Toggle ON — every status, within the days already picked,
-                            // so the badge counted before the click is the list after it.
-                            setFilters({ ...filters, riskLevel: 'flagged', status: 'all' });
-                        }
-                    }}
-                    className={cn(
-                        "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                        isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
-                        filters.riskLevel
-                            ? "bg-red-100 text-red-700 border-red-300 shadow-sm dark:bg-red-400/15 dark:text-red-200 dark:border-red-400/35"
-                            : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
-                    )}
-                >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>{!isMobile && t("orders.filter.risk")}</span>
-                    {!riskCountHidden && totalRiskCount !== undefined && totalRiskCount > 0 && (
-                        <span data-badge="risk" className={cn(
-                            "px-2 py-0.5 rounded-full text-[11px] font-bold min-w-[24px] text-center",
-                            filters.riskLevel
-                                ? "bg-red-200 text-red-800"
-                                : "bg-muted-foreground/10 text-muted-foreground group-hover/filters:bg-muted-foreground/20"
-                        )}>
-                            {totalRiskCount}
-                        </span>
-                    )}
-                </button>
-
-                {/* Color Scheme Toggle */}
-                <button
-                    onClick={() => setUseStatusColors(!useStatusColors)}
-                    title={useStatusColors ? t("orders.filters.statusColorsOff") : t("orders.filters.statusColorsOn")}
-                    className={cn(
-                        "p-2 rounded-full transition-all border shrink-0",
-                        useStatusColors
-                            ? "bg-linear-to-br from-indigo-500 via-purple-500 to-pink-500 text-white border-transparent shadow-md scale-110 active:scale-95"
-                            : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:text-foreground active:scale-90"
-                    )}
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    >
-                        <path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
-                        <path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
-                        <path d="M12 2v2" />
-                        <path d="M12 20v2" />
-                        <path d="m4.93 4.93 1.41 1.41" />
-                        <path d="m17.66 17.66 1.41 1.41" />
-                        <path d="M2 12h2" />
-                        <path d="M20 12h2" />
-                        <path d="m6.34 17.66-1.41 1.41" />
-                        <path d="m19.07 4.93-1.41 1.41" />
-                    </svg>
-                </button>
-            </div>
+                </div>
+            )}
 
             {/* Refund / Replacement Sub-Filter — only in Confirmed & All tabs */}
             {showSubFilters && showOrderTypeFilter && (
