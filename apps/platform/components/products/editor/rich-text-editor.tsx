@@ -88,12 +88,12 @@ export function RichTextEditor({ value, onChange, placeholder = "Write your prod
 
     if (!editor) {
         return (
-            <div className="w-full min-h-[250px] bg-[var(--background)] border border-[var(--card-border)] rounded-xl animate-pulse" />
+            <div className="w-full min-h-[250px] bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl animate-pulse" />
         );
     }
 
     return (
-        <div className={cn("border border-[var(--card-border)] rounded-xl overflow-hidden bg-[var(--background)] focus-within:ring-2 focus-within:ring-[var(--pastel-yellow)] transition-all", className)}>
+        <div className={cn("border border-[var(--card-border)] rounded-xl overflow-hidden bg-[var(--card-bg)] focus-within:ring-2 focus-within:ring-[var(--pastel-yellow)] transition-all", className)}>
             {editable && <EditorToolbar editor={editor} />}
             <EditorContent editor={editor} />
         </div>

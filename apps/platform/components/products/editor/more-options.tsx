@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
+import { EditorChapter } from "./editor-chapter";
 
 /** Which «خيارات أكثر» rows are open. Several can be open at once. */
 export function useMoreRows() {
@@ -31,23 +32,18 @@ export function MoreColumn({ children }: { children: React.ReactNode }) {
 export function MoreOptions({ children }: { children: React.ReactNode }) {
     const { t } = useLanguage();
     return (
-        <section aria-labelledby="more-options-title" className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5">
-            <div className="flex items-baseline gap-3">
-                <h2 id="more-options-title" className="text-base font-semibold text-foreground">
-                    {t("products.ed.more.title")}
-                </h2>
-                <span className="text-xs text-muted">{t("products.ed.more.hint")}</span>
-            </div>
+        <EditorChapter id="section-more" title={t("products.ed.more.title")} hint={t("products.ed.more.hint")} card={false}>
             {/* Two fixed columns, not a flowing grid: an opened row grows its own column and never moves a group across. */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">{children}</div>
-        </section>
+        </EditorChapter>
     );
 }
 
 export function MoreGroup({ title, children }: { title: string; children: React.ReactNode }) {
+    const textDir = useTextDir();
     return (
-        <div className="rounded-xl bg-[var(--background)] px-4 pt-3 pb-1">
-            <h3 className="text-xs font-semibold text-muted mb-1">{title}</h3>
+        <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-5 pt-4 pb-1.5">
+            <h3 dir={textDir} className="text-left text-[13px] font-semibold text-muted mb-1">{title}</h3>
             <div className="divide-y divide-[var(--card-border)]">{children}</div>
         </div>
     );
@@ -69,7 +65,7 @@ export function MoreRow({ id, label, value, open, onToggle, readOnly = false, ch
     const textDir = useTextDir();
     const panelId = `${id}-panel`;
     return (
-        <div id={id} className="scroll-mt-28">
+        <div id={id} className="scroll-mt-36">
             <button
                 type="button"
                 onClick={onToggle}

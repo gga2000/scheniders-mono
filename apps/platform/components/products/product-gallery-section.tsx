@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Plus, X, GripVertical, Loader2 } from "lucide-react";
+import { Plus, X, GripVertical, Loader2, Type } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import {
   DndContext,
@@ -31,14 +31,22 @@ import {
     useRemoveProductGalleryUrlMutation,
     ProductImage
 } from "@/hooks/use-product-images-query";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 
 interface ProductGallerySectionProps {
     productId?: string;
+    /**
+     * The editor's first screen: a strip of square thumbnails under the main
+     * photo, actions on hover. The description field (no shop has used it, Dec
+     * 2026) opens from a thumbnail instead of sitting under every photo.
+     */
+    compact?: boolean;
 }
 
-export function ProductGallerySection({ productId }: ProductGallerySectionProps) {
+export function ProductGallerySection({ productId, compact = false }: ProductGallerySectionProps) {
     const { t } = useLanguage();
+    const textDir = useTextDir();
+    const [altFor, setAltFor] = useState<string | null>(null);
     const { data: images = [], isLoading } = useProductImagesQuery(productId);
     const { data: galleryUrls = [] } = useProductGalleryUrlsQuery(productId);
     const addImageMutation = useAddProductImageMutation();
@@ -150,6 +158,116 @@ export function ProductGallerySection({ productId }: ProductGallerySectionProps)
                 <div className="p-6 bg-[var(--background)] rounded-xl border border-dashed border-[var(--card-border)] text-center">
                     <p className="text-muted text-sm">{t("products.ed.gallery.saveFirstShort")}</p>
                 </div>
+            </div>
+        );
+    }
+
+    const saveAlt = (image: ProductImage, alt: string) => {
+        if (alt === (image.alt_text ?? "")) return;
+        updateImageMutation.mutate(
+            { id: image.id, data: { alt_text: alt } },
+            { onError: () => toast.error(t("products.ed.gallery.saveFailed")) },
+        );
+    };
+    const deleteImage = (image: ProductImage) =>
+        deleteImageMutation.mutate(
+            { id: image.id, imageUrl: image.image_url },
+            {
+                onSuccess: () => toast.success(t("products.ed.gallery.removed")),
+                onError: () => toast.error(t("products.ed.gallery.removeFailed")),
+            },
+        );
+    const removeImported = (url: string) =>
+        removeGalleryUrlMutation.mutate(
+            { productId, url },
+            {
+                onSuccess: () => toast.success(t("products.ed.gallery.removed")),
+                onError: (err) => {
+                    console.error("Failed to remove imported photo", err);
+                    toast.error(t("products.ed.gallery.removeFailed"));
+                },
+            },
+        );
+
+    if (compact) {
+        const altImage = images.find((img) => img.id === altFor);
+        return (
+            <div className="space-y-3">
+                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                {isLoading ? (
+                    <div className="grid grid-cols-6 gap-2.5">
+                        {[0, 1, 2].map((i) => (
+                            <div key={i} className="aspect-square rounded-xl bg-[var(--card-border)]/60 animate-pulse" />
+                        ))}
+                    </div>
+                ) : (
+                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                        <SortableContext items={images.map((img) => img.id)} strategy={rectSortingStrategy}>
+                            <div className="grid grid-cols-6 gap-2.5">
+                                {images.map((image) => (
+                                    <SortableImageItem
+                                        key={image.id}
+                                        image={image}
+                                        compact
+                                        altOpen={altFor === image.id}
+                                        onAlt={() => setAltFor(altFor === image.id ? null : image.id)}
+                                        onUpdate={(alt) => saveAlt(image, alt)}
+                                        onDelete={() => deleteImage(image)}
+                                    />
+                                ))}
+                                {galleryUrls.map((url, i) => (
+                                    <div key={`${i}-${url}`} className="group relative aspect-square rounded-xl overflow-hidden bg-[var(--card-border)]/40">
+                                        <img src={url} alt={t("products.ed.gallery.importedAlt")} loading="lazy" className="w-full h-full object-cover" />
+                                        <button
+                                            type="button"
+                                            onClick={() => removeImported(url)}
+                                            disabled={removeGalleryUrlMutation.isPending}
+                                            aria-label={t("products.ed.photo.remove")}
+                                            className="absolute top-1 right-1 w-6 h-6 inline-flex items-center justify-center rounded-full bg-black/55 text-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity disabled:opacity-50"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                ))}
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={uploading}
+                                    aria-label={t("products.ed.gallery.add")}
+                                    title={t("products.ed.gallery.add")}
+                                    className="aspect-square rounded-xl border-[1.5px] border-dashed border-[var(--card-border)] text-muted hover:border-[var(--foreground-muted)] hover:text-foreground flex items-center justify-center transition-colors disabled:opacity-50"
+                                >
+                                    {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                                </button>
+                            </div>
+                        </SortableContext>
+                    </DndContext>
+                )}
+                {altImage && (
+                    <div dir={textDir} className="space-y-1.5">
+                        <label htmlFor="gallery-alt" className="block text-[13px] font-medium text-muted">
+                            {t("products.ed.gallery.altEdit")}
+                            <span className="font-normal">{" · "}{t("products.ed.gallery.altHint")}</span>
+                        </label>
+                        <input
+                            id="gallery-alt"
+                            key={altImage.id}
+                            type="text"
+                            dir="auto"
+                            autoFocus
+                            defaultValue={altImage.alt_text || ""}
+                            onBlur={(e) => saveAlt(altImage, e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    saveAlt(altImage, e.currentTarget.value);
+                                    setAltFor(null);
+                                }
+                                if (e.key === "Escape") setAltFor(null);
+                            }}
+                            className="w-full h-10 px-3.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                        />
+                    </div>
+                )}
             </div>
         );
     }
@@ -269,14 +387,21 @@ export function ProductGallerySection({ productId }: ProductGallerySectionProps)
     );
 }
 
-function SortableImageItem({ 
-    image, 
-    onUpdate, 
-    onDelete 
-}: { 
-    image: ProductImage; 
-    onUpdate: (alt: string) => void; 
+function SortableImageItem({
+    image,
+    onUpdate,
+    onDelete,
+    compact = false,
+    altOpen = false,
+    onAlt,
+}: {
+    image: ProductImage;
+    onUpdate: (alt: string) => void;
     onDelete: () => void;
+    /** A bare square thumbnail; the description opens from it (onAlt). */
+    compact?: boolean;
+    altOpen?: boolean;
+    onAlt?: () => void;
 }) {
     const { t } = useLanguage();
     const {
@@ -293,6 +418,48 @@ function SortableImageItem({
         transition,
         zIndex: isDragging ? 10 : 1,
     };
+
+    if (compact) {
+        return (
+            <div
+                ref={setNodeRef}
+                style={style}
+                className={`group relative aspect-square rounded-xl overflow-hidden bg-[var(--card-border)]/40 ${isDragging ? "shadow-lg scale-105" : ""} ${altOpen ? "ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--background)]" : ""} transition-all`}
+            >
+                <img src={image.image_url} alt={image.alt_text || t("products.ed.gallery.galleryAlt")} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 flex items-start justify-between p-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity bg-gradient-to-b from-black/45 to-transparent">
+                    <button
+                        {...attributes}
+                        {...listeners}
+                        type="button"
+                        aria-label={t("products.ed.gallery.reorder")}
+                        className="w-6 h-6 inline-flex items-center justify-center rounded-full text-white hover:bg-white/20 cursor-grab active:cursor-grabbing"
+                    >
+                        <GripVertical className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="flex gap-0.5">
+                        <button
+                            type="button"
+                            onClick={onAlt}
+                            aria-label={t("products.ed.gallery.altEdit")}
+                            aria-expanded={altOpen}
+                            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-white hover:bg-white/20"
+                        >
+                            <Type className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onDelete}
+                            aria-label={t("products.ed.photo.remove")}
+                            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-white hover:bg-white/20"
+                        >
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+                    </span>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div

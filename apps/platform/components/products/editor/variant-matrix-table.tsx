@@ -83,7 +83,7 @@ type SortableColumn = (typeof SORTABLE_COLUMNS)[number];
 const TH =
     "text-xs font-semibold text-muted uppercase tracking-wider px-3 py-2.5 bg-[var(--background)]";
 const INPUT_BASE =
-    "px-2 py-1.5 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
+    "px-2 py-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -546,10 +546,10 @@ export function VariantMatrixTable({
             {/* Header bar */}
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
-                    <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
+                    <h3 className="text-[15px] font-semibold text-foreground flex items-center gap-2">
                         <Grid3X3 className="w-4 h-4" />
                         {t("products.vm.variantMatrix")}
-                    </h2>
+                    </h3>
                     {variants.length > 0 && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--pastel-blue)] text-blue-800">
                             {variants.length}{" "}
@@ -571,7 +571,7 @@ export function VariantMatrixTable({
                                 value={filterQuery}
                                 onChange={(e) => setFilterQuery(e.target.value)}
                                 placeholder={t("products.editor.filterVariants")}
-                                className="pl-8 pr-3 py-1.5 text-xs bg-[var(--background)] border border-[var(--card-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--pastel-blue)] w-48"
+                                className="pl-8 pr-3 py-1.5 text-xs bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--pastel-blue)] w-48"
                             />
                         </div>
                     )}
@@ -583,7 +583,7 @@ export function VariantMatrixTable({
                             type="button"
                             onClick={() => setShowApplyAll(!showApplyAll)}
                             disabled={disabled}
-                            className="flex items-center gap-2 px-3 py-1.5 bg-[var(--pastel-mint)] text-teal-700 rounded-lg text-sm font-medium hover:bg-[var(--pastel-green)] transition-colors disabled:opacity-50"
+                            className="h-9 px-4 flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors disabled:opacity-50"
                         >
                             {t("products.vm.applyToAll")}
                             <ChevronDown

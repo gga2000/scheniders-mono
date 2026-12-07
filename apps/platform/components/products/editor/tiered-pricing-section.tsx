@@ -101,7 +101,7 @@ export function TieredPricingSection({
                 <button
                     type="button"
                     onClick={handleAddTier}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-[var(--pastel-mint)] text-teal-700 rounded-lg text-sm font-medium hover:bg-[var(--pastel-green)] transition-colors"
+                    className="h-9 px-4 flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors disabled:opacity-50"
                 >
                     <Plus className="w-4 h-4" />
                     {t("products.ed.tier.add")}
@@ -156,7 +156,7 @@ export function TieredPricingSection({
                                     )
                                 }
                                 min={0}
-                                className="w-24 px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-sm text-foreground"
+                                className="w-24 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground"
                             />
 
                             {/* Max Qty + No Limit toggle */}
@@ -178,7 +178,7 @@ export function TieredPricingSection({
                                     placeholder="\u221e"
                                     min={0}
                                     disabled={tier.max_quantity === null}
-                                    className="w-20 px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-sm text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="w-20 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                                 />
                                 <label className="flex items-center gap-1 cursor-pointer select-none">
                                     <input
@@ -210,7 +210,7 @@ export function TieredPricingSection({
                                     )
                                 }
                                 min={0}
-                                className="w-32 px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-sm text-foreground"
+                                className="w-32 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground"
                             />
 
                             {/* Discount badge */}

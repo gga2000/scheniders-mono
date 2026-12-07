@@ -183,7 +183,7 @@ export function DigitalFieldsSection({ formData, updateField }: DigitalFieldsSec
                         value={formData.download_url || ""}
                         onChange={(e) => updateField("download_url", e.target.value)}
                         placeholder="https://example.com/file.zip"
-                        className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
+                        className="w-full px-4 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
                     />
                 </div>
             </div>
@@ -201,7 +201,7 @@ export function DigitalFieldsSection({ formData, updateField }: DigitalFieldsSec
                     value={formData.license_key_pattern || ""}
                     onChange={(e) => updateField("license_key_pattern", e.target.value)}
                     placeholder={t("products.digital.licensePh")}
-                    className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
+                    className="w-full px-4 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all"
                 />
                 <p className="text-xs text-muted mt-1">
                     {t("products.digital.licenseHint")}
