@@ -89,20 +89,12 @@ self.addEventListener('push', (event) => {
 // off the conversationId to the app via postMessage.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Where each action button leads. Unlisted actions fall back to the
-// notification's own url, so adding a button never breaks an old client.
-const ACTION_ROUTES = {
-    confirm: '/orders?focus=confirm',
-};
-
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     const data = event.notification.data || {};
     const conversationId = data.conversationId;
-    // An action button can send the viewer somewhere other than the default
-    // target — "Top up" belongs on billing, not on the orders list.
-    const action = event.action || '';
-    const url = action && ACTION_ROUTES[action] ? ACTION_ROUTES[action] : data.url;
+    // Every button is "open": it goes where the notification itself goes.
+    const url = data.url;
 
     event.waitUntil(
         self.clients
@@ -114,9 +106,6 @@ self.addEventListener('notificationclick', (event) => {
                         client.focus();
                         if (conversationId) {
                             client.postMessage({ type: 'open-conversation', conversationId });
-                        } else if (action) {
-                            client.postMessage({ type: 'notification-action', action, url });
-                            if (url && 'navigate' in client) client.navigate(url);
                         } else if (url && 'navigate' in client) {
                             client.navigate(url);
                         }

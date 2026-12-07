@@ -1,0 +1,274 @@
+// supabase/functions/send-order-push/compose.ts
+//
+// What a computer pop-up says. Since 7 Dec 2026 (concept B) the database sends
+// only what RINGS (public.push_rings): new orders, things that need someone,
+// the customer cancelling, a parcel refused or coming back, mentions, support
+// replies, people joining the shop. Each one is worded in the merchant app's
+// Iraqi Arabic, with no emojis and no raw status codes, and an order pop-up
+// carries what the phone card carries: amount, customer, place, product.
+//
+// No Deno or npm imports, so the platform's tests read it as it ships
+// (apps/platform/lib/order-push-compose.test.ts).
+
+export type Locale = "ar" | "en";
+
+export interface DispatchPayload {
+    notification_id?: string;
+    tenant_id?: string;
+    type?: string;
+    category?: string;
+    actor_name?: string | null;
+    entity_type?: string | null;
+    entity_id?: string | null;
+    entity_label?: string | null;
+    payload?: Record<string, unknown> | null;
+    priority?: string | null;
+    recipients?: string[];
+}
+
+/** The order fields a pop-up shows, read by the function for order rows. */
+export interface OrderFacts {
+    order_id: string;
+    customer_name?: string | null;
+    city?: string | null;
+    price?: number | null;
+    items?: unknown[] | null;
+}
+
+export interface PushAction {
+    action: string;
+    title: string;
+}
+
+export interface Composed {
+    title: string;
+    body: string;
+    url: string;
+    actions: PushAction[];
+}
+
+const COPY = {
+    ar: {
+        open: "افتح",
+        reply: "رد",
+        customer: "الزبون",
+        more: (n: number) => `و${n} غيره`,
+        iqd: "د.ع",
+        newOrder: "طلب جديد",
+        newOrderAmount: (a: string) => `طلب جديد · ${a}`,
+        customerCancelled: (w: string) => `${w} لغى على الواتساب`,
+        rejected: (w: string) => `${w} رفض الطلب عند الباب`,
+        returning: (w: string) => `طلب ${w} راجع للمحل`,
+        waiting: "طلبات تنتظرك",
+        untouched: (c: number, h: number) => `${c} طلب ما أحد لمسه من ${h} ساعة`,
+        outOfStock: "خلص المخزون",
+        ranOut: (r: string) => `${r} خلص`,
+        lowStock: "المخزون قليل",
+        leftOf: (r: string, n: number) => `${r} باقي منه ${n}`,
+        needRestock: (c: number) => `${c} منتج يحتاج تعبئة`,
+        exportFailed: "ما انرسلت الطلبات لشركة التوصيل",
+        notSent: (r: string, c: number) => r ? `${r}: ${c} طلب ما انرسل` : `${c} طلب ما انرسل`,
+        walletEmpty: "المحفظة خلصت",
+        walletEmptyBody: "الطلبات الجديدة توقف لحد ما تنشحن",
+        walletLow: "المحفظة قربت تخلص",
+        balance: (n: string) => `الرصيد ${n}`,
+        refillFailed: "ما انشحنت المحفظة تلقائياً",
+        refillFailedBody: "افتح الفوترة وشوف طريقة الدفع",
+        templateRejected: "انرفض قالب الواتساب",
+        templateRejectedBody: "افتح القوالب وشوف السبب",
+        primeReturning: "طرد راجع",
+        primeReturningBody: (n: string) => `طرد ${n} راجع للمحل`,
+        primeCancelled: "Prime لغت طرد",
+        primeCancelledBody: (n: string) => `طرد ${n} · شوف شنو صار`,
+        primePriceChanged: "وصل بسعر غير",
+        primePriceChangedBody: (n: string) => `طلب ${n} وصل بسعر جديد · راجعه`,
+        primePartial: "وصل جزء من الطلب",
+        primePartialBody: (n: string) => `طلب ${n} وصل ناقص · راجعه`,
+        primeTicket: "رد عليك Prime",
+        primeTicketBody: "افتح التذكرة حتى تقرأ الرد",
+        mentioned: (w: string) => w ? `${w} ذكرك` : "أحد ذكرك",
+        mentionedBody: "افتح المحادثة",
+        supportReply: "رد عليك دعم Fermi",
+        supportReplyBody: "افتح المحادثة حتى تقرأ الرد",
+        joined: "واحد جديد دخل للمتجر",
+        joinedBody: (r: string) => r ? `${r} صار وياكم بالفريق` : "عضو جديد صار وياكم بالفريق",
+        roleChanged: "تغيّرت صلاحية بالفريق",
+        roleBody: (r: string, x: string) => r ? `${r} صار ${x}` : `واحد من الفريق صار ${x}`,
+        roles: { admin: "مدير", employee: "موظف", viewer: "مشاهد" } as Record<string, string>,
+        summary: "خلاصتك",
+        summaryBody: (n: number) => `${n} شي جديد`,
+        fallback: "شي جديد بالمتجر",
+    },
+    en: {
+        open: "Open",
+        reply: "Reply",
+        customer: "Customer",
+        more: (n: number) => `+${n} more`,
+        iqd: "IQD",
+        newOrder: "New order",
+        newOrderAmount: (a: string) => `New order · ${a}`,
+        customerCancelled: (w: string) => `${w} cancelled on WhatsApp`,
+        rejected: (w: string) => `${w} refused the order at the door`,
+        returning: (w: string) => `${w}'s order is coming back`,
+        waiting: "Orders waiting for you",
+        untouched: (c: number, h: number) => `${c} orders untouched for ${h}h`,
+        outOfStock: "Out of stock",
+        ranOut: (r: string) => `${r} ran out`,
+        lowStock: "Low stock",
+        leftOf: (r: string, n: number) => `${r}: ${n} left`,
+        needRestock: (c: number) => `${c} products need restocking`,
+        exportFailed: "Orders not sent to the courier",
+        notSent: (r: string, c: number) => r ? `${r}: ${c} orders not sent` : `${c} orders not sent`,
+        walletEmpty: "Wallet empty",
+        walletEmptyBody: "New orders stop until it is topped up",
+        walletLow: "Wallet running low",
+        balance: (n: string) => `Balance ${n}`,
+        refillFailed: "Automatic top-up failed",
+        refillFailedBody: "Open billing and check the payment method",
+        templateRejected: "WhatsApp template rejected",
+        templateRejectedBody: "Open templates to see why",
+        primeReturning: "Parcel coming back",
+        primeReturningBody: (n: string) => `${n}'s parcel is coming back`,
+        primeCancelled: "Prime cancelled a parcel",
+        primeCancelledBody: (n: string) => `${n}'s parcel · check what happened`,
+        primePriceChanged: "Delivered at a new price",
+        primePriceChangedBody: (n: string) => `${n}'s order delivered at a new price · check it`,
+        primePartial: "Partly delivered",
+        primePartialBody: (n: string) => `${n}'s order partly delivered · check it`,
+        primeTicket: "Prime replied",
+        primeTicketBody: "Open the ticket to read the reply",
+        mentioned: (w: string) => w ? `${w} mentioned you` : "You were mentioned",
+        mentionedBody: "Open the chat",
+        supportReply: "Fermi support replied",
+        supportReplyBody: "Open the chat to read the reply",
+        joined: "Someone joined your shop",
+        joinedBody: (r: string) => r ? `${r} joined the team` : "A new teammate joined the team",
+        roleChanged: "A teammate's access changed",
+        roleBody: (r: string, x: string) => r ? `${r} is now ${x}` : `A teammate is now ${x}`,
+        roles: { admin: "Admin", employee: "Employee", viewer: "Viewer" } as Record<string, string>,
+        summary: "Your summary",
+        summaryBody: (n: number) => `${n} new things`,
+        fallback: "New activity in your shop",
+    },
+} as const;
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+/** Whole dinars with commas, as the app shows them. */
+export const iqd = (n: number, locale: Locale) =>
+    `${Math.round(n).toLocaleString("en-US")} ${COPY[locale].iqd}`;
+
+/** "Envoy ×2 و1 غيره": the first product and how many more. */
+function productLine(items: unknown[] | null | undefined, locale: Locale): string {
+    const named = (items ?? []).flatMap((raw) => {
+        if (typeof raw !== "object" || raw === null) return [];
+        const r = raw as Record<string, unknown>;
+        const name = str(r.name);
+        return name ? [{ name, quantity: num(r.quantity) }] : [];
+    });
+    const first = named[0];
+    if (!first) return "";
+    const line = first.quantity > 1 ? `${first.name} ×${first.quantity}` : first.name;
+    return named.length > 1 ? `${line} ${COPY[locale].more(named.length - 1)}` : line;
+}
+
+/** The types that open one order. The function reads that order for them. */
+export function needsOrder(n: DispatchPayload): boolean {
+    return n.entity_type === "order" && !!n.entity_id
+        && (n.type === "order.created" || n.type === "order.status_changed");
+}
+
+/** One notification -> the title, body, target and buttons a person sees. */
+export function compose(n: DispatchPayload, locale: Locale = "ar", order: OrderFacts | null = null): Composed {
+    const t = COPY[locale] ?? COPY.ar;
+    const p = n.payload ?? {};
+    const ref = str(n.entity_label);
+    const open: PushAction[] = [{ action: "open", title: t.open }];
+    const orderUrl = n.entity_id ? `/orders?order=${encodeURIComponent(n.entity_id)}` : "/orders";
+
+    const who = str(order?.customer_name) || str(p.customer) || t.customer;
+    const amount = order && typeof order.price === "number" && order.price > 0 ? iqd(order.price, locale) : "";
+    const place = str(order?.city);
+    const product = productLine(order?.items, locale);
+
+    switch (n.type) {
+        case "order.created":
+            return {
+                title: amount ? t.newOrderAmount(amount) : t.newOrder,
+                body: [[who, place].filter(Boolean).join(" · "), product].filter(Boolean).join("\n") || ref,
+                url: orderUrl,
+                actions: open,
+            };
+        case "order.status_changed": {
+            const to = str(p.new_status);
+            const title = to === "rejected" ? t.rejected(who)
+                : to === "return_pending" ? t.returning(who)
+                : t.customerCancelled(who);
+            return {
+                title,
+                body: [amount, place, product].filter(Boolean).join(" · ") || ref,
+                url: orderUrl,
+                actions: open,
+            };
+        }
+        case "order.sla_breached":
+            return { title: t.waiting, body: t.untouched(num(p.count), num(p.hours)), url: "/orders", actions: open };
+        case "inventory.out_of_stock":
+            return { title: t.outOfStock, body: t.ranOut(ref), url: "/products", actions: open };
+        case "inventory.low_stock":
+        case "inventory.low":
+            return { title: t.lowStock, body: t.leftOf(ref, num(p.stock)), url: "/products", actions: open };
+        case "inventory.bulk_low":
+            return { title: t.lowStock, body: t.needRestock(num(p.count)), url: "/products", actions: open };
+        case "delivery.export_failed":
+            return { title: t.exportFailed, body: t.notSent(ref, num(p.order_count)), url: "/orders", actions: open };
+        case "finance.wallet_empty":
+            return { title: t.walletEmpty, body: t.walletEmptyBody, url: "/settings", actions: open };
+        case "finance.wallet_low":
+            return { title: t.walletLow, body: t.balance(iqd(num(p.balance), locale)), url: "/settings", actions: open };
+        case "wallet.auto_refill_failed":
+            return { title: t.refillFailed, body: t.refillFailedBody, url: "/settings", actions: open };
+        case "whatsapp.custom_rejected":
+            return { title: t.templateRejected, body: t.templateRejectedBody, url: "/settings", actions: open };
+        case "prime.returning":
+        case "prime.cancelled":
+        case "prime.price_changed":
+        case "prime.partial": {
+            const name = str(p.customer) || ref;
+            const [title, body] = n.type === "prime.returning" ? [t.primeReturning, t.primeReturningBody(name)]
+                : n.type === "prime.cancelled" ? [t.primeCancelled, t.primeCancelledBody(name)]
+                : n.type === "prime.price_changed" ? [t.primePriceChanged, t.primePriceChangedBody(name)]
+                : [t.primePartial, t.primePartialBody(name)];
+            return { title, body, url: orderUrl, actions: open };
+        }
+        case "prime.ticket_reply":
+            return { title: t.primeTicket, body: str(p.preview) || t.primeTicketBody, url: "/prime", actions: open };
+        case "chat.mention":
+        case "chat.message":
+            return {
+                title: t.mentioned(str(n.actor_name)),
+                body: str(p.preview).slice(0, 140) || t.mentionedBody,
+                url: "/",
+                actions: [{ action: "open", title: t.reply }],
+            };
+        case "support.reply":
+            return {
+                title: t.supportReply,
+                body: str(p.preview) || t.supportReplyBody,
+                url: "/?support=open",
+                actions: [{ action: "open", title: t.reply }],
+            };
+        // A member with no name has none in the row (20261129205304).
+        case "team.member_joined":
+            return { title: t.joined, body: t.joinedBody(ref), url: "/team", actions: open };
+        case "team.role_changed": {
+            const role = str(p.new_role);
+            return { title: t.roleChanged, body: t.roleBody(ref, t.roles[role] ?? role), url: "/team", actions: open };
+        }
+        case "digest":
+            return { title: t.summary, body: t.summaryBody(num(p.count)), url: "/", actions: [] };
+        default:
+            return { title: "Fermi", body: ref || t.fallback, url: "/", actions: [] };
+    }
+}

@@ -430,8 +430,8 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                         if (granted) {
                                                             setNotificationsEnabled(true);
                                                             notificationService.showNotification({
-                                                                title: "Notifications Enabled",
-                                                                body: "You will now be notified of new orders",
+                                                                title: t("notifications.popup.enabled"),
+                                                                body: t("notifications.popup.enabledBody"),
                                                             });
                                                         }
                                                         setSoundEnabled(true);

@@ -88,6 +88,9 @@ CREATE TABLE public.team_invites (
     expires_at timestamptz NOT NULL DEFAULT (now() + interval '7 days')
 );
 
+-- push_rings (inside dispatch_notification) looks for a Prime parcel.
+CREATE TABLE public.prime_shipments (order_id uuid NOT NULL);
+
 -- What dispatch_notification reads to pick who gets a phone push.
 CREATE TABLE public.chat_push_config (
     id integer PRIMARY KEY,

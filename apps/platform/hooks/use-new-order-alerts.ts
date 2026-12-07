@@ -1,35 +1,59 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage } from "@/hooks/use-language";
 import { supabase } from "@/lib/supabase";
 import { notificationService } from "@/lib/notification-service";
+import { formatIQD } from "@/lib/utils";
 import { diag } from "@/lib/diag";
 
 /** The part of a realtime INSERT payload the alert reads. */
 const NewOrderRowSchema = z.object({
+    id: z.string().nullish(),
     order_id: z.string(),
     customer_name: z.string().nullish(),
+    city: z.string().nullish(),
+    price: z.coerce.number().nullish(),
+    status: z.string().nullish(),
     priority: z.enum(["normal", "high", "urgent"]).nullish(),
     is_archived: z.boolean().nullish(),
 });
 
+/** Statuses a new order rings for; an unfinished checkout is not an order yet. */
+const RINGING_STATUSES = new Set(["new", "confirmed"]);
+
 /**
- * The "New Order!" browser notification and sound, on every route.
- *
- * This used to ride on the order book's realtime channel, and the book was
- * mounted by the root layout, so the alert fired wherever the merchant was. The
- * book is now mounted only by the routes that show orders; this keeps the alert
- * app-wide on a channel that listens for INSERTs alone and touches no cache.
+ * Whether this browser holds a web push subscription. When it does, the server
+ * push announces the order (push_rings, 7 Dec 2026) and a second pop-up from
+ * the open tab would show the same order twice.
+ */
+async function browserHasPush(): Promise<boolean> {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return false;
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration || !("pushManager" in registration)) return false;
+    return (await registration.pushManager.getSubscription()) !== null;
+}
+
+/**
+ * The new-order pop-up from an open tab, on every route, for browsers that do
+ * not have web push switched on (most shops). Worded like the server push and
+ * the phone card: «طلب جديد · 34,000 د.ع», customer and place.
  *
  * Scoped to the active tenant: RLS admits every tenant the user belongs to, and
- * another tenant's orders must not be announced here. Archived inserts are not
- * announced, as before.
+ * another tenant's orders must not be announced here. Archived inserts and
+ * unfinished checkouts are not announced.
  */
 export function useNewOrderAlerts(): void {
     const { tenantId } = useAuth();
+    const { t } = useLanguage();
     const instanceId = useId();
+    // Read at alert time, so a language switch applies without resubscribing.
+    const tRef = useRef(t);
+    useEffect(() => {
+        tRef.current = t;
+    }, [t]);
 
     useEffect(() => {
         if (!tenantId) return;
@@ -44,12 +68,25 @@ export function useNewOrderAlerts(): void {
                         diag.warn(`[new-order-alerts] unexpected INSERT payload: ${row.error.message}`);
                         return;
                     }
-                    if (row.data.is_archived) return;
-                    void notificationService.showNewOrderNotification(
-                        row.data.customer_name ?? "",
-                        row.data.order_id,
-                        row.data.priority ?? undefined,
-                    );
+                    const order = row.data;
+                    if (order.is_archived) return;
+                    if (!RINGING_STATUSES.has(order.status ?? "new")) return;
+                    void browserHasPush().then((hasPush) => {
+                        if (hasPush) return;
+                        const tr = tRef.current;
+                        const title = order.price && order.price > 0
+                            ? tr("notifications.popup.newOrderAmount", { amount: formatIQD(order.price) })
+                            : tr("notifications.popup.newOrder");
+                        const who = order.customer_name?.trim() || tr("notifications.popup.customer");
+                        return notificationService.showNotification(
+                            {
+                                title,
+                                body: [who, order.city?.trim(), `#${order.order_id}`].filter(Boolean).join(" · "),
+                                tag: `order:${order.id ?? order.order_id}`,
+                                requireInteraction: order.priority === "urgent",
+                            },
+                        );
+                    });
                 },
             )
             .subscribe((status, err) => {
