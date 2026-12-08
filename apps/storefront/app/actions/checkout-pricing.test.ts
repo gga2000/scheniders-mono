@@ -976,4 +976,22 @@ describe("price test", () => {
     await flushAfter();
     expect(fake.tables.price_test_orders ?? []).toEqual([]);
   });
+
+  it("tags no order without the product, even from a visitor who saw it", async () => {
+    const OTHER = "b1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+    const key = keyOnArm("b");
+    vi.mocked(runningPriceTestsFresh).mockResolvedValue([TEST]);
+    vi.mocked(currentVisitorKey).mockResolvedValue(key);
+    const fake = install(
+      baseTables({
+        products: [product(PERFUME, 35000), product(OTHER, 20000)],
+        product_tiered_pricing: [],
+        price_test_visitors: [{ test_id: TEST.id, tenant_id: TENANT, visitor_key: key, arm_id: "b" }],
+      }),
+    );
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(OTHER, 20000, 1)] });
+    expect(res.success).toBe(true);
+    await flushAfter();
+    expect(fake.tables.price_test_orders ?? []).toEqual([]);
+  });
 });
