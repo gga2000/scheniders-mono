@@ -784,6 +784,13 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     const isDirty = useMemo(() => {
         return JSON.stringify(formData) !== JSON.stringify(initialDataRef.current);
     }, [formData]);
+    // The fields that differ from the last save, so the save bar can name them.
+    const changedFields = useMemo(() => {
+        const saved = initialDataRef.current;
+        return (Object.keys(formData) as (keyof ProductEditorFormData)[]).filter(
+            (k) => JSON.stringify(formData[k]) !== JSON.stringify(saved[k]),
+        );
+    }, [formData]);
 
     // Only unsaved edits are kept as a draft, tied to the product version they
     // were made on, so an old draft can never be offered over newer changes.
@@ -1513,6 +1520,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
 
         // Status
         isDirty,
+        changedFields,
         saving,
         mode,
         refusal,

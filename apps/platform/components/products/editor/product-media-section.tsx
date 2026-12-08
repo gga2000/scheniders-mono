@@ -13,7 +13,7 @@ interface ProductMediaSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
     productId?: string;
-    /** The editor's first screen: no box or heading, the photo large, the gallery a strip under it. */
+    /** The product card: no box or heading, the photo 260 px with the other photos in a column beside it. */
     bare?: boolean;
     /** False when the gallery is laid out elsewhere. */
     withGallery?: boolean;
@@ -23,9 +23,23 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
     const [editorOpen, setEditorOpen] = useState(false);
     const { t } = useLanguage();
 
+    const upload = (
+        // The setup guide lights this field alone, not the whole box.
+        <div data-guide="product-media">
+            <ProductImageUpload
+                value={formData.image_url}
+                onChange={(url) => updateField("image_url", url)}
+                productId={productId}
+                hero={bare}
+                onEdit={bare && formData.image_url ? () => setEditorOpen(true) : undefined}
+            />
+        </div>
+    );
+    const gallery = withGallery && !formData.is_supply && productId;
+
     return (
-        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
-            {/* On the editor's first screen the photo speaks for itself: no heading, actions on the photo. */}
+        <div className={bare ? "flex items-start gap-5" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
+            {/* On the product card the photo speaks for itself: no heading, actions on the photo. */}
             {!bare && (
                 <div className="flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
@@ -45,19 +59,17 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                 </div>
             )}
 
-            {/* The setup guide lights this field alone, not the whole box. */}
-            <div data-guide="product-media">
-                <ProductImageUpload
-                    value={formData.image_url}
-                    onChange={(url) => updateField("image_url", url)}
-                    productId={productId}
-                    hero={bare}
-                    onEdit={bare && formData.image_url ? () => setEditorOpen(true) : undefined}
-                />
-            </div>
-
-            {withGallery && !formData.is_supply && productId && (
-                <ProductGallerySection productId={productId} compact={bare} />
+            {bare ? (
+                <>
+                    {/* The other photos stand in a column beside the main one (Ali, 7 Dec). */}
+                    {gallery && <ProductGallerySection productId={productId} compact />}
+                    <div className="w-[260px] shrink-0">{upload}</div>
+                </>
+            ) : (
+                <>
+                    {upload}
+                    {gallery && <ProductGallerySection productId={productId} />}
+                </>
             )}
 
             {editorOpen && (

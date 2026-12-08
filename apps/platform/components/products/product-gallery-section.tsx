@@ -17,6 +17,7 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   rectSortingStrategy,
+  verticalListSortingStrategy,
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -36,8 +37,8 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 interface ProductGallerySectionProps {
     productId?: string;
     /**
-     * The editor's first screen: a strip of square thumbnails under the main
-     * photo, actions on hover. The description field (no shop has used it, Dec
+     * The editor's product card: a column of small square thumbnails beside
+     * the main photo, dragged to reorder, actions on hover. The description field (no shop has used it, Dec
      * 2026) opens from a thumbnail instead of sitting under every photo.
      */
     compact?: boolean;
@@ -191,19 +192,17 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
 
     if (compact) {
         const altImage = images.find((img) => img.id === altFor);
+        const thumb = "w-[52px] h-[52px] shrink-0 rounded-xl";
         return (
-            <div className="space-y-3">
+            <div className="relative">
                 <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-                {isLoading ? (
-                    <div className="grid grid-cols-6 gap-2.5">
-                        {[0, 1, 2].map((i) => (
-                            <div key={i} className="aspect-square rounded-xl bg-[var(--card-border)]/60 animate-pulse" />
-                        ))}
-                    </div>
-                ) : (
-                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                        <SortableContext items={images.map((img) => img.id)} strategy={rectSortingStrategy}>
-                            <div className="grid grid-cols-6 gap-2.5">
+                {/* A column beside the main photo, as tall as it: more photos scroll inside it. */}
+                <div className="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto overscroll-contain [scrollbar-width:none]">
+                    {isLoading ? (
+                        [0, 1, 2].map((i) => <div key={i} className={`${thumb} bg-[var(--card-border)]/60 animate-pulse`} />)
+                    ) : (
+                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                            <SortableContext items={images.map((img) => img.id)} strategy={verticalListSortingStrategy}>
                                 {images.map((image) => (
                                     <SortableImageItem
                                         key={image.id}
@@ -215,36 +214,37 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
                                         onDelete={() => deleteImage(image)}
                                     />
                                 ))}
-                                {galleryUrls.map((url, i) => (
-                                    <div key={`${i}-${url}`} className="group relative aspect-square rounded-xl overflow-hidden bg-[var(--card-border)]/40">
-                                        <img src={url} alt={t("products.ed.gallery.importedAlt")} loading="lazy" className="w-full h-full object-cover" />
-                                        <button
-                                            type="button"
-                                            onClick={() => removeImported(url)}
-                                            disabled={removeGalleryUrlMutation.isPending}
-                                            aria-label={t("products.ed.photo.remove")}
-                                            className="absolute top-1 right-1 w-6 h-6 inline-flex items-center justify-center rounded-full bg-black/55 text-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity disabled:opacity-50"
-                                        >
-                                            <X className="w-3.5 h-3.5" />
-                                        </button>
-                                    </div>
-                                ))}
-                                <button
-                                    type="button"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={uploading}
-                                    aria-label={t("products.ed.gallery.add")}
-                                    title={t("products.ed.gallery.add")}
-                                    className="aspect-square rounded-xl border-[1.5px] border-dashed border-[var(--card-border)] text-muted hover:border-[var(--foreground-muted)] hover:text-foreground flex items-center justify-center transition-colors disabled:opacity-50"
-                                >
-                                    {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
-                                </button>
-                            </div>
-                        </SortableContext>
-                    </DndContext>
-                )}
+                            </SortableContext>
+                        </DndContext>
+                    )}
+                    {galleryUrls.map((url, i) => (
+                        <div key={`${i}-${url}`} className={`group relative ${thumb} overflow-hidden bg-[var(--card-border)]/40`}>
+                            <img src={url} alt={t("products.ed.gallery.importedAlt")} loading="lazy" className="w-full h-full object-cover" />
+                            <button
+                                type="button"
+                                onClick={() => removeImported(url)}
+                                disabled={removeGalleryUrlMutation.isPending}
+                                aria-label={t("products.ed.photo.remove")}
+                                className="absolute top-0.5 right-0.5 w-5 h-5 inline-flex items-center justify-center rounded-full bg-black/55 text-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity disabled:opacity-50"
+                            >
+                                <X className="w-3 h-3" />
+                            </button>
+                        </div>
+                    ))}
+                    <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploading}
+                        aria-label={t("products.ed.gallery.add")}
+                        title={t("products.ed.gallery.add")}
+                        className={`${thumb} border-[1.5px] border-dashed border-[var(--card-border)] text-muted hover:border-[var(--foreground-muted)] hover:text-foreground flex items-center justify-center transition-colors disabled:opacity-50`}
+                    >
+                        {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    </button>
+                </div>
                 {altImage && (
-                    <div dir={textDir} className="space-y-1.5">
+                    // Beside the strip, over the photo: the strip is too narrow to hold a text box.
+                    <div dir={textDir} className="absolute left-full top-0 z-20 ms-3 w-72 space-y-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-3 shadow-lg">
                         <label htmlFor="gallery-alt" className="block text-[13px] font-medium text-muted">
                             {t("products.ed.gallery.altEdit")}
                             <span className="font-normal">{" · "}{t("products.ed.gallery.altHint")}</span>
@@ -424,39 +424,33 @@ function SortableImageItem({
             <div
                 ref={setNodeRef}
                 style={style}
-                className={`group relative aspect-square rounded-xl overflow-hidden bg-[var(--card-border)]/40 ${isDragging ? "shadow-lg scale-105" : ""} ${altOpen ? "ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--background)]" : ""} transition-all`}
+                {...attributes}
+                {...listeners}
+                aria-label={t("products.ed.gallery.reorder")}
+                className={`group relative w-[52px] h-[52px] shrink-0 rounded-xl overflow-hidden bg-[var(--card-border)]/40 cursor-grab active:cursor-grabbing ${isDragging ? "shadow-lg scale-105" : ""} ${altOpen ? "ring-2 ring-[var(--ink)] ring-inset" : ""} transition-all`}
             >
-                <img src={image.image_url} alt={image.alt_text || t("products.ed.gallery.galleryAlt")} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 flex items-start justify-between p-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity bg-gradient-to-b from-black/45 to-transparent">
+                <img src={image.image_url} alt={image.alt_text || t("products.ed.gallery.galleryAlt")} className="w-full h-full object-cover" draggable={false} />
+                <span className="absolute top-0.5 right-0.5 flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                     <button
-                        {...attributes}
-                        {...listeners}
                         type="button"
-                        aria-label={t("products.ed.gallery.reorder")}
-                        className="w-6 h-6 inline-flex items-center justify-center rounded-full text-white hover:bg-white/20 cursor-grab active:cursor-grabbing"
+                        onClick={onAlt}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        aria-label={t("products.ed.gallery.altEdit")}
+                        aria-expanded={altOpen}
+                        className="w-5 h-5 inline-flex items-center justify-center rounded-full bg-black/55 text-white"
                     >
-                        <GripVertical className="w-3.5 h-3.5" />
+                        <Type className="w-3 h-3" />
                     </button>
-                    <span className="flex gap-0.5">
-                        <button
-                            type="button"
-                            onClick={onAlt}
-                            aria-label={t("products.ed.gallery.altEdit")}
-                            aria-expanded={altOpen}
-                            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-white hover:bg-white/20"
-                        >
-                            <Type className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onDelete}
-                            aria-label={t("products.ed.photo.remove")}
-                            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-white hover:bg-white/20"
-                        >
-                            <X className="w-3.5 h-3.5" />
-                        </button>
-                    </span>
-                </div>
+                    <button
+                        type="button"
+                        onClick={onDelete}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        aria-label={t("products.ed.photo.remove")}
+                        className="w-5 h-5 inline-flex items-center justify-center rounded-full bg-black/55 text-white"
+                    >
+                        <X className="w-3 h-3" />
+                    </button>
+                </span>
             </div>
         );
     }

@@ -2,51 +2,32 @@
 
 import { useCallback, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
-import { EditorChapter } from "./editor-chapter";
 
-/** Which «خيارات أكثر» rows are open. Several can be open at once. */
-export function useMoreRows() {
-    const [openRows, setOpenRows] = useState<ReadonlySet<string>>(() => new Set());
+/**
+ * Which folding rows of the page are open («خيارات أكثر» and the store page
+ * parts share it, so a refused save can open any of them). `seen` keeps every
+ * row ever opened: an option the merchant added stays in the list after it closes.
+ */
+export function useMoreRows(initial: readonly string[] = []) {
+    const [openRows, setOpenRows] = useState<ReadonlySet<string>>(() => new Set(initial));
+    const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
+    const remember = useCallback((id: string) => setSeen((prev) => (prev.has(id) ? prev : new Set(prev).add(id))), []);
     const toggle = useCallback((id: string) => {
+        remember(id);
         setOpenRows((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id);
             else next.add(id);
             return next;
         });
-    }, []);
+    }, [remember]);
     const open = useCallback((id: string) => {
+        remember(id);
         setOpenRows((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
-    }, []);
-    return { openRows, toggle, open };
-}
-
-/** One of the list's two columns. */
-export function MoreColumn({ children }: { children: React.ReactNode }) {
-    return <div className="min-w-0 space-y-4">{children}</div>;
-}
-
-/** The closed list under the page: every field a merchant rarely changes, one click away. */
-export function MoreOptions({ children }: { children: React.ReactNode }) {
-    const { t } = useLanguage();
-    return (
-        <EditorChapter id="section-more" title={t("products.ed.more.title")} hint={t("products.ed.more.hint")} card={false}>
-            {/* Two fixed columns, not a flowing grid: an opened row grows its own column and never moves a group across. */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">{children}</div>
-        </EditorChapter>
-    );
-}
-
-export function MoreGroup({ title, children }: { title: string; children: React.ReactNode }) {
-    const textDir = useTextDir();
-    return (
-        <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-5 pt-4 pb-1.5">
-            <h3 dir={textDir} className="text-left text-[13px] font-semibold text-muted mb-1">{title}</h3>
-            <div className="divide-y divide-[var(--card-border)]">{children}</div>
-        </div>
-    );
+    }, [remember]);
+    return { openRows, seen, toggle, open };
 }
 
 interface MoreRowProps {

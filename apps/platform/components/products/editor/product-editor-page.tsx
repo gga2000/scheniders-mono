@@ -9,25 +9,18 @@ import { useTenant } from "@/hooks/use-tenant";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
-import { useSidebar } from "@/components/layout/dashboard-layout";
 import type { Product } from "@/types/product";
 import { ProductEditorHeader } from "./product-editor-header";
-import { AutoSaveIndicator } from "./auto-save-indicator";
-import { ProductStatsStrip } from "./product-stats-strip";
-import { ProductJumpBar, type JumpItem } from "./product-jump-bar";
-import { ProductDailyCard } from "./product-daily-card";
-import { ProductStorePageCard } from "./product-store-page-card";
+import { ProductMainCard } from "./product-main-card";
+import { ProductPriceCard } from "./product-price-card";
+import { ProductStockCard } from "./product-stock-card";
+import { ProductStoreParts, PART, plainText } from "./product-store-parts";
 import { ProductMoreOptions, MORE_ROW } from "./product-more-options";
+import { ProductSaveBar } from "./product-save-bar";
 import { useMoreRows } from "./more-options";
 import { DigitalFieldsSection } from "./digital-fields-section";
 import { ServiceFieldsSection } from "./service-fields-section";
 import { BundleBuilderSection } from "./bundle-builder-section";
-import { VariantOptionsBuilder } from "./variant-options-builder";
-import { VariantMatrixTable } from "./variant-matrix-table";
-import type { VariantRowData } from "./variant-matrix-table";
-import { VariantChangesDialog } from "./variant-changes-dialog";
-import { ProductAttributesSection } from "./product-attributes-section";
-import { ProductCMSTabs } from "./product-cms-tabs";
 
 interface ProductEditorPageProps {
     product?: Product | null;
@@ -43,7 +36,7 @@ const REFUSAL_TARGETS: Record<EditorInvalidField, { row?: string; focus: string 
     name: { focus: "product-name" },
     price: { focus: "product-price" },
     prices: { focus: "product-price" },
-    variants: { focus: "section-variants" },
+    variants: { row: PART.sizes, focus: PART.sizes },
     bundle: { focus: "section-bundle" },
     sku: { row: MORE_ROW.codes, focus: "product-sku" },
     slug: { row: MORE_ROW.link, focus: "product-url-handle" },
@@ -51,11 +44,10 @@ const REFUSAL_TARGETS: Record<EditorInvalidField, { row?: string; focus: string 
 };
 
 /**
- * One page set like a product sheet, ordered by how often a field is touched
- * (live usage, 6 Dec): the first screen is the product itself (photo, name,
- * price, stock), then chapters for what the shopper reads, sizes, details and
- * note cards, then «خيارات أكثر», a closed list of everything else. A bar
- * under the header jumps between them (Ali picked B, 7 Dec).
+ * Two columns (Ali, 8 Dec). Left: the product card (photo, name, category,
+ * short line), then the store page parts, folded when filled. Right, staying
+ * on screen: price, stock and only the options the product uses. Every value
+ * sits in a box, and one bar at the bottom saves every change.
  */
 export function ProductEditorPage({ product, mode, defaultIsSupply = false, readOnly = false }: ProductEditorPageProps) {
     const editor = useProductEditor({ product, mode, defaultIsSupply });
@@ -67,12 +59,6 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     // null while the count loads: the toggle stays locked until it is known. If
     // the count cannot be read, the database still refuses a bad untick.
     const recipeUses = checkRecipeUses ? (recipeUsesCount ?? (recipeUsesFailed ? 0 : null)) : 0;
-    // Photo and fields stand side by side only when the fields keep a usable
-    // width: from lg with the app menu folded, from xl with it open.
-    const { sidebarExpanded } = useSidebar();
-    const columnsClass = sidebarExpanded
-        ? "xl:grid-cols-[minmax(300px,420px)_minmax(0,1fr)]"
-        : "lg:grid-cols-[minmax(300px,420px)_minmax(0,1fr)]";
     const productId = mode === "edit" ? product?.id : undefined;
 
     // The saved product's store page, for «شوف بالمتجر»: only once it is saved,
@@ -97,7 +83,12 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
 
     // A refused save opens the folded row that holds the field, then focuses it,
     // so a save never fails on a field the merchant cannot see.
-    const moreRows = useMoreRows();
+    // One open-state for every folding row. Empty store page parts start open,
+    // to be filled; filled ones start as one line (specs decide once they load).
+    const moreRows = useMoreRows([
+        ...(plainText(formData.description) ? [] : [PART.description]),
+        ...(formData.feature_cards.length > 0 ? [] : [PART.cards]),
+    ]);
     const { openRows, open: openRow } = moreRows;
     const handledRefusal = useRef<EditorRefusal | null>(null);
     useEffect(() => {
@@ -114,24 +105,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.focus({ preventScroll: true });
     }, [editor.refusal, openRows, openRow]);
 
-    const isPhysicalProduct = formData.product_type === "physical" && !formData.is_supply;
-
-    // One stop per chapter, in page order; the first product in the setup guide has one screen only.
-    const jumpItems: JumpItem[] = guideFocus
-        ? []
-        : [
-              { id: "section-daily", label: t("products.ed.nav.basics") },
-              { id: "section-store-page", label: formData.is_supply ? t("products.ed.description") : t("products.ed.nav.storePage") },
-              ...(isPhysicalProduct
-                  ? [{ id: "section-variants", label: t("products.ed.nav.sizes"), note: formData.variant_options.length === 0 ? t("products.ed.nav.empty") : undefined }]
-                  : []),
-              ...(productId && !formData.is_supply ? [{ id: "section-attributes", label: t("products.ed.nav.details") }] : []),
-              { id: "section-notes", label: t("products.ed.noteCards"), note: formData.feature_cards.length > 0 ? String(formData.feature_cards.length) : undefined },
-              { id: "section-more", label: t("products.ed.more.title") },
-          ];
-    const lifetime = mode === "edit" && !formData.is_supply && (
-        <ProductStatsStrip timesSold={product?.times_sold} totalRevenue={product?.total_revenue} averageOrderValue={product?.average_order_value} />
-    );
+    const hasStock = formData.product_type !== "digital" && formData.product_type !== "service";
 
     // One switch for «ظاهر بالمتجر» (Ali, 6 Dec): the store shows a product that
     // is active and visible. Drafts are gone; an old one turns active when shown.
@@ -148,22 +122,14 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 productName={formData.name}
                 mode={mode}
                 isDirty={editor.isDirty}
-                saving={editor.saving}
                 status={formData.status}
-                onSave={() => { editor.save(); }}
-                onDiscard={editor.discard}
                 onDuplicate={mode === "edit" ? editor.duplicateProduct : undefined}
                 onArchive={archived ? undefined : () => updateField("status", "archived")}
                 onRestore={archived ? () => updateField("status", "active") : undefined}
                 visible={formData.is_supply || archived ? undefined : { on: shownInStore, onChange: setShownInStore }}
                 storeUrl={storeUrl}
                 readOnly={readOnly}
-                nav={jumpItems.length > 0 ? <ProductJumpBar items={jumpItems} aside={lifetime || undefined} /> : undefined}
-            >
-                {mode === "edit" && (
-                    <AutoSaveIndicator isDirty={editor.isDirty} saving={editor.saving} onSave={() => { editor.save(); }} />
-                )}
-            </ProductEditorHeader>
+            />
 
             {/* Draft recovery banner */}
             <AnimatePresence>
@@ -195,25 +161,21 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 )}
             </AnimatePresence>
 
-            <div className="max-w-[1320px] mx-auto px-3 sm:px-8 pt-8 pb-24 space-y-10">
-                <ProductDailyCard
-                    formData={formData}
-                    updateField={updateField}
-                    productId={productId}
-                    reservedQuantity={product?.reserved_quantity}
-                    profitMargin={editor.profitMargin}
-                    profitAmount={editor.profitAmount}
-                    discountPercentage={editor.discountPercentage}
-                    showCost={editor.showCost}
-                    guideFocus={guideFocus}
-                    columnsClass={columnsClass}
-                    readOnly={readOnly}
-                />
+            {/* The columns follow the room the page has, not the window: the app menu takes its share. */}
+            <div className="@container/editor max-w-[1320px] mx-auto px-3 sm:px-8 pt-6 pb-32">
+                <div className="grid grid-cols-1 items-start gap-6 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_440px]">
+                    <div className="min-w-0 space-y-6">
+                        <ProductMainCard
+                            formData={formData}
+                            updateField={updateField}
+                            productId={productId}
+                            guideFocus={guideFocus}
+                            readOnly={readOnly}
+                            nameRefused={editor.refusal?.field === "name"}
+                        />
 
-                {!guideFocus && (
-                    <>
                         {/* Type-specific fields: a digital product, a service or a bundle. */}
-                        {formData.product_type !== "physical" && (
+                        {!guideFocus && formData.product_type !== "physical" && (
                             <fieldset disabled={readOnly} className="min-w-0">
                                 {formData.product_type === "digital" && <DigitalFieldsSection formData={formData} updateField={updateField} />}
                                 {formData.product_type === "service" && <ServiceFieldsSection formData={formData} updateField={updateField} />}
@@ -225,62 +187,47 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             </fieldset>
                         )}
 
-                        <ProductStorePageCard formData={formData} updateField={updateField} readOnly={readOnly} />
+                        {!guideFocus && <ProductStoreParts editor={editor} productId={productId} rows={moreRows} readOnly={readOnly} />}
+                    </div>
 
-                        {isPhysicalProduct && (
-                            <fieldset id="section-variants" disabled={readOnly} className="min-w-0 space-y-4 scroll-mt-36">
-                                <VariantOptionsBuilder options={formData.variant_options} onChange={editor.updateVariantOptions} />
-                                {formData.variants.length > 0 && (
-                                    <VariantMatrixTable
-                                        variants={formData.variants as VariantRowData[]}
-                                        options={formData.variant_options.filter((o) => o.name.trim() && o.values.length > 0)}
-                                        onUpdateVariant={editor.updateVariantRow}
-                                        onBulkUpdateVariants={editor.bulkUpdateVariants}
-                                        onApplyToAll={editor.applyToAllVariants}
-                                        onDeleteVariants={editor.deleteVariants}
-                                        productSku={formData.sku}
-                                        takenSkus={editor.takenVariantSkus}
-                                        productPrice={formData.price}
-                                        productCost={formData.cost}
-                                        showCost={editor.showCost}
-                                    />
-                                )}
-                                {editor.pendingVariantDiff && (
-                                    <VariantChangesDialog
-                                        diff={editor.pendingVariantDiff}
-                                        onConfirm={editor.confirmVariantChanges}
-                                        onCancel={editor.cancelVariantChanges}
-                                    />
-                                )}
-                            </fieldset>
-                        )}
-
-                        {productId && !formData.is_supply && (
-                            <fieldset disabled={readOnly} className="min-w-0">
-                                <ProductAttributesSection productId={productId} />
-                            </fieldset>
-                        )}
-
-                        <fieldset disabled={readOnly} className="min-w-0">
-                            <ProductCMSTabs
-                                noteCards={formData.feature_cards}
-                                onNoteCardsChange={(noteCards) => updateField("feature_cards", noteCards)}
-                                productId={product?.id}
+                    {/* Price and stock stay on screen while long store page parts scroll by. No inner
+                        scroll: a column taller than the screen simply scrolls with the page. */}
+                    <div className="min-w-0 space-y-6 @min-[1060px]/editor:sticky @min-[1060px]/editor:top-[84px]">
+                        <fieldset disabled={readOnly} className="min-w-0 space-y-6">
+                            <ProductPriceCard
+                                formData={formData}
+                                updateField={updateField}
+                                profitAmount={editor.profitAmount}
+                                discountPercentage={editor.discountPercentage}
+                                showCost={editor.showCost}
+                                priceRefused={editor.refusal?.field === "price"}
                             />
+                            {hasStock && (
+                                <div id="section-stock" className="scroll-mt-36">
+                                    <ProductStockCard
+                                        formData={formData}
+                                        updateField={updateField}
+                                        reservedQuantity={product?.reserved_quantity}
+                                        isNew={mode === "create"}
+                                    />
+                                </div>
+                            )}
                         </fieldset>
-
-                        <ProductMoreOptions
-                            editor={editor}
-                            mode={mode}
-                            productId={productId}
-                            reservedQuantity={product?.reserved_quantity}
-                            recipeUses={recipeUses}
-                            rows={moreRows}
-                            readOnly={readOnly}
-                        />
-                    </>
-                )}
+                        {!guideFocus && (
+                            <ProductMoreOptions
+                                editor={editor}
+                                mode={mode}
+                                productId={productId}
+                                recipeUses={recipeUses}
+                                rows={moreRows}
+                                readOnly={readOnly}
+                            />
+                        )}
+                    </div>
+                </div>
             </div>
+
+            {!readOnly && <ProductSaveBar editor={editor} mode={mode} hasStock={hasStock} />}
         </div>
     );
 }

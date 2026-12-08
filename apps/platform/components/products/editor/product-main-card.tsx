@@ -1,0 +1,167 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import type { ProductEditorFormData } from "@/hooks/use-product-editor";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useBusinessTypes } from "@/hooks/use-tenant";
+import { examplePlaceholder } from "@/lib/business-types";
+import { VoiceMicButton } from "@/components/voice/voice-mic-button";
+import { CategoryCombobox } from "@/components/products/category-combobox";
+import { ProductMediaSection } from "./product-media-section";
+import { invalidBox } from "./editor-card";
+
+interface ProductMainCardProps {
+    formData: ProductEditorFormData;
+    updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
+    productId?: string;
+    /** The setup guide's first product: photo and name only. */
+    guideFocus: boolean;
+    readOnly: boolean;
+    /** A save was refused for the name: its box turns red until a name is typed. */
+    nameRefused?: boolean;
+}
+
+const box =
+    "relative rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] focus-within:ring-2 focus-within:ring-[var(--pastel-yellow)] transition-shadow";
+
+/** The name in a box: big type that wraps and grows with the text, and never takes a new line. */
+function NameBox({ value, onChange, placeholder, readOnly, invalid }: { value: string; onChange: (v: string) => void; placeholder: string; readOnly: boolean; invalid: boolean }) {
+    const ref = useRef<HTMLTextAreaElement>(null);
+    // Long names drop a size so they stay on two lines at most.
+    const size = value.length > 40 ? "text-[20px]" : "text-[24px]";
+
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const fit = () => {
+            el.style.height = "auto";
+            el.style.height = `${el.scrollHeight}px`;
+        };
+        fit();
+        // A narrower column (the sidebar opening) rewraps the name without a keystroke.
+        if (typeof ResizeObserver === "undefined") return;
+        // Refit on the next frame: resizing inside the observer's own callback is a loop error.
+        let frame = 0;
+        const seen = new ResizeObserver(() => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(fit);
+        });
+        seen.observe(el);
+        return () => {
+            seen.disconnect();
+            cancelAnimationFrame(frame);
+        };
+    }, [value, size]);
+
+    return (
+        <div className={`${box} flex items-start gap-1 px-4 py-2.5 ${invalid ? invalidBox : ""}`}>
+            <textarea
+                ref={ref}
+                id="product-name"
+                aria-invalid={invalid || undefined}
+                rows={1}
+                dir="auto"
+                value={value}
+                // The name is one line: Enter does nothing and pasted line breaks become spaces.
+                onKeyDown={(e) => {
+                    if (e.key === "Enter") e.preventDefault();
+                }}
+                onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
+                placeholder={placeholder}
+                className={`min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-left ${size} leading-[1.3] font-bold text-foreground placeholder:text-[var(--foreground-muted)]/55 placeholder:font-semibold outline-none!`}
+            />
+            {!readOnly && (
+                <span className="relative mt-1 h-7 w-7 shrink-0">
+                    <VoiceMicButton value={value} onValueChange={onChange} className="inset-0" />
+                </span>
+            )}
+        </div>
+    );
+}
+
+/**
+ * The product as the customer meets it: the photo (260 px) with the other
+ * photos in a column beside it, then the name with its category on the same
+ * row, and the short line (Ali picked the two-column page, 8 Dec).
+ */
+export function ProductMainCard({ formData, updateField, productId, guideFocus, readOnly, nameRefused = false }: ProductMainCardProps) {
+    const { t, language } = useLanguage();
+    const textDir = useTextDir();
+    // A clothing shop sees a shirt as the example, never a perfume (B10).
+    const businessTypes = useBusinessTypes();
+    const sellable = !formData.is_supply;
+    const showCategory = sellable && !guideFocus;
+
+    return (
+        <section id="section-daily" aria-label={t("products.ed.nav.basics")} className="scroll-mt-36">
+            <fieldset disabled={readOnly} className="@container min-w-0 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-[22px]">
+                <div className="flex flex-col gap-5 @min-[620px]:flex-row @min-[620px]:items-start">
+                    <ProductMediaSection formData={formData} updateField={updateField} productId={productId} bare withGallery={!guideFocus} />
+
+                    <div className="min-w-0 flex-1">
+                        <div className="mb-1.5 flex min-h-7 items-center justify-between gap-3">
+                            <label htmlFor="product-name" dir={textDir} className="text-[13px] font-medium text-foreground">
+                                {t("products.ed.name")} <span className="text-rose-500">*</span>
+                            </label>
+                            {showCategory && (
+                                <div className="flex min-w-0 items-center gap-2">
+                                    <label htmlFor="product-category" className="shrink-0 text-[12.5px] text-muted">
+                                        {t("productEditor.category")}
+                                    </label>
+                                    <CategoryCombobox
+                                        id="product-category"
+                                        size="chip"
+                                        value={formData.category_id ?? null}
+                                        onChange={(id) => updateField("category_id", id)}
+                                        allowUncategorized
+                                        allowCreate
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* The setup guide lights this field alone, not the whole block. */}
+                        <div data-guide="product-name">
+                            <NameBox
+                                value={formData.name}
+                                onChange={(next) => updateField("name", next)}
+                                placeholder={examplePlaceholder(businessTypes, "product_i18n", language, t("products.ed.namePh"))}
+                                readOnly={readOnly}
+                                invalid={nameRefused && !formData.name.trim()}
+                            />
+                        </div>
+
+                        {sellable && !guideFocus && (
+                            <div className="mt-4">
+                                <label htmlFor="product-short-description" dir={textDir} className="mb-1.5 block text-left text-[13px] font-medium text-foreground">
+                                    {t("productEditor.short")} <span className="font-normal text-muted">{t("productEditor.shortHint")}</span>
+                                </label>
+                                <div className={box}>
+                                    <textarea
+                                        id="product-short-description"
+                                        dir="auto"
+                                        rows={4}
+                                        maxLength={200}
+                                        value={formData.short_description}
+                                        onChange={(e) => updateField("short_description", e.target.value)}
+                                        placeholder={t("productEditor.shortPh")}
+                                        className="block w-full resize-none bg-transparent py-2.5 pl-4 pr-11 text-[14.5px] text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                                    />
+                                    {!readOnly && (
+                                        <VoiceMicButton
+                                            value={formData.short_description}
+                                            onValueChange={(next) => updateField("short_description", next)}
+                                            maxLength={200}
+                                            className="right-2.5 top-2.5"
+                                        />
+                                    )}
+                                </div>
+                                <p className="mt-1 text-right text-[11.5px] tabular-nums text-muted">{formData.short_description.length}/200</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </fieldset>
+        </section>
+    );
+}

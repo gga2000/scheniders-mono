@@ -15,7 +15,7 @@ import { EditorChapter } from "./editor-chapter";
 import { cn } from "@/lib/utils";
 
 /** Pick the merchant's own label, falling back across languages. */
-function label(i18n: Record<string, string> | undefined, lang: string, fallback = ""): string {
+export function attributeLabel(i18n: Record<string, string> | undefined, lang: string, fallback = ""): string {
     if (!i18n) return fallback;
     return (lang === "ar" ? i18n.ar ?? i18n.en : i18n.en ?? i18n.ar) ?? fallback;
 }
@@ -44,7 +44,7 @@ function AttributeField({
     onClear: () => void;
 }) {
     const { t, language } = useLanguage();
-    const name = label(def.name_i18n, language, def.key);
+    const name = attributeLabel(def.name_i18n, language, def.key);
 
     switch (def.kind) {
         case "enum": {
@@ -65,7 +65,7 @@ function AttributeField({
                                         : "border-[var(--card-border)] hover:bg-[var(--background)]",
                                 )}
                             >
-                                {label(o.label_i18n, language, o.value)}
+                                {attributeLabel(o.label_i18n, language, o.value)}
                             </button>
                         ))}
                     </div>
@@ -75,7 +75,7 @@ function AttributeField({
 
         case "range": {
             const current = typeof value === "number" ? value : null;
-            const unit = label(def.unit_i18n, language);
+            const unit = attributeLabel(def.unit_i18n, language);
             const step = (def.range_max - def.range_min) / 100 < 0.5 ? 0.1 : 0.5;
             return (
                 <Field name={name} onClear={current !== null ? onClear : undefined}>
@@ -175,13 +175,13 @@ function AttributeField({
                     <div className="space-y-2">
                         {def.group_keys.map((g) => (
                             <div key={g.key} className="grid grid-cols-[7rem_1fr] gap-2 items-center">
-                                <span className="text-sm text-muted truncate">{label(g.label_i18n, language, g.key)}</span>
+                                <span className="text-sm text-muted truncate">{attributeLabel(g.label_i18n, language, g.key)}</span>
                                 <input
                                     className={inputCls}
                                     defaultValue={(current[g.key] ?? []).join("، ")}
                                     onBlur={(e) => write(g.key, e.target.value)}
                                     placeholder={t("attributes.value.listPlaceholder")}
-                                    aria-label={`${name} — ${label(g.label_i18n, language, g.key)}`}
+                                    aria-label={`${name} — ${attributeLabel(g.label_i18n, language, g.key)}`}
                                 />
                             </div>
                         ))}

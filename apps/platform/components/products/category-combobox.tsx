@@ -36,7 +36,8 @@ export interface CategoryComboboxProps {
     allowUncategorized?: boolean;
     allowCreate?: boolean;
     autoFocus?: boolean;
-    size?: "sm" | "md";
+    /** chip: a quiet pill (the product card puts it beside the name), its list opens to the left. */
+    size?: "sm" | "md" | "chip";
     className?: string;
     variant?: "trigger" | "anchored";
     open?: boolean;
@@ -420,13 +421,15 @@ export function CategoryCombobox({
                 type="button"
                 onClick={() => setOpen(!open)}
                 className={cn(
-                    "w-full flex items-center gap-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-[var(--foreground)] hover:bg-[var(--background)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-colors",
-                    sizeClasses
+                    size === "chip"
+                        ? "max-w-56 h-7 px-3 flex items-center gap-1.5 rounded-full bg-[var(--background)] text-[13px] text-[var(--foreground)] hover:bg-[var(--card-border)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-colors"
+                        : "w-full flex items-center gap-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl text-[var(--foreground)] hover:bg-[var(--background)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-colors",
+                    size !== "chip" && sizeClasses
                 )}
                 aria-haspopup="listbox"
                 aria-expanded={open}
             >
-                <Tag className="w-4 h-4 text-muted shrink-0" />
+                {size !== "chip" && <Tag className="w-4 h-4 text-muted shrink-0" />}
                 <span
                     className={cn(
                         "flex-1 truncate text-start",
@@ -444,7 +447,7 @@ export function CategoryCombobox({
                 />
             </button>
             {open && (
-                <div className="absolute z-50 mt-2 left-0 right-0">
+                <div className={cn("absolute z-50 mt-2", size === "chip" ? "right-0 w-72" : "left-0 right-0")}>
                     {popover}
                 </div>
             )}

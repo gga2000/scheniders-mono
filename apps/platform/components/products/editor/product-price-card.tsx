@@ -1,0 +1,160 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import type { ProductEditorFormData } from "@/hooks/use-product-editor";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { cn, formatCount } from "@/lib/utils";
+import { IqdInput } from "./iqd-input";
+import { CardTitle, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
+
+interface ProductPriceCardProps {
+    formData: ProductEditorFormData;
+    updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
+    profitAmount: number | null;
+    discountPercentage: number | null;
+    /** Cost and profit are for admins only (products.manage). */
+    showCost: boolean;
+    /** A save was refused for the price: its box turns red until a price is typed. */
+    priceRefused?: boolean;
+}
+
+/**
+ * The selling price, big and always open. Before-discount and cost rarely
+ * change (one price change in 60 days, 6 shops), so they fold into one line
+ * that opens with «عدّل» (Ali, 7 Dec). A supply has no selling price: its cost
+ * is the one number.
+ */
+export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceRefused = false }: ProductPriceCardProps) {
+    const { t } = useLanguage();
+    const textDir = useTextDir();
+    const [open, setOpen] = useState(false);
+    const iqd = <span className="shrink-0 text-sm text-muted">{t("products.ed.iqd")}</span>;
+    const big = "min-w-0 flex-1 bg-transparent text-[32px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)]/60 placeholder:font-semibold outline-none!";
+
+    if (formData.is_supply) {
+        return (
+            <section className={editorCard}>
+                <CardTitle title={t("products.ed.costPricing")} />
+                <label htmlFor="product-cost" className={fieldLabel}>
+                    {t("products.ed.cost")} <span className="text-rose-500">*</span>
+                </label>
+                <div className={`${fieldBox} h-[62px] px-4`}>
+                    <IqdInput id="product-cost" value={formData.cost || 0} onChange={(v) => updateField("cost", v)} className={big} />
+                    {iqd}
+                </div>
+            </section>
+        );
+    }
+
+    const before = formData.compare_at_price;
+    const cost = showCost ? formData.cost : 0;
+    const anyExtra = before > 0 || cost > 0;
+    const profit =
+        showCost && profitAmount !== null && formData.price > 0 ? (
+            <span
+                dir={textDir}
+                className={cn(
+                    "rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold tabular-nums",
+                    profitAmount < 0
+                        ? "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                        : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+                )}
+            >
+                {profitAmount < 0
+                    ? t("productEditor.price.loss", { amount: formatCount(-profitAmount) })
+                    : t("productEditor.price.profit", { amount: formatCount(profitAmount) })}
+            </span>
+        ) : null;
+    const extrasTitle = showCost ? t("productEditor.price.extras") : t("productEditor.price.extrasNoCost");
+    const summary = !anyExtra ? (
+        <>
+            {extrasTitle} <span className="text-muted">· {t("productEditor.price.optional")}</span>
+        </>
+    ) : showCost ? (
+        t("productEditor.price.summary", { before: before > 0 ? formatCount(before) : "-", cost: cost > 0 ? formatCount(cost) : "-" })
+    ) : (
+        t("productEditor.price.summaryNoCost", { before: formatCount(before) })
+    );
+
+    return (
+        <section className={editorCard}>
+            <CardTitle title={t("productEditor.price.title")} aside={profit} />
+            {/* The setup guide lights this field alone, not the card (new-merchant test, 29 Nov). */}
+            <div data-guide="product-price">
+                <label htmlFor="product-price" className={fieldLabel}>
+                    {t("products.ed.price")} <span className="text-rose-500">*</span>
+                </label>
+                <div className={cn(fieldBox, "h-[62px] px-4", priceRefused && formData.price <= 0 && invalidBox)}>
+                    <IqdInput id="product-price" value={formData.price || 0} onChange={(v) => updateField("price", v)} className={big} />
+                    {iqd}
+                </div>
+            </div>
+
+            {!open ? (
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    aria-expanded={false}
+                    className="mt-3.5 flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--background)] px-3.5 py-2.5 text-left text-[13.5px] hover:bg-[var(--card-border)]/50 transition-colors"
+                >
+                    <span dir={textDir} className="min-w-0 truncate tabular-nums text-foreground/85">{summary}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-foreground">
+                        {anyExtra ? t("productEditor.edit") : t("productEditor.add")}
+                        <ChevronDown className="h-3.5 w-3.5" />
+                    </span>
+                </button>
+            ) : (
+                <div className="mt-3.5 rounded-xl bg-[var(--background)] p-3.5">
+                    <div className="mb-2.5 flex items-center justify-between">
+                        <span dir={textDir} className="text-[13px] font-semibold text-foreground">{extrasTitle}</span>
+                        <button
+                            type="button"
+                            onClick={() => setOpen(false)}
+                            aria-expanded
+                            className="inline-flex items-center gap-1 text-[13px] font-semibold text-foreground"
+                        >
+                            {t("productEditor.close")}
+                            <ChevronDown className="h-3.5 w-3.5 rotate-180" />
+                        </button>
+                    </div>
+                    <div className="flex gap-3">
+                        <div className="min-w-0 flex-1">
+                            <label htmlFor="product-compare-at" className={fieldLabel}>
+                                {t("products.ed.compareAt")}
+                            </label>
+                            <div className={`${fieldBox} h-11 px-3.5`}>
+                                <IqdInput
+                                    id="product-compare-at"
+                                    value={before || 0}
+                                    onChange={(v) => updateField("compare_at_price", v)}
+                                    className="min-w-0 flex-1 bg-transparent text-[17px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                                />
+                            </div>
+                        </div>
+                        {showCost && (
+                            <div className="min-w-0 flex-1">
+                                <label htmlFor="product-cost" className={fieldLabel}>
+                                    {t("products.ed.cost")} <span className="font-normal text-muted">{t("productEditor.price.costHint")}</span>
+                                </label>
+                                <div className={`${fieldBox} h-11 px-3.5`}>
+                                    <IqdInput
+                                        id="product-cost"
+                                        value={formData.cost || 0}
+                                        onChange={(v) => updateField("cost", v)}
+                                        className="min-w-0 flex-1 bg-transparent text-[17px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    {discountPercentage !== null && (
+                        <p dir={textDir} className="mt-2.5 text-left text-[13px] tabular-nums text-foreground/85">
+                            {t("productEditor.price.discount", { amount: formatCount(before - formData.price), pct: String(discountPercentage) })}
+                        </p>
+                    )}
+                </div>
+            )}
+        </section>
+    );
+}

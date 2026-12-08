@@ -1,10 +1,22 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 
+const Bare = createContext(false);
+
+/**
+ * Chapters inside it drop their own heading and card: the store page parts
+ * already give each one a row with its name, so only the fields (and the
+ * chapter's buttons) show.
+ */
+export function BareChapters({ children }: { children: React.ReactNode }) {
+    return <Bare.Provider value>{children}</Bare.Provider>;
+}
+
 interface EditorChapterProps {
-    /** The jump bar scrolls here. */
+    /** A refused save scrolls here. */
     id?: string;
     title: string;
     /** One quiet line after the title: what this part is for. */
@@ -26,7 +38,16 @@ interface EditorChapterProps {
  */
 export function EditorChapter({ id, title, hint, count, actions, card = true, className, children }: EditorChapterProps) {
     const textDir = useTextDir();
+    const bare = useContext(Bare);
     const titleId = id ? `${id}-title` : undefined;
+    if (bare) {
+        return (
+            <div id={id} className={cn("scroll-mt-36", className)}>
+                {actions && <div className="mb-3 flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+                {children}
+            </div>
+        );
+    }
     return (
         <section id={id} aria-labelledby={titleId} className={cn("scroll-mt-36 border-t border-[var(--card-border)] pt-8", className)}>
             <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">

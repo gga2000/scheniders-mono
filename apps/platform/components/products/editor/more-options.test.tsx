@@ -52,4 +52,13 @@ describe("useMoreRows", () => {
         act(() => result.current.toggle("a"));
         expect(result.current.openRows.has("a")).toBe(false);
     });
+
+    it("starts with the given rows open, and remembers every row ever opened", () => {
+        const { result } = renderHook(() => useMoreRows(["section-notes"]));
+        expect(result.current.openRows.has("section-notes")).toBe(true);
+        act(() => result.current.open("more-barcode"));
+        act(() => result.current.toggle("more-barcode"));
+        expect(result.current.openRows.has("more-barcode")).toBe(false);
+        expect(result.current.seen.has("more-barcode")).toBe(true);
+    });
 });

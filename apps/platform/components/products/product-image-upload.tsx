@@ -13,8 +13,8 @@ interface ProductImageUploadProps {
     onChange: (url: string) => void;
     productId?: string;
     /**
-     * The editor's first screen: the photo is the page's centrepiece, its
-     * actions (replace, edit, remove) show on hover, and a photo dropped on it
+     * The editor's product card: the photo leads the card, its actions
+     * (replace, edit, remove) show on hover, and a photo dropped on it
      * replaces it.
      */
     hero?: boolean;
@@ -153,7 +153,7 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
                     onDragOver={handleDrag}
                     onDrop={handleDrop}
                     className={cn(
-                        "group relative w-full aspect-square rounded-[22px] overflow-hidden bg-[var(--card-bg)] shadow-[0_1px_2px_rgba(60,40,20,0.06),0_24px_48px_-24px_rgba(60,40,20,0.35)]",
+                        "group relative w-full aspect-square rounded-2xl overflow-hidden bg-[var(--background)]",
                         dragActive && "ring-2 ring-[var(--ink)] ring-offset-4 ring-offset-[var(--background)]",
                     )}
                 >
@@ -175,22 +175,25 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
                     )}
                     {/* Shown on hover and on keyboard focus; never covers the photo otherwise. */}
                     <div className="absolute inset-x-3 bottom-3 flex justify-end gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        {/* Round icon buttons: the photo is 260 px wide, too narrow for three labelled ones. */}
                         <button
                             type="button"
                             onClick={() => inputRef.current?.click()}
-                            className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 text-[13px] font-medium text-[#1E1E1E] shadow-sm hover:bg-white"
+                            aria-label={t("products.ed.photo.replace")}
+                            title={t("products.ed.photo.replace")}
+                            className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/95 text-[#1E1E1E] shadow-sm hover:bg-white"
                         >
-                            <RefreshCw className="w-3.5 h-3.5" />
-                            {t("products.ed.photo.replace")}
+                            <RefreshCw className="w-4 h-4" />
                         </button>
                         {onEdit && (
                             <button
                                 type="button"
                                 onClick={onEdit}
-                                className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 text-[13px] font-medium text-[#1E1E1E] shadow-sm hover:bg-white"
+                                aria-label={t("products.ed.editImage")}
+                                title={t("products.ed.editImage")}
+                                className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/95 text-[#1E1E1E] shadow-sm hover:bg-white"
                             >
-                                <Pencil className="w-3.5 h-3.5" />
-                                {t("products.ed.editImage")}
+                                <Pencil className="w-4 h-4" />
                             </button>
                         )}
                         <button
@@ -245,7 +248,7 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
                                 onClick={() => inputRef.current?.click()}
                                 className={cn(
                                     "relative w-full rounded-xl border-2 border-dashed transition-all cursor-pointer",
-                                    hero ? "aspect-square rounded-[22px]" : "aspect-[4/3]",
+                                    hero ? "aspect-square rounded-2xl" : "aspect-[4/3]",
                                     "flex flex-col items-center justify-center gap-3",
                                     dragActive
                                         ? "border-[var(--ink)] bg-[var(--ink)]/5"

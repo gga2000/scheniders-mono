@@ -21,6 +21,7 @@ import { shipExportTranslations } from "@/lib/i18n-ship-export";
 import { bookingsTranslations } from "@/lib/i18n-bookings";
 import { notificationCenterTranslations } from "@/lib/i18n-notification-center";
 import { offersTranslations } from "@/lib/i18n-offers";
+import { productEditorTranslations } from "@/lib/i18n-product-editor";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -43,6 +44,7 @@ export const ar: Record<string, string> = {
     ...bookingsTranslations("ar"),
     ...notificationCenterTranslations("ar"),
     ...offersTranslations("ar"),
+    ...productEditorTranslations("ar"),
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
