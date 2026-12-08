@@ -111,7 +111,9 @@ export function CreateOrderDateField({
     };
 
     const done = () => {
-        commit(draft);
+        // Untouched panel: «تم» must not turn the open-time "now" into a picked date.
+        if (draft.getTime() !== new Date(value).getTime()) commit(draft);
+        else setText(formatOrderStamp(draft));
         setOpen(false);
     };
     const cancel = () => {

@@ -32,7 +32,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
     const dir = useTextDir();
     const {
         t, language, orderType, formData, updateField, limitBlocked, limitWarning, postponeTo, stockWarning,
-        isCreating, createAndNew, setCreateAndNew, handleCreate, handleCancel, handleClose, handleSaveDraft, canSaveDraft, hasTyped, total,
+        isCreating, createAndNew, handleCreate, handleCancel, handleClose, handleSaveDraft, canSaveDraft, hasTyped, total,
     } = m;
     const isTake = orderType === "take";
 
@@ -148,7 +148,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                     </div>
                     <button
                         type="button"
-                        onClick={() => { setCreateAndNew(true); handleCreate(); }}
+                        onClick={() => handleCreate(true)}
                         disabled={isCreating || !!limitBlocked}
                         className={cn(OW_BTN, "h-11 rounded-[13px] px-4 text-sm")}
                     >
