@@ -40,6 +40,8 @@ import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow } from "@/lib/order
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { DEAL_COLUMNS, dealHoldMinutes, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
 import { readStoreOffersOn } from "@/lib/offer-gate";
+import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/price-tests";
+import { recordPriceTestOrder } from "@/lib/price-test-events";
 import { recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
 import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
 import { checkoutIsBot } from "@/lib/checkout-bot-check";
@@ -405,7 +407,7 @@ export async function submitCheckout(
   // variants, price breaks, bumps) only need the order's own ids, so they go
   // out together: one wait instead of five. Each result is checked in the
   // order it always was, so a failed read answers the shopper exactly as before.
-  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn] = await Promise.all([
+  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn, priceTests, visitorKey] = await Promise.all([
     supabase
       .from("products")
       .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id")
@@ -443,6 +445,9 @@ export async function submitCheckout(
     // Offers belong to the 25,000 plans and up, and the merchant can pause
     // them: with offers off, no add-on price and no deal (lib/offer-gate).
     readStoreOffersOn(supabase, payload.tenantId),
+    // Price tests: the price this visitor was shown is the price charged.
+    runningPriceTestsFresh(payload.tenantId),
+    currentVisitorKey(),
   ]);
   const { data: products, error: productsErr } = productsRead;
 
@@ -456,7 +461,16 @@ export async function submitCheckout(
   const lineLooks = new Map<string, { image_url: string | null; tag_color: string | null }>(
     products.map((p) => [p.id, { image_url: p.image_url, tag_color: p.tag_color }]),
   );
-  const productMap = new Map(products.map((p) => [p.id as string, p]));
+  // A product under a running price test is charged at this visitor's arm
+  // price — the one every page showed them (lib/price-tests) — in place of
+  // its catalogue price; the price check below then holds the line to it.
+  const testPrices = visitorPrices(priceTests, visitorKey);
+  const productMap = new Map(
+    products.map((p) => {
+      const hit = testPrices.get(p.id);
+      return [p.id as string, hit ? { ...p, price: hit.arm.price, website_price: null } : p];
+    }),
+  );
 
   // Build-your-own boxes: every piece named by a box line, looked up
   // tenant-scoped. The box's price is its own product price; what is checked
@@ -1165,6 +1179,10 @@ export async function submitCheckout(
     orderId && proofSecret && offersAfterOrder && thankYouPageShowsOffers(tenant.store_config_v2)
       ? await dealsOpenAtCheckout(supabase, payload.tenantId, orderData.items, dealsRead)
       : [];
+  if (typeof createdRowId === "string" && !draftView && visitorKey && priceTests.length > 0) {
+    const orderProductIds = orderData.items.map((i) => i.product_id);
+    after(() => recordPriceTestOrder(tenant.id, priceTests, visitorKey, createdRowId, orderProductIds));
+  }
   if (typeof createdRowId === "string" && !draftView) {
     const formEvents = formOfferEvents(tenant.id, createdRowId, payload.offerShown, bumpOffers, orderData.items);
     if (formEvents.length > 0) after(() => recordOfferEvents(supabase, formEvents));

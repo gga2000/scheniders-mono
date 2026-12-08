@@ -12,6 +12,7 @@ import {
   type LocaleCode,
 } from "@scheniders/shared";
 import { consentVersion } from "@scheniders/shared/consent-version";
+import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/price-tests";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { clientIp, consumeRateLimit, type RateLimitResult } from "@/lib/rate-limit";
 import { resolveStoreTenant } from "@/lib/route-guards";
@@ -180,7 +181,18 @@ async function catalogueLines(
     for (const v of rows) variants.set(v.id, v);
   }
 
-  const byId = new Map(products.map((p) => [p.id, p]));
+  // A product under a running price test is priced at this visitor's arm,
+  // so the order the cart may become carries the price they were shown
+  // (lib/price-tests). Rescued carts are not counted in the test's report:
+  // the capture has no order yet to tag, and a staff call is not the price
+  // working on its own.
+  const testPrices = visitorPrices(await runningPriceTestsFresh(tenantId), await currentVisitorKey());
+  const byId = new Map(
+    products.map((p) => {
+      const hit = testPrices.get(p.id);
+      return [p.id, hit ? { ...p, price: hit.arm.price, website_price: null } : p];
+    }),
+  );
   const lines: CaptureLine[] = [];
   const seen = new Set<string>();
   for (const i of items) {

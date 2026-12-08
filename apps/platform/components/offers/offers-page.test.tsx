@@ -24,6 +24,7 @@ vi.mock("@/hooks/use-language", () => ({
 vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => state.can }) }));
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn() }));
 vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => state.playApp }));
+vi.mock("@/hooks/use-price-tests", () => ({ usePriceTests: () => ({ data: [] }) }));
 vi.mock("@/hooks/use-tenant", () => ({ useTenant: () => ({ data: { plan: state.plan }, isSuccess: true }) }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: state.products }) }));
 vi.mock("@/hooks/use-categories-query", () => ({ useCategoriesQuery: () => ({ data: [{ id: "c1", name: "Care" }] }) }));

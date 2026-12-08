@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// No price test runs unless a test sets one (lib/price-tests).
+vi.mock("@/lib/price-tests", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/price-tests")>()),
+  runningPriceTests: vi.fn(async () => []),
+  runningPriceTestsFresh: vi.fn(async () => []),
+  currentVisitorKey: vi.fn(async () => undefined),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceClient: vi.fn(),
 }));

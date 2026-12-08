@@ -14,6 +14,7 @@
 // Server-only: service-role reads, always scoped to the tenant.
 // =====================================================================
 
+import { currentVisitorKey, runningPriceTests, visitorPrices } from "./price-tests";
 import {
   eligiblePostPurchaseDeals,
   isBuilderConfig,
@@ -121,7 +122,7 @@ export async function loadOrderable(
 ): Promise<Map<string, OrderableProduct>> {
   const out = new Map<string, OrderableProduct>();
   if (ids.length === 0) return out;
-  const [productsRead, tiersRead, hasVariants] = await Promise.all([
+  const [productsRead, tiersRead, hasVariants, priceTests, visitorKey] = await Promise.all([
     svc
       .from("products")
       .select("id, name, short_name, image_url, tag_color, price, website_price, compare_at_price, status, is_visible, is_archived, is_supply, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out")
@@ -142,7 +143,12 @@ export async function loadOrderable(
     // the shopper never chose a size, and the checkout refuses such lines
     // too (lib/variant-products). Such products are not offered.
     productsSoldByVariant(svc, tenantId, [...ids]),
+    // A deal on a product under a price test is measured against the price
+    // this shopper was shown for it (lib/price-tests).
+    runningPriceTests(tenantId),
+    currentVisitorKey(),
   ]);
+  const testPrices = visitorPrices(priceTests, visitorKey);
   if (productsRead.error) throw new DealReadError(`product read failed: ${productsRead.error.message}`);
   if (tiersRead.error) throw new DealReadError(`tier read failed: ${tiersRead.error.message}`);
 
@@ -156,7 +162,7 @@ export async function loadOrderable(
   for (const p of productsRead.data ?? []) {
     if (hasVariants.has(p.id)) continue;
     if (storefrontAvailable(p) <= 0) continue;
-    const listed = Number(p.website_price ?? p.price) || 0;
+    const listed = testPrices.get(p.id)?.arm.price ?? (Number(p.website_price ?? p.price) || 0);
     if (listed <= 0) continue;
     const base = resolveTierPrice(tiersByProduct.get(p.id), 1, listed);
     const compare = Number(p.compare_at_price) || 0;
