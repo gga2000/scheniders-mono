@@ -1,0 +1,260 @@
+"use client";
+
+import { useState } from "react";
+import { Minus, Mic, Package, Plus, Trash2, Truck } from "lucide-react";
+import { useTextDir } from "@/hooks/use-language";
+import { toWholeIqd } from "@/lib/order-money";
+import { orderItemLabel } from "@/lib/orders/item-label";
+import { discountForRule, inferDiscountRule, type DiscountRule } from "@/lib/orders/discount-rule";
+import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
+import { QuickAddRow } from "../quick-add-row";
+import { OrderWindowDiscount } from "../order-window/order-window-discount";
+import { OrderWindowPayment } from "../order-window/order-window-payment";
+import { SectionTitle } from "../order-window/order-window-section";
+import { OW_CARD, OW_CHIP_BTN, OW_FIELD } from "../order-window/ui";
+import type { CreateOrderModel } from "./use-create-order-model";
+import { PrimeFeeLine } from "./prime-fee-line";
+import { FillMark } from "./fill-effect";
+
+const PHOTO = "h-12 w-12 shrink-0 rounded-[12px]";
+
+/**
+ * Left column of the New order window: what is being ordered, as one card the
+ * same as the order window while editing. The lines, the shop's usual few
+ * products in one press, the discount, how it is paid and the total.
+ */
+export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
+    const dir = useTextDir();
+    const {
+        t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
+        editingPriceIndex, setEditingPriceIndex, discount, setDiscount, deliveryFee, setDeliveryFee,
+        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard,
+    } = m;
+    const items = formData.items;
+    const isTake = orderType === "take";
+
+    // The rule the discount chips show. A discount set from elsewhere (a reader,
+    // a draft, «مسح») does not match the remembered rule, so the chips then
+    // show what the amount itself reads as.
+    const [rule, setRule] = useState<DiscountRule | null>(null);
+    const shownRule = rule && discountForRule(rule, subtotal, actualDeliveryFee) === discount
+        ? rule
+        : inferDiscountRule(discount, subtotal, actualDeliveryFee);
+    const applyRule = (next: DiscountRule) => {
+        setRule(next);
+        setDiscount(discountForRule(next, subtotal, actualDeliveryFee));
+    };
+    // A rule that follows the order (a percent, "round the total") moves with each added line.
+    const followRule = (nextSubtotal: number) => {
+        if (shownRule.kind !== "amount") setDiscount(discountForRule(shownRule, nextSubtotal, actualDeliveryFee));
+    };
+    const lineSum = (lines: typeof items) => lines.reduce((sum, line) => sum + (Number(line.price) || 0) * (Number(line.quantity) || 0), 0);
+    const setQuantity = (index: number, quantity: number) => {
+        updateItem(index, "quantity", quantity);
+        followRule(lineSum(items.map((line, i) => (i === index ? { ...line, quantity } : line))));
+    };
+
+    const prepaid = formData.payment_status === "prepaid";
+
+    return (
+        <section className={cn(OW_CARD, "shrink-0 overflow-hidden")} data-create-order-products="">
+            <div className="flex min-h-[52px] items-center gap-2 px-[18px] py-2">
+                <h3>
+                    <SectionTitle tone="products" icon={<Package />} className="text-[15px] text-foreground">{t("orders.create.products")}</SectionTitle>
+                </h3>
+                {items.length > 0 && <span className="text-xs text-muted tabular-nums"><bdi dir={dir}>{items.length} {t("orderDetail.item")}</bdi></span>}
+                <button
+                    type="button"
+                    onClick={() => setShowProductPicker(true)}
+                    className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-green-300 bg-green-50 px-3 text-xs font-semibold text-green-800 transition-colors hover:bg-green-100 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300"
+                >
+                    <Plus className="h-3.5 w-3.5" />
+                    {t("orderDetail.addProduct")}
+                </button>
+            </div>
+
+            <div className="relative isolate border-t border-[var(--card-border)]">
+                {errors.items && <p className="mx-[18px] mt-2.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-400">{errors.items}</p>}
+                {items.length === 0 ? (
+                    <button
+                        type="button"
+                        onClick={() => setShowProductPicker(true)}
+                        data-error={!!errors.items}
+                        className={cn(
+                            "mx-[18px] my-2.5 flex w-[calc(100%-36px)] items-center justify-center gap-2 rounded-xl border border-dashed py-4 text-xs font-semibold transition-colors",
+                            errors.items
+                                ? "animate-shake border-red-300 bg-red-50/50 text-red-500"
+                                : "border-[var(--ow-line)] text-muted hover:border-green-400 hover:bg-green-50/40 hover:text-green-700",
+                        )}
+                    >
+                        <Package className="h-4 w-4" />
+                        {t("orders.create.clickToAdd")}
+                    </button>
+                ) : (
+                    <div data-fill-target className="divide-y divide-[var(--card-border)]">
+                        {items.map((item, index) => (
+                            <div key={index} className="flex items-center gap-3.5 px-[18px] py-2.5">
+                                {item.image_url ? (
+                                    <img loading="lazy" decoding="async" src={item.image_url} alt="" className={cn(PHOTO, "object-cover")} />
+                                ) : (
+                                    <div className={cn(PHOTO, "flex items-center justify-center bg-[var(--background)]")}>
+                                        <Package className="h-5 w-5 text-muted" />
+                                    </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[15px] font-bold text-foreground">{orderItemLabel(item)}</p>
+                                    <div className="mt-1 flex items-center gap-2 text-xs text-muted tabular-nums">
+                                        {/* The unit price, changed in place: a reseller's price, a gift at 0. */}
+                                        {editingPriceIndex === index ? (
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                value={item.price}
+                                                onChange={(e) => updateItem(index, "price", toWholeIqd(e.target.value))}
+                                                onBlur={() => setEditingPriceIndex(null)}
+                                                onKeyDown={(e) => e.key === "Enter" && setEditingPriceIndex(null)}
+                                                autoFocus
+                                                aria-label={t("orders.create.win.unitPrice")}
+                                                className={cn(OW_FIELD, "h-7 w-28 rounded-lg px-2 text-xs tabular-nums")}
+                                            />
+                                        ) : (
+                                            <button type="button" onClick={() => setEditingPriceIndex(index)} title={t("orders.create.win.unitPrice")} className="rounded-md px-1 -mx-1 hover:bg-[var(--background)] hover:text-foreground">
+                                                {formatIQD(item.price)}
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => updateItem(index, "is_open_box", !item.is_open_box)}
+                                            aria-pressed={Boolean(item.is_open_box)}
+                                            className={cn(OW_CHIP_BTN, "h-[22px] rounded-[7px] px-2 text-[11.5px]", item.is_open_box && "border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200")}
+                                        >
+                                            {item.is_open_box ? t("orders.create.openBox") : t("orders.create.newItem")}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="flex h-9 shrink-0 items-center rounded-xl border border-[var(--ow-line)]">
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuantity(index, Math.max(1, item.quantity - 1))}
+                                        disabled={item.quantity <= 1}
+                                        className="flex h-full w-9 items-center justify-center rounded-l-xl text-foreground hover:bg-[var(--background)] disabled:opacity-35"
+                                        aria-label={t("orderWindow.items.less")}
+                                    >
+                                        <Minus className="h-3.5 w-3.5" />
+                                    </button>
+                                    <span className="w-7 text-center text-sm font-bold tabular-nums text-foreground">{item.quantity}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuantity(index, item.quantity + 1)}
+                                        className="flex h-full w-9 items-center justify-center rounded-r-xl text-foreground hover:bg-[var(--background)]"
+                                        aria-label={t("orderWindow.items.more")}
+                                    >
+                                        <Plus className="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                                <span className="w-[104px] shrink-0 text-right text-[15px] font-bold tabular-nums text-foreground">{formatIQD(item.price * item.quantity)}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        removeItem(index);
+                                        followRule(lineSum(items.filter((_, i) => i !== index)));
+                                    }}
+                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400"
+                                    title={t("orderDetail.deleteItem")}
+                                    aria-label={t("orderDetail.deleteItem")}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+                <FillMark field="items" />
+            </div>
+
+            {/* The shop's usual few products in one press; «إضافة منتج» above opens the whole list. */}
+            <QuickAddRow
+                items={items}
+                onAdd={(line) => {
+                    handleProductSelect(line);
+                    followRule(lineSum([...items, line]));
+                }}
+                onQuantity={setQuantity}
+                onBrowse={() => setShowProductPicker(true)}
+                className="border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5"
+            />
+
+            {!isTake && items.length > 0 && (
+                <>
+                    <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
+                        <OrderWindowDiscount subtotal={subtotal} delivery={actualDeliveryFee} discount={discount} rule={shownRule} onRule={applyRule} />
+                    </div>
+                    <div className="relative isolate border-t border-[var(--card-border)] px-[18px] py-2.5">
+                        <OrderWindowPayment
+                            status={formData.payment_status}
+                            codAmount={prepaid ? 0 : total}
+                            isGift={orderType === "delivery" && (formData.is_gift ?? false)}
+                            onStatus={(status) => updateField("payment_status", status)}
+                            onGift={(isGift) => updateField("is_gift", isGift)}
+                        />
+                        <FillMark field="payment_status" />
+                        {/* Voice heard "already paid": asked, never filled in by itself. */}
+                        {prepaidHeard && !prepaid && (
+                            <button
+                                type="button"
+                                data-prepaid-heard
+                                onClick={confirmPrepaidHeard}
+                                className="mt-2 flex items-center gap-1 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/60 px-2.5 py-1 text-[11px] font-medium text-emerald-700 transition-all hover:bg-emerald-100"
+                            >
+                                <Mic className="h-3 w-3" />
+                                {t("voice.order.prepaidConfirm")}
+                            </button>
+                        )}
+                    </div>
+                </>
+            )}
+
+            {items.length > 0 && (
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5" data-create-order-total="">
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <span className="text-[15px] font-bold text-foreground">{t("orders.create.grandTotal")}</span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted">
+                            <bdi dir={dir}>
+                                {[
+                                    `${t("orderWindow.items.subtotal")} ${formatIQD(subtotal)}`,
+                                    discount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-discount)}`,
+                                ].filter(Boolean).join(" · ")}
+                            </bdi>
+                            {/* The delivery fee the customer pays on top, when the shop charges one. */}
+                            {orderType === "delivery" && (
+                                <span className="inline-flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        aria-pressed={includeDeliveryFee}
+                                        onClick={() => setIncludeDeliveryFee(!includeDeliveryFee)}
+                                        className={cn(OW_CHIP_BTN, "h-6 rounded-[7px] px-2 text-[11.5px]", includeDeliveryFee && "border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-50 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-200")}
+                                    >
+                                        <Truck className="h-3 w-3" />
+                                        {t("orderDetail.deliveryFee")}
+                                    </button>
+                                    {includeDeliveryFee && (
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={deliveryFee}
+                                            onChange={(e) => setDeliveryFee(toWholeIqd(e.target.value))}
+                                            aria-label={t("orderDetail.deliveryFee")}
+                                            className={cn(OW_FIELD, "h-6 w-20 rounded-[7px] px-2 text-right text-[11.5px] tabular-nums")}
+                                        />
+                                    )}
+                                </span>
+                            )}
+                        </div>
+                        <PrimeFeeLine m={m} />
+                    </div>
+                    <span className="shrink-0 text-[26px] font-extrabold tracking-tight tabular-nums text-foreground">{formatIQD(total)}</span>
+                </div>
+            )}
+        </section>
+    );
+}
