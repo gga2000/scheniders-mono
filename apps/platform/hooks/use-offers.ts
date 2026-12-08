@@ -30,6 +30,7 @@ import {
 import { EMPTY_INSIGHTS, SUGGESTION_SNOOZE_DAYS, offerInsightsSchema, type OfferInsights } from "@/lib/offers/offer-suggestions";
 import { ladderSaveRows, tierRowSchema, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
 import { productRepository } from "@/lib/repositories/product-repository";
+import { fetchAllPages } from "@/lib/analytics/dashboard-order-facts";
 
 /** How far back the page counts. */
 export const OFFER_STATS_DAYS = 30;
@@ -290,13 +291,19 @@ export function useDismissedSuggestions({ enabled = true }: { enabled?: boolean 
         queryKey: keys.dismissed(tenantId),
         enabled: enabled && !!tenantId,
         queryFn: async (): Promise<Set<string>> => {
-            const { data, error } = await supabase
-                .from("offer_suggestion_dismissals")
-                .select("suggestion_key")
-                .eq("tenant_id", tenantId ?? "")
-                .gt("until", new Date().toISOString());
-            if (error) throw error;
-            return new Set((data ?? []).map((r) => r.suggestion_key));
+            const at = new Date().toISOString();
+            const rows = await fetchAllPages(async (from, to) => {
+                const { data, error } = await supabase
+                    .from("offer_suggestion_dismissals")
+                    .select("suggestion_key")
+                    .eq("tenant_id", tenantId ?? "")
+                    .gt("until", at)
+                    .order("suggestion_key", { ascending: true })
+                    .range(from, to);
+                if (error) throw error;
+                return data ?? [];
+            });
+            return new Set(rows.map((r) => r.suggestion_key));
         },
     });
 }
@@ -324,13 +331,18 @@ export function useOfferTiers({ enabled = true }: { enabled?: boolean } = {}) {
         queryKey: keys.tiers(tenantId),
         enabled: enabled && !!tenantId,
         queryFn: async (): Promise<TierRow[]> => {
-            const { data, error } = await supabase
-                .from("product_tiered_pricing")
-                .select("product_id, min_quantity, max_quantity, price")
-                .eq("tenant_id", tenantId ?? "")
-                .order("min_quantity", { ascending: true });
-            if (error) throw error;
-            return z.array(tierRowSchema).parse(data ?? []);
+            // A shop can pass the 1,000-row page cap: read every page.
+            return fetchAllPages(async (from, to) => {
+                const { data, error } = await supabase
+                    .from("product_tiered_pricing")
+                    .select("product_id, min_quantity, max_quantity, price")
+                    .eq("tenant_id", tenantId ?? "")
+                    .order("product_id", { ascending: true })
+                    .order("min_quantity", { ascending: true })
+                    .range(from, to);
+                if (error) throw error;
+                return z.array(tierRowSchema).parse(data ?? []);
+            });
         },
     });
 }

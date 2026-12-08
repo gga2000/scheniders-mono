@@ -41,7 +41,6 @@ export type OfferLineMark = {
   name?: string | null;
 };
 
-/** The after-order clock choices on the Offers page, in minutes. */
 /** An offer's dates (post_purchase_offers / product_order_bumps
  *  starts_at, ends_at); null = open on that side. */
 export interface OfferDates {
@@ -59,6 +58,7 @@ export function offerInDates(row: OfferDates, now: number = Date.now()): boolean
   return true;
 }
 
+/** The after-order clock choices on the Offers page, in minutes. */
 export const OFFER_WINDOW_CHOICES = [5, 10, 15] as const;
 
 /** Old marks: lines appended after the order before offers were named. */

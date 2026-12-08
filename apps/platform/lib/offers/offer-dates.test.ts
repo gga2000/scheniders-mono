@@ -64,4 +64,12 @@ describe("offer dates", () => {
         expect(datesToSave(draft, NOW, null, weekEnd)).toEqual({ starts_at: null, ends_at: weekEnd });
         expect(datesToSave({ ...draft, endDay: "2026-12-16" }, NOW, null, weekEnd)).toEqual({ starts_at: null, ends_at: "2026-12-16T21:00:00.000Z" });
     });
+
+    it("an ended offer can still be saved off with its end kept, never switched on", () => {
+        const end = new Date(NOW - 2 * DAY).toISOString();
+        const draft = datesDraftOf({ starts_at: null, ends_at: end }, NOW);
+        expect(datesToSave(draft, NOW, null, end)).toEqual({ problem: "ended" });
+        expect(datesToSave(draft, NOW, null, end, true)).toEqual({ starts_at: null, ends_at: end });
+    });
 });
+

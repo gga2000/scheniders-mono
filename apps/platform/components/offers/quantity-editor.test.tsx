@@ -96,4 +96,14 @@ describe("QuantityEditor", () => {
         expect((await findByRole("alert")).textContent).toContain("offers.saveFailed");
         expect(onClose).not.toHaveBeenCalled();
     });
+
+    it("steps down from a cheaper one-piece price set in the product editor", async () => {
+        const { getByTestId, getByText } = open({ tiers: [{ product_id: "fusion", min_quantity: 1, max_quantity: null, price: 30000 }] });
+        expect(getByText((_, el) => el?.tagName === "P" && /^offers\.qty\.ed\.single \W*30,000/.test(el.textContent ?? ""))).toBeTruthy();
+        fireEvent.change(getByTestId("offers-qty-total-0"), { target: { value: "62000" } });
+        fireEvent.click(getByTestId("offers-qty-save"));
+        await waitFor(() => expect(getByTestId("offers-qty-problem")).toBeTruthy());
+        expect(state.saveLadder).not.toHaveBeenCalled();
+    });
 });
+

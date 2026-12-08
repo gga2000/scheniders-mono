@@ -12,6 +12,7 @@
 // =====================================================================
 
 import { z } from "zod";
+import { scheduleOf } from "./offer-dates";
 import { hiddenReason, storePrice, type BumpRow, type DealRow, type OfferProduct } from "./offers-view";
 
 export const SUGGESTION_SNOOZE_DAYS = 30;
@@ -59,6 +60,7 @@ export function buildSuggestions({
     bumps,
     products,
     dismissed,
+    now,
 }: {
     insights: OfferInsights;
     deals: readonly DealRow[];
@@ -66,18 +68,25 @@ export function buildSuggestions({
     products: ReadonlyMap<string, OfferProduct>;
     /** Keys closed with «مو هسه» and still snoozed. */
     dismissed: ReadonlySet<string>;
+    /** Offers switched off or past their end cover nothing. */
+    now: number;
 }): OfferSuggestion[] {
-    // An order of A already opens an after-order offer when a deal names A,
-    // or names no product and no category (any order).
-    const dealCovers = (fromId: string) =>
-        deals.some(
-            (d) => d.trigger_product_ids.includes(fromId) || (d.trigger_product_ids.length === 0 && d.trigger_category_ids.length === 0),
-        );
+    const running = <T extends { is_active: boolean; starts_at: string | null; ends_at: string | null }>(rows: readonly T[]) =>
+        rows.filter((r) => r.is_active && scheduleOf(r, now).state !== "ended");
+    const liveDeals = running(deals);
+    const liveBumps = running(bumps);
+    // A deal fires after an order of A when it names A, A's category, or no
+    // product and no category (any order).
+    const dealFires = (d: DealRow, from: OfferProduct) =>
+        d.trigger_product_ids.includes(from.id) ||
+        (from.category_id != null && d.trigger_category_ids.includes(from.category_id)) ||
+        (d.trigger_product_ids.length === 0 && d.trigger_category_ids.length === 0);
+    const dealCovers = (from: OfferProduct) => liveDeals.some((d) => dealFires(d, from));
     // An add-on in A's form would compete with a thank-you offer after A
     // that already sells B (as the offer or its last chance).
-    const bumpCovers = (fromId: string, toId: string) =>
-        bumps.some((b) => b.product_id === fromId && b.bump_product_id === toId) ||
-        deals.some((d) => d.trigger_product_ids.includes(fromId) && (d.offer_product_id === toId || d.last_chance_product_id === toId));
+    const bumpCovers = (from: OfferProduct, toId: string) =>
+        liveBumps.some((b) => b.product_id === from.id && b.bump_product_id === toId) ||
+        liveDeals.some((d) => dealFires(d, from) && (d.offer_product_id === toId || d.last_chance_product_id === toId));
 
     const out: OfferSuggestion[] = [];
     const seenPairs = new Set<string>();
@@ -93,8 +102,11 @@ export function buildSuggestions({
         if (dismissed.has(key) || seenPairs.has(pair)) continue;
         const from = products.get(c.from_id);
         const to = products.get(c.to_id);
-        if (!from || !to || hiddenReason(from) !== null || hiddenReason(to) !== null) continue;
-        if (c.kind === "after" ? dealCovers(c.from_id) : bumpCovers(c.from_id, c.to_id)) continue;
+        // The trigger only has to be on sale (any option of it fires an
+        // offer); the offered product must be one the store can show.
+        const fromHidden = hiddenReason(from);
+        if (!from || !to || fromHidden === "missing" || fromHidden === "not_live" || hiddenReason(to) !== null) continue;
+        if (c.kind === "after" ? dealCovers(from) : bumpCovers(from, c.to_id)) continue;
         const store = storePrice(to);
         const price = suggestedPrice(store, to.cost);
         if (price === null) continue;

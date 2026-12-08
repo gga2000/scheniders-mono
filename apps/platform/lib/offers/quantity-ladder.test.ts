@@ -61,4 +61,20 @@ describe("quantity ladder", () => {
         expect(ladderBase({ price: 25000, variants: [{ is_enabled: true, price: 27000 }, { is_enabled: true, price: 40000 }] })).toEqual({ block: "option_prices" });
         expect(ladderBase({ price: 25000, variants: [{ is_enabled: true, price: null }, { is_enabled: true, price: 40000 }] })).toEqual({ block: "option_prices" });
     });
+
+    it("steps down from a saved one-piece price when it is lower (as the store charges)", () => {
+        const rows = [
+            { min_quantity: 1, max_quantity: 1, price: 15000 },
+            { min_quantity: 2, max_quantity: null, price: 18000 },
+        ];
+        const base = ladderBase({ price: 20000 }, rows);
+        expect(base).toEqual({ price: 15000 });
+        // 2 for 36,000 is 18,000 each: dearer than one piece, so refused.
+        expect(ladderProblem([{ pieces: 2, total: 36000 }], 15000)).toEqual({ problem: "not_cheaper", index: 0 });
+        // A one-piece row above the listed price never raises it.
+        expect(ladderBase({ price: 20000 }, [{ min_quantity: 1, max_quantity: null, price: 25000 }])).toEqual({ price: 20000 });
+        // Only a row that covers one piece counts.
+        expect(ladderBase({ price: 20000 }, [{ min_quantity: 2, max_quantity: null, price: 15000 }])).toEqual({ price: 20000 });
+    });
 });
+

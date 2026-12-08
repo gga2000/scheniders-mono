@@ -17,9 +17,13 @@ BEGIN
   IF p_ok IS NOT TRUE THEN RAISE EXCEPTION 'FAIL %', p_label; END IF;
 END $$;
 
-CREATE TRIGGER trg_offer_suggestion_dismissals_set_by
-    BEFORE INSERT OR UPDATE ON public.offer_suggestion_dismissals
-    FOR EACH ROW EXECUTE FUNCTION public.offer_suggestion_dismissals_set_by();
+-- The trigger that sets dismissed_by comes from the migration itself
+-- (offer-insights.migrations).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_offer_suggestion_dismissals_set_by') THEN
+    RAISE EXCEPTION 'FAIL trigger from migration missing';
+  END IF;
+END $$;
 
 INSERT INTO public.tenants VALUES ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000b2');
 

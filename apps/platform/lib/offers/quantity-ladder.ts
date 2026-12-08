@@ -93,17 +93,28 @@ export function ladderSaveRows(
 /** The one-piece price a product's ladder steps down from, or why it can
  *  have none. The store prices a ladder per product (the lower of an
  *  option's price and the rung's), so options at different prices would all
- *  get the same price per piece: those products cannot have a ladder. */
-export function ladderBase(product: {
-    price: number;
-    website_price?: number | null;
-    variants?: ReadonlyArray<{ is_enabled?: boolean | null; price?: number | null }>;
-}): { price: number } | { block: "option_prices" } {
+ *  get the same price per piece: those products cannot have a ladder. A
+ *  saved one-piece row (set in the product editor) lowers it, as the store's
+ *  resolveTierPrice does, so 2 pieces never cost more each than 1. */
+export function ladderBase(
+    product: {
+        price: number;
+        website_price?: number | null;
+        variants?: ReadonlyArray<{ is_enabled?: boolean | null; price?: number | null }>;
+    },
+    rows: readonly Pick<TierRow, "min_quantity" | "max_quantity" | "price">[] = [],
+): { price: number } | { block: "option_prices" } {
     const own = product.website_price != null && product.website_price > 0 ? product.website_price : product.price;
     const prices = new Set((product.variants ?? []).filter((v) => v.is_enabled !== false).map((v) => (v.price != null && v.price > 0 ? v.price : own)));
     if (prices.size > 1) return { block: "option_prices" };
     const [only] = [...prices];
-    return { price: only ?? own };
+    const listed = only ?? own;
+    let one: (typeof rows)[number] | null = null;
+    for (const r of rows) {
+        if (!Number.isFinite(r.price) || r.price < 0 || r.min_quantity > 1 || (r.max_quantity != null && r.max_quantity < 1)) continue;
+        if (!one || r.min_quantity > one.min_quantity) one = r;
+    }
+    return { price: one ? Math.min(listed, Math.round(one.price)) : listed };
 }
 
 /** A first ladder for a product with none: 2 and 3 pieces, about 7% and

@@ -47,7 +47,7 @@ import {
 } from "@/lib/offers/offers-view";
 import { scheduleOf, shortDay, type Schedule } from "@/lib/offers/offer-dates";
 import { EMPTY_INSIGHTS, buildSuggestions } from "@/lib/offers/offer-suggestions";
-import { rungsOf, type TierRow } from "@/lib/offers/quantity-ladder";
+import { type TierRow } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
 import { OfferCard, type OfferCardNote } from "./offer-card";
 import { DeleteOfferDialog, LossDialog } from "./offer-dialogs";
@@ -64,15 +64,16 @@ const TRIGGER_NAMES = 3;
 const DAYS_LEFT_PILL = 3;
 
 /** A ladder per product, in the order the products were first priced. */
+/** Each product with a ladder (a row for 2+ pieces), with all its rows: a
+ *  one-piece row sets the price the ladder steps down from. */
 function laddersOf(rows: readonly TierRow[]): Array<{ productId: string; rows: TierRow[] }> {
     const by = new Map<string, TierRow[]>();
     for (const r of rows) {
-        if (r.min_quantity < 2) continue;
         const list = by.get(r.product_id) ?? [];
         list.push(r);
         by.set(r.product_id, list);
     }
-    return [...by.entries()].map(([productId, list]) => ({ productId, rows: list }));
+    return [...by.entries()].filter(([, list]) => list.some((r) => r.min_quantity >= 2)).map(([productId, list]) => ({ productId, rows: list }));
 }
 
 type Toggle = { source: "deal" | "bump"; ids: string[]; active: boolean; loss: number | null };
@@ -128,9 +129,9 @@ export function OffersPage() {
     const ideas = useMemo(
         () =>
             canEdit && insights.data && dismissed.data && deals.data && bumps.data
-                ? buildSuggestions({ insights: insights.data, deals: deals.data, bumps: bumps.data, products: byId, dismissed: dismissed.data })
+                ? buildSuggestions({ insights: insights.data, deals: deals.data, bumps: bumps.data, products: byId, dismissed: dismissed.data, now })
                 : [],
-        [canEdit, insights.data, dismissed.data, deals.data, bumps.data, byId],
+        [canEdit, insights.data, dismissed.data, deals.data, bumps.data, byId, now],
     );
 
     const plan = tenant.data?.plan ?? null;
@@ -406,7 +407,7 @@ export function OffersPage() {
                                     <QuantityCard
                                         key={l.productId}
                                         product={byId.get(l.productId)}
-                                        rungs={rungsOf(l.rows)}
+                                        rows={l.rows}
                                         took={insights.isSuccess ? (tookByProduct.get(l.productId) ?? { orders: 0, multi: 0 }) : null}
                                         canEdit={canEdit}
                                         onEdit={() => setQuantity({ productId: l.productId })}

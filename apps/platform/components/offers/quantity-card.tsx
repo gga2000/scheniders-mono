@@ -2,8 +2,8 @@
 
 import { Pencil } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
-import { hiddenReason, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
-import { ladderBase, unitOf, type Rung } from "@/lib/offers/quantity-ladder";
+import { hiddenReason, type OfferProduct } from "@/lib/offers/offers-view";
+import { ladderBase, rungsOf, unitOf, type TierRow } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
 import { CARD, ICON_BTN, ProductThumb } from "./offers-ui";
 
@@ -11,13 +11,14 @@ import { CARD, ICON_BTN, ProductThumb } from "./offers-ui";
  *  price per piece, and how many of its last 30 days' orders took 2+. */
 export function QuantityCard({
     product,
-    rungs,
+    rows,
     took,
     canEdit,
     onEdit,
 }: {
     product: OfferProduct | undefined;
-    rungs: readonly Rung[];
+    /** All its price rows (one-piece and the ladder). */
+    rows: readonly TierRow[];
     /** Its last 30 days, or null while unknown (loading, failed). */
     took: { orders: number; multi: number } | null;
     canEdit: boolean;
@@ -25,6 +26,8 @@ export function QuantityCard({
 }) {
     const { t } = useLanguage();
     const hidden = hiddenReason(product);
+    const rungs = rungsOf(rows);
+    const base = product ? ladderBase(product, rows) : null;
     return (
         <article className={cn(CARD, "flex flex-col gap-3 p-4")} data-testid={`offer-qty-${product?.id ?? "missing"}`}>
             <div className="flex items-start gap-3">
@@ -33,10 +36,10 @@ export function QuantityCard({
                     <p className="truncate text-left text-sm font-bold text-foreground" dir="auto">
                         {product?.name ?? "…"}
                     </p>
-                    {product && (
+                    {base && "price" in base && (
                         <p className="text-left text-xs text-muted" dir="auto">
                             {t("offers.qty.ed.single", {
-                                price: formatIQD(storePrice(product)),
+                                price: formatIQD(base.price),
                             })}
                         </p>
                     )}
@@ -74,7 +77,7 @@ export function QuantityCard({
                         : t("offers.qty.tookNone")}
                 </p>
             )}
-            {product && "block" in ladderBase(product) && (
+            {product && base && "block" in base && (
                 <p role="note" className="rounded-xl bg-[#E5243B]/10 px-3 py-2 text-left text-xs text-[#E5243B]" dir="auto" data-testid={`offer-qty-${product.id}-blocked`}>
                     {t("offers.qty.ed.optionPrices")}
                 </p>

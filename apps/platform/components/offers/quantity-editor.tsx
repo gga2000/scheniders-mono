@@ -30,8 +30,11 @@ interface DraftRung {
 const draftOf = (rungs: readonly Rung[]): DraftRung[] => rungs.map((r) => ({ pieces: String(r.pieces), total: String(r.total) }));
 
 /** The price a product's ladder steps down from (0 when it cannot have one). */
-const baseOf = (p: OfferProduct): number => {
-    const base = ladderBase(p);
+const baseOf = (p: OfferProduct, tiers: readonly TierRow[]): number => {
+    const base = ladderBase(
+        p,
+        tiers.filter((r) => r.product_id === p.id),
+    );
     return "price" in base ? base.price : 0;
 };
 
@@ -63,15 +66,15 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
     const saved = useMemo(() => (chosenId ? rungsOf(tiers.filter((r) => r.product_id === chosenId)) : []), [chosenId, tiers]);
     const [rows, setRows] = useState<DraftRung[]>(() => {
         if (saved.length > 0) return draftOf(saved);
-        return product && baseOf(product) > 0 ? draftOf(starterRungs(baseOf(product))) : [];
+        return product && baseOf(product, tiers) > 0 ? draftOf(starterRungs(baseOf(product, tiers))) : [];
     });
     const [showProblem, setShowProblem] = useState(false);
     const [failed, setFailed] = useState(false);
     const [lossAsk, setLossAsk] = useState<number | null>(null);
 
-    const base = product ? ladderBase(product) : null;
+    const base = product ? ladderBase(product, tiers.filter((r) => r.product_id === product.id)) : null;
     const blocked = base !== null && "block" in base;
-    const store = product ? baseOf(product) : 0;
+    const store = product ? baseOf(product, tiers) : 0;
     const rungs: Rung[] = rows.map((r) => ({
         pieces: Number(r.pieces),
         total: amountOf(r.total),
@@ -84,7 +87,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
         setChosenId(id);
         const p = byId.get(id);
         const existing = rungsOf(tiers.filter((r) => r.product_id === id));
-        setRows(existing.length > 0 ? draftOf(existing) : p && baseOf(p) > 0 ? draftOf(starterRungs(baseOf(p))) : []);
+        setRows(existing.length > 0 ? draftOf(existing) : p && baseOf(p, tiers) > 0 ? draftOf(starterRungs(baseOf(p, tiers))) : []);
     };
 
     const setRow = (i: number, patch: Partial<DraftRung>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -264,7 +267,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                         )}
 
                         {(showProblem && problem) || failed ? (
-                            <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B]" dir="auto">
+                            <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B]" dir="auto" data-testid="offers-qty-problem">
                                 {failed ? t("offers.saveFailed") : problem ? problemText(problem.problem) : null}
                             </p>
                         ) : null}

@@ -191,7 +191,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
 
     const write = async (active: boolean, confirmLoss: boolean) => {
         if (!type || !offerId) return;
-        const when = datesToSave(dates, Date.now(), keepStart, keepEnd);
+        const when = datesToSave(dates, Date.now(), keepStart, keepEnd, !active);
         if ("problem" in when) return;
         if (type === "after") {
             await saveDeal.mutateAsync({
@@ -234,7 +234,8 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
 
     const save = async (active: boolean, confirmLoss = false) => {
         setRefusal(null);
-        if (problem || datesProblem) {
+        // An ended offer can still be saved off (renamed, switched off).
+        if (problem || (datesProblem && !(datesProblem === "ended" && !active))) {
             setShowProblem(true);
             return;
         }

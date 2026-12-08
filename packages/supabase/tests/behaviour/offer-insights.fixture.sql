@@ -61,3 +61,8 @@ CREATE POLICY "offer_suggestion_dismissals_update" ON public.offer_suggestion_di
     USING (public.has_tenant_permission(tenant_id, 'products.edit'))
     WITH CHECK (public.has_tenant_permission(tenant_id, 'products.edit'));
 GRANT SELECT, INSERT, UPDATE ON public.offer_suggestion_dismissals TO authenticated;
+
+-- offer_insights (in offer-insights.migrations) calls normalize_phone; this
+-- stub lets the migration run, and the newest real definition replaces it
+-- (offer-insights.functions).
+CREATE FUNCTION public.normalize_phone(input_phone text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT input_phone $$;
