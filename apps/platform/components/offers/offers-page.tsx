@@ -63,7 +63,6 @@ const TRIGGER_NAMES = 3;
 /** Days left from which a running offer's card says how many remain. */
 const DAYS_LEFT_PILL = 3;
 
-/** A ladder per product, in the order the products were first priced. */
 /** Each product with a ladder (a row for 2+ pieces), with all its rows: a
  *  one-piece row sets the price the ladder steps down from. */
 function laddersOf(rows: readonly TierRow[]): Array<{ productId: string; rows: TierRow[] }> {

@@ -347,6 +347,22 @@ export function useOfferTiers({ enabled = true }: { enabled?: boolean } = {}) {
     });
 }
 
+const ladderCostSchema = z.enum(["ok", "below_cost", "cost_missing"]);
+export type LadderCost = z.infer<typeof ladderCostSchema>;
+
+/** The server's cost check for a ladder (ladder_cost_check): the cheapest
+ *  price per piece against the highest cost of the product and its options.
+ *  It also works for members who may not see cost, and never returns it. */
+export function useLadderCostCheck() {
+    return useMutation({
+        mutationFn: async ({ productId, unitPrice }: { productId: string; unitPrice: number }): Promise<LadderCost> => {
+            const { data, error } = await supabase.rpc("ladder_cost_check", { _product_id: productId, _unit_price: unitPrice });
+            if (error) throw error;
+            return ladderCostSchema.parse(data);
+        },
+    });
+}
+
 /** Saves one product's ladder in one transaction (save_product_children
  *  replaces only its price rows). The product's rows are read fresh first, so
  *  a one-piece row set in the product editor meanwhile is kept

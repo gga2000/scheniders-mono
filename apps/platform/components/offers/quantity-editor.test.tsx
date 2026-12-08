@@ -6,13 +6,17 @@ import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
 
 const state = vi.hoisted(() => ({
     saveLadder: vi.fn<(v: unknown) => Promise<void>>(async () => {}),
+    costCheck: vi.fn<(v: unknown) => Promise<string>>(async () => "ok"),
 }));
 
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (k: string, v?: Record<string, string | number>) => (v ? `${k} ${Object.values(v).join(" ")}` : k), language: "ar" }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn() }));
-vi.mock("@/hooks/use-offers", () => ({ useSaveLadder: () => ({ mutateAsync: state.saveLadder, isPending: false }) }));
+vi.mock("@/hooks/use-offers", () => ({
+    useSaveLadder: () => ({ mutateAsync: state.saveLadder, isPending: false }),
+    useLadderCostCheck: () => ({ mutateAsync: state.costCheck, isPending: false }),
+}));
 
 import { QuantityEditor } from "./quantity-editor";
 
@@ -29,6 +33,8 @@ afterEach(() => {
     cleanup();
     state.saveLadder.mockReset();
     state.saveLadder.mockImplementation(async () => {});
+    state.costCheck.mockReset();
+    state.costCheck.mockImplementation(async () => "ok");
 });
 
 describe("QuantityEditor", () => {
@@ -70,11 +76,13 @@ describe("QuantityEditor", () => {
     });
 
     it("asks before a step that sells below the highest cost of the product's options", async () => {
+        state.costCheck.mockResolvedValueOnce("below_cost");
         const withOptions = { ...fusion, variants: [{ is_enabled: true, price: 36750, cost: 35000 }] };
-        const { getByTestId } = open({ products: [withOptions] });
+        const { getByTestId, findByTestId } = open({ products: [withOptions] });
         fireEvent.click(getByTestId("offers-qty-save"));
+        expect((await findByTestId("offers-loss-dialog")).textContent).toContain("offers.qty.loss.body");
         expect(state.saveLadder).not.toHaveBeenCalled();
-        expect(getByTestId("offers-loss-dialog")).toBeTruthy();
+        expect(state.costCheck).toHaveBeenCalledWith({ productId: "fusion", unitPrice: 34250 });
         fireEvent.click(getByTestId("offers-loss-confirm"));
         await waitFor(() => expect(state.saveLadder).toHaveBeenCalledTimes(1));
     });
@@ -105,5 +113,20 @@ describe("QuantityEditor", () => {
         await waitFor(() => expect(getByTestId("offers-qty-problem")).toBeTruthy());
         expect(state.saveLadder).not.toHaveBeenCalled();
     });
-});
 
+    it("warns a member who may not see cost when the server says a piece sells below it", async () => {
+        state.costCheck.mockResolvedValueOnce("below_cost");
+        const { getByTestId, findByTestId } = open({ products: [{ ...fusion, cost: null }], canSeeCost: false });
+        fireEvent.click(getByTestId("offers-qty-save"));
+        expect((await findByTestId("offers-loss-dialog")).textContent).toContain("offers.qty.loss.bodyUnknown");
+        expect(state.saveLadder).not.toHaveBeenCalled();
+    });
+
+    it("asks for the product's cost first when none is saved", async () => {
+        state.costCheck.mockResolvedValueOnce("cost_missing");
+        const { getByTestId, findByRole } = open();
+        fireEvent.click(getByTestId("offers-qty-save"));
+        expect((await findByRole("alert")).textContent).toContain("offers.qty.err.cost_missing");
+        expect(state.saveLadder).not.toHaveBeenCalled();
+    });
+});

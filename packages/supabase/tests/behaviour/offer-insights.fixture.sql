@@ -66,3 +66,17 @@ GRANT SELECT, INSERT, UPDATE ON public.offer_suggestion_dismissals TO authentica
 -- stub lets the migration run, and the newest real definition replaces it
 -- (offer-insights.functions).
 CREATE FUNCTION public.normalize_phone(input_phone text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT input_phone $$;
+
+-- What ladder_cost_check reads (cost columns are hidden from members
+-- without the cost permission live; the function runs as its owner).
+CREATE TABLE public.products (
+    id uuid PRIMARY KEY,
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id),
+    cost numeric
+);
+CREATE TABLE public.product_variants (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id uuid NOT NULL REFERENCES public.products(id),
+    cost numeric,
+    is_enabled boolean
+);

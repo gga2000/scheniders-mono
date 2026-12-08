@@ -12,8 +12,11 @@ export function LossDialog({
     busy,
     onConfirm,
     onCancel,
+    kind = "offer",
 }: {
     lossPerUnit: number | null;
+    /** A quantity offer carries no «يخسر» mark, so its words leave it out. */
+    kind?: "offer" | "ladder";
     busy: boolean;
     onConfirm: () => void;
     onCancel: () => void;
@@ -26,8 +29,8 @@ export function LossDialog({
                     <DialogTitle>{t("offers.loss.title")}</DialogTitle>
                     <DialogDescription className="text-left" dir="auto">
                         {lossPerUnit !== null && lossPerUnit > 0
-                            ? t("offers.loss.body", { amount: formatIQD(lossPerUnit) })
-                            : t("offers.loss.bodyUnknown")}
+                            ? t(kind === "ladder" ? "offers.qty.loss.body" : "offers.loss.body", { amount: formatIQD(lossPerUnit) })
+                            : t(kind === "ladder" ? "offers.qty.loss.bodyUnknown" : "offers.loss.bodyUnknown")}
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="gap-2">

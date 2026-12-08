@@ -41,8 +41,9 @@ INSERT INTO public.orders (tenant_id, phone, status, items, created_at) VALUES
   ('00000000-0000-0000-0000-0000000000a1', '+9647701111111',  'delivered', jsonb_build_array(pg_temp.line('B', 15000)), now() - interval '15 days'),
   ('00000000-0000-0000-0000-0000000000a1', '07702222222',     'confirmed', jsonb_build_array(pg_temp.line('A', 20000)), now() - interval '12 days'),
   ('00000000-0000-0000-0000-0000000000a1', '07702222222',     'new',       jsonb_build_array(pg_temp.line('B', 15000)), now() - interval '7 days'),
-  -- A and C together twice; once with a bad quantity, which reads as 1.
-  ('00000000-0000-0000-0000-0000000000a1', '07703333333', 'in_transit', jsonb_build_array(pg_temp.line('A', 20000, '{"quantity": "2"}'), pg_temp.line('C', 9000)), now() - interval '3 days'),
+  -- A and C together twice; once with a bad quantity, which reads as 1, and
+  -- once with C as two option lines (2 pieces of C in one order).
+  ('00000000-0000-0000-0000-0000000000a1', '07703333333', 'in_transit', jsonb_build_array(pg_temp.line('A', 20000, '{"quantity": "2"}'), pg_temp.line('C', 9000), pg_temp.line('C', 9000, '{"variant_id": "x"}')), now() - interval '3 days'),
   ('00000000-0000-0000-0000-0000000000a1', '07704444444', 'contacted',  jsonb_build_array(pg_temp.line('A', 20000, '{"quantity": 3}'), pg_temp.line('C', 9000)), now() - interval '2 days'),
   -- None of these count: not real orders, test, deleted, return, replacement.
   ('00000000-0000-0000-0000-0000000000a1', '07705555555', 'pending_checkout', jsonb_build_array(pg_temp.line('A', 20000), pg_temp.line('B', 15000)), now() - interval '2 days'),
@@ -130,4 +131,60 @@ BEGIN
   PERFORM pg_temp.check(NOT public.offer_in_dates(NULL, now() - interval '1 second'), 'not after its end');
   PERFORM pg_temp.check(public.offer_in_dates(now(), NULL), 'starts inclusive');
   PERFORM pg_temp.check(NOT public.offer_in_dates(NULL, now()), 'ends exclusive');
+END $$;
+
+-- Two option lines of one product in one order are 2 pieces.
+DO $$
+DECLARE j jsonb;
+BEGIN
+  PERFORM set_config('test.member_of', '00000000-0000-0000-0000-0000000000a1', true);
+  SET LOCAL ROLE authenticated;
+  j := public.offer_insights('00000000-0000-0000-0000-0000000000a1');
+  PERFORM pg_temp.check(j->'quantity' @> '[{"product_id": "cccccccc-0000-0000-0000-000000000003", "orders": 2, "multi": 1}]'::jsonb,
+                        'quantity: C as two lines in one order took 2+: ' || (j->'quantity')::text);
+  RESET ROLE;
+END $$;
+
+-- ladder_cost_check: the server's cost check for a quantity offer, also for
+-- members who cannot see cost. It answers, never the cost itself.
+INSERT INTO public.products (id, tenant_id, cost) VALUES
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 10000),
+  ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 0),
+  ('cccccccc-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000a1', 5000);
+INSERT INTO public.product_variants (product_id, cost, is_enabled) VALUES
+  ('cccccccc-0000-0000-0000-000000000003', 8000, true),
+  ('cccccccc-0000-0000-0000-000000000003', 20000, false);
+DO $$
+BEGIN
+  PERFORM set_config('test.member_of', '00000000-0000-0000-0000-0000000000a1', true);
+  PERFORM set_config('test.can_edit', 'yes', true);
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.check(public.ladder_cost_check('aaaaaaaa-0000-0000-0000-000000000001', 12000) = 'ok', 'ladder above cost is ok');
+  PERFORM pg_temp.check(public.ladder_cost_check('aaaaaaaa-0000-0000-0000-000000000001', 9999) = 'below_cost', 'ladder below cost');
+  PERFORM pg_temp.check(public.ladder_cost_check('bbbbbbbb-0000-0000-0000-000000000002', 9000) = 'cost_missing', 'a cost of 0 is not on file');
+  -- The highest cost among the options on sale counts; a switched-off option does not.
+  PERFORM pg_temp.check(public.ladder_cost_check('cccccccc-0000-0000-0000-000000000003', 7000) = 'below_cost', 'an option costs more than the product');
+  PERFORM pg_temp.check(public.ladder_cost_check('cccccccc-0000-0000-0000-000000000003', 9000) = 'ok', 'a switched-off option does not count');
+  RESET ROLE;
+END $$;
+DO $$
+DECLARE refused boolean := false;
+BEGIN
+  PERFORM set_config('test.member_of', '00000000-0000-0000-0000-0000000000a1', true);
+  PERFORM set_config('test.can_edit', 'no', true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM public.ladder_cost_check('aaaaaaaa-0000-0000-0000-000000000001', 9000);
+  EXCEPTION WHEN insufficient_privilege THEN refused := true;
+  END;
+  PERFORM pg_temp.check(refused, 'ladder_cost_check needs products.edit');
+  refused := false;
+  PERFORM set_config('test.member_of', '00000000-0000-0000-0000-0000000000b2', true);
+  PERFORM set_config('test.can_edit', 'yes', true);
+  BEGIN
+    PERFORM public.ladder_cost_check('aaaaaaaa-0000-0000-0000-000000000001', 9000);
+  EXCEPTION WHEN insufficient_privilege THEN refused := true;
+  END;
+  PERFORM pg_temp.check(refused, 'another shop cannot ask about this product');
+  RESET ROLE;
 END $$;

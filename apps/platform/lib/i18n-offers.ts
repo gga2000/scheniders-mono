@@ -251,6 +251,9 @@ const en: Record<string, string> = {
     "offers.qty.err.total": "Write what they pay.",
     "offers.qty.err.not_cheaper": "A piece must come out below {price}.",
     "offers.qty.err.steps": "More pieces can't cost more per piece.",
+    "offers.qty.err.cost_missing": "This product has no cost saved. Save its cost on its product page first.",
+    "offers.qty.loss.body": "A piece sells below cost: you lose up to {amount} on each delivered order that takes it.",
+    "offers.qty.loss.bodyUnknown": "A piece comes out below this product's cost.",
     "offers.qty.saved": "Quantity offer saved",
     "offers.qty.removed": "Quantity offer removed",
 };
@@ -510,6 +513,9 @@ const ar: Record<string, string> = {
     "offers.qty.err.total": "اكتب شكد يدفع.",
     "offers.qty.err.not_cheaper": "لازم القطعة تطلع أقل من {price}.",
     "offers.qty.err.steps": "القطع الأكثر ما تطلع أغلى للقطعة.",
+    "offers.qty.err.cost_missing": "المنتج ما مسجّلة كلفته. سجّل كلفته بصفحة المنتج أول.",
+    "offers.qty.loss.body": "القطعة تطلع أقل من الكلفة: تخسر لحد {amount} بكل طلب ياخذها ويوصل.",
+    "offers.qty.loss.bodyUnknown": "القطعة تطلع أقل من كلفة المنتج.",
     "offers.qty.saved": "انحفظ عرض الكمية",
     "offers.qty.removed": "انشال عرض الكمية",
 };
