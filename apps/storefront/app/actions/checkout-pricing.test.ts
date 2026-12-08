@@ -12,6 +12,13 @@ import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
 // only stays out of the order if the checkout actually scoped its query.
 // =====================================================================
 
+// No price test runs unless a test sets one (lib/price-tests).
+vi.mock("@/lib/price-tests", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/price-tests")>()),
+  runningPriceTests: vi.fn(async () => []),
+  runningPriceTestsFresh: vi.fn(async () => []),
+  currentVisitorKey: vi.fn(async () => undefined),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceClient: vi.fn(),
 }));
@@ -34,6 +41,8 @@ import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { verifyUpsellProof } from "@/lib/order-upsell-proof";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { flushAfter } from "@/lib/testing/after-tasks";
+import { currentVisitorKey, runningPriceTestsFresh } from "@/lib/price-tests";
+import { priceTestArmFor } from "@scheniders/shared";
 
 const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const OTHER_TENANT = "0e0e0e0e-b5a6-4789-8f12-cd34ef567890";
@@ -933,5 +942,65 @@ describe("line item snapshot", () => {
     const item = recordedOrder(fake)?.items[0];
     expect(item).not.toHaveProperty("image_url");
     expect(item).not.toHaveProperty("tag_color");
+  });
+});
+
+describe("price test", () => {
+  const TEST = {
+    id: "7e57e57e-0000-4000-8000-000000000001",
+    product_id: PERFUME,
+    arms: [
+      { id: "a", price: 34750 },
+      { id: "b", price: 29750 },
+    ],
+  };
+  // One visitor key on each arm, found from the same hash the store uses.
+  const keyOnArm = (armId: string): string => {
+    for (let i = 0; ; i++) {
+      const key = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+      if (priceTestArmFor(TEST, key).id === armId) return key;
+    }
+  };
+
+  it("charges each visitor the price of their arm and tags the order with it", async () => {
+    for (const [armId, price] of [["a", 34750], ["b", 29750]] as const) {
+      vi.clearAllMocks();
+      const key = keyOnArm(armId);
+      vi.mocked(runningPriceTestsFresh).mockResolvedValue([TEST]);
+      vi.mocked(currentVisitorKey).mockResolvedValue(key);
+      const fake = install(baseTables({ product_tiered_pricing: [] }));
+      const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, price, 1)] });
+      expect(res.success).toBe(true);
+      expect(recordedOrder(fake)?.items[0]).toMatchObject({ product_id: PERFUME, price });
+      await flushAfter();
+      expect(fake.tables.price_test_visitors).toEqual([
+        expect.objectContaining({ test_id: TEST.id, visitor_key: key, arm_id: armId, tenant_id: TENANT }),
+      ]);
+      expect(fake.tables.price_test_orders).toEqual([
+        expect.objectContaining({ test_id: TEST.id, visitor_key: key, arm_id: armId, order_id: "11111111-1111-4111-8111-111111111111" }),
+      ]);
+    }
+  });
+
+  it("refuses the catalogue price from a visitor on a test arm and quotes theirs", async () => {
+    vi.mocked(runningPriceTestsFresh).mockResolvedValue([TEST]);
+    vi.mocked(currentVisitorKey).mockResolvedValue(keyOnArm("a"));
+    const fake = install(baseTables({ product_tiered_pricing: [] }));
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+    expect(res.issues).toEqual([
+      { product_id: PERFUME, variant_id: null, reason: "price_changed", new_price: 34750 },
+    ]);
+    expect(recordedOrder(fake)).toBeUndefined();
+  });
+
+  it("tags no order of a visitor who never saw the product", async () => {
+    const OTHER = "b1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+    vi.mocked(runningPriceTestsFresh).mockResolvedValue([TEST]);
+    vi.mocked(currentVisitorKey).mockResolvedValue(keyOnArm("a"));
+    const fake = install(baseTables({ products: [product(PERFUME, 35000), product(OTHER, 20000)], product_tiered_pricing: [] }));
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(OTHER, 20000, 1)] });
+    expect(res.success).toBe(true);
+    await flushAfter();
+    expect(fake.tables.price_test_orders ?? []).toEqual([]);
   });
 });

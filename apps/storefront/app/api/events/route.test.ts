@@ -2,10 +2,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServiceClient: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+vi.mock("@/lib/price-tests", () => ({ runningPriceTests: vi.fn(async () => []) }));
+vi.mock("@/lib/price-test-events", () => ({ recordPriceTestViews: vi.fn(async () => {}) }));
 
 import { POST } from "./route";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
+import { runningPriceTests } from "@/lib/price-tests";
+import { recordPriceTestViews } from "@/lib/price-test-events";
+import { flushAfter } from "@/lib/testing/after-tasks";
 
 // The limiter windows, the live-tenant check and the insert all run inside
 // record_storefront_beacon (packages/supabase/migrations/
@@ -103,5 +108,28 @@ describe("POST /api/events", () => {
     expect(res.status).toBe(204);
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
+  });
+});
+
+describe("price test exposure", () => {
+  const TEST = { id: "t1", product_id: PRODUCT, arms: [{ id: "a", price: 34750 }, { id: "b", price: 29750 }] };
+
+  it("puts a visitor who viewed the product into its running test", async () => {
+    visitorCookie(VISITOR);
+    svcWithRpc();
+    vi.mocked(runningPriceTests).mockResolvedValue([TEST]);
+    await POST(req({ tenant_id: TENANT, events: [{ type: "view_product", product_id: PRODUCT }] }));
+    await flushAfter();
+    expect(recordPriceTestViews).toHaveBeenCalledWith(TENANT, [TEST], VISITOR, [PRODUCT]);
+  });
+
+  it("records no exposure for a beacon the limiter refused", async () => {
+    visitorCookie(VISITOR);
+    const rpc = vi.fn(() => Promise.resolve({ data: "limited", error: null }));
+    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc } as never);
+    vi.mocked(runningPriceTests).mockResolvedValue([TEST]);
+    await POST(req({ tenant_id: TENANT, events: [{ type: "view_product", product_id: PRODUCT }] }));
+    await flushAfter();
+    expect(recordPriceTestViews).not.toHaveBeenCalled();
   });
 });

@@ -454,3 +454,34 @@ describe("chat screenshot fill", () => {
         logged.mockRestore();
     });
 });
+
+/**
+ * Audit 2026-12-08: «إنشاء و جديد» set its flag and created in one click, so
+ * the create read the old flag and closed the window. The choice now travels
+ * with the call.
+ */
+describe("create and new", () => {
+    const filled = {
+        customer_name: "Ali",
+        items: [{ product_id: "p1", name: "Shirt", price: 10000, quantity: 1 }],
+    };
+
+    it("keeps the window open on an empty form, and plain create closes it", async () => {
+        const onCreate = vi.fn(async () => ({ success: true }));
+        const onClose = vi.fn();
+        const { result } = renderHook(() => useCreateOrderModel({ open: true, onClose, onCreate, initialData: filled }));
+        act(() => result.current.handleOrderTypeChange("shop"));
+        await act(async () => { await result.current.handleCreate(true); });
+        expect(onCreate).toHaveBeenCalledTimes(1);
+        expect(onClose).not.toHaveBeenCalled();
+        expect(result.current.formData.customer_name).toBe("");
+
+        act(() => {
+            result.current.handleOrderTypeChange("shop");
+            result.current.setFormData((f) => ({ ...f, ...filled }));
+        });
+        await act(async () => { await result.current.handleCreate(); });
+        expect(onCreate).toHaveBeenCalledTimes(2);
+        expect(onClose).toHaveBeenCalled();
+    });
+});

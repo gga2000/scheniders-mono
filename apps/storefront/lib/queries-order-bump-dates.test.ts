@@ -38,6 +38,8 @@ vi.mock("./cached-read", () => ({
   cachedRead: (_key: unknown, _opts: unknown, read: (health: unknown) => unknown) => read({}),
 }));
 vi.mock("./supabase/server", () => ({ createSupabasePublicClient: () => state.client }));
+// No price test runs: the page shows the catalogue price.
+vi.mock("./price-tests", () => ({ withVisitorPrices: async <P>(_tenantId: string, products: P) => products }));
 
 async function addOnsFor(bumps: Row[]) {
   state.client = createFakeSupabase({

@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
 
+// No price test runs unless a test sets one (lib/price-tests).
+vi.mock("@/lib/price-tests", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/price-tests")>()),
+  runningPriceTests: vi.fn(async () => []),
+  runningPriceTestsFresh: vi.fn(async () => []),
+  currentVisitorKey: vi.fn(async () => undefined),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceClient: vi.fn(),
 }));

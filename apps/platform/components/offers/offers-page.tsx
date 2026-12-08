@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Layers, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
+import { FlaskConical, Layers, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { offersAllowed } from "@scheniders/shared";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
@@ -22,6 +22,7 @@ import {
 } from "@/hooks/use-offers";
 import { usePermission } from "@/hooks/use-permission";
 import { usePlayApp } from "@/hooks/use-play-app";
+import { usePriceTests } from "@/hooks/use-price-tests";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
@@ -88,6 +89,9 @@ export function OffersPage() {
     const { t, language } = useLanguage();
     const { can } = usePermission();
     const canEdit = can(PERMISSIONS.EDIT_PRODUCTS);
+    // A price test's results show profit, so the way in is for those who see it.
+    const canSeeMoney = can(PERMISSIONS.VIEW_FINANCIALS);
+    const priceTests = usePriceTests({ enabled: canSeeMoney });
     const tenant = useTenant();
     const inPlayApp = usePlayApp();
 
@@ -334,6 +338,12 @@ export function OffersPage() {
                     </div>
                     {!locked && (
                         <div className="flex flex-wrap items-center gap-3">
+                            {canSeeMoney && (priceTests.data?.length ?? 0) > 0 && (
+                                <Link href="/offers/price-tests" className={QUIET_BTN} data-testid="offers-price-test">
+                                    <FlaskConical className="h-4 w-4" aria-hidden="true" />
+                                    {t("offers.priceTest")}
+                                </Link>
+                            )}
                             <label className={cn(QUIET_BTN, "cursor-pointer gap-3")} data-testid="offers-pause">
                                 <span dir="auto">{paused ? t("offers.paused") : t("offers.on")}</span>
                                 <Switch

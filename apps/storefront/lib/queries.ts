@@ -3,6 +3,7 @@ import { z } from "zod";
 import { cachedRead } from "./cached-read";
 import { createSupabasePublicClient } from "./supabase/server";
 import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock";
+import { withVisitorPrices } from "./price-tests";
 import type { Tables } from "@scheniders/supabase";
 import type { PriceTier, ProductReview, ProductAttributeDef } from "@scheniders/shared";
 import { cleanOccasions, offerInDates, parseProductAttributeDefs, pieceSizeFromDimensions, pieceSizeFromMeta, resolveProductAttributes } from "@scheniders/shared";
@@ -416,7 +417,16 @@ export const listProducts = cache(
       withAttributes?: boolean;
     } = {},
   ): Promise<Product[]> =>
-    publicCache(["listProducts", tenantId, JSON.stringify(opts)], async (supabase) => {
+    // The cached catalogue is the same for everyone; a running price test
+    // then gives this visitor their own price, per request (lib/price-tests).
+    listProductsCached(tenantId, opts).then((products) => withVisitorPrices(tenantId, products)),
+);
+
+function listProductsCached(
+  tenantId: string,
+  opts: { categoryId?: string; limit?: number; offset?: number; withAttributes?: boolean },
+): Promise<Product[]> {
+  return publicCache(["listProducts", tenantId, JSON.stringify(opts)], async (supabase) => {
       let q = supabase
         .from("products")
         .select(PRODUCT_COLUMNS)
@@ -446,8 +456,8 @@ export const listProducts = cache(
       return opts.withAttributes
         ? withAttributes(supabase, tenantId, products)
         : products;
-    }),
-);
+    });
+}
 
 /** PostgREST's row cap per request on Supabase; the sitemap pages past it. */
 const SITEMAP_PAGE_SIZE = 1000;
@@ -513,8 +523,18 @@ export const getProductBySlug = cache(
     // would never match the stored value. Decode before matching, and before
     // keying the cache: otherwise "ويفر" and "%D9%88..." are two cache entries
     // for one product, each read and refreshed on its own.
-    productBySlug(tenantId, decodeSlugParam(slugOrId)),
+    productBySlug(tenantId, decodeSlugParam(slugOrId)).then((product) => withVisitorPrice(tenantId, product)),
 );
+
+/** The product page's product, and the add-ons it offers, at this visitor's
+ *  test price when a price test runs on them (lib/price-tests). */
+async function withVisitorPrice(tenantId: string, product: Product | null): Promise<Product | null> {
+  if (!product) return null;
+  const [priced] = await withVisitorPrices(tenantId, [product]);
+  return priced.order_bump_products && priced.order_bump_products.length > 0
+    ? { ...priced, order_bump_products: await withVisitorPrices(tenantId, priced.order_bump_products) }
+    : priced;
+}
 
 function productBySlug(tenantId: string, key: string): Promise<Product | null> {
   return publicCache(["getProductBySlug", tenantId, key], async (supabase) => {
@@ -822,7 +842,17 @@ export const listProductsInCategory = cache(
     categoryId: string,
     opts: { limit?: number; offset?: number; withAttributes?: boolean } = {},
   ): Promise<Product[]> =>
-    publicCache(
+    listProductsInCategoryCached(tenantId, categoryId, opts).then((products) =>
+      withVisitorPrices(tenantId, products),
+    ),
+);
+
+function listProductsInCategoryCached(
+  tenantId: string,
+  categoryId: string,
+  opts: { limit?: number; offset?: number; withAttributes?: boolean },
+): Promise<Product[]> {
+  return publicCache(
       ["listProductsInCategory", tenantId, categoryId, JSON.stringify(opts)],
       async (supabase) => {
         let q = supabase
@@ -864,8 +894,8 @@ export const listProductsInCategory = cache(
           ? withAttributes(supabase, tenantId, products)
           : products;
       },
-    ),
-);
+    );
+}
 
 /** `gallery_urls` is jsonb, so it arrives as unknown-shaped Json — coerce
  *  defensively to a clean array of non-empty strings (anything else, or a

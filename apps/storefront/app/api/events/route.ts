@@ -1,9 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { clientIp } from "@/lib/rate-limit";
 import { isLikelyBot } from "@/lib/bot-user-agent";
+import { runningPriceTests } from "@/lib/price-tests";
+import { recordPriceTestViews } from "@/lib/price-test-events";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -81,7 +83,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   // page, so a spent window, a dead tenant and a database error are all a
   // silent 204; only the error is logged.
   const ip = clientIp(req.headers);
-  const { error } = await createSupabaseServiceClient().rpc("record_storefront_beacon", {
+  const { data: recorded, error } = await createSupabaseServiceClient().rpc("record_storefront_beacon", {
     _tenant_id: tenant_id,
     _visitor_key: visitorKey,
     _visitor_key_limit_key: `events:visitor:${tenant_id}:${visitorKey}`,
@@ -92,5 +94,16 @@ export async function POST(req: Request): Promise<NextResponse> {
     ...(ip !== "unknown" ? { _ip_key: `events:ip:${ip}` } : {}),
   });
   if (error) console.error("[events] record failed:", error);
+
+  // A product page view the beacon accepted (inside its limits, live store)
+  // puts the visitor into a running price test on that product
+  // (lib/price-test-events), after the answer is sent.
+  const viewed = events.flatMap((e) => (e.type === "view_product" && e.product_id ? [e.product_id] : []));
+  if (recorded === "recorded" && viewed.length > 0) {
+    after(async () => {
+      const tests = await runningPriceTests(tenant_id);
+      if (tests.length > 0) await recordPriceTestViews(tenant_id, tests, visitorKey, viewed);
+    });
+  }
   return NO_CONTENT();
 }

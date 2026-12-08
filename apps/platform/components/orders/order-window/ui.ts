@@ -4,6 +4,31 @@
  * a tinted pill without a border is information.
  */
 
+/**
+ * The window's own colours, set on its root: field/chip outline, the soft strip
+ * tone, the body the cards sit on, the tint of a card's closing row and the
+ * picked chip (ink on light; the dark theme's own "selected" look on dark).
+ * Dark gets its own values here, so the window does not lean on the dark
+ * sheet's class-name rules. Shared by the order window and the New order window.
+ */
+export const OW_WINDOW_VARS = [
+    "[--ow-top:clamp(12px,4.4dvh,40px)] [--ow-line:#CFCAC4] [--ow-soft:var(--background-soft)] dark:[--ow-line:#4a4842] dark:[--ow-soft:#242320]",
+    "[--ow-body:#F7F4EF] [--ow-tint:#FBFAF7] dark:[--ow-body:#131211] dark:[--ow-tint:#211F1D]",
+    "[--ow-on:#1E1E1E] [--ow-on-text:#FFFFFF] [--ow-on-line:#1E1E1E]",
+    "dark:[--ow-on:rgba(229,36,59,0.12)] dark:[--ow-on-text:#E5243B] dark:[--ow-on-line:rgba(229,36,59,0.4)]",
+].join(" ");
+
+/**
+ * Where the window hangs: centred with auto margins, never a transform (a
+ * transform would trap a position: fixed dialog opened inside it), 40 px from
+ * the top so it only grows downward.
+ */
+export const OW_WINDOW_FRAME =
+    "inset-x-0 top-[var(--ow-top)] mx-auto w-[min(1160px,calc(100vw-32px))] max-h-[calc(100dvh-var(--ow-top)-16px)] rounded-[24px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]";
+
+/** The warm dim behind the window, with no blur: the list stays readable behind it. */
+export const OW_OVERLAY = "bg-[rgba(24,22,18,0.46)] backdrop-blur-none";
+
 /** A white card on the window's soft body: products, the customer rail, a note. */
 export const OW_CARD = "rounded-[18px] border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_1px_2px_rgba(60,50,30,0.04)]";
 
