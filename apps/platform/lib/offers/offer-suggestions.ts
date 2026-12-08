@@ -73,7 +73,11 @@ export function buildSuggestions({
         deals.some(
             (d) => d.trigger_product_ids.includes(fromId) || (d.trigger_product_ids.length === 0 && d.trigger_category_ids.length === 0),
         );
-    const bumpCovers = (fromId: string, toId: string) => bumps.some((b) => b.product_id === fromId && b.bump_product_id === toId);
+    // An add-on in A's form would compete with a thank-you offer after A
+    // that already sells B (as the offer or its last chance).
+    const bumpCovers = (fromId: string, toId: string) =>
+        bumps.some((b) => b.product_id === fromId && b.bump_product_id === toId) ||
+        deals.some((d) => d.trigger_product_ids.includes(fromId) && (d.offer_product_id === toId || d.last_chance_product_id === toId));
 
     const out: OfferSuggestion[] = [];
     const seenPairs = new Set<string>();

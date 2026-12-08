@@ -161,7 +161,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
 
                         {product && (
                             <div className="flex flex-col gap-2" data-testid="offers-qty-rungs">
-                                <div className="grid grid-cols-[88px_minmax(0,1fr)_40px] gap-2 px-1 text-left text-xs font-semibold text-muted" dir="auto">
+                                <div className="grid grid-cols-[88px_minmax(0,1fr)_40px] gap-2 px-1 text-left text-xs font-semibold text-muted">
                                     <span>{t("offers.qty.ed.pieces")}</span>
                                     <span>{t("offers.qty.ed.total")}</span>
                                     <span />

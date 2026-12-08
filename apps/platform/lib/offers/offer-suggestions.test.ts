@@ -61,4 +61,18 @@ describe("offer ideas", () => {
         // The same two products are one idea, the bigger one.
         expect(buildSuggestions({ ...none, insights }).map((i) => i.key)).toEqual(["after:fusion:envoy", "form:wayfer:envoy"]);
     });
+
+    it("no form add-on for B after A when the thank-you page after A already sells B", () => {
+        const deal = { trigger_product_ids: ["envoy"], trigger_category_ids: [], offer_product_id: "wayfer", last_chance_product_id: "fusion" } as unknown as Parameters<typeof buildSuggestions>[0]["deals"][number];
+        const insights = {
+            later: [],
+            together: [
+                { from_id: "envoy", to_id: "wayfer", count: 9 },
+                { from_id: "envoy", to_id: "fusion", count: 8 },
+                { from_id: "fusion", to_id: "wayfer", count: 7 },
+            ],
+            quantity: [],
+        };
+        expect(buildSuggestions({ ...none, insights, deals: [deal] }).map((i) => i.key)).toEqual(["form:fusion:wayfer"]);
+    });
 });
