@@ -4,7 +4,7 @@ import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { Fragment, type CSSProperties } from "react";
 import { GeminiBadge } from "@/components/orders/gemini-badge";
 import { cn } from "@/lib/utils";
-import { Package, AlertTriangle, Gift } from "lucide-react";
+import { Package, AlertTriangle, Gift, Sparkles } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
 import { boxSummary } from "@scheniders/shared";
@@ -21,9 +21,21 @@ import { boxSummary } from "@scheniders/shared";
  * whatever their names, a quiet «+» between them, at most two shown with a
  * «+N» for the rest, names cut short with the full one on hover.
  */
-export function CardProducts({ m, showReason = true, showUnsent = true, showPieces = true, oneLine = false }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean; showPieces?: boolean; oneLine?: boolean }) {
+export function CardProducts({ m, showReason = true, showUnsent = true, showPieces = true, oneLine = false, duplicateShown = false }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean; showPieces?: boolean; oneLine?: boolean; duplicateShown?: boolean }) {
     const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items, markImageFailed, order, orderReasonInfo, riskLevel, t, thumbnailUrl } = m;
     const attention = order.needs_attention ? (order.attention_reasons ?? []) : [];
+    const openStatus = ['new', 'contacted', 'confirmed'].includes(order.status);
+    const riskReview = (riskLevel === 'high' || riskLevel === 'blocked') && openStatus;
+    // One line (new card): the flags keep their words on one line and never shrink
+    // (the product names give way), and say nothing twice: the duplicate banner
+    // above the card already says «طلب مكرر», and one «يحتاج مراجعة» is enough.
+    const duplicateReview = hasDuplicates && !isVerifiedCustomer && openStatus && !(oneLine && (duplicateShown || riskReview));
+    const flag = (tone: string) => cn(
+        oneLine
+            ? "inline-flex h-6 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-[11px] font-bold"
+            : "inline-flex h-7 items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-bold border",
+        tone,
+    );
     return (
         <>
                     <div data-card-area="product" className="flex items-center gap-3">
@@ -76,7 +88,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 className={cn(
                                     "contents",
                                     items.length > 1 && "!flex items-center rounded-2xl border border-amber-200 bg-amber-50 p-1 dark:border-amber-500/20 dark:bg-amber-500/10",
-                                    items.length > 1 && (oneLine ? "min-w-0 flex-nowrap" : "flex-wrap gap-y-1"),
+                                    items.length > 1 && (oneLine ? "min-w-0 flex-nowrap overflow-hidden" : "flex-wrap gap-y-1"),
                                 )}
                                 data-multi-item={items.length > 1 ? "true" : undefined}
                             >
@@ -97,7 +109,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                     ))}
                                     <span
                                         className={cn(
-                                            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-medium text-foreground",
+                                            "inline-flex items-center py-1 rounded-lg text-sm font-medium text-foreground",
+                                            oneLine ? "min-w-0 gap-1 px-2" : "gap-1.5 px-2.5",
                                             items.length > 1
                                                 ? "bg-white/80 dark:bg-white/5"
                                                 : "bg-[var(--background)] border-l-[3px] dark:bg-gradient-to-r dark:from-white/5 dark:to-transparent"
@@ -107,7 +120,19 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                         style={items.length > 1 ? undefined : ({ borderLeftColor: item.tag_color || '#22c55e', "--product-hue": item.tag_color || '#22c55e' } as CSSProperties)}
                                         title={oneLine ? item.name : undefined}
                                     >
-                                        {oneLine ? <span className="max-w-[9rem] truncate">{item.name}</span> : item.name}
+                                        {oneLine ? <span className="min-w-[2.5rem] max-w-[9rem] truncate">{item.name}</span> : item.name}
+                                        {/* The product that came from an offer carries the offer's mark itself
+                                            (the separate «عرض» chip did not fit beside two products). */}
+                                        {oneLine && item.is_offer && (
+                                            <span
+                                                title={t("orders.offer.chipTip")}
+                                                aria-label={t("orders.offer.chip")}
+                                                data-testid="order-offer-mark"
+                                                className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-[#121212] text-[#EFFF00] dark:bg-[#EFFF00]/15"
+                                            >
+                                                <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                                            </span>
+                                        )}
                                         {item.variant_name?.trim() && (
                                             <span className="text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-variant">
                                                 {item.variant_name.trim()}
@@ -124,7 +149,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                                 {t("orders.card.giftWrap")}
                                             </span>
                                         )}
-                                        <span className={`px-1.5 py-0.5 rounded-md text-xs font-bold border ${quantityColor}`}>
+                                        <span className={`flex-shrink-0 px-1.5 py-0.5 rounded-md text-xs font-bold border ${quantityColor}`}>
                                             ×{item.quantity}
                                         </span>
                                         {item.is_ai_extracted && <GeminiBadge />}
@@ -154,6 +179,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                     title={items.slice(2).map((item) => `${item.name} ×${item.quantity}`).join("، ")}
                                 >
                                     +{items.length - 2}
+                                    {items.slice(2).some((item) => item.is_offer) && <Sparkles className="ms-1 inline h-3 w-3" aria-label={t("orders.offer.chip")} />}
                                 </span>
                             )}
                             {showPieces && items.length > 1 && (
@@ -163,23 +189,21 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                             )}
                             </div>
                             {/* Review Required Tag - Next to items */}
-                            {(riskLevel === 'high' || riskLevel === 'blocked') &&
-                                ['new', 'contacted', 'confirmed'].includes(order.status) && (
-                                    <span className="inline-flex h-7 items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-bold bg-red-100 text-red-700 animate-pulse border border-red-200 dark:bg-red-500/10 dark:text-rose-400 dark:border-red-500/20">
-                                        {t("orders.ui.reviewRequired")}
-                                    </span>
-                                )}
+                            {riskReview && (
+                                <span className={flag("bg-red-100 text-red-700 animate-pulse border-red-200 dark:bg-red-500/10 dark:text-rose-400 dark:border-red-500/20")}>
+                                    {t("orders.ui.reviewRequired")}
+                                </span>
+                            )}
                             {/* Review Duplicate Order Tag - Next to items */}
-                            {hasDuplicates && !isVerifiedCustomer &&
-                                ['new', 'contacted', 'confirmed'].includes(order.status) && (
-                                    <span className="inline-flex h-7 items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-bold bg-orange-100 text-orange-700 animate-pulse border border-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/20">
-                                        {t("orders.ui.reviewRequired")}
-                                    </span>
-                                )}
+                            {duplicateReview && (
+                                <span className={flag("bg-orange-100 text-orange-700 animate-pulse border-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/20")}>
+                                    {t("orders.ui.reviewRequired")}
+                                </span>
+                            )}
                             {/* Delivery Attention Flag - prominent, next to items like Review Required */}
                             {attention.some(r => r.startsWith('delivery_')) && (
-                                <span className="inline-flex h-7 items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-bold bg-amber-100 text-amber-700 animate-pulse border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">
-                                    <AlertTriangle className="w-3.5 h-3.5" />
+                                <span className={flag("bg-amber-100 text-amber-700 animate-pulse border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20")}>
+                                    <AlertTriangle className={oneLine ? "w-3 h-3" : "w-3.5 h-3.5"} />
                                     {attention.includes('delivery_prime_cancel_by_hand') ? t("orders.card.attn.delivery_prime_cancel_by_hand") :
                                         attention.includes('delivery_prime_edit_refused') ? t("orders.card.attn.delivery_prime_edit_refused") :
                                     attention.includes('delivery_price_changed') ? t("orders.card.attn.delivery_price_changed") :
@@ -196,7 +220,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                             )}
                             {/* COD risk signals stamped by the storefront at checkout (cod_risk_signals) */}
                             <CodRiskChip
-                                variant="card"
+                                variant={oneLine ? "compact" : "card"}
+                                skip={oneLine && duplicateShown ? ["duplicate_order"] : undefined}
                                 needsAttention={order.needs_attention}
                                 attentionReasons={order.attention_reasons}
                             />

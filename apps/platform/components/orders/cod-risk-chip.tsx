@@ -1,5 +1,5 @@
 import { AlertTriangle } from "lucide-react";
-import { COD_RISK_REASON_LABELS, codRiskReasonsOf } from "@scheniders/shared";
+import { COD_RISK_REASON_LABELS, codRiskReasonsOf, type CodRiskReason } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,13 +15,17 @@ export function CodRiskChip({
     needsAttention,
     attentionReasons,
     variant,
+    skip,
 }: {
     needsAttention: boolean | null | undefined;
     attentionReasons: readonly string[] | null | undefined;
-    variant: "card" | "row";
+    /** `compact`: the new order card's one-line product row (h-6, never wraps). */
+    variant: "card" | "row" | "compact";
+    /** Reasons the card already says elsewhere (the duplicate banner above it). */
+    skip?: readonly CodRiskReason[];
 }) {
     if (!needsAttention) return null;
-    const reasons = codRiskReasonsOf(attentionReasons);
+    const reasons = codRiskReasonsOf(attentionReasons).filter((r) => !skip?.includes(r));
     const [first, ...rest] = reasons;
     if (first === undefined) return null;
     const title = reasons.map((r) => COD_RISK_REASON_LABELS[r].ar).join(" · ");
@@ -42,13 +46,15 @@ export function CodRiskChip({
     return (
         <span
             className={cn(
-                "inline-flex h-7 items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-bold border",
+                variant === "compact"
+                    ? "inline-flex h-6 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-[11px] font-bold"
+                    : "inline-flex h-7 items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-bold border",
                 "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20",
             )}
             title={title}
             data-testid="cod-risk-chip"
         >
-            <AlertTriangle className="w-3.5 h-3.5" aria-hidden />
+            <AlertTriangle className={variant === "compact" ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden />
             {COD_RISK_REASON_LABELS[first].ar}
             {rest.length > 0 && <span className="opacity-70">+{rest.length}</span>}
         </span>
