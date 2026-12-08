@@ -1,6 +1,7 @@
 import { Order } from "@/lib/supabase";
 import { extractGovernorate } from "@/lib/address-validator";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { isOfferLine } from "@scheniders/shared";
 import type { Locale } from "@/lib/i18n";
 import { formatBaghdadShortDate } from "@/lib/customer-format";
 import { addDaysToDayKey, baghdadDayKey, baghdadDayStart, toBaghdadDayKey } from "@/lib/order-window";
@@ -297,6 +298,8 @@ export const getItemsDisplay = (items: Array<{ name: string; variant_name?: stri
         is_ai_extracted: item.is_ai_extracted,
         box_pieces: item.box_pieces,
         gift_wrap: item.gift_wrap === true,
+        /** The line came from an offer (add-on, after-order offer, ...); the new card marks it. */
+        is_offer: isOfferLine(item),
     }));
 };
 
