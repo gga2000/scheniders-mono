@@ -108,6 +108,19 @@ describe("analyzePriceTest", () => {
     expect(out.arms.find((x) => x.id === "b")?.profitPer100).toBe(-5000);
   });
 
+  it("splits the chance evenly while no arm has an order", () => {
+    const r = report(
+      [
+        { id: "a", price: 34750, visitors: 50 },
+        { id: "b", price: 29750, visitors: 50 },
+      ],
+      [],
+      0,
+    );
+    const out = analyzePriceTest(r, NOW, 1000);
+    expect(out.arms.map((a) => a.chanceBest)).toEqual([0.5, 0.5]);
+  });
+
   it("flags a broken visitor split", () => {
     const r = report(
       [
