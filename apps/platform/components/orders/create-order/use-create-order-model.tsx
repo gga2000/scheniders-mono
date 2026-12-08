@@ -879,7 +879,9 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         onFailure: (failure) => toast.error(t(failure === "blocked" ? "voice.blocked" : "voice.failed")),
     });
 
-    const handleCreate = async () => {
+    /** Create the order; `andNew` keeps the window open on an empty form for the next one. */
+    const handleCreate = async (andNew = false) => {
+        setCreateAndNew(andNew);
         // Normalize phones before validation
         const normalizedPhone = normalizeIraqiPhone(formData.phone);
         const normalizedSecondary = normalizeIraqiPhone(formData.secondary_phone || '');
@@ -1005,7 +1007,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 if (takeResult.success) {
                     toast.success(t("orders.create.takeRecorded"));
                     discardDraft();
-                    if (createAndNew) {
+                    if (andNew) {
                         resetForm();
                         setCreateAndNew(false);
                     } else {
@@ -1047,7 +1049,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 });
 
                 discardDraft();
-                if (createAndNew) {
+                if (andNew) {
                     resetForm();
                     setCreateAndNew(false);
                 } else {

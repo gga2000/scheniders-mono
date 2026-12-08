@@ -22,7 +22,7 @@ export type { CreateOrderModalInitialData } from "./create-order/use-create-orde
 
 export function CreateOrderModal(props: CreateOrderModalProps) {
     const m = useCreateOrderModel(props);
-    const { open, onCreate, t, limitWarning, limitBlocked, formData, isCreating, stockWarning, showProductPicker, setShowProductPicker, showBulkUpload, setShowBulkUpload, createAndNew, setCreateAndNew, handleClose, handleCancel, handleSaveDraft, canSaveDraft, hasTyped, updateField, handleProductSelect, handleClearFields, handleCreate, total } = m;
+    const { open, onCreate, t, limitWarning, limitBlocked, formData, isCreating, stockWarning, showProductPicker, setShowProductPicker, showBulkUpload, setShowBulkUpload, createAndNew, handleClose, handleCancel, handleSaveDraft, canSaveDraft, hasTyped, updateField, handleProductSelect, handleClearFields, handleCreate, total } = m;
     // Wide screens get the two-column window (create-order-window.tsx); phones keep this sheet.
     const isMobile = useIsMobile();
 
@@ -189,7 +189,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                             {/* Create & New */}
                             <button
                                 type="button"
-                                onClick={() => { setCreateAndNew(true); handleCreate(); }}
+                                onClick={() => handleCreate(true)}
                                 disabled={isCreating || !!limitBlocked}
                                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl border border-gray-200 transition-all disabled:opacity-50"
                             >

@@ -13,7 +13,6 @@ import { CreateOrderWindowHeader } from "./create-order-window-header";
 import { CreateOrderWindowProducts } from "./create-order-window-products";
 import { CreateOrderWindowCustomer } from "./create-order-window-customer";
 import { CreateOrderWindowSource } from "./create-order-window-source";
-import { CreateOrderWindowFill } from "./create-order-window-fill";
 import { CreateOrderTakeSection } from "./create-order-take-section";
 import { CreateOrderDraftNotes } from "./create-order-draft-notes";
 import { FillMark } from "./fill-effect";
@@ -33,7 +32,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
     const dir = useTextDir();
     const {
         t, language, orderType, formData, updateField, limitBlocked, limitWarning, postponeTo, stockWarning,
-        isCreating, createAndNew, setCreateAndNew, handleCreate, handleCancel, handleClose, handleSaveDraft, canSaveDraft, hasTyped, total,
+        isCreating, createAndNew, handleCreate, handleCancel, handleClose, handleSaveDraft, canSaveDraft, hasTyped, total,
     } = m;
     const isTake = orderType === "take";
 
@@ -100,7 +99,6 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                         </section>
                     ) : (
                         <>
-                            <CreateOrderWindowFill m={m} />
                             <CreateOrderWindowCustomer m={m} />
                             <CreateOrderWindowSource m={m} />
                         </>
@@ -150,7 +148,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                     </div>
                     <button
                         type="button"
-                        onClick={() => { setCreateAndNew(true); handleCreate(); }}
+                        onClick={() => handleCreate(true)}
                         disabled={isCreating || !!limitBlocked}
                         className={cn(OW_BTN, "h-11 rounded-[13px] px-4 text-sm")}
                     >
