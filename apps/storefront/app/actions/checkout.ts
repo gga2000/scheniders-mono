@@ -2,6 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import {
+  offerInDates,
   computeDeliveryFee,
   computeDiscount,
   findActiveDiscount,
@@ -431,7 +432,7 @@ export async function submitCheckout(
       .eq("tenant_id", payload.tenantId),
     supabase
       .from("product_order_bumps")
-      .select("id, product_id, bump_product_id, discount_percentage, fixed_price, is_active")
+      .select("id, product_id, bump_product_id, discount_percentage, fixed_price, is_active, starts_at, ends_at")
       .in("product_id", productIds)
       .eq("tenant_id", payload.tenantId),
     // The store's post-purchase deals: whether the thank-you page opens on
@@ -590,6 +591,8 @@ export async function submitCheckout(
       return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(bumpsErr) };
     }
     for (const row of bumpRows) {
+      // Only inside the dates the merchant set on the Offers page.
+      if (!offerInDates(row)) continue;
       bumpOffers.push({
         id: row.id,
         product_id: row.product_id,

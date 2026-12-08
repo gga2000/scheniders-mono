@@ -6,7 +6,7 @@ import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock"
 import { withVisitorPrices } from "./price-tests";
 import type { Tables } from "@scheniders/supabase";
 import type { PriceTier, ProductReview, ProductAttributeDef } from "@scheniders/shared";
-import { cleanOccasions, parseProductAttributeDefs, pieceSizeFromDimensions, pieceSizeFromMeta, resolveProductAttributes } from "@scheniders/shared";
+import { cleanOccasions, offerInDates, parseProductAttributeDefs, pieceSizeFromDimensions, pieceSizeFromMeta, resolveProductAttributes } from "@scheniders/shared";
 import type { Product, Category, ProductVariant, ProductOptionSummary, VariantSummary } from "./types";
 
 type PublicClient = ReturnType<typeof createSupabasePublicClient>;
@@ -254,7 +254,7 @@ async function withOrderBumps(
 ): Promise<Product> {
   const { data, error } = await supabase
     .from("product_order_bumps")
-    .select("id, product_id, bump_product_id, discount_percentage, fixed_price, headline, description, is_active, display_order")
+    .select("id, product_id, bump_product_id, discount_percentage, fixed_price, headline, description, is_active, display_order, starts_at, ends_at")
     .eq("tenant_id", tenantId)
     .eq("product_id", product.id)
     .eq("is_active", true)
@@ -264,9 +264,13 @@ async function withOrderBumps(
     console.error("[queries.withOrderBumps]", error);
     return product;
   }
-  if (!data || data.length === 0) return product;
+  // Only inside the dates the merchant set on the Offers page (the checkout
+  // re-checks them, so a cached page past its end date cannot sell at the
+  // add-on price).
+  const live = (data ?? []).filter((b) => offerInDates(b));
+  if (live.length === 0) return product;
 
-  const bumpIds = [...new Set(data.map((b) => b.bump_product_id))];
+  const bumpIds = [...new Set(live.map((b) => b.bump_product_id))];
   const { data: bumpRows, error: bumpProductsErr } = await supabase
     .from("products")
     .select(PRODUCT_COLUMNS)
@@ -292,7 +296,7 @@ async function withOrderBumps(
 
   return {
     ...product,
-    order_bumps: data.map((b) => ({
+    order_bumps: live.map((b) => ({
       id: b.id,
       product_id: b.product_id,
       bump_product_id: b.bump_product_id,

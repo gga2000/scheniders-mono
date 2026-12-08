@@ -1,17 +1,21 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { FlaskConical, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
+import { FlaskConical, Layers, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { offersAllowed } from "@scheniders/shared";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
 import {
     useDeleteOffer,
+    useDismissSuggestion,
+    useDismissedSuggestions,
     useOfferBumps,
     useOfferDeals,
+    useOfferInsights,
     useOfferSettings,
+    useOfferTiers,
     useOfferStats,
     useSaveOfferSettings,
     useSetOfferActive,
@@ -42,14 +46,35 @@ import {
     type DealRow,
     type OfferProduct,
 } from "@/lib/offers/offers-view";
+import { scheduleOf, shortDay, type Schedule } from "@/lib/offers/offer-dates";
+import { EMPTY_INSIGHTS, buildSuggestions } from "@/lib/offers/offer-suggestions";
+import { type TierRow } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
 import { OfferCard, type OfferCardNote } from "./offer-card";
 import { DeleteOfferDialog, LossDialog } from "./offer-dialogs";
 import { OfferEditor, type EditorTarget, type OfferType } from "./offer-editor";
+import { OfferIdeas } from "./offer-ideas";
 import { CARD, PRIMARY_BTN, Pill, QUIET_BTN } from "./offers-ui";
+import { QuantityCard } from "./quantity-card";
+import { QuantityEditor } from "./quantity-editor";
 
 /** How many trigger names a card lists before «+3 غيرهم». */
 const TRIGGER_NAMES = 3;
+
+/** Days left from which a running offer's card says how many remain. */
+const DAYS_LEFT_PILL = 3;
+
+/** Each product with a ladder (a row for 2+ pieces), with all its rows: a
+ *  one-piece row sets the price the ladder steps down from. */
+function laddersOf(rows: readonly TierRow[]): Array<{ productId: string; rows: TierRow[] }> {
+    const by = new Map<string, TierRow[]>();
+    for (const r of rows) {
+        const list = by.get(r.product_id) ?? [];
+        list.push(r);
+        by.set(r.product_id, list);
+    }
+    return [...by.entries()].filter(([, list]) => list.some((r) => r.min_quantity >= 2)).map(([productId, list]) => ({ productId, rows: list }));
+}
 
 type Toggle = { source: "deal" | "bump"; ids: string[]; active: boolean; loss: number | null };
 
@@ -79,6 +104,18 @@ export function OffersPage() {
     const saveSettings = useSaveOfferSettings();
     const setActive = useSetOfferActive();
     const deleteOffer = useDeleteOffer();
+    const tenantLoaded = tenant.isSuccess && offersAllowed(tenant.data?.plan ?? null);
+    const insights = useOfferInsights({ enabled: tenantLoaded });
+    const dismissed = useDismissedSuggestions({ enabled: tenantLoaded && canEdit });
+    const dismiss = useDismissSuggestion();
+    const tiers = useOfferTiers({ enabled: tenantLoaded });
+    const [quantity, setQuantity] = useState<{ productId: string | null } | null>(null);
+    // The cards' «يبدأ» / «باقي» / «خلص» follow the clock while the page stays open.
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(Date.now()), 60_000);
+        return () => window.clearInterval(id);
+    }, []);
 
     const [editor, setEditor] = useState<EditorTarget | null>(null);
     const [deleting, setDeleting] = useState<{ source: "deal" | "bump"; ids: string[]; title: string } | null>(null);
@@ -90,12 +127,21 @@ export function OffersPage() {
     const catName = useMemo(() => new Map(catList.map((c) => [c.id, c.name])), [catList]);
     const groups = useMemo(() => groupBumps(bumps.data ?? []), [bumps.data]);
     const dealRows = deals.data ?? [];
+    const ladders = useMemo(() => laddersOf(tiers.data ?? []), [tiers.data]);
+    const tookByProduct = useMemo(() => new Map((insights.data ?? EMPTY_INSIGHTS).quantity.map((q) => [q.product_id, q])), [insights.data]);
+    const ideas = useMemo(
+        () =>
+            canEdit && insights.data && dismissed.data && deals.data && bumps.data
+                ? buildSuggestions({ insights: insights.data, deals: deals.data, bumps: bumps.data, products: byId, dismissed: dismissed.data, now, tiers: tiers.data ?? [] })
+                : [],
+        [canEdit, insights.data, dismissed.data, deals.data, bumps.data, byId, now, tiers.data],
+    );
 
     const plan = tenant.data?.plan ?? null;
     const locked = tenant.isSuccess && !offersAllowed(plan);
     const paused = settings.data?.offers_paused ?? false;
     const helperOn = settings.data?.confirm_helper_enabled ?? false;
-    const loadFailed = deals.isError || bumps.isError || settings.isError;
+    const loadFailed = deals.isError || bumps.isError || settings.isError || tiers.isError;
 
     const productName = (id: string) => byId.get(id)?.name ?? "…";
     const triggerLine = (productIds: readonly string[], categoryIds: readonly string[]) => {
@@ -104,6 +150,30 @@ export function OffersPage() {
         const shown = names.slice(0, TRIGGER_NAMES).join(language === "ar" ? "، " : ", ");
         const more = names.length - TRIGGER_NAMES;
         return t("offers.card.when", { names: more > 0 ? `${shown} ${t("offers.card.more", { count: more })}` : shown });
+    };
+
+    /** The card's dates: a line while it runs to a day, a pill before it
+     *  starts, near its end and once it ended. */
+    const schedule = (row: { starts_at: string | null; ends_at: string | null }) => {
+        const s: Schedule = scheduleOf(row, now);
+        if (s.state === "soon") return { line: null, pill: <Pill tone="ink">{t("offers.card.soon", { day: shortDay(s.startsDay) })}</Pill> };
+        if (s.state === "ended") return { line: null, pill: <Pill tone="loss">{t("offers.card.ended")}</Pill> };
+        if (s.state === "live") {
+            return {
+                line: t("offers.card.until", { day: shortDay(s.endsDay) }),
+                pill: s.daysLeft <= DAYS_LEFT_PILL ? <Pill tone="ink">{t("offers.card.daysLeft", { count: s.daysLeft })}</Pill> : null,
+            };
+        }
+        return { line: null, pill: null };
+    };
+
+    const dismissIdea = async (key: string) => {
+        try {
+            await dismiss.mutateAsync(key);
+            toast({ title: t("offers.ideas.hidden"), variant: "success" });
+        } catch {
+            toast({ title: t("offers.saveFailed"), variant: "error" });
+        }
     };
 
     const toggle = async (next: Toggle, confirmLoss = false) => {
@@ -164,10 +234,12 @@ export function OffersPage() {
         if (n.refusalWarning) notes.push({ tone: "warn", text: t("offers.card.refusal") });
         if (hidden) notes.push({ tone: "hidden", text: t(`offers.hidden.${hidden}`) });
         const minutes = t(row.window_minutes <= 10 ? "offers.ed.minutesFew" : "offers.ed.minutesMany", { n: row.window_minutes });
+        const when = schedule(row);
         const lines = [triggerLine(row.trigger_product_ids, row.trigger_category_ids), minutes];
         if (row.last_chance_product_id && row.last_chance_price !== null) {
             lines.push(t("offers.card.lastChance", { name: productName(row.last_chance_product_id), price: formatIQD(row.last_chance_price) }));
         }
+        if (when.line) lines.push(when.line);
         const title = t("offers.card.addFor", { name: offered?.name ?? "…", price: formatIQD(row.offer_price) });
         return (
             <OfferCard
@@ -180,6 +252,7 @@ export function OffersPage() {
                 pills={
                     <>
                         <Pill>{t(`offers.card.look.${row.look}`)}</Pill>
+                        {when.pill}
                         {losing && <Pill tone="loss" testId={`offer-deal-${row.id}-losing`}>{t("offers.card.losing")}</Pill>}
                         {!row.is_active && <Pill>{t("offers.card.off")}</Pill>}
                     </>
@@ -216,6 +289,7 @@ export function OffersPage() {
         if (n.refusalWarning) notes.push({ tone: "warn", text: t("offers.card.refusal") });
         if (hidden) notes.push({ tone: "hidden", text: t(`offers.hidden.${hidden}`) });
         const title = t("offers.card.addFor", { name: offered?.name ?? "…", price: unit !== null ? formatIQD(unit) : "…" });
+        const when = schedule(group);
         return (
             <OfferCard
                 key={group.key}
@@ -223,10 +297,11 @@ export function OffersPage() {
                 image={offered?.image_url}
                 title={title}
                 name={group.headline}
-                lines={[triggerLine(group.trigger_product_ids, [])]}
+                lines={when.line ? [triggerLine(group.trigger_product_ids, []), when.line] : [triggerLine(group.trigger_product_ids, [])]}
                 pills={
                     <>
                         {group.fixed_price === null && group.discount_percentage > 0 && <Pill>{t("offers.card.percentOff", { pct: group.discount_percentage })}</Pill>}
+                        {when.pill}
                         {losing && <Pill tone="loss" testId={`offer-bump-${ids[0]}-losing`}>{t("offers.card.losing")}</Pill>}
                         {!group.is_active && <Pill>{t("offers.card.off")}</Pill>}
                     </>
@@ -311,9 +386,45 @@ export function OffersPage() {
 
                         <ShopStrip stats={stats} loading={statsQuery.isPending} />
 
-                        <div className="grid gap-5 lg:grid-cols-3">
+                        <OfferIdeas
+                            ideas={ideas}
+                            products={byId}
+                            canSeeCost={stats.can_see_cost}
+                            busy={dismiss.isPending}
+                            onDismiss={(idea) => dismissIdea(idea.key)}
+                            onMake={(idea) =>
+                                setEditor({
+                                    kind: "new",
+                                    type: idea.kind,
+                                    prefill: { type: idea.kind, triggerProductIds: [idea.fromId], offerId: idea.toId, price: idea.price },
+                                })
+                            }
+                        />
+
+                        <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
                             <Lane
                                 n={1}
+                                icon={<Layers className="h-4 w-4" aria-hidden="true" />}
+                                title={t("offers.lane.qty")}
+                                hint={t("offers.lane.qtyHint")}
+                                count={ladders.length}
+                                loading={tiers.isPending}
+                                onAdd={canEdit ? () => setQuantity({ productId: null }) : undefined}
+                                testId="offers-lane-qty"
+                            >
+                                {ladders.map((l) => (
+                                    <QuantityCard
+                                        key={l.productId}
+                                        product={byId.get(l.productId)}
+                                        rows={l.rows}
+                                        took={insights.isSuccess ? (tookByProduct.get(l.productId) ?? { orders: 0, multi: 0 }) : null}
+                                        canEdit={canEdit}
+                                        onEdit={() => setQuantity({ productId: l.productId })}
+                                    />
+                                ))}
+                            </Lane>
+                            <Lane
+                                n={2}
                                 icon={<ShoppingBag className="h-4 w-4" aria-hidden="true" />}
                                 title={t("offers.lane.form")}
                                 hint={t("offers.lane.formHint")}
@@ -325,7 +436,7 @@ export function OffersPage() {
                                 {groups.map(bumpCard)}
                             </Lane>
                             <Lane
-                                n={2}
+                                n={3}
                                 icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
                                 title={t("offers.lane.after")}
                                 hint={t("offers.lane.afterHint")}
@@ -337,7 +448,7 @@ export function OffersPage() {
                                 {dealRows.map(dealCard)}
                             </Lane>
                             <Lane
-                                n={3}
+                                n={4}
                                 icon={<PhoneCall className="h-4 w-4" aria-hidden="true" />}
                                 title={t("offers.lane.confirm")}
                                 hint={t("offers.lane.confirmHint")}
@@ -367,6 +478,19 @@ export function OffersPage() {
                     allBumps={bumps.data ?? []}
                     canSeeCost={stats.can_see_cost}
                     onClose={() => setEditor(null)}
+                    onQuantity={() => {
+                        setEditor(null);
+                        setQuantity({ productId: null });
+                    }}
+                />
+            )}
+            {quantity && (
+                <QuantityEditor
+                    productId={quantity.productId}
+                    products={products}
+                    tiers={tiers.data ?? []}
+                    canSeeCost={stats.can_see_cost}
+                    onClose={() => setQuantity(null)}
                 />
             )}
             {deleting && <DeleteOfferDialog title={deleting.title} busy={deleteOffer.isPending} onConfirm={remove} onCancel={() => setDeleting(null)} />}

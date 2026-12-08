@@ -4061,6 +4061,38 @@ export type Database = {
           },
         ]
       }
+      offer_suggestion_dismissals: {
+        Row: {
+          created_at: string
+          dismissed_by: string | null
+          suggestion_key: string
+          tenant_id: string
+          until: string
+        }
+        Insert: {
+          created_at?: string
+          dismissed_by?: string | null
+          suggestion_key: string
+          tenant_id: string
+          until: string
+        }
+        Update: {
+          created_at?: string
+          dismissed_by?: string | null
+          suggestion_key?: string
+          tenant_id?: string
+          until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_suggestion_dismissals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_deletion_log: {
         Row: {
           deleted_at: string
@@ -5042,6 +5074,7 @@ export type Database = {
           copy: Json | null
           created_at: string
           display_order: number
+          ends_at: string | null
           id: string
           is_active: boolean
           last_chance_price: number | null
@@ -5051,6 +5084,7 @@ export type Database = {
           name: string | null
           offer_price: number
           offer_product_id: string
+          starts_at: string | null
           tenant_id: string
           trigger_category_ids: string[]
           trigger_product_ids: string[]
@@ -5061,6 +5095,7 @@ export type Database = {
           copy?: Json | null
           created_at?: string
           display_order?: number
+          ends_at?: string | null
           id?: string
           is_active?: boolean
           last_chance_price?: number | null
@@ -5070,6 +5105,7 @@ export type Database = {
           name?: string | null
           offer_price: number
           offer_product_id: string
+          starts_at?: string | null
           tenant_id: string
           trigger_category_ids?: string[]
           trigger_product_ids?: string[]
@@ -5080,6 +5116,7 @@ export type Database = {
           copy?: Json | null
           created_at?: string
           display_order?: number
+          ends_at?: string | null
           id?: string
           is_active?: boolean
           last_chance_price?: number | null
@@ -5089,6 +5126,7 @@ export type Database = {
           name?: string | null
           offer_price?: number
           offer_product_id?: string
+          starts_at?: string | null
           tenant_id?: string
           trigger_category_ids?: string[]
           trigger_product_ids?: string[]
@@ -5806,12 +5844,14 @@ export type Database = {
           description: string | null
           discount_percentage: number
           display_order: number
+          ends_at: string | null
           fixed_price: number | null
           headline: string | null
           id: string
           is_active: boolean
           loss_confirmed_at: string | null
           product_id: string
+          starts_at: string | null
           tenant_id: string | null
         }
         Insert: {
@@ -5820,12 +5860,14 @@ export type Database = {
           description?: string | null
           discount_percentage?: number
           display_order?: number
+          ends_at?: string | null
           fixed_price?: number | null
           headline?: string | null
           id?: string
           is_active?: boolean
           loss_confirmed_at?: string | null
           product_id: string
+          starts_at?: string | null
           tenant_id?: string | null
         }
         Update: {
@@ -5834,12 +5876,14 @@ export type Database = {
           description?: string | null
           discount_percentage?: number
           display_order?: number
+          ends_at?: string | null
           fixed_price?: number | null
           headline?: string | null
           id?: string
           is_active?: boolean
           loss_confirmed_at?: string | null
           product_id?: string
+          starts_at?: string | null
           tenant_id?: string | null
         }
         Relationships: [
@@ -10798,6 +10842,11 @@ export type Database = {
         }[]
       }
       notification_unread_count: { Args: never; Returns: number }
+      offer_in_dates: {
+        Args: { p_ends_at: string; p_starts_at: string }
+        Returns: boolean
+      }
+      offer_insights: { Args: { _tenant_id: string }; Returns: Json }
       offer_stats: {
         Args: { _since: string; _tenant_id: string }
         Returns: Json
@@ -10954,6 +11003,10 @@ export type Database = {
       }
       save_product_children: {
         Args: { p_children: Json; p_product_id: string }
+        Returns: undefined
+      }
+      save_quantity_ladder: {
+        Args: { _confirm_loss?: boolean; _product_id: string; _rows: Json }
         Returns: undefined
       }
       set_capi_token: {

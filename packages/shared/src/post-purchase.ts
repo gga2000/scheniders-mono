@@ -136,6 +136,9 @@ export interface PostPurchaseDealRow {
    *  price. Both or neither. */
   last_chance_product_id?: string | null;
   last_chance_price?: number | null;
+  /** The merchant's dates (offerInDates); null = open on that side. */
+  starts_at?: string | null;
+  ends_at?: string | null;
 }
 
 export interface PostPurchaseDeal {

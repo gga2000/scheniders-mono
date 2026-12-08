@@ -35,6 +35,8 @@ const deal = (over: Partial<DealRow> = {}): DealRow => ({
     last_chance_price: null,
     loss_confirmed_at: null,
     display_order: 0,
+    starts_at: null,
+    ends_at: null,
     ...over,
 });
 
@@ -49,6 +51,8 @@ const bump = (over: Partial<BumpRow> = {}): BumpRow => ({
     description: null,
     display_order: 0,
     loss_confirmed_at: null,
+    starts_at: null,
+    ends_at: null,
     ...over,
 });
 
@@ -67,6 +71,13 @@ describe("which orders the confirm helper works on", () => {
 });
 
 describe("the offer the helper suggests", () => {
+    it("skips an offer outside its dates", () => {
+        const ended = { ends_at: new Date(Date.now() - 60_000).toISOString() };
+        const later = { starts_at: new Date(Date.now() + 86_400_000).toISOString() };
+        expect(pickHelperOffer(order([fusionLine]), [deal(ended)], [bump()], products)).toMatchObject({ source: "bump" });
+        expect(pickHelperOffer(order([fusionLine]), [deal(later)], [bump(later)], products)).toBeNull();
+    });
+
     it("puts an after-order offer first", () => {
         expect(pickHelperOffer(order([fusionLine]), [deal()], [bump()], products)).toMatchObject({ source: "deal", id: "d1", price: 19000, storePrice: 24000 });
     });

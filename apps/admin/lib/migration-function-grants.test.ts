@@ -30,6 +30,7 @@ const NO_REVOKE: Record<string, string> = {
   "abandoned_cart_junk_reason(text,text,text,text)": "created under the no-auto-execute default: live grants are postgres and service_role only",
   "admin_order_counts(timestamptz,text,bool,bool,text)": "created under the no-auto-execute default: live grants are postgres and service_role only; its callers are the owner's security definer trigger and staff functions",
   "get_orders_aggregates(uuid,date,date,text,text,text,text,bool,text)": "created under the no-auto-execute default; granted to authenticated on purpose",
+  "offer_in_dates(timestamptz,timestamptz)": "created under the no-auto-execute default: live grants are postgres and service_role only; pure, and only the confirm helper's security definer function calls it",
   "order_is_billable(orders)": "created under the no-auto-execute default: live grants are postgres and service_role only",
   "notification_kind(text,text)": "created under the no-auto-execute default: live grants are postgres, service_role and authenticated; pure, maps a notification type to its bell button",
   "order_items_have_offer(jsonb)": "created under the no-auto-execute default: live grants are postgres and service_role only; pure, and only the confirm helper's security definer functions call it",

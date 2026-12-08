@@ -4,6 +4,7 @@ import {
   computeDeliveryFee,
   eligiblePostPurchaseOffers,
   hasOfferLine,
+  offerInDates,
   parseDealCopy,
   postPurchaseDealExpiresAt,
   postPurchasePrice,
@@ -321,13 +322,14 @@ async function loadBumps(svc: Svc, order: OwnedOrder): Promise<BaseOffer[]> {
 
   const { data: bumpRows, error: bumpsErr } = await svc
     .from("product_order_bumps")
-    .select("id, product_id, bump_product_id, discount_percentage, fixed_price, headline, description, is_active, display_order")
+    .select("id, product_id, bump_product_id, discount_percentage, fixed_price, headline, description, is_active, display_order, starts_at, ends_at")
     .in("product_id", orderedIds)
     .eq("tenant_id", order.tenantId)
     .eq("is_active", true);
   if (bumpsErr) throw new UpsellReadError(`bump read failed: ${bumpsErr.message}`);
 
-  const bumps: OrderBumpOffer[] = (bumpRows ?? []).map((b) => ({
+  // Only inside the dates the merchant set on the Offers page.
+  const bumps: OrderBumpOffer[] = (bumpRows ?? []).filter((b) => offerInDates(b)).map((b) => ({
     id: b.id,
     product_id: b.product_id,
     bump_product_id: b.bump_product_id,

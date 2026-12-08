@@ -41,6 +41,23 @@ export type OfferLineMark = {
   name?: string | null;
 };
 
+/** An offer's dates (post_purchase_offers / product_order_bumps
+ *  starts_at, ends_at); null = open on that side. */
+export interface OfferDates {
+  starts_at?: string | null;
+  ends_at?: string | null;
+}
+
+/** True while `now` is inside an offer's dates. The database's
+ *  offer_in_dates holds the same rule for the confirm helper. */
+export function offerInDates(row: OfferDates, now: number = Date.now()): boolean {
+  const start = row.starts_at ? Date.parse(row.starts_at) : null;
+  const end = row.ends_at ? Date.parse(row.ends_at) : null;
+  if (start !== null && !(start <= now)) return false;
+  if (end !== null && !(end > now)) return false;
+  return true;
+}
+
 /** The after-order clock choices on the Offers page, in minutes. */
 export const OFFER_WINDOW_CHOICES = [5, 10, 15] as const;
 

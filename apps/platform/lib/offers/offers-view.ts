@@ -33,6 +33,8 @@ export const dealRowSchema = z.object({
     last_chance_price: z.number().nullable(),
     loss_confirmed_at: z.string().nullable(),
     display_order: z.number().nullable(),
+    starts_at: z.string().nullish().transform((v) => v ?? null),
+    ends_at: z.string().nullish().transform((v) => v ?? null),
 });
 export type DealRow = z.infer<typeof dealRowSchema>;
 
@@ -47,6 +49,8 @@ export const bumpRowSchema = z.object({
     description: z.string().nullable(),
     display_order: z.number().nullable(),
     loss_confirmed_at: z.string().nullable(),
+    starts_at: z.string().nullish().transform((v) => v ?? null),
+    ends_at: z.string().nullish().transform((v) => v ?? null),
 });
 export type BumpRow = z.infer<typeof bumpRowSchema>;
 
@@ -189,7 +193,7 @@ export interface OfferProduct {
     storefront_sold_out?: boolean;
     storefront_stock?: number | null;
     category_id?: string | null;
-    variants?: ReadonlyArray<{ is_enabled?: boolean | null }>;
+    variants?: ReadonlyArray<{ is_enabled?: boolean | null; price?: number | null; cost?: number | null }>;
 }
 
 /** The price the store sells it at today (before any offer). */
@@ -242,12 +246,15 @@ export interface BumpGroup {
     trigger_product_ids: string[];
     /** Some row was saved below cost on purpose. */
     loss_confirmed: boolean;
+    /** The group's dates (rows saved together share them). */
+    starts_at: string | null;
+    ends_at: string | null;
 }
 
 export function groupBumps(rows: readonly BumpRow[]): BumpGroup[] {
     const groups = new Map<string, BumpGroup>();
     for (const row of rows) {
-        const key = [row.bump_product_id, row.fixed_price ?? "", row.fixed_price == null ? row.discount_percentage : "", row.headline?.trim() ?? ""].join("|");
+        const key = [row.bump_product_id, row.fixed_price ?? "", row.fixed_price == null ? row.discount_percentage : "", row.headline?.trim() ?? "", row.starts_at ?? "", row.ends_at ?? ""].join("|");
         const group = groups.get(key);
         if (group) {
             group.rows.push(row);
@@ -265,6 +272,8 @@ export function groupBumps(rows: readonly BumpRow[]): BumpGroup[] {
                 is_active: row.is_active,
                 trigger_product_ids: [row.product_id],
                 loss_confirmed: row.loss_confirmed_at !== null,
+                starts_at: row.starts_at,
+                ends_at: row.ends_at,
             });
         }
     }

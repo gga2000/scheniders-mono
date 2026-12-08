@@ -16,6 +16,7 @@
 
 import { currentVisitorKey, runningPriceTests, visitorPrices } from "./price-tests";
 import {
+  offerInDates,
   eligiblePostPurchaseDeals,
   isBuilderConfig,
   isSectionEnabled,
@@ -39,7 +40,7 @@ export class DealReadError extends Error {}
 
 /** The columns every deal reader selects. */
 export const DEAL_COLUMNS =
-  "id, offer_product_id, trigger_product_ids, trigger_category_ids, offer_price, window_minutes, is_active, display_order, name, look, copy, last_chance_product_id, last_chance_price";
+  "id, offer_product_id, trigger_product_ids, trigger_category_ids, offer_price, window_minutes, is_active, display_order, name, look, copy, last_chance_product_id, last_chance_price, starts_at, ends_at";
 
 export interface OrderableProduct {
   id: string;
@@ -93,10 +94,13 @@ export async function eligibleDealsFor(
   lines: readonly OrderedLine[],
   rows: readonly PostPurchaseDealRow[],
 ): Promise<PostPurchaseDeal[]> {
-  const byCategory = rows.some((r) => (r.trigger_category_ids?.length ?? 0) > 0);
+  // Only deals inside the dates the merchant set on the Offers page.
+  const now = Date.now();
+  const live = rows.filter((r) => offerInDates(r, now));
+  const byCategory = live.some((r) => (r.trigger_category_ids?.length ?? 0) > 0);
   const paid = [...new Set(lines.filter((l) => l.price > 0).map((l) => l.product_id))];
   const categories = byCategory ? await readCategoryMap(svc, tenantId, paid) : undefined;
-  return eligiblePostPurchaseDeals(lines, rows, categories);
+  return eligiblePostPurchaseDeals(lines, live, categories);
 }
 
 /** The store's active deals. */
