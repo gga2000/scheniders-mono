@@ -131,6 +131,17 @@ describe("previewPrimeRun", () => {
         expect(errors).toHaveBeenCalledTimes(2);
         errors.mockRestore();
     });
+
+    it("reports Prime's own error when it does not answer, not \"[object Object]\" (SCHENIDERS-28)", async () => {
+        const { db } = fakeDb([order("o1")]);
+        const down = new PrimeApiError("Prime /external/calculate-shipment-charges failed (HTTP 502)", 502);
+        const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+        await previewPrimeRun(db, clientWith(async () => { throw down; }), "t1", merchant, ["o1"]);
+
+        expect(errors).toHaveBeenCalledWith(expect.stringMatching(/^Prime charge look-up failed \(BAS, \d+ IQD\):$/), down);
+        errors.mockRestore();
+    });
 });
 
 describe("primeFeeQuote", () => {

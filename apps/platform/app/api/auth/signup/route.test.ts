@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createUser = vi.fn();
 const tableInserts: { table: string; row: Record<string, unknown> }[] = [];
-const tableUpserts: { table: string; rows: unknown }[] = [];
+const tableUpserts: { table: string; rows: unknown; options?: unknown }[] = [];
 const consumeRateLimit = vi.fn();
 const verifyTurnstile = vi.fn();
 /** Results for the tenants insert, in call order; empty means success. */
@@ -17,8 +17,8 @@ function table(name: string) {
         tableInserts.push({ table: name, row });
         return chain;
     };
-    chain.upsert = (rows: unknown) => {
-        tableUpserts.push({ table: name, rows });
+    chain.upsert = (rows: unknown, options?: unknown) => {
+        tableUpserts.push({ table: name, rows, options });
         return Promise.resolve({ error: null });
     };
     chain.select = () => chain;
@@ -221,6 +221,15 @@ describe("POST /api/auth/signup", () => {
         const attributes = tableUpserts.find((u) => u.table === "product_attribute_defs")?.rows as { key: string; tenant_id: string }[];
         expect(attributes.map((a) => a.key)).toEqual(["size_chart", "material", "fit"]);
         expect(attributes.every((a) => a.tenant_id === "tenant-1")).toBe(true);
+    });
+
+    it("lets a starter attribute that leaves out a column take its default, not NULL (SCHENIDERS-2V)", async () => {
+        // size_chart sets is_filterable, material and fit leave it out: sent as
+        // one batch, a left-out key must not become NULL on a NOT NULL column.
+        const res = await POST(request({ ...base, business_types: ["clothing"] }));
+        expect(res.status).toBe(201);
+        const upsert = tableUpserts.find((u) => u.table === "product_attribute_defs");
+        expect(upsert?.options).toMatchObject({ onConflict: "tenant_id,key", ignoreDuplicates: true, defaultToNull: false });
     });
 
     it("refuses a trade that is not on the list", async () => {
