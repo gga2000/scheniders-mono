@@ -145,8 +145,9 @@ BEGIN
   RESET ROLE;
 END $$;
 
--- ladder_cost_check: the server's cost check for a quantity offer, also for
--- members who cannot see cost. It answers, never the cost itself.
+-- save_quantity_ladder: a quantity offer is saved only after the same cost
+-- check as every offer: no cost on file is refused, a piece below cost only
+-- with the member's yes. Members who may not see cost get the same answers.
 INSERT INTO public.products (id, tenant_id, cost) VALUES
   ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 10000),
   ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 0),
@@ -154,37 +155,47 @@ INSERT INTO public.products (id, tenant_id, cost) VALUES
 INSERT INTO public.product_variants (product_id, cost, is_enabled) VALUES
   ('cccccccc-0000-0000-0000-000000000003', 8000, true),
   ('cccccccc-0000-0000-0000-000000000003', 20000, false);
+INSERT INTO public.product_tiered_pricing (product_id, tenant_id, min_quantity, max_quantity, price) VALUES
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 2, NULL, 30000);
+
+CREATE FUNCTION pg_temp.save(p text, r jsonb, yes boolean DEFAULT false) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM public.save_quantity_ladder(p::uuid, r, yes);
+  RETURN 'saved';
+EXCEPTION WHEN raise_exception OR insufficient_privilege OR invalid_parameter_value THEN
+  RETURN SQLERRM;
+END $$;
+
 DO $$
 BEGIN
   PERFORM set_config('test.member_of', '00000000-0000-0000-0000-0000000000a1', true);
   PERFORM set_config('test.can_edit', 'yes', true);
   SET LOCAL ROLE authenticated;
-  PERFORM pg_temp.check(public.ladder_cost_check('aaaaaaaa-0000-0000-0000-000000000001', 12000) = 'ok', 'ladder above cost is ok');
-  PERFORM pg_temp.check(public.ladder_cost_check('aaaaaaaa-0000-0000-0000-000000000001', 9999) = 'below_cost', 'ladder below cost');
-  PERFORM pg_temp.check(public.ladder_cost_check('bbbbbbbb-0000-0000-0000-000000000002', 9000) = 'cost_missing', 'a cost of 0 is not on file');
+  PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[{"min_quantity":1,"max_quantity":1,"price":15000},{"min_quantity":2,"max_quantity":null,"price":12000}]') = 'saved', 'ladder above cost saves');
+  PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[{"min_quantity":2,"max_quantity":null,"price":9999}]') = 'offer_below_cost', 'below cost needs a yes');
+  PERFORM pg_temp.check(pg_temp.save('bbbbbbbb-0000-0000-0000-000000000002', '[{"min_quantity":2,"max_quantity":null,"price":9000}]', true) = 'offer_cost_missing', 'a cost of 0 is not on file, even with a yes');
   -- The highest cost among the options on sale counts; a switched-off option does not.
-  PERFORM pg_temp.check(public.ladder_cost_check('cccccccc-0000-0000-0000-000000000003', 7000) = 'below_cost', 'an option costs more than the product');
-  PERFORM pg_temp.check(public.ladder_cost_check('cccccccc-0000-0000-0000-000000000003', 9000) = 'ok', 'a switched-off option does not count');
+  PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":7000}]') = 'offer_below_cost', 'an option costs more than the product');
+  PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":7000}]', true) = 'saved', 'below cost saves with a yes');
+  PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":9000}]') = 'saved', 'a switched-off option does not count');
+  PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[{"min_quantity":2,"max_quantity":1,"price":12000}]') = 'ladder_rows_invalid', 'a top below the start is refused');
+  PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[{"min_quantity":2,"price":12000.5}]') = 'ladder_rows_invalid', 'whole dinars only');
+  -- Removing the ladder needs no cost; a one-piece row alone is not a ladder.
+  PERFORM pg_temp.check(pg_temp.save('bbbbbbbb-0000-0000-0000-000000000002', '[{"min_quantity":1,"max_quantity":null,"price":9000}]') = 'saved', 'no ladder, no cost check');
   RESET ROLE;
 END $$;
+SELECT pg_temp.check((SELECT array_agg(price ORDER BY min_quantity) FROM public.product_tiered_pricing WHERE product_id = 'aaaaaaaa-0000-0000-0000-000000000001') = '{15000,12000}', 'the saved ladder replaced the old rows');
+SELECT pg_temp.check((SELECT bool_and(tenant_id = '00000000-0000-0000-0000-0000000000a1') FROM public.product_tiered_pricing), 'rows carry the product''s shop');
+
 DO $$
-DECLARE refused boolean := false;
 BEGIN
   PERFORM set_config('test.member_of', '00000000-0000-0000-0000-0000000000a1', true);
   PERFORM set_config('test.can_edit', 'no', true);
   SET LOCAL ROLE authenticated;
-  BEGIN
-    PERFORM public.ladder_cost_check('aaaaaaaa-0000-0000-0000-000000000001', 9000);
-  EXCEPTION WHEN insufficient_privilege THEN refused := true;
-  END;
-  PERFORM pg_temp.check(refused, 'ladder_cost_check needs products.edit');
-  refused := false;
+  PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[]') = 'forbidden', 'saving a ladder needs products.edit');
   PERFORM set_config('test.member_of', '00000000-0000-0000-0000-0000000000b2', true);
   PERFORM set_config('test.can_edit', 'yes', true);
-  BEGIN
-    PERFORM public.ladder_cost_check('aaaaaaaa-0000-0000-0000-000000000001', 9000);
-  EXCEPTION WHEN insufficient_privilege THEN refused := true;
-  END;
-  PERFORM pg_temp.check(refused, 'another shop cannot ask about this product');
+  PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[]') = 'forbidden', 'another shop cannot touch this product');
   RESET ROLE;
 END $$;
+SELECT pg_temp.check((SELECT count(*) FROM public.product_tiered_pricing WHERE product_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 2, 'refused saves wrote nothing');

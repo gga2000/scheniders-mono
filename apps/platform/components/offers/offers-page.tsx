@@ -128,9 +128,9 @@ export function OffersPage() {
     const ideas = useMemo(
         () =>
             canEdit && insights.data && dismissed.data && deals.data && bumps.data
-                ? buildSuggestions({ insights: insights.data, deals: deals.data, bumps: bumps.data, products: byId, dismissed: dismissed.data, now })
+                ? buildSuggestions({ insights: insights.data, deals: deals.data, bumps: bumps.data, products: byId, dismissed: dismissed.data, now, tiers: tiers.data ?? [] })
                 : [],
-        [canEdit, insights.data, dismissed.data, deals.data, bumps.data, byId, now],
+        [canEdit, insights.data, dismissed.data, deals.data, bumps.data, byId, now, tiers.data],
     );
 
     const plan = tenant.data?.plan ?? null;

@@ -10546,10 +10546,6 @@ export type Database = {
       }
       inv_phase: { Args: { p_status: string }; Returns: string }
       is_tenant_admin: { Args: { p_tenant_id: string }; Returns: boolean }
-      ladder_cost_check: {
-        Args: { _product_id: string; _unit_price: number }
-        Returns: string
-      }
       log_shipping_export: {
         Args: {
           p_company: string
@@ -10864,6 +10860,10 @@ export type Database = {
       }
       save_product_children: {
         Args: { p_children: Json; p_product_id: string }
+        Returns: undefined
+      }
+      save_quantity_ladder: {
+        Args: { _confirm_loss?: boolean; _product_id: string; _rows: Json }
         Returns: undefined
       }
       set_capi_token: {

@@ -54,7 +54,6 @@ vi.mock("@/hooks/use-offers", () => ({
     useDismissSuggestion: () => ({ mutateAsync: state.dismiss, isPending: false }),
     useOfferTiers: () => ({ data: state.tiers, isPending: false }),
     useSaveLadder: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useLadderCostCheck: () => ({ mutateAsync: vi.fn(async () => "ok"), isPending: false }),
 }));
 
 import { OffersPage } from "./offers-page";

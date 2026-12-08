@@ -29,7 +29,6 @@ import {
 } from "@/lib/offers/offers-view";
 import { EMPTY_INSIGHTS, SUGGESTION_SNOOZE_DAYS, offerInsightsSchema, type OfferInsights } from "@/lib/offers/offer-suggestions";
 import { ladderSaveRows, tierRowSchema, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
-import { productRepository } from "@/lib/repositories/product-repository";
 import { fetchAllPages } from "@/lib/analytics/dashboard-order-facts";
 
 /** How far back the page counts. */
@@ -347,32 +346,18 @@ export function useOfferTiers({ enabled = true }: { enabled?: boolean } = {}) {
     });
 }
 
-const ladderCostSchema = z.enum(["ok", "below_cost", "cost_missing"]);
-export type LadderCost = z.infer<typeof ladderCostSchema>;
-
-/** The server's cost check for a ladder (ladder_cost_check): the cheapest
- *  price per piece against the highest cost of the product and its options.
- *  It also works for members who may not see cost, and never returns it. */
-export function useLadderCostCheck() {
-    return useMutation({
-        mutationFn: async ({ productId, unitPrice }: { productId: string; unitPrice: number }): Promise<LadderCost> => {
-            const { data, error } = await supabase.rpc("ladder_cost_check", { _product_id: productId, _unit_price: unitPrice });
-            if (error) throw error;
-            return ladderCostSchema.parse(data);
-        },
-    });
-}
-
-/** Saves one product's ladder in one transaction (save_product_children
- *  replaces only its price rows). The product's rows are read fresh first, so
- *  a one-piece row set in the product editor meanwhile is kept
- *  (ladderSaveRows). Empty rungs = no ladder. */
+/** Saves one product's ladder in one transaction (save_quantity_ladder
+ *  replaces its price rows). The server checks cost like every offer: it
+ *  refuses offer_cost_missing, and offer_below_cost unless confirmLoss
+ *  (offerSaveRefusal reads both), also for members who may not see cost.
+ *  The product's rows are read fresh first, so a one-piece row set in the
+ *  product editor meanwhile is kept (ladderSaveRows). Empty rungs = no ladder. */
 export function useSaveLadder() {
     const { tenantId } = useAuth();
     const invalidate = useInvalidateOffers();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async ({ productId, rungs }: { productId: string; rungs: readonly Rung[] }) => {
+        mutationFn: async ({ productId, rungs, confirmLoss = false }: { productId: string; rungs: readonly Rung[]; confirmLoss?: boolean }) => {
             if (!tenantId) throw new Error("no store");
             const { data, error } = await supabase
                 .from("product_tiered_pricing")
@@ -381,7 +366,12 @@ export function useSaveLadder() {
                 .eq("product_id", productId);
             if (error) throw error;
             const saved = z.array(tierRowSchema).parse(data ?? []);
-            await productRepository.saveChildren(productId, { product_tiered_pricing: ladderSaveRows(saved, rungs) });
+            const { error: saveError } = await supabase.rpc("save_quantity_ladder", {
+                _product_id: productId,
+                _rows: ladderSaveRows(saved, rungs),
+                _confirm_loss: confirmLoss,
+            });
+            if (saveError) throw saveError;
         },
         onSettled: async () => {
             await invalidate();

@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { useLanguage } from "@/hooks/use-language";
-import { useLadderCostCheck, useSaveLadder } from "@/hooks/use-offers";
+import { useSaveLadder } from "@/hooks/use-offers";
 import { toast } from "@/hooks/use-toast";
-import { lossPerUnit, parseAmount, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
-import { MAX_LADDER_PIECES, ladderBase, ladderProblem, rungsOf, starterRungs, unitOf, type LadderProblem, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
+import { lossPerUnit, offerSaveRefusal, parseAmount, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
+import { MAX_LADDER_PIECES, ladderBase, ladderProblem, ladderTop, rungsOf, starterRungs, unitOf, type LadderProblem, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
 import { LossDialog } from "./offer-dialogs";
 import { DANGER_BTN, FIELD, ICON_BTN, PRIMARY_BTN, ProductThumb, QUIET_BTN } from "./offers-ui";
@@ -58,7 +58,6 @@ const amountOf = (text: string): number => parseAmount(text) ?? 0;
 export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose }: Props) {
     const { t } = useLanguage();
     const saveLadder = useSaveLadder();
-    const costCheck = useLadderCostCheck();
     const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
     const withLadder = useMemo(() => new Set(tiers.filter((r) => r.min_quantity >= 2).map((r) => r.product_id)), [tiers]);
 
@@ -79,6 +78,8 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
     const base = product ? ladderBase(product, tiers.filter((r) => r.product_id === product.id)) : null;
     const blocked = base !== null && "block" in base;
     const store = product ? baseOf(product, tiers) : 0;
+    /** A top the product editor gave the ladder; saving keeps it. */
+    const top = chosenId ? ladderTop(tiers.filter((r) => r.product_id === chosenId)) : null;
     const rungs: Rung[] = rows.map((r) => ({
         pieces: Number(r.pieces),
         total: amountOf(r.total),
@@ -89,6 +90,9 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
 
     const pick = (id: string) => {
         setChosenId(id);
+        setShowProblem(false);
+        setFailed(false);
+        setCostMissing(false);
         const p = byId.get(id);
         const existing = rungsOf(tiers.filter((r) => r.product_id === id));
         setRows(existing.length > 0 ? draftOf(existing) : p && baseOf(p, tiers) > 0 ? draftOf(starterRungs(baseOf(p, tiers))) : []);
@@ -109,18 +113,22 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
             ];
         });
 
-    const write = async (next: readonly Rung[], done: string) => {
+    const write = async (next: readonly Rung[], done: string, confirmLoss = false) => {
         if (!chosenId) return;
         setFailed(false);
+        setCostMissing(false);
+        setLossAsk(null);
         try {
-            await saveLadder.mutateAsync({
-                productId: chosenId,
-                rungs: next,
-            });
+            await saveLadder.mutateAsync({ productId: chosenId, rungs: next, confirmLoss });
             toast({ title: t(done), variant: "success" });
             onClose();
-        } catch {
-            setFailed(true);
+        } catch (error) {
+            // The server checks cost like every offer, so members who may not
+            // see it are stopped too.
+            const refusal = offerSaveRefusal(error);
+            if (refusal === "below_cost") setLossAsk({ amount: loss > 0 ? loss : null });
+            else if (refusal === "cost_missing") setCostMissing(true);
+            else setFailed(true);
         }
     };
 
@@ -129,29 +137,13 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
             setShowProblem(true);
             return;
         }
-        setCostMissing(false);
-        if (!confirmLoss) {
-            // The server checks cost, so members who may not see it are
-            // warned too (the same rule as every other offer).
-            setFailed(false);
-            let verdict;
-            try {
-                verdict = await costCheck.mutateAsync({ productId: product.id, unitPrice: Math.min(...rungs.map(unitOf)) });
-            } catch {
-                setFailed(true);
-                return;
-            }
-            if (verdict === "cost_missing") {
-                setCostMissing(true);
-                return;
-            }
-            if (verdict === "below_cost") {
-                setLossAsk({ amount: loss > 0 ? loss : null });
-                return;
-            }
+        // Asks first when this member can see the loss; the server asks for
+        // everyone else.
+        if (!confirmLoss && loss > 0) {
+            setLossAsk({ amount: loss });
+            return;
         }
-        setLossAsk(null);
-        await write(rungs, "offers.qty.saved");
+        await write(rungs, "offers.qty.saved", confirmLoss);
     };
 
     const problemText = (p: LadderProblem) => t(`offers.qty.err.${p}`, { price: formatIQD(store) });
@@ -174,15 +166,20 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                                 {t("offers.qty.ed.product")}
                             </p>
                             {product && productId !== null ? (
-                                <ProductRow product={product} />
+                                <ProductRow product={product} price={store > 0 ? store : storePrice(product)} />
                             ) : product ? (
                                 <div className="flex items-center gap-2">
                                     <div className="min-w-0 flex-1">
-                                        <ProductRow product={product} />
+                                        <ProductRow product={product} price={store > 0 ? store : storePrice(product)} />
                                     </div>
                                     <button
                                         type="button"
-                                        onClick={() => setChosenId(null)}
+                                        onClick={() => {
+                                            setChosenId(null);
+                                            setShowProblem(false);
+                                            setFailed(false);
+                                            setCostMissing(false);
+                                        }}
                                         className="px-2 text-sm font-semibold text-foreground underline underline-offset-4"
                                     >
                                         {t("offers.ed.change")}
@@ -214,6 +211,11 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                                 <p className="px-1 text-left text-xs text-muted" dir="auto">
                                     {t("offers.qty.ed.single", { price: formatIQD(store) })}
                                 </p>
+                                {top !== null && (
+                                    <p className="px-1 text-left text-xs text-muted" dir="auto" data-testid="offers-qty-top">
+                                        {t("offers.qty.ed.top", { count: top })}
+                                    </p>
+                                )}
                                 {rows.map((row, i) => {
                                     const r = rungs[i];
                                     const unit = r.pieces > 0 && r.total > 0 ? unitOf(r) : null;
@@ -311,7 +313,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                             <button
                                 type="button"
                                 onClick={() => save()}
-                                disabled={saveLadder.isPending || costCheck.isPending || !product}
+                                disabled={saveLadder.isPending || !product}
                                 className={PRIMARY_BTN}
                                 data-testid="offers-qty-save"
                             >
@@ -328,7 +330,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
     );
 }
 
-function ProductRow({ product }: { product: OfferProduct }) {
+function ProductRow({ product, price }: { product: OfferProduct; price: number }) {
     const { t } = useLanguage();
     return (
         <div className="flex items-center gap-3 rounded-2xl border border-[var(--card-border)] p-2" data-testid="offers-qty-product">
@@ -338,7 +340,7 @@ function ProductRow({ product }: { product: OfferProduct }) {
                     {product.name}
                 </p>
                 <p className="text-left text-xs text-muted" dir="auto">
-                    {t("offers.ed.usualPrice", { price: formatIQD(storePrice(product)) })}
+                    {t("offers.ed.usualPrice", { price: formatIQD(price) })}
                 </p>
             </div>
         </div>

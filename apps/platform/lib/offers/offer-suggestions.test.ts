@@ -111,4 +111,11 @@ describe("offer ideas", () => {
         };
         expect(buildSuggestions({ ...none, products: withOptions, insights }).map((i) => i.key)).toEqual(["after:fusion:envoy"]);
     });
+
+    it("prices an idea below a saved one-piece price, which the store charges", () => {
+        const insights = { later: [{ from_id: "fusion", to_id: "envoy", count: 9 }], together: [], quantity: [] };
+        const tiers = [{ product_id: "envoy", min_quantity: 1, max_quantity: null, price: 30000 }];
+        expect(buildSuggestions({ ...none, insights, tiers })[0]).toMatchObject({ storePrice: 30000, price: 27000 });
+    });
 });
+

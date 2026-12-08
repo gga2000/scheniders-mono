@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ladderBase, ladderProblem, ladderSaveRows, rungsOf, starterRungs, tierRowsOf, unitOf } from "./quantity-ladder";
+import { ladderBase, ladderProblem, ladderSaveRows, ladderTop, rungsOf, starterRungs, tierRowsOf, unitOf } from "./quantity-ladder";
 
 describe("quantity ladder", () => {
     it("reads saved rows as totals and writes them back as the store reads them", () => {
@@ -75,6 +75,21 @@ describe("quantity ladder", () => {
         expect(ladderBase({ price: 20000 }, [{ min_quantity: 1, max_quantity: null, price: 25000 }])).toEqual({ price: 20000 });
         // Only a row that covers one piece counts.
         expect(ladderBase({ price: 20000 }, [{ min_quantity: 2, max_quantity: null, price: 15000 }])).toEqual({ price: 20000 });
+    });
+
+    it("keeps a top the saved ladder had, and whole dinars", () => {
+        const saved = [
+            { min_quantity: 1, max_quantity: 1, price: 20000.4 },
+            { min_quantity: 2, max_quantity: 3, price: 18000 },
+        ];
+        expect(ladderSaveRows(saved, [{ pieces: 2, total: 35000 }])).toEqual([
+            { min_quantity: 1, max_quantity: 1, price: 20000 },
+            { min_quantity: 2, max_quantity: 3, price: 17500 },
+        ]);
+        // A top below the new last step is dropped, not kept.
+        expect(ladderSaveRows(saved, [{ pieces: 4, total: 68000 }]).at(-1)).toEqual({ min_quantity: 4, max_quantity: null, price: 17000 });
+        expect(ladderTop(saved)).toBe(3);
+        expect(ladderTop([{ min_quantity: 2, max_quantity: null }])).toBeNull();
     });
 });
 

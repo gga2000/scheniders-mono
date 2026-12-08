@@ -73,7 +73,10 @@ export function tierRowsOf(rungs: readonly Rung[]): Array<{ min_quantity: number
 
 /** Every price row to save for one product: its saved rows for one piece
  *  (set in the product editor) stay, ending below the first rung, then the
- *  ladder. Empty rungs = no ladder. */
+ *  ladder. A top the saved ladder had (the product editor can end its last
+ *  step, e.g. «2 to 3 pieces») stays on the new last step while it still
+ *  fits, so saving never opens a capped price to every count. Prices are
+ *  whole dinars. Empty rungs = no ladder. */
 export function ladderSaveRows(
     saved: readonly Pick<TierRow, "min_quantity" | "max_quantity" | "price">[],
     rungs: readonly Rung[],
@@ -85,9 +88,20 @@ export function ladderSaveRows(
         .map((r) => ({
             min_quantity: r.min_quantity,
             max_quantity: first === null ? r.max_quantity : Math.min(r.max_quantity ?? first - 1, first - 1),
-            price: r.price,
+            price: Math.round(r.price),
         }));
+    const top = ladderTop(saved);
+    const last = ladder[ladder.length - 1];
+    if (last && top !== null && top >= last.min_quantity) last.max_quantity = top;
     return [...single, ...ladder];
+}
+
+/** The highest count a saved ladder covers, or null when its last step has
+ *  no top (every count above it). */
+export function ladderTop(rows: readonly Pick<TierRow, "min_quantity" | "max_quantity">[]): number | null {
+    const ladder = rows.filter((r) => r.min_quantity >= 2);
+    if (ladder.length === 0 || ladder.some((r) => r.max_quantity == null)) return null;
+    return Math.max(...ladder.map((r) => r.max_quantity ?? 0));
 }
 
 /** The one-piece price a product's ladder steps down from, or why it can

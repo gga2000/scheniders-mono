@@ -13,6 +13,7 @@
 
 import { z } from "zod";
 import { scheduleOf } from "./offer-dates";
+import { ladderBase, type TierRow } from "./quantity-ladder";
 import { hiddenReason, storePrice, type BumpRow, type DealRow, type OfferProduct } from "./offers-view";
 
 export const SUGGESTION_SNOOZE_DAYS = 30;
@@ -61,6 +62,7 @@ export function buildSuggestions({
     products,
     dismissed,
     now,
+    tiers = [],
 }: {
     insights: OfferInsights;
     deals: readonly DealRow[];
@@ -70,6 +72,9 @@ export function buildSuggestions({
     dismissed: ReadonlySet<string>;
     /** Offers switched off or past their end cover nothing. */
     now: number;
+    /** The shop's price rows: a saved one-piece price is the store's price
+     *  (the store and the confirm helper drop a deal at or above it). */
+    tiers?: readonly TierRow[];
 }): OfferSuggestion[] {
     const running = <T extends { is_active: boolean; starts_at: string | null; ends_at: string | null }>(rows: readonly T[]) =>
         rows.filter((r) => r.is_active && scheduleOf(r, now).state !== "ended");
@@ -107,7 +112,11 @@ export function buildSuggestions({
         const fromHidden = hiddenReason(from);
         if (!from || !to || fromHidden === "missing" || fromHidden === "not_live" || hiddenReason(to) !== null) continue;
         if (c.kind === "after" ? dealCovers(from) : bumpCovers(from, c.to_id)) continue;
-        const store = storePrice(to);
+        const base = ladderBase(
+            to,
+            tiers.filter((r) => r.product_id === to.id),
+        );
+        const store = "price" in base ? base.price : storePrice(to);
         const price = suggestedPrice(store, to.cost);
         if (price === null) continue;
         seenPairs.add(pair);
