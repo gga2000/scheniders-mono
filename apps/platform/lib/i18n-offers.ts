@@ -211,7 +211,7 @@ const en: Record<string, string> = {
     "priceTest.onTheWay": "Not done yet",
     "priceTest.cancelled": "Cancelled",
     "priceTest.refused": "Refused",
-    "priceTest.howCounted": "Profit = order price - goods cost - courier ({courier}) - Fermi fee (55). Cancelled = 0. Refused at the door = minus the courier fee. Orders not done yet count at your own rates: {ship}% of orders ship and {deliver}% of shipped parcels are delivered.",
+    "priceTest.howCounted": "Only orders with this product count, and only its own lines. Profit = its price - its cost - courier ({courier}) - Fermi fee (55). Cancelled = 0. Refused at the door = minus the courier fee. Orders not done yet count at your own rates: {ship}% of orders ship and {deliver}% of shipped parcels are delivered.",
 };
 
 const ar: Record<string, string> = {
@@ -422,7 +422,7 @@ const ar: Record<string, string> = {
     "priceTest.onTheWay": "بعدها ما خلصت",
     "priceTest.cancelled": "انلغت",
     "priceTest.refused": "رجعت",
-    "priceTest.howCounted": "الربح = سعر الطلب - كلفة البضاعة - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}% من الطلبات تنشحن و{deliver}% من المشحون يوصل.",
+    "priceTest.howCounted": "تنحسب بس الطلبات اللي بيها هذا العطر، وبس سطره. الربح = سعره - كلفته - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}% من الطلبات تنشحن و{deliver}% من المشحون يوصل.",
 };
 
 export function offersTranslations(locale: Locale): Record<string, string> {

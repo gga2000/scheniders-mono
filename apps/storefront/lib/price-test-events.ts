@@ -6,11 +6,9 @@ import { createSupabaseServiceClient } from "./supabase/server";
 // =====================================================================
 // - A visitor is in the test once they see the product's page (the funnel
 //   beacon's view_product, which already drops bots), on the arm they got.
-// - An order counts for the test when its visitor is in the test: either the
-//   order holds the product (which also puts the visitor in, should their
-//   page view have been lost), or they saw the page earlier and bought
-//   something else — a price that sends shoppers to another product is part
-//   of what the test measures.
+// - An order counts for a test only when it holds the test's product. An
+//   order for other perfumes from a visitor who once looked at the product
+//   says nothing about the product's price and would swamp its profit.
 // The arm is re-derived from the visitor key, never taken from the client.
 // =====================================================================
 
@@ -44,35 +42,18 @@ export async function recordPriceTestOrder(
   orderId: string,
   orderProductIds: readonly string[],
 ): Promise<void> {
+  const held = tests.filter((t) => orderProductIds.includes(t.product_id));
+  if (held.length === 0) return;
   try {
-    const svc = createSupabaseServiceClient();
-    await recordPriceTestViews(tenantId, tests, visitorKey, orderProductIds);
-    const holds = new Set(orderProductIds);
-    const others = tests.filter((t) => !holds.has(t.product_id));
-    let seenOthers = new Set<string>();
-    if (others.length > 0) {
-      const { data, error } = await svc
-        .from("price_test_visitors")
-        .select("test_id")
-        .eq("visitor_key", visitorKey)
-        .in(
-          "test_id",
-          others.map((t) => t.id),
-        );
-      if (error) console.error("[price-test] visitor read failed:", error);
-      seenOthers = new Set((data ?? []).map((r) => r.test_id));
-    }
-    const rows = tests
-      .filter((t) => holds.has(t.product_id) || seenOthers.has(t.id))
-      .map((t) => ({
-        test_id: t.id,
-        tenant_id: tenantId,
-        order_id: orderId,
-        visitor_key: visitorKey,
-        arm_id: priceTestArmFor(t, visitorKey).id,
-      }));
-    if (rows.length === 0) return;
-    const { error } = await svc
+    await recordPriceTestViews(tenantId, held, visitorKey, orderProductIds);
+    const rows = held.map((t) => ({
+      test_id: t.id,
+      tenant_id: tenantId,
+      order_id: orderId,
+      visitor_key: visitorKey,
+      arm_id: priceTestArmFor(t, visitorKey).id,
+    }));
+    const { error } = await createSupabaseServiceClient()
       .from("price_test_orders")
       .upsert(rows, { onConflict: "test_id,order_id", ignoreDuplicates: true });
     if (error) console.error("[price-test] order write failed:", error);
