@@ -13,7 +13,6 @@ import { CreateOrderWindowHeader } from "./create-order-window-header";
 import { CreateOrderWindowProducts } from "./create-order-window-products";
 import { CreateOrderWindowCustomer } from "./create-order-window-customer";
 import { CreateOrderWindowSource } from "./create-order-window-source";
-import { CreateOrderWindowFill } from "./create-order-window-fill";
 import { CreateOrderTakeSection } from "./create-order-take-section";
 import { CreateOrderDraftNotes } from "./create-order-draft-notes";
 import { FillMark } from "./fill-effect";
@@ -100,7 +99,6 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                         </section>
                     ) : (
                         <>
-                            <CreateOrderWindowFill m={m} />
                             <CreateOrderWindowCustomer m={m} />
                             <CreateOrderWindowSource m={m} />
                         </>

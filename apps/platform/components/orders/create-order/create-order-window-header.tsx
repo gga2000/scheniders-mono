@@ -2,13 +2,14 @@
 
 import { Gift, Package, RefreshCw, Store, Truck, X } from "lucide-react";
 import { DialogTitle } from "@scheniders/ui/dialog";
-import { DateTimePicker } from "@scheniders/ui/datetime-picker";
 import { cn } from "@/lib/utils";
 import { SECTION_TONE } from "../order-window/order-window-section";
 import { OW_BTN, OW_ICON_BTN } from "../order-window/ui";
 import type { CreateOrderModel, OrderType } from "./use-create-order-model";
 import { CreateOrderDraftsMenu } from "./create-order-drafts-menu";
 import { CreateOrderTestFill } from "./create-order-test-fill";
+import { CreateOrderDateField } from "./create-order-date-field";
+import { CreateOrderWindowFill } from "./create-order-window-fill";
 
 const TYPES: readonly { type: OrderType; icon: typeof Truck; labelKey: string }[] = [
     { type: "delivery", icon: Truck, labelKey: "orders.create.typeDelivery" },
@@ -16,12 +17,10 @@ const TYPES: readonly { type: OrderType; icon: typeof Truck; labelKey: string }[
     { type: "take", icon: Gift, labelKey: "orders.create.typeTake" },
 ];
 
-/** The date picker's trigger dressed as a field of the window; its text stays on one line. */
-const DATE_FIELD = "h-9 rounded-xl border-[var(--ow-line)] bg-[var(--card-bg)] hover:bg-[var(--background)] [&>span]:truncate [&>span]:font-sans [&>span]:text-[12.5px] [&>span]:font-medium";
-
 /**
  * Top of the New order window: the title, what kind of order it is (one
- * switch), when it was placed, then the drafts list, «مسح» and the X.
+ * switch), when it was placed; then the ways to fill it without typing
+ * (voice, screenshot, many at once), the drafts list, «مسح» and the X.
  */
 export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; onClose: () => void }) {
     const { t, language, orderType, handleOrderTypeChange, customCreatedAt, setCustomCreatedAt, handleClearFields } = m;
@@ -55,18 +54,11 @@ export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; o
                     ))}
                 </div>
 
-                <div className="w-[210px] shrink-0">
-                    <DateTimePicker
-                        value={customCreatedAt}
-                        onChange={(iso) => setCustomCreatedAt(iso)}
-                        showTime={true}
-                        language={language}
-                        className={DATE_FIELD}
-                    />
-                </div>
+                <CreateOrderDateField value={customCreatedAt} onChange={setCustomCreatedAt} t={t} language={language} />
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+                {orderType !== "take" && <CreateOrderWindowFill m={m} />}
                 <CreateOrderTestFill m={m} />
                 <CreateOrderDraftsMenu m={m} />
                 <button type="button" onClick={handleClearFields} title={t("orders.create.clearAllTip")} className={cn(OW_BTN, "text-muted")}>
