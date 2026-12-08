@@ -30,6 +30,40 @@ export function NewCardMiddle({ m }: { m: OrderCardModel }) {
     const refunds = riskShown ? (history?.refundCount ?? 0) : 0;
     const notesShown = order.status !== "pending_checkout" && (actualNotes || actualInternalNotes || order.delivery_note);
 
+    const twoPhones = Boolean(order.secondary_phone);
+    const historyChips = (
+        <>
+            <CustomerOrdersChip m={m} />
+            {!order.is_return && previousOrder && (
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails(previousOrder);
+                    }}
+                    title={`${t("orders.card.viewPrevious")} · ${previousOrder.order_id}`}
+                    aria-label={`${t("orders.card.viewPrevious")} · ${previousOrder.order_id}`}
+                    className={cn(
+                        "inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-bold transition-colors",
+                        isVerifiedCustomer
+                            ? "border-emerald-200 bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+                            : "border-orange-200 bg-orange-100 text-orange-700 hover:bg-orange-200",
+                    )}
+                >
+                    <CopyPlus className="h-3 w-3" />
+                    {/* Just the shop's short number («#4750»): the words and the 10-digit id pushed it off the card. The hover says the rest. */}
+                    #{previousOrder.sequence_number ?? baseOrderId(previousOrder.order_id)}
+                </button>
+            )}
+            {refunds > 0 && (
+                <span className="inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-full border border-purple-200 bg-purple-100 px-2 text-[11px] font-bold text-purple-700">
+                    <RotateCcw className="h-3 w-3" />
+                    {t("orders.card.prevRefunded", { count: refunds })}
+                </span>
+            )}
+        </>
+    );
+
     return (
         <div data-card-area="details" className="flex min-w-[200px] flex-1 flex-col items-start gap-2 overflow-hidden">
             <div className="flex min-w-0 max-w-full items-center gap-2">
@@ -44,35 +78,15 @@ export function NewCardMiddle({ m }: { m: OrderCardModel }) {
                 <div className="flex items-center gap-4 [&_.font-mono]:text-[15px]">
                     <CardPhones m={m} alarm={alarm} />
                 </div>
-                <CustomerOrdersChip m={m} />
-                {!order.is_return && previousOrder && (
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onViewDetails(previousOrder);
-                        }}
-                        title={`${t("orders.card.viewPrevious")} · ${previousOrder.order_id}`}
-                        aria-label={`${t("orders.card.viewPrevious")} · ${previousOrder.order_id}`}
-                        className={cn(
-                            "inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-bold transition-colors",
-                            isVerifiedCustomer
-                                ? "border-emerald-200 bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
-                                : "border-orange-200 bg-orange-100 text-orange-700 hover:bg-orange-200",
-                        )}
-                    >
-                        <CopyPlus className="h-3 w-3" />
-                        {/* Just the shop's short number («#4750»): the words and the 10-digit id pushed it off the card. The hover says the rest. */}
-                        #{previousOrder.sequence_number ?? baseOrderId(previousOrder.order_id)}
-                    </button>
-                )}
-                {refunds > 0 && (
-                    <span className="inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-full border border-purple-200 bg-purple-100 px-2 text-[11px] font-bold text-purple-700">
-                        <RotateCcw className="h-3 w-3" />
-                        {t("orders.card.prevRefunded", { count: refunds })}
-                    </span>
-                )}
+                {!twoPhones && historyChips}
             </div>
+
+            {/* Two numbers fill the phone line: the customer's history moves to its own line under them. */}
+            {twoPhones && (
+                <div data-card-area="customer-facts" className="flex max-w-full items-center gap-2 whitespace-nowrap empty:hidden">
+                    {historyChips}
+                </div>
+            )}
 
             <NewCardAddress m={m} inline />
 
