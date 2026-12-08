@@ -5119,6 +5119,148 @@ export type Database = {
           },
         ]
       }
+      price_test_orders: {
+        Row: {
+          arm_id: string
+          created_at: string
+          order_id: string
+          tenant_id: string
+          test_id: string
+          visitor_key: string
+        }
+        Insert: {
+          arm_id: string
+          created_at?: string
+          order_id: string
+          tenant_id: string
+          test_id: string
+          visitor_key: string
+        }
+        Update: {
+          arm_id?: string
+          created_at?: string
+          order_id?: string
+          tenant_id?: string
+          test_id?: string
+          visitor_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_test_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_test_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_test_orders_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "price_tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_test_visitors: {
+        Row: {
+          arm_id: string
+          first_seen_at: string
+          tenant_id: string
+          test_id: string
+          visitor_key: string
+        }
+        Insert: {
+          arm_id: string
+          first_seen_at?: string
+          tenant_id: string
+          test_id: string
+          visitor_key: string
+        }
+        Update: {
+          arm_id?: string
+          first_seen_at?: string
+          tenant_id?: string
+          test_id?: string
+          visitor_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_test_visitors_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_test_visitors_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "price_tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_tests: {
+        Row: {
+          arms: Json
+          courier_fee_iqd: number
+          created_at: string
+          id: string
+          name: string
+          product_id: string
+          started_at: string
+          status: string
+          stopped_at: string | null
+          tenant_id: string
+        }
+        Insert: {
+          arms: Json
+          courier_fee_iqd?: number
+          created_at?: string
+          id?: string
+          name: string
+          product_id: string
+          started_at?: string
+          status?: string
+          stopped_at?: string | null
+          tenant_id: string
+        }
+        Update: {
+          arms?: Json
+          courier_fee_iqd?: number
+          created_at?: string
+          id?: string
+          name?: string
+          product_id?: string
+          started_at?: string
+          status?: string
+          stopped_at?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_tests_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_tests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       print_batches: {
         Row: {
           cities: string[] | null
@@ -10691,6 +10833,7 @@ export type Database = {
           price: number
         }[]
       }
+      price_test_report: { Args: { p_test_id: string }; Returns: Json }
       process_return: {
         Args: {
           _changed_by_avatar: string

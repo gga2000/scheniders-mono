@@ -1,0 +1,101 @@
+import { cookies } from "next/headers";
+import {
+  priceTestArmFor,
+  priceTestArmsSchema,
+  type PriceTestArm,
+  type RunningPriceTest,
+} from "@scheniders/shared";
+import { cachedRead } from "./cached-read";
+import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server";
+
+// =====================================================================
+// Price tests on the storefront.
+// =====================================================================
+// A running test sells one product at a different price to each group of
+// visitors. Every server path that shows or charges the product's price goes
+// through here, so a visitor sees and pays the same price everywhere:
+//   - the catalogue reads (lib/queries: product page, cards, categories)
+//   - the checkout (app/actions/checkout) and the abandoned-cart capture
+// The tests are read with the service role (they are not public data) and
+// cached for 60 s like the catalogue; the checkout reads them fresh.
+// =====================================================================
+
+const VISITOR_COOKIE = "sb_vid";
+
+/** A failed read answers "no test": the shopper sees and pays the catalogue
+ *  price, which the checkout honours, instead of a broken page. The failure
+ *  is logged, and `health` keeps it out of the 60 s cache. */
+async function readRunningTests(tenantId: string, health?: ReadHealth): Promise<RunningPriceTest[]> {
+  const { data, error } = await createSupabaseServiceClient(health)
+    .from("price_tests")
+    .select("id, product_id, arms")
+    .eq("tenant_id", tenantId)
+    .eq("status", "running");
+  if (error) {
+    console.error("[price-tests] read failed:", error);
+    if (health) health.failed = true;
+    return [];
+  }
+  return (data ?? []).flatMap((row) => {
+    const arms = priceTestArmsSchema.safeParse(row.arms);
+    if (!arms.success) {
+      console.error("[price-tests] bad arms on test", row.id);
+      return [];
+    }
+    return [{ id: row.id, product_id: row.product_id, arms: arms.data }];
+  });
+}
+
+/** Running tests of the store, cached 60 s (pages and beacons). */
+export function runningPriceTests(tenantId: string): Promise<RunningPriceTest[]> {
+  return cachedRead(["price-tests", tenantId], { revalidate: 60, tags: ["price-tests"] }, (health) =>
+    readRunningTests(tenantId, health),
+  );
+}
+
+/** Running tests read fresh from the database (checkout charges by them). */
+export function runningPriceTestsFresh(tenantId: string): Promise<RunningPriceTest[]> {
+  return readRunningTests(tenantId);
+}
+
+export interface VisitorPrice {
+  test: RunningPriceTest;
+  arm: PriceTestArm;
+}
+
+/** product_id → the test price this visitor gets. */
+export function visitorPrices(
+  tests: readonly RunningPriceTest[],
+  visitorKey: string | undefined,
+): Map<string, VisitorPrice> {
+  const out = new Map<string, VisitorPrice>();
+  if (!visitorKey) return out;
+  for (const test of tests) out.set(test.product_id, { test, arm: priceTestArmFor(test, visitorKey) });
+  return out;
+}
+
+export async function currentVisitorKey(): Promise<string | undefined> {
+  return (await cookies()).get(VISITOR_COOKIE)?.value;
+}
+
+/**
+ * The products with this visitor's test price. A product under test shows its
+ * arm's price instead of the catalogue price; nothing else changes (the
+ * struck "was" price and every saving line are computed from `price`). A
+ * visitor with no key yet (no cookie) sees the catalogue price; the proxy
+ * sets the key on the very first request, so a shopper always has one.
+ */
+export async function withVisitorPrices<P extends { id: string; price: number }>(
+  tenantId: string,
+  products: P[],
+): Promise<P[]> {
+  if (products.length === 0) return products;
+  const tests = await runningPriceTests(tenantId);
+  if (tests.length === 0) return products;
+  const prices = visitorPrices(tests, await currentVisitorKey());
+  if (prices.size === 0) return products;
+  return products.map((p) => {
+    const hit = prices.get(p.id);
+    return hit ? { ...p, price: hit.arm.price } : p;
+  });
+}

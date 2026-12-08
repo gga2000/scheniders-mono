@@ -3,6 +3,14 @@ import type { StoreConfigV2 } from "@scheniders/shared";
 import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
 import { dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "./post-purchase-deals";
 
+// No price test runs here (lib/price-tests reads the request's cookies).
+vi.mock("@/lib/price-tests", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/price-tests")>()),
+  runningPriceTests: vi.fn(async () => []),
+  runningPriceTestsFresh: vi.fn(async () => []),
+  currentVisitorKey: vi.fn(async () => undefined),
+}));
+
 // =====================================================================
 // The checkout asks these after the order is saved: whether the thank-you
 // page opens on a deal, and how long the WhatsApp confirmation waits. A

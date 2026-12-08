@@ -312,7 +312,7 @@ export function assignAbArm(
   return experiment.arms[experiment.arms.length - 1].id;
 }
 
-function hashToBucket(input: string, mod: number): number {
+export function hashToBucket(input: string, mod: number): number {
   // FNV-1a 32-bit — fast, deterministic, no deps.
   let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {

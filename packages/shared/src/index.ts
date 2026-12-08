@@ -37,6 +37,7 @@ export * from "./pixel";
 export * from "./post-purchase";
 export * from "./offers";
 export * from "./price-tiers";
+export * from "./price-test";
 export * from "./product-attribute";
 // MOVED TO SUBPATH EXPORT: export * from "./preview-token";
 export * from "./order-status";
