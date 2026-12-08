@@ -239,14 +239,15 @@ export function analyzePriceTest(
   const lossSum = perArm.map(() => 0);
   for (let d = 0; d < draws; d++) {
     let best = -Infinity;
-    let bestIdx = 0;
-    samples.forEach((s, idx) => {
-      if (s[d] > best) {
-        best = s[d];
-        bestIdx = idx;
-      }
+    samples.forEach((s) => {
+      if (s[d] > best) best = s[d];
     });
-    wins[bestIdx]++;
+    // A tie (no orders yet on either arm: both 0) is shared, so an empty
+    // test reads 50/50 instead of crediting the first arm.
+    const tied = samples.filter((s) => s[d] === best).length;
+    samples.forEach((s, idx) => {
+      if (s[d] === best) wins[idx] += 1 / tied;
+    });
     samples.forEach((s, idx) => {
       lossSum[idx] += best - s[d];
     });
