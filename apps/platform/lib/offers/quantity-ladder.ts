@@ -74,8 +74,10 @@ export function tierRowsOf(rungs: readonly Rung[]): Array<{ min_quantity: number
 }
 
 /** Every price row to save for one product: its saved rows for one piece
- *  (set in the product editor) stay, ending below the first rung, then the
- *  ladder. A top the saved ladder had (the product editor can end its last
+ *  (set in the product editor) stay, ending below the first rung (the
+ *  product editor refuses overlapping rows), then the ladder. When the
+ *  ladder is removed, a one-piece row that only ended because of it opens
+ *  again, so 2+ pieces go back to the one-piece price. A top the saved ladder had (the product editor can end its last
  *  step, e.g. «2 to 3 pieces») stays on the new last step while it still
  *  fits, so saving never opens a capped price to every count. Prices are
  *  whole dinars. Empty rungs = no ladder. */
@@ -85,13 +87,18 @@ export function ladderSaveRows(
 ): Array<{ min_quantity: number; max_quantity: number | null; price: number }> {
     const ladder = tierRowsOf(rungs);
     const first = ladder[0]?.min_quantity ?? null;
+    const savedStarts = saved.filter((r) => r.min_quantity >= 2).map((r) => r.min_quantity);
+    const savedFirst = savedStarts.length > 0 ? Math.min(...savedStarts) : null;
     const single = saved
         .filter((r) => r.min_quantity < 2)
-        .map((r) => ({
-            min_quantity: r.min_quantity,
-            max_quantity: first === null ? r.max_quantity : Math.min(r.max_quantity ?? first - 1, first - 1),
-            price: Math.round(r.price),
-        }));
+        .map((r) => {
+            const open = savedFirst !== null && r.max_quantity === savedFirst - 1 ? null : r.max_quantity;
+            return {
+                min_quantity: r.min_quantity,
+                max_quantity: first === null ? open : Math.min(open ?? first - 1, first - 1),
+                price: Math.round(r.price),
+            };
+        });
     const top = ladderTop(saved);
     const last = ladder[ladder.length - 1];
     if (last && top !== null && top >= last.min_quantity) last.max_quantity = top;

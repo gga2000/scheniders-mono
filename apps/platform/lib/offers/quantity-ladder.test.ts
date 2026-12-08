@@ -95,5 +95,19 @@ describe("quantity ladder", () => {
     it("never lets a piece come out free", () => {
         expect(ladderProblem([{ pieces: 2, total: 1 }], 10000)).toEqual({ problem: "total", index: 0 });
     });
+
+    it("removing a ladder gives 2+ pieces the one-piece price again", () => {
+        const one = [{ min_quantity: 1, max_quantity: null, price: 9000 }];
+        const withLadder = ladderSaveRows(one, [{ pieces: 2, total: 17000 }]);
+        expect(withLadder).toEqual([
+            { min_quantity: 1, max_quantity: 1, price: 9000 },
+            { min_quantity: 2, max_quantity: null, price: 8500 },
+        ]);
+        expect(ladderSaveRows(withLadder, [])).toEqual(one);
+        // Moving the first step keeps the one-piece row just below it.
+        expect(ladderSaveRows(withLadder, [{ pieces: 3, total: 25500 }])[0]).toEqual({ min_quantity: 1, max_quantity: 2, price: 9000 });
+        // A one-piece row the product page ended elsewhere stays as it was.
+        expect(ladderSaveRows([{ min_quantity: 1, max_quantity: 5, price: 9000 }, { min_quantity: 8, max_quantity: null, price: 8000 }], [])).toEqual([{ min_quantity: 1, max_quantity: 5, price: 9000 }]);
+    });
 });
 
