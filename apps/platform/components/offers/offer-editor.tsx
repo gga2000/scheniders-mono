@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Layers, Plus, ShoppingBag, Sparkles, Timer, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
@@ -143,6 +143,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
     const [openedAt] = useState(() => Date.now());
     const [dates, setDates] = useState<DatesDraft>(() => datesDraftOf(saved, openedAt));
     const keepStart = saved?.starts_at ?? null;
+    const keepEnd = saved?.ends_at ?? null;
 
     const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
     const catName = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
@@ -171,7 +172,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
               lastChance: type === "after" && lastOn ? { product: lastProduct, price: lastUnit } : null,
           })
         : "offer";
-    const datesResult = datesToSave(dates, openedAt, keepStart);
+    const datesResult = datesToSave(dates, openedAt, keepStart, keepEnd);
     const datesProblem = "problem" in datesResult ? datesResult.problem : null;
     const problemText = problem
         ? t(PROBLEM_KEY[problem], {
@@ -190,7 +191,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
 
     const write = async (active: boolean, confirmLoss: boolean) => {
         if (!type || !offerId) return;
-        const when = datesToSave(dates, Date.now(), keepStart);
+        const when = datesToSave(dates, Date.now(), keepStart, keepEnd);
         if ("problem" in when) return;
         if (type === "after") {
             await saveDeal.mutateAsync({
@@ -775,9 +776,23 @@ function Recipes({ onPick, onScratch, showQuantity }: { onPick: (r: Recipe) => v
     );
 }
 
-function Chips<T extends string>({ value, options, label, onChange, testId }: { value: T; options: readonly T[]; label: (v: T) => string; onChange: (v: T) => void; testId: string }) {
+function Chips<T extends string>({
+    value,
+    options,
+    label,
+    onChange,
+    testId,
+    labelledBy,
+}: {
+    value: T;
+    options: readonly T[];
+    label: (v: T) => string;
+    onChange: (v: T) => void;
+    testId: string;
+    labelledBy: string;
+}) {
     return (
-        <div className="flex flex-wrap gap-2" role="radiogroup">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby={labelledBy}>
             {options.map((o) => (
                 <button
                     key={o}
@@ -806,14 +821,15 @@ const END_CHOICES: readonly EndChoice[] = ["never", "week", "month_end", "day"];
 /** When the offer runs: start and end chips, a day picker for «يوم معيّن». */
 function DatesField({ value, onChange }: { value: DatesDraft; onChange: (d: DatesDraft) => void }) {
     const { t } = useLanguage();
+    const ids = useId();
     return (
         <Field label={t("offers.ed.dates")} hint={t("offers.ed.datesHint")}>
             <div className="grid gap-3 rounded-2xl border border-[var(--card-border)] p-3" data-testid="offers-dates">
                 <div className="flex flex-wrap items-center gap-3">
-                    <span className="w-12 text-left text-xs font-semibold text-muted" dir="auto">
+                    <span id={`${ids}-start`} className="w-12 text-left text-xs font-semibold text-muted" dir="auto">
                         {t("offers.ed.start")}
                     </span>
-                    <Chips value={value.start} options={START_CHOICES} label={(o) => t(`offers.ed.start.${o}`)} onChange={(start) => onChange({ ...value, start })} testId="offers-start" />
+                    <Chips value={value.start} options={START_CHOICES} label={(o) => t(`offers.ed.start.${o}`)} onChange={(start) => onChange({ ...value, start })} testId="offers-start" labelledBy={`${ids}-start`} />
                     {value.start === "day" && (
                         <input
                             type="date"
@@ -826,10 +842,10 @@ function DatesField({ value, onChange }: { value: DatesDraft; onChange: (d: Date
                     )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                    <span className="w-12 text-left text-xs font-semibold text-muted" dir="auto">
+                    <span id={`${ids}-end`} className="w-12 text-left text-xs font-semibold text-muted" dir="auto">
                         {t("offers.ed.end")}
                     </span>
-                    <Chips value={value.end} options={END_CHOICES} label={(o) => t(`offers.ed.end.${o}`)} onChange={(end) => onChange({ ...value, end })} testId="offers-end" />
+                    <Chips value={value.end} options={END_CHOICES} label={(o) => t(`offers.ed.end.${o}`)} onChange={(end) => onChange({ ...value, end })} testId="offers-end" labelledBy={`${ids}-end`} />
                     {value.end === "day" && (
                         <input
                             type="date"

@@ -71,6 +71,41 @@ export function tierRowsOf(rungs: readonly Rung[]): Array<{ min_quantity: number
     }));
 }
 
+/** Every price row to save for one product: its saved rows for one piece
+ *  (set in the product editor) stay, ending below the first rung, then the
+ *  ladder. Empty rungs = no ladder. */
+export function ladderSaveRows(
+    saved: readonly Pick<TierRow, "min_quantity" | "max_quantity" | "price">[],
+    rungs: readonly Rung[],
+): Array<{ min_quantity: number; max_quantity: number | null; price: number }> {
+    const ladder = tierRowsOf(rungs);
+    const first = ladder[0]?.min_quantity ?? null;
+    const single = saved
+        .filter((r) => r.min_quantity < 2)
+        .map((r) => ({
+            min_quantity: r.min_quantity,
+            max_quantity: first === null ? r.max_quantity : Math.min(r.max_quantity ?? first - 1, first - 1),
+            price: r.price,
+        }));
+    return [...single, ...ladder];
+}
+
+/** The one-piece price a product's ladder steps down from, or why it can
+ *  have none. The store prices a ladder per product (the lower of an
+ *  option's price and the rung's), so options at different prices would all
+ *  get the same price per piece: those products cannot have a ladder. */
+export function ladderBase(product: {
+    price: number;
+    website_price?: number | null;
+    variants?: ReadonlyArray<{ is_enabled?: boolean | null; price?: number | null }>;
+}): { price: number } | { block: "option_prices" } {
+    const own = product.website_price != null && product.website_price > 0 ? product.website_price : product.price;
+    const prices = new Set((product.variants ?? []).filter((v) => v.is_enabled !== false).map((v) => (v.price != null && v.price > 0 ? v.price : own)));
+    if (prices.size > 1) return { block: "option_prices" };
+    const [only] = [...prices];
+    return { price: only ?? own };
+}
+
 /** A first ladder for a product with none: 2 and 3 pieces, about 7% and
  *  12% off per piece, to the nearest 500. */
 export function starterRungs(storePrice: number): Rung[] {

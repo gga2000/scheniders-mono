@@ -3,7 +3,7 @@
 import { Pencil } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { hiddenReason, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
-import { unitOf, type Rung } from "@/lib/offers/quantity-ladder";
+import { ladderBase, unitOf, type Rung } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
 import { CARD, ICON_BTN, ProductThumb } from "./offers-ui";
 
@@ -18,7 +18,8 @@ export function QuantityCard({
 }: {
     product: OfferProduct | undefined;
     rungs: readonly Rung[];
-    took: { orders: number; multi: number } | undefined;
+    /** Its last 30 days, or null while unknown (loading, failed). */
+    took: { orders: number; multi: number } | null;
     canEdit: boolean;
     onEdit: () => void;
 }) {
@@ -63,14 +64,21 @@ export function QuantityCard({
                     </li>
                 ))}
             </ul>
-            <p className="text-left text-xs text-muted" dir="auto">
-                {took && took.orders > 0
-                    ? t("offers.qty.took", {
-                          multi: took.multi.toLocaleString("en-US"),
-                          orders: took.orders.toLocaleString("en-US"),
-                      })
-                    : t("offers.qty.tookNone")}
-            </p>
+            {took !== null && (
+                <p className="text-left text-xs text-muted" dir="auto" data-testid={`offer-qty-${product?.id ?? "missing"}-took`}>
+                    {took.orders > 0
+                        ? t("offers.qty.took", {
+                              multi: took.multi.toLocaleString("en-US"),
+                              orders: took.orders.toLocaleString("en-US"),
+                          })
+                        : t("offers.qty.tookNone")}
+                </p>
+            )}
+            {product && "block" in ladderBase(product) && (
+                <p role="note" className="rounded-xl bg-[#E5243B]/10 px-3 py-2 text-left text-xs text-[#E5243B]" dir="auto" data-testid={`offer-qty-${product.id}-blocked`}>
+                    {t("offers.qty.ed.optionPrices")}
+                </p>
+            )}
             {hidden && hidden !== "by_variant" && (
                 <p className="rounded-xl bg-[var(--card-border)]/40 px-3 py-2 text-left text-xs text-foreground" dir="auto">
                     {t(`offers.hidden.${hidden}`)}

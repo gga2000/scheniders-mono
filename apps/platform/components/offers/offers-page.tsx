@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Layers, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
@@ -101,12 +101,17 @@ export function OffersPage() {
     const setActive = useSetOfferActive();
     const deleteOffer = useDeleteOffer();
     const tenantLoaded = tenant.isSuccess && offersAllowed(tenant.data?.plan ?? null);
-    const insights = useOfferInsights({ enabled: tenantLoaded && canEdit });
+    const insights = useOfferInsights({ enabled: tenantLoaded });
     const dismissed = useDismissedSuggestions({ enabled: tenantLoaded && canEdit });
     const dismiss = useDismissSuggestion();
     const tiers = useOfferTiers({ enabled: tenantLoaded });
     const [quantity, setQuantity] = useState<{ productId: string | null } | null>(null);
-    const [now] = useState(() => Date.now());
+    // The cards' «يبدأ» / «باقي» / «خلص» follow the clock while the page stays open.
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(Date.now()), 60_000);
+        return () => window.clearInterval(id);
+    }, []);
 
     const [editor, setEditor] = useState<EditorTarget | null>(null);
     const [deleting, setDeleting] = useState<{ source: "deal" | "bump"; ids: string[]; title: string } | null>(null);
@@ -132,7 +137,7 @@ export function OffersPage() {
     const locked = tenant.isSuccess && !offersAllowed(plan);
     const paused = settings.data?.offers_paused ?? false;
     const helperOn = settings.data?.confirm_helper_enabled ?? false;
-    const loadFailed = deals.isError || bumps.isError || settings.isError;
+    const loadFailed = deals.isError || bumps.isError || settings.isError || tiers.isError;
 
     const productName = (id: string) => byId.get(id)?.name ?? "…";
     const triggerLine = (productIds: readonly string[], categoryIds: readonly string[]) => {
@@ -402,7 +407,7 @@ export function OffersPage() {
                                         key={l.productId}
                                         product={byId.get(l.productId)}
                                         rungs={rungsOf(l.rows)}
-                                        took={tookByProduct.get(l.productId)}
+                                        took={insights.isSuccess ? (tookByProduct.get(l.productId) ?? { orders: 0, multi: 0 }) : null}
                                         canEdit={canEdit}
                                         onEdit={() => setQuantity({ productId: l.productId })}
                                     />
@@ -662,7 +667,6 @@ function ConfirmHelperCard({
 function LockedOffers({ showUpgrade }: { showUpgrade: boolean }) {
     const { t } = useLanguage();
     const lanes = [
-        { key: "qty", icon: <Layers className="h-4 w-4" aria-hidden="true" />, title: t("offers.lane.qty"), hint: t("offers.lane.qtyHint") },
         { key: "form", icon: <ShoppingBag className="h-4 w-4" aria-hidden="true" />, title: t("offers.lane.form"), hint: t("offers.lane.formHint") },
         { key: "after", icon: <Sparkles className="h-4 w-4" aria-hidden="true" />, title: t("offers.lane.after"), hint: t("offers.lane.afterHint") },
         { key: "confirm", icon: <PhoneCall className="h-4 w-4" aria-hidden="true" />, title: t("offers.lane.confirm"), hint: t("offers.lane.confirmHint") },
@@ -689,7 +693,7 @@ function LockedOffers({ showUpgrade }: { showUpgrade: boolean }) {
                     </Link>
                 )}
             </section>
-            <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-5 lg:grid-cols-3">
                 {lanes.map((lane) => (
                     <section key={lane.key} className={cn(CARD, "flex items-start gap-3 p-5 opacity-70")}>
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--card-border)]/60 text-foreground">{lane.icon}</span>

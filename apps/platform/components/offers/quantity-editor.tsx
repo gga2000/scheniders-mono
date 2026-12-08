@@ -7,7 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useSaveLadder } from "@/hooks/use-offers";
 import { toast } from "@/hooks/use-toast";
 import { lossPerUnit, parseAmount, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
-import { MAX_LADDER_PIECES, ladderProblem, rungsOf, starterRungs, unitOf, type LadderProblem, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
+import { MAX_LADDER_PIECES, ladderBase, ladderProblem, rungsOf, starterRungs, unitOf, type LadderProblem, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
 import { LossDialog } from "./offer-dialogs";
 import { DANGER_BTN, FIELD, ICON_BTN, PRIMARY_BTN, ProductThumb, QUIET_BTN } from "./offers-ui";
@@ -29,6 +29,20 @@ interface DraftRung {
 
 const draftOf = (rungs: readonly Rung[]): DraftRung[] => rungs.map((r) => ({ pieces: String(r.pieces), total: String(r.total) }));
 
+/** The price a product's ladder steps down from (0 when it cannot have one). */
+const baseOf = (p: OfferProduct): number => {
+    const base = ladderBase(p);
+    return "price" in base ? base.price : 0;
+};
+
+/** The highest cost among the product and its options on sale: a ladder must
+ *  not lose on any of them. */
+const costOf = (p: OfferProduct | undefined): number | null => {
+    if (!p) return null;
+    const costs = [p.cost, ...(p.variants ?? []).filter((v) => v.is_enabled !== false).map((v) => v.cost)].filter((c): c is number => c != null && c > 0);
+    return costs.length > 0 ? Math.max(...costs) : null;
+};
+
 /** A typed total («45000» or «45,000») as a whole number, or 0 when empty. */
 const amountOf = (text: string): number => parseAmount(text) ?? 0;
 
@@ -49,26 +63,28 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
     const saved = useMemo(() => (chosenId ? rungsOf(tiers.filter((r) => r.product_id === chosenId)) : []), [chosenId, tiers]);
     const [rows, setRows] = useState<DraftRung[]>(() => {
         if (saved.length > 0) return draftOf(saved);
-        return product ? draftOf(starterRungs(storePrice(product))) : [];
+        return product && baseOf(product) > 0 ? draftOf(starterRungs(baseOf(product))) : [];
     });
     const [showProblem, setShowProblem] = useState(false);
     const [failed, setFailed] = useState(false);
     const [lossAsk, setLossAsk] = useState<number | null>(null);
 
-    const store = product ? storePrice(product) : 0;
+    const base = product ? ladderBase(product) : null;
+    const blocked = base !== null && "block" in base;
+    const store = product ? baseOf(product) : 0;
     const rungs: Rung[] = rows.map((r) => ({
         pieces: Number(r.pieces),
         total: amountOf(r.total),
     }));
-    const problem = product ? ladderProblem(rungs, store) : null;
-    const cost = product?.cost != null && product.cost > 0 ? product.cost : null;
+    const problem = product && !blocked ? ladderProblem(rungs, store) : null;
+    const cost = costOf(product);
     const loss = cost === null ? 0 : Math.max(0, ...rungs.map((r) => (r.total > 0 && r.pieces > 0 ? (lossPerUnit(unitOf(r), cost) ?? 0) * r.pieces : 0)));
 
     const pick = (id: string) => {
         setChosenId(id);
         const p = byId.get(id);
         const existing = rungsOf(tiers.filter((r) => r.product_id === id));
-        setRows(existing.length > 0 ? draftOf(existing) : p ? draftOf(starterRungs(storePrice(p))) : []);
+        setRows(existing.length > 0 ? draftOf(existing) : p && baseOf(p) > 0 ? draftOf(starterRungs(baseOf(p))) : []);
     };
 
     const setRow = (i: number, patch: Partial<DraftRung>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -92,7 +108,6 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
         try {
             await saveLadder.mutateAsync({
                 productId: chosenId,
-                current: tiers,
                 rungs: next,
             });
             toast({ title: t(done), variant: "success" });
@@ -103,7 +118,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
     };
 
     const save = async (confirmLoss = false) => {
-        if (!product || rungs.length === 0 || problem) {
+        if (!product || blocked || rungs.length === 0 || problem) {
             setShowProblem(true);
             return;
         }
@@ -152,14 +167,20 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                             ) : (
                                 <ProductSearch products={products} excludeIds={withLadder} onPickProduct={pick} onClose={onClose} />
                             )}
-                            {hasVariants && (
-                                <p className="text-left text-xs text-muted" dir="auto">
-                                    {t("offers.qty.ed.variants")}
+                            {blocked ? (
+                                <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B]" dir="auto" data-testid="offers-qty-blocked">
+                                    {t("offers.qty.ed.optionPrices")}
                                 </p>
+                            ) : (
+                                hasVariants && (
+                                    <p className="text-left text-xs text-muted" dir="auto">
+                                        {t("offers.qty.ed.variants")}
+                                    </p>
+                                )
                             )}
                         </div>
 
-                        {product && (
+                        {product && !blocked && (
                             <div className="flex flex-col gap-2" data-testid="offers-qty-rungs">
                                 <div className="grid grid-cols-[88px_minmax(0,1fr)_40px] gap-2 px-1 text-left text-xs font-semibold text-muted">
                                     <span>{t("offers.qty.ed.pieces")}</span>
@@ -207,6 +228,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                                             </div>
                                             {unit !== null && (
                                                 <p className="px-1 text-left text-xs text-muted" dir="auto" data-testid={`offers-qty-line-${i}`}>
+                                                    {unit * r.pieces !== r.total && `${t("offers.qty.ed.pays", { amount: formatIQD(unit * r.pieces) })} · `}
                                                     {t("offers.qty.perPiece", { price: formatIQD(unit) })}
                                                     {unit < store &&
                                                         ` · ${t("offers.qty.ed.saves", { amount: formatIQD(store * r.pieces - unit * r.pieces) })}`}

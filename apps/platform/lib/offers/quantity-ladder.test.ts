@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ladderProblem, rungsOf, starterRungs, tierRowsOf, unitOf } from "./quantity-ladder";
+import { ladderBase, ladderProblem, ladderSaveRows, rungsOf, starterRungs, tierRowsOf, unitOf } from "./quantity-ladder";
 
 describe("quantity ladder", () => {
     it("reads saved rows as totals and writes them back as the store reads them", () => {
@@ -39,5 +39,26 @@ describe("quantity ladder", () => {
             { pieces: 3, total: 66000 },
         ]);
         expect(ladderProblem(starterRungs(25000), 25000)).toBeNull();
+    });
+
+    it("keeps a one-piece row from the product editor, ending below the first step", () => {
+        const one = [{ min_quantity: 1, max_quantity: null, price: 24000 }];
+        expect(ladderSaveRows(one, [{ pieces: 3, total: 63000 }])).toEqual([
+            { min_quantity: 1, max_quantity: 2, price: 24000 },
+            { min_quantity: 3, max_quantity: null, price: 21000 },
+        ]);
+        // Removing the ladder keeps the one-piece row as it was.
+        expect(ladderSaveRows(one, [])).toEqual(one);
+        // Old ladder rows are replaced, never kept.
+        expect(ladderSaveRows([...one, { min_quantity: 2, max_quantity: null, price: 22000 }], [])).toEqual(one);
+    });
+
+    it("steps down from the one price the options share, and refuses options at different prices", () => {
+        expect(ladderBase({ price: 25000 })).toEqual({ price: 25000 });
+        expect(ladderBase({ price: 25000, website_price: 23000 })).toEqual({ price: 23000 });
+        expect(ladderBase({ price: 25000, variants: [{ is_enabled: true, price: 27000 }, { is_enabled: true, price: 27000 }] })).toEqual({ price: 27000 });
+        expect(ladderBase({ price: 25000, variants: [{ is_enabled: true, price: 27000 }, { is_enabled: false, price: 40000 }] })).toEqual({ price: 27000 });
+        expect(ladderBase({ price: 25000, variants: [{ is_enabled: true, price: 27000 }, { is_enabled: true, price: 40000 }] })).toEqual({ block: "option_prices" });
+        expect(ladderBase({ price: 25000, variants: [{ is_enabled: true, price: null }, { is_enabled: true, price: 40000 }] })).toEqual({ block: "option_prices" });
     });
 });

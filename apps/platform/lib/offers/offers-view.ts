@@ -193,7 +193,7 @@ export interface OfferProduct {
     storefront_sold_out?: boolean;
     storefront_stock?: number | null;
     category_id?: string | null;
-    variants?: ReadonlyArray<{ is_enabled?: boolean | null }>;
+    variants?: ReadonlyArray<{ is_enabled?: boolean | null; price?: number | null; cost?: number | null }>;
 }
 
 /** The price the store sells it at today (before any offer). */

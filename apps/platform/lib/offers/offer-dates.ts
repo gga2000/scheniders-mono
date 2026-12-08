@@ -52,11 +52,14 @@ export function datesDraftOf(row: { starts_at?: string | null; ends_at?: string 
 export type DatesProblem = "start_day" | "end_day" | "end_before_start" | "ended";
 
 /** What the editor saves, or why it cannot. `keepStart` keeps an offer's
- *  start that already passed (editing a running offer moves nothing). */
+ *  start that already passed, and `keepEnd` its saved end while its last day
+ *  is still the one picked (an end set «بعد أسبوع» is an exact moment, not the
+ *  end of a day): editing a running offer moves nothing it does not change. */
 export function datesToSave(
     d: DatesDraft,
     now: number,
     keepStart: string | null = null,
+    keepEnd: string | null = null,
 ): { starts_at: string | null; ends_at: string | null } | { problem: DatesProblem } {
     let starts: number | null = null;
     if (d.start === "day") {
@@ -75,7 +78,8 @@ export function datesToSave(
     } else if (d.end === "day") {
         const dayStart = baghdadDayStart(d.endDay);
         if (dayStart === null) return { problem: "end_day" };
-        ends = dayStart + DAY_MS;
+        const kept = keepEnd !== null ? Date.parse(keepEnd) : NaN;
+        ends = Number.isFinite(kept) && baghdadDay(kept - 1) === d.endDay ? kept : dayStart + DAY_MS;
     }
     if (ends !== null && ends <= from) return { problem: starts !== null ? "end_before_start" : "ended" };
     const keep = starts === null && keepStart !== null && Date.parse(keepStart) <= now ? keepStart : null;

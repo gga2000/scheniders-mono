@@ -56,4 +56,12 @@ describe("offer dates", () => {
         expect(scheduleOf({ starts_at: null, ends_at: "2026-12-10T21:00:00.000Z" }, NOW)).toEqual({ state: "live", daysLeft: 3, endsDay: "2026-12-10" });
         expect(shortDay("2026-12-01")).toBe("1/12");
     });
+
+    it("keeps an exact saved end while its last day is unchanged, and moves it when the day changes", () => {
+        const weekEnd = "2026-12-15T07:00:00.000Z"; // «بعد أسبوع» from 8 Dec 10:00 Baghdad
+        const draft = datesDraftOf({ starts_at: null, ends_at: weekEnd }, NOW);
+        expect(draft).toMatchObject({ end: "day", endDay: "2026-12-15" });
+        expect(datesToSave(draft, NOW, null, weekEnd)).toEqual({ starts_at: null, ends_at: weekEnd });
+        expect(datesToSave({ ...draft, endDay: "2026-12-16" }, NOW, null, weekEnd)).toEqual({ starts_at: null, ends_at: "2026-12-16T21:00:00.000Z" });
+    });
 });

@@ -49,7 +49,7 @@ vi.mock("@/hooks/use-offers", () => ({
     useDeleteOffer: () => ({ mutateAsync: state.deleteOffer, isPending: false }),
     useSaveDeal: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useSaveBumpGroup: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useOfferInsights: () => ({ data: state.insights }),
+    useOfferInsights: () => ({ data: state.insights, isSuccess: true }),
     useDismissedSuggestions: () => ({ data: state.dismissed }),
     useDismissSuggestion: () => ({ mutateAsync: state.dismiss, isPending: false }),
     useOfferTiers: () => ({ data: state.tiers, isPending: false }),
@@ -286,5 +286,17 @@ describe("OffersPage", () => {
         fireEvent.click(getByTestId("offers-recipe-qty"));
         expect(queryByTestId("offers-editor")).toBeNull();
         expect(getByTestId("offers-qty-editor")).toBeTruthy();
+    });
+
+    it("quantity offers: read-only members see the numbers too, and nothing while they are unknown", () => {
+        state.can = false;
+        state.products = [envoy];
+        state.tiers = [{ product_id: "envoy", min_quantity: 2, max_quantity: null, price: 22500 }];
+        state.insights = { later: [{ from_id: "fusion", to_id: "envoy", count: 4 }], together: [], quantity: [] };
+        const { getByTestId, queryByTestId } = render(<OffersPage />);
+        expect(getByTestId("offer-qty-envoy-took").textContent).toContain("offers.qty.tookNone");
+        expect(queryByTestId("offer-qty-envoy-edit")).toBeNull();
+        // Ideas are for members who can make offers.
+        expect(queryByTestId("offers-ideas")).toBeNull();
     });
 });

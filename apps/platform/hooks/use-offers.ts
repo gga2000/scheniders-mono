@@ -28,7 +28,7 @@ import {
     type OfferStats,
 } from "@/lib/offers/offers-view";
 import { EMPTY_INSIGHTS, SUGGESTION_SNOOZE_DAYS, offerInsightsSchema, type OfferInsights } from "@/lib/offers/offer-suggestions";
-import { tierRowSchema, tierRowsOf, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
+import { ladderSaveRows, tierRowSchema, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
 import { productRepository } from "@/lib/repositories/product-repository";
 
 /** How far back the page counts. */
@@ -336,23 +336,24 @@ export function useOfferTiers({ enabled = true }: { enabled?: boolean } = {}) {
 }
 
 /** Saves one product's ladder in one transaction (save_product_children
- *  replaces only its price rows). A row for one piece, set in the product
- *  editor, stays, ending below the first rung. Empty rungs = no ladder. */
+ *  replaces only its price rows). The product's rows are read fresh first, so
+ *  a one-piece row set in the product editor meanwhile is kept
+ *  (ladderSaveRows). Empty rungs = no ladder. */
 export function useSaveLadder() {
+    const { tenantId } = useAuth();
     const invalidate = useInvalidateOffers();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async ({ productId, current, rungs }: { productId: string; current: readonly TierRow[]; rungs: readonly Rung[] }) => {
-            const ladder = tierRowsOf(rungs);
-            const first = ladder[0]?.min_quantity ?? null;
-            const single = current
-                .filter((r) => r.product_id === productId && r.min_quantity < 2)
-                .map((r) => ({
-                    min_quantity: r.min_quantity,
-                    max_quantity: first === null ? r.max_quantity : Math.min(r.max_quantity ?? first - 1, first - 1),
-                    price: r.price,
-                }));
-            await productRepository.saveChildren(productId, { product_tiered_pricing: [...single, ...ladder] });
+        mutationFn: async ({ productId, rungs }: { productId: string; rungs: readonly Rung[] }) => {
+            if (!tenantId) throw new Error("no store");
+            const { data, error } = await supabase
+                .from("product_tiered_pricing")
+                .select("product_id, min_quantity, max_quantity, price")
+                .eq("tenant_id", tenantId)
+                .eq("product_id", productId);
+            if (error) throw error;
+            const saved = z.array(tierRowSchema).parse(data ?? []);
+            await productRepository.saveChildren(productId, { product_tiered_pricing: ladderSaveRows(saved, rungs) });
         },
         onSettled: async () => {
             await invalidate();
