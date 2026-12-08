@@ -86,7 +86,8 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
     }));
     const problem = product && !blocked ? ladderProblem(rungs, store) : null;
     const cost = costOf(product);
-    const loss = cost === null ? 0 : Math.max(0, ...rungs.map((r) => (r.total > 0 && r.pieces > 0 ? (lossPerUnit(unitOf(r), cost) ?? 0) * r.pieces : 0)));
+    // The most a piece loses on any step: per order it grows with the pieces.
+    const loss = cost === null ? 0 : Math.max(0, ...rungs.map((r) => (r.total > 0 && r.pieces > 0 ? (lossPerUnit(unitOf(r), cost) ?? 0) : 0)));
 
     const pick = (id: string) => {
         setChosenId(id);

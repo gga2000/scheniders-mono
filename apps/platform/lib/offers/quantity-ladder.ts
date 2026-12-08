@@ -53,6 +53,8 @@ export function ladderProblem(rungs: readonly Rung[], storePrice: number): { pro
         seen.add(r.pieces);
         if (!Number.isInteger(r.total) || r.total <= 0) return { problem: "total", index: r.index };
         const unit = unitOf(r);
+        // A piece is never free (a total under the piece count rounds to 0).
+        if (unit < 1) return { problem: "total", index: r.index };
         if (unit >= storePrice) return { problem: "not_cheaper", index: r.index };
         // More pieces never cost more per piece than fewer.
         if (unit > lastUnit) return { problem: "steps", index: r.index };

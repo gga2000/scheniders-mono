@@ -180,6 +180,7 @@ BEGIN
   PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":9000}]') = 'saved', 'a switched-off option does not count');
   PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[{"min_quantity":2,"max_quantity":1,"price":12000}]') = 'ladder_rows_invalid', 'a top below the start is refused');
   PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[{"min_quantity":2,"price":12000.5}]') = 'ladder_rows_invalid', 'whole dinars only');
+  PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[{"min_quantity":2,"max_quantity":null,"price":0}]', true) = 'ladder_rows_invalid', 'a step never sells a piece free, even with a yes');
   -- Removing the ladder needs no cost; a one-piece row alone is not a ladder.
   PERFORM pg_temp.check(pg_temp.save('bbbbbbbb-0000-0000-0000-000000000002', '[{"min_quantity":1,"max_quantity":null,"price":9000}]') = 'saved', 'no ladder, no cost check');
   RESET ROLE;

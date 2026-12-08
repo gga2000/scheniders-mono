@@ -91,5 +91,9 @@ describe("quantity ladder", () => {
         expect(ladderTop(saved)).toBe(3);
         expect(ladderTop([{ min_quantity: 2, max_quantity: null }])).toBeNull();
     });
+
+    it("never lets a piece come out free", () => {
+        expect(ladderProblem([{ pieces: 2, total: 1 }], 10000)).toEqual({ problem: "total", index: 0 });
+    });
 });
 

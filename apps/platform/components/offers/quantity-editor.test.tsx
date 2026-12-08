@@ -76,7 +76,8 @@ describe("QuantityEditor", () => {
         const withOptions = { ...fusion, variants: [{ is_enabled: true, price: 36750, cost: 35000 }] };
         const { getByTestId, findByTestId } = open({ products: [withOptions] });
         fireEvent.click(getByTestId("offers-qty-save"));
-        expect((await findByTestId("offers-loss-dialog")).textContent).toContain("offers.qty.loss.body");
+        // Per piece: 35,000 cost, 34,250 a piece on 2.
+        expect((await findByTestId("offers-loss-dialog")).textContent).toMatch(/offers\.qty\.loss\.body \W*750/);
         expect(state.saveLadder).not.toHaveBeenCalled();
         fireEvent.click(getByTestId("offers-loss-confirm"));
         await waitFor(() => expect(state.saveLadder).toHaveBeenCalledTimes(1));

@@ -86,6 +86,8 @@ export function datesToSave(
     }
     if (ends !== null && ends <= from && (starts !== null || !allowEnded)) return { problem: starts !== null ? "end_before_start" : "ended" };
     const keep = starts === null && keepStart !== null && Date.parse(keepStart) <= now ? keepStart : null;
+    // An ended offer saved off keeps its past start: its end must still come after it.
+    if (keep !== null && ends !== null && ends <= Date.parse(keep)) return { problem: "end_before_start" };
     return {
         starts_at: starts !== null ? new Date(starts).toISOString() : keep,
         ends_at: ends !== null ? new Date(ends).toISOString() : null,

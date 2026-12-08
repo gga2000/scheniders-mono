@@ -71,5 +71,11 @@ describe("offer dates", () => {
         expect(datesToSave(draft, NOW, null, end)).toEqual({ problem: "ended" });
         expect(datesToSave(draft, NOW, null, end, true)).toEqual({ starts_at: null, ends_at: end });
     });
+
+    it("an ended offer saved off cannot end before the start it keeps", () => {
+        const start = new Date(NOW - 2 * DAY).toISOString();
+        const end = new Date(NOW - 5 * DAY).toISOString();
+        expect(datesToSave({ start: "now", startDay: "2026-12-08", end: "day", endDay: "2026-12-02" }, NOW, start, end, true)).toEqual({ problem: "end_before_start" });
+    });
 });
 
