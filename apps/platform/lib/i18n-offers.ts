@@ -398,9 +398,9 @@ const ar: Record<string, string> = {
     "priceTest.none": "ماكو اختبار سعر بعد.",
     "priceTest.stopped": "خلص",
     "priceTest.v.winner": "الرابح: {price}",
-    "priceTest.v.winnerLine": "متأكدين {pct}٪ إنه يربّحك أكثر. تكدر تثبّته سعر.",
+    "priceTest.v.winnerLine": "متأكدين {pct}% إنه يربّحك أكثر. تكدر تثبّته سعر.",
     "priceTest.v.leading": "{price} متقدّم لحد هسه",
-    "priceTest.v.leadingLine": "فرصته يكون الأحسن {pct}٪. نعلن الرابح من يوصل 95٪.",
+    "priceTest.v.leadingLine": "فرصته يكون الأحسن {pct}%. نعلن الرابح من يوصل 95%.",
     "priceTest.v.same": "السعرين تقريباً نفس الربح",
     "priceTest.v.sameLine": "الفرق صغير. {price} متقدّم شوية.",
     "priceTest.v.early": "بعد وكت مبكّر",
@@ -422,7 +422,7 @@ const ar: Record<string, string> = {
     "priceTest.onTheWay": "بعدها ما خلصت",
     "priceTest.cancelled": "انلغت",
     "priceTest.refused": "رجعت",
-    "priceTest.howCounted": "الربح = سعر الطلب - كلفة البضاعة - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}٪ من الطلبات تنشحن و{deliver}٪ من المشحون يوصل.",
+    "priceTest.howCounted": "الربح = سعر الطلب - كلفة البضاعة - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}% من الطلبات تنشحن و{deliver}% من المشحون يوصل.",
 };
 
 export function offersTranslations(locale: Locale): Record<string, string> {
