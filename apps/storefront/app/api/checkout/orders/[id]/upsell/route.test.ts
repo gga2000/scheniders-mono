@@ -544,6 +544,12 @@ describe("fixed-price deals", () => {
     expect(deal.attributes).toEqual([expect.objectContaining({ kind: "group_list", value: { top: ["نعناع"] } })]);
   });
 
+  it("offers nothing from a deal past its end date", async () => {
+    install(withDeal({ post_purchase_offers: [dealRow({ ends_at: new Date(Date.now() - 60_000).toISOString() })] }));
+    const body = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(body.offers.map((o: Row) => o.kind)).toEqual(["bump"]);
+  });
+
   it("closes the deal at the clock the checkout held, when the merchant made it longer since", async () => {
     const created = new Date(Date.now() - 2 * 60_000).toISOString();
     install(

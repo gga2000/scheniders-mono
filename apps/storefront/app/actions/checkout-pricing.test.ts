@@ -212,6 +212,23 @@ describe("order bumps", () => {
     expect(recordedOrder(fake)?.price).toBe(42000);
   });
 
+  it("refuses the bump price outside the add-on's dates", async () => {
+    const day = 86_400_000;
+    for (const dates of [
+      { starts_at: new Date(Date.now() + day).toISOString() },
+      { ends_at: new Date(Date.now() - day).toISOString() },
+    ]) {
+      const fake = install(bumpTables(dates));
+      const res = await submitCheckout({
+        tenantId: TENANT,
+        customer,
+        items: [line(PERFUME, 35000, 1), line(ADDON, 7000, 1)],
+      });
+      expect(res.issues?.[0]).toMatchObject({ product_id: ADDON, reason: "price_changed", new_price: 10000 });
+      expect(recordedOrder(fake)).toBeUndefined();
+    }
+  });
+
   it("refuses the bump price on its own — it is not a coupon", async () => {
     const fake = install(bumpTables());
     const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(ADDON, 7000, 1)] });
@@ -651,6 +668,16 @@ describe("post-purchase proof", () => {
     expect(fake.writes.filter((w) => w.table === "orders" && w.op === "update").map((w) => w.payload)).toEqual([
       { offer_window_minutes: 10 },
     ]);
+    vi.unstubAllEnvs();
+  });
+
+  it("opens no deal before its start date", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "proof-root");
+    install(dealTables({ post_purchase_offers: [deal({ starts_at: new Date(Date.now() + 86_400_000).toISOString() })] }));
+    const res = await order();
+    expect(res.success).toBe(true);
+    expect(res.dealPending).toBeUndefined();
+    expect(queuedHold()).toEqual({ holdSeconds: 0 });
     vi.unstubAllEnvs();
   });
 

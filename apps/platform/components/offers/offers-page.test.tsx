@@ -16,6 +16,10 @@ const state = vi.hoisted(() => ({
     saveSettings: vi.fn(async () => {}),
     setActive: vi.fn<(v: unknown) => Promise<void>>(async () => {}),
     deleteOffer: vi.fn<(v: unknown) => Promise<void>>(async () => {}),
+    insights: { later: [] as unknown[], together: [] as unknown[], quantity: [] as unknown[] },
+    dismissed: new Set<string>(),
+    dismiss: vi.fn<(key: string) => Promise<void>>(async () => {}),
+    tiers: [] as unknown[],
 }));
 
 vi.mock("@/hooks/use-language", () => ({
@@ -45,6 +49,11 @@ vi.mock("@/hooks/use-offers", () => ({
     useDeleteOffer: () => ({ mutateAsync: state.deleteOffer, isPending: false }),
     useSaveDeal: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useSaveBumpGroup: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useOfferInsights: () => ({ data: state.insights }),
+    useDismissedSuggestions: () => ({ data: state.dismissed }),
+    useDismissSuggestion: () => ({ mutateAsync: state.dismiss, isPending: false }),
+    useOfferTiers: () => ({ data: state.tiers, isPending: false }),
+    useSaveLadder: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 import { OffersPage } from "./offers-page";
@@ -67,6 +76,8 @@ const deal = {
     last_chance_price: 19000,
     loss_confirmed_at: null,
     display_order: 0,
+    starts_at: null,
+    ends_at: null,
 };
 
 const bumpRow = (id: string, productId: string, over: Record<string, unknown> = {}) => ({
@@ -80,6 +91,8 @@ const bumpRow = (id: string, productId: string, over: Record<string, unknown> = 
     description: null,
     display_order: 0,
     loss_confirmed_at: null,
+    starts_at: null,
+    ends_at: null,
     ...over,
 });
 
@@ -94,6 +107,10 @@ afterEach(() => {
     state.saveSettings.mockClear();
     state.setActive.mockClear();
     state.deleteOffer.mockClear();
+    state.insights = { later: [], together: [], quantity: [] };
+    state.dismissed = new Set();
+    state.dismiss.mockClear();
+    state.tiers = [];
 });
 
 describe("OffersPage", () => {
@@ -207,5 +224,67 @@ describe("OffersPage", () => {
         expect(queryByTestId("offer-deal-d1-edit")).toBeNull();
         expect((getByTestId("offer-deal-d1-switch") as HTMLButtonElement).disabled).toBe(true);
         expect((getByTestId("offers-pause-switch") as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("dates: says when an offer starts and when it ended", () => {
+        state.products = [envoy, fusion];
+        const day = 86_400_000;
+        state.deals = [{ ...deal, starts_at: new Date(Date.now() + 3 * day).toISOString() }];
+        state.bumps = [bumpRow("b1", "fusion", { ends_at: new Date(Date.now() - day).toISOString() })];
+        const { getByTestId } = render(<OffersPage />);
+        expect(getByTestId("offer-deal-d1").textContent).toContain("offers.card.soon");
+        expect(getByTestId("offer-bump-b1").textContent).toContain("offers.card.ended");
+    });
+
+    it("Fermi noticed: an idea from the shop's orders opens the editor filled in, or hides for 30 days", async () => {
+        state.products = [envoy, fusion];
+        state.insights = { later: [{ from_id: "fusion", to_id: "envoy", count: 4 }], together: [], quantity: [] };
+        const { getByTestId } = render(<OffersPage />);
+        const idea = getByTestId("offers-idea-after");
+        expect(idea.textContent).toContain("offers.ideas.after.few 4 Fusion Envoy");
+        // 9% off 24,000 = 22,000 (rounded to 1,000), above the 12,397 cost.
+        expect(idea.textContent).toMatch(/offers\.ideas\.pitch\.after Fusion Envoy \S*22,000/);
+        expect(getByTestId("offers-idea-earns").textContent).toContain("9,603");
+        fireEvent.click(getByTestId("offers-idea-dismiss"));
+        await waitFor(() => expect(state.dismiss).toHaveBeenCalledWith("after:fusion:envoy"));
+        fireEvent.click(getByTestId("offers-idea-make"));
+        expect((getByTestId("offers-price") as HTMLInputElement).value).toBe("22000");
+        expect(getByTestId("offers-offered").textContent).toContain("Envoy");
+    });
+
+    it("Fermi noticed: no idea for a product that already opens an offer", () => {
+        state.products = [envoy, fusion];
+        state.deals = [deal];
+        state.insights = { later: [{ from_id: "fusion", to_id: "envoy", count: 4 }], together: [], quantity: [] };
+        const { queryByTestId } = render(<OffersPage />);
+        expect(queryByTestId("offers-ideas")).toBeNull();
+    });
+
+    it("quantity offers: a lane for the product page, each ladder with its price per piece", () => {
+        state.products = [envoy, fusion];
+        state.tiers = [
+            { product_id: "envoy", min_quantity: 1, max_quantity: 1, price: 24000 },
+            { product_id: "envoy", min_quantity: 2, max_quantity: 2, price: 22500 },
+            { product_id: "envoy", min_quantity: 3, max_quantity: null, price: 21000 },
+        ];
+        state.insights = { later: [], together: [], quantity: [{ product_id: "envoy", orders: 20, multi: 3 }] };
+        const { getByTestId } = render(<OffersPage />);
+        const card = getByTestId("offer-qty-envoy");
+        expect(getByTestId("offers-lane-qty").contains(card)).toBe(true);
+        expect(card.textContent).toMatch(/offers\.qty\.rung\.two 2 \S*45,000/);
+        expect(card.textContent).toMatch(/offers\.qty\.rung\.few 3 \S*63,000/);
+        expect(card.textContent).toContain("offers.qty.took 3 20");
+        fireEvent.click(getByTestId("offer-qty-envoy-edit"));
+        expect((getByTestId("offers-qty-total-0") as HTMLInputElement).value).toBe("45000");
+    });
+
+    it("a new offer starts from recipes; «2 pieces for less» opens the quantity editor", () => {
+        state.products = [envoy, fusion];
+        const { getByTestId, queryByTestId } = render(<OffersPage />);
+        fireEvent.click(getByTestId("offers-new"));
+        expect(getByTestId("offers-recipes")).toBeTruthy();
+        fireEvent.click(getByTestId("offers-recipe-qty"));
+        expect(queryByTestId("offers-editor")).toBeNull();
+        expect(getByTestId("offers-qty-editor")).toBeTruthy();
     });
 });

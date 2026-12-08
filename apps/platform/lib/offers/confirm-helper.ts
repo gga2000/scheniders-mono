@@ -9,7 +9,7 @@
 // order, then the add-ons.
 // =====================================================================
 
-import { hasOfferLine, type OfferSource } from "@scheniders/shared";
+import { hasOfferLine, offerInDates, type OfferSource } from "@scheniders/shared";
 import { addOnPrice, hiddenReason, storePrice, type BumpRow, type DealRow, type OfferProduct } from "./offers-view";
 
 /** Statuses the helper works in: before the order is confirmed. */
@@ -67,7 +67,7 @@ export function pickHelperOffer(
     };
 
     for (const deal of deals) {
-        if (!deal.is_active) continue;
+        if (!deal.is_active || !offerInDates(deal)) continue;
         const anyOrder = deal.trigger_product_ids.length === 0 && deal.trigger_category_ids.length === 0;
         const triggered =
             anyOrder || deal.trigger_product_ids.some((id) => paid.has(id)) || deal.trigger_category_ids.some((id) => paidCategories.has(id));
@@ -80,7 +80,7 @@ export function pickHelperOffer(
     }
 
     for (const bump of bumps) {
-        if (!bump.is_active || !paid.has(bump.product_id)) continue;
+        if (!bump.is_active || !offerInDates(bump) || !paid.has(bump.product_id)) continue;
         const product = sellable(bump.bump_product_id);
         if (!product) continue;
         const base = storePrice(product);

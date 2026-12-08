@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  offerInDates,
   hasOfferLine,
   isOfferLine,
   offerLossPerUnit,
@@ -140,5 +141,19 @@ describe("parseDealCopy", () => {
       headline_i18n: { ar: "عرض" },
     });
     expect(parseDealCopy(null)).toEqual({});
+  });
+});
+
+describe("offerInDates", () => {
+  const now = Date.parse("2026-12-10T12:00:00Z");
+  it("is open with no dates", () => {
+    expect(offerInDates({}, now)).toBe(true);
+    expect(offerInDates({ starts_at: null, ends_at: null }, now)).toBe(true);
+  });
+  it("waits for its start, and ends at its end", () => {
+    expect(offerInDates({ starts_at: "2026-12-11T00:00:00Z" }, now)).toBe(false);
+    expect(offerInDates({ starts_at: "2026-12-10T12:00:00Z" }, now)).toBe(true);
+    expect(offerInDates({ ends_at: "2026-12-10T12:00:00Z" }, now)).toBe(false);
+    expect(offerInDates({ starts_at: "2026-12-01T00:00:00Z", ends_at: "2026-12-31T21:00:00Z" }, now)).toBe(true);
   });
 });

@@ -42,6 +42,8 @@ const envoyDeal = {
     last_chance_price: 19000,
     loss_confirmed_at: null,
     display_order: 0,
+    starts_at: null,
+    ends_at: null,
 };
 
 afterEach(() => {
@@ -154,5 +156,61 @@ describe("OfferEditor", () => {
         fireEvent.click(getByTestId("offers-save-on"));
         expect(state.saveBumps).not.toHaveBeenCalled();
         expect(getByRole("alert").textContent).toContain("offers.ed.need.trigger");
+    });
+
+    it("saves no dates by default: from now, no end", async () => {
+        const { getByTestId } = open({ kind: "new", type: "after" });
+        fireEvent.click(getByTestId("offers-offered-pick"));
+        fireEvent.click(getByTestId("offers-pick-envoy"));
+        fireEvent.change(getByTestId("offers-price"), { target: { value: "19000" } });
+        fireEvent.click(getByTestId("offers-save-on"));
+        await waitFor(() => expect(state.saveDeal).toHaveBeenCalledTimes(1));
+        expect(state.saveDeal.mock.calls[0][0]).toMatchObject({ input: { starts_at: null, ends_at: null } });
+    });
+
+    it("ends an offer on a picked day, at the end of that day in Baghdad", async () => {
+        const { getByTestId } = open({ kind: "new", type: "after" });
+        fireEvent.click(getByTestId("offers-offered-pick"));
+        fireEvent.click(getByTestId("offers-pick-envoy"));
+        fireEvent.change(getByTestId("offers-price"), { target: { value: "19000" } });
+        fireEvent.click(getByTestId("offers-end-day"));
+        fireEvent.change(getByTestId("offers-end-input"), { target: { value: "2099-12-31" } });
+        fireEvent.click(getByTestId("offers-save-on"));
+        await waitFor(() => expect(state.saveDeal).toHaveBeenCalledTimes(1));
+        // 1 Jan 2100 00:00 Baghdad = 31 Dec 2099 21:00 UTC.
+        expect(state.saveDeal.mock.calls[0][0]).toMatchObject({ input: { starts_at: null, ends_at: "2099-12-31T21:00:00.000Z" } });
+    });
+
+    it("refuses a last day that already passed", () => {
+        const { getByTestId, getByRole } = open({ kind: "new", type: "after" });
+        fireEvent.click(getByTestId("offers-offered-pick"));
+        fireEvent.click(getByTestId("offers-pick-envoy"));
+        fireEvent.change(getByTestId("offers-price"), { target: { value: "19000" } });
+        fireEvent.click(getByTestId("offers-end-day"));
+        fireEvent.change(getByTestId("offers-end-input"), { target: { value: "2020-01-01" } });
+        fireEvent.click(getByTestId("offers-save-on"));
+        expect(state.saveDeal).not.toHaveBeenCalled();
+        expect(getByRole("alert").textContent).toContain("offers.ed.dates.ended");
+    });
+
+    it("starts a new offer from a recipe: the form add-on is 10% off", () => {
+        const { getByTestId, queryByTestId } = open({ kind: "new", type: null });
+        expect(queryByTestId("offers-type-form")).toBeNull();
+        fireEvent.click(getByTestId("offers-recipe-form"));
+        expect(getByTestId("offers-type-form").getAttribute("aria-checked")).toBe("true");
+        expect((getByTestId("offers-percent") as HTMLInputElement).value).toBe("10");
+    });
+
+    it("the last-chance recipe turns the last chance on", () => {
+        const { getByTestId } = open({ kind: "new", type: null });
+        fireEvent.click(getByTestId("offers-recipe-after_last"));
+        expect(getByTestId("offers-type-after").getAttribute("aria-checked")).toBe("true");
+        expect(getByTestId("offers-last-price")).toBeTruthy();
+    });
+
+    it("starts from scratch with the kind picker", () => {
+        const { getByTestId } = open({ kind: "new", type: null });
+        fireEvent.click(getByTestId("offers-recipe-scratch"));
+        expect(getByTestId("offers-type-after").getAttribute("aria-checked")).toBe("false");
     });
 });

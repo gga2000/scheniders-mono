@@ -27,14 +27,17 @@ import {
     type DealRow,
     type OfferStats,
 } from "@/lib/offers/offers-view";
+import { EMPTY_INSIGHTS, SUGGESTION_SNOOZE_DAYS, offerInsightsSchema, type OfferInsights } from "@/lib/offers/offer-suggestions";
+import { tierRowSchema, tierRowsOf, type Rung, type TierRow } from "@/lib/offers/quantity-ladder";
+import { productRepository } from "@/lib/repositories/product-repository";
 
 /** How far back the page counts. */
 export const OFFER_STATS_DAYS = 30;
 
 const DEAL_COLUMNS =
-    "id, name, offer_product_id, trigger_product_ids, trigger_category_ids, offer_price, window_minutes, is_active, look, copy, last_chance_product_id, last_chance_price, loss_confirmed_at, display_order";
+    "id, name, offer_product_id, trigger_product_ids, trigger_category_ids, offer_price, window_minutes, is_active, look, copy, last_chance_product_id, last_chance_price, loss_confirmed_at, display_order, starts_at, ends_at";
 const BUMP_COLUMNS =
-    "id, product_id, bump_product_id, discount_percentage, fixed_price, is_active, headline, description, display_order, loss_confirmed_at";
+    "id, product_id, bump_product_id, discount_percentage, fixed_price, is_active, headline, description, display_order, loss_confirmed_at, starts_at, ends_at";
 
 const keys = {
     all: (tenantId: string | null) => ["offers", tenantId] as const,
@@ -42,6 +45,9 @@ const keys = {
     bumps: (tenantId: string | null) => ["offers", tenantId, "bumps"] as const,
     settings: (tenantId: string | null) => ["offers", tenantId, "settings"] as const,
     stats: (tenantId: string | null) => ["offers", tenantId, "stats", OFFER_STATS_DAYS] as const,
+    insights: (tenantId: string | null) => ["offers", tenantId, "insights"] as const,
+    dismissed: (tenantId: string | null) => ["offers", tenantId, "dismissed"] as const,
+    tiers: (tenantId: string | null) => ["offers", tenantId, "tiers"] as const,
 };
 
 export interface OfferSettings {
@@ -155,6 +161,8 @@ export interface DealInput {
     copy: Json | null;
     last_chance_product_id: string | null;
     last_chance_price: number | null;
+    starts_at: string | null;
+    ends_at: string | null;
     is_active: boolean;
     /** The merchant confirmed a price below cost just now. */
     confirmLoss: boolean;
@@ -185,6 +193,8 @@ export interface BumpGroupInput {
     discount_percentage: number;
     fixed_price: number | null;
     headline: string | null;
+    starts_at: string | null;
+    ends_at: string | null;
     is_active: boolean;
     confirmLoss: boolean;
 }
@@ -209,6 +219,8 @@ export function useSaveBumpGroup() {
                         discount_percentage: input.discount_percentage,
                         fixed_price: input.fixed_price,
                         headline: input.headline,
+                        starts_at: input.starts_at,
+                        ends_at: input.ends_at,
                         is_active: input.is_active,
                         ...confirmed,
                     })),
@@ -252,5 +264,99 @@ export function useDeleteOffer() {
             if (error) throw error;
         },
         onSettled: invalidate,
+    });
+}
+
+/** What the shop's own last 90 days say (offer_insights): pairs for
+ *  «فيرمي لاحظ» and, per product, orders that took 2 or more pieces. */
+export function useOfferInsights({ enabled = true }: { enabled?: boolean } = {}) {
+    const { tenantId } = useAuth();
+    return useQuery({
+        queryKey: keys.insights(tenantId),
+        enabled: enabled && !!tenantId,
+        staleTime: 10 * 60_000,
+        queryFn: async (): Promise<OfferInsights> => {
+            const { data, error } = await supabase.rpc("offer_insights", { _tenant_id: tenantId ?? "" });
+            if (error) throw error;
+            return data ? offerInsightsSchema.parse(data) : EMPTY_INSIGHTS;
+        },
+    });
+}
+
+/** Ideas closed with «مو هسه» that are still snoozed. */
+export function useDismissedSuggestions({ enabled = true }: { enabled?: boolean } = {}) {
+    const { tenantId } = useAuth();
+    return useQuery({
+        queryKey: keys.dismissed(tenantId),
+        enabled: enabled && !!tenantId,
+        queryFn: async (): Promise<Set<string>> => {
+            const { data, error } = await supabase
+                .from("offer_suggestion_dismissals")
+                .select("suggestion_key")
+                .eq("tenant_id", tenantId ?? "")
+                .gt("until", new Date().toISOString());
+            if (error) throw error;
+            return new Set((data ?? []).map((r) => r.suggestion_key));
+        },
+    });
+}
+
+export function useDismissSuggestion() {
+    const { tenantId } = useAuth();
+    const invalidate = useInvalidateOffers();
+    return useMutation({
+        mutationFn: async (key: string) => {
+            if (!tenantId) throw new Error("no store");
+            const until = new Date(Date.now() + SUGGESTION_SNOOZE_DAYS * 86_400_000).toISOString();
+            const { error } = await supabase
+                .from("offer_suggestion_dismissals")
+                .upsert({ tenant_id: tenantId, suggestion_key: key, until }, { onConflict: "tenant_id,suggestion_key" });
+            if (error) throw error;
+        },
+        onSettled: invalidate,
+    });
+}
+
+/** Every price ladder in the shop (product_tiered_pricing). */
+export function useOfferTiers({ enabled = true }: { enabled?: boolean } = {}) {
+    const { tenantId } = useAuth();
+    return useQuery({
+        queryKey: keys.tiers(tenantId),
+        enabled: enabled && !!tenantId,
+        queryFn: async (): Promise<TierRow[]> => {
+            const { data, error } = await supabase
+                .from("product_tiered_pricing")
+                .select("product_id, min_quantity, max_quantity, price")
+                .eq("tenant_id", tenantId ?? "")
+                .order("min_quantity", { ascending: true });
+            if (error) throw error;
+            return z.array(tierRowSchema).parse(data ?? []);
+        },
+    });
+}
+
+/** Saves one product's ladder in one transaction (save_product_children
+ *  replaces only its price rows). A row for one piece, set in the product
+ *  editor, stays, ending below the first rung. Empty rungs = no ladder. */
+export function useSaveLadder() {
+    const invalidate = useInvalidateOffers();
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ productId, current, rungs }: { productId: string; current: readonly TierRow[]; rungs: readonly Rung[] }) => {
+            const ladder = tierRowsOf(rungs);
+            const first = ladder[0]?.min_quantity ?? null;
+            const single = current
+                .filter((r) => r.product_id === productId && r.min_quantity < 2)
+                .map((r) => ({
+                    min_quantity: r.min_quantity,
+                    max_quantity: first === null ? r.max_quantity : Math.min(r.max_quantity ?? first - 1, first - 1),
+                    price: r.price,
+                }));
+            await productRepository.saveChildren(productId, { product_tiered_pricing: [...single, ...ladder] });
+        },
+        onSettled: async () => {
+            await invalidate();
+            await queryClient.invalidateQueries({ queryKey: ["products"] });
+        },
     });
 }

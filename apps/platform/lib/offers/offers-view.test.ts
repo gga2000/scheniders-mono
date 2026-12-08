@@ -30,6 +30,8 @@ const bump = (over: Partial<BumpRow>): BumpRow => ({
     description: null,
     display_order: 0,
     loss_confirmed_at: null,
+    starts_at: null,
+    ends_at: null,
     ...over,
 });
 

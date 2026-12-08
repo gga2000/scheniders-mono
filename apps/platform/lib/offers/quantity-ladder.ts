@@ -1,0 +1,82 @@
+// =====================================================================
+// Quantity offers («قطعتين بأقل»): a product's price ladder
+// =====================================================================
+// Stored as product_tiered_pricing rows: a price per piece for a range of
+// pieces. The storefront prices with resolveTierPrice and shows the
+// ladder with buildPriceLadder (@scheniders/shared), so the Offers page
+// writes exactly the rows those read: rung N covers N up to the next
+// rung's count minus one, the last rung has no top.
+// The merchant thinks in totals («قطعتين بـ 45,000»), so the page asks
+// for the total and stores the whole-dinar price per piece.
+// =====================================================================
+
+import { z } from "zod";
+
+export const MAX_LADDER_PIECES = 10;
+
+export const tierRowSchema = z.object({
+    product_id: z.string(),
+    min_quantity: z.number().int(),
+    max_quantity: z.number().int().nullable(),
+    price: z.coerce.number(),
+});
+export type TierRow = z.infer<typeof tierRowSchema>;
+
+export interface Rung {
+    pieces: number;
+    /** What the shopper pays for all the pieces. */
+    total: number;
+}
+
+/** The rungs above one piece, as totals, from a product's saved rows. */
+export function rungsOf(rows: readonly TierRow[]): Rung[] {
+    return [...rows]
+        .filter((r) => r.min_quantity >= 2)
+        .sort((a, b) => a.min_quantity - b.min_quantity)
+        .map((r) => ({ pieces: r.min_quantity, total: Math.round(r.price) * r.min_quantity }));
+}
+
+/** The whole-dinar price per piece for a total (the shopper pays
+ *  pieces x this, so a total that does not split evenly rounds down). */
+export const unitOf = (r: Rung): number => Math.floor(r.total / r.pieces);
+
+export type LadderProblem = "pieces" | "repeat" | "total" | "not_cheaper" | "steps";
+
+/** Why these rungs cannot be saved, with the rung's index, or null. */
+export function ladderProblem(rungs: readonly Rung[], storePrice: number): { problem: LadderProblem; index: number } | null {
+    const seen = new Set<number>();
+    let lastUnit = storePrice;
+    const sorted = rungs.map((r, index) => ({ ...r, index })).sort((a, b) => a.pieces - b.pieces);
+    for (const r of sorted) {
+        if (!Number.isInteger(r.pieces) || r.pieces < 2 || r.pieces > MAX_LADDER_PIECES) return { problem: "pieces", index: r.index };
+        if (seen.has(r.pieces)) return { problem: "repeat", index: r.index };
+        seen.add(r.pieces);
+        if (!Number.isInteger(r.total) || r.total <= 0) return { problem: "total", index: r.index };
+        const unit = unitOf(r);
+        if (unit >= storePrice) return { problem: "not_cheaper", index: r.index };
+        // More pieces never cost more per piece than fewer.
+        if (unit > lastUnit) return { problem: "steps", index: r.index };
+        lastUnit = unit;
+    }
+    return null;
+}
+
+/** The rows to save for these rungs (already checked). */
+export function tierRowsOf(rungs: readonly Rung[]): Array<{ min_quantity: number; max_quantity: number | null; price: number }> {
+    const sorted = [...rungs].sort((a, b) => a.pieces - b.pieces);
+    return sorted.map((r, i) => ({
+        min_quantity: r.pieces,
+        max_quantity: i + 1 < sorted.length ? sorted[i + 1].pieces - 1 : null,
+        price: unitOf(r),
+    }));
+}
+
+/** A first ladder for a product with none: 2 and 3 pieces, about 7% and
+ *  12% off per piece, to the nearest 500. */
+export function starterRungs(storePrice: number): Rung[] {
+    const total = (pieces: number, cut: number) => Math.round((storePrice * pieces * (1 - cut)) / 500) * 500;
+    return [
+        { pieces: 2, total: total(2, 0.07) },
+        { pieces: 3, total: total(3, 0.12) },
+    ];
+}

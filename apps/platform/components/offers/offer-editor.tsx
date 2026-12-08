@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Layers, Plus, ShoppingBag, Sparkles, Timer, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { OFFER_WINDOW_CHOICES } from "@scheniders/shared";
 import type { Json } from "@scheniders/supabase";
@@ -23,6 +23,7 @@ import {
     type OfferDraftProblem,
     type OfferProduct,
 } from "@/lib/offers/offers-view";
+import { datesDraftOf, datesToSave, type DatesDraft, type DatesProblem, type EndChoice, type StartChoice } from "@/lib/offers/offer-dates";
 import { cn, formatIQD } from "@/lib/utils";
 import { LossDialog } from "./offer-dialogs";
 import { OfferPreview } from "./offer-preview";
@@ -31,8 +32,16 @@ import { ProductSearch } from "./product-search";
 
 export type OfferType = "form" | "after";
 
+/** A new offer filled in from a «فيرمي لاحظ» idea. */
+export interface OfferPrefill {
+    type: OfferType;
+    triggerProductIds: string[];
+    offerId: string;
+    price: number;
+}
+
 export type EditorTarget =
-    | { kind: "new"; type: OfferType | null }
+    | { kind: "new"; type: OfferType | null; prefill?: OfferPrefill }
     | { kind: "deal"; row: DealRow }
     | { kind: "bump"; group: BumpGroup };
 
@@ -44,7 +53,24 @@ interface Props {
     /** This member may see product cost (the earn / lose line). */
     canSeeCost: boolean;
     onClose: () => void;
+    /** The «قطعتين بأقل» recipe: the quantity offer has its own editor. */
+    onQuantity?: () => void;
 }
+
+type Recipe = "after_other" | "after_last" | "qty" | "form";
+const RECIPES: ReadonlyArray<{ key: Recipe; icon: typeof Sparkles }> = [
+    { key: "after_other", icon: Sparkles },
+    { key: "after_last", icon: Timer },
+    { key: "qty", icon: Layers },
+    { key: "form", icon: ShoppingBag },
+];
+
+const DATES_PROBLEM_KEY: Record<DatesProblem, string> = {
+    start_day: "offers.ed.dates.start_day",
+    end_day: "offers.ed.dates.end_day",
+    end_before_start: "offers.ed.dates.end_before_start",
+    ended: "offers.ed.dates.ended",
+};
 
 const PROBLEM_KEY: Record<OfferDraftProblem, string> = {
     offer: "offers.ed.need.offer",
@@ -84,7 +110,7 @@ function headlineOf(copy: unknown, language: string): string {
  * shopper's view. A price below cost asks first; a product with no cost on
  * file can be saved only as a draft (the database refuses to switch it on).
  */
-export function OfferEditor({ target, products, categories, allBumps, canSeeCost, onClose }: Props) {
+export function OfferEditor({ target, products, categories, allBumps, canSeeCost, onClose, onQuantity }: Props) {
     const { t, language } = useLanguage();
     const saveDeal = useSaveDeal();
     const saveBumps = useSaveBumpGroup();
@@ -92,13 +118,16 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
     const deal = target.kind === "deal" ? target.row : null;
     const group = target.kind === "bump" ? target.group : null;
     const editing = deal !== null || group !== null;
+    const prefill = target.kind === "new" ? (target.prefill ?? null) : null;
+    const saved = deal ?? group;
 
-    const [type, setType] = useState<OfferType | null>(deal ? "after" : group ? "form" : target.kind === "new" ? target.type : null);
-    const [triggerProducts, setTriggerProducts] = useState<string[]>(deal?.trigger_product_ids ?? group?.trigger_product_ids ?? []);
+    const [recipes, setRecipes] = useState(target.kind === "new" && target.type === null && prefill === null);
+    const [type, setType] = useState<OfferType | null>(deal ? "after" : group ? "form" : target.kind === "new" ? (prefill?.type ?? target.type) : null);
+    const [triggerProducts, setTriggerProducts] = useState<string[]>(deal?.trigger_product_ids ?? group?.trigger_product_ids ?? prefill?.triggerProductIds ?? []);
     const [triggerCategories, setTriggerCategories] = useState<string[]>(deal?.trigger_category_ids ?? []);
-    const [offerId, setOfferId] = useState<string | null>(deal?.offer_product_id ?? group?.bump_product_id ?? null);
+    const [offerId, setOfferId] = useState<string | null>(deal?.offer_product_id ?? group?.bump_product_id ?? prefill?.offerId ?? null);
     const [priceMode, setPriceMode] = useState<"fixed" | "percent">(group && group.fixed_price === null ? "percent" : "fixed");
-    const [price, setPrice] = useState(String(deal?.offer_price ?? group?.fixed_price ?? ""));
+    const [price, setPrice] = useState(String(deal?.offer_price ?? group?.fixed_price ?? prefill?.price ?? ""));
     const [percent, setPercent] = useState(group && group.fixed_price === null ? String(group.discount_percentage) : "");
     const [windowMinutes, setWindowMinutes] = useState<number>(deal?.window_minutes ?? 10);
     const [lastOn, setLastOn] = useState(deal?.last_chance_product_id != null);
@@ -111,6 +140,9 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
     const [showProblem, setShowProblem] = useState(false);
     const [refusal, setRefusal] = useState<string | null>(null);
     const [lossAsk, setLossAsk] = useState<{ active: boolean; amount: number | null } | null>(null);
+    const [openedAt] = useState(() => Date.now());
+    const [dates, setDates] = useState<DatesDraft>(() => datesDraftOf(saved, openedAt));
+    const keepStart = saved?.starts_at ?? null;
 
     const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
     const catName = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
@@ -139,11 +171,15 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
               lastChance: type === "after" && lastOn ? { product: lastProduct, price: lastUnit } : null,
           })
         : "offer";
+    const datesResult = datesToSave(dates, openedAt, keepStart);
+    const datesProblem = "problem" in datesResult ? datesResult.problem : null;
     const problemText = problem
         ? t(PROBLEM_KEY[problem], {
               price: formatIQD(storePrice((problem === "last_high" ? lastProduct : offered) ?? { price: 0 })),
           })
-        : null;
+        : datesProblem
+          ? t(DATES_PROBLEM_KEY[datesProblem])
+          : null;
 
     const loss = Math.max(
         unitPrice !== null && offered ? (lossPerUnit(unitPrice, offered.cost) ?? 0) : 0,
@@ -154,6 +190,8 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
 
     const write = async (active: boolean, confirmLoss: boolean) => {
         if (!type || !offerId) return;
+        const when = datesToSave(dates, Date.now(), keepStart);
+        if ("problem" in when) return;
         if (type === "after") {
             await saveDeal.mutateAsync({
                 id: deal?.id ?? null,
@@ -168,6 +206,8 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                     copy: copyWithHeadline(deal?.copy, language, headline.trim()),
                     last_chance_product_id: lastOn ? lastId : null,
                     last_chance_price: lastOn ? lastUnit : null,
+                    starts_at: when.starts_at,
+                    ends_at: when.ends_at,
                     is_active: active,
                     confirmLoss,
                 },
@@ -182,6 +222,8 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                     discount_percentage: priceMode === "percent" ? (pct ?? 0) : 0,
                     fixed_price: priceMode === "fixed" ? fixed : null,
                     headline: headline.trim() || null,
+                    starts_at: when.starts_at,
+                    ends_at: when.ends_at,
                     is_active: active,
                     confirmLoss,
                 },
@@ -191,7 +233,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
 
     const save = async (active: boolean, confirmLoss = false) => {
         setRefusal(null);
-        if (problem) {
+        if (problem || datesProblem) {
             setShowProblem(true);
             return;
         }
@@ -237,6 +279,27 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                             </DialogDescription>
                         </DialogHeader>
 
+                        {recipes ? (
+                            <Recipes
+                                onPick={(recipe) => {
+                                    if (recipe === "qty") {
+                                        onQuantity?.();
+                                        return;
+                                    }
+                                    if (recipe === "form") {
+                                        setType("form");
+                                        setPriceMode("percent");
+                                        setPercent("10");
+                                    } else {
+                                        setType("after");
+                                        if (recipe === "after_last") setLastOn(true);
+                                    }
+                                    setRecipes(false);
+                                }}
+                                onScratch={() => setRecipes(false)}
+                                showQuantity={onQuantity !== undefined}
+                            />
+                        ) : (
                         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_252px]">
                             <div className="flex min-w-0 flex-col gap-6">
                                 <Step n={1} title={t("offers.ed.step1")}>
@@ -332,6 +395,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                                     excludeIds={new Set(triggerProducts)}
                                                     onPickProduct={(id) => {
                                                         setOfferId(id);
+                                                        setLastId((last) => last ?? (lastOn ? id : null));
                                                         setPicking(null);
                                                     }}
                                                     onClose={() => setPicking(null)}
@@ -474,6 +538,8 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                             </>
                                         )}
 
+                                        <DatesField value={dates} onChange={setDates} />
+
                                         <Field label={t("offers.ed.headline")}>
                                             <input
                                                 value={headline}
@@ -530,6 +596,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                 </Step>
                             </aside>
                         </div>
+                        )}
 
                         {(showProblem && problemText) || refusal ? (
                             <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B]" dir="auto">
@@ -666,5 +733,116 @@ function MoneyLine({ product, unitPrice, canSeeCost }: { product: OfferProduct |
                 ? t("offers.ed.loses", { amount: formatIQD(lose) })
                 : t("offers.ed.earns", { amount: formatIQD(unitPrice - Math.round(product.cost)) })}
         </p>
+    );
+}
+
+/** The recipes a new offer starts from: each fills the editor in. */
+function Recipes({ onPick, onScratch, showQuantity }: { onPick: (r: Recipe) => void; onScratch: () => void; showQuantity: boolean }) {
+    const { t } = useLanguage();
+    return (
+        <section className="flex flex-col gap-3" data-testid="offers-recipes">
+            <div>
+                <h3 className="text-left text-base font-bold text-foreground" dir="auto">
+                    {t("offers.recipes")}
+                </h3>
+                <p className="text-left text-xs text-muted" dir="auto">
+                    {t("offers.recipesHint")}
+                </p>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+                {RECIPES.filter((r) => showQuantity || r.key !== "qty").map(({ key, icon: Icon }) => (
+                    <button
+                        key={key}
+                        type="button"
+                        onClick={() => onPick(key)}
+                        data-testid={`offers-recipe-${key}`}
+                        className="flex min-h-24 items-start gap-3 rounded-2xl border border-[var(--card-border)] p-4 text-left text-foreground hover:border-[var(--ink)] dark:hover:border-[#EFFF00]"
+                    >
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--card-border)]/60">
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span className="flex flex-col gap-0.5" dir="auto">
+                            <span className="text-sm font-semibold">{t(`offers.recipe.${key}.title`)}</span>
+                            <span className="text-xs text-muted">{t(`offers.recipe.${key}.body`)}</span>
+                        </span>
+                    </button>
+                ))}
+            </div>
+            <button type="button" onClick={onScratch} className={cn(QUIET_BTN, "self-start")} data-testid="offers-recipe-scratch">
+                {t("offers.recipe.scratch")}
+            </button>
+        </section>
+    );
+}
+
+function Chips<T extends string>({ value, options, label, onChange, testId }: { value: T; options: readonly T[]; label: (v: T) => string; onChange: (v: T) => void; testId: string }) {
+    return (
+        <div className="flex flex-wrap gap-2" role="radiogroup">
+            {options.map((o) => (
+                <button
+                    key={o}
+                    type="button"
+                    role="radio"
+                    aria-checked={value === o}
+                    onClick={() => onChange(o)}
+                    data-testid={`${testId}-${o}`}
+                    className={cn(
+                        "min-h-9 rounded-full border px-3 text-sm font-semibold",
+                        value === o
+                            ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                            : "border-[var(--card-border)] text-foreground",
+                    )}
+                >
+                    {label(o)}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+const START_CHOICES: readonly StartChoice[] = ["now", "day"];
+const END_CHOICES: readonly EndChoice[] = ["never", "week", "month_end", "day"];
+
+/** When the offer runs: start and end chips, a day picker for «يوم معيّن». */
+function DatesField({ value, onChange }: { value: DatesDraft; onChange: (d: DatesDraft) => void }) {
+    const { t } = useLanguage();
+    return (
+        <Field label={t("offers.ed.dates")} hint={t("offers.ed.datesHint")}>
+            <div className="grid gap-3 rounded-2xl border border-[var(--card-border)] p-3" data-testid="offers-dates">
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="w-12 text-left text-xs font-semibold text-muted" dir="auto">
+                        {t("offers.ed.start")}
+                    </span>
+                    <Chips value={value.start} options={START_CHOICES} label={(o) => t(`offers.ed.start.${o}`)} onChange={(start) => onChange({ ...value, start })} testId="offers-start" />
+                    {value.start === "day" && (
+                        <input
+                            type="date"
+                            value={value.startDay}
+                            onChange={(e) => onChange({ ...value, startDay: e.target.value })}
+                            aria-label={t("offers.ed.startDay")}
+                            className={cn(FIELD, "h-9 w-auto")}
+                            data-testid="offers-start-input"
+                        />
+                    )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="w-12 text-left text-xs font-semibold text-muted" dir="auto">
+                        {t("offers.ed.end")}
+                    </span>
+                    <Chips value={value.end} options={END_CHOICES} label={(o) => t(`offers.ed.end.${o}`)} onChange={(end) => onChange({ ...value, end })} testId="offers-end" />
+                    {value.end === "day" && (
+                        <input
+                            type="date"
+                            value={value.endDay}
+                            onChange={(e) => onChange({ ...value, endDay: e.target.value })}
+                            aria-label={t("offers.ed.endDay")}
+                            title={t("offers.ed.endDayHint")}
+                            className={cn(FIELD, "h-9 w-auto")}
+                            data-testid="offers-end-input"
+                        />
+                    )}
+                </div>
+            </div>
+        </Field>
     );
 }
