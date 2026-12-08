@@ -241,7 +241,7 @@ describe("OffersPage", () => {
         state.insights = { later: [{ from_id: "fusion", to_id: "envoy", count: 4 }], together: [], quantity: [] };
         const { getByTestId } = render(<OffersPage />);
         const idea = getByTestId("offers-idea-after");
-        expect(idea.textContent).toContain("offers.ideas.after.few 4 Fusion Envoy");
+        expect(idea.textContent).toContain("offers.ideas.after 4 Fusion Envoy");
         // 9% off 24,000 = 22,000 (rounded to 1,000), above the 12,397 cost.
         expect(idea.textContent).toMatch(/offers\.ideas\.pitch\.after Fusion Envoy \S*22,000/);
         expect(getByTestId("offers-idea-earns").textContent).toContain("9,603");
@@ -271,8 +271,8 @@ describe("OffersPage", () => {
         const { getByTestId } = render(<OffersPage />);
         const card = getByTestId("offer-qty-envoy");
         expect(getByTestId("offers-lane-qty").contains(card)).toBe(true);
-        expect(card.textContent).toMatch(/offers\.qty\.rung\.two 2 \S*45,000/);
-        expect(card.textContent).toMatch(/offers\.qty\.rung\.few 3 \S*63,000/);
+        expect(card.textContent).toMatch(/offers\.qty\.rung 2 \S*45,000/);
+        expect(card.textContent).toMatch(/offers\.qty\.rung 3 \S*63,000/);
         expect(card.textContent).toContain("offers.qty.took 3 20");
         fireEvent.click(getByTestId("offer-qty-envoy-edit"));
         expect((getByTestId("offers-qty-total-0") as HTMLInputElement).value).toBe("45000");

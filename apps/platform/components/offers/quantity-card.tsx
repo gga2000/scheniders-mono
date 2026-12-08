@@ -34,7 +34,7 @@ export function QuantityCard({
                     </p>
                     {product && (
                         <p className="text-left text-xs text-muted" dir="auto">
-                            {t("offers.qty.ed.one", {
+                            {t("offers.qty.ed.single", {
                                 price: formatIQD(storePrice(product)),
                             })}
                         </p>
@@ -57,7 +57,7 @@ export function QuantityCard({
                 {rungs.map((r) => (
                     <li key={r.pieces} className="flex items-baseline justify-between gap-2 text-sm" dir="auto">
                         <span className="font-semibold text-foreground">
-                            {t(r.pieces === 2 ? "offers.qty.rung.two" : "offers.qty.rung.few", { pieces: r.pieces, total: formatIQD(r.total) })}
+                            {t("offers.qty.rung", { count: r.pieces, total: formatIQD(r.total) })}
                         </span>
                         <span className="text-xs tabular-nums text-muted">{t("offers.qty.perPiece", { price: formatIQD(unitOf(r)) })}</span>
                     </li>

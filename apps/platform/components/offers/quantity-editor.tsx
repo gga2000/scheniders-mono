@@ -167,7 +167,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                                     <span />
                                 </div>
                                 <p className="px-1 text-left text-xs text-muted" dir="auto">
-                                    {t("offers.qty.ed.one", { price: formatIQD(store) })}
+                                    {t("offers.qty.ed.single", { price: formatIQD(store) })}
                                 </p>
                                 {rows.map((row, i) => {
                                     const r = rungs[i];

@@ -150,10 +150,9 @@ export function OffersPage() {
         if (s.state === "soon") return { line: null, pill: <Pill tone="ink">{t("offers.card.soon", { day: shortDay(s.startsDay) })}</Pill> };
         if (s.state === "ended") return { line: null, pill: <Pill tone="loss">{t("offers.card.ended")}</Pill> };
         if (s.state === "live") {
-            const form = s.daysLeft === 1 ? "one" : s.daysLeft === 2 ? "two" : s.daysLeft <= 10 ? "few" : "many";
             return {
                 line: t("offers.card.until", { day: shortDay(s.endsDay) }),
-                pill: s.daysLeft <= DAYS_LEFT_PILL ? <Pill tone="ink">{t(`offers.card.daysLeft.${form}`, { n: s.daysLeft })}</Pill> : null,
+                pill: s.daysLeft <= DAYS_LEFT_PILL ? <Pill tone="ink">{t("offers.card.daysLeft", { count: s.daysLeft })}</Pill> : null,
             };
         }
         return { line: null, pill: null };

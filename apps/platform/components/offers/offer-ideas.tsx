@@ -7,9 +7,6 @@ import type { OfferProduct } from "@/lib/offers/offers-view";
 import { cn, formatIQD } from "@/lib/utils";
 import { CARD, PRIMARY_BTN, ProductThumb, QUIET_BTN } from "./offers-ui";
 
-/** The count's word form: 2 has its own (زبونين، طلبين), 3-10 and 11+ differ in Arabic. */
-const countForm = (n: number) => (n === 2 ? "two" : n <= 10 ? "few" : "many");
-
 /**
  * «فيرمي لاحظ»: at most two offer ideas from the shop's own orders, each
  * with what was seen, the offer it makes and, for members who may see
@@ -69,7 +66,7 @@ export function OfferIdeas({
                                 <ProductThumb src={to?.image_url} size={36} />
                             </div>
                             <p className="text-left text-sm text-foreground" dir="auto">
-                                {t(`offers.ideas.${idea.kind}.${countForm(idea.count)}`, {
+                                {t(`offers.ideas.${idea.kind}`, {
                                     count: idea.count,
                                     ...names,
                                 })}
