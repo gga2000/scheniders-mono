@@ -122,19 +122,25 @@ export interface FirstFollowUp {
 }
 
 /**
- * After a confirmation went out: the reminder at its hours after the order,
- * or, when the shop switched the reminder off, the discount at the time it
- * would have followed the reminder. Null when neither is on.
+ * After a confirmation went out: the reminder at its hours after that
+ * confirmation, or, when the shop switched the reminder off, the discount at
+ * the time it would have followed the reminder. Null when neither is on.
+ *
+ * The clock starts at the confirmation, not at the order. The automatic
+ * confirmation goes out right after the order, so for most orders the two are
+ * the same moment; a confirmation sent by hand hours later (say after a failed
+ * send) must still give the customer the shop's hours to answer, instead of
+ * a reminder seconds behind it (SCHENIDERS-2X, order 4261208033).
  */
-export function firstFollowUpAfterConfirmation(settings: AutoSendSettings, orderCreatedAt: Date): FirstFollowUp | null {
-    const created = orderCreatedAt.getTime();
+export function firstFollowUpAfterConfirmation(settings: AutoSendSettings, confirmationSentAt: Date): FirstFollowUp | null {
+    const sent = confirmationSentAt.getTime();
     if (settings.reminder_enabled) {
-        return { templateType: "reminder", earliest: new Date(created + settings.reminder_delay_hours * HOUR_MS) };
+        return { templateType: "reminder", earliest: new Date(sent + settings.reminder_delay_hours * HOUR_MS) };
     }
     if (settings.discount_enabled) {
         return {
             templateType: "discount",
-            earliest: new Date(created + (settings.reminder_delay_hours + settings.discount_delay_hours) * HOUR_MS),
+            earliest: new Date(sent + (settings.reminder_delay_hours + settings.discount_delay_hours) * HOUR_MS),
         };
     }
     return null;

@@ -27,18 +27,18 @@ export async function scheduleFollowUpInWindow(params: {
 }
 
 /**
- * A confirmation went out for this order: queue what follows it, held to the
- * store's window. That is the reminder at the shop's hours after the order, or
- * the discount when the shop switched the reminder off
+ * A confirmation went out for this order just now: queue what follows it,
+ * held to the store's window. That is the reminder at the shop's hours after
+ * this confirmation, or the discount when the shop switched the reminder off
  * (firstFollowUpAfterConfirmation). Does nothing when both are off. Never
  * throws, because the confirmation it follows has already been sent.
  */
 export async function scheduleFollowUpAfterConfirmation(
-    order: { id: string; created_at: string },
+    order: { id: string },
     settingsValue: unknown,
 ): Promise<void> {
     const settings = parseAutoSendSettings(settingsValue);
-    const next = firstFollowUpAfterConfirmation(settings, new Date(order.created_at));
+    const next = firstFollowUpAfterConfirmation(settings, new Date());
     if (!next) return;
     try {
         await scheduleFollowUpInWindow({

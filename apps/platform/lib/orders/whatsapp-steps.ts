@@ -411,8 +411,12 @@ function runningStrip(order: WaOrder, messages: WaMessage[], replies: WaReply[],
         const stillComing = (due: number) => (due >= nowMs - LATE_GRACE_MS ? due : null);
         // The reminder is queued only after a confirmation the app sent.
         const queued = !!confirmation && confirmation.via === "api" && confirmation.state !== "failed";
+        // Its clock starts at that confirmation (lib/auto-send-settings
+        // firstFollowUpAfterConfirmation), which can be hours after the order
+        // when it was sent by hand.
+        const confirmedAt = confirmation && queued ? ms(confirmation.at) : created;
         if (!reminder && contacted && auto.reminders && queued && contactCount < 2) {
-            reminderDue = stillComing(nextSendTime(new Date(created + auto.reminderDelayHours * HOUR_MS), auto.window, order.id).getTime());
+            reminderDue = stillComing(nextSendTime(new Date(confirmedAt + auto.reminderDelayHours * HOUR_MS), auto.window, order.id).getTime());
         }
         // The discount is queued by the automatic reminder, or straight after
         // the confirmation when the shop switched the reminder off.
@@ -421,7 +425,7 @@ function runningStrip(order: WaOrder, messages: WaMessage[], replies: WaReply[],
             if (reminder && autoReminder) {
                 discountDue = stillComing(nextSendTime(new Date(ms(reminder.at) + auto.discountDelayHours * HOUR_MS), auto.window, order.id).getTime());
             } else if (!reminder && !auto.reminders && queued) {
-                const at = created + (auto.reminderDelayHours + auto.discountDelayHours) * HOUR_MS;
+                const at = confirmedAt + (auto.reminderDelayHours + auto.discountDelayHours) * HOUR_MS;
                 discountDue = stillComing(nextSendTime(new Date(at), auto.window, order.id).getTime());
             }
         }
