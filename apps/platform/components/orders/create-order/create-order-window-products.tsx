@@ -9,6 +9,7 @@ import { discountForRule, inferDiscountRule, type DiscountRule } from "@/lib/ord
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { QuickAddRow } from "../quick-add-row";
 import { OrderWindowDiscount } from "../order-window/order-window-discount";
+import { OrderWindowTotal } from "../order-window/order-window-total";
 import { OrderWindowPayment } from "../order-window/order-window-payment";
 import { SectionTitle } from "../order-window/order-window-section";
 import { OW_CARD, OW_CHIP_BTN, OW_FIELD } from "../order-window/ui";
@@ -252,7 +253,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                         </div>
                         <PrimeFeeLine m={m} />
                     </div>
-                    <span className="shrink-0 text-[26px] font-extrabold tracking-tight tabular-nums text-foreground">{formatIQD(total)}</span>
+                    <OrderWindowTotal total={total} subtotal={subtotal} delivery={actualDeliveryFee} onDiscount={(amount) => applyRule({ kind: "amount", amount })} />
                 </div>
             )}
         </section>

@@ -11,6 +11,7 @@ import { discountShare, inferDiscountRule } from "@/lib/orders/discount-rule";
 import { GiftChip } from "../card/gift-chip";
 import { QuickAddRow } from "../quick-add-row";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
+import { OrderWindowTotal } from "./order-window-total";
 import { OrderWindowDiscount } from "./order-window-discount";
 import { editAt, SectionTitle } from "./order-window-section";
 import { OrderWindowPayment, paymentLine } from "./order-window-payment";
@@ -220,7 +221,16 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 ].filter(Boolean).join(" · ")}
                             </bdi>
                         </div>
-                        <span className="shrink-0 text-[26px] font-extrabold tracking-tight tabular-nums text-foreground">{formatIQD(editedPrice + delivery)}</span>
+                        {order.is_return ? (
+                            <span className="shrink-0 text-[26px] font-extrabold tracking-tight tabular-nums text-foreground">{formatIQD(editedPrice + delivery)}</span>
+                        ) : (
+                            <OrderWindowTotal
+                                total={editedPrice + delivery}
+                                subtotal={editedSubtotal}
+                                delivery={delivery}
+                                onDiscount={(amount) => applyDiscountRule({ kind: "amount", amount })}
+                            />
+                        )}
                     </div>
                 </>
             ) : (
