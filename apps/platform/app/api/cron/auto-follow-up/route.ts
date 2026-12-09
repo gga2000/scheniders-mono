@@ -109,9 +109,12 @@ async function runFollowUp(request: Request) {
     // The store can switch the reminder off; a reminder already queued then
     // stays unsent, and the discount takes its place on the discount's own
     // clock (as if the reminder had gone), when the discount is still on.
+    // That clock starts at the confirmation: below two contacts, the last
+    // WhatsApp contact the app recorded is the confirmation itself.
     const window = settings.reminder_window;
     if (templateType === "reminder" && !settings.reminder_enabled) {
-        const instead = firstFollowUpAfterConfirmation(settings, new Date(order.created_at));
+        const confirmationSentAt = new Date(order.last_contacted_at ?? order.created_at);
+        const instead = firstFollowUpAfterConfirmation(settings, confirmationSentAt);
         if (instead?.templateType === "discount") {
             await scheduleFollowUpInWindow({ orderUuid, templateType: "discount", earliest: instead.earliest, window });
         }
