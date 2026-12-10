@@ -95,10 +95,11 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
     return (
         <section id="section-daily" aria-label={t("products.ed.nav.basics")} className="scroll-mt-36">
             <fieldset disabled={readOnly} className="@container min-w-0 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-[22px]">
-                <div className="flex flex-col gap-5 @min-[620px]:flex-row @min-[620px]:items-start">
+                {/* Side by side, the text column runs as tall as the photo and the short line fills what is left. */}
+                <div className="flex flex-col gap-5 @min-[620px]:flex-row">
                     <ProductMediaSection formData={formData} updateField={updateField} productId={productId} bare withGallery={!guideFocus} />
 
-                    <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 flex-1 flex-col">
                         <div className="mb-1.5 flex min-h-7 items-center justify-between gap-3">
                             <label htmlFor="product-name" dir={textDir} className="text-[13px] font-medium text-foreground">
                                 {t("products.ed.name")} <span className="text-rose-500">*</span>
@@ -132,20 +133,20 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
                         </div>
 
                         {sellable && !guideFocus && (
-                            <div className="mt-4">
+                            <div className="mt-4 flex flex-1 flex-col">
                                 <label htmlFor="product-short-description" dir={textDir} className="mb-1.5 block text-left text-[13px] font-medium text-foreground">
                                     {t("productEditor.short")} <span className="font-normal text-muted">{t("productEditor.shortHint")}</span>
                                 </label>
-                                <div className={box}>
+                                <div className={`${box} flex min-h-[92px] flex-1`}>
                                     <textarea
                                         id="product-short-description"
                                         dir="auto"
-                                        rows={4}
+                                        rows={2}
                                         maxLength={200}
                                         value={formData.short_description}
                                         onChange={(e) => updateField("short_description", e.target.value)}
                                         placeholder={t("productEditor.shortPh")}
-                                        className="block w-full resize-none bg-transparent py-2.5 pl-4 pr-11 text-[14.5px] text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                                        className="block w-full resize-none bg-transparent pb-6 pt-2.5 pl-4 pr-11 text-[14.5px] text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                     />
                                     {!readOnly && (
                                         <VoiceMicButton
@@ -155,8 +156,10 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
                                             className="right-2.5 top-2.5"
                                         />
                                     )}
+                                    <span aria-hidden className="pointer-events-none absolute bottom-2 right-3 text-[11.5px] tabular-nums text-muted">
+                                        {formData.short_description.length}/200
+                                    </span>
                                 </div>
-                                <p className="mt-1 text-right text-[11.5px] tabular-nums text-muted">{formData.short_description.length}/200</p>
                             </div>
                         )}
                     </div>

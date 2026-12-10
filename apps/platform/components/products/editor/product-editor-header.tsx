@@ -59,7 +59,7 @@ export function ProductEditorHeader({
 
     return (
         <div className="sticky top-0 z-30 bg-[var(--background)]/90 backdrop-blur-xl border-b border-[var(--card-border)]">
-            <div className="max-w-[1320px] mx-auto px-3 sm:px-8 py-3 flex items-center justify-between gap-2 sm:gap-4">
+            <div className="max-w-[1480px] mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
                 {/* Left: back and where you are */}
                 <div className="flex items-center gap-3 min-w-0">
                     <button

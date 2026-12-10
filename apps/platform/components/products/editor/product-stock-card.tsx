@@ -109,7 +109,8 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
 
             {/* The setup guide lights this field alone, not the card (new-merchant test, 29 Nov). */}
             <div data-guide="product-stock">
-                <label htmlFor="product-stock" className={fieldLabel}>
+                {/* The card's title says it: the label stays for screen readers and the guide. */}
+                <label htmlFor="product-stock" className="sr-only">
                     {t("productEditor.stock.qty")}
                 </label>
                 <div className="flex items-center gap-4">
@@ -158,7 +159,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
             )}
 
             {!formData.is_supply && (
-                <div className="mt-4">
+                <div className="mt-3.5">
                     <p id="store-shows-label" className={fieldLabel}>
                         {t("productEditor.stock.store")}
                     </p>

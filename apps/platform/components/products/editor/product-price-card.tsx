@@ -79,11 +79,12 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
 
     return (
         <section className={editorCard}>
-            <CardTitle title={t("productEditor.price.title")} aside={profit} />
+            {/* The title names the box: a second «سعر البيع» line over it only took height. */}
+            <CardTitle title={t("products.ed.price")} aside={profit} required />
             {/* The setup guide lights this field alone, not the card (new-merchant test, 29 Nov). */}
             <div data-guide="product-price">
-                <label htmlFor="product-price" className={fieldLabel}>
-                    {t("products.ed.price")} <span className="text-rose-500">*</span>
+                <label htmlFor="product-price" className="sr-only">
+                    {t("products.ed.price")}
                 </label>
                 <div className={cn(fieldBox, "h-[62px] px-4", priceRefused && formData.price <= 0 && invalidBox)}>
                     <IqdInput id="product-price" value={formData.price || 0} onChange={(v) => updateField("price", v)} className={big} />
@@ -96,7 +97,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     type="button"
                     onClick={() => setOpen(true)}
                     aria-expanded={false}
-                    className="mt-3.5 flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--background)] px-3.5 py-2.5 text-left text-[13.5px] hover:bg-[var(--card-border)]/50 transition-colors"
+                    className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--background)] px-3.5 py-2.5 text-left text-[13.5px] hover:bg-[var(--card-border)]/50 transition-colors"
                 >
                     <span dir={textDir} className="min-w-0 truncate tabular-nums text-foreground/85">{summary}</span>
                     <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-foreground">
@@ -105,7 +106,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     </span>
                 </button>
             ) : (
-                <div className="mt-3.5 rounded-xl bg-[var(--background)] p-3.5">
+                <div className="mt-3 rounded-xl bg-[var(--background)] p-3.5">
                     <div className="mb-2.5 flex items-center justify-between">
                         <span dir={textDir} className="text-[13px] font-semibold text-foreground">{extrasTitle}</span>
                         <button

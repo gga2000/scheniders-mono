@@ -138,7 +138,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="max-w-[1320px] mx-auto px-3 sm:px-8"
+                        className="max-w-[1480px] mx-auto px-3 sm:px-6"
                     >
                         <div className="mt-4 p-4 bg-[var(--pastel-blue)] rounded-xl flex items-center justify-between">
                             <p className="text-sm text-blue-800 dark:text-blue-300">{t("products.ed.draftFound")}</p>
@@ -162,9 +162,9 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             </AnimatePresence>
 
             {/* The columns follow the room the page has, not the window: the app menu takes its share. */}
-            <div className="@container/editor max-w-[1320px] mx-auto px-3 sm:px-8 pt-6 pb-32">
-                <div className="grid grid-cols-1 items-start gap-6 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_440px]">
-                    <div className="min-w-0 space-y-6">
+            <div className="@container/editor max-w-[1480px] mx-auto px-3 sm:px-6 pt-4 pb-28">
+                <div className="grid grid-cols-1 items-start gap-5 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_440px]">
+                    <div className="min-w-0 space-y-5">
                         <ProductMainCard
                             formData={formData}
                             updateField={updateField}
@@ -192,8 +192,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
 
                     {/* Price and stock stay on screen while long store page parts scroll by. No inner
                         scroll: a column taller than the screen simply scrolls with the page. */}
-                    <div className="min-w-0 space-y-6 @min-[1060px]/editor:sticky @min-[1060px]/editor:top-[84px]">
-                        <fieldset disabled={readOnly} className="min-w-0 space-y-6">
+                    <div className="min-w-0 space-y-5 @min-[1060px]/editor:sticky @min-[1060px]/editor:top-[76px]">
+                        <fieldset disabled={readOnly} className="min-w-0 space-y-5">
                             <ProductPriceCard
                                 formData={formData}
                                 updateField={updateField}
