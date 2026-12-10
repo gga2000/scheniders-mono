@@ -16,6 +16,7 @@ import { ReplacementBanner } from "../replacement-banner";
 import { AfterSaleLossChip } from "../after-sale-loss-chip";
 import type { OrderDetailsView } from "./use-order-details-model";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 /** One section of OrderDetailsModal. */
 export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
@@ -62,6 +63,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                                     getStatusBadgeStyle()
                                 )}
                             >
+                                <OrderStatusIcon status={order.status} isReturn={order.is_return} />
                                 {orderStatusLabel(order.status, order.is_return)}
                             </button>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Filter, Layers, ChevronDown, ChevronLeft, ChevronRight, ShieldCheck, Copy, CalendarClock, Package, Check, X, RotateCcw, Repeat, ShoppingCart, Gift, Sparkles } from "lucide-react";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { cn } from "@/lib/utils";
 import { Order, OrderStatus, OrderPriority } from "@/lib/supabase";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
@@ -249,6 +250,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                     ]
                 )}
             >
+                <OrderStatusIcon status={option.id} className="h-3.5 w-3.5" />
                 <span>{isMobile ? option.label : (option.fullLabel || option.label)}</span>
                 {countPending ? (
                     <span aria-hidden className={cn(countClass, "animate-pulse")}>{"\u00a0"}</span>
