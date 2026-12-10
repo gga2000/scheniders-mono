@@ -6,7 +6,7 @@ import { OrderShield } from "@/components/orders/shield/order-shield";
 import { HighlightedText } from "@scheniders/ui/highlighted-text";
 import { cn } from "@/lib/utils";
 import { formatShortDate, formatTime, getStatusBadgeStyle, SETTLED_STATUSES } from "@/lib/order-format-utils";
-import { AlertTriangle, Archive as ArchiveIcon, CalendarClock, Clock, FlaskConical, Pin, RotateCcw, Sparkles } from "lucide-react";
+import { AlertTriangle, Archive as ArchiveIcon, CalendarClock, Clock, FlaskConical, Pin, Sparkles } from "lucide-react";
 import { SourceBadge } from "../source-badge";
 import { CustomerOrdersChip } from "../customer-orders-chip";
 import { PreviousOrderChip } from "./previous-order-chip";
@@ -19,6 +19,7 @@ import { CardOrderIdCopy, StatusActorAvatar, baseOrderId } from "../card-order-i
 import { useDeliveredBy } from "../delivered-by-chip";
 import { RefundOrderChip, RefundOfLink, OriginalRefundChip } from "../../refund-chips";
 import type { OrderCardModel } from "../use-order-card-model";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 const RISK_STATUSES = new Set(["new", "contacted", "confirmed", "in_transit", "return_pending"]);
 
@@ -99,8 +100,7 @@ export function NewCardCustomer({ m }: { m: OrderCardModel }) {
                             isReturn && "border border-rose-200 bg-rose-100 text-rose-700",
                         )}
                     >
-                        {isNew && <Sparkles className="h-3 w-3 flex-shrink-0" />}
-                        {isReturn && <RotateCcw className="h-3 w-3 flex-shrink-0" />}
+                        <OrderStatusIcon status={order.status} isReturn={isReturn} />
                         <span className="flex-shrink-0">{orderStatusLabel(order.status, isReturn)}</span>
                         {suffix && (
                             <span data-status-why="" className="min-w-0 truncate font-medium opacity-75">

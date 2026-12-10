@@ -16,6 +16,7 @@ import { OrderIdChip } from "./order-id-chip";
 import { useOrderCardModel, type OrderCardProps } from "./use-order-card-model";
 import { deliveryNoteText } from "./delivery-note-line";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 /** Compact level 2 in grid mode: a stacked mini-card. */
 export function UltraCompactGridCard(props: OrderCardProps) {
@@ -56,10 +57,11 @@ export function UltraCompactGridCard(props: OrderCardProps) {
                         </span>
                         <CardStatusMenu order={order} onStatusUpdate={onStatusUpdate} onCancelWithReason={onCancelWithReason} onRejectWithReason={onRejectWithReason}>
                             <span className={cn(
-                                "inline-flex items-center px-1.5 py-0.5 text-[11px] font-bold rounded-full uppercase tracking-wider flex-shrink-0",
+                                "inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-bold rounded-full uppercase tracking-wider flex-shrink-0",
                                 getStatusBadgeStyle(order.status),
                                 isReturn && "bg-rose-100 text-rose-700"
                             )}>
+                                <OrderStatusIcon status={order.status} isReturn={isReturn} />
                                 {orderStatusLabel(order.status, isReturn)}
                             </span>
                         </CardStatusMenu>

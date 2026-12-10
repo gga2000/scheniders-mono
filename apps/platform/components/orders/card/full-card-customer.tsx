@@ -27,6 +27,7 @@ import { GuaranteeChip } from "./guarantee-chip";
 import { CustomerOrdersChip } from "./customer-orders-chip";
 import { RefundOrderChip, RefundOfLink, OriginalRefundChip } from "../refund-chips";
 import type { OrderCardModel } from "./use-order-card-model";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 /** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
 export function FullCardCustomer({ m }: { m: OrderCardModel }) {
@@ -214,8 +215,7 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                                 isReturn && "bg-rose-100 text-rose-700 border border-rose-200"
                             )}
                         >
-                            {isNew && <Sparkles className="w-3 h-3" />}
-                            {isReturn && <RotateCcw className="w-3 h-3" />}
+                            <OrderStatusIcon status={order.status} isReturn={isReturn} />
                             {orderStatusLabel(order.status, isReturn)}
                         </motion.span>
                     </CardStatusMenu>

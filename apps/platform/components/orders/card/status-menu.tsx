@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, PhoneCall, CheckCircle, Truck, Ban, XCircle, RotateCcw } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 import type { Order } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { getDropdownItemStyle } from "@/lib/order-format-utils";
@@ -12,6 +12,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@scheniders/ui/dropdown-menu";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 const CARD_STATUSES = [
     "new",
@@ -28,22 +29,6 @@ const CARD_STATUSES = [
     "suspended"
 ] as const;
 
-
-function StatusIcon({ status }: { status: Order["status"] }) {
-    switch (status) {
-        case "new": return <Sparkles className="w-3 h-3" />;
-        case "contacted": return <PhoneCall className="w-3 h-3" />;
-        case "confirmed": return <CheckCircle className="w-3 h-3" />;
-        case "in_transit": return <Truck className="w-3 h-3" />;
-        case "delivered": return <CheckCircle className="w-3 h-3" />;
-        case "completed": return <CheckCircle className="w-3 h-3" />;
-        case "cancelled": return <Ban className="w-3 h-3" />;
-        case "rejected": return <XCircle className="w-3 h-3" />;
-        case "no_response": return <PhoneCall className="w-3 h-3" />;
-        case "return_pending": return <RotateCcw className="w-3 h-3" />;
-        default: return null;
-    }
-}
 
 /**
  * The status badge on an order card, opening a menu of every status. Cancel and
@@ -101,7 +86,7 @@ export function CardStatusMenu({
                                 order.status === status && "ring-2 ring-black/10 dark:ring-white/10"
                             )}
                         >
-                            <StatusIcon status={status} />
+                            <OrderStatusIcon status={status} />
                             {orderStatusLabel(status, isReturn)}
                             {order.status === status && <CheckCircle className="w-3.5 h-3.5 ml-auto opacity-70" />}
                         </DropdownMenuItem>
