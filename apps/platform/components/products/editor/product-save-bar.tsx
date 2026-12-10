@@ -65,7 +65,8 @@ interface ProductSaveBarProps {
 }
 
 const bar =
-    "pointer-events-auto flex max-w-full items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 py-2 dark:border-white/15 dark:bg-[#2a2a2a] ps-5 pe-2 text-white shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)]";
+    // Dark mode: a step lighter than the cards with a clear edge, so the bar stands off the page (it matched the cards).
+    "pointer-events-auto flex max-w-full items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 py-2 dark:border-white/30 dark:bg-[#3d3d3d] ps-5 pe-2 text-white shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)] dark:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.9)]";
 const quietButton =
     "h-10 shrink-0 rounded-xl px-4 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-60";
 const saveButton =
@@ -100,7 +101,15 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
         const live = f.status === "active" && f.is_visible;
         const head =
             missing === 0
-                ? t(priceToCheck ? "productEditor.bar.checkPrice" : live ? "productEditor.bar.readyLive" : "productEditor.bar.ready")
+                ? t(
+                      priceToCheck
+                          ? "productEditor.bar.checkPrice"
+                          : live && !f.is_supply && !f.image_url
+                            ? "productEditor.bar.readyNoPhoto"
+                            : live
+                              ? "productEditor.bar.readyLive"
+                              : "productEditor.bar.ready",
+                  )
                 : missing === 1
                   ? t("productEditor.bar.left")
                   : t("productEditor.bar.needs");
@@ -120,7 +129,8 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                         </Link>
                     </p>
                 ) : (
-                    <p dir={textDir} className="shrink-0 text-sm font-semibold">{head}</p>
+                    // Amber when it is about to go on the store without a photo: allowed, but worth a look.
+                    <p dir={textDir} className={cn("shrink-0 text-sm font-semibold", missing === 0 && live && !f.is_supply && !f.image_url && "text-amber-300")}>{head}</p>
                 )}
                 <ul hidden={!!added} className="flex min-w-0 flex-1 items-center gap-1.5">
                     {needs.map((n) => (
@@ -166,7 +176,8 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                     ))}
                 </ul>
                 {onSaveNext && (
-                    <button type="button" onClick={onSaveNext} disabled={saving} className={quietButton}>
+                    // A button that looks like one in every state (plain text read as a caption beside «أضف المنتج»).
+                    <button type="button" onClick={onSaveNext} disabled={saving} className={cn(quietButton, "bg-white/10 inset-ring-1 inset-ring-white/20 hover:bg-white/15")}>
                         {t("productEditor.bar.addNext")}
                     </button>
                 )}
