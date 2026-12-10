@@ -139,7 +139,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                         </button>
                     </div>
                     {reservedQuantity > 0 && (
-                        <p dir={textDir} className="text-left text-[13px] leading-relaxed tabular-nums text-muted">
+                        <p dir={textDir} className="text-left text-[14px] leading-relaxed tabular-nums text-foreground/75">
                             {t("productEditor.stock.available", { n: String(available) })}
                             <br />
                             {t("productEditor.stock.reserved", { n: String(reservedQuantity) })}
@@ -166,13 +166,12 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                         {t("productEditor.stock.store")}
                     </p>
                     <div className="flex items-center gap-2">
-                        <div role="radiogroup" aria-labelledby="store-shows-label" className="flex flex-1 gap-1 rounded-xl bg-[var(--background)] p-1">
+                        <div role="group" aria-labelledby="store-shows-label" className="flex flex-1 gap-1 rounded-xl bg-[var(--background)] p-1">
                             {choices.map((c) => (
                                 <button
                                     key={c.id}
                                     type="button"
-                                    role="radio"
-                                    aria-checked={shows === c.id}
+                                    aria-pressed={shows === c.id}
                                     onClick={() => choose(c.id)}
                                     className={cn(
                                         "h-[30px] flex-1 rounded-lg text-[13px] transition-colors",
@@ -204,7 +203,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                             </div>
                         )}
                     </div>
-                    <p dir={textDir} className={cn("mt-1.5 text-left text-[13px] tabular-nums", shows === "out" ? "text-rose-700 dark:text-rose-300" : "text-muted")}>
+                    <p dir={textDir} className={cn("mt-1.5 text-left text-[14px] tabular-nums", shows === "out" ? "text-rose-700 dark:text-rose-300" : "text-foreground/80")}>
                         {hint}
                     </p>
                 </div>

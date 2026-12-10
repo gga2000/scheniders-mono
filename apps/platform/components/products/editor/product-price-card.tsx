@@ -21,6 +21,8 @@ interface ProductPriceCardProps {
     onWebsitePrice?: () => void;
     /** A value in this card changed and is not saved yet. */
     changed?: boolean;
+    /** The price is under 1,000 and nobody said it is right yet; `asked` once a save waited on it. */
+    shortPrice?: { asked: boolean; onKeep: () => void } | null;
 }
 
 /**
@@ -29,7 +31,7 @@ interface ProductPriceCardProps {
  * that opens with «عدّل» (Ali, 7 Dec). A supply has no selling price: its cost
  * is the one number.
  */
-export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceError = null, onWebsitePrice, changed }: ProductPriceCardProps) {
+export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceError = null, onWebsitePrice, changed, shortPrice = null }: ProductPriceCardProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [open, setOpen] = useState(false);
@@ -122,15 +124,30 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     {iqd}
                 </div>
                 {refused && priceError && <FieldError id="product-price-error" message={priceError} />}
-                {/* Prices here are thousands (57 of 59 products are 1,000+): «35» is most likely 35,000. One tap fixes it, nothing changes on its own. */}
-                {formData.price > 0 && formData.price < 1000 && (
-                    <button
-                        type="button"
-                        onClick={() => updateField("price", formData.price * 1000)}
-                        className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-amber-50 px-3 text-[13px] font-semibold text-amber-900 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-200"
-                    >
-                        <span dir={textDir}>{t("productEditor.price.thousands", { price: formatCount(formData.price * 1000) })}</span>
-                    </button>
+                {/* Prices here are thousands (57 of 59 products are 1,000+): «35» is most likely 35,000. One tap fixes it,
+                    nothing changes on its own; a save waits for one of the two answers (a dropped «000» went live at 35 IQD). */}
+                {shortPrice && (
+                    <div className={cn("mt-2 flex flex-wrap items-center gap-2", shortPrice.asked && "rounded-xl bg-amber-50 p-2.5 dark:bg-amber-500/10")}>
+                        {shortPrice.asked && (
+                            <span role="alert" dir={textDir} className="w-full text-left text-[14px] font-medium text-amber-900 dark:text-amber-200">
+                                {t("productEditor.price.checkFirst", { price: formatCount(formData.price) })}
+                            </span>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => updateField("price", formData.price * 1000)}
+                            className="inline-flex h-8 items-center rounded-full bg-amber-100 px-3 text-[13px] font-semibold text-amber-900 hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-100"
+                        >
+                            <span dir={textDir}>{t("productEditor.price.thousands", { price: formatCount(formData.price * 1000) })}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={shortPrice.onKeep}
+                            className="inline-flex h-8 items-center rounded-full px-3 text-[13px] font-semibold text-foreground/75 hover:bg-[var(--background)] hover:text-foreground"
+                        >
+                            <span dir={textDir}>{t("productEditor.price.keepSmall", { price: formatCount(formData.price) })}</span>
+                        </button>
+                    </div>
                 )}
                 {/* The store checkout charges the website price when one is set: say so right under the
                     price it replaces (it sat in «خيارات أكثر» with nothing here to tell). */}
@@ -210,7 +227,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                         )}
                     </div>
                     {discountPercentage !== null && (
-                        <p dir={textDir} className="mt-2.5 text-left text-[13px] tabular-nums text-foreground/85">
+                        <p dir={textDir} className="mt-2.5 text-left text-[14px] tabular-nums text-foreground/85">
                             {t("productEditor.price.discount", { amount: formatCount(before - formData.price), pct: String(discountPercentage) })}
                         </p>
                     )}

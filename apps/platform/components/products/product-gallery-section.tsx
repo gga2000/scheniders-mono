@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Plus, X, GripVertical, Loader2, RotateCcw, ChevronDown, ChevronUp, MoreHorizontal } from "lucide-react";
+import { Plus, X, GripVertical, Loader2, RotateCcw, ChevronDown, ChevronUp, MoreHorizontal, ArrowUp } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -287,7 +287,13 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
                         // Picked, not uploaded yet: it goes up with «احفظ», and its X just lets it go.
                         <div key={p.key} data-pending title={t("productEditor.photo.pending")} className={`group relative ${thumb} snap-start overflow-hidden bg-[var(--card-border)]/40`}>
                             <img src={p.preview} alt={p.file.name} className="w-full h-full object-cover" />
-                            <span aria-hidden className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_2px_var(--pastel-yellow)]" />
+                            {/* Waits for «احفظ»: the save button's yellow, as an edge and an up-arrow badge (a faint ring alone was missed). */}
+                            <span aria-hidden className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_2px_var(--nav-accent)]" />
+                            {!changes?.saving && (
+                                <span aria-hidden className="pointer-events-none absolute bottom-1 left-1 flex size-4 items-center justify-center rounded-full bg-[var(--nav-accent)] inset-ring-1 inset-ring-neutral-900">
+                                    <ArrowUp className="size-2.5 text-neutral-900" strokeWidth={3} />
+                                </span>
+                            )}
                             {changes?.saving ? (
                                 <span role="status" className="absolute inset-0 flex items-center justify-center bg-black/35">
                                     <Loader2 aria-hidden className="w-4 h-4 animate-spin text-white" />
@@ -330,7 +336,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
                             type="button"
                             onClick={() => scrollStrip(below > 0 ? first + 3 : 0)}
                             aria-label={below > 0 ? t("productEditor.photos.more") : t("productEditor.photos.top")}
-                            className="mx-auto inline-flex h-5 items-center gap-0.5 rounded-full px-1.5 text-[13px] font-semibold tabular-nums text-muted hover:text-foreground"
+                            className="mx-auto inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full px-1.5 text-[13px] font-semibold tabular-nums text-muted hover:text-foreground"
                         >
                             {below > 0 ? <>+{below}<ChevronDown className="h-3 w-3" /></> : <ChevronUp className="h-3.5 w-3.5" />}
                         </button>

@@ -140,8 +140,19 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         await photos.apply(createdId);
         setPhotosSaving(false);
     };
+    // A price under 1,000 is asked about once before it saves («35» meant 35,000); «لا، 35 صحيح» keeps that number.
+    const [smallPriceOk, setSmallPriceOk] = useState<number | null>(null);
+    const [priceAsked, setPriceAsked] = useState(false);
+    const priceToCheck =
+        !formData.is_supply && formData.price > 0 && formData.price < 1000 && smallPriceOk !== formData.price && (mode === "create" || editor.changedFields.includes("price"));
     /** `next`: a new product is added and the page clears for the one after it (shops add several in a row). */
     const saveAll = async (next = false) => {
+        if (priceToCheck) {
+            setPriceAsked(true);
+            document.getElementById("product-price")?.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+        }
+        setPriceAsked(false);
         // A new product's photos go up under the id the save makes, before its edit page opens.
         if (mode === "create") {
             if (!(await editor.save({ afterCreate: sendPhotos, next })) || !next) return;
@@ -255,7 +266,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 {/* One column (a narrow window): the product card, then price and stock, then the store page parts.
                     Two columns: price and stock stand beside both, held on screen while the parts scroll by. */}
                 <div className="grid grid-cols-1 items-start gap-5 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_clamp(360px,32cqi,440px)] @min-[1060px]/editor:grid-rows-[auto_1fr]">
-                    <div className="min-w-0 space-y-5">
+                    <div className="min-w-0 space-y-5 @max-[1060px]/editor:order-1">
                         <ProductMainCard
                             formData={formData}
                             updateField={updateField}
@@ -281,10 +292,11 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         )}
                     </div>
 
-                    {/* No inner scroll: a column taller than the screen simply scrolls with the page. */}
-                    <div className="min-w-0 space-y-5 @min-[1060px]/editor:sticky @min-[1060px]/editor:top-[76px] @min-[1060px]/editor:col-start-2 @min-[1060px]/editor:row-span-2 @min-[1060px]/editor:row-start-1">
+                    {/* No inner scroll: a column taller than the screen simply scrolls with the page. In one column it
+                        steps aside (contents), so the page reads product, price and stock, store page, more options. */}
+                    <div className="flex min-w-0 flex-col gap-5 @max-[1060px]/editor:contents @min-[1060px]/editor:sticky @min-[1060px]/editor:top-[76px] @min-[1060px]/editor:col-start-2 @min-[1060px]/editor:row-span-2 @min-[1060px]/editor:row-start-1">
                         {/* One column with room for two: price and stock side by side, as wide as the right column is. */}
-                        <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5 @min-[760px]/editor:grid @min-[760px]/editor:grid-cols-2 @min-[760px]/editor:items-start @min-[1060px]/editor:flex">
+                        <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5 @max-[1060px]/editor:order-2 @min-[760px]/editor:grid @min-[760px]/editor:grid-cols-2 @min-[760px]/editor:items-start @min-[1060px]/editor:flex @min-[1060px]/editor:items-stretch">
                             <ProductPriceCard
                                 formData={formData}
                                 updateField={updateField}
@@ -294,6 +306,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 priceError={refusedWith("price")}
                                 onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.link, "product-website-price")}
                                 changed={anyChanged("price", "compare_at_price", "cost")}
+                                shortPrice={priceToCheck ? { asked: priceAsked, onKeep: () => setSmallPriceOk(formData.price) } : null}
                             />
                             {hasStock && (
                                 <div id="section-stock" className="scroll-mt-36">
@@ -308,19 +321,21 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             )}
                         </fieldset>
                         {!guideFocus && (
-                            <ProductMoreOptions
-                                editor={editor}
-                                mode={mode}
-                                productId={productId}
-                                recipeUses={recipeUses}
-                                rows={moreRows}
-                                readOnly={readOnly}
-                            />
+                            <div className="min-w-0 @max-[1060px]/editor:order-4">
+                                <ProductMoreOptions
+                                    editor={editor}
+                                    mode={mode}
+                                    productId={productId}
+                                    recipeUses={recipeUses}
+                                    rows={moreRows}
+                                    readOnly={readOnly}
+                                />
+                            </div>
                         )}
                     </div>
 
                     {!guideFocus && (
-                        <div className="min-w-0 @min-[1060px]/editor:col-start-1 @min-[1060px]/editor:row-start-2">
+                        <div className="min-w-0 @max-[1060px]/editor:order-3 @min-[1060px]/editor:col-start-1 @min-[1060px]/editor:row-start-2">
                             <ProductStoreParts editor={editor} productId={productId} rows={moreRows} readOnly={readOnly} changed={changed} />
                         </div>
                     )}
@@ -331,6 +346,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         editor={editor}
                         mode={mode}
                         hasStock={hasStock}
+                        priceToCheck={priceToCheck}
                         photosChanged={photos.count}
                         photosSaving={photosSaving}
                         onSave={() => void saveAll()}

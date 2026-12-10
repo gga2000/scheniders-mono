@@ -258,6 +258,8 @@ export function ProductStoreParts({ editor, productId, rows, readOnly, changed }
                         </button>
                     ))}
                 </div>
+                {/* Specs write on their own, under the product's id: said here so a new shop knows where they went. */}
+                <p dir={textDir} className="mt-3 text-left text-[13px] text-muted">{t("productEditor.parts.specsAfterSave")}</p>
             </section>
         );
     }
@@ -316,6 +318,9 @@ function PartTile({ id, title, meta, preview, filled, edited, open, onToggle, re
             onClick={onToggle}
             aria-expanded={open}
             aria-controls={open ? id : undefined}
+            // Named by its title and action alone; what it holds is read after, not as its name.
+            aria-labelledby={`${id}-name ${id}-act`}
+            aria-describedby={`${id}-preview`}
             id={`${id}-tile`}
             style={style}
             className={cn(
@@ -328,17 +333,17 @@ function PartTile({ id, title, meta, preview, filled, edited, open, onToggle, re
             )}
         >
             <span className="flex w-full items-center justify-between gap-3">
-                <span dir={textDir} className="min-w-0 truncate text-[15px] font-semibold text-foreground">
+                <span id={`${id}-name`} dir={textDir} className="min-w-0 truncate text-[15px] font-semibold text-foreground">
                     <span id={`${id}-title`}>{title}</span>
                     {meta && <span className="ms-2 text-[13px] font-normal tabular-nums text-muted">{meta}</span>}
                     <ChangedDot on={edited} />
                 </span>
-                <span dir={textDir} className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-foreground group-hover:underline">
+                <span id={`${id}-act`} dir={textDir} className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-foreground group-hover:underline">
                     {open ? t("productEditor.close") : readOnly ? null : filled ? t("productEditor.edit") : t("productEditor.add")}
                     <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
                 </span>
             </span>
-            <span className="block w-full min-w-0">{preview}</span>
+            <span id={`${id}-preview`} className="block w-full min-w-0">{preview}</span>
         </button>
     );
 }

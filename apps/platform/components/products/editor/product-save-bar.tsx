@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Circle, Plus } from "lucide-react";
+import { Check, CircleCheck, CircleHelp, Circle, Plus } from "lucide-react";
 import type { ProductEditorFormData, useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,8 @@ interface ProductSaveBarProps {
     mode: "create" | "edit";
     /** Quantity only counts for products the stock tracks. */
     hasStock: boolean;
+    /** The price is under 1,000 and not confirmed: its chip asks, and the line says to check it. */
+    priceToCheck?: boolean;
     /** Gallery photo changes waiting for «احفظ» (added, taken out, moved, described). */
     photosChanged?: number;
     /** The photos are uploading after the product saved: the bar still says it is saving. */
@@ -73,7 +76,7 @@ const saveButton =
  * changed, with «رجّعه» and «احفظ». A new product shows what it still needs
  * instead, with nothing red until a save is refused.
  */
-export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, photosSaving = false, onSave: save, onDiscard, onSaveNext, onJump }: ProductSaveBarProps) {
+export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, photosChanged = 0, photosSaving = false, onSave: save, onDiscard, onSaveNext, onJump }: ProductSaveBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const { formData: f } = editor;
@@ -96,12 +99,30 @@ export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, phot
         // Ready: say where it goes, since «أضف المنتج» puts a shown product on the store at once.
         const live = f.status === "active" && f.is_visible;
         const head =
-            missing === 0 ? t(live ? "productEditor.bar.readyLive" : "productEditor.bar.ready") : missing === 1 ? t("productEditor.bar.left") : t("productEditor.bar.needs");
-        status = head;
+            missing === 0
+                ? t(priceToCheck ? "productEditor.bar.checkPrice" : live ? "productEditor.bar.readyLive" : "productEditor.bar.ready")
+                : missing === 1
+                  ? t("productEditor.bar.left")
+                  : t("productEditor.bar.needs");
+        // Right after «أضف وواحد ثاني», until a new name is typed: what was added, and a way to it.
+        const added = editor.lastAdded && !f.name.trim() ? editor.lastAdded : null;
+        status = added ? `${t("productEditor.addedNext", { name: added.name })}` : head;
         content = (
-            <div key="create" className={bar}>
-                <p dir={textDir} className="shrink-0 text-sm font-semibold">{head}</p>
-                <ul className="flex min-w-0 items-center gap-1.5">
+            // One width in every state: the two buttons never move under the cursor between products.
+            <div key="create" className={cn(bar, "w-full")}>
+                {added ? (
+                    <p dir={textDir} className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                        <CircleCheck aria-hidden className="h-4 w-4 shrink-0 text-emerald-400" />
+                        <span className="min-w-0 truncate font-semibold">{t("productEditor.added", { name: added.name })}</span>
+                        {added.count > 1 && <span className="shrink-0 text-white/60">{t("productEditor.addedCount", { count: added.count })}</span>}
+                        <Link href={`/products/${added.id}/edit`} className="shrink-0 font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
+                            {t("productEditor.openAdded")}
+                        </Link>
+                    </p>
+                ) : (
+                    <p dir={textDir} className="shrink-0 text-sm font-semibold">{head}</p>
+                )}
+                <ul hidden={!!added} className="flex min-w-0 flex-1 items-center gap-1.5">
                     {needs.map((n) => (
                         <li key={n.key}>
                             <button
@@ -116,12 +137,30 @@ export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, phot
                                     n.done ? "bg-white/10 text-white" : n.required ? "text-white/80 hover:text-white" : "text-white/55 hover:text-white",
                                     // Red only after a refused save, and only on what the save needs.
                                     !n.done && n.required && editor.refusal && "bg-rose-500/20 text-rose-200",
+                                    n.key === "price" && n.done && priceToCheck && "bg-amber-400/20 text-amber-100",
                                 )}
                             >
-                                {/* What the save needs is a ring to fill; what it can do without is a plus. */}
-                                {n.done ? <Check className="h-3.5 w-3.5" /> : n.required ? <Circle className="h-3 w-3" /> : <Plus className="h-3.5 w-3.5" />}
+                                {/* What the save needs is a ring to fill; what it can do without is a plus; a price to check asks. */}
+                                {n.key === "price" && n.done && priceToCheck ? (
+                                    <CircleHelp className="h-3.5 w-3.5" />
+                                ) : n.done ? (
+                                    <Check className="h-3.5 w-3.5" />
+                                ) : n.required ? (
+                                    <Circle className="h-3 w-3" />
+                                ) : (
+                                    <Plus className="h-3.5 w-3.5" />
+                                )}
                                 <span dir={textDir}>{t(`productEditor.field.${n.key}`)}</span>
-                                {!n.done && !n.required && <span className="sr-only">{t("productEditor.price.optional")}</span>}
+                                {/* The icons are hidden from a screen reader: it hears the state in words. */}
+                                <span className="sr-only">
+                                    {n.key === "price" && n.done && priceToCheck
+                                        ? t("productEditor.bar.checkPrice")
+                                        : n.done
+                                          ? t("productEditor.bar.done")
+                                          : n.required
+                                            ? t("productEditor.bar.missing")
+                                            : t("productEditor.price.optional")}
+                                </span>
                             </button>
                         </li>
                     ))}
@@ -185,7 +224,8 @@ export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, phot
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 16 }}
                         transition={{ duration: 0.18 }}
-                        className="flex max-w-[min(820px,100%)] justify-center"
+                        // A new product's bar keeps one width (its buttons stay put); the edit bar fits what it says.
+                        className={cn("flex justify-center", mode === "create" ? "w-[min(880px,100%)]" : "max-w-[min(820px,100%)]")}
                     >
                         {content}
                     </motion.div>

@@ -287,7 +287,8 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
                                 ) : (
                                     <>
                                         <span className="w-12 h-12 rounded-xl bg-[var(--pastel-yellow)] flex items-center justify-center">
-                                            <Upload className="w-6 h-6 text-amber-700 dark:text-amber-300" />
+                                            {/* The tile stays pale yellow in dark mode too, so the arrow stays dark on it. */}
+                                            <Upload className="w-6 h-6 text-amber-800" />
                                         </span>
                                         <span className="text-center">
                                             <span className="block text-sm font-medium text-foreground">

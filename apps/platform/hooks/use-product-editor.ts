@@ -646,6 +646,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     const [formData, setFormData] = useState<ProductEditorFormData>(initialData);
     const [saving, setSaving] = useState(false);
     const [refusal, setRefusal] = useState<EditorRefusal | null>(null);
+    // The product «أضف وواحد ثاني» just added, and how many it added on this page: the save bar says so.
+    const [lastAdded, setLastAdded] = useState<{ id: string; name: string; count: number } | null>(null);
     const initialDataRef = useRef(initialData);
     // The product's updated_at when this editor loaded it (then after each of
     // its own saves). A save only applies if the row still carries it.
@@ -1242,10 +1244,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     const fresh = { ...emptyForm, category_id: formData.category_id, is_visible: formData.is_visible, status: formData.status };
                     setFormData(fresh);
                     initialDataRef.current = fresh;
-                    const addedId = newProduct.id;
-                    toast.success(t("productEditor.addedNext", { name: formData.name.trim() }), {
-                        action: { label: t("productEditor.openAdded"), onClick: () => router.push(`/products/${addedId}/edit`) },
-                    });
+                    // Said in the save bar, where the click was, not in a corner toast.
+                    setLastAdded((prev) => ({ id: newProduct.id, name: formData.name.trim(), count: (prev?.count ?? 0) + 1 }));
                     if (tenantId) void queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) });
                     return true;
                 }
@@ -1554,6 +1554,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         saving,
         mode,
         refusal,
+        lastAdded,
 
         // Actions
         save,

@@ -89,37 +89,37 @@ describe("ProductStockCard: the quantity", () => {
 });
 
 describe("ProductStockCard: what the store shows", () => {
-    const radio = (name: string) => screen.getByRole("radio", { name });
+    const choice = (name: string) => screen.getByRole("button", { name });
 
     it("follows the stock by default", () => {
         card(form(7));
-        expect(radio("productEditor.stock.shelf").getAttribute("aria-checked")).toBe("true");
+        expect(choice("productEditor.stock.shelf").getAttribute("aria-pressed")).toBe("true");
         expect(screen.queryByLabelText("productEditor.stock.ownNumber")).toBeNull();
     });
 
     it("an own number starts from what is free to sell, and following the stock again clears it", () => {
         const updateField = vi.fn();
         const { rerender } = card(form(7), updateField, { reservedQuantity: 5 });
-        fireEvent.click(radio("productEditor.stock.own"));
+        fireEvent.click(choice("productEditor.stock.own"));
         expect(updateField).toHaveBeenCalledWith("storefront_sold_out", false);
         expect(updateField).toHaveBeenCalledWith("storefront_stock", 2);
 
         rerender(<ProductStockCard formData={form(7, { storefront_stock: 36 })} updateField={updateField} isNew={false} />);
         expect((screen.getByLabelText("productEditor.stock.ownNumber") as HTMLInputElement).value).toBe("36");
-        fireEvent.click(radio("productEditor.stock.shelf"));
+        fireEvent.click(choice("productEditor.stock.shelf"));
         expect(updateField).toHaveBeenLastCalledWith("storefront_stock", null);
     });
 
     it("sold out keeps the own number, and picking the own number again brings it back", () => {
         const updateField = vi.fn();
         const { rerender } = card(form(7, { storefront_stock: 36 }), updateField);
-        fireEvent.click(radio("productEditor.stock.out"));
+        fireEvent.click(choice("productEditor.stock.out"));
         expect(updateField).toHaveBeenCalledWith("storefront_sold_out", true);
         expect(updateField).not.toHaveBeenCalledWith("storefront_stock", null);
 
         rerender(<ProductStockCard formData={form(7, { storefront_stock: null, storefront_sold_out: true })} updateField={updateField} isNew={false} />);
-        expect(radio("productEditor.stock.out").getAttribute("aria-checked")).toBe("true");
-        fireEvent.click(radio("productEditor.stock.own"));
+        expect(choice("productEditor.stock.out").getAttribute("aria-pressed")).toBe("true");
+        fireEvent.click(choice("productEditor.stock.own"));
         expect(updateField).toHaveBeenLastCalledWith("storefront_stock", 36);
     });
 
@@ -132,6 +132,6 @@ describe("ProductStockCard: what the store shows", () => {
 
     it("a supply is never on the store", () => {
         card(form(7, { is_supply: true }));
-        expect(screen.queryByRole("radiogroup")).toBeNull();
+        expect(screen.queryByRole("group")).toBeNull();
     });
 });
