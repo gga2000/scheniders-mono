@@ -28,6 +28,9 @@ import { AdCampaignFilter } from "@/components/orders/ad-campaign-filter";
 import { LeadQualityStrip } from "@/components/orders/lead-quality-strip";
 import { StuckTransitChip } from "@/components/orders/stuck-transit-chip";
 import { ScheduledLaterChip } from "@/components/orders/scheduled-later-chip";
+import { AfterSaleChip } from "@/components/orders/after-sale-chip";
+import { usePersistedToggle } from "@/hooks/use-persisted-toggle";
+import { isAfterSaleView } from "@/lib/orders/after-sale-count";
 import { PaymentUncheckedChip } from "@/components/orders/payment-unchecked-chip";
 import { LockTimeChip } from "@/components/orders/lock-time-chip";
 import { WhatsAppUnsentChip } from "@/components/orders/whatsapp-unsent-chip";
@@ -115,6 +118,7 @@ export function OrdersFilterBar({
         availableCities,
         availableProducts,
         availableProductsInView,
+        afterSaleCounts,
         adChannelSummary,
         adCampaignSummary,
         adCampaignQuality,
@@ -158,6 +162,16 @@ export function OrdersFilterBar({
         })),
     );
 
+    // «احسبها بالأرقام»: on by default (Ali, 12-10), so the numbers are as
+    // before until a device turns it off. Off: «مؤكد» and the product chips
+    // count regular orders only, never while the list is itself returns or
+    // replacements. Stored as the "leave out" flag so unset means on.
+    const [skipAfterSale, toggleCountAfterSale] = usePersistedToggle("ordersSkipAfterSaleCount");
+    const countAfterSale = !skipAfterSale;
+    const filterAfterSale = useOrderStore((s) => s.filterAfterSale);
+    const leaveAfterSaleOut = !countAfterSale && !filterAfterSale && !isAfterSaleView(filters);
+    const chipCounts = leaveAfterSaleOut ? { ...statusCounts, confirmed: afterSaleCounts.confirmedWithout } : statusCounts;
+    const chipProducts = leaveAfterSaleOut ? afterSaleCounts.productsInViewWithout : availableProductsInView;
 
     return (
         <AnimatePresence initial={false}>
@@ -191,8 +205,8 @@ export function OrdersFilterBar({
                             <StickyFilterBar
                                 filters={filters}
                                 setFilters={setFilters}
-                                statusCounts={statusCounts}
-                                productsInView={availableProductsInView}
+                                statusCounts={chipCounts}
+                                productsInView={chipProducts}
                                 totalRiskCount={totalRiskCount}
                                 showFilters={showFilters}
                                 setShowFilters={setShowFilters}
@@ -203,7 +217,15 @@ export function OrdersFilterBar({
                                 setFilterDuplicatesOnly={setFilterDuplicatesOnly}
                                 filterDueToday={filterDueToday}
                                 afterAbandonedChips={<PrimeQueueChips />}
-                                productRowEnd={<ScheduledLaterChip filters={filters} setFilters={setFilters} />}
+                                productRowEnd={<>
+                                    <ScheduledLaterChip filters={filters} setFilters={setFilters} />
+                                    <AfterSaleChip
+                                        count={afterSaleCounts.inList}
+                                        countHidden={countsHidden}
+                                        counted={countAfterSale}
+                                        toggleCounted={toggleCountAfterSale}
+                                    />
+                                </>}
                                 showProductRowEnd
                                 queueChips={<><StuckTransitChip filters={filters} setFilters={setFilters} /><PaymentUncheckedChip filters={filters} setFilters={setFilters} /><LockTimeChip filters={filters} setFilters={setFilters} /><WhatsAppUnsentChip filters={filters} setFilters={setFilters} /></>}
                                 setFilterDueToday={setFilterDueToday}

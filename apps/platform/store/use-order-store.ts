@@ -77,6 +77,8 @@ interface FilterUISlice {
   filterStuckTransit: boolean;
   /** Show only confirmed orders scheduled for a day after today (lib/orders/scheduled-later.ts). */
   filterScheduledLater: boolean;
+  /** Show only returns (RTN-) and replacements (RPL-) (lib/orders/after-sale-count.ts). Not persisted. */
+  filterAfterSale: boolean;
   /** Show only delivered/completed orders of the last 30 days whose payment is not checked (lib/orders/payment-check.ts). */
   filterPaymentUnchecked: boolean;
   /** Show only orders that came in while the shop was billing-locked (lib/billing/lock-orders.ts). */
@@ -114,6 +116,7 @@ interface FilterUISlice {
   setFilterDueToday: (val: boolean) => void;
   setFilterStuckTransit: (val: boolean) => void;
   setFilterScheduledLater: (val: boolean) => void;
+  setFilterAfterSale: (val: boolean) => void;
   setFilterPaymentUnchecked: (val: boolean) => void;
   setFilterLockTime: (val: boolean) => void;
   setFilterWhatsAppUnsent: (val: boolean) => void;
@@ -291,6 +294,7 @@ export const useOrderStore = create<OrderStore>()(
       filterDueToday: false,
       filterStuckTransit: false,
       filterScheduledLater: false,
+      filterAfterSale: false,
       filterPaymentUnchecked: false,
       filterLockTime: false,
       filterWhatsAppUnsent: false,
@@ -316,6 +320,7 @@ export const useOrderStore = create<OrderStore>()(
       setFilterDueToday: (val) => set({ filterDueToday: val }),
       setFilterStuckTransit: (val) => set({ filterStuckTransit: val }),
       setFilterScheduledLater: (val) => set({ filterScheduledLater: val }),
+      setFilterAfterSale: (val) => set({ filterAfterSale: val }),
       setFilterPaymentUnchecked: (val) => set({ filterPaymentUnchecked: val }),
       setFilterLockTime: (val) => set({ filterLockTime: val }),
       setFilterWhatsAppUnsent: (val) => set({ filterWhatsAppUnsent: val }),

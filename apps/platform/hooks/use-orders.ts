@@ -332,6 +332,8 @@ export function useOrders() {
         availableCities: serverAggregates?.cities ?? filterHook.availableCities,
         availableProducts: serverAggregates?.products ?? filterHook.availableProducts,
         availableProductsInView: filterHook.availableProductsInView,
+        /** Desktop «مؤكد» / product numbers without returns and replacements, and how many are in the list. */
+        afterSaleCounts: filterHook.afterSaleCounts,
         adChannelSummary: filterHook.adChannelSummary,
         adCampaignSummary: filterHook.adCampaignSummary,
         adCampaignQuality: filterHook.adCampaignQuality,
