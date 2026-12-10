@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { formatShortDate, formatTime, getStatusBadgeStyle, SETTLED_STATUSES } from "@/lib/order-format-utils";
 import { AlertTriangle, Archive as ArchiveIcon, CalendarClock, Clock, FlaskConical, Pin, RotateCcw, Sparkles } from "lucide-react";
 import { SourceBadge } from "../source-badge";
+import { CustomerOrdersChip } from "../customer-orders-chip";
+import { PreviousOrderChip } from "./previous-order-chip";
 import { GiftChip } from "../gift-chip";
 import { TakeChip } from "../take-chip";
 import { EnteredByMark } from "../entered-by-mark";
@@ -72,6 +74,8 @@ export function NewCardCustomer({ m }: { m: OrderCardModel }) {
                 {isReturn && <span aria-hidden="true">↩</span>}
                 <CardOrderIdCopy orderId={order.order_id} displayId={baseOrderId(order.order_id)} query={localSearchQuery} />
                 <StatusActorAvatar m={m} />
+                {/* The previous order sits right above «طلبين» (Ali, round 12). */}
+                <PreviousOrderChip m={m} />
                 {order.is_test && (
                     <span
                         data-guide="practice-stamp"
@@ -107,6 +111,8 @@ export function NewCardCustomer({ m }: { m: OrderCardModel }) {
                     </span>
                 </CardStatusMenu>
                 <SourceBadge source={order.source} />
+                {/* How many orders this customer has, right of the source (Ali, round 12). */}
+                <CustomerOrdersChip m={m} />
                 <ClaudeChip createdVia={order.created_via} />
                 <EnteredByMark enteredBy={order.entered_by} source={order.source} />
                 <GiftChip isGift={order.is_gift} />
