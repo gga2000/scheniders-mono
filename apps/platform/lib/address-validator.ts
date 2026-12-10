@@ -683,6 +683,16 @@ export function getGovernoratesInPickOrder(): Governorate[] {
 }
 
 /**
+ * A governorate's number in the pickers' list, from 1 (Baghdad 1, Basra 2...),
+ * the number the order window's governorate list shows. Null for an unknown code.
+ */
+export function governorateNumber(code: string | null | undefined): number | null {
+    if (!code) return null;
+    const index = getGovernoratesInPickOrder().findIndex((gov) => gov.code === code.toUpperCase());
+    return index === -1 ? null : index + 1;
+}
+
+/**
  * A governorate's name in the reader's language, as the pickers write it.
  * Arabic is the name `orders.city` stores. English is the shared Iraq list's
  * (packages/shared name_en), the name the order files (PDF, Excel, CSV), the
