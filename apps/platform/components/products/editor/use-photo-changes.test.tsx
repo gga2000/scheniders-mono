@@ -25,7 +25,7 @@ vi.mock("@/lib/supabase", () => ({
     supabase: { storage: { from: () => ({ upload, getPublicUrl: (path: string) => ({ data: { publicUrl: `https://cdn/${path}` } }) }) } },
 }));
 vi.mock("@/hooks/use-toast", () => ({ toast: { error: (m: string) => toastError(m) } }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k }) }));
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string, v?: { count?: number }) => (v?.count ? `${k}:${v.count}` : k) }) }));
 
 import { usePhotoChanges } from "./use-photo-changes";
 
@@ -95,6 +95,53 @@ describe("usePhotoChanges", () => {
         expect([...result.current.changes.removed]).toEqual(["a.jpg"]);
         expect(result.current.changes.added).toHaveLength(1);
         expect(toastError).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps what the merchant changes while a save runs for the next save", async () => {
+        let finish: (v: { error: null }) => void = () => {};
+        upload.mockImplementationOnce(() => new Promise((res) => (finish = res)));
+        const { result } = renderHook(() => usePhotoChanges("p1"));
+        act(() => result.current.changes.add([photo("first.jpg")]));
+        let saving: Promise<boolean> = Promise.resolve(true);
+        act(() => {
+            saving = result.current.apply();
+        });
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(result.current.changes.saving).toBe(true);
+        act(() => {
+            result.current.changes.add([photo("second.jpg")]);
+            result.current.changes.edit("b", { alt_text: "جديد" });
+        });
+        await act(async () => {
+            finish({ error: null });
+            await saving;
+        });
+        expect(addImage).toHaveBeenCalledTimes(1);
+        expect(result.current.changes.added.map((a) => a.file.name)).toEqual(["second.jpg"]);
+        expect(result.current.changes.saving).toBe(false);
+        expect(result.current.count).toBe(2);
+    });
+
+    it("counts a swap taken back as no change", () => {
+        const { result } = renderHook(() => usePhotoChanges("p1"));
+        act(() => result.current.changes.edit("a", { image_url: "main.jpg" }));
+        expect(result.current.count).toBe(1);
+        act(() => result.current.changes.edit("a", { image_url: "a.jpg" }));
+        expect(result.current.count).toBe(0);
+    });
+
+    it("uploads a new product's photos under the id «احفظ» just made, and reports what failed", async () => {
+        upload.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: new Error("full") });
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const { result } = renderHook(() => usePhotoChanges(undefined));
+        act(() => result.current.changes.add([photo("one.jpg"), photo("two.jpg")]));
+        await act(async () => {
+            await result.current.apply("new-1");
+        });
+        expect(addImage).toHaveBeenCalledWith(expect.objectContaining({ product_id: "new-1" }));
+        expect(toastError).toHaveBeenCalledWith("productEditor.photos.notAdded:1");
     });
 
     it("refuses a file that is not a photo, or too big, before it is staged", () => {

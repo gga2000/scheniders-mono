@@ -129,11 +129,13 @@ export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, phot
         // With the small photos changed too, the main photo goes under the one word «الصور».
         const keys = photosChanged > 0 ? [...new Set([...changedNames(editor.changedFields).map((k) => (k === "photo" ? "photos" : k)), "photos"])] : changedNames(editor.changedFields);
         const names = keys.map((k) => t(`productEditor.field.${k}`));
-        status = `${t("productEditor.bar.changed", { count: names.length })} ${names.join(textDir === "rtl" ? "، " : ", ")}`;
+        // Each photo change counts on its own: «الصور» can stand for a new photo and a swap.
+        const changed = names.length + Math.max(0, photosChanged - 1);
+        status = `${t("productEditor.bar.changed", { count: changed })} ${names.join(textDir === "rtl" ? "، " : ", ")}`;
         content = (
             <div key="edit" className={bar}>
                 <p dir={textDir} className="min-w-0 truncate text-left text-sm">
-                    <span className="font-semibold">{t("productEditor.bar.changed", { count: names.length })}</span>{" "}
+                    <span className="font-semibold">{t("productEditor.bar.changed", { count: changed })}</span>{" "}
                     <span className="text-white/70">{names.join(textDir === "rtl" ? "، " : ", ")}</span>
                 </p>
                 <button
@@ -142,7 +144,7 @@ export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, phot
                     disabled={saving}
                     className="h-10 shrink-0 rounded-xl px-4 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white"
                 >
-                    {names.length > 1 ? t("productEditor.bar.undoAll") : t("productEditor.bar.undo")}
+                    {changed > 1 ? t("productEditor.bar.undoAll") : t("productEditor.bar.undo")}
                 </button>
                 <button type="button" onClick={save} disabled={saving} data-guide="product-save" className={saveButton}>
                     {saveLabel}

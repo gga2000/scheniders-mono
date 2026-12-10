@@ -38,7 +38,8 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
             />
         </div>
     );
-    const gallery = withGallery && !formData.is_supply && productId;
+    // A new product gets the strip once its main photo is in: its photos wait for «احفظ» like the rest.
+    const gallery = withGallery && !formData.is_supply && (!!productId || (bare && !!photoChanges && !!formData.image_url));
 
     return (
         <div className={bare ? "flex items-start gap-5" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
@@ -86,7 +87,7 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
             ) : (
                 <>
                     {upload}
-                    {gallery && <ProductGallerySection productId={productId} />}
+                    {gallery && productId && <ProductGallerySection productId={productId} />}
                 </>
             )}
 

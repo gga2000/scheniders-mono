@@ -182,9 +182,19 @@ export function useDeleteProductImageMutation() {
                 .eq("id", id);
             if (dbError) throw dbError;
 
+            // The same file can still be in use: the product's main photo after a swap whose second half
+            // did not save, another photo row, or a size's photo. Then only the row goes. A check that
+            // fails also keeps the file: one left behind costs storage, one deleted breaks the store.
+            const [mainUse, rowUse, sizeUse] = await Promise.all([
+                supabase.from("products").select("id", { count: "exact", head: true }).eq("image_url", imageUrl),
+                supabase.from("product_images").select("id", { count: "exact", head: true }).eq("image_url", imageUrl),
+                supabase.from("product_variants").select("id", { count: "exact", head: true }).eq("image_url", imageUrl),
+            ]);
+            const inUse = [mainUse, rowUse, sizeUse].some((r) => r.error || (r.count ?? 0) > 0);
+
             // A file left behind costs storage, not a broken page: log it.
             const filePath = new URL(imageUrl).pathname.split("/product-images/")[1];
-            if (filePath) {
+            if (filePath && !inUse) {
                 const { error: storageError } = await supabase.storage.from("product-images").remove([filePath]);
                 if (storageError) console.error("[product-images] file not removed:", storageError.message);
             }

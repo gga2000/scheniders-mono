@@ -124,11 +124,18 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     // Gallery photo changes wait for the bar with every other change; they go once the product saved.
     const photos = usePhotoChanges(productId);
     const [photosSaving, setPhotosSaving] = useState(false);
-    const saveAll = async () => {
-        if (!(await editor.save())) return;
+    const sendPhotos = async (createdId?: string) => {
         setPhotosSaving(true);
-        await photos.apply();
+        await photos.apply(createdId);
         setPhotosSaving(false);
+    };
+    const saveAll = async () => {
+        // A new product's photos go up under the id the save makes, before its edit page opens.
+        if (mode === "create") {
+            await editor.save({ afterCreate: sendPhotos });
+            return;
+        }
+        if (await editor.save()) await sendPhotos();
     };
     const discardAll = () => {
         editor.discard();

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Plus, X, GripVertical, Loader2, Type, RotateCcw, ChevronDown, ChevronUp, Star } from "lucide-react";
+import { Plus, X, GripVertical, Loader2, RotateCcw, ChevronDown, ChevronUp, MoreHorizontal } from "lucide-react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { toast } from "@/hooks/use-toast";
 import {
   DndContext,
@@ -24,6 +25,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { supabase } from "@/lib/supabase";
+import { menuItemClass } from "./editor/product-editor-menu";
 import {
     useProductImagesQuery,
     useAddProductImageMutation,
@@ -182,7 +184,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
         else uploadFiles(files);
     };
 
-    if (!productId) {
+    if (!productId && !changes) {
         return (
             <div className="space-y-4">
                 <h3 className="text-sm font-semibold text-muted uppercase tracking-wider">{t("products.ed.gallery.title")}</h3>
@@ -210,7 +212,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
             },
         );
     const removeImported = (url: string) =>
-        changes ? changes.remove({ url }) : removeGalleryUrlMutation.mutate(
+        changes || !productId ? changes?.remove({ url }) : removeGalleryUrlMutation.mutate(
             { productId, url },
             {
                 onSuccess: () => toast.success(t("products.ed.gallery.removed")),
@@ -263,10 +265,11 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
                             accessibility={{ announcements, screenReaderInstructions: { draggable: t("productEditor.photos.dragHelp") } }}
                         >
                             <SortableContext items={shown.map((img) => img.id)} strategy={verticalListSortingStrategy}>
-                                {shown.map((image) => (
+                                {shown.map((image, i) => (
                                     <SortableImageItem
                                         key={image.id}
                                         image={image}
+                                        place={i + 1}
                                         compact
                                         out={isOut(image.image_url)}
                                         onRestore={() => changes?.restore(image.image_url)}
@@ -285,15 +288,22 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
                         <div key={p.key} title={t("productEditor.photo.pending")} className={`group relative ${thumb} snap-start overflow-hidden bg-[var(--card-border)]/40`}>
                             <img src={p.preview} alt={p.file.name} className="w-full h-full object-cover" />
                             <span aria-hidden className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_2px_var(--pastel-yellow)]" />
-                            <button
-                                type="button"
-                                onClick={() => changes?.drop(p.key)}
-                                aria-label={t("productEditor.photo.drop")}
-                                title={t("productEditor.photo.drop")}
-                                className={`absolute top-0.5 right-0.5 ${thumbAction} opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity`}
-                            >
-                                <X className="w-3 h-3" />
-                            </button>
+                            {changes?.saving ? (
+                                <span role="status" className="absolute inset-0 flex items-center justify-center bg-black/35">
+                                    <Loader2 aria-hidden className="w-4 h-4 animate-spin text-white" />
+                                    <span className="sr-only">{t("productEditor.photo.uploading")}</span>
+                                </span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => changes?.drop(p.key)}
+                                    aria-label={t("productEditor.photo.drop")}
+                                    title={t("productEditor.photo.drop")}
+                                    className={`absolute top-0.5 right-0.5 ${thumbAction} opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity`}
+                                >
+                                    <X className="w-3 h-3" />
+                                </button>
+                            )}
                         </div>
                     ))}
                     {galleryUrls.map((url, i) => (
@@ -508,6 +518,7 @@ function RestoreButton({ onRestore }: { onRestore: () => void }) {
 
 function SortableImageItem({
     image,
+    place,
     onUpdate,
     onDelete,
     compact = false,
@@ -518,6 +529,8 @@ function SortableImageItem({
     onAlt,
 }: {
     image: ProductImage;
+    /** Its place in the strip, from 1: said with its name, so each photo's buttons are told apart. */
+    place?: number;
     onUpdate: (alt: string) => void;
     onDelete: () => void;
     /** A bare square thumbnail; the description opens from it (onAlt). */
@@ -531,6 +544,7 @@ function SortableImageItem({
     onAlt?: () => void;
 }) {
     const { t } = useLanguage();
+    const textDir = useTextDir();
     const {
         attributes,
         listeners,
@@ -553,7 +567,14 @@ function SortableImageItem({
                 style={style}
                 // A taken-out photo is not a drag handle: its aria-disabled would also switch off its undo button.
                 // A group, not a button: it holds its own buttons, and a button inside a button is not allowed.
-                {...(out ? {} : { ...attributes, ...listeners, role: "group", "aria-label": t("products.ed.gallery.reorder") })}
+                {...(out
+                    ? {}
+                    : {
+                          ...attributes,
+                          ...listeners,
+                          role: "group",
+                          "aria-label": place ? `${t("productEditor.photo.place", { n: place })} · ${t("products.ed.gallery.reorder")}` : t("products.ed.gallery.reorder"),
+                      })}
                 className={`group relative w-[52px] h-[52px] shrink-0 snap-start rounded-xl overflow-hidden bg-[var(--card-border)]/40 ${out ? "" : "cursor-grab active:cursor-grabbing"} outline-none! ${isDragging ? "shadow-lg scale-105" : ""} transition-all`}
             >
                 <img src={image.image_url} alt={image.alt_text || t("products.ed.gallery.galleryAlt")} className={`w-full h-full object-cover ${out ? outImg : ""}`} draggable={false} />
@@ -563,11 +584,12 @@ function SortableImageItem({
                     aria-hidden
                     className={`pointer-events-none absolute inset-0 rounded-xl group-focus-visible:shadow-[inset_0_0_0_3px_var(--foreground),inset_0_0_0_5px_white] ${altOpen ? "shadow-[inset_0_0_0_2px_var(--ink)]" : ""}`}
                 />
-                {/* Its actions sit on opposite corners, so the photo still shows between them. */}
+                {/* Two quiet corners, so the photo still shows between them: take it out, and a menu for the
+                    rest (worded, not an icon to guess). */}
                 {out ? (
                     <RestoreButton onRestore={() => onRestore?.()} />
                 ) : (
-                <span className="pointer-events-none absolute inset-0.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 focus-within:opacity-100 transition-opacity">
+                <span className="pointer-events-none absolute inset-0.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 transition-opacity">
                     <button
                         type="button"
                         onClick={onDelete}
@@ -578,29 +600,31 @@ function SortableImageItem({
                     >
                         <X className="w-3 h-3" />
                     </button>
-                    {onMakeMain && (
-                        <button
-                            type="button"
-                            onClick={onMakeMain}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            aria-label={t("productEditor.photo.main")}
-                            title={t("productEditor.photo.main")}
-                            className={`pointer-events-auto absolute top-0 left-0 ${thumbAction}`}
-                        >
-                            <Star className="w-3 h-3" />
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        onClick={onAlt}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        aria-label={t("products.ed.gallery.altEdit")}
-                        title={t("products.ed.gallery.altEdit")}
-                        aria-expanded={altOpen}
-                        className={`pointer-events-auto absolute bottom-0 left-0 ${thumbAction}`}
-                    >
-                        <Type className="w-3 h-3" />
-                    </button>
+                    <DropdownMenu.Root modal={false}>
+                        <DropdownMenu.Trigger asChild>
+                            <button
+                                type="button"
+                                onPointerDown={(e) => e.stopPropagation()}
+                                aria-label={t("productEditor.photo.actions")}
+                                title={t("productEditor.photo.actions")}
+                                className={`pointer-events-auto absolute bottom-0 left-0 ${thumbAction} ${altOpen ? "bg-white! text-[var(--foreground)]!" : ""}`}
+                            >
+                                <MoreHorizontal className="w-3.5 h-3.5" />
+                            </button>
+                        </DropdownMenu.Trigger>
+                        <DropdownMenu.Portal>
+                            <DropdownMenu.Content align="start" side="right" sideOffset={6} className="z-50 w-56 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1 shadow-lg">
+                                {onMakeMain && (
+                                    <DropdownMenu.Item className={menuItemClass} onSelect={onMakeMain}>
+                                        <span dir={textDir}>{t("productEditor.photo.main")}</span>
+                                    </DropdownMenu.Item>
+                                )}
+                                <DropdownMenu.Item className={menuItemClass} onSelect={() => onAlt?.()}>
+                                    <span dir={textDir}>{t("products.ed.gallery.altEdit")}</span>
+                                </DropdownMenu.Item>
+                            </DropdownMenu.Content>
+                        </DropdownMenu.Portal>
+                    </DropdownMenu.Root>
                 </span>
                 )}
             </div>

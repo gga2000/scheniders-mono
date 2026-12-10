@@ -34,6 +34,8 @@ type PhotoEdit = Partial<Pick<ProductImage, "alt_text" | "image_url">>;
 export interface PhotoChanges {
     removed: ReadonlySet<string>;
     added: readonly PhotoAddition[];
+    /** «احفظ» is sending them: picked photos show a spinner until each one is up. */
+    saving: boolean;
     remove: (r: PhotoRemoval) => void;
     restore: (url: string) => void;
     add: (files: File[]) => void;
@@ -59,6 +61,7 @@ export function usePhotoChanges(productId?: string) {
     const [added, setAdded] = useState<PhotoAddition[]>([]);
     const [order, setOrder] = useState<string[] | null>(null);
     const [edits, setEdits] = useState<Record<string, PhotoEdit>>({});
+    const [saving, setSaving] = useState(false);
     const addImage = useAddProductImageMutation();
     const updateImage = useUpdateProductImageMutation();
     const reorder = useReorderProductImagesMutation();
@@ -108,7 +111,22 @@ export function usePhotoChanges(productId?: string) {
         },
         [savedIds],
     );
-    const edit = useCallback((id: string, patch: PhotoEdit) => setEdits((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } })), []);
+    const edit = useCallback(
+        (id: string, patch: PhotoEdit) =>
+            setEdits((prev) => {
+                // A value back to what is saved is no change: a swap taken back leaves nothing in the bar.
+                const saved = images.find((img) => img.id === id);
+                const next: PhotoEdit = { ...prev[id], ...patch };
+                for (const k of Object.keys(next) as (keyof PhotoEdit)[]) {
+                    if (saved && (next[k] ?? "") === (saved[k] ?? "")) delete next[k];
+                }
+                const out = { ...prev };
+                if (Object.keys(next).length > 0) out[id] = next;
+                else delete out[id];
+                return out;
+            }),
+        [images],
+    );
 
     const arrange = useCallback(
         (list: readonly ProductImage[]) => {
@@ -135,10 +153,13 @@ export function usePhotoChanges(productId?: string) {
     /**
      * Runs after the product saved, one write at a time (an imported link rewrites the product's whole
      * list). Descriptions and swaps first, then removals, the new order, and new photos last, after the rest.
-     * What fails stays marked and in the bar, so the next save tries it again.
+     * Only what was sent leaves the held changes: what fails stays for the next «احفظ», and what the
+     * merchant changes while this runs waits for the next one too. `createdId` is a product «احفظ» just
+     * made: its page closes after this, so what fails is only reported.
      */
-    const apply = useCallback(async (): Promise<boolean> => {
-        if (!productId || count === 0) return true;
+    const apply = useCallback(async (createdId?: string): Promise<boolean> => {
+        const id = createdId ?? productId;
+        if (!id || count === 0) return true;
         const attempt = async (write: () => Promise<unknown>) => {
             try {
                 await write();
@@ -148,47 +169,58 @@ export function usePhotoChanges(productId?: string) {
                 return false;
             }
         };
+        setSaving(true);
+        let failed = 0;
 
-        const editsLeft: Record<string, PhotoEdit> = {};
-        for (const [id, patch] of Object.entries(edits)) {
-            if (!(await attempt(() => updateImage.mutateAsync({ id, data: patch })))) editsLeft[id] = patch;
+        for (const [imageId, patch] of Object.entries(edits)) {
+            if (await attempt(() => updateImage.mutateAsync({ id: imageId, data: patch }))) {
+                setEdits((prev) => {
+                    if (prev[imageId] !== patch) return prev;
+                    const rest = { ...prev };
+                    delete rest[imageId];
+                    return rest;
+                });
+            } else failed++;
         }
-        const removalsLeft: PhotoRemoval[] = [];
+        const gone = new Set<string>();
         for (const r of removals) {
             const done = await attempt(() =>
-                r.imageId ? deleteImage.mutateAsync({ id: r.imageId, imageUrl: r.url }) : removeImported.mutateAsync({ productId, url: r.url }),
+                r.imageId ? deleteImage.mutateAsync({ id: r.imageId, imageUrl: r.url }) : removeImported.mutateAsync({ productId: id, url: r.url }),
             );
-            if (!done) removalsLeft.push(r);
+            if (done) {
+                if (r.imageId) gone.add(r.imageId);
+                setRemovals((prev) => prev.filter((p) => p !== r));
+            } else failed++;
         }
-        const gone = new Set(removals.filter((r) => r.imageId && !removalsLeft.includes(r)).map((r) => r.imageId));
         const kept = arrange(images).filter((img) => !gone.has(img.id));
-        const orderSaved = !orderChanged || (await attempt(() => reorder.mutateAsync({ productId, items: kept.map((img, i) => ({ id: img.id, display_order: i })) })));
+        const sentOrder = order;
+        const orderSaved = !orderChanged || (await attempt(() => reorder.mutateAsync({ productId: id, items: kept.map((img, i) => ({ id: img.id, display_order: i })) })));
+        if (orderChanged && orderSaved) setOrder((prev) => (prev === sentOrder ? null : prev));
+        if (!orderSaved) failed++;
         // New photos go after every kept one (orders can have gaps once a photo was taken out).
         const base = orderChanged && orderSaved ? kept.length : kept.reduce((top, img) => Math.max(top, img.display_order + 1), 0);
-        const addedLeft: PhotoAddition[] = [];
         for (const [i, a] of added.entries()) {
             const done = await attempt(async () => {
                 const ext = a.file.name.split(".").pop()?.toLowerCase() || "jpg";
-                const path = `gallery/${productId}/${Date.now()}-${i}.${ext}`;
+                const path = `gallery/${id}/${Date.now()}-${i}.${ext}`;
                 const { error } = await supabase.storage.from("product-images").upload(path, a.file, { cacheControl: "3600", upsert: true });
                 if (error) throw error;
                 const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-                await addImage.mutateAsync({ product_id: productId, image_url: data.publicUrl, alt_text: "", display_order: base + i });
+                await addImage.mutateAsync({ product_id: id, image_url: data.publicUrl, alt_text: "", display_order: base + i });
             });
-            if (done) URL.revokeObjectURL(a.preview);
-            else addedLeft.push(a);
+            if (done) {
+                // Off the waiting list the moment it is up, so it never shows twice.
+                URL.revokeObjectURL(a.preview);
+                setAdded((prev) => prev.filter((p) => p.key !== a.key));
+            } else failed++;
         }
 
-        setEdits(editsLeft);
-        setRemovals(removalsLeft);
-        setAdded(addedLeft);
-        if (orderSaved) setOrder(null);
-        const failed = Object.keys(editsLeft).length + removalsLeft.length + addedLeft.length + (orderSaved ? 0 : 1);
-        if (failed > 0) toast.error(t("productEditor.photos.notSaved"));
+        setSaving(false);
+        if (failed > 0) toast.error(createdId ? t("productEditor.photos.notAdded", { count: failed }) : t("productEditor.photos.notSaved"));
         return failed === 0;
-    }, [productId, count, edits, removals, added, images, orderChanged, arrange, updateImage, deleteImage, removeImported, reorder, addImage, t]);
+    }, [productId, count, edits, removals, added, images, order, orderChanged, arrange, updateImage, deleteImage, removeImported, reorder, addImage, t]);
 
     const removed = useMemo(() => new Set(removals.map((r) => r.url)), [removals]);
-    const changes: PhotoChanges = { removed, added, remove, restore, add, drop, move, edit, arrange };
+    const changes: PhotoChanges = { removed, added, saving, remove, restore, add, drop, move, edit, arrange };
     return { count, changes, clear, apply };
 }

@@ -1052,7 +1052,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     }, [formData, canEditSuppliers]);
 
     // Save
-    const save = useCallback(async () => {
+    /** `afterCreate` runs once a new product exists, before its page opens: what waits beside it (picked photos) goes up then. */
+    const save = useCallback(async (opts?: { afterCreate?: (id: string) => Promise<unknown> }) => {
         setRefusal(null);
         const refuse = (field: EditorInvalidField, message: string) => {
             setRefusal({ field, message });
@@ -1230,6 +1231,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     }
                 }
 
+                if (newProduct && opts?.afterCreate) await opts.afterCreate(newProduct.id);
                 clearDraft();
                 toast.success(t("products.created"));
                 if (newProduct) {
