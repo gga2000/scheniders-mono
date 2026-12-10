@@ -50,3 +50,34 @@ export function addressArea(details: string | null | undefined, city?: string | 
     const rest = text.slice(text.indexOf(area) + area.length).replace(/^[\s،,\-–—/|]+/, "").trim();
     return { area, rest };
 }
+
+/**
+ * Words that start the "near what" part of an address («قرب جامع الرحمن»,
+ * «مقابل مدرسة النور», «خلف سوق الخضار»): 45% of a month's addresses have
+ * one. Everything from that word on is the landmark.
+ */
+const LANDMARK_START = /(^|[\s،,\-–—/|])(قرب|قريب|مقابل|خلف|جنب|بجانب|جانب|يم|مجاور|نزلة)(?=\s)/;
+
+export interface AddressParts {
+    /** The area, shown bold. Empty when the address is empty. */
+    area: string;
+    /** What lies between the area and the landmark (street, alley, house), shown quiet. */
+    street: string;
+    /** The nearest landmark, from its «قرب / مقابل / خلف» word on. Empty when there is none. */
+    landmark: string;
+}
+
+/**
+ * An address in the three steps the card shows (Ali, round 13, "route"):
+ * area, then street, then the nearest landmark. An address that starts with
+ * the landmark word keeps it as the area, so the card is never left blank.
+ */
+export function addressParts(details: string | null | undefined, city?: string | null): AddressParts {
+    const text = (details ?? "").replace(/\s+/g, " ").trim();
+    const match = LANDMARK_START.exec(text);
+    const at = match ? match.index + match[1].length : -1;
+    const before = at > 0 ? text.slice(0, at).replace(/[\s،,\-–—/|]+$/, "") : text;
+    const landmark = at > 0 && before ? text.slice(at).replace(/[\s،,\-–—/|]+$/, "").trim() : "";
+    const { area, rest } = addressArea(landmark ? before : text, city);
+    return { area, street: rest, landmark };
+}
