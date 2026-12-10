@@ -8,7 +8,7 @@ import { examplePlaceholder } from "@/lib/business-types";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { CategoryCombobox } from "@/components/products/category-combobox";
 import { ProductMediaSection } from "./product-media-section";
-import { invalidBox } from "./editor-card";
+import { FieldError, boxFocus, invalidBox } from "./editor-card";
 
 interface ProductMainCardProps {
     formData: ProductEditorFormData;
@@ -17,15 +17,16 @@ interface ProductMainCardProps {
     /** The setup guide's first product: photo and name only. */
     guideFocus: boolean;
     readOnly: boolean;
-    /** A save was refused for the name: its box turns red until a name is typed. */
-    nameRefused?: boolean;
+    /** A save was refused for the name: its box turns red, with what to do under it, until a name is typed. */
+    nameError?: string | null;
+    /** Removed gallery photos wait for the save bar. */
+    photoRemovals?: React.ComponentProps<typeof ProductMediaSection>["photoRemovals"];
 }
 
-const box =
-    "relative rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] focus-within:ring-2 focus-within:ring-[var(--pastel-yellow)] transition-shadow";
+const box = `relative rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] ${boxFocus} transition-[box-shadow,border-color]`;
 
 /** The name in a box: big type that wraps and grows with the text, and never takes a new line. */
-function NameBox({ value, onChange, placeholder, readOnly, invalid }: { value: string; onChange: (v: string) => void; placeholder: string; readOnly: boolean; invalid: boolean }) {
+function NameBox({ value, onChange, placeholder, readOnly, error }: { value: string; onChange: (v: string) => void; placeholder: string; readOnly: boolean; error: string | null }) {
     const ref = useRef<HTMLTextAreaElement>(null);
     // Long names drop a size so they stay on two lines at most.
     const size = value.length > 40 ? "text-[20px]" : "text-[24px]";
@@ -54,11 +55,14 @@ function NameBox({ value, onChange, placeholder, readOnly, invalid }: { value: s
     }, [value, size]);
 
     return (
-        <div className={`${box} flex items-start gap-1 px-4 py-2.5 ${invalid ? invalidBox : ""}`}>
+        <>
+        <div className={`${box} flex items-start gap-1 px-4 py-2.5 ${error ? invalidBox : ""}`}>
             <textarea
                 ref={ref}
                 id="product-name"
-                aria-invalid={invalid || undefined}
+                aria-required
+                aria-invalid={!!error || undefined}
+                aria-describedby={error ? "product-name-error" : undefined}
                 rows={1}
                 dir="auto"
                 value={value}
@@ -68,7 +72,7 @@ function NameBox({ value, onChange, placeholder, readOnly, invalid }: { value: s
                 }}
                 onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
                 placeholder={placeholder}
-                className={`min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-left ${size} leading-[1.3] font-bold text-foreground placeholder:text-[var(--foreground-muted)]/55 placeholder:font-semibold outline-none!`}
+                className={`min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-left ${size} leading-[1.3] font-bold text-foreground placeholder:text-[var(--foreground-muted)]/80 placeholder:font-semibold outline-none!`}
             />
             {!readOnly && (
                 <span className="relative mt-1 h-7 w-7 shrink-0">
@@ -76,6 +80,8 @@ function NameBox({ value, onChange, placeholder, readOnly, invalid }: { value: s
                 </span>
             )}
         </div>
+        {error && <FieldError id="product-name-error" message={error} />}
+        </>
     );
 }
 
@@ -84,7 +90,7 @@ function NameBox({ value, onChange, placeholder, readOnly, invalid }: { value: s
  * photos in a column beside it, then the name with its category on the same
  * row, and the short line (Ali picked the two-column page, 8 Dec).
  */
-export function ProductMainCard({ formData, updateField, productId, guideFocus, readOnly, nameRefused = false }: ProductMainCardProps) {
+export function ProductMainCard({ formData, updateField, productId, guideFocus, readOnly, nameError = null, photoRemovals }: ProductMainCardProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     // A clothing shop sees a shirt as the example, never a perfume (B10).
@@ -97,12 +103,12 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
             <fieldset disabled={readOnly} className="@container min-w-0 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-[22px]">
                 {/* Side by side, the text column runs as tall as the photo and the short line fills what is left. */}
                 <div className="flex flex-col gap-5 @min-[620px]:flex-row">
-                    <ProductMediaSection formData={formData} updateField={updateField} productId={productId} bare withGallery={!guideFocus} />
+                    <ProductMediaSection formData={formData} updateField={updateField} productId={productId} bare withGallery={!guideFocus} photoRemovals={photoRemovals} />
 
                     <div className="flex min-w-0 flex-1 flex-col">
                         <div className="mb-1.5 flex min-h-7 items-center justify-between gap-3">
                             <label htmlFor="product-name" dir={textDir} className="text-[13px] font-medium text-foreground">
-                                {t("products.ed.name")} <span className="text-rose-500">*</span>
+                                {t("products.ed.name")} <span aria-hidden className="text-rose-500">*</span>
                             </label>
                             {showCategory && (
                                 <div className="flex min-w-0 items-center gap-2">
@@ -128,7 +134,7 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
                                 onChange={(next) => updateField("name", next)}
                                 placeholder={examplePlaceholder(businessTypes, "product_i18n", language, t("products.ed.namePh"))}
                                 readOnly={readOnly}
-                                invalid={nameRefused && !formData.name.trim()}
+                                error={nameError && !formData.name.trim() ? nameError : null}
                             />
                         </div>
 
@@ -146,7 +152,7 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
                                         value={formData.short_description}
                                         onChange={(e) => updateField("short_description", e.target.value)}
                                         placeholder={t("productEditor.shortPh")}
-                                        className="block w-full resize-none bg-transparent pb-6 pt-2.5 pl-4 pr-11 text-[14.5px] text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                                        className="block w-full resize-none bg-transparent pb-6 pt-2.5 pl-4 pr-11 text-left text-[14.5px] text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                     />
                                     {!readOnly && (
                                         <VoiceMicButton

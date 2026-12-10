@@ -239,8 +239,12 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                         >
-                            {/* Drop Zone */}
-                            <div
+                            {fileInput}
+                            {/* Drop zone: a real button, so the keyboard and the save bar's «الصورة» reach it. */}
+                            <button
+                                type="button"
+                                id="product-photo"
+                                disabled={uploading}
                                 onDragEnter={handleDrag}
                                 onDragLeave={handleDrag}
                                 onDragOver={handleDrag}
@@ -256,29 +260,27 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
                                     uploading && "pointer-events-none opacity-50"
                                 )}
                             >
-                                {fileInput}
-
                                 {uploading ? (
                                     <>
                                         <Loader2 className="w-8 h-8 text-[var(--foreground)] animate-spin" />
-                                        <p className="text-sm text-muted">{t("products.image.uploading")}</p>
+                                        <span className="text-sm text-muted">{t("products.image.uploading")}</span>
                                     </>
                                 ) : (
                                     <>
-                                        <div className="w-12 h-12 rounded-xl bg-[var(--pastel-yellow)] flex items-center justify-center">
+                                        <span className="w-12 h-12 rounded-xl bg-[var(--pastel-yellow)] flex items-center justify-center">
                                             <Upload className="w-6 h-6 text-amber-700 dark:text-amber-300" />
-                                        </div>
-                                        <div className="text-center">
-                                            <p className="text-sm font-medium text-foreground">
+                                        </span>
+                                        <span className="text-center">
+                                            <span className="block text-sm font-medium text-foreground">
                                                 {dragActive ? t("products.image.dropHere") : t("products.image.clickOrDrag")}
-                                            </p>
-                                            <p className="text-xs text-muted mt-1">
+                                            </span>
+                                            <span className="block text-xs text-muted mt-1">
                                                 {t("products.image.formats")}
-                                            </p>
-                                        </div>
+                                            </span>
+                                        </span>
                                     </>
                                 )}
-                            </div>
+                            </button>
                         </motion.div>
                     ) : (
                         <motion.div

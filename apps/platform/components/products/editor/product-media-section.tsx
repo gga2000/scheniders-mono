@@ -8,6 +8,7 @@ import { ImageEditorModal } from "./image-editor-modal";
 import { uploadProductImage } from "@/lib/upload-product-image";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage } from "@/hooks/use-language";
+import type { PhotoRemovals } from "./use-photo-removals";
 
 interface ProductMediaSectionProps {
     formData: ProductEditorFormData;
@@ -17,9 +18,11 @@ interface ProductMediaSectionProps {
     bare?: boolean;
     /** False when the gallery is laid out elsewhere. */
     withGallery?: boolean;
+    /** The save bar's hold on removed gallery photos (see usePhotoRemovals). */
+    photoRemovals?: PhotoRemovals;
 }
 
-export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true }: ProductMediaSectionProps) {
+export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true, photoRemovals }: ProductMediaSectionProps) {
     const [editorOpen, setEditorOpen] = useState(false);
     const { t } = useLanguage();
 
@@ -62,7 +65,7 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
             {bare ? (
                 <>
                     {/* The other photos stand in a column beside the main one (Ali, 7 Dec). */}
-                    {gallery && <ProductGallerySection productId={productId} compact />}
+                    {gallery && <ProductGallerySection productId={productId} compact removals={photoRemovals} />}
                     <div className="w-[260px] shrink-0">{upload}</div>
                 </>
             ) : (

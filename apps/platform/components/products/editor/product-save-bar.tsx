@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, Plus } from "lucide-react";
 import type { ProductEditorFormData, useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
@@ -32,15 +32,31 @@ export function changedNames(fields: readonly (keyof ProductEditorFormData)[]): 
     return [...new Set(fields.map((f) => FIELD_NAME[f] ?? "more"))];
 }
 
+/** One thing a new product shows in the bar; a click lands in its field. */
+interface Need {
+    key: string;
+    done: boolean;
+    required: boolean;
+    focus: string;
+    /** Open it instead of focusing it (the photo's drop zone opens the file picker). */
+    click?: boolean;
+}
+
 interface ProductSaveBarProps {
     editor: ReturnType<typeof useProductEditor>;
     mode: "create" | "edit";
     /** Quantity only counts for products the stock tracks. */
     hasStock: boolean;
+    /** Gallery photos taken out and waiting for «احفظ». */
+    photosRemoved?: number;
+    /** Saves the product, then what waits beside it (removed photos). */
+    onSave: () => void;
+    /** Puts every change back, removed photos too. */
+    onDiscard: () => void;
 }
 
 const bar =
-    "pointer-events-auto flex max-w-full items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 py-2 ps-5 pe-2 text-white shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)]";
+    "pointer-events-auto flex max-w-full items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 py-2 dark:border-white/15 dark:bg-[#2a2a2a] ps-5 pe-2 text-white shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)]";
 const saveButton =
     "h-10 shrink-0 rounded-xl bg-[var(--nav-accent)] px-5 text-sm font-semibold text-[var(--nav-accent-fg)] transition-opacity hover:opacity-90 disabled:opacity-60";
 
@@ -49,23 +65,30 @@ const saveButton =
  * changed, with «رجّعه» and «احفظ». A new product shows what it still needs
  * instead, with nothing red until a save is refused.
  */
-export function ProductSaveBar({ editor, mode, hasStock }: ProductSaveBarProps) {
+export function ProductSaveBar({ editor, mode, hasStock, photosRemoved = 0, onSave: save, onDiscard }: ProductSaveBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const { formData: f, saving } = editor;
-    const save = () => void editor.save();
     const saveLabel = saving ? t("productEditor.bar.saving") : mode === "create" ? t("productEditor.bar.add") : t("productEditor.bar.save");
 
     let content: React.ReactNode = null;
+    // Said once by a screen reader when it changes: the bar itself comes and goes, so it cannot be the live region.
+    let status = "";
     if (mode === "create") {
-        const needs = [
-            !f.is_supply && { key: "photo", done: !!f.image_url, required: false },
+        const all: (Need | false)[] = [
+            // The photo's target is its drop zone: a click there opens the file picker, a focus alone did nothing.
+            !f.is_supply && { key: "photo", done: !!f.image_url, required: false, focus: "product-photo", click: true },
             { key: "name", done: !!f.name.trim(), required: true, focus: "product-name" },
             !f.is_supply && { key: "price", done: f.price > 0, required: true, focus: "product-price" },
             hasStock && { key: "stock", done: f.stock_quantity > 0, required: false, focus: "product-stock" },
-        ].filter((n): n is { key: string; done: boolean; required: boolean; focus?: string } => !!n);
+        ];
+        const needs = all.filter((n): n is Need => !!n);
         const missing = needs.filter((n) => n.required && !n.done).length;
-        const head = missing === 0 ? t("productEditor.bar.ready") : missing === 1 ? t("productEditor.bar.left") : t("productEditor.bar.needs");
+        // Ready: say where it goes, since «أضف المنتج» puts a shown product on the store at once.
+        const live = f.status === "active" && f.is_visible;
+        const head =
+            missing === 0 ? t(live ? "productEditor.bar.readyLive" : "productEditor.bar.ready") : missing === 1 ? t("productEditor.bar.left") : t("productEditor.bar.needs");
+        status = head;
         content = (
             <div key="create" className={bar}>
                 <p dir={textDir} className="shrink-0 text-sm font-semibold">{head}</p>
@@ -74,16 +97,22 @@ export function ProductSaveBar({ editor, mode, hasStock }: ProductSaveBarProps) 
                         <li key={n.key}>
                             <button
                                 type="button"
-                                onClick={() => n.focus && document.getElementById(n.focus)?.focus()}
+                                onClick={() => {
+                                    const el = document.getElementById(n.focus);
+                                    if (n.click) el?.click();
+                                    else el?.focus();
+                                }}
                                 className={cn(
                                     "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors",
-                                    n.done ? "bg-white/10 text-white" : "text-white/70 hover:text-white",
+                                    n.done ? "bg-white/10 text-white" : n.required ? "text-white/80 hover:text-white" : "text-white/55 hover:text-white",
                                     // Red only after a refused save, and only on what the save needs.
                                     !n.done && n.required && editor.refusal && "bg-rose-500/20 text-rose-200",
                                 )}
                             >
-                                {n.done ? <Check className="h-3.5 w-3.5" /> : <Circle className="h-3 w-3" />}
+                                {/* What the save needs is a ring to fill; what it can do without is a plus. */}
+                                {n.done ? <Check className="h-3.5 w-3.5" /> : n.required ? <Circle className="h-3 w-3" /> : <Plus className="h-3.5 w-3.5" />}
                                 <span dir={textDir}>{t(`productEditor.field.${n.key}`)}</span>
+                                {!n.done && !n.required && <span className="sr-only">{t("productEditor.price.optional")}</span>}
                             </button>
                         </li>
                     ))}
@@ -93,8 +122,9 @@ export function ProductSaveBar({ editor, mode, hasStock }: ProductSaveBarProps) 
                 </button>
             </div>
         );
-    } else if (editor.isDirty) {
-        const names = changedNames(editor.changedFields).map((k) => t(`productEditor.field.${k}`));
+    } else if (editor.isDirty || photosRemoved > 0) {
+        const names = [...changedNames(editor.changedFields), ...(photosRemoved > 0 ? ["photos"] : [])].map((k) => t(`productEditor.field.${k}`));
+        status = `${t("productEditor.bar.changed", { count: names.length })} ${names.join(textDir === "rtl" ? "، " : ", ")}`;
         content = (
             <div key="edit" className={bar}>
                 <p dir={textDir} className="min-w-0 truncate text-left text-sm">
@@ -103,11 +133,11 @@ export function ProductSaveBar({ editor, mode, hasStock }: ProductSaveBarProps) 
                 </p>
                 <button
                     type="button"
-                    onClick={editor.discard}
+                    onClick={onDiscard}
                     disabled={saving}
                     className="h-10 shrink-0 rounded-xl px-4 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white"
                 >
-                    {t("productEditor.bar.undo")}
+                    {names.length > 1 ? t("productEditor.bar.undoAll") : t("productEditor.bar.undo")}
                 </button>
                 <button type="button" onClick={save} disabled={saving} data-guide="product-save" className={saveButton}>
                     {saveLabel}
@@ -116,8 +146,11 @@ export function ProductSaveBar({ editor, mode, hasStock }: ProductSaveBarProps) 
         );
     }
 
+    // Sticky at the end of the page's own column, not fixed to the window: it centres on the page, not
+    // on page plus app menu, and at the very end it sits under the last card instead of over it.
     return (
-        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
+        <div className="pointer-events-none sticky bottom-5 z-40 mt-6 flex justify-center">
+            <p role="status" className="sr-only">{status}</p>
             <AnimatePresence>
                 {content && (
                     <motion.div

@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Store } from "lucide-react";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn, formatCount } from "@/lib/utils";
 import { IqdInput } from "./iqd-input";
-import { CardTitle, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
+import { CardTitle, FieldError, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
 
 interface ProductPriceCardProps {
     formData: ProductEditorFormData;
@@ -15,8 +15,10 @@ interface ProductPriceCardProps {
     discountPercentage: number | null;
     /** Cost and profit are for admins only (products.manage). */
     showCost: boolean;
-    /** A save was refused for the price: its box turns red until a price is typed. */
-    priceRefused?: boolean;
+    /** A save was refused for the price: its box turns red, with what to do under it, until a price is typed. */
+    priceError?: string | null;
+    /** Opens the row that holds the website price, when one overrides this price on the store. */
+    onWebsitePrice?: () => void;
 }
 
 /**
@@ -25,12 +27,25 @@ interface ProductPriceCardProps {
  * that opens with «عدّل» (Ali, 7 Dec). A supply has no selling price: its cost
  * is the one number.
  */
-export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceRefused = false }: ProductPriceCardProps) {
+export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceError = null, onWebsitePrice }: ProductPriceCardProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [open, setOpen] = useState(false);
-    const iqd = <span className="shrink-0 text-sm text-muted">{t("products.ed.iqd")}</span>;
-    const big = "min-w-0 flex-1 bg-transparent text-[32px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)]/60 placeholder:font-semibold outline-none!";
+    // The summary line and the open fields swap places, so focus follows: into the first box on open,
+    // back to the line on close (it fell to the page when the pressed button left).
+    const summaryRef = useRef<HTMLButtonElement>(null);
+    const focusAfter = useRef<"in" | "out" | null>(null);
+    const toggleExtras = (next: boolean) => {
+        focusAfter.current = next ? "in" : "out";
+        setOpen(next);
+    };
+    useEffect(() => {
+        if (focusAfter.current === "in") document.getElementById("product-compare-at")?.focus();
+        if (focusAfter.current === "out") summaryRef.current?.focus();
+        focusAfter.current = null;
+    }, [open]);
+    const iqd = <span className="shrink-0 pt-2 text-[15px] font-medium text-muted">{t("products.ed.iqd")}</span>;
+    const big = "max-w-full bg-transparent text-[32px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)]/80 placeholder:font-semibold outline-none!";
 
     if (formData.is_supply) {
         return (
@@ -39,14 +54,15 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                 <label htmlFor="product-cost" className={fieldLabel}>
                     {t("products.ed.cost")} <span className="text-rose-500">*</span>
                 </label>
-                <div className={`${fieldBox} h-[62px] px-4`}>
-                    <IqdInput id="product-cost" value={formData.cost || 0} onChange={(v) => updateField("cost", v)} className={big} />
+                <div onClick={() => document.getElementById("product-cost")?.focus()} className={`${fieldBox} h-[62px] cursor-text gap-1.5 px-4`}>
+                    <IqdInput id="product-cost" autoWidth value={formData.cost || 0} onChange={(v) => updateField("cost", v)} className={big} />
                     {iqd}
                 </div>
             </section>
         );
     }
 
+    const refused = !!priceError && formData.price <= 0;
     const before = formData.compare_at_price;
     const cost = showCost ? formData.cost : 0;
     const anyExtra = before > 0 || cost > 0;
@@ -86,17 +102,46 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                 <label htmlFor="product-price" className="sr-only">
                     {t("products.ed.price")}
                 </label>
-                <div className={cn(fieldBox, "h-[62px] px-4", priceRefused && formData.price <= 0 && invalidBox)}>
-                    <IqdInput id="product-price" value={formData.price || 0} onChange={(v) => updateField("price", v)} className={big} />
+                {/* The unit sits right after the number; a click anywhere in the box still lands in it. */}
+                <div
+                    onClick={() => document.getElementById("product-price")?.focus()}
+                    className={cn(fieldBox, "h-[62px] cursor-text gap-1.5 px-4", refused && invalidBox)}
+                >
+                    <IqdInput
+                        id="product-price"
+                        aria-required
+                        autoWidth
+                        value={formData.price || 0}
+                        onChange={(v) => updateField("price", v)}
+                        aria-invalid={refused || undefined}
+                        aria-describedby={refused ? "product-price-error" : undefined}
+                        className={big}
+                    />
                     {iqd}
                 </div>
+                {refused && priceError && <FieldError id="product-price-error" message={priceError} />}
+                {/* The store checkout charges the website price when one is set: say so right under the
+                    price it replaces (it sat in «خيارات أكثر» with nothing here to tell). */}
+                {!!formData.website_price && formData.website_price !== formData.price && (
+                    <p className="mt-2 flex w-fit items-center gap-1.5 text-[13px] text-foreground">
+                        <Store aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted" />
+                        <span dir={textDir}>{t("productEditor.price.website", { price: formatCount(formData.website_price) })}</span>
+                        {onWebsitePrice && (
+                            <button type="button" onClick={onWebsitePrice} className="font-semibold underline-offset-2 hover:underline">
+                                {t("productEditor.edit")}
+                            </button>
+                        )}
+                    </p>
+                )}
             </div>
 
             {!open ? (
                 <button
+                    ref={summaryRef}
                     type="button"
-                    onClick={() => setOpen(true)}
+                    onClick={() => toggleExtras(true)}
                     aria-expanded={false}
+                    aria-controls="product-price-extras"
                     className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--background)] px-3.5 py-2.5 text-left text-[13.5px] hover:bg-[var(--card-border)]/50 transition-colors"
                 >
                     <span dir={textDir} className="min-w-0 truncate tabular-nums text-foreground/85">{summary}</span>
@@ -106,13 +151,14 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     </span>
                 </button>
             ) : (
-                <div className="mt-3 rounded-xl bg-[var(--background)] p-3.5">
+                <div id="product-price-extras" className="mt-3 rounded-xl bg-[var(--background)] p-3.5">
                     <div className="mb-2.5 flex items-center justify-between">
                         <span dir={textDir} className="text-[13px] font-semibold text-foreground">{extrasTitle}</span>
                         <button
                             type="button"
-                            onClick={() => setOpen(false)}
+                            onClick={() => toggleExtras(false)}
                             aria-expanded
+                            aria-controls="product-price-extras"
                             className="inline-flex items-center gap-1 text-[13px] font-semibold text-foreground"
                         >
                             {t("productEditor.close")}
@@ -131,6 +177,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                                     onChange={(v) => updateField("compare_at_price", v)}
                                     className="min-w-0 flex-1 bg-transparent text-[17px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                 />
+                                <span className="shrink-0 text-[13px] text-muted">{t("products.ed.iqd")}</span>
                             </div>
                         </div>
                         {showCost && (
@@ -145,6 +192,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                                         onChange={(v) => updateField("cost", v)}
                                         className="min-w-0 flex-1 bg-transparent text-[17px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                     />
+                                    <span className="shrink-0 text-[13px] text-muted">{t("products.ed.iqd")}</span>
                                 </div>
                             </div>
                         )}

@@ -41,6 +41,27 @@ const DEFAULT_TAG_COLOR = "#22c55e";
 
 export const MORE_ROW = { codes: "more-codes", link: "more-link", tiers: "more-tiers" } as const;
 
+/** The add menu's groups, in order: 20 rows in one flat list read as a wall. */
+const MENU_GROUPS = ["product", "store", "selling", "stockroom", "history"] as const;
+const GROUP_OF: Record<string, (typeof MENU_GROUPS)[number]> = {
+    [MORE_ROW.link]: "store",
+    "more-listing": "store",
+    [MORE_ROW.tiers]: "selling",
+    "more-bumps": "selling",
+    "more-landed": "selling",
+    "more-gift": "selling",
+    "more-suppliers": "stockroom",
+    "more-reorder": "stockroom",
+    "more-shipping": "stockroom",
+    "more-mto": "stockroom",
+    "more-batch": "stockroom",
+    "more-locations": "stockroom",
+    "more-recipe": "stockroom",
+    "more-price-history": "history",
+    "more-inventory-history": "history",
+    "more-activity": "history",
+};
+
 interface ProductMoreOptionsProps {
     editor: ReturnType<typeof useProductEditor>;
     mode: "create" | "edit";
@@ -84,15 +105,31 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
         {
             id: MORE_ROW.codes,
             label: t("products.ed.more.codes"),
-            value: [f.short_name.trim(), f.sku.trim()].filter(Boolean).join(" · ") || none,
+            // Two pieces cut on their own: the SKU stays whole, the short name shortens (one joined line lost
+            // the SKU's first letters at 1280 px, "HN-FUSION").
+            value:
+                f.sku.trim() || f.short_name.trim() ? (
+                    <span dir="ltr" className="flex min-w-0 justify-end gap-1">
+                        {f.sku.trim() && <span className="shrink-0">{f.sku.trim()}</span>}
+                        {f.sku.trim() && f.short_name.trim() && <span aria-hidden>·</span>}
+                        {f.short_name.trim() && <span dir="auto" className="min-w-0 truncate">{f.short_name.trim()}</span>}
+                    </span>
+                ) : (
+                    none
+                ),
             set: !!(f.short_name.trim() || f.sku.trim()),
             body: <ProductCodesFields formData={f} updateField={updateField} />,
         },
         sellable && {
             id: MORE_ROW.link,
             label: t("products.ed.more.link"),
-            value: <span dir="ltr">{f.slug ? `/products/${f.slug}` : none}</span>,
-            set: !!f.slug,
+            value: (
+                <>
+                    <span dir="ltr">{f.slug ? `/products/${f.slug}` : none}</span>
+                    {!!f.website_price && f.website_price !== f.price && <> · {formatIQD(f.website_price)}</>}
+                </>
+            ),
+            set: !!f.slug || !!f.website_price,
             body: <ProductStorefrontSection formData={f} updateField={updateField} autoGenerateSlug={editor.autoGenerateSlug} bare />,
         },
         {
@@ -285,11 +322,23 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
                             sideOffset={6}
                             className="z-50 max-h-[min(60vh,420px)] w-64 overflow-y-auto rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1 shadow-lg"
                         >
-                            {hidden.map((r) => (
-                                <DropdownMenu.Item key={r.id} dir={textDir} className={menuItemClass} onSelect={() => rows.open(r.id)}>
-                                    {r.label}
-                                </DropdownMenu.Item>
-                            ))}
+                            {MENU_GROUPS.map((group) => {
+                                const items = hidden.filter((r) => (GROUP_OF[r.id] ?? "product") === group);
+                                if (items.length === 0) return null;
+                                return (
+                                    <DropdownMenu.Group key={group} className="py-1 [&+&]:border-t [&+&]:border-[var(--card-border)]">
+                                        <DropdownMenu.Label dir={textDir} className="px-3 pb-1 pt-1.5 text-left text-[12px] font-medium text-muted">
+                                            {t(`products.ed.more.group.${group}`)}
+                                        </DropdownMenu.Label>
+                                        {items.map((r) => (
+                                            // dir on the words, not the row: an RTL row started its text at the right.
+                                            <DropdownMenu.Item key={r.id} className={menuItemClass} onSelect={() => rows.open(r.id)}>
+                                                <span dir={textDir}>{r.label}</span>
+                                            </DropdownMenu.Item>
+                                        ))}
+                                    </DropdownMenu.Group>
+                                );
+                            })}
                         </DropdownMenu.Content>
                     </DropdownMenu.Portal>
                 </DropdownMenu.Root>

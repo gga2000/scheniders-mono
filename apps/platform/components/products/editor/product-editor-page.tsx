@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useProductEditor, type EditorInvalidField, type EditorRefusal } from "@/hooks/use-product-editor";
 import { useSupplyRecipeUses } from "@/hooks/use-supply-recipe-uses";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useTenant } from "@/hooks/use-tenant";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -14,10 +14,11 @@ import { ProductEditorHeader } from "./product-editor-header";
 import { ProductMainCard } from "./product-main-card";
 import { ProductPriceCard } from "./product-price-card";
 import { ProductStockCard } from "./product-stock-card";
-import { ProductStoreParts, PART, plainText } from "./product-store-parts";
+import { ProductStoreParts, PART } from "./product-store-parts";
 import { ProductMoreOptions, MORE_ROW } from "./product-more-options";
 import { ProductSaveBar } from "./product-save-bar";
 import { useMoreRows } from "./more-options";
+import { usePhotoRemovals } from "./use-photo-removals";
 import { DigitalFieldsSection } from "./digital-fields-section";
 import { ServiceFieldsSection } from "./service-fields-section";
 import { BundleBuilderSection } from "./bundle-builder-section";
@@ -53,6 +54,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     const editor = useProductEditor({ product, mode, defaultIsSupply });
     const { formData, updateField } = editor;
     const { t } = useLanguage();
+    const textDir = useTextDir();
     // A supply used in recipes cannot be unticked (the database refuses it).
     const checkRecipeUses = mode === "edit" && !!product?.is_supply;
     const { data: recipeUsesCount, isError: recipeUsesFailed } = useSupplyRecipeUses(product?.id, checkRecipeUses);
@@ -83,12 +85,10 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
 
     // A refused save opens the folded row that holds the field, then focuses it,
     // so a save never fails on a field the merchant cannot see.
-    // One open-state for every folding row. Empty store page parts start open,
-    // to be filled; filled ones start as one line (specs decide once they load).
-    const moreRows = useMoreRows([
-        ...(plainText(formData.description) ? [] : [PART.description]),
-        ...(formData.feature_cards.length > 0 ? [] : [PART.cards]),
-    ]);
+    // One open-state for every folding row. Every store page part starts as its
+    // tile: a filled one shows what it holds with «عدّل», an empty one says «أضف»
+    // (an empty part left open only repeated "nothing yet" beside its own fields).
+    const moreRows = useMoreRows([]);
     const { openRows, open: openRow } = moreRows;
     const handledRefusal = useRef<EditorRefusal | null>(null);
     useEffect(() => {
@@ -107,6 +107,35 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
 
     const hasStock = formData.product_type !== "digital" && formData.product_type !== "service";
 
+    // A line elsewhere on the page opens a folded row and lands in its field, once the row has drawn it.
+    const [reveal, setReveal] = useState<{ row: string; focus: string } | null>(null);
+    useEffect(() => {
+        if (!reveal || !openRows.has(reveal.row)) return;
+        const el = document.getElementById(reveal.focus);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.focus({ preventScroll: true });
+        setReveal(null);
+    }, [reveal, openRows]);
+    const revealRow = (row: string, focus: string) => {
+        openRow(row);
+        setReveal({ row, focus });
+    };
+
+    // Removed gallery photos wait for the bar with every other change; they go once the product saved.
+    const photos = usePhotoRemovals(productId);
+    const saveAll = async () => {
+        if (await editor.save()) await photos.apply();
+    };
+    const discardAll = () => {
+        editor.discard();
+        photos.clear();
+    };
+    // The name and price say a refused save under their own box.
+    const refusedWith = (field: EditorInvalidField) => {
+        const r = editor.refusal;
+        return r ? ([r, ...(r.also ?? [])].find((x) => x.field === field)?.message ?? null) : null;
+    };
+
     // One switch for «ظاهر بالمتجر» (Ali, 6 Dec): the store shows a product that
     // is active and visible. Drafts are gone; an old one turns active when shown.
     const archived = formData.status === "archived";
@@ -117,11 +146,11 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     };
 
     return (
-        <div className="min-h-screen bg-[var(--background)]">
+        <div className="min-h-screen bg-[var(--background)] [&_:focus-visible]:outline-[color:var(--foreground)]!">
             <ProductEditorHeader
                 productName={formData.name}
                 mode={mode}
-                isDirty={editor.isDirty}
+                isDirty={editor.isDirty || photos.count > 0}
                 status={formData.status}
                 onDuplicate={mode === "edit" ? editor.duplicateProduct : undefined}
                 onArchive={archived ? undefined : () => updateField("status", "archived")}
@@ -140,18 +169,21 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         exit={{ opacity: 0, height: 0 }}
                         className="max-w-[1480px] mx-auto px-3 sm:px-6"
                     >
-                        <div className="mt-4 p-4 bg-[var(--pastel-blue)] rounded-xl flex items-center justify-between">
-                            <p className="text-sm text-blue-800 dark:text-blue-300">{t("products.ed.draftFound")}</p>
-                            <div className="flex items-center gap-2">
+                        {/* In the page's own look: a card on the sand, the dark button the save bar uses. */}
+                        <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] py-3 ps-5 pe-3">
+                            <p dir={textDir} className="text-left text-sm font-medium text-foreground">{t("products.ed.draftFound")}</p>
+                            <div className="flex shrink-0 items-center gap-2">
                                 <button
+                                    type="button"
                                     onClick={editor.dismissDraft}
-                                    className="px-3 py-1.5 text-sm text-blue-700 hover:text-blue-900 transition-colors dark:text-blue-300 dark:hover:text-blue-300"
+                                    className="h-9 rounded-xl px-3 text-sm font-medium text-muted transition-colors hover:bg-[var(--background)] hover:text-foreground"
                                 >
                                     {t("products.ed.dismiss")}
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={editor.handleRestoreDraft}
-                                    className="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                                    className="h-9 rounded-xl bg-neutral-900 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
                                 >
                                     {t("products.ed.restoreDraft")}
                                 </button>
@@ -162,8 +194,9 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             </AnimatePresence>
 
             {/* The columns follow the room the page has, not the window: the app menu takes its share. */}
-            <div className="@container/editor max-w-[1480px] mx-auto px-3 sm:px-6 pt-4 pb-28">
-                <div className="grid grid-cols-1 items-start gap-5 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_440px]">
+            <div className="@container/editor max-w-[1480px] mx-auto px-3 sm:px-6 pt-4 pb-6">
+                {/* The right column gives up room first on a 13" laptop (360 px at the least), so the name keeps one line. */}
+                <div className="grid grid-cols-1 items-start gap-5 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_clamp(360px,32cqi,440px)]">
                     <div className="min-w-0 space-y-5">
                         <ProductMainCard
                             formData={formData}
@@ -171,7 +204,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             productId={productId}
                             guideFocus={guideFocus}
                             readOnly={readOnly}
-                            nameRefused={editor.refusal?.field === "name"}
+                            nameError={refusedWith("name")}
+                            photoRemovals={photos}
                         />
 
                         {/* Type-specific fields: a digital product, a service or a bundle. */}
@@ -200,7 +234,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 profitAmount={editor.profitAmount}
                                 discountPercentage={editor.discountPercentage}
                                 showCost={editor.showCost}
-                                priceRefused={editor.refusal?.field === "price"}
+                                priceError={refusedWith("price")}
+                                onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.link, "product-website-price")}
                             />
                             {hasStock && (
                                 <div id="section-stock" className="scroll-mt-36">
@@ -225,9 +260,18 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         )}
                     </div>
                 </div>
-            </div>
 
-            {!readOnly && <ProductSaveBar editor={editor} mode={mode} hasStock={hasStock} />}
+                {!readOnly && (
+                    <ProductSaveBar
+                        editor={editor}
+                        mode={mode}
+                        hasStock={hasStock}
+                        photosRemoved={photos.count}
+                        onSave={() => void saveAll()}
+                        onDiscard={discardAll}
+                    />
+                )}
+            </div>
         </div>
     );
 }

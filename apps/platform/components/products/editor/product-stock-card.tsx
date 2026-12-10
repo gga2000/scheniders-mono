@@ -91,7 +91,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                 value={formData.low_stock_threshold}
                 onChange={(e) => updateField("low_stock_threshold", parseWholeNumber(e.target.value) ?? 0)}
                 onBlur={() => setAlertOpen(false)}
-                className={`h-7 w-14 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 text-[13px] tabular-nums text-foreground outline-none! focus:ring-2 focus:ring-[var(--pastel-yellow)] ${noSpin}`}
+                className={`h-7 w-14 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 text-[13px] tabular-nums text-foreground outline-none! focus:border-[var(--foreground)] focus:inset-ring-1 focus:inset-ring-[var(--foreground)] focus:ring-[3px] focus:ring-[var(--pastel-yellow)] ${noSpin}`}
             />
         </span>
     ) : (
@@ -174,10 +174,11 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                                     onClick={() => choose(c.id)}
                                     className={cn(
                                         "h-[30px] flex-1 rounded-lg text-[13px] transition-colors",
+                                        // Ink, never the dark theme's red tab colour: red here means sold out only.
                                         shows === c.id
                                             ? c.id === "out"
                                                 ? "bg-rose-600 font-semibold text-white"
-                                                : "bg-[var(--ink)] font-semibold text-white"
+                                                : "bg-foreground font-semibold text-background shadow-sm"
                                             : "text-foreground/75 hover:text-foreground",
                                     )}
                                 >

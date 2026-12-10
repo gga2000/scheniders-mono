@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, Lock } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { ProductEditorMenu } from "./product-editor-menu";
 
@@ -50,12 +52,15 @@ export function ProductEditorHeader({
         archived: "bg-gray-100 text-gray-600 dark:bg-gray-500/15 dark:text-gray-300",
     };
 
-    const goBack = () => {
-        if (isDirty && !window.confirm(t("products.ed.leaveUnsaved"))) return;
+    // Leaving with unsaved changes asks first, in the page's own words (the browser's confirm box
+    // said OK/Cancel in the browser's language).
+    const [askLeave, setAskLeave] = useState(false);
+    const leave = () => {
         // Back to the list as it was left (search and filters live in its URL).
         if (window.history.length > 1) router.back();
         else router.push("/products");
     };
+    const goBack = () => (isDirty ? setAskLeave(true) : leave());
 
     return (
         <div className="sticky top-0 z-30 bg-[var(--background)]/90 backdrop-blur-xl border-b border-[var(--card-border)]">
@@ -101,11 +106,7 @@ export function ProductEditorHeader({
                                 checked={visible.on}
                                 onCheckedChange={visible.onChange}
                                 disabled={readOnly}
-                                aria-describedby="product-visible-note"
                             />
-                            <span id="product-visible-note" className="sr-only">
-                                {visible.on ? t("products.ed.visible") : t("products.ed.hidden")}
-                            </span>
                         </label>
                     )}
                     {storeUrl && (
@@ -119,6 +120,22 @@ export function ProductEditorHeader({
                     )}
                 </div>
             </div>
+            <Dialog open={askLeave} onOpenChange={setAskLeave}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle dir={textDir} className="text-left">{t("productEditor.leave.title")}</DialogTitle>
+                        <DialogDescription dir={textDir} className="text-left">{t("productEditor.leave.body")}</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2">
+                        <button type="button" onClick={() => setAskLeave(false)} className="h-10 rounded-xl px-4 text-sm font-medium text-foreground hover:bg-[var(--background)]">
+                            {t("productEditor.leave.stay")}
+                        </button>
+                        <button type="button" onClick={leave} className="h-10 rounded-xl bg-foreground px-4 text-sm font-semibold text-background hover:opacity-90">
+                            {t("productEditor.leave.go")}
+                        </button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

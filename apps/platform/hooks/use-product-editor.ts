@@ -30,6 +30,10 @@ export type EditorInvalidField = "name" | "price" | "prices" | "variants" | "sku
 /** One refused save. A new object each time, so the same field refused twice still reaches the page. */
 export interface EditorRefusal {
     field: EditorInvalidField;
+    /** What is wrong, in the merchant's words: shown under the field when it has a place for it. */
+    message: string;
+    /** Other required fields left empty in the same save, marked together so one try shows all that is missing. */
+    also?: { field: EditorInvalidField; message: string }[];
 }
 
 export interface ProductOptionFormData {
@@ -1051,8 +1055,9 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     const save = useCallback(async () => {
         setRefusal(null);
         const refuse = (field: EditorInvalidField, message: string) => {
-            setRefusal({ field });
-            toast.error(message);
+            setRefusal({ field, message });
+            // The name and price boxes say it under themselves; a toast on top only repeated it and outlived the fix.
+            if (field !== "name" && field !== "price") toast.error(message);
             return false;
         };
         if (mode === "edit" && !relatedDataLoaded) {
@@ -1061,8 +1066,15 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             toast.error(t("products.ed.err.relatedNotLoaded"));
             return false;
         }
-        if (!formData.name.trim()) return refuse("name", t("products.ed.err.name"));
-        if (!formData.is_supply && formData.price <= 0) return refuse("price", t("products.ed.err.price"));
+        const empty = [
+            !formData.name.trim() && { field: "name" as const, message: t("products.ed.err.name") },
+            !formData.is_supply && formData.price <= 0 && { field: "price" as const, message: t("products.ed.err.price") },
+        ].filter((e) => !!e);
+        if (empty.length > 0) {
+            // The boxes say it under themselves (no toast); the page focuses the first.
+            setRefusal({ ...empty[0], also: empty.slice(1) });
+            return false;
+        }
 
         // IQD has no fractions: a decimal here would be refused by the price and
         // purchase-order functions later.

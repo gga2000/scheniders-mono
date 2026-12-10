@@ -27,7 +27,15 @@ export function useMoreRows(initial: readonly string[] = []) {
         remember(id);
         setOpenRows((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
     }, [remember]);
-    return { openRows, seen, toggle, open };
+    const close = useCallback((id: string) => {
+        setOpenRows((prev) => {
+            if (!prev.has(id)) return prev;
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+        });
+    }, []);
+    return { openRows, seen, toggle, open, close };
 }
 
 interface MoreRowProps {

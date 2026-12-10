@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Plus, X, GripVertical, Loader2, Type } from "lucide-react";
+import { Plus, X, GripVertical, Loader2, Type, RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import {
   DndContext,
@@ -33,6 +33,7 @@ import {
     ProductImage
 } from "@/hooks/use-product-images-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import type { PhotoRemovals } from "./editor/use-photo-removals";
 
 interface ProductGallerySectionProps {
     productId?: string;
@@ -42,12 +43,19 @@ interface ProductGallerySectionProps {
      * 2026) opens from a thumbnail instead of sitting under every photo.
      */
     compact?: boolean;
+    /**
+     * The editor's save bar keeps removals until «احفظ»: a removed photo stays
+     * in its place, greyed, with its own undo. Without it a removal deletes at once.
+     */
+    removals?: PhotoRemovals;
 }
 
-export function ProductGallerySection({ productId, compact = false }: ProductGallerySectionProps) {
+export function ProductGallerySection({ productId, compact = false, removals }: ProductGallerySectionProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [altFor, setAltFor] = useState<string | null>(null);
+    // The first whole thumbnail in view: the strip scrolls one thumbnail at a time.
+    const [first, setFirst] = useState(0);
     const { data: images = [], isLoading } = useProductImagesQuery(productId);
     const { data: galleryUrls = [] } = useProductGalleryUrlsQuery(productId);
     const addImageMutation = useAddProductImageMutation();
@@ -58,6 +66,7 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
 
     const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const stripRef = useRef<HTMLDivElement>(null);
 
     const sensors = useSensors(
         useSensor(PointerSensor, {
@@ -91,21 +100,20 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
         }
     };
 
-    const uploadFile = async (file: File) => {
+    /** One photo, placed at `order`. False when it was refused or failed (the merchant was told). */
+    const uploadFile = async (file: File, order: number): Promise<boolean> => {
         if (!productId) {
             toast.error(t("products.ed.gallery.saveFirst"));
-            return;
+            return false;
         }
         if (!file.type.startsWith("image/")) {
             toast.error(t("products.ed.gallery.onlyImages"));
-            return;
+            return false;
         }
         if (file.size > 5 * 1024 * 1024) {
             toast.error(t("products.ed.gallery.tooBig"));
-            return;
+            return false;
         }
-
-        setUploading(true);
         try {
             const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
             const fileName = `gallery/${productId}/${Date.now()}.${fileExt}`;
@@ -117,10 +125,7 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
                     upsert: true,
                 });
 
-            if (uploadError) {
-                toast.error(t("products.ed.gallery.uploadFailed"), uploadError.message);
-                throw uploadError;
-            }
+            if (uploadError) throw uploadError;
 
             const { data: urlData } = supabase.storage
                 .from("product-images")
@@ -130,26 +135,31 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
                 product_id: productId,
                 image_url: urlData.publicUrl,
                 alt_text: "",
-                display_order: images.length,
+                display_order: order,
             });
-            toast.success(t("products.ed.gallery.added"));
+            return true;
         } catch (err) {
-            console.error("Failed to upload gallery image", err);
-            const e = err as { message?: string; code?: string; details?: string; hint?: string };
-            const message = e?.message || e?.details || e?.hint || JSON.stringify(err);
-            toast.error(t("products.ed.gallery.addFailed"), e?.code ? `[${e.code}] ${message}` : message);
-        } finally {
-            setUploading(false);
-            if (fileInputRef.current) {
-                fileInputRef.current.value = "";
-            }
+            // One plain line for the merchant (it showed the raw storage error, in English, twice); the detail goes to the log.
+            console.error("[product-gallery] photo not added", err);
+            toast.error(t("products.ed.gallery.addFailed"));
+            return false;
         }
     };
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            uploadFile(e.target.files[0]);
+    // Several photos at once, one after another so each keeps its place in the order.
+    const uploadFiles = async (files: File[]) => {
+        setUploading(true);
+        let added = 0;
+        for (const file of files) {
+            if (await uploadFile(file, images.length + added)) added++;
         }
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        if (added > 0) toast.success(t("products.ed.gallery.added"));
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files?.length) uploadFiles(Array.from(e.target.files));
     };
 
     if (!productId) {
@@ -171,7 +181,7 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
         );
     };
     const deleteImage = (image: ProductImage) =>
-        deleteImageMutation.mutate(
+        removals ? removals.remove({ url: image.image_url, imageId: image.id }) : deleteImageMutation.mutate(
             { id: image.id, imageUrl: image.image_url },
             {
                 onSuccess: () => toast.success(t("products.ed.gallery.removed")),
@@ -179,7 +189,7 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
             },
         );
     const removeImported = (url: string) =>
-        removeGalleryUrlMutation.mutate(
+        removals ? removals.remove({ url }) : removeGalleryUrlMutation.mutate(
             { productId, url },
             {
                 onSuccess: () => toast.success(t("products.ed.gallery.removed")),
@@ -193,11 +203,24 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
     if (compact) {
         const altImage = images.find((img) => img.id === altFor);
         const thumb = "w-[52px] h-[52px] shrink-0 rounded-xl";
+        const isOut = (url: string) => !!removals?.removed.has(url);
+        // Three whole thumbnails show; more scroll one at a time (snap), so none rests cut in half,
+        // and a count under them says how many wait below (or above, at the end).
+        const total = images.length + galleryUrls.length;
+        const step = 62; // a thumbnail and its gap
+        const below = Math.max(0, total - first - 3);
+        const scrollStrip = (to: number) => stripRef.current?.scrollTo({ top: to * step, behavior: "smooth" });
         return (
             <div className="relative">
-                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-                {/* A column beside the main photo, as tall as it: more photos scroll inside it. */}
-                <div className="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto overscroll-contain [scrollbar-width:none]">
+                <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileChange} className="hidden" />
+                {/* A column beside the main photo, as tall as it, the add tile always last and in sight.
+                    Focus shows as an inset ring: the scroll box clips outlines. */}
+                <div className={`flex h-[260px] flex-col ${total > 3 ? "justify-between" : "gap-2.5"}`}>
+                <div
+                    ref={stripRef}
+                    onScroll={(e) => setFirst(Math.round(e.currentTarget.scrollTop / step))}
+                    className="flex max-h-[176px] shrink-0 snap-y snap-mandatory flex-col gap-2.5 overflow-y-auto overscroll-contain [scrollbar-width:none]"
+                >
                     {isLoading ? (
                         [0, 1, 2].map((i) => <div key={i} className={`${thumb} bg-[var(--card-border)]/60 animate-pulse`} />)
                     ) : (
@@ -208,6 +231,8 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
                                         key={image.id}
                                         image={image}
                                         compact
+                                        out={isOut(image.image_url)}
+                                        onRestore={() => removals?.restore(image.image_url)}
                                         altOpen={altFor === image.id}
                                         onAlt={() => setAltFor(altFor === image.id ? null : image.id)}
                                         onUpdate={(alt) => saveAlt(image, alt)}
@@ -218,26 +243,41 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
                         </DndContext>
                     )}
                     {galleryUrls.map((url, i) => (
-                        <div key={`${i}-${url}`} className={`group relative ${thumb} overflow-hidden bg-[var(--card-border)]/40`}>
-                            <img src={url} alt={t("products.ed.gallery.importedAlt")} loading="lazy" className="w-full h-full object-cover" />
-                            <button
-                                type="button"
-                                onClick={() => removeImported(url)}
-                                disabled={removeGalleryUrlMutation.isPending}
-                                aria-label={t("products.ed.photo.remove")}
-                                className="absolute top-0.5 right-0.5 w-5 h-5 inline-flex items-center justify-center rounded-full bg-black/55 text-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity disabled:opacity-50"
-                            >
-                                <X className="w-3 h-3" />
-                            </button>
+                        <div key={`${i}-${url}`} className={`group relative ${thumb} snap-start overflow-hidden bg-[var(--card-border)]/40`}>
+                            <img src={url} alt={t("products.ed.gallery.importedAlt")} loading="lazy" className={`w-full h-full object-cover ${isOut(url) ? outImg : ""}`} />
+                            {isOut(url) ? (
+                                <RestoreButton onRestore={() => removals?.restore(url)} />
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => removeImported(url)}
+                                    disabled={removeGalleryUrlMutation.isPending}
+                                    aria-label={t("products.ed.photo.remove")}
+                                    className={`absolute top-0.5 right-0.5 ${thumbAction} opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity disabled:opacity-50`}
+                                >
+                                    <X className="w-3 h-3" />
+                                </button>
+                            )}
                         </div>
                     ))}
+                </div>
+                    {total > 3 && (
+                        <button
+                            type="button"
+                            onClick={() => scrollStrip(below > 0 ? first + 3 : 0)}
+                            aria-label={below > 0 ? t("productEditor.photos.more") : t("productEditor.photos.top")}
+                            className="mx-auto inline-flex h-5 items-center gap-0.5 rounded-full px-1.5 text-[12px] font-semibold tabular-nums text-muted hover:text-foreground"
+                        >
+                            {below > 0 ? <>+{below}<ChevronDown className="h-3 w-3" /></> : <ChevronUp className="h-3.5 w-3.5" />}
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploading}
                         aria-label={t("products.ed.gallery.add")}
                         title={t("products.ed.gallery.add")}
-                        className={`${thumb} border-[1.5px] border-dashed border-[var(--card-border)] text-muted hover:border-[var(--foreground-muted)] hover:text-foreground flex items-center justify-center transition-colors disabled:opacity-50`}
+                        className={`${thumb} border-[1.5px] border-dashed border-[var(--card-border)] text-muted hover:border-[var(--foreground-muted)] hover:text-foreground flex items-center justify-center transition-colors disabled:opacity-50 outline-none! focus-visible:border-solid focus-visible:border-[var(--foreground)] focus-visible:inset-ring-1 focus-visible:inset-ring-[var(--foreground)]`}
                     >
                         {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                     </button>
@@ -289,6 +329,7 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
+                    multiple
                     onChange={handleFileChange}
                     className="hidden"
                 />
@@ -387,11 +428,37 @@ export function ProductGallerySection({ productId, compact = false }: ProductGal
     );
 }
 
+/** A photo's small action: 24 px (WCAG 2.5.8), its focus a white ring the thumbnail does not clip. */
+// Focused, it turns white with a dark ring: a white ring alone vanished on a light photo.
+const thumbAction =
+    "w-6 h-6 inline-flex items-center justify-center rounded-full bg-black/60 text-white outline-none! focus-visible:bg-white focus-visible:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--foreground)]";
+/** A photo taken out but not saved yet: still in its place, greyed. */
+const outImg = "opacity-35 grayscale";
+
+/** A taken-out photo's own undo, always in sight on it until «احفظ». */
+function RestoreButton({ onRestore }: { onRestore: () => void }) {
+    const { t } = useLanguage();
+    return (
+        <button
+            type="button"
+            onClick={onRestore}
+            onPointerDown={(e) => e.stopPropagation()}
+            aria-label={t("productEditor.photo.restore")}
+            title={t("productEditor.photo.restore")}
+            className={`absolute inset-0 m-auto ${thumbAction}`}
+        >
+            <RotateCcw className="w-3 h-3" />
+        </button>
+    );
+}
+
 function SortableImageItem({
     image,
     onUpdate,
     onDelete,
     compact = false,
+    out = false,
+    onRestore,
     altOpen = false,
     onAlt,
 }: {
@@ -400,6 +467,9 @@ function SortableImageItem({
     onDelete: () => void;
     /** A bare square thumbnail; the description opens from it (onAlt). */
     compact?: boolean;
+    /** Taken out, waiting for «احفظ»: greyed, it cannot move, and its one button puts it back. */
+    out?: boolean;
+    onRestore?: () => void;
     altOpen?: boolean;
     onAlt?: () => void;
 }) {
@@ -411,7 +481,7 @@ function SortableImageItem({
         transform,
         transition,
         isDragging,
-    } = useSortable({ id: image.id });
+    } = useSortable({ id: image.id, disabled: out });
 
     const style = {
         transform: CSS.Transform.toString(transform),
@@ -424,33 +494,46 @@ function SortableImageItem({
             <div
                 ref={setNodeRef}
                 style={style}
-                {...attributes}
-                {...listeners}
-                aria-label={t("products.ed.gallery.reorder")}
-                className={`group relative w-[52px] h-[52px] shrink-0 rounded-xl overflow-hidden bg-[var(--card-border)]/40 cursor-grab active:cursor-grabbing ${isDragging ? "shadow-lg scale-105" : ""} ${altOpen ? "ring-2 ring-[var(--ink)] ring-inset" : ""} transition-all`}
+                // A taken-out photo is not a drag handle: its aria-disabled would also switch off its undo button.
+                // A group, not a button: it holds its own buttons, and a button inside a button is not allowed.
+                {...(out ? {} : { ...attributes, ...listeners, role: "group", "aria-label": t("products.ed.gallery.reorder") })}
+                className={`group relative w-[52px] h-[52px] shrink-0 snap-start rounded-xl overflow-hidden bg-[var(--card-border)]/40 ${out ? "" : "cursor-grab active:cursor-grabbing"} outline-none! ${isDragging ? "shadow-lg scale-105" : ""} transition-all`}
             >
-                <img src={image.image_url} alt={image.alt_text || t("products.ed.gallery.galleryAlt")} className="w-full h-full object-cover" draggable={false} />
-                <span className="absolute top-0.5 right-0.5 flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                    <button
-                        type="button"
-                        onClick={onAlt}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        aria-label={t("products.ed.gallery.altEdit")}
-                        aria-expanded={altOpen}
-                        className="w-5 h-5 inline-flex items-center justify-center rounded-full bg-black/55 text-white"
-                    >
-                        <Type className="w-3 h-3" />
-                    </button>
+                <img src={image.image_url} alt={image.alt_text || t("products.ed.gallery.galleryAlt")} className={`w-full h-full object-cover ${out ? outImg : ""}`} draggable={false} />
+                {/* Focus and "description open" draw over the photo: a ring on the box itself sat under it. Dark
+                    with a white edge inside, so it shows on any photo. */}
+                <span
+                    aria-hidden
+                    className={`pointer-events-none absolute inset-0 rounded-xl group-focus-visible:shadow-[inset_0_0_0_3px_var(--foreground),inset_0_0_0_5px_white] ${altOpen ? "shadow-[inset_0_0_0_2px_var(--ink)]" : ""}`}
+                />
+                {/* Its actions sit on opposite corners, so the photo still shows between them. */}
+                {out ? (
+                    <RestoreButton onRestore={() => onRestore?.()} />
+                ) : (
+                <span className="pointer-events-none absolute inset-0.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 focus-within:opacity-100 transition-opacity">
                     <button
                         type="button"
                         onClick={onDelete}
                         onPointerDown={(e) => e.stopPropagation()}
                         aria-label={t("products.ed.photo.remove")}
-                        className="w-5 h-5 inline-flex items-center justify-center rounded-full bg-black/55 text-white"
+                        title={t("products.ed.photo.remove")}
+                        className={`pointer-events-auto absolute top-0 right-0 ${thumbAction}`}
                     >
                         <X className="w-3 h-3" />
                     </button>
+                    <button
+                        type="button"
+                        onClick={onAlt}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        aria-label={t("products.ed.gallery.altEdit")}
+                        title={t("products.ed.gallery.altEdit")}
+                        aria-expanded={altOpen}
+                        className={`pointer-events-auto absolute bottom-0 left-0 ${thumbAction}`}
+                    >
+                        <Type className="w-3 h-3" />
+                    </button>
                 </span>
+                )}
             </div>
         );
     }

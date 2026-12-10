@@ -41,8 +41,9 @@ export function EditorChapter({ id, title, hint, count, actions, card = true, cl
     const bare = useContext(Bare);
     const titleId = id ? `${id}-title` : undefined;
     if (bare) {
+        // No id: the part that holds a bare chapter carries it (one id per page).
         return (
-            <div id={id} className={cn("scroll-mt-36", className)}>
+            <div className={className}>
                 {actions && <div className="mb-3 flex flex-wrap items-center justify-end gap-2">{actions}</div>}
                 {children}
             </div>
