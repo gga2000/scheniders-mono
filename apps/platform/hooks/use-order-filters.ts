@@ -18,6 +18,8 @@ import { leadQuality } from "@/lib/lead-quality";
 import { filterOrders } from "@/lib/orders/filter-orders";
 import { countOrderChips, type OrderChipCounts } from "@/lib/orders/order-chips";
 import { countProductsInView } from "@/lib/orders/product-match";
+import { isAfterSaleOrder } from "@/lib/orders/after-sale-count";
+import { ORDER_CHIP_PREDICATES } from "@/lib/orders/order-chips";
 import { listCovers } from "@/lib/orders/coverage-key";
 import { sortPinnedNewestFirst } from "@/lib/orders/list-sort";
 import type { OrderListPreview } from "@/lib/orders/list-preview";
@@ -339,12 +341,30 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
     // filter except the product filter itself — so picking a product doesn't
     // collapse the suggestion row to a single chip). Each count is the length
     // of the list that chip opens (lib/orders/product-match.ts).
-    const availableProductsInView = useMemo(() => {
-        // While searching, the view IS the search results.
-        const matchingOrders = deferredSearchResults
-            ?? filterOrders(deferredOrders, { ...nonStatusFilters, status: dStatus, product: undefined });
-        return countProductsInView(matchingOrders);
-    }, [deferredOrders, deferredSearchResults, nonStatusFilters, dStatus]);
+    // While searching, the view IS the search results.
+    const productViewOrders = useMemo(
+        () => deferredSearchResults
+            ?? filterOrders(deferredOrders, { ...nonStatusFilters, status: dStatus, product: undefined }),
+        [deferredOrders, deferredSearchResults, nonStatusFilters, dStatus],
+    );
+    const availableProductsInView = useMemo(() => countProductsInView(productViewOrders), [productViewOrders]);
+
+    // Returns (RTN-) and replacements (RPL-) stay in the list, but the desktop
+    // «مؤكد» chip and the product chips can leave them out of their numbers
+    // (the «احسبها بالأرقام» switch, components/orders/after-sale-chip.tsx).
+    // These are those numbers, plus the «استرجاع وتبديل» chip's own: the
+    // after-sale orders in the list on screen.
+    const afterSaleCounts = useMemo(() => {
+        let confirmedWithout = 0;
+        for (const o of countView) {
+            if (ORDER_CHIP_PREDICATES.confirmed(o) && !isAfterSaleOrder(o)) confirmedWithout++;
+        }
+        return {
+            inList: filteredOrders.filter(isAfterSaleOrder).length,
+            confirmedWithout,
+            productsInViewWithout: countProductsInView(productViewOrders.filter((o) => !isAfterSaleOrder(o))),
+        };
+    }, [countView, filteredOrders, productViewOrders]);
 
     // Orders per ad channel over the CURRENT view minus the channel filter itself,
     // so picking Instagram does not collapse the row to a single chip. Its
@@ -471,6 +491,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
         availableCities,
         availableProducts,
         availableProductsInView,
+        afterSaleCounts,
         adChannelSummary,
         adCampaignSummary,
         adCampaignQuality,
