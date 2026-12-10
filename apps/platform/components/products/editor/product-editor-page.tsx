@@ -124,6 +124,17 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     // Gallery photo changes wait for the bar with every other change; they go once the product saved.
     const photos = usePhotoChanges(productId);
     const [photosSaving, setPhotosSaving] = useState(false);
+    // Closing the tab warns while photos wait or are going up, like the editor does for its fields.
+    const photosHeld = photos.count > 0 || photosSaving;
+    useEffect(() => {
+        if (!photosHeld) return;
+        const warn = (e: BeforeUnloadEvent) => {
+            e.preventDefault();
+            e.returnValue = "";
+        };
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [photosHeld]);
     const sendPhotos = async (createdId?: string) => {
         setPhotosSaving(true);
         await photos.apply(createdId);

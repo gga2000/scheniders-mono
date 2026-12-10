@@ -77,8 +77,8 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
     const pendingCount = changes?.added.length ?? 0;
     const seenPending = useRef(pendingCount);
     useEffect(() => {
-        const strip = stripRef.current;
-        if (strip && pendingCount > seenPending.current) strip.scrollTo({ top: strip.scrollHeight, behavior: "smooth" });
+        const last = [...(stripRef.current?.querySelectorAll("[data-pending]") ?? [])].pop();
+        if (last && pendingCount > seenPending.current) last.scrollIntoView({ block: "nearest", behavior: "smooth" });
         seenPending.current = pendingCount;
     }, [pendingCount]);
 
@@ -285,7 +285,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
                     )}
                     {pending.map((p) => (
                         // Picked, not uploaded yet: it goes up with «احفظ», and its X just lets it go.
-                        <div key={p.key} title={t("productEditor.photo.pending")} className={`group relative ${thumb} snap-start overflow-hidden bg-[var(--card-border)]/40`}>
+                        <div key={p.key} data-pending title={t("productEditor.photo.pending")} className={`group relative ${thumb} snap-start overflow-hidden bg-[var(--card-border)]/40`}>
                             <img src={p.preview} alt={p.file.name} className="w-full h-full object-cover" />
                             <span aria-hidden className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_2px_var(--pastel-yellow)]" />
                             {changes?.saving ? (
