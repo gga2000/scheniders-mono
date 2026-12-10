@@ -162,16 +162,17 @@ export function OrdersFilterBar({
         })),
     );
 
-    // «احسبها بالأرقام»: on by default (Ali, 12-10), so the numbers are as
-    // before until a device turns it off. Off: «مؤكد» and the product chips
-    // count regular orders only, never while the list is itself returns or
-    // replacements. Stored as the "leave out" flag so unset means on.
+    // Returns (RTN-) and replacements (RPL-) stay in the list but are counted
+    // in their own «استرجاع وتبديل» chip (Ali, 12-10). The product chips never
+    // count them; «مؤكد» counts them only while «احسبها بالأرقام» is on (on by
+    // default, stored as the "leave out" flag so unset means on). Where the
+    // list is itself returns/replacements, every number counts them.
     const [skipAfterSale, toggleCountAfterSale] = usePersistedToggle("ordersSkipAfterSaleCount");
     const countAfterSale = !skipAfterSale;
     const filterAfterSale = useOrderStore((s) => s.filterAfterSale);
-    const leaveAfterSaleOut = !countAfterSale && !filterAfterSale && !isAfterSaleView(filters);
-    const chipCounts = leaveAfterSaleOut ? { ...statusCounts, confirmed: afterSaleCounts.confirmedWithout } : statusCounts;
-    const chipProducts = leaveAfterSaleOut ? afterSaleCounts.productsInViewWithout : availableProductsInView;
+    const afterSaleList = filterAfterSale || isAfterSaleView(filters);
+    const chipCounts = !afterSaleList && !countAfterSale ? { ...statusCounts, confirmed: afterSaleCounts.confirmedWithout } : statusCounts;
+    const chipProducts = afterSaleList ? availableProductsInView : afterSaleCounts.productsInViewWithout;
 
     return (
         <AnimatePresence initial={false}>

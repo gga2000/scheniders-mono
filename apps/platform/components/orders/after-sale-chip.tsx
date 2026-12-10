@@ -9,7 +9,7 @@ interface AfterSaleChipProps {
     /** Returns and replacements in the list on screen. */
     count: number;
     countHidden: boolean;
-    /** Whether «مؤكد» and the product chips count them («احسبها بالأرقام»). */
+    /** Whether «مؤكد» counts them («احسبها بالأرقام»). */
     counted: boolean;
     toggleCounted: () => void;
 }
@@ -17,8 +17,8 @@ interface AfterSaleChipProps {
 /**
  * «استرجاع وتبديل»: narrows the list to returns (RTN-) and replacements (RPL-)
  * on any status tab, and beside it the «احسبها بالأرقام» switch, which decides
- * whether the «مؤكد» chip and the product chips count them. The switch changes
- * numbers only, never the list. Per device (localStorage).
+ * whether the «مؤكد» chip counts them (product chips never do). The switch
+ * changes a number only, never the list. Per device (localStorage).
  */
 export function AfterSaleChip({ count, countHidden, counted, toggleCounted }: AfterSaleChipProps) {
     const { t } = useLanguage();
