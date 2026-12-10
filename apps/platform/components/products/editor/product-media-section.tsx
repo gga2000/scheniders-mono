@@ -8,7 +8,7 @@ import { ImageEditorModal } from "./image-editor-modal";
 import { uploadProductImage } from "@/lib/upload-product-image";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage } from "@/hooks/use-language";
-import type { PhotoRemovals } from "./use-photo-removals";
+import type { PhotoChanges } from "./use-photo-changes";
 
 interface ProductMediaSectionProps {
     formData: ProductEditorFormData;
@@ -18,11 +18,11 @@ interface ProductMediaSectionProps {
     bare?: boolean;
     /** False when the gallery is laid out elsewhere. */
     withGallery?: boolean;
-    /** The save bar's hold on removed gallery photos (see usePhotoRemovals). */
-    photoRemovals?: PhotoRemovals;
+    /** Gallery changes held until «احفظ» (see usePhotoChanges). */
+    photoChanges?: PhotoChanges;
 }
 
-export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true, photoRemovals }: ProductMediaSectionProps) {
+export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true, photoChanges }: ProductMediaSectionProps) {
     const [editorOpen, setEditorOpen] = useState(false);
     const { t } = useLanguage();
 
@@ -65,7 +65,22 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
             {bare ? (
                 <>
                     {/* The other photos stand in a column beside the main one (Ali, 7 Dec). */}
-                    {gallery && <ProductGallerySection productId={productId} compact removals={photoRemovals} />}
+                    {gallery && (
+                        <ProductGallerySection
+                            productId={productId}
+                            compact
+                            changes={photoChanges}
+                            // A swap, both waiting for «احفظ»: the small photo goes up, the main one takes its place.
+                            onMakeMain={
+                                photoChanges && formData.image_url
+                                    ? (image) => {
+                                          photoChanges.edit(image.id, { image_url: formData.image_url });
+                                          updateField("image_url", image.image_url);
+                                      }
+                                    : undefined
+                            }
+                        />
+                    )}
                     <div className="w-[260px] shrink-0">{upload}</div>
                 </>
             ) : (

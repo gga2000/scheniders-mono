@@ -20,7 +20,7 @@ interface ProductMainCardProps {
     /** A save was refused for the name: its box turns red, with what to do under it, until a name is typed. */
     nameError?: string | null;
     /** Removed gallery photos wait for the save bar. */
-    photoRemovals?: React.ComponentProps<typeof ProductMediaSection>["photoRemovals"];
+    photoChanges?: React.ComponentProps<typeof ProductMediaSection>["photoChanges"];
 }
 
 const box = `relative rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] ${boxFocus} transition-[box-shadow,border-color]`;
@@ -90,7 +90,7 @@ function NameBox({ value, onChange, placeholder, readOnly, error }: { value: str
  * photos in a column beside it, then the name with its category on the same
  * row, and the short line (Ali picked the two-column page, 8 Dec).
  */
-export function ProductMainCard({ formData, updateField, productId, guideFocus, readOnly, nameError = null, photoRemovals }: ProductMainCardProps) {
+export function ProductMainCard({ formData, updateField, productId, guideFocus, readOnly, nameError = null, photoChanges }: ProductMainCardProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     // A clothing shop sees a shirt as the example, never a perfume (B10).
@@ -103,7 +103,7 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
             <fieldset disabled={readOnly} className="@container min-w-0 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-[22px]">
                 {/* Side by side, the text column runs as tall as the photo and the short line fills what is left. */}
                 <div className="flex flex-col gap-5 @min-[620px]:flex-row">
-                    <ProductMediaSection formData={formData} updateField={updateField} productId={productId} bare withGallery={!guideFocus} photoRemovals={photoRemovals} />
+                    <ProductMediaSection formData={formData} updateField={updateField} productId={productId} bare withGallery={!guideFocus} photoChanges={photoChanges} />
 
                     <div className="flex min-w-0 flex-1 flex-col">
                         <div className="mb-1.5 flex min-h-7 items-center justify-between gap-3">

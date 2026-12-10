@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Plus, X, GripVertical, Loader2, Type, RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Plus, X, GripVertical, Loader2, Type, RotateCcw, ChevronDown, ChevronUp, Star } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import {
   DndContext,
@@ -11,6 +11,8 @@ import {
   useSensor,
   useSensors,
   DragEndEvent,
+  type Announcements,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import {
   arrayMove,
@@ -33,7 +35,7 @@ import {
     ProductImage
 } from "@/hooks/use-product-images-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import type { PhotoRemovals } from "./editor/use-photo-removals";
+import type { PhotoChanges } from "./editor/use-photo-changes";
 
 interface ProductGallerySectionProps {
     productId?: string;
@@ -44,13 +46,15 @@ interface ProductGallerySectionProps {
      */
     compact?: boolean;
     /**
-     * The editor's save bar keeps removals until «احفظ»: a removed photo stays
-     * in its place, greyed, with its own undo. Without it a removal deletes at once.
+     * The editor's save bar keeps every photo change until «احفظ» (added, taken out, moved, described,
+     * made main): a taken-out photo stays in its place, greyed, with its own undo. Without it each writes at once.
      */
-    removals?: PhotoRemovals;
+    changes?: PhotoChanges;
+    /** Swaps a saved photo with the main one (shown only while there is a main photo). */
+    onMakeMain?: (image: ProductImage) => void;
 }
 
-export function ProductGallerySection({ productId, compact = false, removals }: ProductGallerySectionProps) {
+export function ProductGallerySection({ productId, compact = false, changes, onMakeMain }: ProductGallerySectionProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [altFor, setAltFor] = useState<string | null>(null);
@@ -67,6 +71,14 @@ export function ProductGallerySection({ productId, compact = false, removals }: 
     const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const stripRef = useRef<HTMLDivElement>(null);
+    // A photo just picked lands at the end of the strip: bring it into sight.
+    const pendingCount = changes?.added.length ?? 0;
+    const seenPending = useRef(pendingCount);
+    useEffect(() => {
+        const strip = stripRef.current;
+        if (strip && pendingCount > seenPending.current) strip.scrollTo({ top: strip.scrollHeight, behavior: "smooth" });
+        seenPending.current = pendingCount;
+    }, [pendingCount]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, {
@@ -81,6 +93,10 @@ export function ProductGallerySection({ productId, compact = false, removals }: 
 
     const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
+        if (over && active.id !== over.id && changes) {
+            changes.move(String(active.id), String(over.id));
+            return;
+        }
         if (over && active.id !== over.id) {
             const oldIndex = images.findIndex((img) => img.id === active.id);
             const newIndex = images.findIndex((img) => img.id === over.id);
@@ -159,7 +175,11 @@ export function ProductGallerySection({ productId, compact = false, removals }: 
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files?.length) uploadFiles(Array.from(e.target.files));
+        if (!e.target.files?.length) return;
+        const files = Array.from(e.target.files);
+        e.target.value = "";
+        if (changes) changes.add(files);
+        else uploadFiles(files);
     };
 
     if (!productId) {
@@ -175,13 +195,14 @@ export function ProductGallerySection({ productId, compact = false, removals }: 
 
     const saveAlt = (image: ProductImage, alt: string) => {
         if (alt === (image.alt_text ?? "")) return;
+        if (changes) return changes.edit(image.id, { alt_text: alt });
         updateImageMutation.mutate(
             { id: image.id, data: { alt_text: alt } },
             { onError: () => toast.error(t("products.ed.gallery.saveFailed")) },
         );
     };
     const deleteImage = (image: ProductImage) =>
-        removals ? removals.remove({ url: image.image_url, imageId: image.id }) : deleteImageMutation.mutate(
+        changes ? changes.remove({ url: image.image_url, imageId: image.id }) : deleteImageMutation.mutate(
             { id: image.id, imageUrl: image.image_url },
             {
                 onSuccess: () => toast.success(t("products.ed.gallery.removed")),
@@ -189,7 +210,7 @@ export function ProductGallerySection({ productId, compact = false, removals }: 
             },
         );
     const removeImported = (url: string) =>
-        removals ? removals.remove({ url }) : removeGalleryUrlMutation.mutate(
+        changes ? changes.remove({ url }) : removeGalleryUrlMutation.mutate(
             { productId, url },
             {
                 onSuccess: () => toast.success(t("products.ed.gallery.removed")),
@@ -201,12 +222,23 @@ export function ProductGallerySection({ productId, compact = false, removals }: 
         );
 
     if (compact) {
-        const altImage = images.find((img) => img.id === altFor);
+        // What the merchant sees: saved photos as they will be after «احفظ», then the ones waiting to upload.
+        const shown = changes ? changes.arrange(images) : images;
+        const pending = changes?.added ?? [];
+        const altImage = shown.find((img) => img.id === altFor);
         const thumb = "w-[52px] h-[52px] shrink-0 rounded-xl";
-        const isOut = (url: string) => !!removals?.removed.has(url);
+        const isOut = (url: string) => !!changes?.removed.has(url);
+        // What a screen reader hears while a photo is dragged by keyboard, in the merchant's words.
+        const place = (id: UniqueIdentifier) => shown.findIndex((img) => img.id === id) + 1;
+        const announcements: Announcements = {
+            onDragStart: ({ active }) => t("productEditor.photos.dragStart", { n: place(active.id) }),
+            onDragOver: ({ over }) => (over ? t("productEditor.photos.dragOver", { n: place(over.id) }) : undefined),
+            onDragEnd: ({ over }) => (over ? t("productEditor.photos.dragEnd", { n: place(over.id) }) : t("productEditor.photos.dragCancel")),
+            onDragCancel: () => t("productEditor.photos.dragCancel"),
+        };
         // Three whole thumbnails show; more scroll one at a time (snap), so none rests cut in half,
         // and a count under them says how many wait below (or above, at the end).
-        const total = images.length + galleryUrls.length;
+        const total = shown.length + pending.length + galleryUrls.length;
         const step = 62; // a thumbnail and its gap
         const below = Math.max(0, total - first - 3);
         const scrollStrip = (to: number) => stripRef.current?.scrollTo({ top: to * step, behavior: "smooth" });
@@ -224,15 +256,21 @@ export function ProductGallerySection({ productId, compact = false, removals }: 
                     {isLoading ? (
                         [0, 1, 2].map((i) => <div key={i} className={`${thumb} bg-[var(--card-border)]/60 animate-pulse`} />)
                     ) : (
-                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                            <SortableContext items={images.map((img) => img.id)} strategy={verticalListSortingStrategy}>
-                                {images.map((image) => (
+                        <DndContext
+                            sensors={sensors}
+                            collisionDetection={closestCenter}
+                            onDragEnd={handleDragEnd}
+                            accessibility={{ announcements, screenReaderInstructions: { draggable: t("productEditor.photos.dragHelp") } }}
+                        >
+                            <SortableContext items={shown.map((img) => img.id)} strategy={verticalListSortingStrategy}>
+                                {shown.map((image) => (
                                     <SortableImageItem
                                         key={image.id}
                                         image={image}
                                         compact
                                         out={isOut(image.image_url)}
-                                        onRestore={() => removals?.restore(image.image_url)}
+                                        onRestore={() => changes?.restore(image.image_url)}
+                                        onMakeMain={onMakeMain && (() => onMakeMain(image))}
                                         altOpen={altFor === image.id}
                                         onAlt={() => setAltFor(altFor === image.id ? null : image.id)}
                                         onUpdate={(alt) => saveAlt(image, alt)}
@@ -242,11 +280,27 @@ export function ProductGallerySection({ productId, compact = false, removals }: 
                             </SortableContext>
                         </DndContext>
                     )}
+                    {pending.map((p) => (
+                        // Picked, not uploaded yet: it goes up with «احفظ», and its X just lets it go.
+                        <div key={p.key} title={t("productEditor.photo.pending")} className={`group relative ${thumb} snap-start overflow-hidden bg-[var(--card-border)]/40`}>
+                            <img src={p.preview} alt={p.file.name} className="w-full h-full object-cover" />
+                            <span aria-hidden className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_2px_var(--pastel-yellow)]" />
+                            <button
+                                type="button"
+                                onClick={() => changes?.drop(p.key)}
+                                aria-label={t("productEditor.photo.drop")}
+                                title={t("productEditor.photo.drop")}
+                                className={`absolute top-0.5 right-0.5 ${thumbAction} opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity`}
+                            >
+                                <X className="w-3 h-3" />
+                            </button>
+                        </div>
+                    ))}
                     {galleryUrls.map((url, i) => (
                         <div key={`${i}-${url}`} className={`group relative ${thumb} snap-start overflow-hidden bg-[var(--card-border)]/40`}>
                             <img src={url} alt={t("products.ed.gallery.importedAlt")} loading="lazy" className={`w-full h-full object-cover ${isOut(url) ? outImg : ""}`} />
                             {isOut(url) ? (
-                                <RestoreButton onRestore={() => removals?.restore(url)} />
+                                <RestoreButton onRestore={() => changes?.restore(url)} />
                             ) : (
                                 <button
                                     type="button"
@@ -459,6 +513,7 @@ function SortableImageItem({
     compact = false,
     out = false,
     onRestore,
+    onMakeMain,
     altOpen = false,
     onAlt,
 }: {
@@ -470,6 +525,8 @@ function SortableImageItem({
     /** Taken out, waiting for «احفظ»: greyed, it cannot move, and its one button puts it back. */
     out?: boolean;
     onRestore?: () => void;
+    /** Puts this photo in the main place (the main one takes its place here). */
+    onMakeMain?: () => void;
     altOpen?: boolean;
     onAlt?: () => void;
 }) {
@@ -521,6 +578,18 @@ function SortableImageItem({
                     >
                         <X className="w-3 h-3" />
                     </button>
+                    {onMakeMain && (
+                        <button
+                            type="button"
+                            onClick={onMakeMain}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            aria-label={t("productEditor.photo.main")}
+                            title={t("productEditor.photo.main")}
+                            className={`pointer-events-auto absolute top-0 left-0 ${thumbAction}`}
+                        >
+                            <Star className="w-3 h-3" />
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={onAlt}

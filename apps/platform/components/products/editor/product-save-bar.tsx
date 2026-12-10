@@ -47,9 +47,11 @@ interface ProductSaveBarProps {
     mode: "create" | "edit";
     /** Quantity only counts for products the stock tracks. */
     hasStock: boolean;
-    /** Gallery photos taken out and waiting for «احفظ». */
-    photosRemoved?: number;
-    /** Saves the product, then what waits beside it (removed photos). */
+    /** Gallery photo changes waiting for «احفظ» (added, taken out, moved, described). */
+    photosChanged?: number;
+    /** The photos are uploading after the product saved: the bar still says it is saving. */
+    photosSaving?: boolean;
+    /** Saves the product, then what waits beside it (the photos). */
     onSave: () => void;
     /** Puts every change back, removed photos too. */
     onDiscard: () => void;
@@ -65,10 +67,11 @@ const saveButton =
  * changed, with «رجّعه» and «احفظ». A new product shows what it still needs
  * instead, with nothing red until a save is refused.
  */
-export function ProductSaveBar({ editor, mode, hasStock, photosRemoved = 0, onSave: save, onDiscard }: ProductSaveBarProps) {
+export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, photosSaving = false, onSave: save, onDiscard }: ProductSaveBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
-    const { formData: f, saving } = editor;
+    const { formData: f } = editor;
+    const saving = editor.saving || photosSaving;
     const saveLabel = saving ? t("productEditor.bar.saving") : mode === "create" ? t("productEditor.bar.add") : t("productEditor.bar.save");
 
     let content: React.ReactNode = null;
@@ -122,8 +125,10 @@ export function ProductSaveBar({ editor, mode, hasStock, photosRemoved = 0, onSa
                 </button>
             </div>
         );
-    } else if (editor.isDirty || photosRemoved > 0) {
-        const names = [...changedNames(editor.changedFields), ...(photosRemoved > 0 ? ["photos"] : [])].map((k) => t(`productEditor.field.${k}`));
+    } else if (editor.isDirty || photosChanged > 0) {
+        // With the small photos changed too, the main photo goes under the one word «الصور».
+        const keys = photosChanged > 0 ? [...new Set([...changedNames(editor.changedFields).map((k) => (k === "photo" ? "photos" : k)), "photos"])] : changedNames(editor.changedFields);
+        const names = keys.map((k) => t(`productEditor.field.${k}`));
         status = `${t("productEditor.bar.changed", { count: names.length })} ${names.join(textDir === "rtl" ? "، " : ", ")}`;
         content = (
             <div key="edit" className={bar}>

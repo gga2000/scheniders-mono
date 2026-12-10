@@ -18,7 +18,7 @@ import { ProductStoreParts, PART } from "./product-store-parts";
 import { ProductMoreOptions, MORE_ROW } from "./product-more-options";
 import { ProductSaveBar } from "./product-save-bar";
 import { useMoreRows } from "./more-options";
-import { usePhotoRemovals } from "./use-photo-removals";
+import { usePhotoChanges } from "./use-photo-changes";
 import { DigitalFieldsSection } from "./digital-fields-section";
 import { ServiceFieldsSection } from "./service-fields-section";
 import { BundleBuilderSection } from "./bundle-builder-section";
@@ -121,10 +121,14 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         setReveal({ row, focus });
     };
 
-    // Removed gallery photos wait for the bar with every other change; they go once the product saved.
-    const photos = usePhotoRemovals(productId);
+    // Gallery photo changes wait for the bar with every other change; they go once the product saved.
+    const photos = usePhotoChanges(productId);
+    const [photosSaving, setPhotosSaving] = useState(false);
     const saveAll = async () => {
-        if (await editor.save()) await photos.apply();
+        if (!(await editor.save())) return;
+        setPhotosSaving(true);
+        await photos.apply();
+        setPhotosSaving(false);
     };
     const discardAll = () => {
         editor.discard();
@@ -205,7 +209,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             guideFocus={guideFocus}
                             readOnly={readOnly}
                             nameError={refusedWith("name")}
-                            photoRemovals={photos}
+                            photoChanges={photos.changes}
                         />
 
                         {/* Type-specific fields: a digital product, a service or a bundle. */}
@@ -266,7 +270,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         editor={editor}
                         mode={mode}
                         hasStock={hasStock}
-                        photosRemoved={photos.count}
+                        photosChanged={photos.count}
+                        photosSaving={photosSaving}
                         onSave={() => void saveAll()}
                         onDiscard={discardAll}
                     />
