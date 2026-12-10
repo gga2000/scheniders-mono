@@ -1702,7 +1702,7 @@ export const en: Record<string, string> = {
     "orders.filter.afterSaleTip": "Return (RTN) and replacement (RPL) orders in the list",
     "orders.filter.afterSaleClear": "Show all orders",
     "orders.filter.afterSaleCount": "Count them",
-    "orders.filter.afterSaleCountTip": "On: Confirmed and the product numbers include returns and replacements. They stay in the list either way",
+    "orders.filter.afterSaleCountTip": "On: the Confirmed number includes returns and replacements. They stay in the list either way",
     "orders.card.inTransitDays": "{count} days in transit",
     "orders.payment.check": "Check payment",
     "orders.payment.checked": "Payment checked",

@@ -350,8 +350,8 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
     const availableProductsInView = useMemo(() => countProductsInView(productViewOrders), [productViewOrders]);
 
     // Returns (RTN-) and replacements (RPL-) stay in the list, but the desktop
-    // «مؤكد» chip and the product chips can leave them out of their numbers
-    // (the «احسبها بالأرقام» switch, components/orders/after-sale-chip.tsx).
+    // product chips leave them out and «مؤكد» can too (the «احسبها بالأرقام»
+    // switch); see components/orders/orders-filter-bar.tsx.
     // These are those numbers, plus the «استرجاع وتبديل» chip's own: the
     // after-sale orders in the list on screen.
     const afterSaleCounts = useMemo(() => {
