@@ -16,6 +16,15 @@ const en: Record<string, string> = {
     "productEditor.bar.left": "One thing left",
     "productEditor.bar.ready": "Ready to add",
     "productEditor.bar.readyLive": "Ready · it shows on the store",
+    "productEditor.bar.addNext": "Add and start another",
+    "productEditor.photo.pickMany": "Click or drop one photo or more",
+    "productEditor.photo.firstMain": "The first one becomes the main photo",
+    "productEditor.photo.useLink": "Have a photo link?",
+    "productEditor.photo.useUpload": "Upload a photo instead",
+    "productEditor.addedNext": "Added «{name}». Here's the next one",
+    "productEditor.openAdded": "Open it",
+    "productEditor.changedDot": "changed",
+    "productEditor.price.thousands": "Did you mean {price}?",
     "productEditor.field.photo": "Photo",
     "productEditor.field.photos": "Photos",
     "productEditor.field.name": "Name",
@@ -110,7 +119,6 @@ const en: Record<string, string> = {
     "productEditor.more.title": "More options",
     "productEditor.more.hint": "only the ones you use",
     "productEditor.more.add": "Add an option",
-    "productEditor.more.none": "No options set",
 };
 
 const ar: Record<string, string> = {
@@ -128,6 +136,15 @@ const ar: Record<string, string> = {
     "productEditor.bar.left": "باقي شي واحد",
     "productEditor.bar.ready": "جاهز ينضاف",
     "productEditor.bar.readyLive": "جاهز · راح يبين بالمتجر",
+    "productEditor.bar.addNext": "أضف وواحد ثاني",
+    "productEditor.photo.pickMany": "اضغط أو اسحب صورة أو أكثر",
+    "productEditor.photo.firstMain": "أول وحدة تصير الصورة الرئيسية",
+    "productEditor.photo.useLink": "عندك رابط صورة؟",
+    "productEditor.photo.useUpload": "ارجع للرفع",
+    "productEditor.addedNext": "انضاف «{name}». هسه اللي بعده",
+    "productEditor.openAdded": "افتحه",
+    "productEditor.changedDot": "تغيّر",
+    "productEditor.price.thousands": "تقصد {price}؟",
     "productEditor.field.photo": "الصورة",
     "productEditor.field.photos": "الصور",
     "productEditor.field.name": "الاسم",
@@ -219,7 +236,6 @@ const ar: Record<string, string> = {
     "productEditor.more.title": "خيارات أكثر",
     "productEditor.more.hint": "بس اللي تستعملها",
     "productEditor.more.add": "أضف خيار",
-    "productEditor.more.none": "ماكو خيارات مفعّلة",
 };
 
 export function productEditorTranslations(locale: Locale): Record<string, string> {

@@ -140,13 +140,47 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         await photos.apply(createdId);
         setPhotosSaving(false);
     };
-    const saveAll = async () => {
+    /** `next`: a new product is added and the page clears for the one after it (shops add several in a row). */
+    const saveAll = async (next = false) => {
         // A new product's photos go up under the id the save makes, before its edit page opens.
         if (mode === "create") {
-            await editor.save({ afterCreate: sendPhotos });
+            if (!(await editor.save({ afterCreate: sendPhotos, next })) || !next) return;
+            photos.clear();
+            moreRows.openRows.forEach((id) => moreRows.close(id));
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            document.getElementById("product-name")?.focus({ preventScroll: true });
             return;
         }
         if (await editor.save()) await sendPhotos();
+    };
+
+    // What changed since the last save gets a dot where it sits, and the bar's names lead to it.
+    // A new product is all new: dots there would only repeat the bar's list of what it needs.
+    const changed = new Set<string>(mode === "edit" ? editor.changedFields : []);
+    const anyChanged = (...keys: (keyof typeof formData)[]) => keys.some((k) => changed.has(k));
+    const FOCUS_OF: Record<string, string> = {
+        name: "product-name",
+        short: "product-short-description",
+        category: "product-category",
+        price: "product-price",
+        compareAt: "product-price",
+        cost: "product-price",
+        stock: "product-stock",
+        alert: "product-stock",
+        storeShows: "product-stock",
+        visible: "product-visible",
+    };
+    const PART_OF: Record<string, string> = { description: PART.description, cards: PART.cards, sizes: PART.sizes };
+    const jumpTo = (key: string) => {
+        const part = PART_OF[key];
+        if (part) {
+            Object.values(PART).forEach((id) => id !== part && moreRows.close(id));
+            revealRow(part, `${part}-tile`);
+            return;
+        }
+        const el = document.getElementById(FOCUS_OF[key] ?? (key === "photo" || key === "photos" ? "section-daily" : "section-more"));
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement) el.focus({ preventScroll: true });
     };
     const discardAll = () => {
         editor.discard();
@@ -218,7 +252,9 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             {/* The columns follow the room the page has, not the window: the app menu takes its share. */}
             <div className="@container/editor max-w-[1480px] mx-auto px-3 sm:px-6 pt-4 pb-6">
                 {/* The right column gives up room first on a 13" laptop (360 px at the least), so the name keeps one line. */}
-                <div className="grid grid-cols-1 items-start gap-5 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_clamp(360px,32cqi,440px)]">
+                {/* One column (a narrow window): the product card, then price and stock, then the store page parts.
+                    Two columns: price and stock stand beside both, held on screen while the parts scroll by. */}
+                <div className="grid grid-cols-1 items-start gap-5 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_clamp(360px,32cqi,440px)] @min-[1060px]/editor:grid-rows-[auto_1fr]">
                     <div className="min-w-0 space-y-5">
                         <ProductMainCard
                             formData={formData}
@@ -228,6 +264,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             readOnly={readOnly}
                             nameError={refusedWith("name")}
                             photoChanges={photos.changes}
+                            changed={changed}
                         />
 
                         {/* Type-specific fields: a digital product, a service or a bundle. */}
@@ -242,14 +279,12 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 )}
                             </fieldset>
                         )}
-
-                        {!guideFocus && <ProductStoreParts editor={editor} productId={productId} rows={moreRows} readOnly={readOnly} />}
                     </div>
 
-                    {/* Price and stock stay on screen while long store page parts scroll by. No inner
-                        scroll: a column taller than the screen simply scrolls with the page. */}
-                    <div className="min-w-0 space-y-5 @min-[1060px]/editor:sticky @min-[1060px]/editor:top-[76px]">
-                        <fieldset disabled={readOnly} className="min-w-0 space-y-5">
+                    {/* No inner scroll: a column taller than the screen simply scrolls with the page. */}
+                    <div className="min-w-0 space-y-5 @min-[1060px]/editor:sticky @min-[1060px]/editor:top-[76px] @min-[1060px]/editor:col-start-2 @min-[1060px]/editor:row-span-2 @min-[1060px]/editor:row-start-1">
+                        {/* One column with room for two: price and stock side by side, as wide as the right column is. */}
+                        <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5 @min-[760px]/editor:grid @min-[760px]/editor:grid-cols-2 @min-[760px]/editor:items-start @min-[1060px]/editor:flex">
                             <ProductPriceCard
                                 formData={formData}
                                 updateField={updateField}
@@ -258,6 +293,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 showCost={editor.showCost}
                                 priceError={refusedWith("price")}
                                 onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.link, "product-website-price")}
+                                changed={anyChanged("price", "compare_at_price", "cost")}
                             />
                             {hasStock && (
                                 <div id="section-stock" className="scroll-mt-36">
@@ -266,6 +302,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                         updateField={updateField}
                                         reservedQuantity={product?.reserved_quantity}
                                         isNew={mode === "create"}
+                                        changed={anyChanged("stock_quantity", "low_stock_threshold", "storefront_stock", "storefront_sold_out")}
                                     />
                                 </div>
                             )}
@@ -281,6 +318,12 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             />
                         )}
                     </div>
+
+                    {!guideFocus && (
+                        <div className="min-w-0 @min-[1060px]/editor:col-start-1 @min-[1060px]/editor:row-start-2">
+                            <ProductStoreParts editor={editor} productId={productId} rows={moreRows} readOnly={readOnly} changed={changed} />
+                        </div>
+                    )}
                 </div>
 
                 {!readOnly && (
@@ -291,6 +334,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         photosChanged={photos.count}
                         photosSaving={photosSaving}
                         onSave={() => void saveAll()}
+                        onSaveNext={mode === "create" && !guideFocus ? () => void saveAll(true) : undefined}
+                        onJump={jumpTo}
                         onDiscard={discardAll}
                     />
                 )}

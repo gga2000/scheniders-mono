@@ -55,10 +55,16 @@ interface ProductSaveBarProps {
     onSave: () => void;
     /** Puts every change back, removed photos too. */
     onDiscard: () => void;
+    /** New product only: saves it and opens an empty form for the next one. */
+    onSaveNext?: () => void;
+    /** Edit only: a changed thing's name in the bar takes you to it. */
+    onJump?: (key: string) => void;
 }
 
 const bar =
     "pointer-events-auto flex max-w-full items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 py-2 dark:border-white/15 dark:bg-[#2a2a2a] ps-5 pe-2 text-white shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)]";
+const quietButton =
+    "h-10 shrink-0 rounded-xl px-4 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-60";
 const saveButton =
     "h-10 shrink-0 rounded-xl bg-[var(--nav-accent)] px-5 text-sm font-semibold text-[var(--nav-accent-fg)] transition-opacity hover:opacity-90 disabled:opacity-60";
 
@@ -67,7 +73,7 @@ const saveButton =
  * changed, with «رجّعه» and «احفظ». A new product shows what it still needs
  * instead, with nothing red until a save is refused.
  */
-export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, photosSaving = false, onSave: save, onDiscard }: ProductSaveBarProps) {
+export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, photosSaving = false, onSave: save, onDiscard, onSaveNext, onJump }: ProductSaveBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const { formData: f } = editor;
@@ -120,6 +126,11 @@ export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, phot
                         </li>
                     ))}
                 </ul>
+                {onSaveNext && (
+                    <button type="button" onClick={onSaveNext} disabled={saving} className={quietButton}>
+                        {t("productEditor.bar.addNext")}
+                    </button>
+                )}
                 <button type="button" onClick={save} disabled={saving} data-guide="product-save" className={saveButton}>
                     {saveLabel}
                 </button>
@@ -129,21 +140,29 @@ export function ProductSaveBar({ editor, mode, hasStock, photosChanged = 0, phot
         // With the small photos changed too, the main photo goes under the one word «الصور».
         const keys = photosChanged > 0 ? [...new Set([...changedNames(editor.changedFields).map((k) => (k === "photo" ? "photos" : k)), "photos"])] : changedNames(editor.changedFields);
         const names = keys.map((k) => t(`productEditor.field.${k}`));
+        const comma = textDir === "rtl" ? "، " : ", ";
         // Each photo change counts on its own: «الصور» can stand for a new photo and a swap.
         const changed = names.length + Math.max(0, photosChanged - 1);
-        status = `${t("productEditor.bar.changed", { count: changed })} ${names.join(textDir === "rtl" ? "، " : ", ")}`;
+        status = `${t("productEditor.bar.changed", { count: changed })} ${names.join(comma)}`;
         content = (
             <div key="edit" className={bar}>
                 <p dir={textDir} className="min-w-0 truncate text-left text-sm">
                     <span className="font-semibold">{t("productEditor.bar.changed", { count: changed })}</span>{" "}
-                    <span className="text-white/70">{names.join(textDir === "rtl" ? "، " : ", ")}</span>
+                    {/* Each name is a way back to what changed. */}
+                    {keys.map((k, i) => (
+                        <span key={k} className="text-white/70">
+                            {i > 0 && comma}
+                            {onJump ? (
+                                <button type="button" onClick={() => onJump(k)} className="rounded underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white">
+                                    {names[i]}
+                                </button>
+                            ) : (
+                                names[i]
+                            )}
+                        </span>
+                    ))}
                 </p>
-                <button
-                    type="button"
-                    onClick={onDiscard}
-                    disabled={saving}
-                    className="h-10 shrink-0 rounded-xl px-4 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white"
-                >
+                <button type="button" onClick={onDiscard} disabled={saving} className={quietButton}>
                     {changed > 1 ? t("productEditor.bar.undoAll") : t("productEditor.bar.undo")}
                 </button>
                 <button type="button" onClick={save} disabled={saving} data-guide="product-save" className={saveButton}>

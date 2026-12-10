@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import { useTextDir } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 
 /** One white card on the sand, the same in both columns of the product page. */
 export const editorCard = "rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5";
@@ -28,10 +28,24 @@ export function FieldError({ id, message }: { id: string; message: string }) {
     );
 }
 
+/**
+ * A changed, not yet saved value: a small dot after its name, in the save button's yellow (what waits
+ * for «احفظ»), with an ink edge so it shows on white. Said as «تغيّر» to a screen reader.
+ */
+export function ChangedDot({ on }: { on?: boolean }) {
+    const { t } = useLanguage();
+    if (!on) return null;
+    return (
+        <span className="ms-2 inline-flex size-2.5 shrink-0 translate-y-[-1px] rounded-full bg-[var(--nav-accent)] inset-ring-[1.5px] inset-ring-[var(--foreground)] align-middle">
+            <span className="sr-only">{t("productEditor.changedDot")}</span>
+        </span>
+    );
+}
+
 export const fieldLabel = "mb-1.5 block text-left text-[13px] font-medium text-foreground";
 
 /** The card's name, a quiet hint after it, and one quiet thing at the far end (profit, the alert line). */
-export function CardTitle({ title, hint, aside, required }: { title: string; hint?: string; aside?: React.ReactNode; required?: boolean }) {
+export function CardTitle({ title, hint, aside, required, changed }: { title: string; hint?: string; aside?: React.ReactNode; required?: boolean; changed?: boolean }) {
     const textDir = useTextDir();
     return (
         <div className="mb-3 flex min-h-6 items-center justify-between gap-3">
@@ -40,6 +54,7 @@ export function CardTitle({ title, hint, aside, required }: { title: string; hin
                 {required && <span aria-hidden className="ms-1 text-rose-500">*</span>}
                 {/* The space keeps title and hint two words for a screen reader, not one. */}
                 {hint && <> <span className="ms-1.5 text-[13px] font-normal text-muted">{hint}</span></>}
+                <ChangedDot on={changed} />
             </h2>
             {aside}
         </div>

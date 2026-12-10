@@ -294,9 +294,8 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
     return (
         <section id="section-more" className={cn(editorCard, "scroll-mt-36 pb-3")}>
             <CardTitle title={t("productEditor.more.title")} hint={t("productEditor.more.hint")} />
-            {shown.length === 0 ? (
-                <p dir={textDir} className="text-left text-[13px] text-muted">{t("productEditor.more.none")}</p>
-            ) : (
+            {/* Nothing on: the title and «أضف خيار» say it, a "nothing yet" line only repeated it. */}
+            {shown.length === 0 ? null : (
                 <div className="divide-y divide-[var(--card-border)] border-y border-[var(--card-border)]">
                     {shown.map((r) => (
                         <MoreRow key={r.id} id={r.id} label={r.label} value={r.value} open={rows.openRows.has(r.id)} onToggle={() => rows.toggle(r.id)} readOnly={readOnly}>
@@ -310,7 +309,7 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
                     <DropdownMenu.Trigger asChild>
                         <button
                             type="button"
-                            className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full px-1 text-[13.5px] font-medium text-foreground hover:underline"
+                            className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full px-1 text-[14px] font-medium text-foreground hover:underline"
                         >
                             <Plus className="h-4 w-4" />
                             {t("productEditor.more.add")}
@@ -327,7 +326,7 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
                                 if (items.length === 0) return null;
                                 return (
                                     <DropdownMenu.Group key={group} className="py-1 [&+&]:border-t [&+&]:border-[var(--card-border)]">
-                                        <DropdownMenu.Label dir={textDir} className="px-3 pb-1 pt-1.5 text-left text-[12px] font-medium text-muted">
+                                        <DropdownMenu.Label dir={textDir} className="px-3 pb-1 pt-1.5 text-left text-[13px] font-medium text-muted">
                                             {t(`products.ed.more.group.${group}`)}
                                         </DropdownMenu.Label>
                                         {items.map((r) => (

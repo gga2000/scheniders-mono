@@ -1052,8 +1052,11 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     }, [formData, canEditSuppliers]);
 
     // Save
-    /** `afterCreate` runs once a new product exists, before its page opens: what waits beside it (picked photos) goes up then. */
-    const save = useCallback(async (opts?: { afterCreate?: (id: string) => Promise<unknown> }) => {
+    /**
+     * `afterCreate` runs once a new product exists, before its page opens: what waits beside it (picked photos) goes up then.
+     * `next` (new product only): stay on an empty form for the next product instead of opening the saved one.
+     */
+    const save = useCallback(async (opts?: { afterCreate?: (id: string) => Promise<unknown>; next?: boolean }) => {
         setRefusal(null);
         const refuse = (field: EditorInvalidField, message: string) => {
             setRefusal({ field, message });
@@ -1233,6 +1236,19 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
 
                 if (newProduct && opts?.afterCreate) await opts.afterCreate(newProduct.id);
                 clearDraft();
+                if (newProduct && opts?.next) {
+                    // The form clears at once; the list row (refreshRowOf, below) and the guide catch up behind it.
+                    // The next product usually sits on the same shelf: keep where it goes and whether it shows.
+                    const fresh = { ...emptyForm, category_id: formData.category_id, is_visible: formData.is_visible, status: formData.status };
+                    setFormData(fresh);
+                    initialDataRef.current = fresh;
+                    const addedId = newProduct.id;
+                    toast.success(t("productEditor.addedNext", { name: formData.name.trim() }), {
+                        action: { label: t("productEditor.openAdded"), onClick: () => router.push(`/products/${addedId}/edit`) },
+                    });
+                    if (tenantId) void queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) });
+                    return true;
+                }
                 toast.success(t("products.created"));
                 if (newProduct) {
                     // The edit page finds the product in the list: put the row there first.
@@ -1427,7 +1443,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             // Once per save, also after a failure half-way: the list shows what was written.
             if (refreshRowOf) void refreshProductRows(queryClient, tenantId, [refreshRowOf]);
         }
-    }, [formData, mode, product, takenVariantSkus, addProduct, updateProduct, addVariant, updateVariant, deleteVariant, clearDraft, router, saveRelatedData, tenantId, t, showCost, relatedDataLoaded, queryClient]);
+    }, [formData, mode, product, takenVariantSkus, addProduct, updateProduct, addVariant, updateVariant, deleteVariant, clearDraft, router, saveRelatedData, tenantId, t, showCost, relatedDataLoaded, queryClient, emptyForm]);
 
     // Duplicate product
     const duplicateProduct = useCallback(async () => {

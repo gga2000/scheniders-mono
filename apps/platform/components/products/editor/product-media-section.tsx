@@ -35,6 +35,8 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                 productId={productId}
                 hero={bare}
                 onEdit={bare && formData.image_url ? () => setEditorOpen(true) : undefined}
+                // Photos first: a shop picks all of a product's photos at once, the first is the main one.
+                onMoreFiles={bare && withGallery && photoChanges && !formData.is_supply ? photoChanges.add : undefined}
             />
         </div>
     );

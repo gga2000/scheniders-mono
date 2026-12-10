@@ -330,7 +330,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
                             type="button"
                             onClick={() => scrollStrip(below > 0 ? first + 3 : 0)}
                             aria-label={below > 0 ? t("productEditor.photos.more") : t("productEditor.photos.top")}
-                            className="mx-auto inline-flex h-5 items-center gap-0.5 rounded-full px-1.5 text-[12px] font-semibold tabular-nums text-muted hover:text-foreground"
+                            className="mx-auto inline-flex h-5 items-center gap-0.5 rounded-full px-1.5 text-[13px] font-semibold tabular-nums text-muted hover:text-foreground"
                         >
                             {below > 0 ? <>+{below}<ChevronDown className="h-3 w-3" /></> : <ChevronUp className="h-3.5 w-3.5" />}
                         </button>

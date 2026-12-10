@@ -103,6 +103,7 @@ export function ProductEditorHeader({
                         <label className="flex items-center gap-2.5 px-2 text-sm font-medium text-foreground cursor-pointer has-[:disabled]:cursor-not-allowed">
                             <span>{t("products.ed.showInStore")}</span>
                             <Switch
+                                id="product-visible"
                                 checked={visible.on}
                                 onCheckedChange={visible.onChange}
                                 disabled={readOnly}

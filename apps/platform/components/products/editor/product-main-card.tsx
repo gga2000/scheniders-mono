@@ -8,7 +8,7 @@ import { examplePlaceholder } from "@/lib/business-types";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { CategoryCombobox } from "@/components/products/category-combobox";
 import { ProductMediaSection } from "./product-media-section";
-import { FieldError, boxFocus, invalidBox } from "./editor-card";
+import { ChangedDot, FieldError, boxFocus, invalidBox } from "./editor-card";
 
 interface ProductMainCardProps {
     formData: ProductEditorFormData;
@@ -21,6 +21,8 @@ interface ProductMainCardProps {
     nameError?: string | null;
     /** Removed gallery photos wait for the save bar. */
     photoChanges?: React.ComponentProps<typeof ProductMediaSection>["photoChanges"];
+    /** Fields changed and not saved yet: each label gets a dot. */
+    changed?: ReadonlySet<string>;
 }
 
 const box = `relative rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] ${boxFocus} transition-[box-shadow,border-color]`;
@@ -90,7 +92,7 @@ function NameBox({ value, onChange, placeholder, readOnly, error }: { value: str
  * photos in a column beside it, then the name with its category on the same
  * row, and the short line (Ali picked the two-column page, 8 Dec).
  */
-export function ProductMainCard({ formData, updateField, productId, guideFocus, readOnly, nameError = null, photoChanges }: ProductMainCardProps) {
+export function ProductMainCard({ formData, updateField, productId, guideFocus, readOnly, nameError = null, photoChanges, changed }: ProductMainCardProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     // A clothing shop sees a shirt as the example, never a perfume (B10).
@@ -109,11 +111,13 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
                         <div className="mb-1.5 flex min-h-7 items-center justify-between gap-3">
                             <label htmlFor="product-name" dir={textDir} className="text-[13px] font-medium text-foreground">
                                 {t("products.ed.name")} <span aria-hidden className="text-rose-500">*</span>
+                                <ChangedDot on={changed?.has("name")} />
                             </label>
                             {showCategory && (
                                 <div className="flex min-w-0 items-center gap-2">
-                                    <label htmlFor="product-category" className="shrink-0 text-[12.5px] text-muted">
+                                    <label htmlFor="product-category" className="shrink-0 text-[13px] text-muted">
                                         {t("productEditor.category")}
+                                        <ChangedDot on={changed?.has("category_id")} />
                                     </label>
                                     <CategoryCombobox
                                         id="product-category"
@@ -142,6 +146,7 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
                             <div className="mt-4 flex flex-1 flex-col">
                                 <label htmlFor="product-short-description" dir={textDir} className="mb-1.5 block text-left text-[13px] font-medium text-foreground">
                                     {t("productEditor.short")} <span className="font-normal text-muted">{t("productEditor.shortHint")}</span>
+                                    <ChangedDot on={changed?.has("short_description")} />
                                 </label>
                                 <div className={`${box} flex min-h-[92px] flex-1`}>
                                     <textarea
@@ -152,7 +157,7 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
                                         value={formData.short_description}
                                         onChange={(e) => updateField("short_description", e.target.value)}
                                         placeholder={t("productEditor.shortPh")}
-                                        className="block w-full resize-none bg-transparent pb-6 pt-2.5 pl-4 pr-11 text-left text-[14.5px] text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                                        className={`block w-full resize-none bg-transparent pt-2.5 pl-4 pr-11 text-left text-[15px] text-foreground placeholder:text-[var(--foreground-muted)] outline-none! ${formData.short_description.length > 160 ? "pb-7" : "pb-3"}`}
                                     />
                                     {!readOnly && (
                                         <VoiceMicButton
@@ -162,9 +167,12 @@ export function ProductMainCard({ formData, updateField, productId, guideFocus, 
                                             className="right-2.5 top-2.5"
                                         />
                                     )}
-                                    <span aria-hidden className="pointer-events-none absolute bottom-2 right-3 text-[11.5px] tabular-nums text-muted">
-                                        {formData.short_description.length}/200
-                                    </span>
+                                    {/* The count only near the end: a counter on every line read as a form to fill. */}
+                                    {formData.short_description.length > 160 && (
+                                        <span aria-hidden className="pointer-events-none absolute bottom-2 right-3 text-[13px] tabular-nums text-muted">
+                                            {formData.short_description.length}/200
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         )}

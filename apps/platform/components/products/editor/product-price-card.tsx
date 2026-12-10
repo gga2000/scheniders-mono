@@ -19,6 +19,8 @@ interface ProductPriceCardProps {
     priceError?: string | null;
     /** Opens the row that holds the website price, when one overrides this price on the store. */
     onWebsitePrice?: () => void;
+    /** A value in this card changed and is not saved yet. */
+    changed?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ interface ProductPriceCardProps {
  * that opens with «عدّل» (Ali, 7 Dec). A supply has no selling price: its cost
  * is the one number.
  */
-export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceError = null, onWebsitePrice }: ProductPriceCardProps) {
+export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceError = null, onWebsitePrice, changed }: ProductPriceCardProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [open, setOpen] = useState(false);
@@ -50,7 +52,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
     if (formData.is_supply) {
         return (
             <section className={editorCard}>
-                <CardTitle title={t("products.ed.costPricing")} />
+                <CardTitle title={t("products.ed.costPricing")} changed={changed} />
                 <label htmlFor="product-cost" className={fieldLabel}>
                     {t("products.ed.cost")} <span className="text-rose-500">*</span>
                 </label>
@@ -71,7 +73,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
             <span
                 dir={textDir}
                 className={cn(
-                    "rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold tabular-nums",
+                    "rounded-full px-2.5 py-0.5 text-[13px] font-semibold tabular-nums",
                     profitAmount < 0
                         ? "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
                         : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
@@ -96,7 +98,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
     return (
         <section className={editorCard}>
             {/* The title names the box: a second «سعر البيع» line over it only took height. */}
-            <CardTitle title={t("products.ed.price")} aside={profit} required />
+            <CardTitle title={t("products.ed.price")} aside={profit} required changed={changed} />
             {/* The setup guide lights this field alone, not the card (new-merchant test, 29 Nov). */}
             <div data-guide="product-price">
                 <label htmlFor="product-price" className="sr-only">
@@ -120,6 +122,16 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     {iqd}
                 </div>
                 {refused && priceError && <FieldError id="product-price-error" message={priceError} />}
+                {/* Prices here are thousands (57 of 59 products are 1,000+): «35» is most likely 35,000. One tap fixes it, nothing changes on its own. */}
+                {formData.price > 0 && formData.price < 1000 && (
+                    <button
+                        type="button"
+                        onClick={() => updateField("price", formData.price * 1000)}
+                        className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-amber-50 px-3 text-[13px] font-semibold text-amber-900 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-200"
+                    >
+                        <span dir={textDir}>{t("productEditor.price.thousands", { price: formatCount(formData.price * 1000) })}</span>
+                    </button>
+                )}
                 {/* The store checkout charges the website price when one is set: say so right under the
                     price it replaces (it sat in «خيارات أكثر» with nothing here to tell). */}
                 {!!formData.website_price && formData.website_price !== formData.price && (
@@ -142,7 +154,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     onClick={() => toggleExtras(true)}
                     aria-expanded={false}
                     aria-controls="product-price-extras"
-                    className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--background)] px-3.5 py-2.5 text-left text-[13.5px] hover:bg-[var(--card-border)]/50 transition-colors"
+                    className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--background)] px-3.5 py-2.5 text-left text-[14px] hover:bg-[var(--card-border)]/50 transition-colors"
                 >
                     <span dir={textDir} className="min-w-0 truncate tabular-nums text-foreground/85">{summary}</span>
                     <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-foreground">
@@ -175,7 +187,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                                     id="product-compare-at"
                                     value={before || 0}
                                     onChange={(v) => updateField("compare_at_price", v)}
-                                    className="min-w-0 flex-1 bg-transparent text-[17px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                                    className="min-w-0 flex-1 bg-transparent text-[16px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                 />
                                 <span className="shrink-0 text-[13px] text-muted">{t("products.ed.iqd")}</span>
                             </div>
@@ -190,7 +202,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                                         id="product-cost"
                                         value={formData.cost || 0}
                                         onChange={(v) => updateField("cost", v)}
-                                        className="min-w-0 flex-1 bg-transparent text-[17px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                                        className="min-w-0 flex-1 bg-transparent text-[16px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                     />
                                     <span className="shrink-0 text-[13px] text-muted">{t("products.ed.iqd")}</span>
                                 </div>

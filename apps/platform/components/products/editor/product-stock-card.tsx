@@ -32,6 +32,8 @@ interface ProductStockCardProps {
     reservedQuantity?: number;
     /** A new product: no low-stock line and no red before anything is typed. */
     isNew: boolean;
+    /** A value in this card changed and is not saved yet. */
+    changed?: boolean;
 }
 
 const noSpin = "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
@@ -44,7 +46,7 @@ const step =
  * line in the corner; the store choice was hidden in «خيارات أكثر» though
  * 41 of 59 products set their own number, so it sits here (Ali, 7 Dec).
  */
-export function ProductStockCard({ formData, updateField, reservedQuantity = 0, isNew }: ProductStockCardProps) {
+export function ProductStockCard({ formData, updateField, reservedQuantity = 0, isNew, changed }: ProductStockCardProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [alertOpen, setAlertOpen] = useState(false);
@@ -80,7 +82,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
 
     const alert = isNew ? null : alertOpen ? (
         <span className="inline-flex items-center gap-1.5">
-            <label htmlFor="product-low-stock" className="text-[12.5px] text-muted">
+            <label htmlFor="product-low-stock" className="text-[13px] text-muted">
                 {t("productEditor.stock.alertLabel")}
             </label>
             <input
@@ -95,7 +97,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
             />
         </span>
     ) : (
-        <button type="button" onClick={() => setAlertOpen(true)} className="inline-flex items-center gap-1.5 text-[12.5px] text-muted hover:text-foreground">
+        <button type="button" onClick={() => setAlertOpen(true)} className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">
             <Bell className="h-3.5 w-3.5" aria-hidden />
             <span dir={textDir} className="tabular-nums">
                 {t("productEditor.stock.alert", { n: String(formData.low_stock_threshold) })} · <b className="font-semibold text-foreground">{t("productEditor.edit")}</b>
@@ -105,7 +107,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
 
     return (
         <section className={editorCard}>
-            <CardTitle title={t("productEditor.stock.title")} aside={alert} />
+            <CardTitle title={t("productEditor.stock.title")} aside={alert} changed={changed} />
 
             {/* The setup guide lights this field alone, not the card (new-merchant test, 29 Nov). */}
             <div data-guide="product-stock">
@@ -198,11 +200,11 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                                     onChange={(e) => updateField("storefront_stock", parseStorefrontStock(e.target.value) ?? 0)}
                                     className={`w-full min-w-0 bg-transparent text-[15px] font-semibold tabular-nums text-foreground outline-none! ${noSpin}`}
                                 />
-                                <span className="shrink-0 text-[12px] text-muted">{t("productEditor.stock.pieces")}</span>
+                                <span className="shrink-0 text-[13px] text-muted">{t("productEditor.stock.pieces")}</span>
                             </div>
                         )}
                     </div>
-                    <p dir={textDir} className={cn("mt-1.5 text-left text-[12px] tabular-nums", shows === "out" ? "text-rose-700 dark:text-rose-300" : "text-muted")}>
+                    <p dir={textDir} className={cn("mt-1.5 text-left text-[13px] tabular-nums", shows === "out" ? "text-rose-700 dark:text-rose-300" : "text-muted")}>
                         {hint}
                     </p>
                 </div>

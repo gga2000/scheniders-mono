@@ -1,13 +1,14 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown, Plus } from "lucide-react";
 import type { useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { useProductAttributeValuesQuery } from "@/hooks/use-product-attribute-values";
 import { cn, formatCount } from "@/lib/utils";
 import { BareChapters } from "./editor-chapter";
-import { CardTitle, editorCard } from "./editor-card";
+import { CardTitle, ChangedDot, editorCard } from "./editor-card";
 import type { useMoreRows } from "./more-options";
 import { RichTextEditor } from "./rich-text-editor";
 import { NoteCardsTab } from "./note-cards-tab";
@@ -35,6 +36,8 @@ interface ProductStorePartsProps {
     productId?: string;
     rows: ReturnType<typeof useMoreRows>;
     readOnly: boolean;
+    /** Fields changed and not saved yet: a part that holds one gets a dot. */
+    changed?: ReadonlySet<string>;
 }
 
 /**
@@ -43,7 +46,7 @@ interface ProductStorePartsProps {
  * holds, two tiles to a row (Ali 10 Dec: use the space better); an empty part
  * stays open to be filled.
  */
-export function ProductStoreParts({ editor, productId, rows, readOnly }: ProductStorePartsProps) {
+export function ProductStoreParts({ editor, productId, rows, readOnly, changed }: ProductStorePartsProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     const { formData: f, updateField } = editor;
@@ -55,7 +58,15 @@ export function ProductStoreParts({ editor, productId, rows, readOnly }: Product
     // A part is a tile; open, its fields show right under the tile's row, full width, and the tile
     // is their heading. One part open at a time: two open panels under one row could not say whose is whose.
     const partIds = Object.values(PART) as string[];
-    const part = (id: string, title: string, meta: string | null, preview: React.ReactNode, body: React.ReactNode, filled = true) => {
+    // A chip on a new product opens its part, and the chip itself goes: focus lands on the part's tile.
+    const [focusTile, setFocusTile] = useState<string | null>(null);
+    useEffect(() => {
+        if (!focusTile) return;
+        document.getElementById(`${focusTile}-tile`)?.focus();
+        setFocusTile(null);
+    }, [focusTile]);
+    const dirty = (...fields: string[]) => fields.some((field) => changed?.has(field));
+    const part = (id: string, title: string, meta: string | null, preview: React.ReactNode, body: React.ReactNode, filled = true, edited = false) => {
         const isOpen = rows.openRows.has(id);
         const toggle = () => {
             if (!isOpen) partIds.forEach((other) => other !== id && rows.close(other));
@@ -63,8 +74,10 @@ export function ProductStoreParts({ editor, productId, rows, readOnly }: Product
         };
         return {
             id,
+            title,
+            filled,
             tile: (place: React.CSSProperties) => (
-                <PartTile key={id} id={id} title={title} meta={meta} preview={preview} filled={filled} open={isOpen} onToggle={toggle} readOnly={readOnly} style={place} />
+                <PartTile key={id} id={id} title={title} meta={meta} preview={preview} filled={filled} edited={edited} open={isOpen} onToggle={toggle} readOnly={readOnly} style={place} />
             ),
             panel: (place: React.CSSProperties) =>
                 isOpen ? (
@@ -80,7 +93,7 @@ export function ProductStoreParts({ editor, productId, rows, readOnly }: Product
     );
     // Data in either script: each line takes its own direction, and lines up with the copy.
     const lines = (text: string, clamp: string) => (
-        <span dir="auto" className={cn("block text-left text-[13.5px] leading-relaxed text-foreground/80", clamp)}>{text}</span>
+        <span dir="auto" className={cn("block text-left text-[14px] leading-relaxed text-foreground/80", clamp)}>{text}</span>
     );
 
     const descText = plainText(f.description);
@@ -97,6 +110,7 @@ export function ProductStoreParts({ editor, productId, rows, readOnly }: Product
             editable={!readOnly}
         />,
         !!descText,
+        dirty("description"),
     );
 
     if (supply) {
@@ -146,6 +160,7 @@ export function ProductStoreParts({ editor, productId, rows, readOnly }: Product
             ),
             <NoteCardsTab noteCards={cards} onChange={(next) => updateField("feature_cards", next)} productId={productId} />,
             cards.length > 0,
+            dirty("feature_cards"),
         ),
         productId ? (
             part(
@@ -157,7 +172,7 @@ export function ProductStoreParts({ editor, productId, rows, readOnly }: Product
                 ) : setEnums.length > 0 ? (
                     <span className="flex flex-wrap gap-1.5">
                         {setEnums.slice(0, 4).map((label) => (
-                            <span key={label} dir="auto" className="rounded-full bg-[var(--card-bg)] px-2.5 py-1 text-[12.5px] font-medium text-foreground">
+                            <span key={label} dir="auto" className="rounded-full bg-[var(--card-bg)] px-2.5 py-1 text-[13px] font-medium text-foreground">
                                 {label}
                             </span>
                         ))}
@@ -174,7 +189,7 @@ export function ProductStoreParts({ editor, productId, rows, readOnly }: Product
             // A new product: specs write on their own, so they wait for the first save.
             (place: React.CSSProperties) => (
                 <div key={PART.specs} style={place} className="order-(--o1) rounded-xl bg-[var(--background)] p-4 @min-[620px]:order-none">
-                    <p dir={textDir} className="mb-2.5 text-left text-[14.5px] font-semibold text-foreground">{t("productEditor.parts.specs")}</p>
+                    <p dir={textDir} className="mb-2.5 text-left text-[15px] font-semibold text-foreground">{t("productEditor.parts.specs")}</p>
                     {muted(t("productEditor.parts.specsLater"))}
                 </div>
             )
@@ -211,7 +226,39 @@ export function ProductStoreParts({ editor, productId, rows, readOnly }: Product
                     </div>
                 </BareChapters>,
                 options.length > 0,
+                dirty("variant_options", "variants"),
             ),
+        );
+    }
+
+    // A new product with nothing here yet: one row of «+» chips instead of tiles that all say «ماكو بعد».
+    // What the shop adds first is the photo, name, price and stock; these are for later, or now with a click.
+    const tiles = parts.filter((p): p is ReturnType<typeof part> => "tile" in p);
+    const untouched = !productId && tiles.every((p) => !p.filled && !rows.openRows.has(p.id));
+    if (untouched) {
+        return (
+            <section aria-labelledby="store-parts-title" className={editorCard}>
+                <div id="store-parts-title">
+                    <CardTitle title={t("productEditor.parts.title")} hint={t("productEditor.price.optional")} />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {tiles.map((p) => (
+                        <button
+                            key={p.id}
+                            type="button"
+                            disabled={readOnly}
+                            onClick={() => {
+                                rows.open(p.id);
+                                setFocusTile(p.id);
+                            }}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--background)] px-3.5 text-[14px] font-medium text-foreground transition-colors hover:bg-[var(--card-border)]/45"
+                        >
+                            <Plus aria-hidden className="h-4 w-4" />
+                            <span dir={textDir}>{p.title}</span>
+                        </button>
+                    ))}
+                </div>
+            </section>
         );
     }
 
@@ -250,6 +297,8 @@ interface PartTileProps {
     preview: React.ReactNode;
     /** An empty part's button says «أضف», a filled one «عدّل». */
     filled: boolean;
+    /** Changed and not saved yet. */
+    edited: boolean;
     open: boolean;
     onToggle: () => void;
     readOnly: boolean;
@@ -258,7 +307,7 @@ interface PartTileProps {
 }
 
 /** A part's tile: what it holds, and the button that opens its fields under it. Open, it is their heading. */
-function PartTile({ id, title, meta, preview, filled, open, onToggle, readOnly, style }: PartTileProps) {
+function PartTile({ id, title, meta, preview, filled, edited, open, onToggle, readOnly, style }: PartTileProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     return (
@@ -271,15 +320,18 @@ function PartTile({ id, title, meta, preview, filled, open, onToggle, readOnly, 
             style={style}
             className={cn(
                 "group order-(--o1) flex h-full min-w-0 w-full flex-col gap-2.5 rounded-xl p-4 text-left transition-colors @min-[620px]:order-none",
+                // Open, it turns white with an ink edge, the same edge as its fields below: a black tile
+                // was the heaviest thing on the page and looked like the save bar.
                 open
-                    ? "bg-[var(--foreground)] text-[var(--background)] [&_*]:text-inherit! [&_.text-muted]:opacity-70"
+                    ? "bg-[var(--card-bg)] inset-ring-[1.5px] inset-ring-[var(--foreground)]"
                     : "bg-[var(--background)] hover:bg-[var(--card-border)]/45",
             )}
         >
             <span className="flex w-full items-center justify-between gap-3">
-                <span dir={textDir} className="min-w-0 truncate text-[14.5px] font-semibold text-foreground">
+                <span dir={textDir} className="min-w-0 truncate text-[15px] font-semibold text-foreground">
                     <span id={`${id}-title`}>{title}</span>
-                    {meta && <span className="ms-2 text-[12.5px] font-normal tabular-nums text-muted">{meta}</span>}
+                    {meta && <span className="ms-2 text-[13px] font-normal tabular-nums text-muted">{meta}</span>}
+                    <ChangedDot on={edited} />
                 </span>
                 <span dir={textDir} className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-foreground group-hover:underline">
                     {open ? t("productEditor.close") : readOnly ? null : filled ? t("productEditor.edit") : t("productEditor.add")}
@@ -298,7 +350,7 @@ function PartPanel({ id, title, readOnly, style, children }: { id: string; title
             id={id}
             aria-label={title}
             style={style}
-            className="order-(--o1) col-span-full min-w-0 scroll-mt-36 rounded-xl border-2 border-[var(--foreground)] p-4 @min-[620px]:order-none"
+            className="order-(--o1) col-span-full min-w-0 scroll-mt-36 rounded-xl border-[1.5px] border-[var(--foreground)] p-4 @min-[620px]:order-none"
         >
             {/* Disabled for a viewer; the tile that opens and closes it stays outside, so it still works. */}
             <fieldset disabled={readOnly} className="min-w-0">
