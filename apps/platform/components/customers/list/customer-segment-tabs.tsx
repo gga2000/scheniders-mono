@@ -6,6 +6,9 @@ import { useLanguage } from "@/hooks/use-language";
 import { FIRST_DELIVERY_DOT, valueTierKey, type ValueTier, type RiskLevel } from "@/lib/customer-reliability";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { useCustomerDashboardStats } from "@/hooks/use-paginated-customers";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 type Stats = NonNullable<ReturnType<typeof useCustomerDashboardStats>["data"]>;
 
@@ -47,6 +50,9 @@ const SEGMENTS: SegDef[] = [
 ];
 
 /** Which saved view (if any) the current filter state corresponds to. */
+/** The views that read value and risk, Team's customer insights. */
+const INSIGHT_SEGMENTS: readonly SegmentId[] = ["vips", "dormantVips", "highRisk", "caution"];
+
 function activeSegment(cur: { value: ValueFilter; risk: RiskFilter; lane: LaneSegment | null }): SegmentId | null {
     const match = SEGMENTS.find((seg) =>
         seg.state.value === cur.value && seg.state.risk === cur.risk && (seg.state.lane ?? null) === cur.lane);
@@ -95,6 +101,9 @@ export function CustomerSegmentTabs({
     onSelect: (state: SegmentState, id: SegmentId) => void;
 }) {
     const { t } = useLanguage();
+    // The value and risk views are Team's customer insights; Start sees their counts with the lock.
+    const insights = usePlanFeature("customers.insights");
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const active = activeSegment(current);
     const label = (id: SegmentId): string => segmentLabel(id, t);
     const all = SEGMENTS[0];
@@ -104,6 +113,7 @@ export function CustomerSegmentTabs({
             {SEGMENTS.map((seg, index) => {
                 const isActive = active === seg.id;
                 const count = seg.count(stats);
+                const locked = !insights.allowed && INSIGHT_SEGMENTS.includes(seg.id);
                 // An empty actionable view is noise; All and VIP always show.
                 if (count === 0 && !isActive && seg.id !== "all" && seg.id !== "vips") return null;
                 return (
@@ -116,7 +126,7 @@ export function CustomerSegmentTabs({
                         contentClassName="w-max max-w-64 rounded-lg bg-foreground text-background text-xs font-medium leading-snug px-2.5 py-1.5 shadow-lg"
                     >
                         <button
-                            onClick={() => onSelect(seg.state, seg.id)}
+                            onClick={() => (locked ? showUpgrade("customers.insights") : onSelect(seg.state, seg.id))}
                             aria-pressed={isActive}
                             className={cn(
                                 "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors border",
@@ -132,6 +142,7 @@ export function CustomerSegmentTabs({
                             <span className={cn("text-xs tabular-nums font-medium", isActive ? "text-background/70" : "text-muted-foreground")}>
                                 {count.toLocaleString("en-US")}
                             </span>
+                            {locked && <PlanTabLock feature="customers.insights" />}
                         </button>
                     </Tooltip>
                 );

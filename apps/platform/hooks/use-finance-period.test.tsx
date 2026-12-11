@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { baghdadDayKey } from "@/lib/order-window";
 import { useFinancePeriod } from "./use-finance-period";
+import { startPlanOldestDay } from "@/lib/finance/period";
 
 // 01:00 on 1 Nov in Baghdad, still 31 Oct in UTC and further west.
 const NOW = new Date("2026-10-31T22:00:00.000Z");
@@ -95,5 +96,38 @@ describe("useFinancePeriod", () => {
 
         localStorage.setItem("finance.period.v1", "{not json");
         expect(renderHook(() => useFinancePeriod("last30")).result.current.period.preset).toBe("last30");
+    });
+
+    describe("on Start (finance.profit)", () => {
+        // 18 Dec 2026 in Baghdad: the month began on the 1st, more than 7 days back.
+        const MID_MONTH = new Date("2026-12-18T09:00:00.000Z");
+
+        it("opens on this month when the kept choice reaches further back, and drops the comparison", () => {
+            vi.setSystemTime(MID_MONTH);
+            const oldest = startPlanOldestDay();
+            expect(oldest).toBe("2026-12-01");
+            const { result } = renderHook(() => useFinancePeriod("last30", oldest));
+            expect(result.current.period.preset).toBe("mtd");
+            expect(days(result.current.period)).toEqual(["2026-12-01", "2026-12-18"]);
+            expect(result.current.compareRange).toBeNull();
+        });
+
+        it("keeps a pick inside the month, and the pick itself for when the plan opens more", () => {
+            vi.setSystemTime(MID_MONTH);
+            const { result, rerender } = renderHook(({ oldest }) => useFinancePeriod("last30", oldest), {
+                initialProps: { oldest: startPlanOldestDay() as string | undefined },
+            });
+            act(() => result.current.applyPreset("last7"));
+            expect(result.current.period.preset).toBe("last7");
+            act(() => result.current.applyPreset("ytd"));
+            expect(result.current.period.preset).toBe("mtd");
+            rerender({ oldest: undefined });
+            expect(result.current.period.preset).toBe("ytd");
+        });
+
+        it("always opens the last 7 days, even when the month is younger", () => {
+            vi.setSystemTime(new Date("2026-12-03T09:00:00.000Z"));
+            expect(startPlanOldestDay()).toBe("2026-11-27");
+        });
     });
 });

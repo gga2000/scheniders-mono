@@ -4,6 +4,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Download, Loader2, Tag, MessageCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import type { PlanFeature } from "@scheniders/shared/plan-features";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 interface CustomerBulkBarProps {
   selectedCount: number;
@@ -67,11 +71,13 @@ export function CustomerBulkBar({
             <div className="mx-1 hidden h-5 w-px bg-(--card-border) sm:block" />
 
             {/* Actions */}
+            {/* Selecting is open on every plan; acting on many customers at once is Team's. */}
             {onAddTag && (
               <ActionButton
                 icon={Tag}
                 label={t("customers.bulk.addTag")}
                 onClick={onAddTag}
+                feature="customers.insights"
                 pastelClass="hover:bg-(--pastel-purple)/40 hover:text-foreground"
               />
             )}
@@ -79,6 +85,7 @@ export function CustomerBulkBar({
               icon={MessageCircle}
               label={t("customers.bulk.broadcast")}
               onClick={onBroadcast}
+              feature="whatsapp.broadcast"
               pastelClass="hover:bg-(--pastel-green)/40 hover:text-foreground"
             />
             {onExport && (
@@ -86,6 +93,7 @@ export function CustomerBulkBar({
                 icon={Download}
                 label={t("customers.bulk.exportCsv")}
                 onClick={onExport}
+                feature="customers.insights"
                 pastelClass="hover:bg-(--pastel-blue)/40 hover:text-foreground"
               />
             )}
@@ -111,16 +119,21 @@ function ActionButton({
   icon: Icon,
   label,
   onClick,
+  feature,
   pastelClass,
 }: {
   icon: React.ElementType;
   label: string;
   onClick: () => void;
+  /** The plan switch that opens the action; while locked a click opens the upgrade panel. */
+  feature: PlanFeature;
   pastelClass: string;
 }) {
+  const { allowed } = usePlanFeature(feature);
+  const showUpgrade = useUpgradeStore((s) => s.show);
   return (
     <button
-      onClick={onClick}
+      onClick={() => (allowed ? onClick() : showUpgrade(feature))}
       className={cn(
         "flex min-h-11 items-center gap-1.5 rounded-2xl px-3 text-xs font-medium text-muted transition-all duration-150",
         pastelClass
@@ -128,6 +141,7 @@ function ActionButton({
     >
       <Icon className="h-3.5 w-3.5" />
       {label}
+      <PlanTabLock feature={feature} />
     </button>
   );
 }

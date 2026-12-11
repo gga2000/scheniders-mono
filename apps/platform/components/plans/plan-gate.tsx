@@ -10,7 +10,7 @@ import { usePlayApp } from "@/hooks/use-play-app";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanBadge } from "./plan-badge";
 import { PlanLockedCard } from "./plan-locked-card";
-import { PLAN_INK, PLAN_INK_MUTED } from "./plan-look";
+import { PLAN_BUTTON, PLAN_INK, PLAN_INK_MUTED } from "./plan-look";
 
 /**
  * A page or tab that a plan opens (phase 2, Ali 2026-12-11 "go"): the tool
@@ -116,5 +116,57 @@ export function PlanTabLock({ feature, className }: { feature: PlanFeature; clas
             <Lock className="size-2.5" aria-hidden="true" />
             <span className="sr-only">{label}</span>
         </span>
+    );
+}
+
+/**
+ * A dashboard or page widget whose tool the plan does not open: the widget's
+ * own card, light like Home's, with its title, one line on what opens, and
+ * the ink button to the upgrade panel. Several can sit on one page without
+ * turning it dark. Google Play's copy: the lock and the title only.
+ */
+export function PlanLockedTile({
+    feature,
+    title,
+    className,
+}: {
+    feature: PlanFeature;
+    /** The widget's own title, already in the shop's language. */
+    title: string;
+    className?: string;
+}) {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const playApp = usePlayApp();
+    const { needs } = usePlanFeature(feature);
+    const show = useUpgradeStore((s) => s.show);
+    return (
+        <section
+            data-testid={`plan-locked-tile-${feature}`}
+            aria-label={title}
+            className={cn(
+                "flex h-full min-h-[220px] flex-col justify-between gap-5 rounded-3xl border border-(--card-border) bg-(--card-bg) p-6",
+                className,
+            )}
+        >
+            <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                    <h3 dir={dir} className="text-left text-base font-bold">{title}</h3>
+                    <PlanTabLock feature={feature} className="size-6" />
+                </div>
+                <p dir={dir} className="text-left text-sm leading-relaxed text-muted-foreground">
+                    {playApp ? t("gate.play.body") : t(`gate.tile.${feature}`)}
+                </p>
+            </div>
+            {!playApp && (
+                <button
+                    type="button"
+                    onClick={() => show(feature)}
+                    className={cn("self-start rounded-2xl px-4 py-2.5 text-sm font-bold", PLAN_BUTTON)}
+                >
+                    {t(`gate.tile.cta.${needs}`)}
+                </button>
+            )}
+        </section>
     );
 }

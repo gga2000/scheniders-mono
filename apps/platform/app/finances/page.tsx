@@ -14,6 +14,8 @@ import { useTenant } from "@/hooks/use-tenant";
 import { baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
 import { summaryCsvTable } from "@/lib/finance/summary-export";
 import { PeriodPicker } from "@/components/finances/hub/period-picker";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { startPlanOldestDay } from "@/lib/finance/period";
 import { FINANCE_TABS, FinanceTabs, type FinanceTab } from "@/components/finances/summary/finance-tabs";
 import { SummaryView } from "@/components/finances/summary/summary-view";
 
@@ -61,7 +63,10 @@ function FinancesContent() {
     // The period is restored from this browser's storage, so the page renders once it has mounted.
     const mounted = useHydrated();
 
-    const { period, compareRange, dateRangeStrings, applyPreset, setCustom, setCompareMode } = useFinancePeriod("last30");
+    // Start sees this month (finance.profit); Team sees every month and comparisons.
+    const profit = usePlanFeature("finance.profit");
+    const oldestDay = profit.allowed ? undefined : startPlanOldestDay();
+    const { period, compareRange, dateRangeStrings, applyPreset, setCustom, setCompareMode } = useFinancePeriod("last30", oldestDay);
     const compareDays = useMemo(
         () => (compareRange ? { startDate: baghdadDayKey(compareRange.start), endDate: baghdadDayKey(compareRange.end) } : null),
         [compareRange],
@@ -108,6 +113,7 @@ function FinancesContent() {
                             onApplyPreset={applyPreset}
                             onApplyCustom={setCustom}
                             onChangeCompareMode={setCompareMode}
+                            oldestDay={oldestDay}
                         />
                         {activeTab === "summary" && (
                             <button

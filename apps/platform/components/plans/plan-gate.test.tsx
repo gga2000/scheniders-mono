@@ -30,7 +30,7 @@ vi.mock("./plan-locked-card", () => ({
     PlanLockedCard: ({ feature }: { feature: string }) => <section data-testid={`plan-locked-${feature}`} />,
 }));
 
-const { PlanGate, PlanLockedRow, PlanTabLock } = await import("./plan-gate");
+const { PlanGate, PlanLockedRow, PlanLockedTile, PlanTabLock } = await import("./plan-gate");
 
 beforeEach(() => {
     state.allowed = false;
@@ -93,3 +93,23 @@ describe("PlanTabLock", () => {
         expect(screen.getByTestId("plan-tab-lock-finance.full").getAttribute("title")).toBe("gate.locked");
     });
 });
+
+describe("PlanLockedTile", () => {
+    it("keeps the widget's title, says what opens, and its button opens the panel", () => {
+        state.needs = "professional";
+        render(<PlanLockedTile feature="analytics.pro" title="Seasons" />);
+        const tile = screen.getByTestId("plan-locked-tile-analytics.pro");
+        expect(tile.textContent).toContain("Seasons");
+        expect(tile.textContent).toContain("gate.tile.analytics.pro");
+        fireEvent.click(screen.getByText("gate.tile.cta.professional"));
+        expect(state.show).toHaveBeenCalledWith("analytics.pro");
+    });
+
+    it("on Google Play shows the title and the lock with no button", () => {
+        state.playApp = true;
+        render(<PlanLockedTile feature="analytics.history" title="Orders by hour" />);
+        expect(screen.queryByRole("button")).toBeNull();
+        expect(screen.getByTestId("plan-locked-tile-analytics.history").textContent).toContain("gate.play.body");
+    });
+});
+

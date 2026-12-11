@@ -151,6 +151,26 @@ const en: Record<string, string> = {
     "gate.stock.pro.body": "Boxes, bags and stickers with their stock, what each order uses, suppliers and reorder points.",
     "gate.permissions.custom.title": "Give one person more or less than their role",
     "gate.permissions.custom.body": "Open or close a single permission for one person, without changing their whole role.",
+    // Phase 2, round 2: tools inside screens.
+    "gate.analytics.history.title": "See every day, not just this week",
+    "gate.analytics.history.body": "Start shows the last 7 days. Team opens every older day on Home, Reports and Finances, with orders by hour, by governorate and the month's forecast.",
+    "gate.analytics.pro.title": "Know your season before it comes",
+    "gate.analytics.pro.body": "Your year month by month against the year before, and the margin map of your products, so you stock up and spend on ads at the right time.",
+    "gate.finance.profit.title": "Your profit for every month, side by side",
+    "gate.finance.profit.body": "Start shows this month. Team opens every month, compares it with the one before, and draws how your profit built up day by day.",
+    "gate.expenses.pro.title": "See where your money goes",
+    "gate.expenses.pro.body": "Your costs by category, the ones that repeat every month, and the export for your accountant. Writing costs down stays free.",
+    "gate.customers.insights.title": "Know who's worth keeping and who to call first",
+    "gate.customers.insights.body": "Each customer's value and risk, trust over time, buying habits and where they came from, plus tags and export for many customers at once.",
+    "gate.whatsapp.broadcast.title": "One message for many customers",
+    "gate.whatsapp.broadcast.body": "Write one message and send it to many customers, one tap each, with each name filled in.",
+    "gate.tile.analytics.history": "Start shows the last 7 days. Team opens this card and every older day.",
+    "gate.tile.analytics.pro": "Your year month by month, against the year before.",
+    "gate.tile.finance.profit": "How your profit built up day by day, on every month.",
+    "gate.tile.expenses.pro": "Your costs by category and the ones that repeat.",
+    "gate.tile.customers.insights": "Value and risk, trust over time, buying habits, where they came from and every change to their details.",
+    "gate.tile.cta.growth": "Open it on Team",
+    "gate.tile.cta.professional": "Open it on Business",
 };
 
 const ar: Record<string, string> = {
@@ -317,6 +337,26 @@ const ar: Record<string, string> = {
     "gate.stock.pro.body": "الكراتين والأكياس والملصقات ويا مخزونها، شكد ياخذ كل طلب، الموردين ووقت إعادة الطلب.",
     "gate.permissions.custom.title": "انطي شخص واحد أكثر أو أقل من دوره",
     "gate.permissions.custom.body": "افتح أو سد صلاحية وحدة لشخص واحد، بدون ما تغيّر دوره كله.",
+    // المرحلة 2، الجولة 2: أدوات داخل الشاشات.
+    "gate.analytics.history.title": "شوف كل الأيام، مو بس هالأسبوع",
+    "gate.analytics.history.body": "باقة البداية تعرض آخر 7 أيام. باقة الفريق تفتح كل الأيام القديمة بالرئيسية والتقارير والمالية، ويا الطلبات حسب الساعة والمحافظة وتوقع الشهر.",
+    "gate.analytics.pro.title": "اعرف موسمك قبل لا يجي",
+    "gate.analytics.pro.body": "سنتك شهر بشهر مقابل السنة اللي قبلها، وخريطة ربح منتجاتك، حتى تجهّز البضاعة وتصرف عالإعلانات بوقتها.",
+    "gate.finance.profit.title": "ربحك لكل شهر، جنب بعض",
+    "gate.finance.profit.body": "باقة البداية تعرض هالشهر. الفريق يفتح كل الأشهر، يقارن كل شهر باللي قبله، ويرسم شلون تجمّع ربحك يوم بيوم.",
+    "gate.expenses.pro.title": "شوف وين تروح فلوسك",
+    "gate.expenses.pro.body": "مصاريفك حسب النوع، اللي تتكرر كل شهر، والتصدير للمحاسب. تسجيل المصاريف يبقى ببلاش.",
+    "gate.customers.insights.title": "اعرف منو يستاهل تحافظ عليه ومنو تتصل بيه أول",
+    "gate.customers.insights.body": "قيمة كل زبون وخطره، ثقته ويا الوقت، عاداته بالشراء ومنين إجا، ويا الوسوم والتصدير لزبائن هواية سوا.",
+    "gate.whatsapp.broadcast.title": "رسالة وحدة لزبائن هواية",
+    "gate.whatsapp.broadcast.body": "اكتب رسالة وحدة ودزها لزبائن هواية، ضغطة لكل زبون، ويا اسمه بالرسالة.",
+    "gate.tile.analytics.history": "باقة البداية تعرض آخر 7 أيام. الفريق يفتح هاي البطاقة وكل الأيام الأقدم.",
+    "gate.tile.analytics.pro": "سنتك شهر بشهر، مقابل السنة اللي قبلها.",
+    "gate.tile.finance.profit": "شلون تجمّع ربحك يوم بيوم، لكل شهر.",
+    "gate.tile.expenses.pro": "مصاريفك حسب النوع، واللي تتكرر منها.",
+    "gate.tile.customers.insights": "القيمة والخطر، الثقة ويا الوقت، عادات الشراء، منين إجا، وكل تغيير ببياناته.",
+    "gate.tile.cta.growth": "افتحها بباقة الفريق",
+    "gate.tile.cta.professional": "افتحها بباقة الأعمال",
 };
 
 export function planGateTranslations(locale: Locale): Record<string, string> {

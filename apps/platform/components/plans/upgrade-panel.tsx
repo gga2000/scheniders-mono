@@ -31,6 +31,12 @@ import {
 
 /** The tools whose moment has its own words; the others use the generic lines with the tool's name. */
 export const WORDED: ReadonlySet<PlanFeature> = new Set([
+    "analytics.history",
+    "analytics.pro",
+    "finance.profit",
+    "expenses.pro",
+    "customers.insights",
+    "whatsapp.broadcast",
     "shield.report",
     "whatsapp.auto",
     "ads.meta",
