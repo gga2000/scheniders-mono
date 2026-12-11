@@ -152,14 +152,16 @@ function ProductCapContent() {
     const { t } = useLanguage();
     const dir = useTextDir();
     const cap = useProductCap();
+    // Opened from the meter (80% and up) it counts what is left; from a refused save, the cap is reached.
+    const near = cap !== null && cap.used < cap.limit;
     return (
         <>
             <DialogPrimitive.Title dir={dir} className="text-left text-xl font-bold leading-snug text-foreground">
-                {t("gate.products.title", { limit: cap?.limit ?? 50 })}
+                {near ? t("gate.products.nearTitle", { count: cap.limit - cap.used }) : t("gate.products.title", { limit: cap?.limit ?? 50 })}
             </DialogPrimitive.Title>
             {cap && <ProductCapMeter used={cap.used} limit={cap.limit} />}
             <p dir={dir} className="text-left text-sm leading-relaxed text-muted-foreground">
-                {t("gate.products.body")}
+                {near ? t("gate.products.nearBody", { limit: cap.limit }) : t("gate.products.body")}
             </p>
         </>
     );
@@ -181,6 +183,8 @@ export function UpgradeActions({ needs, feature, onClose }: { needs: FeaturePlan
     // payment buys; in a paid month an upgrade starts at once (change_plan).
     const picks = tenant?.status === "trial" || !!lock?.locked;
     const canChange = lock?.can_pay ?? false;
+    const cap = useProductCap();
+    const capReached = cap === null || cap.used >= cap.limit;
 
     return (
         <div className={cn("space-y-3 border-t border-(--card-border) pt-4", onClose && "mt-auto")}>
@@ -191,7 +195,7 @@ export function UpgradeActions({ needs, feature, onClose }: { needs: FeaturePlan
             )}
             {!canChange && <p dir={dir} className="text-left text-sm text-muted-foreground">{t("gate.askOwner")}</p>}
             <div className="flex flex-wrap items-center justify-end gap-2">
-                {!onClose ? null : feature === "products.unlimited" ? (
+                {!onClose ? null : feature === "products.unlimited" && capReached ? (
                     <Link
                         href="/products"
                         onClick={onClose}

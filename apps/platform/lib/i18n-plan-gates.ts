@@ -72,7 +72,11 @@ const en: Record<string, string> = {
 
     "gate.products.title": "You've reached {limit} products, the Start plan's limit",
     "gate.products.meter": "{used} of {limit} · Team: no limit",
-    "gate.products.body": "Your products stay in the store and keep selling. To add a new one:",
+    "gate.products.body": "Your products stay in the store and keep selling. To add a new one, move to Team or archive an old product.",
+    "gate.products.nearTitle": "{count} products left on the Start plan",
+    "gate.products.nearTitle.one": "1 product left on the Start plan",
+    "gate.products.nearTitle.zero": "No products left on the Start plan",
+    "gate.products.nearBody": "At {limit}, your products stay in the store and keep selling; a new one needs the Team plan.",
     "gate.products.archive": "Archive an old product",
     "gate.products.near": "{used} of {limit} products on the Start plan",
 
@@ -169,7 +173,12 @@ const ar: Record<string, string> = {
 
     "gate.products.title": "وصلت {limit} منتج، حد باقة البداية",
     "gate.products.meter": "{used} من {limit} · الفريق: بلا حد",
-    "gate.products.body": "منتجاتك تبقى بالمتجر وتبيع عادي. حتى تضيف منتج جديد:",
+    "gate.products.body": "منتجاتك تبقى بالمتجر وتبيع عادي. حتى تضيف منتج جديد، انتقل للفريق أو أرشف منتج قديم.",
+    "gate.products.nearTitle": "باقي {count} منتج بباقة البداية",
+    "gate.products.nearTitle.one": "باقي منتج واحد بباقة البداية",
+    "gate.products.nearTitle.two": "باقي منتجين بباقة البداية",
+    "gate.products.nearTitle.few": "باقي {count} منتجات بباقة البداية",
+    "gate.products.nearBody": "لما توصل {limit}، منتجاتك تبقى بالمتجر وتبيع عادي، بس المنتج الجديد يحتاج باقة الفريق.",
     "gate.products.archive": "أرشف منتج قديم",
     "gate.products.near": "{used} من {limit} منتج بباقة البداية",
 
