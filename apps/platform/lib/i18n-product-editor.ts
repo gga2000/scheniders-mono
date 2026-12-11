@@ -142,12 +142,12 @@ const ar: Record<string, string> = {
     "productEditor.bar.undoAll": "رجّع الكل",
     "productEditor.bar.save": "احفظ",
     "productEditor.bar.saving": "دا نحفظ…",
-    "productEditor.bar.add": "أضف المنتج",
+    "productEditor.bar.add": "ضيف المنتج",
     "productEditor.bar.needs": "باقي شغلتين",
     "productEditor.bar.left": "باقي شي واحد",
     "productEditor.bar.ready": "جاهز ينضاف",
     "productEditor.bar.readyLive": "جاهز · راح يبين بالمتجر",
-    "productEditor.bar.addNext": "أضف وواحد ثاني",
+    "productEditor.bar.addNext": "ضيف وواحد ثاني",
     "productEditor.bar.checkPrice": "تأكد من السعر",
     "productEditor.bar.readyNoPhoto": "جاهز · راح يبين بالمتجر بدون صورة",
     "productEditor.bar.done": "تم",
@@ -199,7 +199,7 @@ const ar: Record<string, string> = {
     "productEditor.price.costHint": "(بس انت تشوفها)",
     "productEditor.price.discount": "الزبون يشوف خصم {amount} د.ع ({pct}%)",
     "productEditor.edit": "عدّل",
-    "productEditor.add": "أضف",
+    "productEditor.add": "ضيف",
     "productEditor.close": "سدّ",
     "productEditor.leave.title": "تطلع بدون ما تحفظ؟",
     "productEditor.leave.body": "تغييراتك تبقى مسودة على هذا الكمبيوتر.",
@@ -257,7 +257,7 @@ const ar: Record<string, string> = {
 
     "productEditor.more.title": "خيارات أكثر",
     "productEditor.more.hint": "بس اللي تستعملها",
-    "productEditor.more.add": "أضف خيار",
+    "productEditor.more.add": "ضيف خيار",
 };
 
 export function productEditorTranslations(locale: Locale): Record<string, string> {

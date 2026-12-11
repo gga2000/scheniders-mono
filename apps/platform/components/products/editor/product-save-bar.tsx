@@ -101,7 +101,7 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
         ];
         const needs = all.filter((n): n is Need => !!n);
         const missing = needs.filter((n) => n.required && !n.done).length;
-        // Ready: say where it goes, since «أضف المنتج» puts a shown product on the store at once.
+        // Ready: say where it goes, since «ضيف المنتج» puts a shown product on the store at once.
         const live = f.status === "active" && f.is_visible;
         const head =
             missing === 0
@@ -117,7 +117,7 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                 : missing === 1
                   ? t("productEditor.bar.left")
                   : t("productEditor.bar.needs");
-        // Right after «أضف وواحد ثاني», until a new name is typed: what was added, and a way to it.
+        // Right after «ضيف وواحد ثاني», until a new name is typed: what was added, and a way to it.
         const added = editor.lastAdded && !f.name.trim() ? editor.lastAdded : null;
         status = added ? `${t("productEditor.addedNext", { name: added.name })}` : head;
         content = (
@@ -137,7 +137,9 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                     <p dir={textDir} className={cn("shrink-0 text-sm font-semibold", missing === 0 && live && !f.is_supply && !f.image_url && "text-amber-300")}>{head}</p>
                 )}
                 <ul hidden={!!added} className="flex min-w-0 flex-1 items-center gap-1.5">
-                    {needs.map((n) => (
+                    {/* Ready, the ticks have said their part: only what is still open (the photo, a category,
+                        a price to check) stays, so a long ready line never runs into the buttons. */}
+                    {(missing === 0 ? needs.filter((n) => !n.done || (n.key === "price" && priceToCheck)) : needs).map((n) => (
                         <li key={n.key}>
                             <button
                                 type="button"
@@ -180,7 +182,7 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                     ))}
                 </ul>
                 {onSaveNext && (
-                    // A button that looks like one in every state (plain text read as a caption beside «أضف المنتج»).
+                    // A button that looks like one in every state (plain text read as a caption beside «ضيف المنتج»).
                     <button type="button" onClick={onSaveNext} disabled={saving} className={cn(quietButton, "bg-white/10 inset-ring-1 inset-ring-white/20 hover:bg-white/15")}>
                         {t("productEditor.bar.addNext")}
                     </button>

@@ -49,7 +49,8 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
         focusAfter.current = null;
     }, [open]);
     const iqd = <span className="shrink-0 pt-2 text-[15px] font-medium text-muted">{t("products.ed.iqd")}</span>;
-    const big = "max-w-full bg-transparent text-[32px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)]/80 placeholder:font-semibold outline-none!";
+    // The example is light type: a grey bold number read as a price already set.
+    const big = "max-w-full bg-transparent text-[32px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)]/80 placeholder:font-normal outline-none!";
 
     if (formData.is_supply) {
         return (

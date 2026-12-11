@@ -3608,7 +3608,7 @@ export const en: Record<string, string> = {
     "products.ed.more.title": "More options",
     "products.ed.more.hint": "Each row opens in place",
     "products.ed.more.group.product": "Product",
-    "products.ed.more.group.store": "Store listing",
+    "products.ed.more.group.store": "In the store",
     "products.ed.more.group.selling": "Selling",
     "products.ed.more.group.stockroom": "Stockroom and delivery",
     "products.ed.more.group.history": "History",

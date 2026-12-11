@@ -4029,7 +4029,7 @@ export const ar: Record<string, string> = {
     "products.ed.more.title": "خيارات أكثر",
     "products.ed.more.hint": "كل سطر يفتح بمكانه",
     "products.ed.more.group.product": "المنتج",
-    "products.ed.more.group.store": "الترتيب بالمتجر",
+    "products.ed.more.group.store": "بالمتجر",
     "products.ed.more.group.selling": "البيع",
     "products.ed.more.group.stockroom": "المخزن والتوصيل",
     "products.ed.more.group.history": "السجل",

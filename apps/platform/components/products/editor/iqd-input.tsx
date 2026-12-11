@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { formatCount, parseWholeNumber } from "@/lib/utils";
 
 interface IqdInputProps {
@@ -31,15 +31,31 @@ function fitWidth(text: string): string {
     return `${digits + narrow * 0.45 + letters * 0.56 + 0.15}ch`;
 }
 
+/** A digit as typed: Western, Arabic-Indic or Persian. */
+const DIGIT = /[0-9\u0660-\u0669\u06F0-\u06F9]/;
+
 /**
- * Whole dinars. Reads "95,000" while not being edited and plain digits while
- * typing, so a long price is easy to check at a glance.
+ * Whole dinars, with thousands separators while typing too: «45000» and
+ * «4500» were hard to tell apart in a big price. The caret stays after the
+ * same digit when a comma comes or goes.
  */
 export function IqdInput({ value, onChange, className, id, "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, "aria-required": required, autoWidth = false, placeholder = "0" }: IqdInputProps) {
-    const [focused, setFocused] = useState(false);
-    const shown = value ? (focused ? String(value) : formatCount(value)) : "";
+    const ref = useRef<HTMLInputElement>(null);
+    // How many digits sat before the caret at the last keystroke; the caret goes back after them.
+    const caretDigits = useRef<number | null>(null);
+    const shown = value ? formatCount(value) : "";
+    useLayoutEffect(() => {
+        const el = ref.current;
+        const want = caretDigits.current;
+        caretDigits.current = null;
+        if (!el || want === null || document.activeElement !== el) return;
+        let i = 0;
+        for (let seen = 0; i < el.value.length && seen < want; i++) if (DIGIT.test(el.value[i])) seen++;
+        el.setSelectionRange(i, i);
+    }, [shown]);
     return (
         <input
+            ref={ref}
             id={id}
             type="text"
             inputMode="numeric"
@@ -52,9 +68,14 @@ export function IqdInput({ value, onChange, className, id, "aria-label": ariaLab
             aria-required={required}
             // Empty, it is as wide as its placeholder, so the unit sits right after it; the box around it is the target.
             style={autoWidth ? { width: fitWidth(shown || placeholder) } : undefined}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            onChange={(e) => onChange(parseWholeNumber(e.target.value) ?? 0)}
+            onChange={(e) => {
+                const raw = e.target.value;
+                const next = raw.trim() ? parseWholeNumber(raw) : 0;
+                // A letter typed by mistake changes nothing (it used to clear the whole price).
+                if (next === null) return;
+                caretDigits.current = [...raw.slice(0, e.target.selectionStart ?? raw.length)].filter((c) => DIGIT.test(c)).length;
+                onChange(next);
+            }}
             className={className}
         />
     );

@@ -86,7 +86,7 @@ interface OptionRow {
 /**
  * The rare options, in the right column under price and stock (two columns,
  * 8 Dec): only the ones the product uses show, each saying what it holds;
- * «أضف خيار» lists the rest. 56 products use none of most of these (6 Dec).
+ * «ضيف خيار» lists the rest. 56 products use none of most of these (6 Dec).
  */
 export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, readOnly }: ProductMoreOptionsProps) {
     const { t } = useLanguage();
@@ -297,7 +297,7 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
     return (
         <section id="section-more" className={cn(editorCard, "scroll-mt-36 pb-3")}>
             <CardTitle title={t("productEditor.more.title")} hint={t("productEditor.more.hint")} />
-            {/* Nothing on: the title and «أضف خيار» say it, a "nothing yet" line only repeated it. */}
+            {/* Nothing on: the title and «ضيف خيار» say it, a "nothing yet" line only repeated it. */}
             {shown.length === 0 ? null : (
                 <div className="divide-y divide-[var(--card-border)] border-y border-[var(--card-border)]">
                     {shown.map((r) => (

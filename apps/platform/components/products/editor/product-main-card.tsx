@@ -74,7 +74,7 @@ function NameBox({ value, onChange, placeholder, readOnly, error }: { value: str
                 }}
                 onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
                 placeholder={placeholder}
-                className={`min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-left ${size} leading-[1.3] font-bold text-foreground placeholder:text-[var(--foreground-muted)]/80 placeholder:font-semibold outline-none!`}
+                className={`min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-left ${size} leading-[1.3] font-bold text-foreground placeholder:text-[var(--foreground-muted)]/80 placeholder:font-normal outline-none!`}
             />
             {!readOnly && (
                 <span className="relative mt-1 h-7 w-7 shrink-0">
