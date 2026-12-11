@@ -7,20 +7,22 @@ import { useLanguage } from "@/hooks/use-language";
 import { usePlayApp } from "@/hooks/use-play-app";
 
 /**
- * The plan a locked tool needs, as a small pill: «باقة الفريق» or «باقة
- * الأعمال». Google Play's copy of the app names no plan: a lock alone.
+ * The plan a locked tool needs, as a small ink pill with the sidebar's accent
+ * (Ali, 2026-12-11): «باقة الفريق», or «باقة الأعمال» in lilac. On the ink
+ * panel it is an outline in the same colour. Google Play's copy of the app
+ * names no plan: a lock alone.
  */
-export function PlanBadge({ plan, className }: { plan: FeaturePlan; className?: string }) {
+export function PlanBadge({ plan, onInk = false, className }: { plan: FeaturePlan; onInk?: boolean; className?: string }) {
     const { t } = useLanguage();
     const playApp = usePlayApp();
+    const business = plan === "professional";
     return (
         <span
             data-testid="plan-badge"
             className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-                plan === "professional"
-                    ? "border-purple-300 text-purple-800 dark:border-purple-700 dark:text-purple-200"
-                    : "border-emerald-300 text-emerald-800 dark:border-emerald-700 dark:text-emerald-200",
+                "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold whitespace-nowrap",
+                business ? "text-[#E4C1F9]" : "text-(--nav-accent)",
+                onInk ? (business ? "border border-[#E4C1F9]" : "border border-(--nav-accent)") : "bg-(--ink)",
                 className,
             )}
         >

@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { Calculator, Check, Clock, Handshake, MessageCircle, Monitor, Package, Plus, ShieldCheck, Sparkles, Star, Store, Truck, UserPlus, Users } from "lucide-react";
-import { effectivePlan, type PlanFeature } from "@scheniders/shared/plan-features";
+import { effectivePlan } from "@scheniders/shared/plan-features";
 import { formatIqdNumber } from "@scheniders/shared";
 import { monthlyTotal, planName } from "@scheniders/shared/plans";
 import { cn, formatIQD } from "@/lib/utils";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useSupportStore } from "@/store/use-support-store";
 import { useTenant } from "@/hooks/use-tenant";
 import { usePlanGateNumber } from "@/hooks/use-plan-gate-numbers";
 import type { PlanLimitsData } from "@/hooks/use-billing";
+import { PLAN_BUTTON_ON_INK, PLAN_HIGHLIGHTS, PLAN_INK, PLAN_INK_MUTED, PLAN_INK_RAISED } from "@/components/plans/plan-look";
 import { formatBillingDate } from "./billing-format";
 
 /** Where the shop stands, which decides what choosing a plan does (change_plan). */
@@ -81,44 +82,54 @@ export function PlanPicker({
                 </label>
             </div>
 
-            <OwnNumbersStrip />
-
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {selfServe.map((plan) => {
                     const isChosen = plan.plan === chosen;
                     const startsLater = mode === "paid" && plan.plan === pendingPlan && pendingPlan !== currentPlan;
                     const name = planName(plan.plan, language);
+                    // The plan the page steers to wears Team's ink and accent (Ali, 2026-12-11).
+                    const ink = plan.recommended;
                     return (
                         <div
                             key={plan.plan}
                             className={cn(
-                                "relative flex flex-col rounded-2xl border bg-background p-5",
-                                plan.recommended ? "border-purple-400 ring-1 ring-purple-300 dark:border-purple-500 dark:ring-purple-800" : "border-(--card-border)",
+                                "relative flex flex-col rounded-3xl p-5",
+                                ink
+                                    ? cn(PLAN_INK, "shadow-lg ring-2 ring-(--nav-accent) dark:ring-offset-2 dark:ring-offset-(--card-bg)")
+                                    : "border border-(--card-border) bg-background",
                             )}
                             data-testid={`plan-option-${plan.plan}`}
+                            data-look={ink ? "ink" : undefined}
                         >
                             <div className="mb-3 flex items-center justify-between gap-2">
-                                <h4 className="text-lg font-bold text-foreground">{name}</h4>
+                                <h4 className={cn("text-lg font-bold", ink ? "text-(--ink-contrast)" : "text-foreground")}>{name}</h4>
                                 {plan.recommended && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2.5 py-1 text-xs font-semibold text-purple-800 dark:bg-purple-950/50 dark:text-purple-200">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-(--nav-accent) px-2.5 py-1 text-xs font-bold text-(--nav-accent-fg)">
                                         <Star className="h-3.5 w-3.5" />
                                         {t("plans.recommended")}
                                     </span>
                                 )}
                             </div>
 
-                            <p className="text-2xl font-bold tabular-nums text-foreground">
+                            <p className={cn("text-2xl font-bold tabular-nums", ink ? "text-(--nav-accent)" : "text-foreground")}>
                                 {t("plans.month", { amount: formatIQD(plan.base_price_iqd) })}
                             </p>
-                            <p className="mt-1 text-sm font-medium text-foreground">
+                            <p className={cn("mt-1 text-sm font-medium", ink ? "text-(--ink-contrast)" : "text-foreground")}>
                                 {t("plans.orderFee", { n: formatIqdNumber(plan.order_price_iqd) })}
                             </p>
-                            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <p className={cn("mt-1 inline-flex items-center gap-1.5 text-xs", ink ? PLAN_INK_MUTED : "text-muted-foreground")}>
                                 <MessageCircle className="h-3.5 w-3.5" />
                                 {t("plans.whatsapp")}
                             </p>
 
-                            <ul className="my-4 space-y-2 border-t border-(--card-border) pt-4 text-sm text-foreground">
+                            {ink && <OwnNumbers />}
+
+                            <ul
+                                className={cn(
+                                    "my-4 space-y-2 border-t pt-4 text-sm",
+                                    ink ? "border-white/10 text-(--ink-contrast) [&_li>span:first-child]:text-(--nav-accent) [&_li.text-muted-foreground]:text-stone-400" : "border-(--card-border) text-foreground",
+                                )}
+                            >
                                 {plan.max_team_members >= 0 && (
                                     <Feature icon={<Users className="h-4 w-4" />}>{t("plans.people", { count: plan.max_team_members })}</Feature>
                                 )}
@@ -142,7 +153,10 @@ export function PlanPicker({
                             </ul>
 
                             <div className="mt-auto space-y-3">
-                                <p className="rounded-lg bg-muted/30 px-3 py-2 text-sm tabular-nums text-foreground" data-testid={`plan-calc-${plan.plan}`}>
+                                <p
+                                    className={cn("rounded-xl px-3 py-2 text-sm tabular-nums", ink ? cn(PLAN_INK_RAISED, "text-(--ink-contrast)") : "bg-muted/30 text-foreground")}
+                                    data-testid={`plan-calc-${plan.plan}`}
+                                >
                                     {t("plans.calc.total", { amount: formatIQD(monthlyTotal(plan, orders)) })}
                                 </p>
                                 <PlanAction
@@ -153,6 +167,7 @@ export function PlanPicker({
                                     mode={mode}
                                     hasPending={mode === "paid" && !!pendingPlan && pendingPlan !== currentPlan}
                                     canChange={canChange}
+                                    ink={ink}
                                     onChoose={() => onChoose(plan.plan)}
                                 />
                             </div>
@@ -169,15 +184,6 @@ export function PlanPicker({
     );
 }
 
-/**
- * What each plan opens over the one below it (packages/shared/src/plan-features.ts),
- * among the switches the app already enforces: the tools merchants ask about first.
- */
-const HIGHLIGHTS: Partial<Record<string, readonly PlanFeature[]>> = {
-    growth: ["whatsapp.auto", "shield.report", "carts.recovery", "ads.meta", "offers", "products.unlimited"],
-    professional: ["claude.mcp"],
-};
-
 function PlanHighlights({ plan, below }: { plan: PlanLimitsData; below: string | null }) {
     const { t, language } = useLanguage();
     if (plan.plan === "starter") {
@@ -191,7 +197,7 @@ function PlanHighlights({ plan, below }: { plan: PlanLimitsData; below: string |
             </>
         );
     }
-    const tools = HIGHLIGHTS[plan.plan];
+    const tools = PLAN_HIGHLIGHTS[plan.plan];
     if (!tools) return null;
     return (
         <>
@@ -208,11 +214,13 @@ function PlanHighlights({ plan, below }: { plan: PlanLimitsData; below: string |
 }
 
 /**
- * On a paid Start plan: what Team would have done for this shop in its last
- * 30 days, in its own numbers. Only lines above zero; nothing when none.
+ * On a paid Start plan, inside the Team card: what Team would have done for
+ * this shop in its last 30 days, in its own numbers. Only lines above zero;
+ * nothing when none.
  */
-function OwnNumbersStrip() {
+function OwnNumbers() {
     const { t } = useLanguage();
+    const dir = useTextDir();
     const { data: tenant } = useTenant();
     const onStart = !!tenant && effectivePlan(tenant) === "starter";
     const orders = usePlanGateNumber("whatsapp.auto", onStart);
@@ -223,11 +231,13 @@ function OwnNumbersStrip() {
     ].filter((line): line is string => line !== null);
     if (!onStart || lines.length === 0) return null;
     return (
-        <div className="mb-4 rounded-2xl border border-dashed border-amber-400 bg-amber-50/60 px-4 py-3 dark:border-amber-600 dark:bg-amber-950/20" data-testid="plan-own-numbers">
-            <p className="text-sm font-semibold text-foreground">{t("plans.own.title")}</p>
-            <ul className="mt-1 space-y-1 text-sm text-foreground">
+        <div className={cn("mt-4 rounded-2xl px-3.5 py-3", PLAN_INK_RAISED)} data-testid="plan-own-numbers">
+            <p dir={dir} className="text-left text-xs font-semibold text-(--nav-accent)">{t("plans.own.title")}</p>
+            <ul className="mt-1 space-y-1 text-sm text-(--ink-contrast)">
                 {lines.map((line) => (
-                    <li key={line}>{line}</li>
+                    <li key={line} dir={dir} className="text-left">
+                        {line}
+                    </li>
                 ))}
             </ul>
         </div>
@@ -251,6 +261,7 @@ function PlanAction({
     mode,
     hasPending,
     canChange,
+    ink,
     onChoose,
 }: {
     name: string;
@@ -260,10 +271,15 @@ function PlanAction({
     mode: PlanMode;
     hasPending: boolean;
     canChange: boolean;
+    /** On Team's ink card: the accent button, and quiet badges in its colours. */
+    ink: boolean;
     onChoose: () => void;
 }) {
     const { t, language } = useLanguage();
-    const badge = "flex w-full items-center justify-center gap-2 rounded-xl border border-(--card-border) py-2.5 text-sm font-semibold text-muted-foreground";
+    const badge = cn(
+        "flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold",
+        ink ? "border-white/15 text-stone-300" : "border-(--card-border) text-muted-foreground",
+    );
 
     if (startsLater) {
         return (
@@ -287,7 +303,10 @@ function PlanAction({
         <button
             type="button"
             onClick={onChoose}
-            className="w-full rounded-xl bg-foreground py-2.5 text-sm font-semibold text-background transition-opacity hover:opacity-90"
+            className={cn(
+                "w-full rounded-xl py-2.5 text-sm font-semibold",
+                ink ? cn(PLAN_BUTTON_ON_INK, "font-bold") : "bg-foreground text-background transition-opacity hover:opacity-90",
+            )}
         >
             {t(isChosen ? "plans.keep" : "plans.choose", { plan: name })}
         </button>

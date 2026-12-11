@@ -158,10 +158,10 @@ function PanelBody({
                     type="button"
                     data-testid="auto-send-plan-locked"
                     onClick={() => showUpgrade("whatsapp.auto")}
-                    className="mx-[18px] mb-3 flex w-[calc(100%-36px)] items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-start text-[12.5px] font-semibold text-emerald-900 transition-colors hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+                    className="mx-[18px] mb-3 flex w-[calc(100%-36px)] items-center gap-2 rounded-xl bg-(--ink) px-3 py-2.5 text-start text-[12.5px] font-semibold text-(--ink-contrast) transition-colors hover:bg-(--ink-hover)"
                 >
                     <span className="min-w-0 flex-1">{t("gate.whatsapp.auto.title")}</span>
-                    <PlanBadge plan={plan.needs} />
+                    <PlanBadge plan={plan.needs} onInk />
                 </button>
             )}
 
