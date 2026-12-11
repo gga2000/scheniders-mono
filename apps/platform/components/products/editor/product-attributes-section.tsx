@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
-import type { ProductAttributeDef } from "@scheniders/shared";
+import { toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { EditorChapter } from "./editor-chapter";
 import type { SpecChanges } from "./use-spec-changes";
 import { cn } from "@/lib/utils";
@@ -16,8 +16,9 @@ export function attributeLabel(i18n: Record<string, string> | undefined, lang: s
     return (lang === "ar" ? i18n.ar ?? i18n.en : i18n.en ?? i18n.ar) ?? fallback;
 }
 
+// Each box takes its words' direction, and lines up left with the rest of the page.
 const inputCls =
-    "w-full px-3 py-2 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
+    "w-full text-left px-3 py-2 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
 
 /**
  * Values for ONE attribute. Each kind gets the control that suits it, and
@@ -37,6 +38,7 @@ function AttributeField({
     onClear: () => void;
 }) {
     const { t, language } = useLanguage();
+    const textDir = useTextDir();
     const name = attributeLabel(def.name_i18n, language, def.key);
 
     switch (def.kind) {
@@ -68,23 +70,27 @@ function AttributeField({
 
         case "range": {
             const current = typeof value === "number" ? value : null;
-            const unit = attributeLabel(def.unit_i18n, language);
+            // The shop's unit may carry «٥»: one kind of digit beside the number («4 من 5», not «4 ٥ من»).
+            const unit = toLatinDigits(attributeLabel(def.unit_i18n, language));
             const step = (def.range_max - def.range_min) / 100 < 0.5 ? 0.1 : 0.5;
             return (
                 <Field name={name} onClear={current !== null ? onClear : undefined}>
                     <div className="flex items-center gap-3">
+                        {/* Not set yet: a faint track, so the thumb at the start does not read as a value; a tap anywhere sets it. */}
                         <input
                             type="range"
-                            className="flex-1 accent-[var(--ink)]"
+                            className={cn("flex-1 accent-[var(--ink)]", current === null && "opacity-35")}
                             min={def.range_min}
                             max={def.range_max}
                             step={step}
                             value={current ?? def.range_min}
                             aria-label={name}
+                            aria-valuetext={current === null ? t("attributes.value.unset") : undefined}
                             // Held until «احفظ», so dragging writes nothing on the way.
                             onChange={(e) => onSave(Number(e.target.value))}
+                            onClick={(e) => current === null && onSave(Number(e.currentTarget.value))}
                         />
-                        <span className="text-sm tabular-nums w-24 text-right text-muted">
+                        <span dir={textDir} className="text-sm tabular-nums w-24 text-left text-muted">
                             {current === null ? t("attributes.value.unset") : `${current} ${unit}`.trim()}
                         </span>
                     </div>
@@ -129,20 +135,20 @@ function AttributeField({
             return (
                 <Field name={name}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {/* Keyed by the value: «رجّع الكل» puts the saved words back in the box. */}
+                        {/* Held as it is typed: the bar shows it at once, and leaving asks first. */}
                         <input
-                            key={`ar-${current.ar ?? ""}`}
+                            dir="auto"
                             className={inputCls}
-                            defaultValue={current.ar ?? ""}
-                            onBlur={(e) => write("ar", e.target.value)}
+                            value={current.ar ?? ""}
+                            onChange={(e) => write("ar", e.target.value)}
                             placeholder={t("attributes.nameAr")}
                             aria-label={`${name} — ${t("attributes.nameAr")}`}
                         />
                         <input
-                            key={`en-${current.en ?? ""}`}
+                            dir="auto"
                             className={inputCls}
-                            defaultValue={current.en ?? ""}
-                            onBlur={(e) => write("en", e.target.value)}
+                            value={current.en ?? ""}
+                            onChange={(e) => write("en", e.target.value)}
                             placeholder={t("attributes.nameEn")}
                             aria-label={`${name} — ${t("attributes.nameEn")}`}
                         />
@@ -153,8 +159,7 @@ function AttributeField({
 
         case "group_list": {
             const current = (value ?? {}) as Record<string, string[]>;
-            const write = (key: string, raw: string) => {
-                const items = raw.split(/[,،]/).map((s) => s.trim()).filter(Boolean);
+            const write = (key: string, items: string[]) => {
                 const next = { ...current };
                 if (items.length > 0) next[key] = items;
                 else delete next[key];
@@ -167,13 +172,10 @@ function AttributeField({
                         {def.group_keys.map((g) => (
                             <div key={g.key} className="grid grid-cols-[7rem_1fr] gap-2 items-center">
                                 <span className="text-sm text-muted truncate">{attributeLabel(g.label_i18n, language, g.key)}</span>
-                                <input
-                                    key={(current[g.key] ?? []).join("، ")}
-                                    className={inputCls}
-                                    defaultValue={(current[g.key] ?? []).join("، ")}
-                                    onBlur={(e) => write(g.key, e.target.value)}
-                                    placeholder={t("attributes.value.listPlaceholder")}
-                                    aria-label={`${name} — ${attributeLabel(g.label_i18n, language, g.key)}`}
+                                <ListInput
+                                    items={current[g.key] ?? []}
+                                    onChange={(items) => write(g.key, items)}
+                                    label={`${name} — ${attributeLabel(g.label_i18n, language, g.key)}`}
                                 />
                             </div>
                         ))}
@@ -183,6 +185,30 @@ function AttributeField({
             );
         }
     }
+}
+
+const splitList = (raw: string) => raw.split(/[,،]/).map((s) => s.trim()).filter(Boolean);
+
+/**
+ * Words split by commas, held as they are typed. The box keeps what the merchant typed (a trailing «، »
+ * included); only a change from outside, such as «رجّع الكل» or the next product, puts new words in it.
+ */
+function ListInput({ items, onChange, label }: { items: string[]; onChange: (items: string[]) => void; label: string }) {
+    const joined = items.join("، ");
+    const [text, setText] = useState(joined);
+    if (splitList(text).join("، ") !== joined) setText(joined);
+    return (
+        <input
+            dir="auto"
+            className={inputCls}
+            value={text}
+            onChange={(e) => {
+                setText(e.target.value);
+                onChange(splitList(e.target.value));
+            }}
+            aria-label={label}
+        />
+    );
 }
 
 function Field({
@@ -203,6 +229,7 @@ function Field({
                     <button
                         type="button"
                         onClick={onClear}
+                        aria-label={`${t("attributes.value.clear")} ${name}`}
                         className="-my-2 -me-2 inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-[var(--background)] hover:text-foreground"
                     >
                         <X className="w-3 h-3" />
