@@ -229,3 +229,23 @@ describe("productRepository bulk writes", () => {
         await expect(productRepository.bulkDelete(["p1"])).rejects.toBeInstanceOf(ProductWriteDeniedError);
     });
 });
+
+describe("productRepository.swapMainPhoto", () => {
+    const args = { productId: "p1", imageId: "img-b", mainUrl: "main.jpg", expectedUpdatedAt: "2026-12-11T12:00:00+00:00" };
+
+    it("swaps in one database call and returns the new main photo and version", async () => {
+        rpcResult = { data: { image_url: "b.jpg", updated_at: "2026-12-11T12:00:05+00:00" }, error: null };
+        await expect(productRepository.swapMainPhoto(args)).resolves.toEqual({ image_url: "b.jpg", updated_at: "2026-12-11T12:00:05+00:00" });
+        expect(rpcSpy).toHaveBeenCalledWith("swap_product_main_photo", {
+            p_product: "p1",
+            p_image: "img-b",
+            p_main: "main.jpg",
+            p_expected_updated_at: "2026-12-11T12:00:00+00:00",
+        });
+    });
+
+    it("says the product changed elsewhere when the main photo or version moved on", async () => {
+        rpcResult = { data: null, error: { code: "40001", message: "swap_product_main_photo: product changed since it was loaded" } };
+        await expect(productRepository.swapMainPhoto(args)).rejects.toBeInstanceOf(ProductChangedElsewhereError);
+    });
+});

@@ -21,7 +21,6 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
     Plus,
-    Settings,
     Trash2,
     X,
     GripVertical,
@@ -35,7 +34,7 @@ import {
     Info,
 } from "lucide-react";
 import { resolveI18n } from "@scheniders/shared";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { EditorChapter } from "./editor-chapter";
 import { useBusinessTypes } from "@/hooks/use-tenant";
 import { variantPresetsFor, type VariantPreset } from "@/lib/business-types";
@@ -601,6 +600,7 @@ export function VariantOptionsBuilder({
     disabled,
 }: VariantOptionsBuilderProps) {
     const { t, language } = useLanguage();
+    const textDir = useTextDir();
     const [valueInputs, setValueInputs] = useState<Record<number, string>>({});
     // Sizes and colours ready for what the store sells (B10): a clothing shop
     // gets S–XXL, shoe sizes and colours; a perfume shop gets 30/50/100 ml.
@@ -872,13 +872,11 @@ export function VariantOptionsBuilder({
                 )}
 
                 {/* Empty state */}
+                {/* The ready sizes above are the way in: one quiet line, not a second empty box. */}
                 {options.length === 0 ? (
-                    <div className="px-5 py-6 rounded-xl border border-dashed border-[var(--card-border)] text-center">
-                        <Settings className="w-6 h-6 text-muted mx-auto mb-2" />
-                        <p className="text-muted text-sm">
-                            {t("products.variants.noOptions")}
-                        </p>
-                    </div>
+                    <p dir={textDir} className="text-left text-[13px] text-muted">
+                        {t("products.variants.noOptions")}
+                    </p>
                 ) : (
                     <DndContext
                         id={dndId}
