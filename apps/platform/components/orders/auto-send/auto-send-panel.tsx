@@ -20,6 +20,9 @@ import { formatShortDate, formatTime } from "@/lib/order-format-utils";
 import { baghdadDayOffset } from "@/lib/orders/whatsapp-steps";
 import { isAdminRole } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanBadge } from "@/components/plans/plan-badge";
 import { AutoSendHours } from "./auto-send-hours";
 import { AutoSendProblemBox } from "./auto-send-problem";
 import { BotChoice } from "./bot-choice";
@@ -80,6 +83,10 @@ function PanelBody({
     const stats = useAutoSendStats(open);
     const prime = usePrimeConnection();
     const failedNotice = usePrimeFailedNotice();
+    // On Start the bot is locked (plan switch whatsapp.auto): the switch shows
+    // off, and the line under the header opens the upgrade panel.
+    const plan = usePlanFeature("whatsapp.auto");
+    const showUpgrade = useUpgradeStore((s) => s.show);
 
     const on = settings.enabled;
     const problem = on ? (status.data?.problem ?? null) : null;
@@ -145,6 +152,18 @@ function PanelBody({
                 </div>
                 <BotSwitch checked={on} onChange={(enabled) => patch({ enabled })} label={t("orders.bot.main")} disabled={!canEdit} />
             </div>
+
+            {!plan.allowed && (
+                <button
+                    type="button"
+                    data-testid="auto-send-plan-locked"
+                    onClick={() => showUpgrade("whatsapp.auto")}
+                    className="mx-[18px] mb-3 flex w-[calc(100%-36px)] items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-start text-[12.5px] font-semibold text-emerald-900 transition-colors hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+                >
+                    <span className="min-w-0 flex-1">{t("gate.whatsapp.auto.title")}</span>
+                    <PlanBadge plan={plan.needs} />
+                </button>
+            )}
 
             {problem && <AutoSendProblemBox problem={problem} failedInRow={status.data?.failedInRow ?? 0} onAction={onNavigate} />}
 

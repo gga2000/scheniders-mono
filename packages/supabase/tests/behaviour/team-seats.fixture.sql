@@ -24,9 +24,13 @@ $$;
 CREATE TYPE public.plan_tier AS ENUM ('starter', 'growth', 'professional', 'enterprise', 'internal');
 CREATE TYPE public.member_status AS ENUM ('pending', 'active', 'suspended');
 
+-- status and is_demo: the seats follow the plan the shop's tools follow
+-- (tenant_effective_plan, 20261210234119): a trial counts as Team at least.
 CREATE TABLE public.tenants (
     id uuid PRIMARY KEY,
-    plan public.plan_tier NOT NULL
+    plan public.plan_tier NOT NULL,
+    status text NOT NULL DEFAULT 'active',
+    is_demo boolean NOT NULL DEFAULT false
 );
 
 CREATE TABLE public.plan_limits (

@@ -9,6 +9,8 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { diag } from "@/lib/diag";
 import { categoryKeys } from "@/hooks/use-categories-query";
 import { countKey, type CountTarget, type StockPile } from "@/lib/products/stock-count";
+import { isProductCapError, productCapKey } from "@/hooks/use-product-cap";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 // Query keys
 export type BulkPriceChange = { id: string; oldPrice: number; clearCompareAt: boolean; clearWebsitePrice: boolean };
@@ -142,6 +144,11 @@ export function usePrefetchProducts() {
 // MUTATIONS
 // =============================================
 
+/** Start's product cap counts live products: an add, archive, restore or delete moves it. */
+function refreshProductCap(queryClient: QueryClient, tenantId: string | null) {
+    return queryClient.invalidateQueries({ queryKey: productCapKey(tenantId) });
+}
+
 export function useAddProductMutation() {
     const queryClient = useQueryClient();
     const { tenantId } = useAuth();
@@ -149,7 +156,15 @@ export function useAddProductMutation() {
         mutationFn: async ({ data }: { data: Parameters<typeof productRepository.create>[0]; refresh?: boolean }) => {
             return productRepository.create(data, tenantId);
         },
-        onSuccess: (created, { refresh }) => (refresh === false ? undefined : refreshProductRows(queryClient, tenantId, [created.id])),
+        // Start's 50-product cap: the limit card says what stays and the way on.
+        onError: (error) => {
+            if (isProductCapError(error)) useUpgradeStore.getState().show("products.unlimited");
+        },
+        onSuccess: (created, { refresh }) =>
+            Promise.all([
+                refreshProductCap(queryClient, tenantId),
+                refresh === false ? undefined : refreshProductRows(queryClient, tenantId, [created.id]),
+            ]),
     });
 }
 
@@ -201,7 +216,8 @@ export function useArchiveProductMutation() {
         onError: (_err, _vars, context) => {
             if (context?.previousProducts) queryClient.setQueryData(productKeys.list(tenantId), context.previousProducts);
         },
-        onSettled: (_data, _err, id) => refreshProductRows(queryClient, tenantId, [id])
+        onSettled: (_data, _err, id) =>
+            Promise.all([refreshProductCap(queryClient, tenantId), refreshProductRows(queryClient, tenantId, [id])]),
     });
 }
 
@@ -221,10 +237,12 @@ export function useRestoreProductMutation() {
             );
             return { previousProducts };
         },
-        onError: (_err, _vars, context) => {
+        onError: (err, _vars, context) => {
             if (context?.previousProducts) queryClient.setQueryData(productKeys.list(tenantId), context.previousProducts);
+            if (isProductCapError(err)) useUpgradeStore.getState().show("products.unlimited");
         },
-        onSettled: (_data, _err, id) => refreshProductRows(queryClient, tenantId, [id])
+        onSettled: (_data, _err, id) =>
+            Promise.all([refreshProductCap(queryClient, tenantId), refreshProductRows(queryClient, tenantId, [id])]),
     });
 }
 
@@ -237,6 +255,7 @@ function afterDelete(queryClient: QueryClient, tenantId: string | null, ids: str
     return Promise.all([
         failed ? refreshProductRows(queryClient, tenantId, ids) : undefined,
         queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
+        refreshProductCap(queryClient, tenantId),
     ]);
 }
 
@@ -293,7 +312,8 @@ export function useBulkArchiveMutation() {
             await productRepository.bulkArchive(ids);
             return ids;
         },
-        onSettled: (_data, _err, ids) => refreshProductRows(queryClient, tenantId, ids)
+        onSettled: (_data, _err, ids) =>
+            Promise.all([refreshProductCap(queryClient, tenantId), refreshProductRows(queryClient, tenantId, ids)]),
     });
 }
 
@@ -305,7 +325,11 @@ export function useBulkRestoreMutation() {
             await productRepository.bulkRestore(ids);
             return ids;
         },
-        onSettled: (_data, _err, ids) => refreshProductRows(queryClient, tenantId, ids)
+        onError: (error) => {
+            if (isProductCapError(error)) useUpgradeStore.getState().show("products.unlimited");
+        },
+        onSettled: (_data, _err, ids) =>
+            Promise.all([refreshProductCap(queryClient, tenantId), refreshProductRows(queryClient, tenantId, ids)]),
     });
 }
 

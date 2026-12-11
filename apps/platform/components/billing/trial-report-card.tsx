@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { FinancialValue } from "@/components/ui/financial-value";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/lock-routes";
+import { TrialStops } from "./trial-stops";
 
 /**
  * The trial report as the merchant reads it (Fermi B12 item 2, concept A):
@@ -26,12 +27,15 @@ import { BILLING_SETTINGS_PATH } from "@/lib/billing/lock-routes";
 export function TrialReportCard({
     facts,
     choosePlan,
+    stops = false,
     onHide,
     className,
 }: {
     facts: TrialReportFacts;
     /** The «اختر باقتك» button; the lock screen has its own pay button instead. */
     choosePlan: boolean;
+    /** While the trial runs, on Home: what stops on day 8 on Start, with «كمّل على الفريق» in place of «اختر باقتك». */
+    stops?: boolean;
     onHide: () => void;
     className?: string;
 }) {
@@ -105,7 +109,8 @@ export function TrialReportCard({
                             </p>
                         </div>
                     )}
-                    {choosePlan && (
+                    {stops && <TrialStops facts={facts} />}
+                    {choosePlan && !stops && (
                         <div className="flex justify-end">
                             <Link
                                 href={BILLING_SETTINGS_PATH}

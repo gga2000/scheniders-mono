@@ -15,6 +15,11 @@ export function isOpenWhileLocked(pathname: string | null | undefined, settingsS
 /** The billing page, where a locked shop pays or tops up its wallet. */
 export const BILLING_SETTINGS_PATH = "/settings?section=billing";
 
+/** The billing page with that plan's change dialog already open: where every upgrade moment's button leads. */
+export function choosePlanHref(plan: string): string {
+    return `${BILLING_SETTINGS_PATH}&choose=${plan}`;
+}
+
 /** The billing page with the top-up form already open (Fermi B3 pay screen). */
 export const BILLING_PAY_PATH = "/settings?section=billing&pay=1";
 

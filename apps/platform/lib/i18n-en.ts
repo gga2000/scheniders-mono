@@ -16,6 +16,7 @@ import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
 import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
 import { adsTranslations } from "@/lib/i18n-ads";
 import { planTranslations } from "@/lib/i18n-plans";
+import { planGateTranslations } from "@/lib/i18n-plan-gates";
 import { whatsappTranslations } from "@/lib/i18n-whatsapp";
 import { shipExportTranslations } from "@/lib/i18n-ship-export";
 import { bookingsTranslations } from "@/lib/i18n-bookings";
@@ -38,6 +39,7 @@ export const en: Record<string, string> = {
     ...reportsSummaryTranslations("en"),
     ...adsTranslations("en"),
     ...planTranslations("en"),
+    ...planGateTranslations("en"),
     ...whatsappTranslations("en"),
     ...shipExportTranslations("en"),
     ...bookingsTranslations("en"),
@@ -6084,7 +6086,7 @@ export const en: Record<string, string> = {
     "billing.trial.orders": "Orders",
     "billing.trial.ordersUsed": "{used} of {count} orders",
     "billing.trial.note": "The trial ends after {days} days or {cap} orders, whichever comes first. Then {amount} is taken from your wallet for the first month.",
-    "billing.trial.noteNoCap": "Your trial is free for {days} days, with no order limit. Then {amount} is taken from your wallet for the first month.",
+    "billing.trial.noteNoCap": "Your trial is free for {days} days on the full Team plan, with no order limit. Then {amount} is taken from your wallet for the first month.",
     "billing.period.next": "Next renewal",
     "billing.period.nextNote": "{amount} is taken from your wallet on {date}",
     "billing.wallet.title": "Wallet",
@@ -8209,9 +8211,9 @@ export const en: Record<string, string> = {
     "billing.lock.titleUnpaid": "Your subscription is unpaid",
     "billing.lock.titlePreviousStore": "We found an earlier store of yours with us. Want us to bring its data back so you can carry on with a plan?",
     "billing.lock.previousStoreHelp": "Message us with the support button and we will bring your earlier store's data back, or pay and carry on here.",
-    "billing.lock.ordersLeft": "Your store still takes orders ({count} left). Pay to get every feature back.",
-    "billing.lock.ordersLeft.one": "Your store still takes orders (1 left). Pay to get every feature back.",
-    "billing.lock.paused": "Your store has stopped taking new orders. Pay to reopen it and get every feature back.",
+    "billing.lock.ordersLeft": "Your store still takes orders ({count} left). Pay to get your plan's tools back.",
+    "billing.lock.ordersLeft.one": "Your store still takes orders (1 left). Pay to get your plan's tools back.",
+    "billing.lock.paused": "Your store has stopped taking new orders. Pay to reopen it and get your plan's tools back.",
     "billing.lock.price": "{amount} a month",
     "billing.lock.payFromWallet": "Pay {amount} from wallet",
     "billing.lock.topUp": "Top up wallet",
@@ -8222,7 +8224,7 @@ export const en: Record<string, string> = {
     "trialReport.hideToday": "Hide for today",
     "trialReport.choosePlan": "Choose your plan",
     "billing.lock.stillOpen": "Orders, shipping, printing and export still work.",
-    "billing.lock.paid": "Paid. Every feature is back.",
+    "billing.lock.paid": "Paid. Your plan's tools are back.",
     "billing.lock.payFailed": "Payment didn't go through. The wallet doesn't hold enough.",
     "billing.lock.payError": "Something went wrong. Try again.",
     "billing.trialChip": "Trial: {left}",

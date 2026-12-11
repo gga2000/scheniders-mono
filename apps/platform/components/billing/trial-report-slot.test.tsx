@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
     canReveal: true,
     facts: undefined as undefined | Record<string, unknown>,
     asked: [] as boolean[],
+    teamSize: 1 as number | null,
 }));
 
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ tenantId: "shop-1" }) }));
@@ -27,6 +28,8 @@ vi.mock("@/hooks/use-trial-report", () => ({
 vi.mock("@/components/providers/financial-visibility-provider", () => ({
     useFinancialVisibility: () => ({ revealed: false, canReveal: state.canReveal, toggle: () => {} }),
 }));
+vi.mock("@/hooks/use-team-size", () => ({ useTeamSize: () => state.teamSize }));
+vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => false }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k, language: "ar" }), useTextDir: () => "rtl" }));
 
 const { TrialReportSlot } = await import("./trial-report-slot");
@@ -58,6 +61,7 @@ beforeEach(() => {
     state.canReveal = true;
     state.facts = facts();
     state.asked = [];
+    state.teamSize = 1;
     window.localStorage.clear();
 });
 afterEach(cleanup);
@@ -66,7 +70,10 @@ describe("the trial report on Home", () => {
     it("shows a shop on trial from its fifth day, not before", () => {
         render(<TrialReportSlot place="home" />);
         expect(screen.getByTestId("trial-report-card")).toBeTruthy();
-        expect(screen.getByRole("link", { name: "trialReport.choosePlan" })).toBeTruthy();
+        // Day 5 on Home: keep Team (the trial's plan) or see the plans.
+        expect(screen.getByRole("link", { name: "gate.trial.stay" }).getAttribute("href")).toContain("choose=growth");
+        expect(screen.getByRole("link", { name: "gate.trial.plans" })).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "trialReport.choosePlan" })).toBeNull();
         cleanup();
         state.facts = facts({ days: 4 });
         render(<TrialReportSlot place="home" />);
@@ -110,5 +117,32 @@ describe("the trial report on the lock screen", () => {
         render(<TrialReportSlot place="lock" lockReason="unpaid" />);
         expect(state.asked).toEqual([false]);
         expect(screen.queryByTestId("trial-report-card")).toBeNull();
+    });
+});
+
+describe("what stops on day 8 on Start (Home, from day 5)", () => {
+    it("names the bot messages, the Shield catches and the team in the shop's own numbers", () => {
+        state.facts = facts({ whatsapp_utility: 42, shield_flagged: 3 });
+        state.teamSize = 2;
+        render(<TrialReportSlot place="home" />);
+        expect(screen.getByText("gate.trial.stops")).toBeTruthy();
+        expect(screen.getByTestId("trial-stops-bot")).toBeTruthy();
+        expect(screen.getByTestId("trial-stops-shield")).toBeTruthy();
+        expect(screen.getByTestId("trial-stops-team")).toBeTruthy();
+    });
+
+    it("leaves out a line that is 0, and the heading when nothing would stop", () => {
+        state.facts = facts({ whatsapp_utility: 0, shield_flagged: 0 });
+        state.teamSize = 1;
+        render(<TrialReportSlot place="home" />);
+        expect(screen.queryByText("gate.trial.stops")).toBeNull();
+        expect(screen.queryByTestId("trial-stops-bot")).toBeNull();
+        expect(screen.getByRole("link", { name: "gate.trial.stay" })).toBeTruthy();
+    });
+
+    it("is not on the lock screen", () => {
+        state.facts = facts({ days: 7, ended: true, whatsapp_utility: 42 });
+        render(<TrialReportSlot place="lock" lockReason="trial_ended" />);
+        expect(screen.queryByTestId("trial-stops")).toBeNull();
     });
 });

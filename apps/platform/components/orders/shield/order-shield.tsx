@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { useShield } from "@/hooks/use-shield";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { normalizeShieldPhone } from "@/lib/shield/lookup";
 import { orderChecks, SHIELD_OPEN_STATUSES, trustOf, worstStep } from "@/lib/shield/trust";
 import type { Order } from "@/types/order";
@@ -16,11 +18,16 @@ import { ShieldReviewDialog } from "./shield-review-dialog";
  * the score is under 80 or the order itself needs a check. Clicking either
  * opens the Shield report. The ring shows on every order; the warning line
  * only while the order can still be stopped (in-transit cards keep the ring,
- * 2026-11-06).
+ * 2026-11-06). On Start the report is locked: the click opens its upgrade panel.
  */
 export function OrderShield({ order }: { order: Order }) {
     const { t } = useLanguage();
-    const [open, setOpen] = useState(false);
+    const [reviewOpen, setReviewOpen] = useState(false);
+    // Every plan sees the colour and the score; the report behind them is
+    // Team's (plan switch shield.report), so on Start a click opens its upgrade moment.
+    const report = usePlanFeature("shield.report");
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const open = () => (report.allowed ? setReviewOpen(true) : showUpgrade("shield.report"));
     const active = !order.is_return;
     const stoppable = SHIELD_OPEN_STATUSES.has(order.status);
     const shield = useShield(order.phone, active);
@@ -44,7 +51,7 @@ export function OrderShield({ order }: { order: Order }) {
             <span className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                 <button
                     type="button"
-                    onClick={() => setOpen(true)}
+                    onClick={open}
                     aria-label={t("shield.ringLabel", { score: trust.score })}
                     title={trust.isNew ? t("shield.band.new") : t("shield.trust.label")}
                     className={cn(
@@ -58,7 +65,7 @@ export function OrderShield({ order }: { order: Order }) {
                 {!stoppable ? null : trust.band !== "green" ? (
                     <button
                         type="button"
-                        onClick={() => setOpen(true)}
+                        onClick={open}
                         className={cn("inline-flex h-6 items-center gap-1 rounded-md px-2 text-[11px] font-bold", tone.pill)}
                     >
                         {t(`shield.band.${trust.band}`)}
@@ -67,17 +74,17 @@ export function OrderShield({ order }: { order: Order }) {
                 ) : check ? (
                     <button
                         type="button"
-                        onClick={() => setOpen(true)}
+                        onClick={open}
                         className={cn("inline-flex h-6 items-center rounded-md px-2 text-[11px] font-bold", SHIELD_TONE[CHECK_TONE[check]].pill)}
                     >
                         {t(`shield.check.${check}`)}
                     </button>
                 ) : null}
             </span>
-            {open && (
+            {reviewOpen && (
                 <ShieldReviewDialog
-                    open={open}
-                    onOpenChange={setOpen}
+                    open={reviewOpen}
+                    onOpenChange={setReviewOpen}
                     customerName={order.customer_name}
                     phone={order.phone}
                     orderId={order.order_id}

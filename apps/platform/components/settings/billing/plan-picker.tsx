@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Calculator, Check, Clock, Handshake, MessageCircle, Monitor, Star, Store, UserPlus, Users } from "lucide-react";
+import { Calculator, Check, Clock, Handshake, MessageCircle, Monitor, Package, Plus, ShieldCheck, Sparkles, Star, Store, Truck, UserPlus, Users } from "lucide-react";
+import { effectivePlan, type PlanFeature } from "@scheniders/shared/plan-features";
 import { formatIqdNumber } from "@scheniders/shared";
 import { monthlyTotal, planName } from "@scheniders/shared/plans";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { useSupportStore } from "@/store/use-support-store";
+import { useTenant } from "@/hooks/use-tenant";
+import { usePlanGateNumber } from "@/hooks/use-plan-gate-numbers";
 import type { PlanLimitsData } from "@/hooks/use-billing";
 import { formatBillingDate } from "./billing-format";
 
@@ -78,6 +81,8 @@ export function PlanPicker({
                 </label>
             </div>
 
+            <OwnNumbersStrip />
+
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {selfServe.map((plan) => {
                     const isChosen = plan.plan === chosen;
@@ -115,8 +120,9 @@ export function PlanPicker({
 
                             <ul className="my-4 space-y-2 border-t border-(--card-border) pt-4 text-sm text-foreground">
                                 {plan.max_team_members >= 0 && (
-                                    <Feature icon={<Users className="h-4 w-4" />}>{t("plans.team", { count: plan.max_team_members })}</Feature>
+                                    <Feature icon={<Users className="h-4 w-4" />}>{t("plans.people", { count: plan.max_team_members })}</Feature>
                                 )}
+                                <PlanHighlights plan={plan} below={selfServe[selfServe.indexOf(plan) - 1]?.plan ?? null} />
                                 {plan.max_stores >= 0 && (
                                     <Feature icon={<Store className="h-4 w-4" />}>{t("plans.stores", { count: plan.max_stores })}</Feature>
                                 )}
@@ -160,6 +166,71 @@ export function PlanPicker({
 
             {custom && <CustomPlan name={planName(custom.plan, language)} />}
         </section>
+    );
+}
+
+/**
+ * What each plan opens over the one below it (packages/shared/src/plan-features.ts),
+ * among the switches the app already enforces: the tools merchants ask about first.
+ */
+const HIGHLIGHTS: Partial<Record<string, readonly PlanFeature[]>> = {
+    growth: ["whatsapp.auto", "shield.report", "carts.recovery", "ads.meta", "offers", "products.unlimited"],
+    professional: ["claude.mcp"],
+};
+
+function PlanHighlights({ plan, below }: { plan: PlanLimitsData; below: string | null }) {
+    const { t, language } = useLanguage();
+    if (plan.plan === "starter") {
+        return (
+            <>
+                <Feature icon={<Truck className="h-4 w-4" />}>{t("plans.start.orders")}</Feature>
+                {plan.max_products >= 0 && (
+                    <Feature icon={<Package className="h-4 w-4" />}>{t("plans.start.products", { count: plan.max_products })}</Feature>
+                )}
+                <Feature icon={<ShieldCheck className="h-4 w-4" />}>{t("plans.start.shield")}</Feature>
+            </>
+        );
+    }
+    const tools = HIGHLIGHTS[plan.plan];
+    if (!tools) return null;
+    return (
+        <>
+            {below && (
+                <li className="pt-1 text-xs font-semibold text-muted-foreground">{t("plans.includes.prev", { plan: planName(below, language) })}</li>
+            )}
+            {tools.map((tool) => (
+                <Feature key={tool} icon={tool === "claude.mcp" ? <Sparkles className="h-4 w-4" /> : <Plus className="h-4 w-4" />}>
+                    {t(`gate.name.${tool}`)}
+                </Feature>
+            ))}
+        </>
+    );
+}
+
+/**
+ * On a paid Start plan: what Team would have done for this shop in its last
+ * 30 days, in its own numbers. Only lines above zero; nothing when none.
+ */
+function OwnNumbersStrip() {
+    const { t } = useLanguage();
+    const { data: tenant } = useTenant();
+    const onStart = !!tenant && effectivePlan(tenant) === "starter";
+    const orders = usePlanGateNumber("whatsapp.auto", onStart);
+    const flagged = usePlanGateNumber("shield.report", onStart);
+    const lines = [
+        orders ? t("gate.whatsapp.auto.own", { count: orders }) : null,
+        flagged ? t("gate.shield.report.own", { count: flagged }) : null,
+    ].filter((line): line is string => line !== null);
+    if (!onStart || lines.length === 0) return null;
+    return (
+        <div className="mb-4 rounded-2xl border border-dashed border-amber-400 bg-amber-50/60 px-4 py-3 dark:border-amber-600 dark:bg-amber-950/20" data-testid="plan-own-numbers">
+            <p className="text-sm font-semibold text-foreground">{t("plans.own.title")}</p>
+            <ul className="mt-1 space-y-1 text-sm text-foreground">
+                {lines.map((line) => (
+                    <li key={line}>{line}</li>
+                ))}
+            </ul>
+        </div>
     );
 }
 

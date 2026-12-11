@@ -10,6 +10,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { automationFollowUpStamp } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { withFailureReport } from "@/lib/job-monitor";
+import { shopHasFeature } from "@/lib/plan-gate";
 
 let _supabaseAdmin: ReturnType<typeof createSupabaseServiceClient> | null = null;
 const supabaseAdmin = () => (_supabaseAdmin ??= createSupabaseServiceClient());
@@ -74,6 +75,11 @@ async function runFollowUp(request: Request) {
     if (order.is_test) {
         return NextResponse.json({ skipped: true, reason: "test_order" });
     }
+
+    // Automatic follow-ups are a Team tool; a shop that moved to Start stops here.
+    const plan = await shopHasFeature(supabaseAdmin(), order.tenant_id, "whatsapp.auto");
+    if (!plan.ok) return NextResponse.json({ success: false, error: plan.error }, { status: 500 });
+    if (!plan.allowed) return NextResponse.json({ skipped: true, reason: "plan_has_no_auto_whatsapp" });
 
     // Check the shop's automatic sending (the main switch, then this message's own)
     const { data: settingsRow } = await supabaseAdmin()

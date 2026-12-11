@@ -104,7 +104,7 @@ export function OffersPage() {
     const saveSettings = useSaveOfferSettings();
     const setActive = useSetOfferActive();
     const deleteOffer = useDeleteOffer();
-    const tenantLoaded = tenant.isSuccess && offersAllowed(tenant.data?.plan ?? null);
+    const tenantLoaded = tenant.isSuccess && !!tenant.data && offersAllowed(tenant.data);
     const insights = useOfferInsights({ enabled: tenantLoaded });
     const dismissed = useDismissedSuggestions({ enabled: tenantLoaded && canEdit });
     const dismiss = useDismissSuggestion();
@@ -137,8 +137,7 @@ export function OffersPage() {
         [canEdit, insights.data, dismissed.data, deals.data, bumps.data, byId, now, tiers.data],
     );
 
-    const plan = tenant.data?.plan ?? null;
-    const locked = tenant.isSuccess && !offersAllowed(plan);
+    const locked = tenant.isSuccess && !(tenant.data && offersAllowed(tenant.data));
     const paused = settings.data?.offers_paused ?? false;
     const helperOn = settings.data?.confirm_helper_enabled ?? false;
     const loadFailed = deals.isError || bumps.isError || settings.isError || tiers.isError;

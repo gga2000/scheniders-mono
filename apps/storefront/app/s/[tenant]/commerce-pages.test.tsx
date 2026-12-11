@@ -4,7 +4,7 @@
 // that checkout promised every shop's shoppers "You'll get a call within
 // 30 min" and to pay "inspect first", whatever the shop had set, in English.
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { emptyStoreConfigV2, type PageId, type StoreConfigV2 } from "@scheniders/shared";
@@ -62,17 +62,23 @@ function tenantWith(configure: (v2: StoreConfigV2) => void): Tenant {
 
 const params = Promise.resolve({ tenant: "shop" });
 
+type CheckoutPage = (typeof import("./checkout/page"))["default"];
+type CartPage = (typeof import("./cart/page"))["default"];
+type TrackPage = (typeof import("./track/page"))["default"];
+let pages: { checkout: CheckoutPage; cart: CartPage; track: TrackPage };
+
+// The first load of a page compiles its whole import graph (about 4 s cold,
+// past vitest's 5 s per-test limit on a busy CI runner). Load the three once
+// here, under the hook's own limit, so no single test carries that cost.
+beforeAll(async () => {
+  const [checkout, cart, track] = await Promise.all([import("./checkout/page"), import("./cart/page"), import("./track/page")]);
+  pages = { checkout: checkout.default, cart: cart.default, track: track.default };
+}, 60_000);
+
 async function markup(pageId: "checkout" | "cart" | "track"): Promise<string> {
-  if (pageId === "checkout") {
-    const { default: CheckoutPage } = await import("./checkout/page");
-    return renderToStaticMarkup(await CheckoutPage({ params }));
-  }
-  if (pageId === "cart") {
-    const { default: CartPage } = await import("./cart/page");
-    return renderToStaticMarkup(await CartPage({ params }));
-  }
-  const { default: TrackPage } = await import("./track/page");
-  return renderToStaticMarkup(await TrackPage({ params, searchParams: Promise.resolve({}) }));
+  if (pageId === "checkout") return renderToStaticMarkup(await pages.checkout({ params }));
+  if (pageId === "cart") return renderToStaticMarkup(await pages.cart({ params }));
+  return renderToStaticMarkup(await pages.track({ params, searchParams: Promise.resolve({}) }));
 }
 
 const SHOWN: Record<"checkout" | "cart" | "track", string[]> = {

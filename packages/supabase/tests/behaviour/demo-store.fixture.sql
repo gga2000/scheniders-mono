@@ -48,6 +48,14 @@ CREATE TABLE public.plan_limits (
     plan public.plan_tier PRIMARY KEY,
     trial_whatsapp_cap integer
 );
+
+-- The plan switches (20261210234119): the Shield network average beside a
+-- shop's own rate is the report's, on Team and up.
+CREATE TABLE public.plan_features (
+    feature_key text PRIMARY KEY,
+    min_plan public.plan_tier NOT NULL
+);
+INSERT INTO public.plan_features (feature_key, min_plan) VALUES ('shield.report', 'growth');
 INSERT INTO public.plan_limits VALUES ('starter', 200), ('growth', 200), ('internal', 0);
 
 CREATE TABLE public.wallet (

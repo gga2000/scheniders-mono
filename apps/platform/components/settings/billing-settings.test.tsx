@@ -29,6 +29,8 @@ const state: {
     addonQuote: AddonChangeResult | undefined;
     whatsapp: WhatsAppUsage | undefined;
     search: string;
+    /** The shop's own 30-day numbers the plans page shows on Start. */
+    gateNumbers: Partial<Record<string, number>>;
 } = {} as never;
 
 const SAVED_CARD: QiSavedCard = {
@@ -44,7 +46,7 @@ const SAVED_CARD: QiSavedCard = {
 const PLAN: PlanLimitsData = {
     plan: "starter",
     max_orders_per_month: -1,
-    max_team_members: 2,
+    max_team_members: 1,
     order_price_iqd: 55,
     overage_price_iqd: 0,
     base_price_iqd: 9000,
@@ -60,26 +62,28 @@ const PLAN: PlanLimitsData = {
     extra_member_price_iqd: null,
     pos_branch_price_iqd: null,
     pos_branches_included: 0,
+    max_products: 50,
 };
 
 // The plans as plan_limits holds them after Fermi B1 (sort_order order).
 const PLANS: PlanLimitsData[] = [
     PLAN,
-    { ...PLAN, plan: "growth", base_price_iqd: 25_000, max_team_members: 6, sort_order: 2, recommended: true, extra_member_price_iqd: 5000, pos_branch_price_iqd: 15_000 },
+    { ...PLAN, plan: "growth", base_price_iqd: 25_000, max_team_members: 3, sort_order: 2, recommended: true, pos_branch_price_iqd: 15_000, max_products: -1 },
     {
         ...PLAN,
         plan: "professional",
         base_price_iqd: 89_000,
         order_price_iqd: 40,
-        max_team_members: 20,
+        max_team_members: 8,
+        max_products: -1,
         max_stores: 3,
         sort_order: 3,
         extra_member_price_iqd: 5000,
         pos_branch_price_iqd: 15_000,
         pos_branches_included: 1,
     },
-    { ...PLAN, plan: "enterprise", base_price_iqd: 100_000, order_price_iqd: 100, max_team_members: -1, max_stores: -1, self_serve: false, sort_order: 4, pos_branches_included: -1 },
-    { ...PLAN, plan: "internal", base_price_iqd: 0, order_price_iqd: 0, max_team_members: -1, max_stores: -1, self_serve: false, sort_order: 4, pos_branches_included: -1 },
+    { ...PLAN, plan: "enterprise", base_price_iqd: 100_000, order_price_iqd: 100, max_team_members: -1, max_stores: -1, self_serve: false, sort_order: 4, pos_branches_included: -1, max_products: -1 },
+    { ...PLAN, plan: "internal", base_price_iqd: 0, order_price_iqd: 0, max_team_members: -1, max_stores: -1, self_serve: false, sort_order: 4, pos_branches_included: -1, max_products: -1 },
 ];
 
 const LOCK: BillingLock = {
@@ -146,6 +150,10 @@ vi.mock("@/hooks/use-plan-change", async (importOriginal) => {
         useApplyAddonChange: () => ({ isPending: false, mutate: applyAddon }),
     };
 });
+
+vi.mock("@/hooks/use-plan-gate-numbers", () => ({
+    usePlanGateNumber: (feature: string | null, enabled: boolean) => (enabled && feature ? (state.gateNumbers[feature] ?? null) : null),
+}));
 
 vi.mock("@/hooks/use-whatsapp-usage", () => ({
     useWhatsAppUsage: () => ({ data: state.whatsapp }),
@@ -241,6 +249,7 @@ beforeEach(() => {
         legal_name: null,
     };
     state.search = "";
+    state.gateNumbers = {};
     submitTopup.mockReset();
     state.requests = [];
     state.qiEnabled = false;
@@ -519,8 +528,8 @@ describe("BillingSettings plans (Fermi B1)", () => {
         charge_now_iqd: 8000,
         effective_at: "2026-11-16T00:00:00Z",
         period_end: "2026-12-01T00:00:00Z",
-        seat_limit: 6,
-        seats_used: 2,
+        seat_limit: 3,
+        seats_used: 1,
         balance_iqd: 20_000,
         balance_ok: true,
     };
@@ -560,7 +569,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
         expect(quotedPlans).toContain("growth");
         const dialog = screen.getByTestId("plan-change-dialog").textContent ?? "";
         expect(dialog).toMatch(/الفريق تبدي هسه. ينخصم \u20678,000 د.ع\u2069 من محفظتك عن باقي هذا الشهر./);
-        expect(dialog).toContain("أعضاء الفريق: 2 من 6");
+        expect(dialog).toContain("أعضاء الفريق: 1 من 3");
         fireEvent.click(screen.getByTestId("plan-change-confirm"));
         expect(applyPlan).toHaveBeenCalledWith("growth", expect.anything());
     });
@@ -575,10 +584,10 @@ describe("BillingSettings plans (Fermi B1)", () => {
 
     it("a smaller plan the team does not fit in is refused with the numbers", () => {
         state.sub = { ...state.sub, plan: "growth" };
-        state.planQuote = { success: false, error: "too_many_members", seats_used: 4, seat_limit: 2, plan: "starter" };
+        state.planQuote = { success: false, error: "too_many_members", seats_used: 4, seat_limit: 1, plan: "starter" };
         show();
         fireEvent.click(screen.getByText("اختار البداية"));
-        expect(screen.getByTestId("plan-change-dialog").textContent).toContain("عندك 4 أعضاء بالفريق، والبداية تسمح بـ 2.");
+        expect(screen.getByTestId("plan-change-dialog").textContent).toContain("عندك 4 أعضاء بالفريق، والبداية تسمح بـ 1.");
         expect((screen.getByTestId("plan-change-confirm") as HTMLButtonElement).disabled).toBe(true);
     });
 
@@ -613,17 +622,78 @@ describe("BillingSettings plans (Fermi B1)", () => {
         expect(screen.queryByTestId("addons-card")).toBeNull();
     });
 
-    it("on Team, an extra member is reviewed with its cost before it is bought", () => {
+    it("on Team, a 4th person means Business: no extra member is sold", () => {
         state.sub = { ...state.sub, plan: "growth" };
+        show();
+        expect(screen.getByTestId("addons-card").textContent).toContain("فروع الكاشير");
+        expect(screen.queryByTestId("addon-extra_member")).toBeNull();
+    });
+
+    it("each plan says its people and what it opens over the one below", () => {
+        show();
+        const start = screen.getByTestId("plan-option-starter").textContent ?? "";
+        expect(start).toContain("شخص واحد");
+        expect(start).toContain("50 منتج");
+        const team = screen.getByTestId("plan-option-growth").textContent ?? "";
+        expect(team).toContain("3 أشخاص");
+        expect(team).toContain("كل شي بباقة البداية، وفوقها:");
+        expect(team).toContain("واتساب التلقائي");
+        expect(team).toContain("تقرير الدرع");
+        expect(team).not.toContain("عضو إضافي");
+        const business = screen.getByTestId("plan-option-professional").textContent ?? "";
+        expect(business).toContain("8 أشخاص");
+        expect(business).toContain("Claude يدير متجرك");
+        expect(business).toContain("عضو إضافي");
+    });
+
+    it("on a paid Start plan, the plans page shows what Team would have done with the shop's own 30 days", () => {
+        state.gateNumbers = { "whatsapp.auto": 41, "shield.report": 3 };
+        show();
+        const strip = screen.getByTestId("plan-own-numbers").textContent ?? "";
+        expect(strip).toContain("بآخر 30 يوم وصلك 41 طلب");
+        expect(strip).toContain("الدرع علّم 3 طلبات خطرة");
+    });
+
+    it("shows no own-numbers strip in the trial, or with nothing to say", () => {
+        show();
+        expect(screen.queryByTestId("plan-own-numbers")).toBeNull();
+        cleanup();
+        state.tenant = tenant("trial", new Date(Date.now() + 3 * 86_400_000).toISOString());
+        state.gateNumbers = { "whatsapp.auto": 41 };
+        show();
+        expect(screen.queryByTestId("plan-own-numbers")).toBeNull();
+    });
+
+    it("an upgrade moment's ?choose= opens that plan's dialog at once", () => {
+        state.search = "section=billing&choose=growth";
+        state.planQuote = UPGRADE;
+        show();
+        expect(screen.getByTestId("plan-change-dialog")).toBeTruthy();
+        expect(quotedPlans).toContain("growth");
+    });
+
+    it("ignores ?choose= with a plan that does not exist, and for someone who can't change the plan", () => {
+        state.search = "section=billing&choose=gold";
+        show();
+        expect(screen.queryByTestId("plan-change-dialog")).toBeNull();
+        cleanup();
+        state.search = "section=billing&choose=growth";
+        state.lock = { ...LOCK, can_pay: false };
+        show();
+        expect(screen.queryByTestId("plan-change-dialog")).toBeNull();
+    });
+
+    it("on Business, an extra member is reviewed with its cost before it is bought", () => {
+        state.sub = { ...state.sub, plan: "professional" };
         state.addons = { extra_member: 1, pos_branch: 0 };
         state.addonQuote = {
             success: true,
             kind: "extra_member",
-            plan: "growth",
+            plan: "professional",
             quantity_from: 1,
             quantity_to: 2,
             unit_price_iqd: 5000,
-            monthly_iqd: 35_000,
+            monthly_iqd: 99_000,
             charge_now_iqd: 2500,
             balance_iqd: 20_000,
             balance_ok: true,
