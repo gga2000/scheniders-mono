@@ -12,6 +12,7 @@ const db = vi.hoisted(() => ({
     rpc: vi.fn(),
 }));
 const api = vi.hoisted(() => ({ authedFetch: vi.fn() }));
+const shop = vi.hoisted(() => ({ tenant: null as null | { plan: string; status: string; is_demo: boolean } }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock("next/link", () => ({
@@ -34,6 +35,16 @@ vi.mock("next/link", () => ({
     ),
 }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "store-1" }) }));
+vi.mock("@/hooks/use-tenant", () => ({ useTenant: () => ({ data: shop.tenant }) }));
+vi.mock("@/hooks/use-billing", () => ({
+    usePlanLimitsList: () => ({
+        data: [
+            { plan: "starter", max_team_members: 1 },
+            { plan: "growth", max_team_members: 3 },
+            { plan: "professional", max_team_members: 8 },
+        ],
+    }),
+}));
 vi.mock("@/lib/authed-fetch", () => ({ authedFetch: api.authedFetch }));
 vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));
 vi.mock("@/lib/supabase", () => ({
@@ -70,6 +81,7 @@ const reply = (body: unknown, status = 200) =>
 
 beforeEach(() => {
     db.seats = { limit: 5, used: 2 };
+    shop.tenant = null;
     db.from.mockReset();
     db.rpc.mockReset();
     api.authedFetch.mockReset();
@@ -141,6 +153,24 @@ describe("TeamInviteDialog", () => {
         fireEvent.change(screen.getByPlaceholderText("0770 123 4567"), { target: { value: "07701234567" } });
         expect(screen.getByRole("button", { name: "إنشاء رابط الانضمام" }).hasAttribute("disabled")).toBe(true);
         expect(screen.getByRole("link", { name: "الباقات" }).getAttribute("href")).toBe("/settings?section=billing");
+    });
+
+    it("a full team on Start names Team and its people, and opens that plan", async () => {
+        shop.tenant = { plan: "starter", status: "active", is_demo: false };
+        db.seats = { limit: 1, used: 1 };
+        renderDialog();
+
+        expect(await screen.findByText("باقة البداية لشخص واحد. حتى تضيف موظف، انتقل لباقة الفريق: بيها 3 أشخاص.")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "انتقل للفريق" }).getAttribute("href")).toBe("/settings?section=billing&choose=growth");
+    });
+
+    it("a full team on Team names Business and its people: no extra seat is sold on Team", async () => {
+        shop.tenant = { plan: "growth", status: "active", is_demo: false };
+        db.seats = { limit: 3, used: 3 };
+        renderDialog();
+
+        expect(await screen.findByText("باقة الفريق بيها 3 أشخاص. حتى تضيف أكثر، انتقل لباقة الأعمال: بيها 8 أشخاص.")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "انتقل للأعمال" }).getAttribute("href")).toBe("/settings?section=billing&choose=professional");
     });
 
     it("points to Settings › Team for roles, and closes on the way there", () => {

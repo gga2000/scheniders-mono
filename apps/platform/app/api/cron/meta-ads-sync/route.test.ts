@@ -31,6 +31,8 @@ vi.mock("@/lib/meta-ads-sync", () => ({
 
 const { GET } = await import("./route");
 
+/** Each store's plan: Meta ad spend is a Team tool (plan switch ads.meta). */
+let plans: Array<[string, string]> = [];
 const stores = ["a", "b", "c", "d"].map((id) => ({ tenant_id: id, ad_account_id: `act_${id}`, link_kind: "token", access_token: "t", usd_to_iqd: 1500 }));
 const cronRequest = () =>
     new Request("http://platform.test/api/cron/meta-ads-sync", { headers: { authorization: "Bearer test-cron-secret" } });
@@ -39,13 +41,27 @@ beforeEach(() => {
     resetRecording();
     captureMessage.mockReset();
     synced.length = 0;
+    plans = stores.map((s) => [s.tenant_id, "growth"]);
     clock = 1_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => clock);
-    respond((q) => (q.target === "meta_ads_connections" ? { data: stores, error: null } : { data: null, error: null }));
+    respond((q) =>
+        q.target === "meta_ads_connections"
+            ? { data: stores, error: null }
+            : q.target === "tenants"
+              ? { data: plans.map(([id, plan]) => ({ id, plan, status: "active", is_demo: false })), error: null }
+              : { data: null, error: null },
+    );
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe("meta-ads-sync cron", () => {
+    it("skips a store on Start; its connection and past numbers stay", async () => {
+        plans = [["a", "growth"], ["b", "starter"], ["c", "growth"], ["d", "professional"]];
+        const res = await GET(cronRequest());
+        expect(res.status).toBe(200);
+        expect(synced.sort()).toEqual(["a", "c", "d"]);
+    });
+
     it("reads the stores least recently tried first", async () => {
         await GET(cronRequest());
         const [read] = queriesOn("meta_ads_connections");

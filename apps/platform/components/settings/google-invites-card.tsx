@@ -8,6 +8,10 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { usePlayApp } from "@/hooks/use-play-app";
+import { useTenant } from "@/hooks/use-tenant";
+import { usePlanLimitsList } from "@/hooks/use-billing";
+import { effectivePlan } from "@scheniders/shared/plan-features";
+import { choosePlanHref } from "@/lib/billing/lock-routes";
 import { cn } from "@/lib/utils";
 import { Mail, Phone, UserPlus, Trash2, Clock, Copy, Check, RotateCw, MessageCircle, Users } from "lucide-react";
 import { StepUpDialog } from "@/components/auth/step-up-dialog";
@@ -111,6 +115,19 @@ export function GoogleInvitesCard({
     useEffect(() => { load(); }, [load, memberCount]);
 
     const full = seats !== null && seats.limit !== null && seats.used >= seats.limit;
+    // A full team on Start or Team names the next plan and its people (Start 1, Team 3, Business 8).
+    const { data: tenant } = useTenant();
+    const { data: plans } = usePlanLimitsList();
+    const shopPlan = tenant ? effectivePlan(tenant) : null;
+    const peopleOn = (plan: string) => plans?.find((p) => p.plan === plan)?.max_team_members;
+    const nextPlan = shopPlan === "starter" ? "growth" : shopPlan === "growth" ? "professional" : null;
+    const fullText = (() => {
+        const team = peopleOn("growth");
+        const business = peopleOn("professional");
+        if (shopPlan === "starter" && team !== undefined) return t("gate.team.full.starter", { next: team });
+        if (shopPlan === "growth" && team !== undefined && business !== undefined) return t("gate.team.full.growth", { limit: team, next: business });
+        return t("team.invite.full");
+    })();
 
     const showShare = (inviteId: string, who: string, json: { link?: string; whatsappUrl?: string | null }) => {
         if (!json.link) return;
@@ -241,13 +258,13 @@ export function GoogleInvitesCard({
 
             {full && (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                    <p className="text-sm text-amber-900">{t(playApp ? "androidApp.play.teamFull" : "team.invite.full")}</p>
+                    <p className="text-sm text-amber-900">{playApp ? t("androidApp.play.teamFull") : fullText}</p>
                     {!playApp && (
                         <Link
-                            href="/settings?section=billing"
+                            href={nextPlan ? choosePlanHref(nextPlan) : "/settings?section=billing"}
                             className="h-8 px-3 rounded-lg text-sm font-semibold bg-amber-900 text-white hover:bg-amber-950 transition-colors inline-flex items-center shrink-0"
                         >
-                            {t("team.invite.upgrade")}
+                            {nextPlan ? t(`gate.move.${nextPlan}`) : t("team.invite.upgrade")}
                         </Link>
                     )}
                 </div>

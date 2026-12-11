@@ -9,6 +9,7 @@ import {
 import { resolveActiveTenant, SUPPORT_VIEW_READ_ONLY } from "@/lib/auth/resolve-active-tenant";
 import { readServerBillingLock } from "@/lib/billing/lock-refusal";
 import type { UserRole } from "@/lib/permissions";
+import { shopHasFeature } from "@/lib/plan-gate";
 
 /**
  * Who is calling the MCP endpoint, proven from the bearer token alone.
@@ -124,6 +125,12 @@ export async function resolveMcpCaller(authInfo: AuthInfo | undefined): Promise<
     if (!active.ok) return { ok: false, error: active.error };
     // The merchant MCP reads and writes; a look-only support view has no place in it.
     if (active.readOnly) return { ok: false, error: SUPPORT_VIEW_READ_ONLY };
+
+    // Claude running the shop is a Business tool, checked on every call so a
+    // shop that moves down loses it at once.
+    const plan = await shopHasFeature(createSupabaseServiceClient(), active.tenantId, "claude.mcp");
+    if (!plan.ok) return { ok: false, error: plan.error };
+    if (!plan.allowed) return { ok: false, error: "Claude works with a store on the Business plan only. Move the store to Business in Fermi (Settings, Billing) to use it here." };
 
     const lock = await readServerBillingLock(active.tenantId);
     const db = createSupabaseServerClientWithToken(authInfo.token, { allowOAuthClient: true });

@@ -42,6 +42,7 @@ import { RevealToggle } from "@/components/ui/reveal-toggle";
 
 // Import components
 import { LowStockAlert } from "@/components/products/low-stock-alert";
+import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
 import { AdvancedFilters, EMPTY_ADVANCED_FILTERS, FilterValues } from "@/components/products/advanced-filters";
@@ -976,6 +977,8 @@ function ProductsContent() {
 
                     {activeTab === "products" && (
                         <div className="space-y-6">
+                            {/* Start's product cap: a meter from 80%, the limit card at the cap. */}
+                            <ProductCapCard />
                             {/* Low Stock Alert */}
                             <LowStockAlert
                                 products={products}

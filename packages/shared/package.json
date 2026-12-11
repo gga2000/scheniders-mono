@@ -26,6 +26,7 @@
     "./store-address": "./src/store-address.ts",
     "./turnstile-errors": "./src/turnstile-errors.ts",
     "./plans": "./src/plans.ts",
+    "./plan-features": "./src/plan-features.ts",
     "./support-hours": "./src/support-hours.ts",
     "./signup-whatsapp": "./src/signup-whatsapp.ts",
     "./prime-merchant-key": "./src/prime-merchant-key.ts",

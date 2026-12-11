@@ -10,17 +10,14 @@
 // numbers the Offers page shows.
 // =====================================================================
 
-import { isPlanKey, type PlanKey } from "./plans";
+import { hasFeature, type PlanSubject } from "./plan-features";
 
 // ── Plans ─────────────────────────────────────────────────────────────
 
-/** Offers belong to the 25,000 plans and up. Enterprise and internal shops
- *  get everything; the 9,000 plan gets none. Trials run on growth. Same
- *  list as public.tenant_offers_allowed(). */
-export const OFFER_PLANS: readonly PlanKey[] = ["growth", "professional", "enterprise", "internal"];
-
-export function offersAllowed(plan: string | null | undefined): boolean {
-  return isPlanKey(plan) && OFFER_PLANS.includes(plan);
+/** Offers belong to Team and up (the "offers" switch in plan-features.ts);
+ *  a trial counts as Team. Same rule as public.tenant_offers_allowed(). */
+export function offersAllowed(shop: PlanSubject): boolean {
+  return hasFeature(shop, "offers");
 }
 
 // ── Where an offer was taken ──────────────────────────────────────────

@@ -39,7 +39,7 @@ export function ConfirmHelperBox({ order, onAdded }: Props) {
     const settings = useOfferSettings();
     const open = helperOrderOpen({ status: order.status, needs_attention: order.needs_attention, items: order.items });
     const on =
-        open && offersAllowed(tenant.data?.plan ?? null) && settings.data?.confirm_helper_enabled === true && settings.data.offers_paused !== true;
+        open && !!tenant.data && offersAllowed(tenant.data) && settings.data?.confirm_helper_enabled === true && settings.data.offers_paused !== true;
     // Read only while the helper can show: most shops leave it off.
     const deals = useOfferDeals({ enabled: on });
     const bumps = useOfferBumps({ enabled: on });
