@@ -5,7 +5,6 @@ import { Plus } from "lucide-react";
 import type { useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
-import { useProductAttributeValuesQuery } from "@/hooks/use-product-attribute-values";
 import { cn, formatCount } from "@/lib/utils";
 import { BareChapters } from "./editor-chapter";
 import { CardTitle, ChangedDot, EditCue, editorCard } from "./editor-card";
@@ -16,6 +15,7 @@ import { ProductAttributesSection, attributeLabel } from "./product-attributes-s
 import { VariantOptionsBuilder } from "./variant-options-builder";
 import { VariantMatrixTable, type VariantRowData } from "./variant-matrix-table";
 import { VariantChangesDialog } from "./variant-changes-dialog";
+import type { SpecChanges } from "./use-spec-changes";
 
 /** The parts' row ids: the page opens them on a refused save and decides which start open. */
 export const PART = {
@@ -32,8 +32,10 @@ export function plainText(html: string): string {
 
 interface ProductStorePartsProps {
     editor: ReturnType<typeof useProductEditor>;
-    /** The saved product: specs write on their own, so they need it. */
+    /** The saved product: note card photos upload under it. */
     productId?: string;
+    /** Specs held until «احفظ», a new product's too. */
+    specs: SpecChanges;
     rows: ReturnType<typeof useMoreRows>;
     readOnly: boolean;
     /** Fields changed and not saved yet: a part that holds one gets a dot. */
@@ -46,7 +48,7 @@ interface ProductStorePartsProps {
  * holds, two tiles to a row (Ali 10 Dec: use the space better); an empty part
  * stays open to be filled.
  */
-export function ProductStoreParts({ editor, productId, rows, readOnly, changed }: ProductStorePartsProps) {
+export function ProductStoreParts({ editor, productId, specs, rows, readOnly, changed }: ProductStorePartsProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     const { formData: f, updateField } = editor;
@@ -54,7 +56,6 @@ export function ProductStoreParts({ editor, productId, rows, readOnly, changed }
     const physical = f.product_type === "physical" && !supply;
 
     const { data: defs } = useAttributeDefsQuery();
-    const { data: values } = useProductAttributeValuesQuery(supply ? undefined : productId);
     // A part is a tile; open, its fields show right under the tile's row, full width, and the tile
     // is their heading. One part open at a time: two open panels under one row could not say whose is whose.
     const partIds = Object.values(PART) as string[];
@@ -129,16 +130,16 @@ export function ProductStoreParts({ editor, productId, rows, readOnly, changed }
 
     const setEnums = (defs ?? []).flatMap((def) => {
         if (def.kind !== "enum") return [];
-        const value = values?.find((v) => v.attribute_def_id === def.id)?.value;
+        const value = specs.values[def.id];
         const option = def.options.find((o) => o.value === value);
         // Named, so «شتوي» reads as the season: a bare value said nothing on its own.
         return option ? [`${attributeLabel(def.name_i18n, language, def.key)}: ${attributeLabel(option.label_i18n, language, option.value)}`] : [];
     });
-    const setCount = values?.length ?? 0;
+    const setCount = Object.keys(specs.values).length;
 
     const options = f.variant_options.filter((o) => o.name.trim() && o.values.length > 0);
 
-    const parts: (ReturnType<typeof part> | ((place: React.CSSProperties) => React.ReactElement))[] = [
+    const parts: ReturnType<typeof part>[] = [
         description,
         part(
             PART.cards,
@@ -162,37 +163,28 @@ export function ProductStoreParts({ editor, productId, rows, readOnly, changed }
             cards.length > 0,
             dirty("feature_cards"),
         ),
-        productId ? (
-            part(
-                PART.specs,
-                t("productEditor.parts.specs"),
-                setCount > 0 ? formatCount(setCount) : null,
-                defs && defs.length === 0 ? (
-                    muted(t("attributes.value.noTaxonomy"))
-                ) : setEnums.length > 0 ? (
-                    <span className="flex flex-wrap gap-1.5">
-                        {setEnums.slice(0, 4).map((label) => (
-                            <span key={label} dir="auto" className="rounded-full bg-[var(--card-bg)] px-2.5 py-1 text-[13px] font-medium text-foreground">
-                                {label}
-                            </span>
-                        ))}
-                    </span>
-                ) : (
-                    muted(setCount > 0 ? t("productEditor.parts.specsCount", { n: formatCount(setCount) }) : t("productEditor.parts.empty"))
-                ),
-                <BareChapters>
-                    <ProductAttributesSection productId={productId} />
-                </BareChapters>,
-                setCount > 0,
-            )
-        ) : (
-            // A new product: specs write on their own, so they wait for the first save.
-            (place: React.CSSProperties) => (
-                <div key={PART.specs} style={place} className="order-(--o1) rounded-xl bg-[var(--background)] p-4 @min-[620px]:order-none">
-                    <p dir={textDir} className="mb-2.5 text-left text-[15px] font-semibold text-foreground">{t("productEditor.parts.specs")}</p>
-                    {muted(t("productEditor.parts.specsLater"))}
-                </div>
-            )
+        part(
+            PART.specs,
+            t("productEditor.parts.specs"),
+            setCount > 0 ? formatCount(setCount) : null,
+            defs && defs.length === 0 ? (
+                muted(t("attributes.value.noTaxonomy"))
+            ) : setEnums.length > 0 ? (
+                <span className="flex flex-wrap gap-1.5">
+                    {setEnums.slice(0, 4).map((label) => (
+                        <span key={label} dir="auto" className="rounded-full bg-[var(--card-bg)] px-2.5 py-1 text-[13px] font-medium text-foreground">
+                            {label}
+                        </span>
+                    ))}
+                </span>
+            ) : (
+                muted(setCount > 0 ? t("productEditor.parts.specsCount", { n: formatCount(setCount) }) : t("productEditor.parts.empty"))
+            ),
+            <BareChapters>
+                <ProductAttributesSection changes={specs} />
+            </BareChapters>,
+            setCount > 0,
+            dirty("specs"),
         ),
     ];
     if (physical) {
@@ -233,8 +225,7 @@ export function ProductStoreParts({ editor, productId, rows, readOnly, changed }
 
     // A new product with nothing here yet: one row of «+» chips instead of tiles that all say «ماكو بعد».
     // What the shop adds first is the photo, name, price and stock; these are for later, or now with a click.
-    const tiles = parts.filter((p): p is ReturnType<typeof part> => "tile" in p);
-    const untouched = !productId && tiles.every((p) => !p.filled && !rows.openRows.has(p.id));
+    const untouched = !productId && parts.every((p) => !p.filled && !rows.openRows.has(p.id));
     if (untouched) {
         return (
             <section aria-labelledby="store-parts-title" className={editorCard}>
@@ -242,7 +233,7 @@ export function ProductStoreParts({ editor, productId, rows, readOnly, changed }
                     <CardTitle title={t("productEditor.parts.title")} hint={t("productEditor.price.optional")} />
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    {tiles.map((p) => (
+                    {parts.map((p) => (
                         <button
                             key={p.id}
                             type="button"
@@ -258,8 +249,6 @@ export function ProductStoreParts({ editor, productId, rows, readOnly, changed }
                         </button>
                     ))}
                 </div>
-                {/* Specs write on their own, under the product's id: said here so a new shop knows where they went. */}
-                <p dir={textDir} className="mt-3 text-left text-[13px] text-muted">{t("productEditor.parts.specsAfterSave")}</p>
             </section>
         );
     }
@@ -276,8 +265,8 @@ export function ProductStoreParts({ editor, productId, rows, readOnly, changed }
                 {Array.from({ length: Math.ceil(parts.length / 2) }, (_, r) => parts.slice(r * 2, r * 2 + 2)).flatMap((pair, r) => {
                     const place = (j: number, panel = false) => ({ "--o1": (r * 2 + j) * 10 + (panel ? 5 : 0) }) as React.CSSProperties;
                     return [
-                        ...pair.map((p, j) => ("tile" in p ? p.tile(place(j)) : p(place(j)))),
-                        ...pair.map((p, j) => ("tile" in p ? p.panel(place(j, true)) : null)),
+                        ...pair.map((p, j) => p.tile(place(j))),
+                        ...pair.map((p, j) => p.panel(place(j, true))),
                     ];
                 })}
             </div>
@@ -297,7 +286,7 @@ interface PartTileProps {
     meta: string | null;
     /** What the part holds today, in two lines at most. */
     preview: React.ReactNode;
-    /** An empty part's button says «أضف», a filled one «عدّل». */
+    /** An empty part's button says «ضيف», a filled one «عدّل». */
     filled: boolean;
     /** Changed and not saved yet. */
     edited: boolean;

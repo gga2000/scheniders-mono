@@ -52,7 +52,9 @@ interface ProductSaveBarProps {
     priceToCheck?: boolean;
     /** Gallery photo changes waiting for «احفظ» (added, taken out, moved, described). */
     photosChanged?: number;
-    /** The photos are uploading after the product saved: the bar still says it is saving. */
+    /** Spec changes waiting for «احفظ». */
+    specsChanged?: number;
+    /** The photos and specs are going up after the product saved: the bar still says it is saving. */
     photosSaving?: boolean;
     /** Saves the product, then what waits beside it (the photos). */
     onSave: () => void;
@@ -79,7 +81,7 @@ const saveButton =
  * changed, with «رجّعه» and «احفظ». A new product shows what it still needs
  * instead, with nothing red until a save is refused.
  */
-export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, photosChanged = 0, photosSaving = false, onSave: save, onDiscard, onSaveNext, withCategory = false, onJump }: ProductSaveBarProps) {
+export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, photosChanged = 0, specsChanged = 0, photosSaving = false, onSave: save, onDiscard, onSaveNext, withCategory = false, onJump }: ProductSaveBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const { formData: f } = editor;
@@ -192,13 +194,14 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                 </button>
             </div>
         );
-    } else if (editor.isDirty || photosChanged > 0) {
+    } else if (editor.isDirty || photosChanged > 0 || specsChanged > 0) {
         // With the small photos changed too, the main photo goes under the one word «الصور».
-        const keys = photosChanged > 0 ? [...new Set([...changedNames(editor.changedFields).map((k) => (k === "photo" ? "photos" : k)), "photos"])] : changedNames(editor.changedFields);
+        const fields = photosChanged > 0 ? [...new Set([...changedNames(editor.changedFields).map((k) => (k === "photo" ? "photos" : k)), "photos"])] : changedNames(editor.changedFields);
+        const keys = specsChanged > 0 ? [...fields, "specs"] : fields;
         const names = keys.map((k) => t(`productEditor.field.${k}`));
         const comma = textDir === "rtl" ? "، " : ", ";
-        // Each photo change counts on its own: «الصور» can stand for a new photo and a swap.
-        const changed = names.length + Math.max(0, photosChanged - 1);
+        // Each photo and spec change counts on its own: «الصور» can stand for a new photo and a swap.
+        const changed = names.length + Math.max(0, photosChanged - 1) + Math.max(0, specsChanged - 1);
         status = `${t("productEditor.bar.changed", { count: changed })} ${names.join(comma)}`;
         content = (
             <div key="edit" className={bar}>

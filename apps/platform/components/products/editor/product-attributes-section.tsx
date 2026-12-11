@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import type { ProductAttributeDef } from "@scheniders/shared";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
-import {
-    useProductAttributeValuesQuery,
-    useSetProductAttributeValue,
-    useClearProductAttributeValue,
-} from "@/hooks/use-product-attribute-values";
 import { useLanguage } from "@/hooks/use-language";
 import { EditorChapter } from "./editor-chapter";
+import type { SpecChanges } from "./use-spec-changes";
 import { cn } from "@/lib/utils";
 
 /** Pick the merchant's own label, falling back across languages. */
@@ -25,21 +20,18 @@ const inputCls =
 
 /**
  * Values for ONE attribute. Each kind gets the control that suits it, and
- * every control writes through the same save/clear pair — an empty control
- * deletes the row rather than storing a blank, so "no value" and "the empty
- * string" cannot drift apart.
+ * every control goes through the same set/clear pair (held until «احفظ») —
+ * an empty control takes the spec off rather than storing a blank, so "no
+ * value" and "the empty string" cannot drift apart.
  */
 function AttributeField({
     def,
     value,
-    onDraft,
     onSave,
     onClear,
 }: {
     def: ProductAttributeDef;
     value: unknown;
-    /** Local-only update, for controls that change continuously. */
-    onDraft: (v: unknown) => void;
     onSave: (v: unknown) => void;
     onClear: () => void;
 }) {
@@ -88,13 +80,8 @@ function AttributeField({
                             step={step}
                             value={current ?? def.range_min}
                             aria-label={name}
-                            // Dragging updates locally; the write happens when
-                            // the merchant lets go. Saving per frame would be a
-                            // request per pixel.
-                            onChange={(e) => onDraft(Number(e.target.value))}
-                            onPointerUp={(e) => onSave(Number(e.currentTarget.value))}
-                            onKeyUp={(e) => onSave(Number(e.currentTarget.value))}
-                            onBlur={(e) => onSave(Number(e.currentTarget.value))}
+                            // Held until «احفظ», so dragging writes nothing on the way.
+                            onChange={(e) => onSave(Number(e.target.value))}
                         />
                         <span className="text-sm tabular-nums w-24 text-right text-muted">
                             {current === null ? t("attributes.value.unset") : `${current} ${unit}`.trim()}
@@ -141,7 +128,9 @@ function AttributeField({
             return (
                 <Field name={name}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {/* Keyed by the value: «رجّع الكل» puts the saved words back in the box. */}
                         <input
+                            key={`ar-${current.ar ?? ""}`}
                             className={inputCls}
                             defaultValue={current.ar ?? ""}
                             onBlur={(e) => write("ar", e.target.value)}
@@ -149,6 +138,7 @@ function AttributeField({
                             aria-label={`${name} — ${t("attributes.nameAr")}`}
                         />
                         <input
+                            key={`en-${current.en ?? ""}`}
                             className={inputCls}
                             defaultValue={current.en ?? ""}
                             onBlur={(e) => write("en", e.target.value)}
@@ -177,6 +167,7 @@ function AttributeField({
                             <div key={g.key} className="grid grid-cols-[7rem_1fr] gap-2 items-center">
                                 <span className="text-sm text-muted truncate">{attributeLabel(g.label_i18n, language, g.key)}</span>
                                 <input
+                                    key={(current[g.key] ?? []).join("، ")}
                                     className={inputCls}
                                     defaultValue={(current[g.key] ?? []).join("، ")}
                                     onBlur={(e) => write(g.key, e.target.value)}
@@ -223,22 +214,10 @@ function Field({
     );
 }
 
-export function ProductAttributesSection({ productId }: { productId: string }) {
+/** The product's specs, from the shop's own list (/products?tab=attributes). Changes wait for «احفظ». */
+export function ProductAttributesSection({ changes }: { changes: SpecChanges }) {
     const { t } = useLanguage();
     const { data: defs = [] } = useAttributeDefsQuery();
-    // No `= []` default: a fresh array each render re-ran the effect below and
-    // looped until React stopped it ("Maximum update depth exceeded").
-    const { data: rows } = useProductAttributeValuesQuery(productId);
-    const setValue = useSetProductAttributeValue(productId);
-    const clearValue = useClearProductAttributeValue(productId);
-    const [error, setError] = useState<string | null>(null);
-
-    // Optimistic local view: the controls must respond on the tap, not after
-    // the round-trip, or a slider feels broken on a slow connection.
-    const [local, setLocal] = useState<Record<string, unknown>>({});
-    useEffect(() => {
-        setLocal(Object.fromEntries((rows ?? []).map((r) => [r.attribute_def_id, r.value])));
-    }, [rows]);
 
     if (defs.length === 0) {
         return (
@@ -253,11 +232,6 @@ export function ProductAttributesSection({ productId }: { productId: string }) {
         );
     }
 
-    const run = (p: Promise<unknown>) => {
-        setError(null);
-        p.catch((e) => setError(e instanceof Error ? e.message : String(e)));
-    };
-
     return (
         <EditorChapter
             id="section-attributes"
@@ -269,35 +243,15 @@ export function ProductAttributesSection({ productId }: { productId: string }) {
             }
         >
             <div className="space-y-5">
-
-                <div className="space-y-5">
-                    {defs.map((def) => (
-                        <AttributeField
-                            key={def.id}
-                            def={def}
-                            value={local[def.id]}
-                            onDraft={(v) => setLocal((s) => ({ ...s, [def.id]: v }))}
-                            onSave={(v) => {
-                                setLocal((s) => ({ ...s, [def.id]: v }));
-                                run(setValue.mutateAsync({ defId: def.id, value: v }));
-                            }}
-                            onClear={() => {
-                                setLocal((s) => {
-                                    const next = { ...s };
-                                    delete next[def.id];
-                                    return next;
-                                });
-                                run(clearValue.mutateAsync(def.id));
-                            }}
-                        />
-                    ))}
-                </div>
-
-                {error && (
-                    <p role="alert" className="text-sm text-red-500 break-words">
-                        {error}
-                    </p>
-                )}
+                {defs.map((def) => (
+                    <AttributeField
+                        key={def.id}
+                        def={def}
+                        value={changes.values[def.id]}
+                        onSave={(v) => changes.set(def.id, v)}
+                        onClear={() => changes.unset(def.id)}
+                    />
+                ))}
             </div>
         </EditorChapter>
     );

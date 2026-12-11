@@ -19,6 +19,7 @@ import { ProductMoreOptions, MORE_ROW } from "./product-more-options";
 import { ProductSaveBar } from "./product-save-bar";
 import { useMoreRows } from "./more-options";
 import { usePhotoChanges } from "./use-photo-changes";
+import { useSpecChanges } from "./use-spec-changes";
 import { DigitalFieldsSection } from "./digital-fields-section";
 import { ServiceFieldsSection } from "./service-fields-section";
 import { BundleBuilderSection } from "./bundle-builder-section";
@@ -121,24 +122,26 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         setReveal({ row, focus });
     };
 
-    // Gallery photo changes wait for the bar with every other change; they go once the product saved.
+    // Gallery photos and specs wait for the bar with every other change; they go once the product saved.
     const photos = usePhotoChanges(productId);
-    const [photosSaving, setPhotosSaving] = useState(false);
-    // Closing the tab warns while photos wait or are going up, like the editor does for its fields.
-    const photosHeld = photos.count > 0 || photosSaving;
+    const specs = useSpecChanges(productId);
+    const [sendingHeld, setSendingHeld] = useState(false);
+    // Closing the tab warns while they wait or are going up, like the editor does for its fields.
+    const held = photos.count > 0 || specs.count > 0 || sendingHeld;
     useEffect(() => {
-        if (!photosHeld) return;
+        if (!held) return;
         const warn = (e: BeforeUnloadEvent) => {
             e.preventDefault();
             e.returnValue = "";
         };
         window.addEventListener("beforeunload", warn);
         return () => window.removeEventListener("beforeunload", warn);
-    }, [photosHeld]);
-    const sendPhotos = async (createdId?: string) => {
-        setPhotosSaving(true);
+    }, [held]);
+    const sendHeld = async (createdId?: string) => {
+        setSendingHeld(true);
         await photos.apply(createdId, editor.swapMainPhoto);
-        setPhotosSaving(false);
+        await specs.apply(createdId);
+        setSendingHeld(false);
     };
     // A price under 1,000 is asked about once before it saves («35» meant 35,000); «لا، 35 صحيح» keeps that number.
     const [smallPriceOk, setSmallPriceOk] = useState<number | null>(null);
@@ -153,21 +156,22 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             return;
         }
         setPriceAsked(false);
-        // A new product's photos go up under the id the save makes, before its edit page opens.
+        // A new product's photos and specs go under the id the save makes, before its edit page opens.
         if (mode === "create") {
-            if (!(await editor.save({ afterCreate: sendPhotos, next })) || !next) return;
+            if (!(await editor.save({ afterCreate: sendHeld, next })) || !next) return;
             photos.clear();
+            specs.clear();
             moreRows.openRows.forEach((id) => moreRows.close(id));
             window.scrollTo({ top: 0, behavior: "smooth" });
             document.getElementById("product-name")?.focus({ preventScroll: true });
             return;
         }
-        if (await editor.save()) await sendPhotos();
+        if (await editor.save()) await sendHeld();
     };
 
     // What changed since the last save gets a dot where it sits, and the bar's names lead to it.
     // A new product is all new: dots there would only repeat the bar's list of what it needs.
-    const changed = new Set<string>(mode === "edit" ? editor.changedFields : []);
+    const changed = new Set<string>(mode === "edit" ? [...editor.changedFields, ...(specs.count > 0 ? ["specs"] : [])] : []);
     const anyChanged = (...keys: (keyof typeof formData)[]) => keys.some((k) => changed.has(k));
     const FOCUS_OF: Record<string, string> = {
         name: "product-name",
@@ -181,7 +185,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         storeShows: "product-stock",
         visible: "product-visible",
     };
-    const PART_OF: Record<string, string> = { description: PART.description, cards: PART.cards, sizes: PART.sizes };
+    const PART_OF: Record<string, string> = { description: PART.description, cards: PART.cards, specs: PART.specs, sizes: PART.sizes };
     const jumpTo = (key: string) => {
         const part = PART_OF[key];
         if (part) {
@@ -196,6 +200,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     const discardAll = () => {
         editor.discard();
         photos.clear();
+        specs.clear();
     };
     // The name and price say a refused save under their own box.
     const refusedWith = (field: EditorInvalidField) => {
@@ -217,7 +222,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             <ProductEditorHeader
                 productName={formData.name}
                 mode={mode}
-                isDirty={editor.isDirty || photos.count > 0}
+                isDirty={editor.isDirty || photos.count > 0 || specs.count > 0}
                 status={formData.status}
                 onDuplicate={mode === "edit" ? editor.duplicateProduct : undefined}
                 onArchive={archived ? undefined : () => updateField("status", "archived")}
@@ -336,7 +341,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
 
                     {!guideFocus && (
                         <div className="min-w-0 @max-[1060px]/editor:order-3 @min-[1060px]/editor:col-start-1 @min-[1060px]/editor:row-start-2">
-                            <ProductStoreParts editor={editor} productId={productId} rows={moreRows} readOnly={readOnly} changed={changed} />
+                            <ProductStoreParts editor={editor} productId={productId} specs={specs.changes} rows={moreRows} readOnly={readOnly} changed={changed} />
                         </div>
                     )}
                 </div>
@@ -348,7 +353,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         hasStock={hasStock}
                         priceToCheck={priceToCheck}
                         photosChanged={photos.count}
-                        photosSaving={photosSaving}
+                        specsChanged={specs.count}
+                        photosSaving={sendingHeld}
                         onSave={() => void saveAll()}
                         onSaveNext={mode === "create" && !guideFocus ? () => void saveAll(true) : undefined}
                         withCategory={!guideFocus}
