@@ -5,6 +5,9 @@ import { useConversations } from "@/hooks/chat/use-conversations";
 import { useChatStore } from "@/store/use-chat-store";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useOnlineTeammates } from "@/hooks/chat/use-tenant-presence";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 export function ChatTrigger() {
     const { data: conversations = [] } = useConversations();
@@ -12,18 +15,22 @@ export function ChatTrigger() {
     const open = useChatStore((s) => s.open);
     const online = useOnlineTeammates().length;
     const { t } = useLanguage();
+    // Team chat is a Team tool (team.chat): on Start the button opens the upgrade panel.
+    const chat = usePlanFeature("team.chat");
+    const showUpgrade = useUpgradeStore((s) => s.show);
     // Who is online lives inside the chat now; the green dot says someone is.
     const label = online > 0
         ? `${t("chat.trigger.title", "Team chat")} · ${t("chat.presence.online", { count: online })}`
         : t("chat.trigger.title", "Team chat");
     return (
         <button
-            onClick={() => open()}
+            onClick={() => (chat.allowed ? open() : showUpgrade("team.chat"))}
             className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-all hover:border-[var(--foreground-muted)] hover:text-foreground active:scale-95"
             title={label}
             aria-label={label}
         >
             <MessageSquare className="h-5 w-5" />
+            <PlanTabLock feature="team.chat" className="absolute -bottom-1 -right-1 size-4" />
             {online > 0 && (
                 <span
                     data-testid="chat-trigger-online"

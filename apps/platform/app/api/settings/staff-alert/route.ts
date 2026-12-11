@@ -3,6 +3,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { iraqMobileE164, STAFF_ALERT_SETTINGS_KEY, type StaffNumberEntry, type StaffAlertSettings } from "@/lib/staff-alerts";
 import { withFailureReport } from "@/lib/job-monitor";
+import { planLockedBody, shopHasFeature } from "@/lib/plan-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,17 @@ async function resolveTenant(
     const caller = await requireRequestCaller(request, mode, { refuseWhileLocked: true });
     if (!caller.ok) return { error: caller.response };
     return { tenantId: caller.tenantId };
+}
+
+/**
+ * Staff alerts are a Team tool (bots.staff): turning them on or adding a
+ * number needs it; switching them off or taking a number away stays open on
+ * every plan.
+ */
+async function planRefusal(tenantId: string): Promise<NextResponse | null> {
+    const plan = await shopHasFeature(createSupabaseServiceClient(), tenantId, "bots.staff");
+    if (!plan.ok) return NextResponse.json({ error: plan.error }, { status: 500 });
+    return plan.allowed ? null : NextResponse.json(planLockedBody("bots.staff"), { status: 403 });
 }
 
 async function readSettings(tenantId: string): Promise<StaffAlertSettings> {
@@ -69,6 +81,12 @@ async function handlePUT(request: NextRequest) {
     if ("error" in r) return r.error;
     try {
         const body = await request.json();
+        // Switching alerts off stays open on every plan; anything else needs the tool.
+        const onlyTurnsOff = body.enabled === false && !Array.isArray(body.numbers);
+        if (!onlyTurnsOff) {
+            const refused = await planRefusal(r.tenantId);
+            if (refused) return refused;
+        }
         const next = await readSettings(r.tenantId);
 
         if (typeof body.enabled === "boolean") next.enabled = body.enabled;
@@ -108,6 +126,8 @@ async function handlePUT(request: NextRequest) {
 async function handlePOST(request: NextRequest) {
     const r = await resolveTenant(request, "tenant-admin");
     if ("error" in r) return r.error;
+    const refused = await planRefusal(r.tenantId);
+    if (refused) return refused;
     try {
         const body = await request.json();
         const phone = String(body?.phone || "");

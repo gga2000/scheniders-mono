@@ -3,8 +3,17 @@
 import { BarChart3, Target, Users } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
+import type { PlanFeature } from "@scheniders/shared/plan-features";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 export type TeamViewMode = "team" | "insights" | "goals";
+
+/** The plan tool each view is: watching the team is Team's, measuring it Business's. */
+export const TEAM_VIEW_FEATURE: Record<TeamViewMode, PlanFeature> = {
+    team: "team.activity",
+    insights: "team.performance",
+    goals: "team.performance",
+};
 
 const TABS: { id: TeamViewMode; labelKey: string; icon: React.ElementType }[] = [
     { id: "team", labelKey: "team.tabs.team", icon: Users },
@@ -35,6 +44,7 @@ export function TeamViewTabs({ value, onChange }: { value: TeamViewMode; onChang
                     >
                         <tab.icon className="w-4 h-4" aria-hidden="true" />
                         {t(tab.labelKey)}
+                        <PlanTabLock feature={TEAM_VIEW_FEATURE[tab.id]} />
                     </button>
                 );
             })}

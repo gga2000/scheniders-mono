@@ -1,5 +1,7 @@
 "use client";
 
+import { PlanLockedRow } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { X, Clock, RefreshCw, Shield, Loader2, User, Camera, Check } from "lucide-react";
@@ -30,6 +32,7 @@ interface EditUserModalProps {
 }
 
 export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
+    const customPermissions = usePlanFeature("permissions.custom");
     const { user: currentUser, refreshProfile, tenantId } = useAuth();
     const { t, language } = useLanguage();
     const [activeTab, setActiveTab] = useState<"profile" | "permissions" | "activity">("profile");
@@ -460,6 +463,8 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                         </div>
                     ) : activeTab === "permissions" ? (
                         <div className="space-y-4">
+                            {/* Exceptions for one person are a Business tool; one already set can still be taken away. */}
+                            {!customPermissions.allowed && <PlanLockedRow feature="permissions.custom" />}
                             <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 flex gap-3">
                                 <Shield className="w-5 h-5 text-blue-500 shrink-0" />
                                 <div className="text-sm">
@@ -508,8 +513,9 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                                             <div className="flex items-center gap-3">
                                                                 <button
                                                                     onClick={() => toggleOverride(item.key, roleHasAccess)}
+                                                                    disabled={!override && !customPermissions.allowed}
                                                                     className={cn(
-                                                                        "w-10 h-6 rounded-full transition-colors relative",
+                                                                        "w-10 h-6 rounded-full transition-colors relative disabled:cursor-not-allowed disabled:opacity-50",
                                                                         isGranted ? "bg-primary" : "bg-muted-foreground/30"
                                                                     )}
                                                                 >

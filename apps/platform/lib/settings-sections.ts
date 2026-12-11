@@ -5,6 +5,8 @@
  * and the tests all read the same map.
  */
 
+import type { PlanFeature } from "@scheniders/shared/plan-features";
+
 export type SettingsSectionId =
     | "overview"
     | "business"
@@ -21,6 +23,11 @@ export type SettingsSectionId =
     | "account";
 
 export type SettingsGroupId = "store" | "orders" | "delivery" | "team" | "you";
+
+/** The sections that are a plan's tool as a whole (packages/shared/src/plan-features.ts). */
+export const SECTION_PLAN_FEATURE: Partial<Record<SettingsSectionId, PlanFeature>> = {
+    "staff-alerts": "bots.staff",
+};
 
 export interface SettingsSection {
     id: SettingsSectionId;

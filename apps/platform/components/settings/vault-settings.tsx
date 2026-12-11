@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanGate } from "@/components/plans/plan-gate";
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
     Database,
@@ -461,41 +462,44 @@ export function VaultSettings() {
                             )}
                         </AnimatePresence>
                         {exportFormat === "vault" && (
-                            <button
-                                onClick={handleCloudSync}
-                                disabled={isSyncing || !keyReady}
-                                className={cn(
-                                    "mt-4 w-full py-4 rounded-xl font-medium flex items-center justify-center gap-2 transition-all duration-300 relative overflow-hidden",
-                                    "bg-[var(--vault-soft)] text-[var(--vault-accent)] border border-[var(--vault-border)] hover:border-[var(--vault-accent)]",
-                                    (isSyncing || !keyReady) && "opacity-60 cursor-not-allowed hover:shadow-none"
-                                )}
-                            >
-                                <AnimatePresence mode="wait">
-                                    {isSyncing ? (
-                                        <motion.div
-                                            key="syncing"
-                                            initial={{ opacity: 0, y: 10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: -10 }}
-                                            className="flex items-center gap-2"
-                                        >
-                                            <Loader2 className="w-5 h-5 animate-spin" />
-                                            {t("vault.sync.busy", "Syncing to Cloud...")}
-                                        </motion.div>
-                                    ) : (
-                                        <motion.div
-                                            key="idle-sync"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            className="flex items-center gap-2"
-                                        >
-                                            <CloudUpload className="w-5 h-5" />
-                                            {t("vault.sync.idle", "Sync to Cloud")}
-                                        </motion.div>
+                            // A new cloud copy is a Team tool (vault.cloud); the file download above stays open.
+                            <PlanGate feature="vault.cloud" variant="row" className="mt-4">
+                                <button
+                                    onClick={handleCloudSync}
+                                    disabled={isSyncing || !keyReady}
+                                    className={cn(
+                                        "mt-4 w-full py-4 rounded-xl font-medium flex items-center justify-center gap-2 transition-all duration-300 relative overflow-hidden",
+                                        "bg-[var(--vault-soft)] text-[var(--vault-accent)] border border-[var(--vault-border)] hover:border-[var(--vault-accent)]",
+                                        (isSyncing || !keyReady) && "opacity-60 cursor-not-allowed hover:shadow-none"
                                     )}
-                                </AnimatePresence>
-                            </button>
+                                >
+                                    <AnimatePresence mode="wait">
+                                        {isSyncing ? (
+                                            <motion.div
+                                                key="syncing"
+                                                initial={{ opacity: 0, y: 10 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -10 }}
+                                                className="flex items-center gap-2"
+                                            >
+                                                <Loader2 className="w-5 h-5 animate-spin" />
+                                                {t("vault.sync.busy", "Syncing to Cloud...")}
+                                            </motion.div>
+                                        ) : (
+                                            <motion.div
+                                                key="idle-sync"
+                                                initial={{ opacity: 0 }}
+                                                animate={{ opacity: 1 }}
+                                                exit={{ opacity: 0 }}
+                                                className="flex items-center gap-2"
+                                            >
+                                                <CloudUpload className="w-5 h-5" />
+                                                {t("vault.sync.idle", "Sync to Cloud")}
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </button>
+                            </PlanGate>
                         )}
                     </div>
 

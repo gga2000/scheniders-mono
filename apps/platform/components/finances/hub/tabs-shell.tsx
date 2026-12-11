@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 export type FinanceTabId =
     | "overview"
@@ -71,6 +72,13 @@ interface TabsShellProps {
     onChange: (tab: FinanceTabId) => void;
 }
 
+/**
+ * The classic page is the full finance analysis, on Business (finance.full).
+ * The courier's payouts stay open on every plan: where the money is is never
+ * locked (Ali's plan map, 2026-12-10).
+ */
+export const OPEN_TAB: FinanceTabId = "payouts";
+
 export function TabsShell({ activeTab, onChange }: TabsShellProps) {
     const { t: translate } = useLanguage();
     const group = GROUPS.find((g) => g.tabs.includes(activeTab)) ?? GROUPS[0];
@@ -95,6 +103,7 @@ export function TabsShell({ activeTab, onChange }: TabsShellProps) {
                         >
                             <Icon className="w-4 h-4" />
                             {translate(g.labelKey)}
+                            {!g.tabs.includes(OPEN_TAB) && <PlanTabLock feature="finance.full" />}
                             {active && (
                                 <motion.div
                                     layoutId="finance-group-underline"
@@ -126,6 +135,7 @@ export function TabsShell({ activeTab, onChange }: TabsShellProps) {
                             >
                                 <Icon className="w-3.5 h-3.5" />
                                 {translate(tab.labelKey)}
+                                {tab.id !== OPEN_TAB && <PlanTabLock feature="finance.full" />}
                             </button>
                         );
                     })}

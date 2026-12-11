@@ -16,6 +16,7 @@ vi.mock("@/lib/authed-fetch", () => ({ authedFetch: (input: string, init?: Reque
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (name: string, args: unknown) => rpc(name, args) } }));
 vi.mock("@/lib/activity-logger", () => ({ activityLogger: { log: vi.fn(async () => undefined), getActivityLogs: vi.fn(async () => ({ data: [], error: null })) } }));
 vi.mock("@/app/actions/permissions", () => ({ toggleUserOverrideAction: vi.fn() }));
+vi.mock("@/hooks/use-plan-feature", () => ({ usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }) }));
 vi.mock("@/lib/order-format-utils", () => ({ getOrderAge: () => "" }));
 vi.mock("framer-motion", () => ({
     motion: new Proxy({}, { get: () => ({ children, className }: { children?: React.ReactNode; className?: string }) => <div className={className}>{children}</div> }),
