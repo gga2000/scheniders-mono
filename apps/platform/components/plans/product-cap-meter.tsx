@@ -1,32 +1,47 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { PRODUCT_CAP_WARN } from "@/hooks/use-product-cap";
 
-/** The products used against the Start cap: amber from 80%, red at the cap. */
-export function ProductCapMeter({ used, limit, label = "meter" }: { used: number; limit: number; label?: "meter" | "near" }) {
-    const { t } = useLanguage();
-    const dir = useTextDir();
+/** The meter's ten steps: five products each on Start's 50. */
+const STEPS = 10;
+
+const FILL: Record<"yellow" | "pink" | "ink", { on: string; off: string }> = {
+    yellow: { on: "bg-amber-600", off: "bg-white/80 dark:bg-white/10" },
+    pink: { on: "bg-rose-600", off: "bg-white/80 dark:bg-white/10" },
+    ink: { on: "bg-(--nav-accent)", off: "bg-white/15" },
+};
+
+/**
+ * The products used against the Start cap as ten steps, like a battery
+ * (Ali, 2026-12-11, look A): amber on the soft yellow card, rose on the pink
+ * one at the cap, the accent on the ink panel.
+ */
+export function ProductCapMeter({
+    used,
+    limit,
+    tone,
+    className,
+}: {
+    used: number;
+    limit: number;
+    tone: "yellow" | "pink" | "ink";
+    className?: string;
+}) {
     const share = limit > 0 ? Math.min(1, used / limit) : 1;
-    const full = used >= limit;
+    const lit = Math.round(share * STEPS);
+    const fill = FILL[tone];
     return (
-        <div className="space-y-1.5" data-testid="product-cap-meter">
-            <div
-                className="h-2 overflow-hidden rounded-full bg-(--card-border)"
-                role="meter"
-                aria-valuemin={0}
-                aria-valuemax={limit}
-                aria-valuenow={Math.min(used, limit)}
-            >
-                <span
-                    className={cn("block h-full rounded-full", full ? "bg-red-500" : share >= PRODUCT_CAP_WARN ? "bg-amber-500" : "bg-emerald-500")}
-                    style={{ width: `${share * 100}%` }}
-                />
-            </div>
-            <p dir={dir} className="text-left text-xs font-medium tabular-nums text-muted-foreground">
-                {t(label === "near" ? "gate.products.near" : "gate.products.meter", { used, limit })}
-            </p>
+        <div
+            className={cn("grid grid-cols-10 gap-1", className)}
+            role="meter"
+            aria-valuemin={0}
+            aria-valuemax={limit}
+            aria-valuenow={Math.min(used, limit)}
+            data-testid="product-cap-meter"
+        >
+            {Array.from({ length: STEPS }, (_, i) => (
+                <span key={i} className={cn("h-2 rounded-full", i < lit ? fill.on : fill.off)} />
+            ))}
         </div>
     );
 }

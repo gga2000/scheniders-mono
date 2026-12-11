@@ -27,13 +27,14 @@ export function OrderShield({ order }: { order: Order }) {
     // Team's (plan switch shield.report), so on Start a click opens its upgrade moment.
     const report = usePlanFeature("shield.report");
     const showUpgrade = useUpgradeStore((s) => s.show);
-    const open = () => (report.allowed ? setReviewOpen(true) : showUpgrade("shield.report"));
     const active = !order.is_return;
     const stoppable = SHIELD_OPEN_STATUSES.has(order.status);
     const shield = useShield(order.phone, active);
     const loading = shield.isPending && normalizeShieldPhone(order.phone) !== null;
 
     const trust = useMemo(() => trustOf(shield.data ?? null), [shield.data]);
+    const open = () =>
+        report.allowed ? setReviewOpen(true) : showUpgrade("shield.report", { score: trust.score, band: trust.band, isNew: trust.isNew });
     const checks = useMemo(
         () => orderChecks({ phone: order.phone, addressDetails: order.address_details, city: order.city }),
         [order.phone, order.address_details, order.city],
