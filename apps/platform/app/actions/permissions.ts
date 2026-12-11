@@ -1,5 +1,6 @@
 "use server";
 
+import { planLockedBody, shopHasFeature } from "@/lib/plan-gate";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireAdminOverUser, requirePlatformAdmin } from "@/lib/auth/require-action-caller";
 
@@ -59,6 +60,14 @@ export async function toggleUserOverrideAction(
     if (!auth.ok) return { success: false, error: auth.error };
 
     const supabase = createSupabaseServiceClient();
+
+    // A per-person exception is a Business tool (permissions.custom). Taking
+    // one away stays open on every plan, so a shop that moved down can tidy up.
+    if (grant !== null) {
+        const plan = await shopHasFeature(supabase, auth.tenantId, "permissions.custom");
+        if (!plan.ok) return { success: false, error: plan.error };
+        if (!plan.allowed) return { success: false, error: planLockedBody("permissions.custom").error };
+    }
 
     try {
         if (grant === null) {

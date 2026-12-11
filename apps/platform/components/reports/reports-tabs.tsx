@@ -3,6 +3,7 @@
 import { Layers, LayoutDashboard, Megaphone, PhoneCall, Truck, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 export const REPORTS_TABS = ["summary", "calls", "delivery", "sources", "team", "batches"] as const;
 export type ReportsTab = (typeof REPORTS_TABS)[number];
@@ -50,6 +51,7 @@ export function ReportsTabs({ active, onChange }: ReportsTabsProps) {
                     >
                         <Icon className="size-4" aria-hidden="true" />
                         {t(`reports.tab.${tab}`)}
+                        {tab !== "summary" && <PlanTabLock feature="reports.full" />}
                     </button>
                 );
             })}

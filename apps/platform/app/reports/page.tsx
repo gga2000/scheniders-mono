@@ -20,6 +20,7 @@ import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-win
 import { presetRange, weekStartFor } from "@/lib/orders/date-presets";
 import { exportReportsToCSV, exportReportsToExcel, printOperationalReport } from "@/lib/reports-export";
 import { InfoTip } from "@/components/finances/summary/info-tip";
+import { PlanGate } from "@/components/plans/plan-gate";
 import { ReportsTabs, isReportsTab, type ReportsTab } from "@/components/reports/reports-tabs";
 import { ReportsDateChip, type ReportDays } from "@/components/reports/reports-date-chip";
 import { ReportsExportMenu } from "@/components/reports/reports-export-menu";
@@ -206,42 +207,46 @@ function ReportsContent() {
                             </div>
                         )}
 
-                        {activeTab === "calls" && (
-                            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                                <ContactHeatmap data={metrics.contactAttempts} />
-                                <TimeAnalysis data={metrics.timeAnalysis} />
-                            </div>
-                        )}
+                        {activeTab !== "summary" && (
+                            <PlanGate feature="reports.full">
+                                {activeTab === "calls" && (
+                                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                                        <ContactHeatmap data={metrics.contactAttempts} />
+                                        <TimeAnalysis data={metrics.timeAnalysis} />
+                                    </div>
+                                )}
 
-                        {activeTab === "delivery" && (
-                            <div className="space-y-5">
-                                <CityPerformance data={metrics.cityPerformance} />
-                                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                                    <RejectionBreakdown data={metrics.rejectionReasons} />
-                                    <ReturnBreakdown data={returnAnalytics} />
-                                </div>
-                            </div>
-                        )}
+                                {activeTab === "delivery" && (
+                                    <div className="space-y-5">
+                                        <CityPerformance data={metrics.cityPerformance} />
+                                        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                                            <RejectionBreakdown data={metrics.rejectionReasons} />
+                                            <ReturnBreakdown data={returnAnalytics} />
+                                        </div>
+                                    </div>
+                                )}
 
-                        {activeTab === "sources" && <SourcesTable data={sources} />}
+                                {activeTab === "sources" && <SourcesTable data={sources} />}
 
-                        {activeTab === "team" && (
-                            <TrueEmployeePerformance
-                                data={employees.employees}
-                                loading={employees.loading}
-                                error={employees.error}
-                                onRefresh={employees.refresh}
-                            />
-                        )}
+                                {activeTab === "team" && (
+                                    <TrueEmployeePerformance
+                                        data={employees.employees}
+                                        loading={employees.loading}
+                                        error={employees.error}
+                                        onRefresh={employees.refresh}
+                                    />
+                                )}
 
-                        {activeTab === "batches" && (
-                            <BatchAnalytics
-                                batches={batches.batches}
-                                summary={batches.summary}
-                                loading={batches.loading}
-                                error={batches.error}
-                                onRefresh={batches.refresh}
-                            />
+                                {activeTab === "batches" && (
+                                    <BatchAnalytics
+                                        batches={batches.batches}
+                                        summary={batches.summary}
+                                        loading={batches.loading}
+                                        error={batches.error}
+                                        onRefresh={batches.refresh}
+                                    />
+                                )}
+                            </PlanGate>
                         )}
                     </>
                 )}

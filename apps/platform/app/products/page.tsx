@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanGate, PlanTabLock } from "@/components/plans/plan-gate";
 import { useState, useMemo, useCallback, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -967,13 +968,19 @@ function ProductsContent() {
                                 )}
                             >
                                 {t(`products.tabs.${tab}`)}
+                                {tab === "supplies" && <PlanTabLock feature="stock.pro" />}
                             </button>
                         ))}
                     </div>
 
                     {activeTab === "categories" && <CategoriesTabV2 />}
                     {activeTab === "attributes" && <AttributesTab />}
-                    {activeTab === "supplies" && <SuppliesTab onEdit={handleEditProduct} onAdd={handleAddSupply} />}
+                    {activeTab === "supplies" && (
+                        // Internal supplies (packaging and the like) are a Business tool (stock.pro).
+                        <PlanGate feature="stock.pro">
+                            <SuppliesTab onEdit={handleEditProduct} onAdd={handleAddSupply} />
+                        </PlanGate>
+                    )}
 
                     {activeTab === "products" && (
                         <div className="space-y-6">

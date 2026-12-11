@@ -30,7 +30,24 @@ import {
 } from "./plan-look";
 
 /** The tools whose moment has its own words; the others use the generic lines with the tool's name. */
-const WORDED: ReadonlySet<PlanFeature> = new Set(["shield.report", "whatsapp.auto", "ads.meta"]);
+export const WORDED: ReadonlySet<PlanFeature> = new Set([
+    "shield.report",
+    "whatsapp.auto",
+    "ads.meta",
+    "reports.full",
+    "payroll",
+    "team.activity",
+    "team.chat",
+    "team.roles",
+    "bots.staff",
+    "vault.cloud",
+    "prime.reports",
+    "finance.full",
+    "team.performance",
+    "price.tests",
+    "stock.pro",
+    "permissions.custom",
+]);
 
 /** The tools whose moment shows a number of the shop's own (hooks/use-plan-gate-numbers.ts). */
 const HERO: ReadonlySet<PlanFeature> = new Set(["shield.report", "whatsapp.auto"]);

@@ -17,7 +17,9 @@ import { useCashPosition } from "@/hooks/use-cash-position";
 import { useOrderCostSnapshots } from "@/hooks/use-order-cost-snapshots";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 import { PageHeader } from "@/components/finances/hub/page-header";
-import { TabsShell, type FinanceTabId } from "@/components/finances/hub/tabs-shell";
+import { OPEN_TAB, TabsShell, type FinanceTabId } from "@/components/finances/hub/tabs-shell";
+import { PlanGate } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { CommandPalette } from "@/components/finances/hub/command-palette";
 import { exportFinanceHubToCSV, printFinanceHubReport } from "@/lib/finance-hub-export";
 
@@ -167,6 +169,7 @@ export default function FinancesPage() {
 
 function FinancesContent() {
     const { t, language } = useLanguage();
+    const fullFinance = usePlanFeature("finance.full");
     const searchParams = useSearchParams();
     const router = useRouter();
     const rawTab = searchParams?.get("tab");
@@ -296,7 +299,10 @@ function FinancesContent() {
                     onPrint={handlePrint}
                 />
 
-                {needsOrders && ordersError ? (
+                {activeTab !== OPEN_TAB && !fullFinance.allowed ? (
+                    // Business opens the full analysis; the courier's payouts stay open (OPEN_TAB).
+                    <PlanGate feature="finance.full">{null}</PlanGate>
+                ) : needsOrders && ordersError ? (
                     <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 max-w-md mx-auto text-center">
                         <h2 className="text-lg font-bold text-rose-700 dark:text-rose-300 mb-1">{t("finances.loadError")}</h2>
                         <p className="text-sm text-muted">{ordersError}</p>

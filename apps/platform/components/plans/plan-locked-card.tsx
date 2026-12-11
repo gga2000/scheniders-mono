@@ -1,11 +1,12 @@
 "use client";
 
 import { featurePlan, type PlanFeature } from "@scheniders/shared/plan-features";
+import { planName } from "@scheniders/shared/plans";
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { PlanBadge } from "./plan-badge";
-import { UpgradeActions } from "./upgrade-panel";
+import { UpgradeActions, WORDED } from "./upgrade-panel";
 import { PLAN_INK, PLAN_INK_MUTED } from "./plan-look";
 
 /**
@@ -15,10 +16,11 @@ import { PLAN_INK, PLAN_INK_MUTED } from "./plan-look";
  * Google Play's copy: the lock and the tool's name only.
  */
 export function PlanLockedCard({ feature }: { feature: PlanFeature }) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const dir = useTextDir();
     const playApp = usePlayApp();
     const needs = featurePlan(feature);
+    const worded = WORDED.has(feature);
     return (
         <section
             data-testid={`plan-locked-${feature}`}
@@ -32,8 +34,12 @@ export function PlanLockedCard({ feature }: { feature: PlanFeature }) {
                 </>
             ) : (
                 <>
-                    <h2 dir={dir} className="text-left text-[22px] font-bold leading-snug">{t(`gate.${feature}.title`)}</h2>
-                    <p dir={dir} className={cn("text-left text-sm leading-relaxed", PLAN_INK_MUTED)}>{t(`gate.${feature}.body`)}</p>
+                    <h2 dir={dir} className="text-left text-[22px] font-bold leading-snug">
+                        {worded ? t(`gate.${feature}.title`) : t("gate.generic.title", { tool: t(`gate.name.${feature}`), plan: planName(needs, language) })}
+                    </h2>
+                    <p dir={dir} className={cn("text-left text-sm leading-relaxed", PLAN_INK_MUTED)}>
+                        {worded ? t(`gate.${feature}.body`) : t("gate.generic.body")}
+                    </p>
                     <UpgradeActions needs={needs} feature={feature} tone="ink" />
                 </>
             )}

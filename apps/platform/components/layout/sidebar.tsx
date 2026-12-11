@@ -1,5 +1,7 @@
 "use client";
 
+import type { PlanFeature } from "@scheniders/shared/plan-features";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import { cn } from "@/lib/utils";
 import {
     Settings,
@@ -42,7 +44,8 @@ type NavItem = {
     key: string;
     icon: ComponentType<{ className?: string }>;
     href: string;
-    subItems?: { key: string; label: string; href: string; tab: string }[];
+    /** `feature`: the plan tool the page is; a lock shows beside it while the shop's plan does not open it. */
+    subItems?: { key: string; label: string; href: string; tab: string; feature?: PlanFeature }[];
 };
 
 /**
@@ -67,7 +70,7 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
                     { key: "nav.allProducts", label: "All Products", href: "/products", tab: "products" },
                     { key: "nav.categories", label: "Categories", href: "/products?tab=categories", tab: "categories" },
                     { key: "nav.attributes", label: "Attributes", href: "/products?tab=attributes", tab: "attributes" },
-                    { key: "nav.internalSupplies", label: "Internal Supplies", href: "/products?tab=supplies", tab: "supplies" },
+                    { key: "nav.internalSupplies", label: "Internal Supplies", href: "/products?tab=supplies", tab: "supplies", feature: "stock.pro" },
                 ],
             },
             // The shop's offers by the step the shopper sees them (order form,
@@ -89,9 +92,9 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
                     // The Finances page's own tabs, then the old, fuller page behind "Advanced".
                     { key: "nav.financesSummary", label: "Summary", href: "/finances", tab: "summary" },
                     { key: "nav.financesExpenses", label: "Expenses", href: "/finances?tab=expenses", tab: "expenses" },
-                    { key: "nav.financesSalaries", label: "Salaries", href: "/finances?tab=salaries", tab: "salaries" },
+                    { key: "nav.financesSalaries", label: "Salaries", href: "/finances?tab=salaries", tab: "salaries", feature: "payroll" },
                     { key: "nav.financesReturns", label: "Returns", href: "/finances?tab=returns", tab: "returns" },
-                    { key: "nav.financesAdvanced", label: "Advanced page", href: "/finances/advanced", tab: "advanced" },
+                    { key: "nav.financesAdvanced", label: "Advanced page", href: "/finances/advanced", tab: "advanced", feature: "finance.full" },
                 ],
             },
             { key: "nav.ads", icon: Megaphone, href: "/ads" },
@@ -338,6 +341,7 @@ export function Sidebar({
                                                             : "bg-zinc-700 group-hover:bg-zinc-500"
                                                     )} />
                                                     {t(subItem.key)}
+                                                    {subItem.feature && <PlanTabLock feature={subItem.feature} className="ml-auto" />}
                                                 </TransitionLink>
                                             </motion.div>
                                         );
