@@ -261,7 +261,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             </AnimatePresence>
 
             {/* The columns follow the room the page has, not the window: the app menu takes its share. */}
-            <div className="@container/editor max-w-[1480px] mx-auto px-3 sm:px-6 pt-4 pb-6">
+            <div className="@container/editor max-w-[1480px] mx-auto px-3 sm:px-6 pt-4 pb-28">
                 {/* The right column gives up room first on a 13" laptop (360 px at the least), so the name keeps one line. */}
                 {/* One column (a narrow window): the product card, then price and stock, then the store page parts.
                     Two columns: price and stock stand beside both, held on screen while the parts scroll by. */}

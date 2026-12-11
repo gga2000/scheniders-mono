@@ -35,6 +35,8 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [open, setOpen] = useState(false);
+    // While the price is being typed it passes through 3, 35, 350: the «تقصد …؟» line waits until the box is left.
+    const [typingPrice, setTypingPrice] = useState(false);
     // The summary line and the open fields swap places, so focus follows: into the first box on open,
     // back to the line on close (it fell to the page when the pressed button left).
     const summaryRef = useRef<HTMLButtonElement>(null);
@@ -110,6 +112,8 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                 {/* The unit sits right after the number; a click anywhere in the box still lands in it. */}
                 <div
                     onClick={() => document.getElementById("product-price")?.focus()}
+                    onFocus={() => setTypingPrice(true)}
+                    onBlur={() => setTypingPrice(false)}
                     className={cn(fieldBox, "h-[62px] cursor-text gap-1.5 px-4", refused && invalidBox)}
                 >
                     <IqdInput
@@ -129,7 +133,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                 {refused && priceError && <FieldError id="product-price-error" message={priceError} />}
                 {/* Prices here are thousands (57 of 59 products are 1,000+): «35» is most likely 35,000. One tap fixes it,
                     nothing changes on its own; a save waits for one of the two answers (a dropped «000» went live at 35 IQD). */}
-                {shortPrice && (
+                {shortPrice && (shortPrice.asked || !typingPrice) && (
                     <div className={cn("mt-2 flex flex-wrap items-center gap-2", shortPrice.asked && "rounded-xl bg-amber-50 p-2.5 dark:bg-amber-500/10")}>
                         {shortPrice.asked && (
                             <span role="alert" dir={textDir} className="w-full text-left text-[14px] font-medium text-amber-900 dark:text-amber-200">

@@ -30,6 +30,15 @@ describe("ProductPriceCard: a price under 1,000", () => {
         expect(screen.getByRole("alert").textContent).toContain("productEditor.price.checkFirst");
     });
 
+    it("waits until the price box is left: typing 35000 passes through 35", () => {
+        card(35, { asked: false, onKeep: vi.fn() });
+        const input = screen.getByLabelText("products.ed.price");
+        fireEvent.focus(input);
+        expect(screen.queryByText("productEditor.price.thousands")).toBeNull();
+        fireEvent.blur(input);
+        expect(screen.getByText("productEditor.price.thousands")).toBeTruthy();
+    });
+
     it("shows nothing when the page has no doubt", () => {
         card(35, null);
         expect(screen.queryByText("productEditor.price.thousands")).toBeNull();
