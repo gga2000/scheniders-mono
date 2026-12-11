@@ -23,7 +23,7 @@ export function NewCardPrice({ m }: { m: OrderCardModel }) {
     const pill = "inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 font-mono font-bold text-rose-700 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-300";
 
     return (
-        <div data-card-area="money" data-card-price="" className="flex w-[140px] flex-shrink-0 flex-col items-end justify-center gap-0.5 self-stretch whitespace-nowrap pt-8 text-right @min-[1260px]/new-card:w-[150px]">
+        <div data-card-area="money" data-card-price="" className="flex w-[140px] flex-shrink-0 flex-col items-end justify-center gap-0.5 self-stretch whitespace-nowrap text-right @min-[1260px]/new-card:w-[150px]">
             <p data-card-price-part="label" className="text-[11px] text-muted dark:text-[#A1A1A1]">{t("orders.card.total")}</p>
             {paid ? (
                 <>
