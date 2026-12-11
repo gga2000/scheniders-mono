@@ -4156,10 +4156,10 @@ export const ar: Record<string, string> = {
     "attributes.value.unset": "غير محدد",
     "attributes.value.clear": "مسح",
     "attributes.value.listPlaceholder": "برغموت، ياسمين، عنبر",
-    "attributes.value.listHelp": "افصل الكلمات بفاصلة.",
+    "attributes.value.listHelp": "فرّق بين الكلمات بفارزة.",
     "attributes.value.noTaxonomy": "لحد هسه ما عرّفت أي خاصية.",
     "attributes.value.defineThem": "عرّفها",
-    "attributes.value.manage": "إدارة الخصائص",
+    "attributes.value.manage": "عدّل قائمة المواصفات",
 
     // Sub-tabs
     // KPI header

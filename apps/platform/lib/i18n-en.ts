@@ -3721,7 +3721,7 @@ export const en: Record<string, string> = {
     "attributes.value.listHelp": "Separate words with a comma.",
     "attributes.value.noTaxonomy": "You haven't defined any attributes yet.",
     "attributes.value.defineThem": "Define them",
-    "attributes.value.manage": "Manage attributes",
+    "attributes.value.manage": "Edit the specs list",
 
     // Sub-tabs
     // KPI header

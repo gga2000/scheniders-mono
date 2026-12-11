@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import type { ProductAttributeDef } from "@scheniders/shared";
@@ -202,7 +203,7 @@ function Field({
                     <button
                         type="button"
                         onClick={onClear}
-                        className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground"
+                        className="-my-2 -me-2 inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-[var(--background)] hover:text-foreground"
                     >
                         <X className="w-3 h-3" />
                         {t("attributes.value.clear")}
@@ -217,14 +218,20 @@ function Field({
 /** The product's specs, from the shop's own list (/products?tab=attributes). Changes wait for «احفظ». */
 export function ProductAttributesSection({ changes }: { changes: SpecChanges }) {
     const { t } = useLanguage();
-    const { data: defs = [] } = useAttributeDefsQuery();
+    const { data: defs = [], refetch } = useAttributeDefsQuery();
+    // The shop's list opens in another tab, so specs held here are not lost on the way; it is read again on return.
+    useEffect(() => {
+        const onFocus = () => void refetch();
+        window.addEventListener("focus", onFocus);
+        return () => window.removeEventListener("focus", onFocus);
+    }, [refetch]);
 
     if (defs.length === 0) {
         return (
             <EditorChapter id="section-attributes" title={t("products.ed.nav.details")}>
                 <p className="text-sm text-muted">
                     {t("attributes.value.noTaxonomy")}{" "}
-                    <Link href="/products?tab=attributes" className="underline hover:no-underline">
+                    <Link href="/products?tab=attributes" target="_blank" rel="noopener" className="underline hover:no-underline">
                         {t("attributes.value.defineThem")}
                     </Link>
                 </p>
@@ -237,7 +244,7 @@ export function ProductAttributesSection({ changes }: { changes: SpecChanges }) 
             id="section-attributes"
             title={t("products.ed.nav.details")}
             actions={
-                <Link href="/products?tab=attributes" className="text-sm text-muted underline hover:no-underline">
+                <Link href="/products?tab=attributes" target="_blank" rel="noopener" className="text-sm text-muted underline hover:no-underline">
                     {t("attributes.value.manage")}
                 </Link>
             }

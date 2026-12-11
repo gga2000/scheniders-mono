@@ -1071,10 +1071,12 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
 
     // Save
     /**
-     * `afterCreate` runs once a new product exists, before its page opens: what waits beside it (picked photos) goes up then.
-     * `next` (new product only): stay on an empty form for the next product instead of opening the saved one.
+     * `afterCreate` runs once a new product exists, before its page opens: what waits beside it (picked photos, specs) goes up then.
+     * It answers false when some of that did not go up.
+     * `next` (new product only): stay on an empty form for the next product instead of opening the saved one,
+     * unless `afterCreate` answered false: then the saved one opens, so what failed can be added there.
      */
-    const save = useCallback(async (opts?: { afterCreate?: (id: string) => Promise<unknown>; next?: boolean }) => {
+    const save = useCallback(async (opts?: { afterCreate?: (id: string) => Promise<boolean>; next?: boolean }) => {
         setRefusal(null);
         const refuse = (field: EditorInvalidField, message: string) => {
             setRefusal({ field, message });
@@ -1252,9 +1254,10 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     }
                 }
 
-                if (newProduct && opts?.afterCreate) await opts.afterCreate(newProduct.id);
+                const heldSent = newProduct && opts?.afterCreate ? await opts.afterCreate(newProduct.id) : true;
                 clearDraft();
-                if (newProduct && opts?.next) {
+                // Something that waited beside it did not go up: open the new product rather than clear it away.
+                if (newProduct && opts?.next && heldSent) {
                     // The form clears at once; the list row (refreshRowOf, below) and the guide catch up behind it.
                     // The next product usually sits on the same shelf: keep where it goes and whether it shows.
                     const fresh = { ...emptyForm, category_id: formData.category_id, is_visible: formData.is_visible, status: formData.status };
@@ -1265,7 +1268,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     if (tenantId) void queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) });
                     return true;
                 }
-                toast.success(t("products.created"));
+                // When something beside it failed, its own toast already says the product was added.
+                if (heldSent) toast.success(t("products.created"));
                 if (newProduct) {
                     // The edit page finds the product in the list: put the row there first.
                     await refreshProductRows(queryClient, tenantId, [newProduct.id]);

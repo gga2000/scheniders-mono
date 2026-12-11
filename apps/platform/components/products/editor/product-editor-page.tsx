@@ -137,11 +137,13 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         window.addEventListener("beforeunload", warn);
         return () => window.removeEventListener("beforeunload", warn);
     }, [held]);
+    /** True when every held photo and spec went up. */
     const sendHeld = async (createdId?: string) => {
         setSendingHeld(true);
-        await photos.apply(createdId, editor.swapMainPhoto);
-        await specs.apply(createdId);
+        const photosSent = await photos.apply(createdId, editor.swapMainPhoto);
+        const specsSent = await specs.apply(createdId);
         setSendingHeld(false);
+        return photosSent && specsSent;
     };
     // A price under 1,000 is asked about once before it saves («35» meant 35,000); «لا، 35 صحيح» keeps that number.
     const [smallPriceOk, setSmallPriceOk] = useState<number | null>(null);
@@ -158,10 +160,16 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         setPriceAsked(false);
         // A new product's photos and specs go under the id the save makes, before its edit page opens.
         if (mode === "create") {
-            if (!(await editor.save({ afterCreate: sendHeld, next })) || !next) return;
+            let heldSent = true;
+            const saved = await editor.save({ afterCreate: async (id) => (heldSent = await sendHeld(id)), next });
+            // A held photo or spec that did not go up opens the new product (the toast says what to add again)
+            // instead of being cleared away for the next one.
+            if (!saved || !next || !heldSent) return;
             photos.clear();
             specs.clear();
-            moreRows.openRows.forEach((id) => moreRows.close(id));
+            // The part the last product used stays open for the next one (shops fill the same specs for each perfume).
+            const parts = Object.values(PART) as string[];
+            moreRows.openRows.forEach((id) => !parts.includes(id) && moreRows.close(id));
             window.scrollTo({ top: 0, behavior: "smooth" });
             document.getElementById("product-name")?.focus({ preventScroll: true });
             return;
@@ -270,7 +278,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 {/* The right column gives up room first on a 13" laptop (360 px at the least), so the name keeps one line. */}
                 {/* One column (a narrow window): the product card, then price and stock, then the store page parts.
                     Two columns: price and stock stand beside both, held on screen while the parts scroll by. */}
-                <div className="grid grid-cols-1 items-start gap-5 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_clamp(360px,32cqi,440px)] @min-[1060px]/editor:grid-rows-[auto_1fr]">
+                {/* A field reached by Tab or a jump stops above the save bar, never under it. */}
+                <div className="grid grid-cols-1 items-start gap-5 [&_button]:scroll-mb-28 [&_input]:scroll-mb-28 [&_textarea]:scroll-mb-28 @min-[1060px]/editor:grid-cols-[minmax(0,1fr)_clamp(360px,32cqi,440px)] @min-[1060px]/editor:grid-rows-[auto_1fr]">
                     <div className="min-w-0 space-y-5 @max-[1060px]/editor:order-1">
                         <ProductMainCard
                             formData={formData}
