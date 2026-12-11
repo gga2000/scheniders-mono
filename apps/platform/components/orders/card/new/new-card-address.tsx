@@ -61,7 +61,7 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
         );
     }
     return (
-        <div data-card-area="address" className="hidden w-[176px] min-w-[176px] flex-shrink-0 flex-col items-end gap-2 @min-[1260px]/new-card:flex">
+        <div data-card-area="address" className="hidden w-[176px] min-w-[176px] flex-shrink-0 flex-col items-end justify-center gap-2 self-stretch @min-[1260px]/new-card:flex">
             {/* A route, read top to bottom like directions (Ali, round 13 "B"): governorate
                 with its list number, the area with a pin, the nearest landmark, joined by a
                 dotted line through the step marks on the right. */}
