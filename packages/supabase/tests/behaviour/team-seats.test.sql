@@ -174,3 +174,11 @@ SELECT pg_temp.check(
 SELECT set_config('test.role', '', false);
 SELECT set_config('test.uid', '', false);
 SELECT set_config('test.member_of', '', false);
+
+-- 13. The seats follow the plan the shop's tools follow (20261210234119):
+-- a starter shop on trial counts Team's seats; a demo store has no cap.
+INSERT INTO public.tenants (id, plan, status) VALUES ('40000000-0000-4000-8000-000000000004', 'starter', 'trial');
+INSERT INTO public.tenants (id, plan, is_demo) VALUES ('40000000-0000-4000-8000-000000000005', 'starter', true);
+SELECT pg_temp.check(public.team_seat_limit('40000000-0000-4000-8000-000000000004') = 6, 'a starter shop on trial has Team''s seats');
+SELECT pg_temp.check(public.team_seat_limit('40000000-0000-4000-8000-000000000005') IS NULL, 'the demo store has no seat cap');
+SELECT pg_temp.check(public.team_seat_limit('40000000-0000-4000-8000-000000000001') = 2, 'a paying starter shop keeps Start''s seats');

@@ -166,9 +166,18 @@ SELECT pg_temp.check(
   (SELECT jsonb_array_length(trust_steps) = 1 AND trust_steps -> 0 ->> 'src' = 'own'
      FROM shield.trust('d0000000-0000-4000-8000-00000000000d', ARRAY['0770000001'])),
   'trust in the demo store is its own record only');
+-- R1 is on Team since section 1: the network average beside its own rate is
+-- the Shield report's (plan switch shield.report, 20261210234119).
 SET test.tenant = '10000000-0000-4000-8000-000000000001';
 SELECT pg_temp.check((SELECT network_stores FROM public.shield_store_score(30)) = 3,
   'the network average counts the three real stores');
+UPDATE public.tenants SET plan = 'starter' WHERE id = '10000000-0000-4000-8000-000000000001';
+SELECT pg_temp.check((SELECT network_stores IS NULL AND network_rate IS NULL FROM public.shield_store_score(30)),
+  'a shop paying for Start sees its own numbers and no network average');
+UPDATE public.tenants SET status = 'trial' WHERE id = '10000000-0000-4000-8000-000000000001';
+SELECT pg_temp.check((SELECT network_stores FROM public.shield_store_score(30)) = 3,
+  'a Start shop on trial sees the network average (the trial is Team)');
+UPDATE public.tenants SET plan = 'growth', status = 'active' WHERE id = '10000000-0000-4000-8000-000000000001';
 SET test.tenant = 'd0000000-0000-4000-8000-00000000000d';
 SELECT pg_temp.check((SELECT network_stores IS NULL AND network_rate IS NULL AND own_finished = 41 FROM public.shield_store_score(30)),
   'the demo store sees its own numbers and no network average');
