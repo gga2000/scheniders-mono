@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, Landmark, MapPin } from "lucide-react";
+import { AlertTriangle, Landmark, MapPin, Signpost } from "lucide-react";
 import { COD_RISK_REASON_LABELS, codRiskReasonsOf } from "@scheniders/shared";
 import { HighlightedText } from "@scheniders/ui/highlighted-text";
 import { governorateNumber } from "@/lib/address-validator";
@@ -72,7 +72,7 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
                     </span>
                 </RouteStep>
                 <RouteStep
-                    last={!landmark}
+                    last={!landmark && !street}
                     mark={
                         details ? (
                             <StepCircle tone="area"><MapPin className="h-[11px] w-[11px]" strokeWidth={2.4} /></StepCircle>
@@ -89,22 +89,23 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
                             "address_details",
                             details,
                             area ? (
-                                <>
-                                    <span data-address-area="" dir="auto" className="truncate text-right text-[14.5px] font-bold leading-5 text-foreground">
-                                        <HighlightedText text={area} query={localSearchQuery} />
-                                    </span>
-                                    {street && (
-                                        <span dir="auto" className="line-clamp-2 text-right text-[12px] leading-snug text-muted">
-                                            <HighlightedText text={street} query={localSearchQuery} />
-                                        </span>
-                                    )}
-                                </>
+                                <span data-address-area="" dir="auto" className="truncate text-right text-[14.5px] font-bold leading-5 text-foreground">
+                                    <HighlightedText text={area} query={localSearchQuery} />
+                                </span>
                             ) : (
                                 <span className="text-[13px] leading-5 text-muted">{t("orders.card.noAddressDetails")}</span>
                             ),
                         )}
                     </span>
                 </RouteStep>
+                {street && (
+                    // Every line after the area carries a mark (Ali, round 14): the street a signpost.
+                    <RouteStep last={!landmark} mark={<StepCircle tone="street"><Signpost className="h-[10.5px] w-[10.5px]" strokeWidth={2.4} /></StepCircle>}>
+                        <span data-address-street="" dir="auto" className="line-clamp-2 text-right text-[12.5px] leading-[18px] text-muted">
+                            <HighlightedText text={street} query={localSearchQuery} />
+                        </span>
+                    </RouteStep>
+                )}
                 {landmark && (
                     <RouteStep last mark={<StepCircle tone="landmark"><Landmark className="h-[10.5px] w-[10.5px]" strokeWidth={2.4} /></StepCircle>}>
                         <span data-address-landmark="" dir="auto" className="line-clamp-2 text-right text-[12.5px] font-medium leading-[18px] text-stone-600 dark:text-white/70">
@@ -143,14 +144,14 @@ function NumberTile({ n }: { n: number }) {
     );
 }
 
-function StepCircle({ tone, children }: { tone: "area" | "landmark"; children: ReactNode }) {
+function StepCircle({ tone, children }: { tone: "area" | "street" | "landmark"; children: ReactNode }) {
     return (
         <span
             className={cn(
                 "flex h-[18px] w-[18px] items-center justify-center rounded-full border",
-                tone === "area"
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300"
-                    : "border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300",
+                tone === "area" && "border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300",
+                tone === "street" && "border-sky-200 bg-sky-50 text-sky-600 dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300",
+                tone === "landmark" && "border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300",
             )}
         >
             {children}
