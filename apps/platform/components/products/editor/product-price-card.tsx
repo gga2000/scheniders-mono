@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Store } from "lucide-react";
+import { Store } from "lucide-react";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn, formatCount } from "@/lib/utils";
 import { IqdInput } from "./iqd-input";
-import { CardTitle, FieldError, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
+import { CardTitle, EditCue, FieldError, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
 
 interface ProductPriceCardProps {
     formData: ProductEditorFormData;
@@ -115,6 +115,8 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                         id="product-price"
                         aria-required
                         autoWidth
+                        // An example in the real range says it is whole dinars (57 of 59 prices are 1,000 or more, 10 Dec).
+                        placeholder={t("productEditor.price.example")}
                         value={formData.price || 0}
                         onChange={(v) => updateField("price", v)}
                         aria-invalid={refused || undefined}
@@ -156,8 +158,8 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                         <Store aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted" />
                         <span dir={textDir}>{t("productEditor.price.website", { price: formatCount(formData.website_price) })}</span>
                         {onWebsitePrice && (
-                            <button type="button" onClick={onWebsitePrice} className="font-semibold underline-offset-2 hover:underline">
-                                {t("productEditor.edit")}
+                            <button type="button" onClick={onWebsitePrice} className="group">
+                                <EditCue label={t("productEditor.edit")} />
                             </button>
                         )}
                     </p>
@@ -171,13 +173,10 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     onClick={() => toggleExtras(true)}
                     aria-expanded={false}
                     aria-controls="product-price-extras"
-                    className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--background)] px-3.5 py-2.5 text-left text-[14px] hover:bg-[var(--card-border)]/50 transition-colors"
+                    className="group mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--background)] px-3.5 py-2.5 text-left text-[14px] hover:bg-[var(--card-border)]/50 transition-colors"
                 >
                     <span dir={textDir} className="min-w-0 truncate tabular-nums text-foreground/85">{summary}</span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-foreground">
-                        {anyExtra ? t("productEditor.edit") : t("productEditor.add")}
-                        <ChevronDown className="h-3.5 w-3.5" />
-                    </span>
+                    <EditCue label={anyExtra ? t("productEditor.edit") : t("productEditor.add")} />
                 </button>
             ) : (
                 <div id="product-price-extras" className="mt-3 rounded-xl bg-[var(--background)] p-3.5">
@@ -188,10 +187,9 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                             onClick={() => toggleExtras(false)}
                             aria-expanded
                             aria-controls="product-price-extras"
-                            className="inline-flex items-center gap-1 text-[13px] font-semibold text-foreground"
+                            className="group"
                         >
-                            {t("productEditor.close")}
-                            <ChevronDown className="h-3.5 w-3.5 rotate-180" />
+                            <EditCue label={t("productEditor.close")} open />
                         </button>
                     </div>
                     <div className="flex gap-3">

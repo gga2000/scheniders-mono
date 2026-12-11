@@ -274,6 +274,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
                                         out={isOut(image.image_url)}
                                         onRestore={() => changes?.restore(image.image_url)}
                                         onMakeMain={onMakeMain && (() => onMakeMain(image))}
+                                        swapped={changes?.swap?.imageId === image.id}
                                         altOpen={altFor === image.id}
                                         onAlt={() => setAltFor(altFor === image.id ? null : image.id)}
                                         onUpdate={(alt) => saveAlt(image, alt)}
@@ -531,6 +532,7 @@ function SortableImageItem({
     out = false,
     onRestore,
     onMakeMain,
+    swapped = false,
     altOpen = false,
     onAlt,
 }: {
@@ -546,6 +548,8 @@ function SortableImageItem({
     onRestore?: () => void;
     /** Puts this photo in the main place (the main one takes its place here). */
     onMakeMain?: () => void;
+    /** The main photo, here until «احفظ» swaps them: the yellow edge of every change that waits. */
+    swapped?: boolean;
     altOpen?: boolean;
     onAlt?: () => void;
 }) {
@@ -579,8 +583,9 @@ function SortableImageItem({
                           ...attributes,
                           ...listeners,
                           role: "group",
-                          "aria-label": place ? `${t("productEditor.photo.place", { n: place })} · ${t("products.ed.gallery.reorder")}` : t("products.ed.gallery.reorder"),
+                          "aria-label": [place && t("productEditor.photo.place", { n: place }), swapped && t("productEditor.photo.swapped"), t("products.ed.gallery.reorder")].filter(Boolean).join(" · "),
                       })}
+                title={swapped ? t("productEditor.photo.swapped") : undefined}
                 className={`group relative w-[52px] h-[52px] shrink-0 snap-start rounded-xl overflow-hidden bg-[var(--card-border)]/40 ${out ? "" : "cursor-grab active:cursor-grabbing"} outline-none! ${isDragging ? "shadow-lg scale-105" : ""} transition-all`}
             >
                 <img src={image.image_url} alt={image.alt_text || t("products.ed.gallery.galleryAlt")} className={`w-full h-full object-cover ${out ? outImg : ""}`} draggable={false} />
@@ -588,7 +593,7 @@ function SortableImageItem({
                     with a white edge inside, so it shows on any photo. */}
                 <span
                     aria-hidden
-                    className={`pointer-events-none absolute inset-0 rounded-xl group-focus-visible:shadow-[inset_0_0_0_3px_var(--foreground),inset_0_0_0_5px_white] ${altOpen ? "shadow-[inset_0_0_0_2px_var(--ink)]" : ""}`}
+                    className={`pointer-events-none absolute inset-0 rounded-xl group-focus-visible:shadow-[inset_0_0_0_3px_var(--foreground),inset_0_0_0_5px_white] ${altOpen ? "shadow-[inset_0_0_0_2px_var(--ink)]" : swapped ? "shadow-[inset_0_0_0_2px_var(--nav-accent)]" : ""}`}
                 />
                 {/* Two quiet corners, so the photo still shows between them: take it out, and a menu for the
                     rest (worded, not an icon to guess). */}

@@ -6,7 +6,7 @@ import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { parseStorefrontStock } from "@/lib/storefront-stock";
 import { cn, parseWholeNumber } from "@/lib/utils";
-import { CardTitle, editorCard, fieldBox, fieldLabel } from "./editor-card";
+import { CardTitle, EditCue, editorCard, fieldBox, fieldLabel } from "./editor-card";
 
 /**
  * Units on the shelf. A product sold in sizes keeps its stock on its sizes
@@ -97,11 +97,12 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
             />
         </span>
     ) : (
-        <button type="button" onClick={() => setAlertOpen(true)} className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">
+        <button type="button" onClick={() => setAlertOpen(true)} className="group inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">
             <Bell className="h-3.5 w-3.5" aria-hidden />
             <span dir={textDir} className="tabular-nums">
-                {t("productEditor.stock.alert", { n: String(formData.low_stock_threshold) })} · <b className="font-semibold text-foreground">{t("productEditor.edit")}</b>
+                {t("productEditor.stock.alert", { n: String(formData.low_stock_threshold) })}
             </span>
+            <EditCue label={t("productEditor.edit")} />
         </button>
     );
 

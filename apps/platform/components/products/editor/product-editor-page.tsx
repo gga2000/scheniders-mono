@@ -137,7 +137,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     }, [photosHeld]);
     const sendPhotos = async (createdId?: string) => {
         setPhotosSaving(true);
-        await photos.apply(createdId);
+        await photos.apply(createdId, editor.swapMainPhoto);
         setPhotosSaving(false);
     };
     // A price under 1,000 is asked about once before it saves («35» meant 35,000); «لا، 35 صحيح» keeps that number.
@@ -304,7 +304,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 discountPercentage={editor.discountPercentage}
                                 showCost={editor.showCost}
                                 priceError={refusedWith("price")}
-                                onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.link, "product-website-price")}
+                                onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.storePrice, "product-website-price")}
                                 changed={anyChanged("price", "compare_at_price", "cost")}
                                 shortPrice={priceToCheck ? { asked: priceAsked, onKeep: () => setSmallPriceOk(formData.price) } : null}
                             />
@@ -351,6 +351,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         photosSaving={photosSaving}
                         onSave={() => void saveAll()}
                         onSaveNext={mode === "create" && !guideFocus ? () => void saveAll(true) : undefined}
+                        withCategory={!guideFocus}
                         onJump={jumpTo}
                         onDiscard={discardAll}
                     />

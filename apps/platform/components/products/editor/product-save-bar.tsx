@@ -60,6 +60,8 @@ interface ProductSaveBarProps {
     onDiscard: () => void;
     /** New product only: saves it and opens an empty form for the next one. */
     onSaveNext?: () => void;
+    /** New product: the category chip beside the name is on the page (the setup guide hides it). */
+    withCategory?: boolean;
     /** Edit only: a changed thing's name in the bar takes you to it. */
     onJump?: (key: string) => void;
 }
@@ -77,7 +79,7 @@ const saveButton =
  * changed, with «رجّعه» and «احفظ». A new product shows what it still needs
  * instead, with nothing red until a save is refused.
  */
-export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, photosChanged = 0, photosSaving = false, onSave: save, onDiscard, onSaveNext, onJump }: ProductSaveBarProps) {
+export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, photosChanged = 0, photosSaving = false, onSave: save, onDiscard, onSaveNext, withCategory = false, onJump }: ProductSaveBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const { formData: f } = editor;
@@ -92,6 +94,8 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
             // The photo's target is its drop zone: a click there opens the file picker, a focus alone did nothing.
             !f.is_supply && { key: "photo", done: !!f.image_url, required: false, focus: "product-photo", click: true },
             { key: "name", done: !!f.name.trim(), required: true, focus: "product-name" },
+            // Optional like the photo: a plus until picked, and a click opens its list.
+            withCategory && !f.is_supply && { key: "category", done: !!f.category_id, required: false, focus: "product-category", click: true },
             !f.is_supply && { key: "price", done: f.price > 0, required: true, focus: "product-price" },
             hasStock && { key: "stock", done: f.stock_quantity > 0, required: false, focus: "product-stock" },
         ];

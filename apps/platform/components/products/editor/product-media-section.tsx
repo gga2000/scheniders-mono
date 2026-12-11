@@ -25,16 +25,23 @@ interface ProductMediaSectionProps {
 export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true, photoChanges }: ProductMediaSectionProps) {
     const [editorOpen, setEditorOpen] = useState(false);
     const { t } = useLanguage();
+    // A swap waiting for «احفظ» shows its photo as the main one; any new main photo ends it.
+    const swap = photoChanges?.swap ?? null;
+    const setMain = (url: string) => {
+        photoChanges?.cancelSwap();
+        updateField("image_url", url);
+    };
 
     const upload = (
         // The setup guide lights this field alone, not the whole box.
         <div data-guide="product-media">
             <ProductImageUpload
-                value={formData.image_url}
-                onChange={(url) => updateField("image_url", url)}
+                value={swap?.rowUrl ?? formData.image_url}
+                onChange={setMain}
                 productId={productId}
                 hero={bare}
-                onEdit={bare && formData.image_url ? () => setEditorOpen(true) : undefined}
+                // Cropping works on the saved main photo: not while another one waits to take its place.
+                onEdit={bare && formData.image_url && !swap ? () => setEditorOpen(true) : undefined}
                 // Photos first: a shop picks all of a product's photos at once, the first is the main one.
                 onMoreFiles={bare && withGallery && photoChanges && !formData.is_supply ? photoChanges.add : undefined}
             />
@@ -73,15 +80,8 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                             productId={productId}
                             compact
                             changes={photoChanges}
-                            // A swap, both waiting for «احفظ»: the small photo goes up, the main one takes its place.
-                            onMakeMain={
-                                photoChanges && formData.image_url
-                                    ? (image) => {
-                                          photoChanges.edit(image.id, { image_url: formData.image_url });
-                                          updateField("image_url", image.image_url);
-                                      }
-                                    : undefined
-                            }
+                            // A swap waiting for «احفظ»: the small photo goes up, the main one takes its place.
+                            onMakeMain={photoChanges && formData.image_url ? (image) => photoChanges.makeMain(image, formData.image_url) : undefined}
                         />
                     )}
                     <div className="w-[260px] shrink-0">{upload}</div>
@@ -98,7 +98,7 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                     onClose={() => setEditorOpen(false)}
                     imageUrl={formData.image_url}
                     onSave={async (edited) => {
-                        updateField("image_url", await uploadProductImage(edited, productId));
+                        setMain(await uploadProductImage(edited, productId));
                         setEditorOpen(false);
                     }}
                 />

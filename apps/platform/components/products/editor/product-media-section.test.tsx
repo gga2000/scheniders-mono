@@ -3,9 +3,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ProductMediaSection } from "./product-media-section";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
+import type { PhotoChanges } from "./use-photo-changes";
 
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k }) }));
-vi.mock("../product-image-upload", () => ({ ProductImageUpload: () => null }));
+vi.mock("../product-image-upload", () => ({
+    ProductImageUpload: ({ value, onChange }: { value: string; onChange: (url: string) => void }) => (
+        <button type="button" data-testid="main" onClick={() => onChange("https://img.example/new.jpg")}>
+            {value}
+        </button>
+    ),
+}));
 vi.mock("../product-gallery-section", () => ({ ProductGallerySection: () => null }));
 vi.mock("@/lib/upload-product-image", () => ({ uploadProductImage: vi.fn() }));
 
@@ -36,5 +43,18 @@ describe("ProductMediaSection image editor", () => {
 
         fireEvent.click(screen.getByText("products.ed.editImage"));
         expect(screen.getByText("products.img.title")).toBeTruthy();
+    });
+});
+
+describe("ProductMediaSection main photo swap", () => {
+    it("shows the photo waiting to become main, and a new main photo ends the swap", () => {
+        const cancelSwap = vi.fn();
+        const updateField = vi.fn();
+        const changes = { swap: { imageId: "b", rowUrl: "https://img.example/b.jpg", mainUrl: form.image_url }, cancelSwap } as unknown as PhotoChanges;
+        render(<ProductMediaSection formData={form} updateField={updateField} productId="p1" bare photoChanges={changes} />);
+        expect(screen.getByTestId("main").textContent).toBe("https://img.example/b.jpg");
+        fireEvent.click(screen.getByTestId("main"));
+        expect(cancelSwap).toHaveBeenCalledTimes(1);
+        expect(updateField).toHaveBeenCalledWith("image_url", "https://img.example/new.jpg");
     });
 });

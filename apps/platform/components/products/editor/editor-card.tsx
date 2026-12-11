@@ -1,7 +1,8 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
+import { ChevronDown, CircleAlert } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { cn } from "@/lib/utils";
 
 /** One white card on the sand, the same in both columns of the product page. */
 export const editorCard = "rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5";
@@ -58,5 +59,20 @@ export function CardTitle({ title, hint, aside, required, changed }: { title: st
             </h2>
             {aside}
         </div>
+    );
+}
+
+/**
+ * The one way the page says «عدّل» / «أضف» / «سكّر» on something that opens: bold ink words and a small
+ * arrow, underlined when its row is hovered. Three looks (a grey pill, a bold word after a dot, a tile
+ * corner) read as three different kinds of control.
+ */
+export function EditCue({ label, open = false, id }: { label: string; open?: boolean; id?: string }) {
+    const textDir = useTextDir();
+    return (
+        <span id={id} dir={textDir} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-foreground underline-offset-4 group-hover:underline">
+            {label}
+            <ChevronDown aria-hidden className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+        </span>
     );
 }

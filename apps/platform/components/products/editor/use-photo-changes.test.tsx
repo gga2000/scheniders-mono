@@ -13,7 +13,11 @@ const deleteImage = vi.fn();
 const removeImported = vi.fn();
 const upload = vi.fn();
 const toastError = vi.fn();
+const invalidateQueries = vi.fn();
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries }) }));
+vi.mock("@/lib/product-write-error", () => ({ productWriteErrorKey: () => "products.errors.changedElsewhere" }));
 vi.mock("@/hooks/use-product-images-query", () => ({
+    productImageKeys: { list: (id: string) => ["product_images", "list", id] },
     useProductImagesQuery: () => ({ data: saved }),
     useAddProductImageMutation: () => ({ mutateAsync: addImage }),
     useUpdateProductImageMutation: () => ({ mutateAsync: updateImage }),
@@ -33,7 +37,7 @@ const photo = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 
 describe("usePhotoChanges", () => {
     beforeEach(() => {
-        for (const m of [addImage, updateImage, reorder, deleteImage, removeImported, toastError]) m.mockReset().mockResolvedValue(undefined);
+        for (const m of [addImage, updateImage, reorder, deleteImage, removeImported, toastError, invalidateQueries]) m.mockReset().mockResolvedValue(undefined);
         upload.mockReset().mockResolvedValue({ error: null });
         vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
     });
@@ -124,12 +128,64 @@ describe("usePhotoChanges", () => {
         expect(result.current.count).toBe(2);
     });
 
-    it("counts a swap taken back as no change", () => {
+    it("holds a main photo swap: shows it, counts it once, and the same photo takes it back", () => {
         const { result } = renderHook(() => usePhotoChanges("p1"));
-        act(() => result.current.changes.edit("a", { image_url: "main.jpg" }));
+        act(() => result.current.changes.makeMain(saved[1], "main.jpg"));
+        expect(result.current.changes.swap).toEqual({ imageId: "b", rowUrl: "b.jpg", mainUrl: "main.jpg" });
+        expect(result.current.changes.arrange(saved).map((i) => i.image_url)).toEqual(["a.jpg", "main.jpg", "c.jpg"]);
         expect(result.current.count).toBe(1);
-        act(() => result.current.changes.edit("a", { image_url: "a.jpg" }));
+        // Another photo replaces the swap; the first one goes back to how it was.
+        act(() => result.current.changes.makeMain(saved[2], "main.jpg"));
+        expect(result.current.changes.arrange(saved).map((i) => i.image_url)).toEqual(["a.jpg", "b.jpg", "main.jpg"]);
+        expect(result.current.count).toBe(1);
+        act(() => result.current.changes.makeMain(saved[2], "main.jpg"));
+        expect(result.current.changes.swap).toBeNull();
         expect(result.current.count).toBe(0);
+    });
+
+    it("sends the swap first, in one step, then the rest", async () => {
+        const calls: string[] = [];
+        const swapMain = vi.fn(async () => {
+            calls.push("swap");
+        });
+        deleteImage.mockImplementation(async () => {
+            calls.push("delete");
+        });
+        const { result } = renderHook(() => usePhotoChanges("p1"));
+        act(() => {
+            result.current.changes.makeMain(saved[1], "main.jpg");
+            result.current.changes.remove({ url: "a.jpg", imageId: "a" });
+        });
+        let ok = false;
+        await act(async () => {
+            ok = await result.current.apply(undefined, swapMain);
+        });
+        expect(ok).toBe(true);
+        expect(swapMain).toHaveBeenCalledWith("b", "main.jpg");
+        expect(calls).toEqual(["swap", "delete"]);
+        expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["product_images", "list", "p1"] });
+        expect(updateImage).not.toHaveBeenCalled();
+        expect(result.current.changes.swap).toBeNull();
+        expect(result.current.count).toBe(0);
+    });
+
+    it("sends nothing else when the swap is refused, and keeps every change for the next save", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const swapMain = vi.fn().mockRejectedValue(new Error("changed elsewhere"));
+        const { result } = renderHook(() => usePhotoChanges("p1"));
+        act(() => {
+            result.current.changes.makeMain(saved[1], "main.jpg");
+            result.current.changes.remove({ url: "main.jpg", imageId: "b" });
+        });
+        let ok = true;
+        await act(async () => {
+            ok = await result.current.apply(undefined, swapMain);
+        });
+        expect(ok).toBe(false);
+        expect(deleteImage).not.toHaveBeenCalled();
+        expect(toastError).toHaveBeenCalledWith("products.errors.changedElsewhere");
+        expect(result.current.changes.swap).not.toBeNull();
+        expect(result.current.count).toBe(2);
     });
 
     it("uploads a new product's photos under the id «احفظ» just made, and reports what failed", async () => {

@@ -39,12 +39,13 @@ const ProductLocationPicker = dynamic(() => import("../warehouse/product-locatio
 /** Row ids a refused save can open (see the page's refusal targets). */
 const DEFAULT_TAG_COLOR = "#22c55e";
 
-export const MORE_ROW = { codes: "more-codes", link: "more-link", tiers: "more-tiers" } as const;
+export const MORE_ROW = { codes: "more-codes", link: "more-link", storePrice: "more-store-price", tiers: "more-tiers" } as const;
 
 /** The add menu's groups, in order: 20 rows in one flat list read as a wall. */
 const MENU_GROUPS = ["product", "store", "selling", "stockroom", "history"] as const;
 const GROUP_OF: Record<string, (typeof MENU_GROUPS)[number]> = {
     [MORE_ROW.link]: "store",
+    [MORE_ROW.storePrice]: "store",
     "more-listing": "store",
     [MORE_ROW.tiers]: "selling",
     "more-bumps": "selling",
@@ -123,14 +124,16 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
         sellable && {
             id: MORE_ROW.link,
             label: t("products.ed.more.link"),
-            value: (
-                <>
-                    <span dir="ltr">{f.slug ? `/products/${f.slug}` : none}</span>
-                    {!!f.website_price && f.website_price !== f.price && <> · {formatIQD(f.website_price)}</>}
-                </>
-            ),
-            set: !!f.slug || !!f.website_price,
-            body: <ProductStorefrontSection formData={f} updateField={updateField} autoGenerateSlug={editor.autoGenerateSlug} bare />,
+            value: <span dir="ltr">{f.slug ? `/products/${f.slug}` : none}</span>,
+            set: !!f.slug,
+            body: <ProductStorefrontSection formData={f} updateField={updateField} autoGenerateSlug={editor.autoGenerateSlug} bare only="link" />,
+        },
+        sellable && {
+            id: MORE_ROW.storePrice,
+            label: t("products.ed.more.storePrice"),
+            value: f.website_price ? formatIQD(f.website_price) : none,
+            set: !!f.website_price,
+            body: <ProductStorefrontSection formData={f} updateField={updateField} autoGenerateSlug={editor.autoGenerateSlug} bare only="price" />,
         },
         {
             id: "more-barcode",

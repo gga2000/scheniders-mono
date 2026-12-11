@@ -980,6 +980,22 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         }));
     }, []);
 
+    /**
+     * A held «خليها الرئيسية» goes in one database step once the product saved
+     * (usePhotoChanges calls this first). The editor then holds the new main
+     * photo and version, so its next save neither undoes the swap nor is
+     * refused as "changed elsewhere".
+     */
+    const swapMainPhoto = useCallback(async (imageId: string, mainUrl: string) => {
+        if (!product?.id) return;
+        const done = await productRepository.swapMainPhoto({ productId: product.id, imageId, mainUrl, expectedUpdatedAt: baseUpdatedAtRef.current });
+        baseUpdatedAtRef.current = done.updated_at;
+        initialDataRef.current = { ...initialDataRef.current, image_url: done.image_url };
+        // A main photo picked while this ran is the merchant's next change: it stays.
+        setFormData((current) => (current.image_url === mainUrl ? { ...current, image_url: done.image_url } : current));
+        void refreshProductRows(queryClient, tenantId, [product.id]);
+    }, [product?.id, queryClient, tenantId]);
+
     // Discard changes
     const discard = useCallback(() => {
         setFormData(initialDataRef.current);
@@ -1559,6 +1575,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         // Actions
         save,
         discard,
+        swapMainPhoto,
         autoGenerateSlug,
 
         // Variants (basic)

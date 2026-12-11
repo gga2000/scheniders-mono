@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { useProductAttributeValuesQuery } from "@/hooks/use-product-attribute-values";
 import { cn, formatCount } from "@/lib/utils";
 import { BareChapters } from "./editor-chapter";
-import { CardTitle, ChangedDot, editorCard } from "./editor-card";
+import { CardTitle, ChangedDot, EditCue, editorCard } from "./editor-card";
 import type { useMoreRows } from "./more-options";
 import { RichTextEditor } from "./rich-text-editor";
 import { NoteCardsTab } from "./note-cards-tab";
@@ -338,10 +338,7 @@ function PartTile({ id, title, meta, preview, filled, edited, open, onToggle, re
                     {meta && <span className="ms-2 text-[13px] font-normal tabular-nums text-muted">{meta}</span>}
                     <ChangedDot on={edited} />
                 </span>
-                <span id={`${id}-act`} dir={textDir} className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-foreground group-hover:underline">
-                    {open ? t("productEditor.close") : readOnly ? null : filled ? t("productEditor.edit") : t("productEditor.add")}
-                    <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
-                </span>
+                <EditCue id={`${id}-act`} open={open} label={open ? t("productEditor.close") : readOnly ? "" : filled ? t("productEditor.edit") : t("productEditor.add")} />
             </span>
             <span id={`${id}-preview`} className="block w-full min-w-0">{preview}</span>
         </button>
