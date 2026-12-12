@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
     playApp: false,
     canPay: true,
     gateNumber: 0 as number | null,
+    month: null as { used: number; limit: number } | null,
     push: vi.fn(),
 }));
 
@@ -38,6 +39,7 @@ vi.mock("@/hooks/use-billing", () => ({
 }));
 vi.mock("@/hooks/use-plan-gate-numbers", () => ({ usePlanGateNumber: () => state.gateNumber }));
 vi.mock("@/hooks/use-product-cap", () => ({ useProductCap: () => ({ used: 45, limit: 50 }) }));
+vi.mock("@/hooks/use-plan-allowance", () => ({ usePlanAllowance: () => state.month }));
 
 const { UpgradePanelHost } = await import("./upgrade-panel");
 const { useUpgradeStore } = await import("@/store/use-upgrade-store");
@@ -46,6 +48,7 @@ beforeEach(() => {
     state.playApp = false;
     state.canPay = true;
     state.gateNumber = 0;
+    state.month = null;
     state.push.mockReset();
     useUpgradeStore.getState().hide();
 });
@@ -86,6 +89,29 @@ describe("the upgrade panel", () => {
         state.gateNumber = 421;
         open("whatsapp.auto");
         expect(screen.getByTestId("upgrade-own-number").textContent).toContain("421");
+    });
+
+    it("a monthly allowance shows the month used against Start's number, in its own words", () => {
+        state.month = { used: 10, limit: 10 };
+        const panel = open("orders.screenshots");
+        const count = screen.getByTestId("upgrade-month-count");
+        expect(count.textContent).toContain("10/10");
+        expect(count.textContent).toContain("gate.orders.screenshots.unit");
+        expect(panel.textContent).toContain("gate.orders.screenshots.title");
+        cleanup();
+        state.month = { used: 4, limit: 4 };
+        open("prime.statements");
+        expect(screen.getByTestId("upgrade-month-count").textContent).toContain("4/4");
+        expect(screen.getByTestId("upgrade-month-count").textContent).toContain("gate.prime.statements.unit");
+    });
+
+    it("no month count where the plan has no monthly limit", () => {
+        open("orders.screenshots");
+        expect(screen.queryByTestId("upgrade-month-count")).toBeNull();
+        cleanup();
+        state.month = { used: 3, limit: 10 };
+        open("shield.report");
+        expect(screen.queryByTestId("upgrade-month-count")).toBeNull();
     });
 
     it("shows Team's price with its per-order fee and the other tools it opens", () => {

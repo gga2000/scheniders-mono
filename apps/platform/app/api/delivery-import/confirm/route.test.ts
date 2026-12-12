@@ -21,7 +21,7 @@ const ORDER_1 = "11111111-1111-4111-8111-111111111111";
 const ORDER_2 = "22222222-2222-4222-8222-222222222222";
 const ORDER_GONE = "33333333-3333-4333-8333-333333333333";
 const state = vi.hoisted(() => ({
-    importError: null as null | { code: string; message: string },
+    importError: null as null | { code: string; message: string; details?: string },
     auditError: null as null | { message: string },
     readStatus: "in_transit",
     readDeliveredAt: null as string | null,
@@ -171,6 +171,15 @@ describe("POST /api/delivery-import/confirm", () => {
         state.importError = { code: "23505", message: "duplicate key" };
         const res = await post([{ pdfRowNumber: 1, orderId: ORDER_1, matchCategory: "clean", matchDetails: "" }]);
         expect(res.status).toBe(409);
+        expect(queriesOn("orders").some((q) => q.ops.some((o) => o.op === "update"))).toBe(false);
+    });
+
+    /** Plans phase 2, round 5: Start imports 4 Prime statements a month (trg_plan_statement_limit). */
+    it("answers Start's used-up month with the plan's numbers and changes no order", async () => {
+        state.importError = { code: "P0001", message: "plan_limit_statements", details: "4" };
+        const res = await post([{ pdfRowNumber: 1, orderId: ORDER_1, matchCategory: "clean", matchDetails: "" }]);
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ success: false, error: "plan_limit_reached", feature: "prime.statements", used: 4, limit: 4 });
         expect(queriesOn("orders").some((q) => q.ops.some((o) => o.op === "update"))).toBe(false);
     });
 

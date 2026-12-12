@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Lock, X } from "lucide-react";
-import { featurePlan, type FeaturePlan, type PlanFeature } from "@scheniders/shared/plan-features";
+import { featurePlan, PLAN_ALLOWANCES, type FeaturePlan, type PlanAllowanceKind, type PlanFeature } from "@scheniders/shared/plan-features";
 import { planName } from "@scheniders/shared/plans";
 import { formatIqdNumber } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ import { useBillingLock } from "@/hooks/use-billing-lock";
 import { usePlanLimitsList } from "@/hooks/use-billing";
 import { usePlanGateNumber } from "@/hooks/use-plan-gate-numbers";
 import { useProductCap } from "@/hooks/use-product-cap";
+import { usePlanAllowance } from "@/hooks/use-plan-allowance";
 import { choosePlanHref } from "@/lib/billing/lock-routes";
 import { useUpgradeStore, type ShieldUpgradeContext } from "@/store/use-upgrade-store";
 import { PlanBadge } from "./plan-badge";
@@ -31,6 +32,8 @@ import {
 
 /** The tools whose moment has its own words; the others use the generic lines with the tool's name. */
 export const WORDED: ReadonlySet<PlanFeature> = new Set([
+    "orders.screenshots",
+    "prime.statements",
     "store.sections",
     "store.looks",
     "store.pages",
@@ -65,6 +68,11 @@ export const WORDED: ReadonlySet<PlanFeature> = new Set([
     "stock.pro",
     "permissions.custom",
 ]);
+
+/** The monthly allowances by the switch their moment opens: the panel shows the month's count. */
+const ALLOWANCE_OF = new Map<PlanFeature, PlanAllowanceKind>(
+    (Object.entries(PLAN_ALLOWANCES) as [PlanAllowanceKind, PlanFeature][]).map(([kind, feature]) => [feature, kind]),
+);
 
 /** The tools whose moment shows a number of the shop's own (hooks/use-plan-gate-numbers.ts). */
 const HERO: ReadonlySet<PlanFeature> = new Set(["shield.report", "whatsapp.auto", "carts.recovery"]);
@@ -115,6 +123,7 @@ function UpgradePanelBody({ feature, shield, onClose }: { feature: PlanFeature; 
     const playApp = usePlayApp();
     const needs = featurePlan(feature);
     const toolName = t(`gate.name.${feature}`);
+    const allowance = ALLOWANCE_OF.get(feature);
 
     if (playApp) {
         return (
@@ -159,6 +168,7 @@ function UpgradePanelBody({ feature, shield, onClose }: { feature: PlanFeature; 
                         </p>
                     )}
                     {HERO.has(feature) && <OwnNumber feature={feature} />}
+                    {allowance && <MonthCount kind={allowance} />}
                 </>
             )}
             <AlsoOpens needs={needs} feature={feature} />
@@ -259,6 +269,24 @@ function OwnNumber({ feature }: { feature: PlanFeature }) {
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-(--nav-accent)" aria-hidden="true" />
                 <span dir={dir} className="text-left">{t(`gate.${feature}.heroNote`)}</span>
             </p>
+        </div>
+    );
+}
+
+/** A monthly allowance's count, like the product cap: the month used against Start's number. */
+function MonthCount({ kind }: { kind: PlanAllowanceKind }) {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const month = usePlanAllowance(kind);
+    if (!month) return null;
+    return (
+        <div className={cn("rounded-2xl px-4 py-4", PLAN_INK_RAISED)} data-testid="upgrade-month-count">
+            <p className="text-[44px] font-bold leading-none tracking-tight tabular-nums text-(--nav-accent)">
+                {month.used}
+                <span className={cn("text-lg", PLAN_INK_MUTED)}>/{month.limit}</span>
+            </p>
+            <p dir={dir} className={cn("mt-1 text-left text-xs", PLAN_INK_MUTED)}>{t(`gate.${PLAN_ALLOWANCES[kind]}.unit`)}</p>
+            <ProductCapMeter used={month.used} limit={month.limit} tone="ink" className="mt-4" />
         </div>
     );
 }

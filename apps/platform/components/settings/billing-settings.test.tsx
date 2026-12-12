@@ -190,6 +190,13 @@ vi.mock("@/hooks/use-qi-topup", async (importOriginal) => {
     };
 });
 
+// The pick-who-pauses list reads the team itself (pause-people.test.tsx); here only what the dialog hands it.
+vi.mock("@/components/settings/billing/pause-people", () => ({
+    PausePeople: ({ plan, seatLimit, needed }: { plan: string; seatLimit: number; needed: number }) => (
+        <div data-testid="pause-people">{`${plan}:${seatLimit}:${needed}`}</div>
+    ),
+}));
+
 vi.mock("next/navigation", () => ({
     useSearchParams: () => new URLSearchParams(state.search),
     useRouter: () => ({ replace: vi.fn() }),
@@ -588,6 +595,8 @@ describe("BillingSettings plans (Fermi B1)", () => {
         show();
         fireEvent.click(screen.getByText("اختار البداية"));
         expect(screen.getByTestId("plan-change-dialog").textContent).toContain("عندك 4 أعضاء بالفريق، والبداية تسمح بـ 1.");
+        // Then who pauses: three of the four have to stop for Start's one seat.
+        expect(screen.getByTestId("pause-people").textContent).toBe("starter:1:3");
         expect((screen.getByTestId("plan-change-confirm") as HTMLButtonElement).disabled).toBe(true);
     });
 

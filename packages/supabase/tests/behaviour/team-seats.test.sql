@@ -45,7 +45,7 @@ INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at) 
   ('40000000-0000-4000-8000-000000000003', '50000000-0000-4000-8000-00000000000d', 'admin', 'active', now());
 
 -- 2. The owner holds one seat; one invite takes the second; a third person is refused.
-SELECT pg_temp.check(pg_temp.seats('40000000-0000-4000-8000-000000000001') = '{"limit": 2, "used": 1, "members": 1, "pending": 0}', 'the owner holds one seat');
+SELECT pg_temp.check(pg_temp.seats('40000000-0000-4000-8000-000000000001') = '{"limit": 2, "used": 1, "members": 1, "paused": 0, "pending": 0}', 'the owner holds one seat');
 SELECT pg_temp.invite('40000000-0000-4000-8000-000000000001', 'a@example.test');
 SELECT pg_temp.check(pg_temp.seats('40000000-0000-4000-8000-000000000001')->>'used' = '2', 'a pending invite holds a seat');
 SELECT pg_temp.check(
@@ -80,7 +80,7 @@ SELECT pg_temp.check(
   (SELECT status = 'accepted' AND accepted_user_id = '50000000-0000-4000-8000-00000000000a'
      FROM public.team_invites WHERE email = 'a@example.test'),
   'the invite is accepted by that person');
-SELECT pg_temp.check(pg_temp.seats('40000000-0000-4000-8000-000000000001') = '{"limit": 2, "used": 2, "members": 2, "pending": 0}', 'accepting does not take a second seat');
+SELECT pg_temp.check(pg_temp.seats('40000000-0000-4000-8000-000000000001') = '{"limit": 2, "used": 2, "members": 2, "paused": 0, "pending": 0}', 'accepting does not take a second seat');
 SELECT pg_temp.check(
   (public.accept_team_invite((SELECT id FROM public.team_invites WHERE email = 'a@example.test'), '50000000-0000-4000-8000-00000000000a', 'a@example.test'))->>'already_member' = 'true',
   'opening the link again is fine for the same person');
@@ -182,3 +182,34 @@ INSERT INTO public.tenants (id, plan, is_demo) VALUES ('40000000-0000-4000-8000-
 SELECT pg_temp.check(public.team_seat_limit('40000000-0000-4000-8000-000000000004') = 6, 'a starter shop on trial has Team''s seats');
 SELECT pg_temp.check(public.team_seat_limit('40000000-0000-4000-8000-000000000005') IS NULL, 'the demo store has no seat cap');
 SELECT pg_temp.check(public.team_seat_limit('40000000-0000-4000-8000-000000000001') = 2, 'a paying starter shop keeps Start''s seats');
+
+-- 14. A paused person (no sign-in, account kept) holds no seat, so a shop can
+-- pause its extra people and move to a smaller plan (round 5, 20261212). Bringing
+-- one back needs a free seat; pausing never does.
+INSERT INTO public.tenants (id, plan) VALUES ('40000000-0000-4000-8000-000000000006', 'starter');
+INSERT INTO public.user_profiles (id, email) VALUES
+  ('50000000-0000-4000-8000-000000000061', 'boss6@example.test'),
+  ('50000000-0000-4000-8000-000000000062', 'helper6@example.test'),
+  ('50000000-0000-4000-8000-000000000063', 'third6@example.test');
+INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at) VALUES
+  ('40000000-0000-4000-8000-000000000006', '50000000-0000-4000-8000-000000000061', 'admin', 'active', now()),
+  ('40000000-0000-4000-8000-000000000006', '50000000-0000-4000-8000-000000000062', 'employee', 'active', now());
+SELECT set_config('test.uid', '50000000-0000-4000-8000-000000000061', false);
+SELECT set_config('test.admin_of', '40000000-0000-4000-8000-000000000006', false);
+SELECT public.set_team_member_active('50000000-0000-4000-8000-000000000062', false);
+SELECT pg_temp.check(pg_temp.seats('40000000-0000-4000-8000-000000000006') = '{"limit": 2, "used": 1, "members": 1, "paused": 1, "pending": 0}', 'a paused person holds no seat');
+SELECT pg_temp.check(public.team_seats_used('40000000-0000-4000-8000-000000000006') = 1, 'the plan check counts only people who can sign in');
+-- The freed seat goes to someone else; the paused person cannot come back past the cap.
+INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at) VALUES
+  ('40000000-0000-4000-8000-000000000006', '50000000-0000-4000-8000-000000000063', 'employee', 'active', now());
+SELECT pg_temp.check(
+  pg_temp.raised($$SELECT public.set_team_member_active('50000000-0000-4000-8000-000000000062', true)$$) = 'PT402/TEAM_LIMIT',
+  'bringing a paused person back into a full team is refused');
+SELECT pg_temp.check((SELECT NOT is_active FROM public.user_profiles WHERE id = '50000000-0000-4000-8000-000000000062'), 'the refused person stays paused');
+SELECT public.set_team_member_active('50000000-0000-4000-8000-000000000063', false);
+SELECT public.set_team_member_active('50000000-0000-4000-8000-000000000062', true);
+SELECT pg_temp.check((SELECT is_active FROM public.user_profiles WHERE id = '50000000-0000-4000-8000-000000000062'), 'with a free seat the paused person comes back');
+SELECT public.set_team_member_active('50000000-0000-4000-8000-000000000062', true);
+SELECT pg_temp.check(public.team_seats_used('40000000-0000-4000-8000-000000000006') = 2, 'switching on someone already on takes no second seat');
+SELECT set_config('test.uid', '', false);
+SELECT set_config('test.admin_of', '', false);
