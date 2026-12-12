@@ -20,7 +20,6 @@ import { PrimeChip } from "./card/prime-chip";
 import { WhatsAppStepsStrip } from "./card/whatsapp-steps-strip";
 import { PrimeBands } from "./card/prime-bands";
 import { NewCardRow } from "./card/new/new-card-row";
-import { ImportanceCorner } from "./card/new/importance-corner";
 import { useCardLook, useNewCardRoom } from "@/hooks/use-card-look";
 
 export const OrderCard = memo(function OrderCard(props: OrderCardProps) {
@@ -98,8 +97,6 @@ function FullOrderCard(props: OrderCardProps) {
                         : "ring-2 ring-amber-400 bg-amber-50/50 dark:bg-amber-500/[0.06]")
                 )}
             >
-                {newLook && <ImportanceCorner priority={order.priority} />}
-
                 {/* Shop Order Glow */}
                 {isShopOrder && !isReturn && !isBlacklisted && (
                     <div className="absolute -inset-0.5 bg-amber-200 rounded-[22px] blur-md opacity-30 group-hover:opacity-50 transition-opacity -z-10" />
@@ -173,7 +170,6 @@ function FullOrderCard(props: OrderCardProps) {
                         "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default md:max-xl:@container/card-row",
                         compact === 1 ? "p-2.5" : "p-4",
                         newLook && "@container/new-card",
-                        newLook && (order.priority === "urgent" || order.priority === "high") && "pt-7",
                         onToggleSelection && "pl-10 md:pl-4" // Extra left padding on mobile for checkbox
                     )}
                     onClick={(e) => {

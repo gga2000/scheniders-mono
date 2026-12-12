@@ -8,11 +8,12 @@ import { DeliverySlotChip } from "../delivery-slot-chip";
 import { GuaranteeChip } from "../guarantee-chip";
 import { CourierNameChip } from "../courier-name-chip";
 import { ScheduledChip } from "./scheduled-chip";
+import { ImportanceChip } from "./importance-chip";
 import type { OrderCardModel } from "../use-order-card-model";
 
 /**
  * The new card's top-right line, above the buttons tray, always one row (Ali,
- * round 7): the payment check, the delivery facts (Prime, delivery day and
+ * round 7): importance («عالي»/«عاجل», round 16), the payment check, the delivery facts (Prime, delivery day and
  * slot, guarantee, courier), then the shop's small order number, then the ad that brought the
  * order. Never wrapped: it hangs from the right column's top corner and
  * reaches left over the money column when it is long.
@@ -21,6 +22,7 @@ export function NewCardTopLine({ m }: { m: OrderCardModel }) {
     const { onToggleReviewed, order, t } = m;
     return (
         <div data-card-area="top-line" className="absolute right-0 top-0 flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap empty:hidden">
+            <ImportanceChip priority={order.priority} />
             {onToggleReviewed && <PaymentCheckButton order={order} onToggle={onToggleReviewed} />}
             <PrimeChip order={order} />
             <ScheduledChip m={m} />
