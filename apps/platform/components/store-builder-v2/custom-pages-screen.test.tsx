@@ -7,11 +7,19 @@ import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { CustomPagesScreen, redirectsAfterSlugChange } from "./custom-pages-screen";
 
 // Plans phase 2: these tests run on a plan that opens every store tool.
+// Store tools follow the plan; pagesPlan switches the custom-pages limit alone.
+const pagesPlan = vi.hoisted(() => ({ allowed: true }));
 vi.mock("@/hooks/use-plan-feature", () => ({
-    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+    usePlanFeature: (feature: string) => {
+        const allowed = feature === "store.pages" ? pagesPlan.allowed : true;
+        return { allowed, needs: "growth", plan: allowed ? "growth" : "starter" };
+    },
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    pagesPlan.allowed = true;
+});
 
 function makeBuilder(custom_pages?: CustomPage[]) {
     const setConfig = vi.fn();
@@ -200,5 +208,27 @@ describe("redirectsAfterSlugChange", () => {
     it("does not duplicate an existing rule from the old address", () => {
         const rules = [{ from: "/p/old", to: "/p/elsewhere" }];
         expect(redirectsAfterSlugChange(rules, "old", "new")).toEqual(rules);
+    });
+});
+
+describe("CustomPagesScreen on Start (plans phase 2, round 4)", () => {
+    const page = (n: number): CustomPage => ({ id: `p${n}`, slug: `page-${n}`, title: { en: `Page ${n}` }, sections: [], hidden: false });
+
+    it("adds a second page", () => {
+        pagesPlan.allowed = false;
+        const { builder, setConfig, config } = makeBuilder([page(1)]);
+        render(<CustomPagesScreen builder={builder} onClose={() => {}} />);
+        fireEvent.change(screen.getByTestId("custom-pages-title"), { target: { value: "Sizes" } });
+        fireEvent.click(screen.getByTestId("custom-pages-add"));
+        expect(applyLast(setConfig, config).custom_pages).toHaveLength(2);
+    });
+
+    it("shows the locked row instead of a third page, and keeps the pages it has", () => {
+        pagesPlan.allowed = false;
+        const { builder } = makeBuilder([page(1), page(2), page(3)]);
+        render(<CustomPagesScreen builder={builder} onClose={() => {}} />);
+        expect(screen.getByTestId("plan-locked-row-store.pages")).toBeTruthy();
+        expect(screen.queryByTestId("custom-pages-add")).toBeNull();
+        expect(screen.getByTestId("custom-page-row-2")).toBeTruthy();
     });
 });

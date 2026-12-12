@@ -31,6 +31,10 @@ const en: Record<string, string> = {
     "gate.name.store.domain": "Your own domain",
     "gate.name.store.languages": "Store languages",
     "gate.name.store.design": "Store designs",
+    "gate.name.store.sections": "Every store section",
+    "gate.name.store.looks": "Every ready look",
+    "gate.name.store.pages": "More custom pages",
+    "gate.name.store.discounts": "More discount codes at once",
     "gate.name.analytics.history": "Older numbers",
     "gate.name.reports.full": "Full reports",
     "gate.name.finance.profit": "Net profit",
@@ -192,6 +196,20 @@ const en: Record<string, string> = {
     "gate.tile.store.growth": "Where visitors stop between your store and the order.",
     "gate.screen.versions.title": "Go back to any version of your store",
     "gate.screen.versions.body": "A copy of the store every time you publish, and copies you name, like «before the Eid sale». See what changed and bring one back with a tap.",
+    // Phase 2, round 4: Start's small allowances in the store editor.
+    "gate.store.sections.title": "Build your store with every section",
+    "gate.store.sections.body": "Start adds 20 basic sections. Team opens the whole library: covers with video and motion, a product finder, countdowns, bundles on the page, the founder's note, the newsletter and more. The sections on your store now stay.",
+    "gate.store.sections.row": "Start adds {count} basic sections. Team opens all {total}.",
+    "gate.store.looks.title": "Try every ready look on your store",
+    "gate.store.looks.body": "Start keeps the one look that fits your trade. Team opens every ready look, each with its own colours, fonts and sections.",
+    "gate.store.looks.row": "Start keeps one look. Team opens all {total}.",
+    "gate.store.pages.title": "Add as many pages as your store needs",
+    "gate.store.pages.body": "Start has 2 custom pages. Team opens as many as you want: campaigns, a size guide, a page for each offer. Your pages stay live.",
+    "gate.store.pages.row": "{used} of {limit} pages on Start. Your pages stay live.",
+    "gate.store.discounts.title": "Run several discount codes at once",
+    "gate.store.discounts.body": "Start runs one code at a time. Team runs as many as you want: one for each influencer, each ad and each group of customers.",
+    "gate.store.discounts.row": "Start runs one code at a time. Switch one off to run another.",
+    "gate.store.discounts.frozen": "The codes that are on keep working. A new one goes on after you switch one off, or on Team.",
 };
 
 const ar: Record<string, string> = {
@@ -221,6 +239,10 @@ const ar: Record<string, string> = {
     "gate.name.store.domain": "دومين باسمك",
     "gate.name.store.languages": "لغات المتجر",
     "gate.name.store.design": "تصاميم المتجر",
+    "gate.name.store.sections": "كل أقسام المتجر",
+    "gate.name.store.looks": "كل الأشكال الجاهزة",
+    "gate.name.store.pages": "صفحات أكثر",
+    "gate.name.store.discounts": "أكثر من كود خصم",
     "gate.name.analytics.history": "الأرقام القديمة",
     "gate.name.reports.full": "التقارير كاملة",
     "gate.name.finance.profit": "صافي الربح",
@@ -399,6 +421,20 @@ const ar: Record<string, string> = {
     "gate.tile.store.growth": "وين يوكفون الزوار بين متجرك والطلب.",
     "gate.screen.versions.title": "ارجع لأي نسخة من متجرك",
     "gate.screen.versions.body": "نسخة من المتجر كل ما تنشر، ونسخ تسمّيها مثل «قبل تخفيضات العيد». شوف شنو تغيّر ورجّع وحدة بضغطة.",
+    // Phase 2, round 4: Start's small allowances in the store editor.
+    "gate.store.sections.title": "ابني متجرك بكل الأقسام",
+    "gate.store.sections.body": "باقة البداية بيها 20 قسم أساسي. الفريق يفتح كل المكتبة: أغلفة بفيديو وحركة، مساعد يختار المنتج للزبون، عدّادات، باقات داخل الصفحة، كلمة صاحب المحل، النشرة وغيرها. الأقسام اللي بمتجرك هسه تبقى.",
+    "gate.store.sections.row": "البداية بيها {count} قسم أساسي. الفريق يفتح كل الـ{total}.",
+    "gate.store.looks.title": "جرّب كل الأشكال الجاهزة على متجرك",
+    "gate.store.looks.body": "باقة البداية تخليلك الشكل اللي يناسب شغلتك. الفريق يفتح كل الأشكال الجاهزة، كل واحد بألوانه وخطوطه وأقسامه.",
+    "gate.store.looks.row": "البداية بيها شكل واحد. الفريق يفتح كل الـ{total}.",
+    "gate.store.pages.title": "ضيف صفحات قد ما يحتاج متجرك",
+    "gate.store.pages.body": "باقة البداية بيها صفحتين. الفريق يفتح قد ما تريد: حملات، دليل قياسات، صفحة لكل عرض. صفحاتك تبقى شغّالة.",
+    "gate.store.pages.row": "{used} من {limit} صفحات بباقة البداية. صفحاتك تبقى شغّالة.",
+    "gate.store.discounts.title": "شغّل أكثر من كود خصم بنفس الوقت",
+    "gate.store.discounts.body": "باقة البداية تشغّل كود واحد بالمرة. الفريق يشغّل قد ما تريد: كود لكل مؤثر، لكل إعلان ولكل مجموعة زبائن.",
+    "gate.store.discounts.row": "البداية تشغّل كود واحد بالمرة. طفّي كود حتى تشغّل غيره.",
+    "gate.store.discounts.frozen": "الأكواد الشغّالة تبقى تشتغل. الكود الجديد يشتغل بعد ما تطفّي واحد، أو بالفريق.",
 };
 
 export function planGateTranslations(locale: Locale): Record<string, string> {

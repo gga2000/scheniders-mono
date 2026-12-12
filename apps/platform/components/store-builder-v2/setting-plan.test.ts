@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2, type StoreConfigV2 } from "@scheniders/shared";
-import { SETTING_PLAN_FEATURE, settingInUse, variantKindFeature } from "./setting-plan";
+import {
+    SETTING_PLAN_FEATURE,
+    sectionNeedsLibrary,
+    sectionTypesInUse,
+    settingInUse,
+    variantKindFeature,
+} from "./setting-plan";
 
 /*
  * Plans phase 2, round 3: which plan opens each store editor tool, and when
@@ -74,5 +80,31 @@ describe("variantKindFeature", () => {
         for (const kind of ["time_window", "audience", "ab_test", "governorate", "product", "category", "page"] as const) {
             expect(variantKindFeature(kind)).toBe("store.versions");
         }
+    });
+});
+
+describe("Start's 20 basic sections (round 4)", () => {
+    const section = (type: string) => ({ id: type, type, enabled: true, base: {}, label: "" });
+
+    it("reads every section type on the store's pages and custom pages", () => {
+        const types = sectionTypesInUse(
+            config({
+                pages: [{ page_id: "home", sections: [section("hero_video"), section("product_grid")] }],
+                custom_pages: [{ id: "c1", slug: "eid", sections: [section("countdown_card")] }],
+            }),
+        );
+        expect([...types].sort()).toEqual(["countdown_card", "hero_video", "product_grid"]);
+    });
+
+    it("needs Team's library only for a type that is not basic, not a page part and not on the store", () => {
+        const none = new Set<string>();
+        expect(sectionNeedsLibrary({ type: "hero_video", category: "hero" }, none)).toBe(true);
+        expect(sectionNeedsLibrary({ type: "hero_video", category: "hero" }, new Set(["hero_video"]))).toBe(false);
+        expect(sectionNeedsLibrary({ type: "product_grid", category: "products" }, none)).toBe(false);
+        expect(sectionNeedsLibrary({ type: "pdp_buy_box", category: "page" }, none)).toBe(false);
+        expect(sectionNeedsLibrary({ type: "order_confirmation", category: "conversion" }, none)).toBe(false);
+        expect(sectionNeedsLibrary({ type: "exit_intent_offer", category: "conversion" }, none)).toBe(true);
+        expect(sectionNeedsLibrary({ type: "newsletter_inline", category: "conversion" }, none)).toBe(true);
+        expect(sectionNeedsLibrary({ type: "post_purchase_offer", category: "conversion" }, none)).toBe(true);
     });
 });
