@@ -33,6 +33,9 @@ import {
 } from "@/lib/page-templates";
 import { STRINGS, t as tx, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
 import type { LocaleCode } from "@scheniders/shared";
 
 export interface PageTemplateEmptyStateProps {
@@ -72,6 +75,14 @@ export function PageTemplateEmptyState(
         templatesOverride ??
         (activePageId ? templatesForPage(activePageId) : PAGE_TEMPLATES);
     const [pendingId, setPendingId] = useState<string | null>(null);
+    // Page templates open on Team (store.design): the cards still show
+    // what each template builds, and a pick opens the upgrade moment.
+    const design = usePlanFeature("store.design").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const pick = (id: string): void => {
+        if (design) setPendingId(id);
+        else showUpgrade("store.design");
+    };
 
     const pending = useMemo<PageTemplate | null>(() => {
         if (!pendingId) return null;
@@ -107,6 +118,7 @@ export function PageTemplateEmptyState(
                 </div>
             </header>
 
+            {!design && <PlanLockedRow feature="store.design" />}
             <ul
                 data-testid="page-template-empty-state-list"
                 className="grid grid-cols-1 gap-2.5"
@@ -115,7 +127,7 @@ export function PageTemplateEmptyState(
                     <li key={tpl.id}>
                         <BentoTemplateCard
                             template={tpl}
-                            onPick={() => setPendingId(tpl.id)}
+                            onPick={() => pick(tpl.id)}
                         />
                     </li>
                 ))}

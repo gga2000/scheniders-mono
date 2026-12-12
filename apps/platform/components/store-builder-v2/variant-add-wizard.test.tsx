@@ -12,8 +12,47 @@ import type {
 
 import { VariantAddWizard } from "./variant-add-wizard";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+// Plans phase 2, round 3: language and device versions open on Team, every
+// other rule on Business. `closed` lists the switches the plan lacks.
+const plan = vi.hoisted(() => ({ closed: [] as string[], show: vi.fn() }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: (feature: string) => ({
+        allowed: !plan.closed.includes(feature),
+        needs: "professional",
+        plan: "growth",
+    }),
+}));
+vi.mock("@/store/use-upgrade-store", () => ({
+    useUpgradeStore: (pick: (s: { show: (feature: string) => void }) => unknown) => pick({ show: plan.show }),
+}));
+
 afterEach(() => {
     cleanup();
+    plan.closed = [];
+    plan.show.mockReset();
+});
+
+describe("VariantAddWizard on Team", () => {
+    it("opens Business's upgrade moment for a date version and keeps device versions open", () => {
+        plan.closed = ["store.versions"];
+        render(<VariantAddWizard open onClose={() => {}} onAdd={() => {}} existingVariantCount={0} />);
+        fireEvent.click(screen.getByTestId("variant-add-wizard-preset-holiday"));
+        expect(plan.show).toHaveBeenCalledWith("store.versions");
+        expect(screen.getByTestId("variant-add-wizard-step1")).toBeTruthy();
+
+        fireEvent.click(screen.getByTestId("variant-add-wizard-preset-mobile"));
+        expect(screen.queryByTestId("variant-add-wizard-step1")).toBeNull();
+        expect(plan.show).toHaveBeenCalledTimes(1);
+    });
+
+    it("on Start sends a language version to Team's upgrade moment", () => {
+        plan.closed = ["store.versions", "store.design", "store.languages"];
+        render(<VariantAddWizard open onClose={() => {}} onAdd={() => {}} existingVariantCount={0} />);
+        fireEvent.click(screen.getByTestId("variant-add-wizard-kind-locale"));
+        expect(plan.show).toHaveBeenCalledWith("store.languages");
+        expect(screen.queryByTestId("variant-wizard-locale")).toBeNull();
+    });
 });
 
 describe("VariantAddWizard", () => {

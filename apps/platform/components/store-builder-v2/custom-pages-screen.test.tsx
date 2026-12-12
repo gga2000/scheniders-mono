@@ -6,6 +6,11 @@ import type { StoreConfigV2, CustomPage } from "@scheniders/shared";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { CustomPagesScreen, redirectsAfterSlugChange } from "./custom-pages-screen";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 afterEach(cleanup);
 
 function makeBuilder(custom_pages?: CustomPage[]) {

@@ -15,7 +15,16 @@ import { PLAN_INK, PLAN_INK_MUTED } from "./plan-look";
  * words, the plan that opens it and the button that starts the upgrade.
  * Google Play's copy: the lock and the tool's name only.
  */
-export function PlanLockedCard({ feature }: { feature: PlanFeature }) {
+export function PlanLockedCard({
+    feature,
+    title,
+    body,
+}: {
+    feature: PlanFeature;
+    /** The screen's own words when one plan switch covers several screens. */
+    title?: string;
+    body?: string;
+}) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const playApp = usePlayApp();
@@ -35,10 +44,10 @@ export function PlanLockedCard({ feature }: { feature: PlanFeature }) {
             ) : (
                 <>
                     <h2 dir={dir} className="text-left text-[22px] font-bold leading-snug">
-                        {worded ? t(`gate.${feature}.title`) : t("gate.generic.title", { tool: t(`gate.name.${feature}`), plan: planName(needs, language) })}
+                        {title ?? (worded ? t(`gate.${feature}.title`) : t("gate.generic.title", { tool: t(`gate.name.${feature}`), plan: planName(needs, language) }))}
                     </h2>
                     <p dir={dir} className={cn("text-left text-sm leading-relaxed", PLAN_INK_MUTED)}>
-                        {worded ? t(`gate.${feature}.body`) : t("gate.generic.body")}
+                        {body ?? (worded ? t(`gate.${feature}.body`) : t("gate.generic.body"))}
                     </p>
                     <UpgradeActions needs={needs} feature={feature} tone="ink" />
                 </>

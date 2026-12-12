@@ -54,6 +54,9 @@ import {
     type VariantKind,
 } from "./variant-add-wizard";
 import { VariantEditor } from "./variant-editor";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { useVariantKindGate } from "./setting-plan-gate";
+import { variantKindFeature } from "./setting-plan";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Public API                                                           */
@@ -203,6 +206,7 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
     const [wizardOpen, setWizardOpen] = useState<boolean>(false);
     const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
     const [visibilityWizardKind, setVisibilityWizardKind] = useState<VariantKind | null>(null);
+    const kindGate = useVariantKindGate();
 
     const policy = useEditorPolicyContext();
     const policyKind =
@@ -497,10 +501,15 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                                 key={kind}
                                 type="button"
                                 data-testid={`section-edit-panel-visibility-add-${kind}`}
-                                onClick={() => setVisibilityWizardKind(kind)}
-                                className="inline-flex h-7 items-center rounded-full border border-(--card-border) bg-(--card-bg) px-2.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                                onClick={() =>
+                                    kindGate.allowed(kind)
+                                        ? setVisibilityWizardKind(kind)
+                                        : kindGate.upgrade(kind)
+                                }
+                                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-(--card-border) bg-(--card-bg) px-2.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
                             >
                                 + {t(STRINGS.section_edit[VISIBILITY_KIND_KEY[kind]], locale)}
+                                <PlanTabLock feature={variantKindFeature(kind)} className="size-4" />
                             </button>
                         ))}
                     </div>

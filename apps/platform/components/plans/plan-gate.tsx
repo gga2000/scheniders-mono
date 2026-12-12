@@ -46,7 +46,16 @@ export function PlanGate({
  * line with the lock, the tool's name and its plan; a click opens the
  * upgrade panel. Google Play's copy: the lock and the name, nothing to click.
  */
-export function PlanLockedRow({ feature, className }: { feature: PlanFeature; className?: string }) {
+export function PlanLockedRow({
+    feature,
+    body: bodyLine,
+    className,
+}: {
+    feature: PlanFeature;
+    /** The second line, when the row says more than "tap to see" (a tool the store still runs). */
+    body?: string;
+    className?: string;
+}) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const playApp = usePlayApp();
@@ -60,7 +69,7 @@ export function PlanLockedRow({ feature, className }: { feature: PlanFeature; cl
             <span className="min-w-0 flex-1">
                 <span dir={dir} className="block text-left text-sm font-bold">{t(`gate.name.${feature}`)}</span>
                 <span dir={dir} className={cn("block text-left text-xs", PLAN_INK_MUTED)}>
-                    {playApp ? t("gate.play.body") : t("gate.row.body")}
+                    {bodyLine ?? (playApp ? t("gate.play.body") : t("gate.row.body"))}
                 </span>
             </span>
             {!playApp && (

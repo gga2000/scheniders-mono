@@ -29,6 +29,9 @@ import {
 import { STRINGS, sectionCount, t as tx, tFormat } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { TemplateSketch } from "./template-sketch";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
 
 export interface PageTemplatePickerProps {
     open: boolean;
@@ -81,6 +84,9 @@ export function PageTemplatePicker(
         templatesOverride ??
         (activePageId ? templatesForPage(activePageId) : PAGE_TEMPLATES);
     const [pendingId, setPendingId] = useState<string | null>(null);
+    // Page templates open on Team (store.design); a pick on Start opens the upgrade moment.
+    const design = usePlanFeature("store.design").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
 
     useEffect(() => {
         if (open) setPendingId(null);
@@ -228,6 +234,7 @@ export function PageTemplatePicker(
                     </div>
                 ) : (
                     <div className="flex-1 overflow-y-auto p-4">
+                        {!design && <PlanLockedRow feature="store.design" className="mb-3" />}
                         <ul
                             data-testid="page-template-picker-list"
                             className="grid grid-cols-1 gap-3 sm:grid-cols-2"
@@ -237,7 +244,7 @@ export function PageTemplatePicker(
                                     <button
                                         type="button"
                                         data-testid={`page-template-picker-card-${t.id}`}
-                                        onClick={() => setPendingId(t.id)}
+                                        onClick={() => (design ? setPendingId(t.id) : showUpgrade("store.design"))}
                                         className="sb-row flex h-full w-full flex-col gap-2 rounded-xl border border-(--card-border) bg-(--card-bg) p-3 text-left shadow-(--card-shadow)"
                                     >
                                         <TemplateSketch types={t.sections.map((s) => s.type)} />
