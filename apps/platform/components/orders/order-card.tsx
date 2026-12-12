@@ -90,6 +90,9 @@ function FullOrderCard(props: OrderCardProps) {
                     // Refunded orders - rose ring (MUST be before duplicates/new so it overrides them)
                     !isBlacklisted && !(isReturn || order.status === 'rejected') && !isUrgent && !isShopOrder && hasRefund && "ring-2 ring-rose-300",
                     !isBlacklisted && !(isReturn || order.status === 'rejected') && !isUrgent && !isShopOrder && !hasRefund && !hasDuplicates && isNew && "ring-2 ring-orange-300",
+                    // New card: importance tints the whole card (Ali, round 16) and wins over shop/refund/new.
+                    newLook && !isBlacklisted && !(isReturn || order.status === 'rejected') && isUrgent && "ring-2 ring-red-500 bg-red-50 dark:bg-red-500/[0.07]",
+                    newLook && !isBlacklisted && !(isReturn || order.status === 'rejected') && order.priority === "high" && "ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-500/[0.06]",
                     // Last in the chain: `cn` is twMerge, so these win the ring/bg
                     // conflict against every accent above except the blacklist ring.
                     !isBlacklisted && duplicateAlert && (duplicateAlert.severity === "critical"
