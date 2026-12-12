@@ -430,13 +430,27 @@ export function createPrimeClient(config: PrimeConfig, fetchImpl: FetchLike = fe
         return token && token.expiresAt > Date.now() ? token.value : signIn();
     }
 
-    /** One call; a 401 (expired token) signs in again and retries once. */
+    /**
+     * A token newer than `refused`. Prime keeps one live token per system
+     * account: every sign-in ends the one before it. So a call refused with an
+     * older token takes the sign-in that already replaced it, or the one under
+     * way, and only signs in itself when neither exists. Signing in again
+     * anyway would end the token its sibling calls are retrying with, and they
+     * would each sign in again in turn (SCHENIDERS-37: one desk preview, a
+     * dozen sign-ins in one second, three fees lost).
+     */
+    function renewed(refused: string): Promise<string> {
+        if (signingIn) return signingIn;
+        if (token && token.value !== refused) return Promise.resolve(token.value);
+        token = null;
+        return signIn();
+    }
+
+    /** One call; a 401 (token ended or expired) gets a newer token and retries once. */
     async function call<T>(method: Method, path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
-        let res = await send(method, path, body, await bearer());
-        if (res.status === 401) {
-            token = null;
-            res = await send(method, path, body, await signIn());
-        }
+        const used = await bearer();
+        let res = await send(method, path, body, used);
+        if (res.status === 401) res = await send(method, path, body, await renewed(used));
         if (!res.ok) throw await failure(res, path);
         return result(res, path, schema);
     }
