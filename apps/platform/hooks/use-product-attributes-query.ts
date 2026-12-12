@@ -17,7 +17,7 @@ export const attributeKeys = {
 
 /** Columns the editor needs — the same set the storefront reads. */
 const DEF_COLUMNS =
-    "id, key, name_i18n, kind, options, group_keys, range_min, range_max, unit_i18n, is_filterable, is_comparable, display_order";
+    "id, key, name_i18n, kind, options, group_keys, range_min, range_max, unit_i18n, is_filterable, is_comparable, display_order, category_ids";
 
 /**
  * A definition as the editor writes it. Distinct from `ProductAttributeDef`

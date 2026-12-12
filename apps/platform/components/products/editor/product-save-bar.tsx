@@ -24,6 +24,7 @@ const FIELD_NAME: Partial<Record<keyof ProductEditorFormData, string>> = {
     short_description: "short",
     description: "description",
     feature_cards: "cards",
+    part_values: "parts",
     variant_options: "sizes",
     variants: "sizes",
 };

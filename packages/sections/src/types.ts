@@ -12,6 +12,7 @@
 import type {
   BaseTenant,
   BaseProduct,
+  PlacedPart,
   PriceTier,
   OrderBumpOffer,
   ResolvedProductAttribute,
@@ -94,6 +95,14 @@ export interface Product extends BaseProduct {
   gallery_urls?: string[];
   /** Per-product feature cards (note highlights) — hidden when absent. */
   feature_cards?: { image_url?: string; title: string; body: string }[];
+  /** The shop's own names for the description, note cards and specs (its
+   *  page parts list); absent = the design's. */
+  description_title?: string;
+  feature_cards_title?: string;
+  specs_title?: string;
+  /** The shop's own page parts this product shows (text, list, table, fixed
+   *  text), in the shop's order, each with its place. PDP only; absent = none. */
+  page_parts?: PlacedPart[];
   /** Optional ISO date — used for "newest" sort fallbacks + the "New" card badge. */
   created_at?: string;
   /** Optional merchandising flag — drives the "Bestseller" card badge when set. */

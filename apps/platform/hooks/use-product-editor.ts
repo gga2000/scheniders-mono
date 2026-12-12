@@ -10,7 +10,7 @@ import { refreshProductRows } from "@/hooks/use-products-query";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, slugify } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, parsePartValues, slugify, type PartValues } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -131,6 +131,9 @@ export interface ProductEditorFormData {
 
     // Funnel PDP note cards (products.feature_cards jsonb column)
     feature_cards: NoteCardFormData[];
+
+    // The shop's own page parts (products.part_values jsonb), by part id
+    part_values: PartValues;
 
     // Inventory & supply chain
     inventory_history: InventoryHistoryFormData[];
@@ -307,6 +310,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     tiered_prices: [],
     order_bumps: [],
     feature_cards: [],
+    part_values: {},
     inventory_history: [],
     suppliers: [],
     activity_log: [],
@@ -529,6 +533,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         tiered_prices: [], // loaded separately from product_tiered_pricing table
         order_bumps: [], // loaded separately from product_order_bumps table
         feature_cards: coerceFeatureCards(product.feature_cards), // jsonb column on products
+        part_values: parsePartValues(product.part_values),
         inventory_history: [], // loaded separately from inventory_history table
         suppliers: [], // loaded separately from product_suppliers table
         activity_log: [], // loaded separately from product_activity_log table
@@ -1216,6 +1221,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     duration_minutes: formData.duration_minutes,
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
+                    part_values: formData.part_values,
                 }, NO_ROW_REFRESH);
 
                 if (newProduct) {
@@ -1349,6 +1355,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     duration_minutes: formData.duration_minutes,
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
+                    part_values: formData.part_values,
                 }, { expectedUpdatedAt: baseUpdatedAtRef.current ?? undefined, refresh: false });
                 baseUpdatedAtRef.current = savedUpdatedAt;
 
@@ -1516,6 +1523,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 duration_minutes: formData.duration_minutes,
                 booking_enabled: formData.booking_enabled,
                 feature_cards: serializeFeatureCards(formData.feature_cards),
+                part_values: formData.part_values,
             }, NO_ROW_REFRESH);
 
             copyId = newProduct?.id ?? null;
@@ -1571,6 +1579,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         // Status
         isDirty,
         changedFields,
+        /** The page parts' content as last saved, so a part can say it changed. */
+        savedPartValues: initialDataRef.current.part_values,
         saving,
         mode,
         refusal,

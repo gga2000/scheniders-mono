@@ -13,6 +13,7 @@
 import { useCallback, useState } from "react";
 import { cn, resolveI18n } from "@scheniders/shared";
 import { ChapterHeading } from "../helpers/chapter-heading";
+import { PagePartsBlock, partsAt, withPartsAround } from "../helpers/page-parts-block";
 import { EXPRESS_VARIANTS_ID, useFormWatched } from "../helpers/express-order-store";
 import { formatPrice } from "../helpers/format";
 import { MaterialIcon } from "../helpers/primitives";
@@ -277,22 +278,28 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
 
         {/* One child slot for the card or the description: React's useId
             path counts sibling slots, so a new slot here would renumber
-            every id below it and change the baselines. */}
-        {cardConfig
-          ? scentCard && (
-              <ScentCardBlock
-                card={scentCard}
-                product={product}
-                locale={locale}
-                reviewCount={m.reviewCount}
-                avgRating={m.avgRating}
-                ratingLink={props.identity_rating === "summary_link"}
-              />
-            )
-          : props.show_description &&
-            product.description && (
-              <DescriptionBlock text={product.description} locale={locale} chapter={chapter} />
-            )}
+            every id below it and change the baselines. The shop's own parts
+            placed above or under the description share that slot. */}
+        {withPartsAround(
+          cardConfig
+            ? scentCard && (
+                <ScentCardBlock
+                  card={scentCard}
+                  product={product}
+                  locale={locale}
+                  reviewCount={m.reviewCount}
+                  avgRating={m.avgRating}
+                  ratingLink={props.identity_rating === "summary_link"}
+                />
+              )
+            : props.show_description &&
+              product.description && (
+                <DescriptionBlock text={product.description} title={product.description_title} locale={locale} chapter={chapter} />
+              ),
+          partsAt(product.page_parts, "top"),
+          partsAt(product.page_parts, "description"),
+          (parts) => <PagePartsBlock parts={parts} locale={locale} look="express" chapter={chapter} />,
+        )}
 
         {journey && (
           <ScentJourneyBlock
@@ -356,6 +363,10 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
               ))}
             </div>
           </div>
+        )}
+
+        {partsAt(product.page_parts, "end").length > 0 && (
+          <PagePartsBlock parts={partsAt(product.page_parts, "end")} locale={locale} look="express" chapter={chapter} />
         )}
 
         {m.trustChips.length > 0 &&

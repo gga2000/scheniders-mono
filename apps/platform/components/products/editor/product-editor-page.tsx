@@ -192,6 +192,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         alert: "product-stock",
         storeShows: "product-stock",
         visible: "product-visible",
+        parts: "store-parts-title",
     };
     const PART_OF: Record<string, string> = { description: PART.description, cards: PART.cards, specs: PART.specs, sizes: PART.sizes };
     const jumpTo = (key: string) => {

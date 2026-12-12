@@ -14,10 +14,13 @@ import { readsRtl, xs } from "./text";
 
 export function DescriptionBlock({
   text,
+  title,
   locale,
   chapter = false,
 }: {
   text: string;
+  /** The shop's own name for its description part; absent = «عن العطر». */
+  title?: string;
   locale: LocaleCode;
   /** `heading_style: "chapter"`: the heading at the chapter step. */
   chapter?: boolean;
@@ -25,11 +28,12 @@ export function DescriptionBlock({
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const rtl = readsRtl(locale);
+  const heading = title || xs("aboutScent", locale);
 
   return (
     <section className="border-t border-bk-divider pt-bk-md">
       {chapter ? (
-        <ChapterHeading title={xs("aboutScent", locale)} locale={locale} />
+        <ChapterHeading title={heading} locale={locale} />
       ) : (
         <h2
           className={cn(
@@ -37,7 +41,7 @@ export function DescriptionBlock({
             rtl ? "text-right" : "text-left",
           )}
         >
-          {xs("aboutScent", locale)}
+          {heading}
         </h2>
       )}
       <p

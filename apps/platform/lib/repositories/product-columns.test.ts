@@ -21,6 +21,6 @@ describe("product column lists", () => {
     });
 
     it("reads the editor's detail fields by id", () => {
-        expect(columns(PRODUCT_DETAIL_COLUMNS)).toEqual(["id", "description", "dimensions_json", "feature_cards"]);
+        expect(columns(PRODUCT_DETAIL_COLUMNS)).toEqual(["id", "description", "dimensions_json", "feature_cards", "part_values"]);
     });
 });

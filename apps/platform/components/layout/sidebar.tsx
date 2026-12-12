@@ -66,6 +66,7 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
                 subItems: [
                     { key: "nav.allProducts", label: "All Products", href: "/products", tab: "products" },
                     { key: "nav.categories", label: "Categories", href: "/products?tab=categories", tab: "categories" },
+                    { key: "nav.pageParts", label: "Page parts", href: "/products?tab=parts", tab: "parts" },
                     { key: "nav.attributes", label: "Attributes", href: "/products?tab=attributes", tab: "attributes" },
                     { key: "nav.internalSupplies", label: "Internal Supplies", href: "/products?tab=supplies", tab: "supplies" },
                 ],

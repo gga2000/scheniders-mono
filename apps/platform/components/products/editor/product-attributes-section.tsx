@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
+import { showsForCategory, toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { EditorChapter } from "./editor-chapter";
@@ -243,9 +243,11 @@ function Field({
 }
 
 /** The product's specs, from the shop's own list (/products?tab=attributes). Changes wait for «احفظ». */
-export function ProductAttributesSection({ changes }: { changes: SpecChanges }) {
+export function ProductAttributesSection({ changes, categoryId }: { changes: SpecChanges; categoryId?: string | null }) {
     const { t } = useLanguage();
-    const { data: defs = [], refetch } = useAttributeDefsQuery();
+    const { data: allDefs = [], refetch } = useAttributeDefsQuery();
+    // Only the fields for this product's category (a field's «يطلع لـ», on the page parts list).
+    const defs = allDefs.filter((def) => showsForCategory(def.category_ids, categoryId));
     // The shop's list opens in another tab, so specs held here are not lost on the way; it is read again on return.
     useEffect(() => {
         const onFocus = () => void refetch();

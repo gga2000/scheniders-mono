@@ -5452,6 +5452,7 @@ export type Database = {
       }
       product_attribute_defs: {
         Row: {
+          category_ids: string[] | null
           created_at: string
           display_order: number
           group_keys: Json | null
@@ -5469,6 +5470,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          category_ids?: string[] | null
           created_at?: string
           display_order?: number
           group_keys?: Json | null
@@ -5486,6 +5488,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          category_ids?: string[] | null
           created_at?: string
           display_order?: number
           group_keys?: Json | null
@@ -5903,6 +5906,56 @@ export type Database = {
           },
           {
             foreignKeyName: "product_order_bumps_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_page_parts: {
+        Row: {
+          body: string | null
+          category_ids: string[] | null
+          hidden_category_ids: string[]
+          created_at: string
+          id: string
+          kind: string
+          name: string | null
+          position: number
+          removed_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          category_ids?: string[] | null
+          hidden_category_ids?: string[]
+          created_at?: string
+          id?: string
+          kind: string
+          name?: string | null
+          position?: number
+          removed_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          category_ids?: string[] | null
+          hidden_category_ids?: string[]
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string | null
+          position?: number
+          removed_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_page_parts_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -6455,6 +6508,7 @@ export type Database = {
           download_url: string | null
           duration_minutes: number | null
           feature_cards: Json
+          part_values: Json
           gender: string | null
           file_size: string | null
           gallery_urls: Json
@@ -6514,6 +6568,7 @@ export type Database = {
           download_url?: string | null
           duration_minutes?: number | null
           feature_cards?: Json
+          part_values?: Json
           gender?: string | null
           file_size?: string | null
           gallery_urls?: Json
@@ -6573,6 +6628,7 @@ export type Database = {
           download_url?: string | null
           duration_minutes?: number | null
           feature_cards?: Json
+          part_values?: Json
           gender?: string | null
           file_size?: string | null
           gallery_urls?: Json
