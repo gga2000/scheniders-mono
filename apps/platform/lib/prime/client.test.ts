@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { createPrimeClient, isPrimeUnreachable, jwtExpiryMs, PrimeApiError } from "./client";
 
 const config = { baseUrl: "https://prime.test/myp/webapi", systemCode: "SYS", password: "pw", initialToken: "init" };
@@ -58,6 +59,47 @@ describe("createPrimeClient", () => {
 
         expect(await client.shipmentsInfo([7])).toEqual([{ caseid: 7, shipmentStatus: "DELIVERED", stepCode: "DLEIVERD", shipmentCharge: 6000 }]);
         expect(fetchImpl).toHaveBeenCalledTimes(4);
+    });
+
+    it("keeps parallel calls from signing in over each other when Prime ends the old token (SCHENIDERS-37)", async () => {
+        vi.useFakeTimers();
+        try {
+            const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+            // Prime keeps one live token per system account: a sign-in ends the one before it,
+            // and a call is judged when Prime answers it. Delays (ms) per state: first try, retry.
+            let live = "";
+            let logins = 0;
+            const delays: Record<string, number[]> = { BGD: [0, 0], DWN: [30, 0], BBL: [5, 35] };
+            const fetchImpl = vi.fn<typeof fetch>(async (url, init) => {
+                if (String(url).endsWith("/auth/external-system-login")) {
+                    const issued = jwt(future() + ++logins);
+                    await sleep(10);
+                    live = issued;
+                    return json(200, { accessToken: issued });
+                }
+                const { state } = z.object({ state: z.string() }).parse(JSON.parse(String(init?.body)));
+                await sleep(delays[state]?.shift() ?? 0);
+                const auth = (init?.headers as Record<string, string>).Authorization;
+                return auth === `Bearer ${live}`
+                    ? json(200, { shipmentCharge: 5000 })
+                    : json(401, { errorMessage: "رمز الدخول غير صالح أو منتهي الصلاحية" });
+            });
+            const client = createPrimeClient(config, fetchImpl);
+
+            const warm = client.shipmentCharge("m", "KRB", 1000);
+            await vi.runAllTimersAsync();
+            expect(await warm).toBe(5000);
+
+            live = "signed-in-on-another-instance";
+            const fees = Promise.allSettled(["BGD", "DWN", "BBL"].map((state) => client.shipmentCharge("m", state, 1000)));
+            await vi.runAllTimersAsync();
+
+            expect((await fees).map((fee) => (fee.status === "fulfilled" ? fee.value : fee.reason.message))).toEqual([5000, 5000, 5000]);
+            // One sign-in to start, one to replace the token the other instance ended: no more.
+            expect(logins).toBe(2);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("turns Prime's validation body into a PrimeApiError with its code", async () => {
