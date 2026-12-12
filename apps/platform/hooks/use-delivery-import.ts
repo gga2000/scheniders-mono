@@ -1,5 +1,9 @@
 import { useState, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
+import { planLimitOf } from "@/lib/plan-limit-reply";
+import { planAllowanceKey } from "@/hooks/use-plan-allowance";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { useToast } from "@/hooks/use-toast";
 import type {
     ParsedDeliveryPDF,
@@ -23,8 +27,10 @@ interface ConfirmResult {
 }
 
 export function useDeliveryImport() {
-    const { session } = useAuth();
+    const { session, tenantId } = useAuth();
     const { toast } = useToast();
+    const queryClient = useQueryClient();
+    const showUpgrade = useUpgradeStore((s) => s.show);
 
     const [step, setStep] = useState<ImportStep>("upload");
     const [isLoading, setIsLoading] = useState(false);
@@ -65,6 +71,13 @@ export function useDeliveryImport() {
 
                 const result = await readApiJson<ApiReply<ParsedDeliveryPDF, { filename?: string }>>(response);
 
+                // Start's 4 statements this month are used: the upgrade moment, not an error.
+                const limit = planLimitOf(result);
+                if (limit) {
+                    setStep("upload");
+                    showUpgrade(limit.feature);
+                    return;
+                }
                 if (!result.success) {
                     throw new Error(result.error || "Failed to parse PDF");
                 }
@@ -97,7 +110,7 @@ export function useDeliveryImport() {
                 setIsLoading(false);
             }
         },
-        [session, toast]
+        [session, toast, showUpgrade]
     );
 
     /** Step 2: Match parsed PDF rows against database orders */
@@ -219,7 +232,14 @@ export function useDeliveryImport() {
                 });
 
                 const result = await readApiJson<ApiReply<ConfirmResult>>(response);
+                void queryClient.invalidateQueries({ queryKey: planAllowanceKey(tenantId, "prime_statements") });
 
+                const limit = planLimitOf(result);
+                if (limit) {
+                    setStep("review");
+                    showUpgrade(limit.feature);
+                    return;
+                }
                 if (!result.success) {
                     throw new Error(result.error || "Failed to confirm import");
                 }
@@ -245,7 +265,7 @@ export function useDeliveryImport() {
                 setIsLoading(false);
             }
         },
-        [parsedPDF, matches, filename, session, toast]
+        [parsedPDF, matches, filename, session, toast, queryClient, tenantId, showUpgrade]
     );
 
     /** Reset all state */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
     Dialog,
     DialogContent,
@@ -26,6 +27,10 @@ import { GEMINI_REFUSAL_MESSAGE_KEY, geminiRefusalCode } from "@/lib/gemini-refu
 import { calculateTotal } from "@/lib/order-utils";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
+import { planLimitOf } from "@/lib/plan-limit-reply";
+import { useAuth } from "@/components/auth/auth-provider";
+import { planAllowanceKey } from "@/hooks/use-plan-allowance";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import type { CreateOrderInput, CreateOrderResult } from "@/types/order";
 import { GovernorateOptions } from "./governorate-options";
 import { bulkOrderInput, bulkRowGaps, bulkRowRead, bulkRowWarnings, isBulkRowReady, newBulkRow, type BulkRow } from "./bulk-upload-rows";
@@ -56,6 +61,9 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
     const [isProcessing, setIsProcessing] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
+    const { tenantId } = useAuth();
+    const queryClient = useQueryClient();
+    const showUpgrade = useUpgradeStore((s) => s.show);
 
     const updateRow = (id: string, change: (row: BulkRow) => BulkRow) => {
         setRows(prev => prev.map(row => row.id === id ? change(row) : row));
@@ -78,6 +86,16 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                 body.append("image", file);
                 const response = await authedFetch("/api/orders/analyze-image", { method: "POST", body });
                 const result: { success?: boolean; data?: unknown; error?: string } = await response.json();
+                // Start's month of photo reads is used up: this photo and the
+                // ones after it wait, and the upgrade moment opens once.
+                const limit = planLimitOf(result);
+                if (limit) {
+                    const error = t("gate.orders.screenshots.usedUp", { limit: limit.limit });
+                    const waiting = new Set(added.slice(index).map((row) => row.id));
+                    setRows(prev => prev.map(row => waiting.has(row.id) ? { ...row, status: "error", error } : row));
+                    showUpgrade(limit.feature);
+                    break;
+                }
                 const parsed = result.success ? ScreenshotOrderSchema.safeParse(result.data) : null;
                 if (parsed?.success) {
                     updateRow(rowId, row => bulkRowRead(row, parsed.data));
@@ -91,6 +109,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
             }
         }
         setIsProcessing(false);
+        void queryClient.invalidateQueries({ queryKey: planAllowanceKey(tenantId, "screenshot_reads") });
     };
 
     const handleDrop = (e: React.DragEvent) => {
