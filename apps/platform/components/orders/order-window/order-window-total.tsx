@@ -5,42 +5,32 @@ import { Pencil } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { cn, formatIQD } from "@/lib/utils";
 
-/**
- * The discount that makes the order cost `wanted`: whatever the merchant takes
- * off the products. It never goes below nothing (a total above the full price
- * is not a discount) or above the products (delivery is not discounted).
- */
-export function discountForTotal(wanted: number, subtotal: number, delivery: number): number {
-    return Math.min(subtotal, Math.max(0, Math.round(subtotal + delivery - wanted)));
+/** A typed amount: Arabic or Persian digits and thousands commas allowed; null when it is not a number. */
+export function readTypedAmount(text: string): number | null {
+    const western = text
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+        .replace(/[,،٬\s]/g, "");
+    if (western === "") return null;
+    const n = Number(western);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 }
 
 /**
- * The big total of an order being written. Press it and type the price the
- * customer pays; the difference from the full price becomes the discount
- * (as dinars off). Enter or leaving the box takes it, Escape puts it back.
+ * The big total of an order being written. Press it and type what the
+ * customer pays; Enter or leaving the box hands it to `onTotal` (lower = a
+ * discount, higher = the products cost more: lib/orders/order-total).
+ * Escape puts it back untouched.
  */
-export function OrderWindowTotal({
-    total,
-    subtotal,
-    delivery,
-    onDiscount,
-    className,
-}: {
-    total: number;
-    subtotal: number;
-    delivery: number;
-    onDiscount: (amount: number) => void;
-    className?: string;
-}) {
+export function OrderWindowTotal({ total, onTotal, className }: { total: number; onTotal: (wanted: number) => void; className?: string }) {
     const { t } = useLanguage();
     const [draft, setDraft] = useState<string | null>(null);
 
     const take = () => {
         if (draft === null) return;
-        const typed = Number(draft.replace(/[,\s]/g, "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)));
+        const typed = readTypedAmount(draft);
         setDraft(null);
-        if (draft.trim() === "" || !Number.isFinite(typed)) return;
-        onDiscount(discountForTotal(typed, subtotal, delivery));
+        if (typed !== null && typed !== total) onTotal(typed);
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
