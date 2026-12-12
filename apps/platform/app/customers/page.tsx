@@ -23,6 +23,7 @@ import { CustomerToolbar } from "@/components/customers/list/customer-toolbar";
 import { CustomerGrid } from "@/components/customers/list/customer-grid";
 import { CustomerListTable } from "@/components/customers/list/customer-list-table";
 import { CustomerBulkBar } from "@/components/customers/list/customer-bulk-bar";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { CustomerDetailDialog } from "@/components/customers/customer-detail-dialog";
 import { BroadcastModal } from "@/components/customers/broadcast-modal";
 import { BulkTagModal } from "@/components/customers/bulk-tag-modal";
@@ -65,9 +66,11 @@ function CustomersPageContent() {
     // Two independent server-side axes + the date/delivery cohorts of the saved views.
     // Kept in the URL, so opening a profile and coming back (or a reload) keeps them.
     // Dormant VIPs is a VIP-only cohort whatever a hand-edited URL says.
-    const valueFilter: ValueFilter = chips.lane === "vipsQuiet" ? "vip" : chips.value;
-    const riskFilter: RiskFilter = chips.risk;
-    const laneFilter: LaneSegment | null = chips.lane;
+    // Value and risk views are Team's (customers.insights): on Start a link to one opens the whole list; Blocked stays open.
+    const insights = usePlanFeature("customers.insights");
+    const valueFilter: ValueFilter = !insights.allowed ? "all" : chips.lane === "vipsQuiet" ? "vip" : chips.value;
+    const riskFilter: RiskFilter = !insights.allowed && chips.risk !== "blocked" ? "all" : chips.risk;
+    const laneFilter: LaneSegment | null = !insights.allowed && chips.lane === "vipsQuiet" ? null : chips.lane;
     const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
 
     // Multi-select for bulk actions (WhatsApp, tag, export). The selected rows are

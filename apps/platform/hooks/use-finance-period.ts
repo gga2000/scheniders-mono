@@ -8,6 +8,7 @@ import {
     FINANCE_PERIOD_STORAGE_KEY,
     openingPeriod,
     presetRange,
+    startPlanPeriod,
     StoredPeriodSchema,
     type FinancePeriod,
     type Granularity,
@@ -37,10 +38,16 @@ function writeStored(value: StoredPeriod): void {
     }
 }
 
-export function useFinancePeriod(initial: PresetKey = "last30") {
-    const [period, setPeriod] = useState<FinancePeriod>(() => openingPeriod(readStored(), initial));
+/**
+ * `oldestDay`: the first day the shop's plan opens (Start's finances,
+ * finance.profit). An older pick, or a comparison, shows as this month; the
+ * pick itself is kept, so it comes back once the plan opens it.
+ */
+export function useFinancePeriod(initial: PresetKey = "last30", oldestDay?: string) {
+    const [picked, setPeriod] = useState<FinancePeriod>(() => openingPeriod(readStored(), initial));
+    const period = useMemo(() => (oldestDay ? startPlanPeriod(picked, oldestDay) : picked), [picked, oldestDay]);
 
-    const { preset, compareMode } = period;
+    const { preset, compareMode } = picked;
     useEffect(() => {
         if (preset !== "custom") writeStored({ preset, compareMode });
     }, [preset, compareMode]);

@@ -1,16 +1,18 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 interface SegmentedProps<V extends string | number> {
-    items: { value: V; label: string }[];
+    /** `locked`: the shop's plan does not open this option; a click calls `onLocked` instead. */
+    items: { value: V; label: string; locked?: boolean; mark?: ReactNode }[];
     value: V;
     onChange: (value: V) => void;
+    onLocked?: (value: V) => void;
     label: string;
 }
 
 /** A compact segmented control whose selection thumb slides between options. */
-export function Segmented<V extends string | number>({ items, value, onChange, label }: SegmentedProps<V>) {
+export function Segmented<V extends string | number>({ items, value, onChange, onLocked, label }: SegmentedProps<V>) {
     const refs = useRef<(HTMLButtonElement | null)[]>([]);
     const [thumb, setThumb] = useState({ x: 0, w: 0 });
     const index = items.findIndex((i) => i.value === value);
@@ -36,10 +38,11 @@ export function Segmented<V extends string | number>({ items, value, onChange, l
                     role="tab"
                     type="button"
                     aria-selected={it.value === value}
-                    onClick={() => onChange(it.value)}
-                    className={`relative z-10 rounded-[8px] px-3 text-xs font-medium tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${it.value === value ? "text-foreground" : "text-[var(--foreground-muted)] hover:text-foreground"}`}
+                    onClick={() => (it.locked ? onLocked?.(it.value) : onChange(it.value))}
+                    className={`relative z-10 inline-flex items-center justify-center gap-1 rounded-[8px] px-3 text-xs font-medium tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${it.value === value ? "text-foreground" : "text-[var(--foreground-muted)] hover:text-foreground"}`}
                 >
                     <bdi>{it.label}</bdi>
+                    {it.mark}
                 </button>
             ))}
         </div>

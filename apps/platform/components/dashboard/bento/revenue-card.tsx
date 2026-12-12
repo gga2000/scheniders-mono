@@ -20,6 +20,9 @@ import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 import { RevenueLine } from "./revenue-line";
 import { Segmented } from "./segmented";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { useChartTooltip } from "./chart-tooltip";
 import { formatIqdCompact } from "@scheniders/shared";
 
@@ -43,7 +46,10 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
     // Opens on the header's period (7 days for today and 7 days, 30 for 30 days and all);
     // a window picked here holds until the header's period changes. The page keeps the
     // pick, so it survives a tab switch that unmounts the card (round 16 critic).
-    const days = revenueWindowShown(range, pick);
+    // Start sees the last 7 days (analytics.history); 14 and 30 carry the lock.
+    const history = usePlanFeature("analytics.history");
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const days = history.allowed ? revenueWindowShown(range, pick) : 7;
     const setDays = (next: RevenueWindow) => onPick({ range, days: next });
     const [picked, setPicked] = useState<RevenueMeasure>("revenue");
     const moneyOn = revealed && canReveal;
@@ -89,7 +95,16 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                         label={t("dashboard.bento.window")}
                         value={days}
                         onChange={setDays}
-                        items={WINDOWS.map((d) => ({ value: d, label: t("dashboard.bento.days", { count: d }) }))}
+                        onLocked={() => showUpgrade("analytics.history")}
+                        items={WINDOWS.map((d) => {
+                            const locked = d > 7 && !history.allowed;
+                            return {
+                                value: d,
+                                label: t("dashboard.bento.days", { count: d }),
+                                locked,
+                                mark: locked ? <PlanTabLock feature="analytics.history" className="size-3.5" /> : undefined,
+                            };
+                        })}
                     />
                 </div>
             </div>

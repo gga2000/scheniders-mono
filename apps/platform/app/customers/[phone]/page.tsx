@@ -41,6 +41,8 @@ import { IdentityTimeline } from "@/components/customers/detail/identity-timelin
 import { AddNoteModal } from "@/components/customers/modals/add-note-modal";
 import type { CommunityRating, TrustTier } from "@/types/customer";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
+import { PlanLockedTile } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 const CreateOrderModal = dynamic(() => import("@/components/orders/create-order-modal").then((m) => m.CreateOrderModal), { ssr: false });
 
@@ -158,6 +160,7 @@ const HISTORY_ROWS = 20;
 
 function CustomerProfileContent({ phone }: { phone: string }) {
     const { t, language } = useLanguage();
+    const insights = usePlanFeature("customers.insights");
     const { can } = usePermission();
     const canExport = can(PERMISSIONS.EXPORT_CUSTOMERS);
     const canEdit = can(PERMISSIONS.EDIT_CUSTOMERS);
@@ -281,7 +284,7 @@ function CustomerProfileContent({ phone }: { phone: string }) {
             />
 
             {/* Value + risk, the order numbers and the last outcomes: the one place these figures live */}
-            {profile.reliability && (
+            {insights.allowed && profile.reliability && (
                 <CustomerValueRiskBanner
                     reliability={profile.reliability}
                     successRate={profile.deliverySuccessRate}
@@ -289,7 +292,7 @@ function CustomerProfileContent({ phone }: { phone: string }) {
                 />
             )}
 
-            <AcquiredViaCard phone={profile.phone} lifetimeValue={profile.totalSpent} />
+            {insights.allowed && <AcquiredViaCard phone={profile.phone} lifetimeValue={profile.totalSpent} />}
 
             {/* Shield: what other stores saw with this number (counts only, no store names) */}
             <ShieldProfileCard phone={profile.phone} />
@@ -374,13 +377,24 @@ function CustomerProfileContent({ phone }: { phone: string }) {
 
             {/* Trust trend, buying patterns, notes */}
             <div className="grid grid-cols-12 gap-4">
-                <div className={fewOrders ? "col-span-12" : "col-span-12 xl:col-span-7"}>
-                    <TrustHistoryCard data={historyData || []} phone={profile.phone} score={profile.trustScore} blocked={blocked} scored={scored} />
-                </div>
-                {/* empty:hidden: a snapshot with nothing beyond the hero's place line renders nothing, and leaves no gap. */}
-                <div className={fewOrders ? "col-span-12 empty:hidden" : "col-span-12 xl:col-span-5"}>
-                    <BehavioralPatternsCard orders={profile.orders} phone={profile.phone} />
-                </div>
+                {/* Start keeps the order history, notes, ratings and links; the value and risk,
+                    the trust trend, the buying patterns, where they came from and the identity
+                    timeline are Team's customer insights, behind one card. */}
+                {!insights.allowed ? (
+                    <div className="col-span-12">
+                        <PlanLockedTile feature="customers.insights" title={t("gate.name.customers.insights")} className="min-h-[160px]" />
+                    </div>
+                ) : (
+                    <>
+                        <div className={fewOrders ? "col-span-12" : "col-span-12 xl:col-span-7"}>
+                            <TrustHistoryCard data={historyData || []} phone={profile.phone} score={profile.trustScore} blocked={blocked} scored={scored} />
+                        </div>
+                        {/* empty:hidden: a snapshot with nothing beyond the hero's place line renders nothing, and leaves no gap. */}
+                        <div className={fewOrders ? "col-span-12 empty:hidden" : "col-span-12 xl:col-span-5"}>
+                            <BehavioralPatternsCard orders={profile.orders} phone={profile.phone} />
+                        </div>
+                    </>
+                )}
                 <div className="col-span-12">
                     <DossierNotesCard
                         notes={profile.notes}
@@ -396,9 +410,11 @@ function CustomerProfileContent({ phone }: { phone: string }) {
                 <div className="col-span-12">
                     <LinkedPeopleSection phone={profile.phone} />
                 </div>
-                <div className="col-span-12">
-                    <IdentityTimeline phone={profile.phone} />
-                </div>
+                {insights.allowed && (
+                    <div className="col-span-12">
+                        <IdentityTimeline phone={profile.phone} />
+                    </div>
+                )}
             </div>
 
             {creatingOrder && (

@@ -1,6 +1,7 @@
 "use client";
 
 import { PlanGate, PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useState, useMemo, useCallback, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -162,7 +163,9 @@ function ProductsContent() {
     // Store state
     const storedViewMode = useProductStore((s) => s.viewMode);
     // The margin heatmap is built from cost, which only admins see.
-    const viewMode = storedViewMode === "heatmap" && !canManageProducts ? "grid" : storedViewMode;
+    // It is also Business's advanced analytics (analytics.pro).
+    const analyticsPro = usePlanFeature("analytics.pro");
+    const viewMode = storedViewMode === "heatmap" && (!canManageProducts || !analyticsPro.allowed) ? "grid" : storedViewMode;
     const setViewMode = useProductStore((s) => s.setViewMode);
     const sortBy = useProductStore((s) => s.sortBy);
     const showInsights = useProductStore((s) => s.showInsights);
