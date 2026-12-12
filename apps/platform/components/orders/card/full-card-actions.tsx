@@ -9,6 +9,9 @@ import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle,
 import type { OrderCardModel } from "./use-order-card-model";
 import { PrimeTrackToggle } from "./prime-track-toggle";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 /** The next-step button grows into the dock's spare room; its word shows once its inside is 4rem wide (button about 84 px). */
 const NEXT = "@container min-w-10 flex-1 gap-1.5 px-2.5";
@@ -47,6 +50,8 @@ const TRAY = "bg-black/5 dark:bg-[#1A1A1A] rounded-2xl border border-black/5 dar
  */
 export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: ReactNode }) {
     const { actionDock, actionsOpen, actionsRef, compact, isBlacklisted, isLoading, isPinned, isReturn, language, menuPosition, menuRef, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, opensMessageWindow, order, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setMenuPosition, t } = m;
+    const pinAllowed = usePlanFeature("orders.pro").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const nextStep = nextStepOf(order, isReturn);
     // The dock is a fixed width so prices line up, which left a hole on cards with
     // fewer buttons (Ali 12-07). The button that moves the order on takes the spare
@@ -229,7 +234,9 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 <button
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        onTogglePin(order.id);
+                                        // Pinning is Team's (orders.pro); unpinning stays open.
+                                        if (!isPinned && !pinAllowed) showUpgrade("orders.pro");
+                                        else onTogglePin(order.id);
                                         setActionsOpen(false);
                                     }}
                                     className="w-full px-3 py-2 flex items-center gap-2.5 text-sm text-foreground hover:bg-[var(--pastel-blue)]/30 transition-colors"
@@ -241,6 +248,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                         <Pin className={cn("w-3.5 h-3.5", isPinned ? "text-blue-600 -rotate-45" : "text-blue-700")} />
                                     </div>
                                     <span className="font-medium">{isPinned ? t("orders.card.unpin") : t("orders.card.pin")}</span>
+                                    {!isPinned && <PlanTabLock feature="orders.pro" />}
                                 </button>
                             )}
 

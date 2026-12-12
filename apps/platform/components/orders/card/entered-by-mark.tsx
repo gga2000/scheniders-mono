@@ -5,6 +5,7 @@ import type { Order } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { cn } from "@/lib/utils";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 /** Imports put many orders in at once; their source chip already says so. */
 const IMPORT_SOURCES: ReadonlySet<NonNullable<Order["source"]>> = new Set(["excel_import", "prime", "delivery_import"]);
@@ -12,13 +13,15 @@ const IMPORT_SOURCES: ReadonlySet<NonNullable<Order["source"]>> = new Set(["exce
 /**
  * A pen beside the source chip: a staff member typed this order in. `source`
  * stays where the customer came from; `entered_by` says who entered it.
+ * Who did what is Team's (team.activity, round 7): Start shows no pen.
  */
 export function EnteredByMark({ enteredBy, source, className }: {
     enteredBy: Order["entered_by"];
     source: Order["source"];
     className?: string;
 }) {
-    if (!enteredBy || (source && IMPORT_SOURCES.has(source))) return null;
+    const { allowed } = usePlanFeature("team.activity");
+    if (!allowed || !enteredBy || (source && IMPORT_SOURCES.has(source))) return null;
     return <EnteredByPill enteredBy={enteredBy} className={className} />;
 }
 

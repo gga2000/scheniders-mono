@@ -22,6 +22,8 @@ import { StatusDropdown } from './status-dropdown';
 import { copyToClipboard } from './copy-to-clipboard';
 import { EnteredByMark } from '../card/entered-by-mark';
 import { ClaudeChip } from '../card/claude-chip';
+import { usePlanFeature } from '@/hooks/use-plan-feature';
+import { useUpgradeStore } from '@/store/use-upgrade-store';
 import { deliveryNoteText } from '../card/delivery-note-line';
 import { orderListTotal } from '@/lib/order-money';
 import { deliveryNote } from '@/lib/orders/delivery-note';
@@ -89,6 +91,8 @@ export const VirtualTableRow = memo(function VirtualTableRow({
     onRowDrop,
 }: VirtualTableRowProps) {
     const { t, language } = useLanguage();
+    const pinAllowed = usePlanFeature('orders.pro').allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const isReturn = order.is_return;
     const amount = orderListTotal(order);
     const itemLines = mergeOrderItems<Order["items"][number]>(order.items);
@@ -146,7 +150,12 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     )}
                     <span className={cn(onRowDrop && "group-hover/num:hidden")}>{order.sequence_number || displayIndex || virtualRow.index + 1}</span>
                     <button
-                        onClick={(e) => { e.stopPropagation(); togglePin(order.id); }}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            // Pinning is Team's (orders.pro); unpinning stays open.
+                            if (!order.is_pinned && !pinAllowed) showUpgrade("orders.pro");
+                            else togglePin(order.id);
+                        }}
                         className={cn("hidden group-hover/num:block transition-opacity", order.is_pinned && "!block")}
                     >
                         <Pin className={cn("w-3 h-3 hover:scale-110 transition-transform", order.is_pinned ? "text-primary fill-current" : "text-muted")} />
