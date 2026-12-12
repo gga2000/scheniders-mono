@@ -44,6 +44,8 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { drillDays } from "@/lib/orders-date-label";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { orderListTotal } from "@/lib/order-money";
 import type { VirtualizedOrderList } from "@/components/orders/virtualized-order-list";
 
@@ -56,10 +58,25 @@ export function useOrdersPageModel() {
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     // Sub-filters (Type + Products rows) are hidden by default — show only when
     // the merchant clicks the toggle next to the barcode button. Per-device pref.
-    const [showSubFilters, toggleSubFilters] = usePersistedToggle("ordersShowSubFilters");
+    const [subFiltersPref, toggleSubFiltersPref] = usePersistedToggle("ordersShowSubFilters");
     // Ad-channel chips — hidden by default, toggled from the search bar like the
     // sub-filters above. Per-device pref.
-    const [showAdChannels, toggleAdChannels] = usePersistedToggle("ordersShowAdChannels");
+    const [adChannelsPref, toggleAdChannelsPref] = usePersistedToggle("ordersShowAdChannels");
+    // Both rows are filters, which Team opens (orders.filters, round 7): on
+    // Start they stay shut and their toggles open Team's panel. The device
+    // keeps its choice for when the plan opens them again.
+    const filtersPlan = usePlanFeature("orders.filters");
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const showSubFilters = subFiltersPref && filtersPlan.allowed;
+    const showAdChannels = adChannelsPref && filtersPlan.allowed;
+    const toggleSubFilters = useCallback(
+        () => (filtersPlan.allowed ? toggleSubFiltersPref() : showUpgrade("orders.filters")),
+        [filtersPlan.allowed, toggleSubFiltersPref, showUpgrade],
+    );
+    const toggleAdChannels = useCallback(
+        () => (filtersPlan.allowed ? toggleAdChannelsPref() : showUpgrade("orders.filters")),
+        [filtersPlan.allowed, toggleAdChannelsPref, showUpgrade],
+    );
     const [showAdsChips, toggleAdsChips] = usePersistedToggle("ordersShowAdsChips");
     // Order pipeline funnel — hidden by default, surfaced via toolbar toggle.
     // Per-device pref, mirrors the sub-filters pattern above.
@@ -876,9 +893,24 @@ export function useOrdersPageModel() {
         return updateOrderStatus(orderId, status, reason);
     };
 
+    // Archiving, deleting and postponing many orders at once is Team's
+    // (orders.bulk, round 7); one order at a time stays open on every plan,
+    // and so do bulk status, shipping and printing.
+    const bulkPlan = usePlanFeature("orders.bulk");
+    const teamBulk = (run: () => Promise<void>) => async () => {
+        if (!bulkPlan.allowed) {
+            showUpgrade("orders.bulk");
+            return;
+        }
+        await run();
+    };
+
     /** Bulk confirm and bulk In Transit, routed through the duplicate guard. */
     const guardedBulkActions = {
         ...bulkActions,
+        archive: teamBulk(bulkActions.archive),
+        remove: teamBulk(bulkActions.remove),
+        reschedule: teamBulk(async () => bulkActions.reschedule()),
         confirm: async () => {
             const ids = Array.from(useOrderStore.getState().selectedOrders);
             const run = () => { void bulkActions.confirm(); };

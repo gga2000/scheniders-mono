@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FilterPreset } from "@/lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import {
     Bookmark,
     Plus,
-    X,
     Check,
     Trash2,
     Star,
@@ -35,8 +38,35 @@ export function SavedViewsTabs({
     const [isOpen, setIsOpen] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
     const [newName, setNewName] = useState("");
-    const [showDelete, setShowDelete] = useState<string | null>(null);
+    // The menu opens on the page itself, under its button: inside the
+    // toolbar's sideways-scrolling strip it was cut off after its first line.
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
+    useEffect(() => {
+        if (!isOpen) return;
+        const close = () => setIsOpen(false);
+        window.addEventListener("scroll", close, { passive: true });
+        window.addEventListener("resize", close);
+        return () => {
+            window.removeEventListener("scroll", close);
+            window.removeEventListener("resize", close);
+        };
+    }, [isOpen]);
+    const toggleMenu = () => {
+        const rect = buttonRef.current?.getBoundingClientRect();
+        setMenuPos(rect ? { top: rect.bottom + 8, left: rect.left } : null);
+        setIsOpen(!isOpen);
+    };
     const { t } = useLanguage();
+    // Saved views are Team's (orders.filters, round 7). On Start the views a
+    // shop saved stay listed and can be deleted; opening one or saving a new
+    // one opens Team's panel (freeze, never take away). «All orders» stays.
+    const viewsLocked = !usePlanFeature("orders.filters").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const openUpgrade = () => {
+        setIsOpen(false);
+        showUpgrade("orders.filters");
+    };
 
     const handleSave = () => {
         if (newName.trim()) {
@@ -64,7 +94,8 @@ export function SavedViewsTabs({
     return (
         <div className="relative z-50">
             <button
-                onClick={() => setIsOpen(!isOpen)}
+                ref={buttonRef}
+                onClick={toggleMenu}
                 className={cn(
                     "flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 shadow-sm border",
                     isOpen
@@ -81,12 +112,13 @@ export function SavedViewsTabs({
                 <ChevronDown className={cn("w-4 h-4 transition-transform duration-300", isOpen ? "rotate-180" : "")} />
             </button>
 
+            {typeof document !== "undefined" && createPortal(
             <AnimatePresence>
                 {isOpen && (
                     <>
                         {/* Backdrop to close */}
                         <div
-                            className="fixed inset-0 z-10"
+                            className="fixed inset-0 z-[9998]"
                             onClick={() => setIsOpen(false)}
                         />
 
@@ -96,7 +128,9 @@ export function SavedViewsTabs({
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
                             transition={{ duration: 0.2 }}
-                            className="absolute left-0 mt-2 w-72 p-2 rounded-2xl bg-white/90 backdrop-blur-xl border border-white/20 shadow-2xl z-60 flex flex-col gap-1 dark:bg-[#1E1E1E] dark:border-[#333333] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)]"
+                            style={menuPos ?? undefined}
+                            data-testid="saved-views-menu"
+                            className="fixed w-72 p-2 rounded-2xl bg-white/90 backdrop-blur-xl border border-white/20 shadow-2xl z-[9999] flex flex-col gap-1 dark:bg-[#1E1E1E] dark:border-[#333333] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)]"
                         >
                             <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                 {t("orders.views.switchView")}
@@ -139,6 +173,7 @@ export function SavedViewsTabs({
                                     >
                                         <button
                                             onClick={() => {
+                                                if (viewsLocked) return openUpgrade();
                                                 onSelect(preset.id);
                                                 setIsOpen(false);
                                             }}
@@ -147,6 +182,7 @@ export function SavedViewsTabs({
                                             <div className="flex items-center gap-2">
                                                 <Bookmark className={cn("w-4 h-4", activePresetId === preset.id ? "fill-amber-500 text-amber-500" : "text-muted-foreground")} />
                                                 <span className="truncate">{preset.name}</span>
+                                                <PlanTabLock feature="orders.filters" />
                                             </div>
                                         </button>
 
@@ -203,17 +239,21 @@ export function SavedViewsTabs({
                                 </div>
                             ) : (
                                 <button
-                                    onClick={() => setIsCreating(true)}
+                                    onClick={() => (viewsLocked ? openUpgrade() : setIsCreating(true))}
+                                    data-testid="saved-views-save"
                                     className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:bg-black/5 hover:text-foreground transition-all dark:hover:bg-white/5"
                                 >
                                     <Plus className="w-4 h-4" />
                                     <span>{t("orders.views.saveCurrentView")}</span>
+                                    <PlanTabLock feature="orders.filters" />
                                 </button>
                             )}
                         </motion.div>
                     </>
                 )}
-            </AnimatePresence>
-        </div >
+            </AnimatePresence>,
+            document.body,
+            )}
+        </div>
     );
 }

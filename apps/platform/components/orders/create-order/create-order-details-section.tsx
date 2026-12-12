@@ -10,10 +10,16 @@ import { ORDER_SOURCES } from "./use-create-order-model";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { CreateOrderVoiceStrip } from "./create-order-voice-strip";
 import { FillMark } from "./fill-effect";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
     const { t, language, orderType, formData, orderIdStatus, isCheckingId, isAnalyzingImage, uploadedImage, setShowBulkUpload, customCreatedAt, setCustomCreatedAt, postponeTo, handleOrderTypeChange, handleOrderIdChange, updateField, handleRemoveImage, handleImageUpload } = m;
+    // Uploading many orders at once is Team's (orders.bulk): on Start the link opens Team's panel.
+    const bulkAllowed = usePlanFeature("orders.bulk").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     return (
         <>
             {/* Row 1: Order Type + Date/Time Picker */}
@@ -210,11 +216,12 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                 </div>
                 <button
                     type="button"
-                    onClick={() => setShowBulkUpload(true)}
+                    onClick={() => (bulkAllowed ? setShowBulkUpload(true) : showUpgrade("orders.bulk"))}
                     className="text-[11px] text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1 hover:underline transition-all"
                 >
                     <Package className="h-3 w-3" />
                     {t("orders.create.bulkUpload")}
+                    <PlanTabLock feature="orders.bulk" className="size-3.5" />
                 </button>
             </div>
             </>

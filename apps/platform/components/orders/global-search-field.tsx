@@ -7,6 +7,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { useLanguage } from "@/hooks/use-language";
 import { extractScannedOrderId } from "@/lib/scan-utils";
 import { cn } from "@/lib/utils";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 /**
  * The orders search field, with the barcode scanner and sub-filter toggles.
@@ -73,6 +74,8 @@ export const GlobalSearchField = React.memo(function GlobalSearchField({ setFilt
                     )}
                 >
                     <Megaphone className="w-4 h-4" />
+                    {/* Team opens the channel and campaign filters (orders.filters); the toggle opens its panel on Start. */}
+                    <PlanTabLock feature="orders.filters" className="absolute -right-1.5 -top-1.5 size-3.5" />
                 </button>
             )}
             {/* Sub-filters toggle — sits to the left of the scanner so the user
@@ -97,6 +100,7 @@ export const GlobalSearchField = React.memo(function GlobalSearchField({ setFilt
                     ) : (
                         <ChevronsUpDown className="w-4 h-4" />
                     )}
+                    <PlanTabLock feature="orders.filters" className="absolute -right-1.5 -top-1.5 size-3.5" />
                 </button>
             )}
             {/* Scanner button */}

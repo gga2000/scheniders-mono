@@ -40,6 +40,9 @@ export const PLAN_FEATURES = {
     "products.pro": "growth",
     "orders.filters": "growth",
     "orders.bulk": "growth",
+    // The Team extras on the Orders page (round 7): pinning orders, the
+    // warranty counter, and more order tools as they get their lock.
+    "orders.pro": "growth",
     "customers.insights": "growth",
     "store.growth": "growth",
     "store.domain": "growth",

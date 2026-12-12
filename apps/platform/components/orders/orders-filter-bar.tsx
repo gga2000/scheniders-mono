@@ -36,6 +36,9 @@ import { LockTimeChip } from "@/components/orders/lock-time-chip";
 import { WhatsAppUnsentChip } from "@/components/orders/whatsapp-unsent-chip";
 import { PrimeTransitRow } from "@/components/orders/prime-transit-row";
 import type { PaymentStatus } from "@/lib/supabase";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanLockedRow, PlanTabLock } from "@/components/plans/plan-gate";
 
 /**
  * Bulk status actions, as one object rather than ten props.
@@ -109,6 +112,12 @@ export function OrdersFilterBar({
 }: OrdersFilterBarProps) {
     const { t } = useLanguage();
     const isMobile = useIsMobile();
+    // Team opens the filters and saved views (orders.filters) and WhatsApp to
+    // many orders (whatsapp.broadcast); the bulk row's archive, postpone and
+    // delete open Team's panel through bulkActions (orders.bulk).
+    const filtersLocked = !usePlanFeature("orders.filters").allowed;
+    const broadcast = usePlanFeature("whatsapp.broadcast");
+    const showUpgrade = useUpgradeStore((s) => s.show);
 
     const {
         filters,
@@ -280,69 +289,11 @@ export function OrdersFilterBar({
                                     exit={{ opacity: 0, height: 0 }}
                                     className="overflow-hidden"
                                 >
-                                    <div className="pt-4 border-t border-[var(--card-border)] space-y-4">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                            {/* City Filter */}
-                                            <div>
-                                                <label className="text-xs text-muted font-medium block mb-1.5">{t("orders.filter.city")}</label>
-                                                <div className="relative">
-                                                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-                                                    <select
-                                                        value={filters.city || ""}
-                                                        onChange={(e) => setFilters({ ...filters, city: e.target.value || undefined })}
-                                                        className="w-full pl-10 pr-4 py-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all appearance-none cursor-pointer"
-                                                    >
-                                                        <option value="">{t("orders.filter.allCities")}</option>
-                                                        {availableCities.map((city) => (
-                                                            <option key={city} value={city}>{city}</option>
-                                                        ))}
-                                                    </select>
-                                                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
-                                                </div>
-                                            </div>
-
-                                            {/* Product Filter */}
-                                            <div>
-                                                <label className="text-xs text-muted font-medium block mb-1.5">{t("orders.filter.product")}</label>
-                                                <div className="relative">
-                                                    <Package className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-                                                    <select
-                                                        value={filters.product || ""}
-                                                        onChange={(e) => setFilters({ ...filters, product: e.target.value || undefined })}
-                                                        className="w-full pl-10 pr-4 py-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all appearance-none cursor-pointer"
-                                                    >
-                                                        <option value="">{t("orders.filter.allProducts")}</option>
-                                                        {availableProducts.map((product) => (
-                                                            <option key={product} value={product}>{product}</option>
-                                                        ))}
-                                                    </select>
-                                                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
-                                                </div>
-                                            </div>
-
-                                            {/* Payment Status Filter */}
-                                            <div>
-                                                <label className="text-xs text-muted font-medium block mb-1.5">{t("orders.filter.payment")}</label>
-                                                <div className="relative">
-                                                    <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-                                                    <select
-                                                        value={filters.paymentStatus || ""}
-                                                        onChange={(e) => setFilters({ ...filters, paymentStatus: (e.target.value as PaymentStatus) || undefined })}
-                                                        className="w-full pl-10 pr-4 py-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all appearance-none cursor-pointer"
-                                                    >
-                                                        <option value="">{t("orders.filter.allPayments")}</option>
-                                                        <option value="cod">{t("orders.filter.paymentCoD")}</option>
-                                                        <option value="prepaid">{t("orders.filter.paymentPrepaid")}</option>
-                                                        <option value="pending">{t("orders.filter.paymentPending")}</option>
-                                                        <option value="partial">{t("orders.filter.paymentPartial")}</option>
-                                                    </select>
-                                                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {/* Filter Actions Row */}
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            {/* Clear Filters Button */}
+                                    {filtersLocked ? (
+                                        // Start: the filters wait behind Team's lock; a filter that is
+                                        // already on can still be cleared (freeze, never take away).
+                                        <div className="pt-4 border-t border-[var(--card-border)] space-y-3">
+                                            <PlanLockedRow feature="orders.filters" />
                                             {hasActiveFilters && (
                                                 <button
                                                     onClick={clearFilters}
@@ -352,89 +303,164 @@ export function OrdersFilterBar({
                                                     {t("orders.ui.clearAllFilters")}
                                                 </button>
                                             )}
-
-                                            {/* Toggle Presets */}
-                                            <button
-                                                onClick={() => setShowPresets(!showPresets)}
-                                                className={cn(
-                                                    "flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-all",
-                                                    showPresets || filterPresets.length > 0
-                                                        ? "text-purple-600 hover:text-purple-700 hover:bg-purple-50"
-                                                        : "text-muted hover:text-foreground hover:bg-gray-50"
-                                                )}
-                                            >
-                                                <Bookmark className="w-3.5 h-3.5" />
-                                                {t("orders.ui.presets")} {filterPresets.length > 0 && `(${filterPresets.length})`}
-                                            </button>
                                         </div>
-
-                                        {/* Filter Presets Panel */}
-                                        <AnimatePresence>
-                                            {showPresets && (
-                                                <motion.div
-                                                    initial={{ opacity: 0, height: 0 }}
-                                                    animate={{ opacity: 1, height: "auto" }}
-                                                    exit={{ opacity: 0, height: 0 }}
-                                                    className="overflow-hidden"
-                                                >
-                                                    <div className="pt-3 border-t border-dashed border-[var(--card-border)] space-y-3">
-                                                        {/* Save Current Filter */}
-                                                        {hasActiveFilters && (
-                                                            <div className="flex gap-2">
-                                                                <input
-                                                                    type="text"
-                                                                    placeholder={t("orders.tip.nameFilter")}
-                                                                    value={newPresetName}
-                                                                    onChange={(e) => setNewPresetName(e.target.value)}
-                                                                    className="flex-1 px-3 py-2 text-sm bg-white border border-[var(--card-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-200"
-                                                                />
-                                                                <button
-                                                                    onClick={() => {
-                                                                        if (newPresetName.trim()) {
-                                                                            saveFilterPreset(newPresetName.trim());
-                                                                            setNewPresetName("");
-                                                                        }
-                                                                    }}
-                                                                    disabled={!newPresetName.trim()}
-                                                                    className="flex items-center gap-1.5 px-3 py-2 text-sm bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-all disabled:opacity-50"
-                                                                >
-                                                                    <Save className="w-3.5 h-3.5" />
-                                                                    {t("common.save")}
-                                                                </button>
-                                                            </div>
-                                                        )}
-
-                                                        {/* Saved Presets List */}
-                                                        {filterPresets.length > 0 ? (
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {filterPresets.map((preset) => (
-                                                                    <div
-                                                                        key={preset.id}
-                                                                        className="flex items-center gap-1 pl-3 pr-1 py-1.5 bg-purple-50 border border-purple-100 rounded-lg group"
-                                                                    >
-                                                                        <button
-                                                                            onClick={() => loadFilterPreset(preset.id)}
-                                                                            className="text-sm text-purple-700 hover:text-purple-900 font-medium"
-                                                                        >
-                                                                            {preset.name}
-                                                                        </button>
-                                                                        <button
-                                                                            onClick={() => deleteFilterPreset(preset.id)}
-                                                                            className="p-1 text-purple-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-all"
-                                                                        >
-                                                                            <Trash2 className="w-3 h-3" />
-                                                                        </button>
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        ) : (
-                                                            <p className="text-xs text-muted">{t("orders.filter.noSavedFilters")}</p>
-                                                        )}
+                                    ) : (
+                                        <div className="pt-4 border-t border-[var(--card-border)] space-y-4">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                                {/* City Filter */}
+                                                <div>
+                                                    <label className="text-xs text-muted font-medium block mb-1.5">{t("orders.filter.city")}</label>
+                                                    <div className="relative">
+                                                        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+                                                        <select
+                                                            value={filters.city || ""}
+                                                            onChange={(e) => setFilters({ ...filters, city: e.target.value || undefined })}
+                                                            className="w-full pl-10 pr-4 py-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all appearance-none cursor-pointer"
+                                                        >
+                                                            <option value="">{t("orders.filter.allCities")}</option>
+                                                            {availableCities.map((city) => (
+                                                                <option key={city} value={city}>{city}</option>
+                                                            ))}
+                                                        </select>
+                                                        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
                                                     </div>
-                                                </motion.div>
-                                            )}
-                                        </AnimatePresence>
-                                    </div>
+                                                </div>
+
+                                                {/* Product Filter */}
+                                                <div>
+                                                    <label className="text-xs text-muted font-medium block mb-1.5">{t("orders.filter.product")}</label>
+                                                    <div className="relative">
+                                                        <Package className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+                                                        <select
+                                                            value={filters.product || ""}
+                                                            onChange={(e) => setFilters({ ...filters, product: e.target.value || undefined })}
+                                                            className="w-full pl-10 pr-4 py-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all appearance-none cursor-pointer"
+                                                        >
+                                                            <option value="">{t("orders.filter.allProducts")}</option>
+                                                            {availableProducts.map((product) => (
+                                                                <option key={product} value={product}>{product}</option>
+                                                            ))}
+                                                        </select>
+                                                        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
+                                                    </div>
+                                                </div>
+
+                                                {/* Payment Status Filter */}
+                                                <div>
+                                                    <label className="text-xs text-muted font-medium block mb-1.5">{t("orders.filter.payment")}</label>
+                                                    <div className="relative">
+                                                        <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+                                                        <select
+                                                            value={filters.paymentStatus || ""}
+                                                            onChange={(e) => setFilters({ ...filters, paymentStatus: (e.target.value as PaymentStatus) || undefined })}
+                                                            className="w-full pl-10 pr-4 py-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all appearance-none cursor-pointer"
+                                                        >
+                                                            <option value="">{t("orders.filter.allPayments")}</option>
+                                                            <option value="cod">{t("orders.filter.paymentCoD")}</option>
+                                                            <option value="prepaid">{t("orders.filter.paymentPrepaid")}</option>
+                                                            <option value="pending">{t("orders.filter.paymentPending")}</option>
+                                                            <option value="partial">{t("orders.filter.paymentPartial")}</option>
+                                                        </select>
+                                                        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {/* Filter Actions Row */}
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                {/* Clear Filters Button */}
+                                                {hasActiveFilters && (
+                                                    <button
+                                                        onClick={clearFilters}
+                                                        className="flex items-center gap-2 px-3 py-1.5 text-sm text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all"
+                                                    >
+                                                        <X className="w-3.5 h-3.5" />
+                                                        {t("orders.ui.clearAllFilters")}
+                                                    </button>
+                                                )}
+
+                                                {/* Toggle Presets */}
+                                                <button
+                                                    onClick={() => setShowPresets(!showPresets)}
+                                                    className={cn(
+                                                        "flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-all",
+                                                        showPresets || filterPresets.length > 0
+                                                            ? "text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                                                            : "text-muted hover:text-foreground hover:bg-gray-50"
+                                                    )}
+                                                >
+                                                    <Bookmark className="w-3.5 h-3.5" />
+                                                    {t("orders.ui.presets")} {filterPresets.length > 0 && `(${filterPresets.length})`}
+                                                </button>
+                                            </div>
+
+                                            {/* Filter Presets Panel */}
+                                            <AnimatePresence>
+                                                {showPresets && (
+                                                    <motion.div
+                                                        initial={{ opacity: 0, height: 0 }}
+                                                        animate={{ opacity: 1, height: "auto" }}
+                                                        exit={{ opacity: 0, height: 0 }}
+                                                        className="overflow-hidden"
+                                                    >
+                                                        <div className="pt-3 border-t border-dashed border-[var(--card-border)] space-y-3">
+                                                            {/* Save Current Filter */}
+                                                            {hasActiveFilters && (
+                                                                <div className="flex gap-2">
+                                                                    <input
+                                                                        type="text"
+                                                                        placeholder={t("orders.tip.nameFilter")}
+                                                                        value={newPresetName}
+                                                                        onChange={(e) => setNewPresetName(e.target.value)}
+                                                                        className="flex-1 px-3 py-2 text-sm bg-white border border-[var(--card-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-200"
+                                                                    />
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            if (newPresetName.trim()) {
+                                                                                saveFilterPreset(newPresetName.trim());
+                                                                                setNewPresetName("");
+                                                                            }
+                                                                        }}
+                                                                        disabled={!newPresetName.trim()}
+                                                                        className="flex items-center gap-1.5 px-3 py-2 text-sm bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-all disabled:opacity-50"
+                                                                    >
+                                                                        <Save className="w-3.5 h-3.5" />
+                                                                        {t("common.save")}
+                                                                    </button>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Saved Presets List */}
+                                                            {filterPresets.length > 0 ? (
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    {filterPresets.map((preset) => (
+                                                                        <div
+                                                                            key={preset.id}
+                                                                            className="flex items-center gap-1 pl-3 pr-1 py-1.5 bg-purple-50 border border-purple-100 rounded-lg group"
+                                                                        >
+                                                                            <button
+                                                                                onClick={() => loadFilterPreset(preset.id)}
+                                                                                className="text-sm text-purple-700 hover:text-purple-900 font-medium"
+                                                                            >
+                                                                                {preset.name}
+                                                                            </button>
+                                                                            <button
+                                                                                onClick={() => deleteFilterPreset(preset.id)}
+                                                                                className="p-1 text-purple-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-all"
+                                                                            >
+                                                                                <Trash2 className="w-3 h-3" />
+                                                                            </button>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            ) : (
+                                                                <p className="text-xs text-muted">{t("orders.filter.noSavedFilters")}</p>
+                                                            )}
+                                                        </div>
+                                                    </motion.div>
+                                                )}
+                                            </AnimatePresence>
+                                        </div>
+                                    )}
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -470,18 +496,20 @@ export function OrdersFilterBar({
                                     </button>
                                     <button
                                         onClick={bulkActions.archive}
-                                        className="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-300 transition-all whitespace-nowrap"
+                                        className="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-300 transition-all whitespace-nowrap flex items-center gap-1.5"
                                     >
                                         {t("orders.bulk.archive")}
+                                        <PlanTabLock feature="orders.bulk" />
                                     </button>
 
                                     {/* WhatsApp Bulk Send */}
                                     <button
-                                        onClick={() => setTemplatePanelOpen(true)}
+                                        onClick={() => (broadcast.allowed ? setTemplatePanelOpen(true) : showUpgrade("whatsapp.broadcast"))}
                                         className="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition-all whitespace-nowrap flex items-center gap-1.5"
                                     >
                                         <MessageCircle className="w-4 h-4" />
                                         {t("orders.bulk.sendTemplate") || "إرسال رسالة واتساب"}
+                                        <PlanTabLock feature="whatsapp.broadcast" />
                                     </button>
 
                                     {/* Divider */}
@@ -532,6 +560,7 @@ export function OrdersFilterBar({
                                     >
                                         <CalendarClock className="w-4 h-4" />
                                         {t("orders.bulk.reschedule")}
+                                        <PlanTabLock feature="orders.bulk" />
                                     </button>
 
                                     {/* Divider */}
@@ -540,9 +569,10 @@ export function OrdersFilterBar({
                                     {/* Destructive Action */}
                                     <button
                                         onClick={bulkActions.remove}
-                                        className="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 text-sm font-medium hover:bg-red-200 transition-all whitespace-nowrap"
+                                        className="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 text-sm font-medium hover:bg-red-200 transition-all whitespace-nowrap flex items-center gap-1.5"
                                     >
                                         {t("orders.bulk.delete")}
+                                        <PlanTabLock feature="orders.bulk" />
                                     </button>
                                 </motion.div>
                             )}

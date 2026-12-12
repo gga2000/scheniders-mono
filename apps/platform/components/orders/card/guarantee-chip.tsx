@@ -3,12 +3,17 @@
 import { Check, Clock, AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { getGuaranteeDaysRemaining } from "@/lib/utils";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import type { Order } from "@/types/order";
 
-/** Days left of the 7-day guarantee on a delivered order (green, then amber, then red). */
+/**
+ * Days left of the 7-day guarantee on a delivered order (green, then amber,
+ * then red). The counter is Team's (orders.pro, round 7): Start shows none.
+ */
 export function GuaranteeChip({ order }: { order: Pick<Order, "status" | "delivered_at"> }) {
     const { t } = useLanguage();
-    if (order.status !== "delivered" || !order.delivered_at) return null;
+    const { allowed } = usePlanFeature("orders.pro");
+    if (!allowed || order.status !== "delivered" || !order.delivered_at) return null;
     const daysLeft = getGuaranteeDaysRemaining(order.delivered_at);
     if (daysLeft === null) return null;
 

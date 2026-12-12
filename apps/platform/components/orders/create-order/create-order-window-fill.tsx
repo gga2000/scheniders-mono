@@ -6,6 +6,8 @@ import { VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
 import { cn } from "@/lib/utils";
 import { allowanceFull, allowanceNear, usePlanAllowance } from "@/hooks/use-plan-allowance";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import type { CreateOrderModel } from "./use-create-order-model";
 
 const FILL_BTN = "flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed px-3 text-[13px] font-semibold transition-colors";
@@ -20,11 +22,14 @@ const DONE = "border-violet-400 bg-violet-50 text-violet-800 dark:border-violet-
  * with the time, reading, filled). Then a small button to upload many orders
  * at once. On Start the photo reader counts down its 10 reads a month from
  * the 8th, and once they are used it opens the upgrade moment instead.
+ * Uploading many orders at once is Team's (orders.bulk): on Start its button
+ * carries the lock and opens Team's panel.
  */
 export function CreateOrderWindowFill({ m }: { m: CreateOrderModel }) {
     const { t, isAnalyzingImage, uploadedImage, handleImageUpload, handleRemoveImage, isAnalyzingVoice, voiceFilled, voiceRecorder: recorder, setShowBulkUpload } = m;
     const reads = usePlanAllowance("screenshot_reads");
     const showUpgrade = useUpgradeStore((s) => s.show);
+    const bulk = usePlanFeature("orders.bulk");
     const readsUsed = allowanceFull(reads);
     const readsLeft = reads && allowanceNear(reads) ? reads.limit - reads.used : null;
 
@@ -122,12 +127,14 @@ export function CreateOrderWindowFill({ m }: { m: CreateOrderModel }) {
 
             <button
                 type="button"
-                onClick={() => setShowBulkUpload(true)}
+                onClick={() => (bulk.allowed ? setShowBulkUpload(true) : showUpgrade("orders.bulk"))}
                 title={t("orders.create.bulkUpload")}
                 aria-label={t("orders.create.bulkUpload")}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-violet-700 transition-colors hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-400/10"
+                data-testid="bulk-upload-open"
+                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-violet-700 transition-colors hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-400/10"
             >
                 <Layers className="h-4 w-4" />
+                <PlanTabLock feature="orders.bulk" className="absolute -right-1 -top-1 size-3.5" />
             </button>
         </div>
     );

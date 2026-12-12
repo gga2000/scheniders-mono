@@ -4,6 +4,7 @@ import { usePresence } from "@/hooks/use-presence";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { UserCircle } from "lucide-react";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 interface PresenceAvatarGroupProps {
     orderId: string;
@@ -11,7 +12,17 @@ interface PresenceAvatarGroupProps {
     className?: string;
 }
 
-export function PresenceAvatarGroup({ orderId, showLimit = 3, className }: PresenceAvatarGroupProps) {
+/**
+ * Who else has this order open. Seeing each other is Team's (team.activity,
+ * round 7): on Start nothing shows and no live channel opens.
+ */
+export function PresenceAvatarGroup(props: PresenceAvatarGroupProps) {
+    const { allowed } = usePlanFeature("team.activity");
+    if (!allowed) return null;
+    return <PresenceAvatars {...props} />;
+}
+
+function PresenceAvatars({ orderId, showLimit = 3, className }: PresenceAvatarGroupProps) {
     const { t } = useLanguage();
     const { otherUsers, isConnected } = usePresence(orderId);
 
