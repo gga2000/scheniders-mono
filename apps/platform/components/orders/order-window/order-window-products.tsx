@@ -32,7 +32,7 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
  */
 export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
-    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, discountRule, applyDiscountRule, t } = m;
+    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, discountRule, applyDiscountRule, setOrderTotal, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
     const currentItems = (): OrderItem[] => formData.items ?? order.items ?? [];
@@ -224,12 +224,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                         {order.is_return ? (
                             <span className="shrink-0 text-[26px] font-extrabold tracking-tight tabular-nums text-foreground">{formatIQD(editedPrice + delivery)}</span>
                         ) : (
-                            <OrderWindowTotal
-                                total={editedPrice + delivery}
-                                subtotal={editedSubtotal}
-                                delivery={delivery}
-                                onDiscount={(amount) => applyDiscountRule({ kind: "amount", amount })}
-                            />
+                            <OrderWindowTotal total={editedPrice + delivery} onTotal={(wanted) => setOrderTotal(wanted, delivery)} />
                         )}
                     </div>
                 </>

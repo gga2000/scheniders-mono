@@ -2207,7 +2207,7 @@ export const en: Record<string, string> = {
     "orderWindow.pager.next": "Next order",
     "orderWindow.status.other": "Other status",
     "orderWindow.total.edit": "What the customer pays",
-    "orderWindow.total.editHint": "Press to change the total; the difference becomes the discount",
+    "orderWindow.total.editHint": "Press to change the total: lower becomes a discount, higher raises the product price",
     "orderWindow.items.subtotal": "Products subtotal",
     "orderWindow.items.discount": "Discount",
     "orderWindow.items.less": "One less",

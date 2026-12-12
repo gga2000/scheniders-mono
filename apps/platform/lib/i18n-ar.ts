@@ -2521,7 +2521,7 @@ export const ar: Record<string, string> = {
     "orderWindow.pager.next": "الطلب اللي بعده",
     "orderWindow.status.other": "حالة ثانية",
     "orderWindow.total.edit": "المبلغ اللي يدفعه الزبون",
-    "orderWindow.total.editHint": "اضغط وغيّر المجموع، والفرق ينحسب خصم",
+    "orderWindow.total.editHint": "اضغط وغيّر المجموع: أقل ينحسب خصم، أكثر يرفع سعر المنتج",
     "orderWindow.items.subtotal": "مجموع المنتجات",
     "orderWindow.items.discount": "الخصم",
     "orderWindow.items.less": "قلّل العدد",
