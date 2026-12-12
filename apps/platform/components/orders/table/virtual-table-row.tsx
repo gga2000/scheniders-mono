@@ -91,7 +91,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
     onRowDrop,
 }: VirtualTableRowProps) {
     const { t, language } = useLanguage();
-    const pinAllowed = usePlanFeature('orders.pro').allowed;
+    const proAllowed = usePlanFeature('orders.pro').allowed;
     const showUpgrade = useUpgradeStore((s) => s.show);
     const isReturn = order.is_return;
     const amount = orderListTotal(order);
@@ -153,7 +153,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                         onClick={(e) => {
                             e.stopPropagation();
                             // Pinning is Team's (orders.pro); unpinning stays open.
-                            if (!order.is_pinned && !pinAllowed) showUpgrade("orders.pro");
+                            if (!order.is_pinned && !proAllowed) showUpgrade("orders.pro");
                             else togglePin(order.id);
                         }}
                         className={cn("hidden group-hover/num:block transition-opacity", order.is_pinned && "!block")}
@@ -256,7 +256,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                         {formatPhoneGrouped(order.phone)}
                     </span>
                     {isDuplicate && (
-                        <button onClick={(e) => { e.stopPropagation(); setDuplicateOrder(order); setShowDuplicateModal(true); }} className="p-0.5 rounded hover:bg-amber-100 transition-colors" title={t("orders.tip.viewDuplicates")}>
+                        <button onClick={(e) => { e.stopPropagation(); if (!proAllowed) { showUpgrade("orders.pro"); return; } setDuplicateOrder(order); setShowDuplicateModal(true); }} className="p-0.5 rounded hover:bg-amber-100 transition-colors" title={t("orders.tip.viewDuplicates")}>
                             <CopyPlus className={cn("w-3 h-3", duplicateSeverity === "critical" ? "text-rose-500" : "text-amber-500")} />
                         </button>
                     )}

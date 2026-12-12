@@ -11,6 +11,8 @@ import type { Order } from "@/types/order";
 import { PrimeJourneyList } from "./prime-journey-list";
 import { PrimePullBackButton } from "./prime-pull-back-button";
 import { PrimeResendForm, type PrimeResendOrder } from "./prime-resend-form";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
 
 /** Which part of the panel the band opened it for. */
 export type PrimePanelFocus = "journey" | "resend";
@@ -41,7 +43,9 @@ export function PrimeParcelPanel({
     canResend: boolean;
 }) {
     const { t } = useLanguage();
-    const record = usePrimeCustomerRecord(order.id, order.phone, true);
+    // The customer's record with Prime is Team's (orders.pro, round 8).
+    const recordAllowed = usePlanFeature("orders.pro").allowed;
+    const record = usePrimeCustomerRecord(order.id, order.phone, recordAllowed);
     // What Prime was sent, else the cash at the door: nothing to collect on a refund
     // or on a parcel where the driver pays the customer (lib/prime/pay-placeholder).
     const collect = primeCollectIqd(view.receiptAmountIqd, order);
@@ -68,7 +72,9 @@ export function PrimeParcelPanel({
 
                 <section className="flex flex-col gap-2.5 rounded-[18px] border border-[#EFECE6] bg-white p-[18px] dark:border-white/10 dark:bg-white/[0.03]">
                     <h3 className="text-sm font-bold text-foreground">{t("orders.prime.panel.customer")}</h3>
-                    {record.isPending ? (
+                    {!recordAllowed ? (
+                        <PlanLockedRow feature="orders.pro" />
+                    ) : record.isPending ? (
                         <p className="text-xs text-muted">{t("orders.prime.panel.loading")}</p>
                     ) : record.isError ? (
                         <p className="text-xs text-muted">{t("orders.prime.panel.customerFailed")}</p>

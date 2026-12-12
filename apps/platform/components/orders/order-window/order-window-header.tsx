@@ -1,6 +1,7 @@
 "use client";
 
 import { DialogTitle } from "@scheniders/ui/dialog";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import { cn, getBaseOrderId } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
 import { useTextDir } from "@/hooks/use-language";
@@ -144,6 +145,7 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
             <button type="button" onClick={handleDiscuss} disabled={startOrderConv.isPending} className={OW_BTN}>
                 <MessageCircle className="h-4 w-4" />
                 {t("chat.discussOrder", "Discuss")}
+                <PlanTabLock feature="team.chat" />
             </button>
             {!isEditing && (
                 <button

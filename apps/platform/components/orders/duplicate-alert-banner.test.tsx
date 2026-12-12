@@ -8,6 +8,8 @@ import type { Order } from "@/types/order";
 import { buildDuplicateWindowIndex } from "@/lib/duplicate-window";
 import { DuplicateAlertBanner } from "./duplicate-alert-banner";
 
+vi.mock("@/components/plans/plan-gate", () => ({ PlanTabLock: () => null }));
+
 // Through the real provider, so the Arabic these assert is what the dictionary
 // actually holds rather than a copy of it in the test. The provider defaults to
 // Arabic, which is the language merchants run the orders page in.

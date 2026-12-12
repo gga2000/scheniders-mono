@@ -27,6 +27,8 @@ import { usePrimeEditReview } from "./use-prime-edit-review";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useCloseOrder } from "@/hooks/use-close-order";
 import { useAutoSendStatus } from "@/hooks/use-auto-send-status";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 export interface OrderDetailsModalProps {
     order: Order | null;
@@ -142,6 +144,9 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
     const canBlock = can(PERMISSIONS.BLOCK_CUSTOMERS);
     const startOrderConv = useStartOrderConversation();
     const { open: openChat } = useChatStore();
+    // Talking about an order in the team chat is Team's (team.chat, round 8).
+    const chatAllowed = usePlanFeature("team.chat").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const [blacklistDialogOpen, setBlacklistDialogOpen] = useState(false);
     const [blacklistDialogMode, setBlacklistDialogMode] = useState<"add" | "remove">("add");
     const {
@@ -410,6 +415,8 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         canBlock,
         startOrderConv,
         openChat,
+        chatAllowed,
+        showUpgrade,
         blacklistDialogOpen,
         setBlacklistDialogOpen,
         blacklistDialogMode,
@@ -448,15 +455,13 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
  * status action rows. Called by OrderDetailsModal after its "no order" guard.
  */
 export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
-    const { onOpenTemplatePanel, opensMessageWindow, setIsSendingTemplate, isMobile, t, orderStatusLabel, recordContact, startOrderConv, openChat, onClose } = m;
-
-
-
-
-
-
+    const { onOpenTemplatePanel, opensMessageWindow, setIsSendingTemplate, isMobile, t, orderStatusLabel, recordContact, startOrderConv, openChat, chatAllowed, showUpgrade, onClose } = m;
 
     const handleDiscuss = async () => {
+        if (!chatAllowed) {
+            showUpgrade("team.chat");
+            return;
+        }
         const convId = await startOrderConv.mutateAsync(order.id);
         // The team chat is its own window under the app layout. The order
         // window is a modal dialog: left open, it covers the chat and blocks

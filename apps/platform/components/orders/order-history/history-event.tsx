@@ -50,9 +50,15 @@ function Chip({ children, className }: { children: ReactNode; className?: string
 }
 
 
-function FieldDiff({ fields }: { fields: FieldChange[] }) {
+function FieldDiff({ fields, details }: { fields: FieldChange[]; details: boolean }) {
     const { t } = useLanguage();
     const value = useOrderFieldValue();
+    // Start sees which fields changed; the old and new values are Team's.
+    if (!details) {
+        const names = [...new Set(fields.map((c) => (c.f === "raw" ? null : t(`orders.history.field.${c.f}`, c.f))).filter(Boolean))];
+        if (names.length === 0) return null;
+        return <p dir="auto" className="mt-1 text-left text-[13px] text-[var(--foreground-muted)]"><bdi>{names.join("، ")}</bdi></p>;
+    }
     return (
         <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
             {fields.map((c, i) => (
@@ -107,7 +113,7 @@ function CopyTracking({ number }: { number: string }) {
 const SOURCE_KEYS = new Set(["storefront", "manual", "meta", "tiktok", "whatsapp", "lightfunnels", "other"]);
 
 /** Title, chips and details for one event. */
-function EventBody({ e, order, isReturn }: { e: ActivityEvent; order: OrderActivity["order"]; isReturn: boolean }) {
+function EventBody({ e, order, isReturn, details }: { e: ActivityEvent; order: OrderActivity["order"]; isReturn: boolean; details: boolean }) {
     const { t, language } = useLanguage();
     const company = (c: string) => t(`orders.history.company.${c}`, c);
     const title = (s: string) => <bdi className="text-sm font-semibold text-[var(--foreground)]">{s}</bdi>;
@@ -118,7 +124,7 @@ function EventBody({ e, order, isReturn }: { e: ActivityEvent; order: OrderActiv
             const source = order.source && SOURCE_KEYS.has(order.source) ? t(`orders.history.source.${order.source}`) : order.source;
             const facts = [
                 source ? t("orders.history.created.source", { source }) : null,
-                order.created_via === "claude" ? t("orders.history.created.viaClaude") : order.entered_by ? t("orders.history.created.enteredBy", { name: order.entered_by }) : null,
+                !details ? null : order.created_via === "claude" ? t("orders.history.created.viaClaude") : order.entered_by ? t("orders.history.created.enteredBy", { name: order.entered_by }) : null,
                 order.original?.order_number
                     ? t(order.is_return ? "orders.history.created.refundOf" : "orders.history.created.replacementOf", { number: getBaseOrderId(order.original.order_number) })
                     : null,
@@ -144,7 +150,7 @@ function EventBody({ e, order, isReturn }: { e: ActivityEvent; order: OrderActiv
                         <StatusPill status={e.from} isReturn={isReturn} />
                         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 text-[var(--foreground-subtle)]" />
                         <StatusPill status={e.to} isReturn={isReturn} />
-                        {e.stayedMs !== null && (
+                        {details && e.stayedMs !== null && (
                             <StayedChip ms={e.stayedMs} status={e.from} isReturn={isReturn} />
                         )}
                     </div>
@@ -155,7 +161,7 @@ function EventBody({ e, order, isReturn }: { e: ActivityEvent; order: OrderActiv
             return (
                 <>
                     {title(t("orders.history.edit"))}
-                    <FieldDiff fields={e.fields} />
+                    <FieldDiff fields={e.fields} details={details} />
                 </>
             );
         case "flag":
@@ -261,8 +267,11 @@ function StayedChip({ ms, status, isReturn }: { ms: number; status: string; isRe
     );
 }
 
-/** One row of the feed: the icon on the rail, then the card. */
-export function HistoryEvent({ e, order, isReturn, isLast }: { e: ActivityEvent; order: OrderActivity["order"]; isReturn: boolean; isLast: boolean }) {
+/**
+ * One row of the feed: the icon on the rail, then the card. Without
+ * `details` (Start) the row says what happened and when, not who.
+ */
+export function HistoryEvent({ e, order, isReturn, isLast, details }: { e: ActivityEvent; order: OrderActivity["order"]; isReturn: boolean; isLast: boolean; details: boolean }) {
     const tone = e.kind === "flag" && e.flags.every((f) => f.f === "gift") ? { ...TONES.flag, icon: Gift } : TONES[e.kind];
     const Icon = tone.icon;
     const { language } = useLanguage();
@@ -274,9 +283,9 @@ export function HistoryEvent({ e, order, isReturn, isLast }: { e: ActivityEvent;
                 <Icon className="h-4 w-4" />
             </span>
             <div className="min-w-0 rounded-xl border border-[var(--card-border)] bg-[var(--background-soft)] px-3 py-2.5">
-                <EventBody e={e} order={order} isReturn={isReturn} />
+                <EventBody e={e} order={order} isReturn={isReturn} details={details} />
                 <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-[var(--foreground-muted)]">
-                    <HistoryActor actor={e.actor} kind={e.actorKind} />
+                    {details ? <HistoryActor actor={e.actor} kind={e.actorKind} /> : <span />}
                     <time dateTime={e.at} title={`${formatBaghdadDate(exact)} ${formatTime(exact, language)}`} className="shrink-0 tabular-nums">
                         {formatTime(exact, language)}
                     </time>

@@ -22,16 +22,24 @@ import type { Order } from "@/lib/supabase";
 import { HistoryJourney } from "./history-journey";
 import { HistorySummary } from "./history-summary";
 import { HistoryEvent } from "./history-event";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 /**
  * The order's history tab (السجل): the journey bar, four summary numbers,
  * filter chips, then every recorded action grouped by Baghdad day, newest
  * first. All of it comes from get_order_activity in one request.
+ * Every event shows on every plan; the details are Team's (team.activity,
+ * round 8): who did it, old and new values, time in each status, the
+ * filters and the busiest person.
  */
 export function OrderHistory({ order }: { order: Order }) {
     const { t } = useLanguage();
     const { data, isPending, isError, refetch, isFetching } = useOrderActivity(order.id, order.version, true);
     const [filter, setFilter] = useState<ActivityFilter>("all");
+    const details = usePlanFeature("team.activity").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     // One clock per load, so the summary and day labels agree with each other.
     const [now] = useState(() => Date.now());
     const isReturn = !!order.is_return;
@@ -81,10 +89,21 @@ export function OrderHistory({ order }: { order: Order }) {
             <div className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-2 pb-2 pt-3">
                 <HistoryJourney steps={view.journey} isReturn={isReturn} now={now} />
             </div>
-            <HistorySummary summary={view.summary} />
+            <HistorySummary summary={view.summary} details={details} />
 
             <div role="toolbar" aria-label={t("orderDetail.history")} className="flex flex-wrap items-center gap-1.5">
-                {ACTIVITY_FILTERS.map((f) => {
+                {!details && (
+                    <button
+                        type="button"
+                        data-testid="history-filters-locked"
+                        onClick={() => showUpgrade("team.activity")}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--ink)]"
+                    >
+                        {t("orders.history.filtersLocked")}
+                        <PlanTabLock feature="team.activity" className="size-4" />
+                    </button>
+                )}
+                {details && ACTIVITY_FILTERS.map((f) => {
                     const count = view.counts[f];
                     if (f !== "all" && count === 0) return null;
                     const active = filter === f;
@@ -133,7 +152,7 @@ export function OrderHistory({ order }: { order: Order }) {
                                 </h3>
                                 <ol>
                                     {g.events.map((e, i) => (
-                                        <HistoryEvent key={`${e.kind}-${e.id}`} e={e} order={data.order} isReturn={isReturn} isLast={i === g.events.length - 1} />
+                                        <HistoryEvent key={`${e.kind}-${e.id}`} e={e} order={data.order} isReturn={isReturn} isLast={i === g.events.length - 1} details={details} />
                                     ))}
                                 </ol>
                             </section>

@@ -12,6 +12,9 @@ import { StockPinControls, type StockPinState } from "@/components/orders/stock-
 import { useStockPins } from "@/hooks/use-stock-pins";
 import { pinnedFirst } from "@/lib/orders/stock-pins";
 import { StockUnitBar, SWATCH } from "@/components/orders/stock-unit-bar";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import {
     filterStockToday,
     laneState,
@@ -84,7 +87,13 @@ export function StockTodayDialog({ open, onOpenChange }: StockTodayDialogProps) 
     const [query, setQuery] = useState("");
     // The dialog only renders content once opened in the browser, so reading
     // storage up front cannot cause a hydration mismatch.
-    const [view, setView] = useState<StockView>(readView);
+    const [chosenView, setView] = useState<StockView>(readView);
+    // The detailed view and pinning products are Team's (orders.pro, round 8).
+    // Start reads the simple view; pins already set keep leading the list,
+    // and unpinning stays open.
+    const pro = usePlanFeature("orders.pro").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const view: StockView = pro ? chosenView : "glance";
     const page = view === "glance" ? GLANCE_PAGE : PAGE;
     const [shown, setShown] = useState(page);
 
@@ -94,9 +103,13 @@ export function StockTodayDialog({ open, onOpenChange }: StockTodayDialogProps) 
         keys: stockPins.pinned.map(p => p.key),
         canEdit: stockPins.canEdit,
         isFull: stockPins.isFull,
-        toggle: stockPins.toggle,
+        toggle: (key: string) => {
+            if (!pro && !stockPins.pinned.some(p => p.key === key)) showUpgrade("orders.pro");
+            else stockPins.toggle(key);
+        },
         move: stockPins.move,
-    }), [stockPins]);
+        locked: !pro,
+    }), [stockPins, pro, showUpgrade]);
     const summary = useMemo(() => stockTodaySummary(items), [items]);
     const list = useMemo(
         () => filterStockToday(pinnedFirst(items, stockPins.pinned), filter, view === "glance" ? "both" : lane, query),
@@ -110,6 +123,10 @@ export function StockTodayDialog({ open, onOpenChange }: StockTodayDialogProps) 
     };
 
     const switchView = (next: StockView) => {
+        if (next === "detailed" && !pro) {
+            showUpgrade("orders.pro");
+            return;
+        }
         setView(next);
         saveView(next);
         setShown(next === "glance" ? GLANCE_PAGE : PAGE);
@@ -166,6 +183,7 @@ export function StockTodayDialog({ open, onOpenChange }: StockTodayDialogProps) 
                                 )}
                             >
                                 {v.label}
+                                {v.key === "detailed" && <PlanTabLock feature="orders.pro" className="ml-1 size-4 align-[-3px]" />}
                             </button>
                         ))}
                     </div>

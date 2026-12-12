@@ -26,6 +26,7 @@ import { useStatusLabel } from "@/hooks/use-status-label";
 import { usePrimeQueues } from "@/hooks/use-prime-queues";
 import { useOrderStore } from "@/store/use-order-store";
 import { PrimeExpectedReturnsPanel } from "./prime-expected-returns-panel";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 const DOT: Record<string, string> = {
     needs_action: "#f0b400",
@@ -45,6 +46,8 @@ export function ReturnsCockpitModal({
     const { profile, user, tenantId } = useAuth();
     const orderStatusLabel = useStatusLabel();
     const session = useReturnsSession(open);
+    // The running «this session» line is Team's (orders.pro, round 8); undo stays open.
+    const summaryAllowed = usePlanFeature("orders.pro").allowed;
     const processReturn = useProcessReturn();
     const undoReturn = useUndoReturn();
     const { reasons } = useOrderReasons("reject", { enabledOnly: true });
@@ -332,7 +335,7 @@ export function ReturnsCockpitModal({
                                 <Layers className="w-3.5 h-3.5" /> {t("intake.cockpit.restockAll")}
                             </button>
                         </div>
-                        {(summary.restock + summary.open_box + summary.write_off) > 0 && (
+                        {summaryAllowed && (summary.restock + summary.open_box + summary.write_off) > 0 && (
                             <div className="text-xs text-muted">
                                 {t("intake.cockpit.sessionSummary", { restock: summary.restock, openBox: summary.open_box, writeOff: summary.write_off })}
                             </div>

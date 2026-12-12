@@ -8,6 +8,7 @@ import { orderListTotal } from "@/lib/order-money";
 import { formatPhoneGrouped } from "@/lib/order-utils";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useLanguage } from "@/components/providers/language-provider";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 /**
  * The loud half of 48h duplicate detection. The card already tinted the phone
@@ -147,13 +148,14 @@ export function DuplicateAlertBanner({
                             onCompare(order);
                         }}
                         className={cn(
-                            "rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
+                            "inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
                             critical
                                 ? "bg-rose-600 text-white hover:bg-rose-700"
                                 : "bg-amber-500 text-white hover:bg-amber-600",
                         )}
                     >
                         {t("orders.duplicate.compare", "Compare")}
+                        <PlanTabLock feature="orders.pro" className="ml-1 size-3.5 align-[-2px]" />
                     </button>
                 )}
                 {onCancel && (

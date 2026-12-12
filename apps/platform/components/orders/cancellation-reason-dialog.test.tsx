@@ -25,7 +25,19 @@ vi.mock("@/hooks/use-language", () => ({
         language: "ar",
     }),
 }));
-vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => false }) }));
+// Plans round 8: what Start sees is driven by `plan.allowed`.
+const plan = vi.hoisted(() => ({ allowed: true, show: vi.fn() }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
+}));
+vi.mock("@/store/use-upgrade-store", () => ({
+    useUpgradeStore: (pick: (s: { show: (feature: string) => void }) => unknown) => pick({ show: plan.show }),
+}));
+vi.mock("@/components/plans/plan-gate", () => ({
+    PlanTabLock: ({ feature }: { feature: string }) => (plan.allowed ? null : <span data-testid={`plan-tab-lock-${feature}`} />),
+}));
+let isAdmin = false;
+vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => isAdmin }) }));
 vi.mock("@/hooks/use-order-reasons", () => ({
     useOrderReasons: () => ({ reasons: REASONS, isFallback: false, isLoading: false }),
     useReasonUsage: () => ({ usage: { counts: { "id:r-cancelled": 90 }, total: 90 } }),
@@ -39,6 +51,9 @@ import { CancellationReasonDialog } from "./cancellation-reason-dialog";
 
 afterEach(() => {
     cleanup();
+    isAdmin = false;
+    plan.allowed = true;
+    plan.show.mockClear();
     counting = new Set(["الزبون لغى"]);
 });
 
@@ -125,5 +140,19 @@ describe("CancellationReasonDialog", () => {
         expect(confirm.disabled).toBe(false);
         fireEvent.click(confirm);
         expect(onConfirm).toHaveBeenCalledWith("الزبون سافر", "r-other", false);
+    });
+});
+
+describe("CancellationReasonDialog on Start (orders.pro locked)", () => {
+    it("hides the use counts and opens Team's panel from the edit pencil", () => {
+        plan.allowed = false;
+        isAdmin = true;
+        renderDialog();
+        expect(screen.queryByTitle("orders.cxl.timesUsed(90)")).toBeNull();
+        expect(screen.getByTestId("plan-tab-lock-orders.pro")).toBeDefined();
+        fireEvent.click(screen.getByRole("button", { name: "orders.cxl.editReasons" }));
+        expect(plan.show).toHaveBeenCalledWith("orders.pro");
+        // Picking a reason stays open.
+        expect(screen.getAllByRole("radio")).toHaveLength(3);
     });
 });
