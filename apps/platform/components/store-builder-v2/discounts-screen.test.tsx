@@ -11,11 +11,21 @@ import { EditorLocaleProvider } from "@/lib/editor-locale-context";
 const rpc = vi.fn();
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
 
+const plan = vi.hoisted(() => ({ allowed: true }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
+}));
+
 import { DiscountsScreen } from "./discounts-screen";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 const TENANT = "00000000-0000-4000-8000-000000000001";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    plan.allowed = true;
+    useUpgradeStore.getState().hide();
+});
 beforeEach(() => {
     rpc.mockReset();
     rpc.mockImplementation(async () => ({ data: [], error: null }));
@@ -210,5 +220,50 @@ describe("DiscountsScreen use limits", () => {
         rpc.mockImplementation(async () => ({ data: [{ code_lower: "w", used: 1 }], error: null }));
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
         await waitFor(() => expect(screen.getByTestId("discount-usage-0").textContent).toBe("Used once"));
+    });
+});
+
+describe("DiscountsScreen on Start (plans phase 2, round 4)", () => {
+    it("saves a new code switched off once one is on", () => {
+        plan.allowed = false;
+        const { builder, setConfig, config } = makeBuilder([{ code: "ONE", kind: "percent", value: 10, enabled: true }]);
+        renderScreen(builder);
+        expect(screen.getByTestId("plan-locked-row-store.discounts")).toBeTruthy();
+        fireEvent.click(screen.getByTestId("discounts-add"));
+        const next = applyLast(setConfig, config).commerce?.discounts;
+        expect(next?.[1]).toMatchObject({ enabled: false });
+    });
+
+    it("opens the upgrade panel instead of switching on a second code", () => {
+        plan.allowed = false;
+        const { builder, setConfig } = makeBuilder([
+            { code: "ONE", kind: "percent", value: 10, enabled: true },
+            { code: "TWO", kind: "percent", value: 15, enabled: false },
+        ]);
+        renderScreen(builder);
+        fireEvent.click(screen.getByTestId("discount-enabled-1"));
+        expect(setConfig).not.toHaveBeenCalled();
+        expect(useUpgradeStore.getState().feature).toBe("store.discounts");
+    });
+
+    it("keeps codes on from the trial working and lets one be switched off", () => {
+        plan.allowed = false;
+        const { builder, setConfig, config } = makeBuilder([
+            { code: "ONE", kind: "percent", value: 10, enabled: true },
+            { code: "TWO", kind: "percent", value: 15 },
+        ]);
+        renderScreen(builder);
+        expect(screen.getByTestId("plan-locked-row-store.discounts")).toBeTruthy();
+        fireEvent.click(screen.getByTestId("discount-enabled-0"));
+        expect(applyLast(setConfig, config).commerce?.discounts?.[0].enabled).toBe(false);
+    });
+
+    it("a first code goes on as usual", () => {
+        plan.allowed = false;
+        const { builder, setConfig, config } = makeBuilder();
+        renderScreen(builder);
+        expect(screen.queryByTestId("plan-locked-row-store.discounts")).toBeNull();
+        fireEvent.click(screen.getByTestId("discounts-empty-add"));
+        expect(applyLast(setConfig, config).commerce?.discounts?.[0]).toMatchObject({ enabled: true });
     });
 });

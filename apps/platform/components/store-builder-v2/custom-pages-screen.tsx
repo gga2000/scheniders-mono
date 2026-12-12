@@ -27,7 +27,9 @@ import { useEditorLocale } from "@/lib/editor-locale-context";
 import { ScreenHeader, settingSwitchCls } from "./screen-header";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
-import { PlanTabLock } from "@/components/plans/plan-gate";
+import { PlanLockedRow, PlanTabLock } from "@/components/plans/plan-gate";
+import { useLanguage } from "@/hooks/use-language";
+import { START_CUSTOM_PAGES } from "./setting-plan";
 
 export interface CustomPagesScreenProps {
     builder: UseStoreBuilderV2Return;
@@ -87,6 +89,11 @@ export function CustomPagesScreen({
     const C = STRINGS.custom_pages;
     const guides = usePlanFeature("store.growth").allowed;
     const showUpgrade = useUpgradeStore((s) => s.show);
+    // Start has 2 custom pages (plans phase 2, round 4). Pages over that,
+    // from the trial, stay live and editable; only a new one waits for Team.
+    const { t: tPlan } = useLanguage();
+    const morePages = usePlanFeature("store.pages").allowed;
+    const atPageLimit = !morePages && pages.length >= START_CUSTOM_PAGES;
     const [draftTitle, setDraftTitle] = useState("");
     // Slug each page had when its slug field was focused, so a finished
     // rename (on blur) can forward the old address.
@@ -105,6 +112,10 @@ export function CustomPagesScreen({
     );
 
     const addPage = (): void => {
+        if (atPageLimit) {
+            showUpgrade("store.pages");
+            return;
+        }
         const title = draftTitle.trim();
         if (!title) return;
         // Derive a unique slug from the title (append -2, -3… on collision).
@@ -155,7 +166,13 @@ export function CustomPagesScreen({
 
             <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5 *:max-w-3xl">
 
-                {/* New page */}
+                {/* New page: on Start at 2 pages, the locked row instead. */}
+                {atPageLimit ? (
+                    <PlanLockedRow
+                        feature="store.pages"
+                        body={tPlan("gate.store.pages.row", { used: pages.length, limit: START_CUSTOM_PAGES })}
+                    />
+                ) : (
                 <div className="flex items-center gap-2">
                     <input
                         type="text"
@@ -179,6 +196,7 @@ export function CustomPagesScreen({
                         {t(C.add, ui)}
                     </button>
                 </div>
+                )}
 
                 {pages.length === 0 ? (
                     <p className="rounded-2xl border border-dashed border-(--card-border) bg-(--background-soft) py-10 text-center text-sm text-muted-foreground">

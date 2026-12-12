@@ -56,6 +56,10 @@ import {
 import type { StoreTemplate } from "@/lib/store-templates";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
+import { PlanBadge } from "@/components/plans/plan-badge";
 import { authedFetch } from "@/lib/authed-fetch";
 import { attributeTemplatesFor, industryIdFor, mergeAttributeSets, packIdFor } from "@/lib/business-types";
 import { SetupHelpOffer } from "./setup-help-offer";
@@ -649,6 +653,11 @@ function TemplateStep({
     isAr: boolean;
     t: TFn;
 }) {
+    // Start keeps one look, the one recommended for the trade (plans phase 2,
+    // round 4); the others show their plan and open the upgrade panel.
+    const allLooks = usePlanFeature("store.looks").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const freeLookId = recommendedId ?? STARTER_TEMPLATES[0]?.id ?? null;
     // Recommended template first.
     const templates = useMemo(() => {
         const list = [...STARTER_TEMPLATES];
@@ -676,10 +685,19 @@ function TemplateStep({
                 </div>
             </div>
 
+            {!allLooks && (
+                <PlanLockedRow
+                    feature="store.looks"
+                    body={t("gate.store.looks.row", { total: STARTER_TEMPLATES.length })}
+                    className="mb-4"
+                />
+            )}
+
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {templates.map((tpl) => {
                     const selected = tpl.id === templateId;
                     const recommended = tpl.id === recommendedId;
+                    const locked = !allLooks && tpl.id !== freeLookId;
                     const name = isAr
                         ? (tpl.name_i18n.ar ?? tpl.name_i18n.en ?? tpl.id)
                         : (tpl.name_i18n.en ?? tpl.id);
@@ -691,7 +709,8 @@ function TemplateStep({
                             <button
                                 type="button"
                                 aria-pressed={selected}
-                                onClick={() => onSelect(tpl.id)}
+                                data-locked={locked ? "true" : undefined}
+                                onClick={() => (locked ? showUpgrade("store.looks") : onSelect(tpl.id))}
                                 className={cn(
                                     "flex w-full flex-col gap-2 rounded-xl border bg-(--card-bg) p-3 text-start transition-all duration-150",
                                     selected
@@ -704,7 +723,9 @@ function TemplateStep({
                                     <span className="truncate text-sm font-semibold text-foreground">
                                         {name}
                                     </span>
-                                    {recommended ? (
+                                    {locked ? (
+                                        <PlanBadge plan="growth" />
+                                    ) : recommended ? (
                                         <span className="inline-flex h-5 items-center rounded-full bg-emerald-100 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
                                             {t("wizard.template.recommended")}
                                         </span>

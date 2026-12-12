@@ -45,6 +45,12 @@ export const PLAN_FEATURES = {
     "store.domain": "growth",
     "store.languages": "growth",
     "store.design": "growth",
+    // Start's small allowances (plans phase 2, round 4): 20 basic sections,
+    // one ready look, 2 custom pages, 1 discount code switched on at a time.
+    "store.sections": "growth",
+    "store.looks": "growth",
+    "store.pages": "growth",
+    "store.discounts": "growth",
     "analytics.history": "growth",
     "reports.full": "growth",
     "finance.profit": "growth",

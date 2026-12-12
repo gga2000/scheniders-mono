@@ -54,6 +54,7 @@ import {
 } from "./preview-as-controls";
 import { BREAKPOINT_WIDTH_PX, PreviewFrame } from "./preview-frame";
 import { SectionPicker } from "./section-picker";
+import { sectionTypesInUse } from "./setting-plan";
 import { PageTemplatePicker } from "./page-template-picker";
 import { useSectionPresets } from "@/hooks/use-section-presets";
 import { templatesForPage } from "@/lib/page-templates";
@@ -429,6 +430,9 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     // Section presets (per-tenant library, surfaced in the picker + kebab).
     const sectionPresets = useSectionPresets(tenant.id);
+    // Section types the store already shows: on Start they stay addable
+    // beside the 20 basic ones (plans phase 2, round 4).
+    const sectionTypesOnStore = useMemo(() => sectionTypesInUse(builder.config), [builder.config]);
 
     // Currently editing section (null = show the section list panel).
     const [editing_section_id, set_editing_section_id] = useState<string | null>(null);
@@ -1867,6 +1871,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                         set_picker_insert_at(null);
                     }}
                     presets={sectionPresets.presets}
+                    typesInUse={sectionTypesOnStore}
                     onDeletePreset={(id) => {
                         void handleDeletePreset(id);
                     }}
@@ -2350,6 +2355,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     set_picker_insert_at(null);
                 }}
                 presets={sectionPresets.presets}
+                typesInUse={sectionTypesOnStore}
                 onDeletePreset={(id) => {
                     void handleDeletePreset(id);
                 }}
