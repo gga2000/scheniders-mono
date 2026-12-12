@@ -51,6 +51,11 @@ export const PLAN_FEATURES = {
     "store.looks": "growth",
     "store.pages": "growth",
     "store.discounts": "growth",
+    // Start's monthly allowances (round 5), counted per Baghdad month with the
+    // numbers on plan_limits: 10 chat photos read into orders, 4 Prime
+    // statements imported.
+    "orders.screenshots": "growth",
+    "prime.statements": "growth",
     "analytics.history": "growth",
     "reports.full": "growth",
     "finance.profit": "growth",
@@ -77,6 +82,17 @@ export const PLAN_FEATURES = {
 } as const satisfies Record<string, FeaturePlan>;
 
 export type PlanFeature = keyof typeof PLAN_FEATURES;
+
+/**
+ * The monthly allowances (public.plan_allowance kinds) and the switch whose
+ * upgrade moment each opens when the month is used up.
+ */
+export const PLAN_ALLOWANCES = {
+    screenshot_reads: "orders.screenshots",
+    prime_statements: "prime.statements",
+} as const satisfies Record<string, PlanFeature>;
+
+export type PlanAllowanceKind = keyof typeof PLAN_ALLOWANCES;
 
 export const PLAN_FEATURE_KEYS = Object.keys(PLAN_FEATURES) as PlanFeature[];
 

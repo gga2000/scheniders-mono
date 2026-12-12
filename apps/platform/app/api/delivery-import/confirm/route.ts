@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { withFailureReport } from "@/lib/job-monitor";
+import { isStatementLimitError, planLimitBody } from "@/lib/plan-allowance";
 
 const MAX_ROWS = 2000;
 const note = z.string().max(2000);
@@ -134,6 +135,11 @@ async function handlePOST(request: NextRequest) {
                 { success: false, error: `Receipt ${parsedPDF.header.receiptNumber} was already imported. Undo that import first to import it again.` },
                 { status: 409 }
             );
+        }
+        // Start's 4 statements a month ran out since the upload was checked.
+        if (isStatementLimitError(importError)) {
+            const limit = Number(importError?.details) || 0;
+            return NextResponse.json(planLimitBody("prime_statements", limit, limit), { status: 403 });
         }
         if (importError || !importRecord) {
             return NextResponse.json(
