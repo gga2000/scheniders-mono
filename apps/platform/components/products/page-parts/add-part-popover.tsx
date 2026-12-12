@@ -29,7 +29,7 @@ interface AddPartPopoverProps {
 }
 
 const field =
-    "w-full rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 text-left text-[14px] text-foreground outline-none transition-colors placeholder:text-muted/70 focus:border-[var(--foreground)]";
+    "w-full rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 text-left text-[14px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-[var(--foreground)]";
 
 /**
  * «ضيف جزء»: pick what kind of part, name it, say where it shows. The same on

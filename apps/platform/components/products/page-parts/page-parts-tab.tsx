@@ -309,7 +309,7 @@ function PartBody({ part, onSave }: { part: PagePart; onSave: (body: string) => 
                         placeholder={t("pageParts.headingsPh")}
                         onChange={(e) => setText(e.target.value)}
                         onBlur={save}
-                        className={cn(field, "h-10 placeholder:text-muted/70")}
+                        className={cn(field, "h-10 placeholder:text-muted-foreground")}
                     />
                     <span dir={textDir} className="block text-left text-[12.5px] text-muted">{t("pageParts.headingsHint")}</span>
                 </label>
