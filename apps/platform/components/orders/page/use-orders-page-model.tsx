@@ -832,10 +832,17 @@ export function useOrdersPageModel() {
         setOrderForTemplate(o);
         setTemplatePanelOpen(true);
     }, [setOrderForTemplate, setTemplatePanelOpen]);
+    // The warning stays on every plan; the side-by-side window (meter, merge,
+    // the returning customer's panel) is Team's (orders.pro, round 8).
+    const duplicatesPro = usePlanFeature("orders.pro").allowed;
     const showDuplicates = useCallback((o: Order) => {
+        if (!duplicatesPro) {
+            showUpgrade("orders.pro");
+            return;
+        }
         setDuplicateOrder(o);
         setShowDuplicateModal(true);
-    }, [setDuplicateOrder, setShowDuplicateModal]);
+    }, [duplicatesPro, showUpgrade, setDuplicateOrder, setShowDuplicateModal]);
     const mergeWithPrevious = useCallback(async (keepId: string, archiveId: string) => {
         await mergeOrders(keepId, archiveId);
     }, [mergeOrders]);

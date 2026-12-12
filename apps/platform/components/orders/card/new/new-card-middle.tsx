@@ -5,6 +5,7 @@ import { CardProducts } from "../card-products";
 import { CardPhones } from "../card-phones";
 import { NewCardAddress } from "./new-card-address";
 import type { OrderCardModel } from "../use-order-card-model";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 const HISTORY_STATUSES = new Set(["new", "contacted", "confirmed", "in_transit", "return_pending"]);
 
@@ -14,11 +15,14 @@ const HISTORY_STATUSES = new Set(["new", "contacted", "confirmed", "in_transit",
  * previous order live in the customer column (Ali, round 12). The two
  * history tags of the old card («طلبات سابقة مرفوضة», «ما رد قبل») became a
  * soft red glow on the number, with the words on hover (Ali, round 6).
+ * These past-behaviour marks are Team's (orders.pro, plans round 8); Start
+ * keeps the risk colour only.
  */
 export function NewCardMiddle({ m }: { m: OrderCardModel }) {
     const { actualInternalNotes, actualNotes, duplicateAlert, order, riskAssessment, riskLevel, t } = m;
     const history = riskAssessment?.historicalData;
-    const riskShown = (riskLevel === "high" || riskLevel === "blocked" || riskLevel === "medium") && HISTORY_STATUSES.has(order.status);
+    const behaviour = usePlanFeature("orders.pro").allowed;
+    const riskShown = behaviour && (riskLevel === "high" || riskLevel === "blocked" || riskLevel === "medium") && HISTORY_STATUSES.has(order.status);
     const alarm = riskShown
         ? [
             (history?.rejectedCustomerFaultCount ?? 0) > 0 ? t("orders.card.prevRejected") : null,

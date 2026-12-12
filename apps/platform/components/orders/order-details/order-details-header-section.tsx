@@ -2,6 +2,7 @@
 
 import { DialogTitle } from "@scheniders/ui/dialog";
 import { getBaseOrderId } from "@/lib/utils";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import { cn } from "@/lib/utils";
 import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { formatBaghdadShortDate } from "@/lib/customer-format";
@@ -280,6 +281,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                     >
                         <MessageCircle className="h-3.5 w-3.5" />
                         {t("chat.discussOrder", "Discuss")}
+                        <PlanTabLock feature="team.chat" />
                     </button>
                     {/* Edit Button */}
                     {!isEditing && (

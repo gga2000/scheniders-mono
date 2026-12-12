@@ -5,6 +5,8 @@ import { XCircle, PackageX, Truck, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOrderReasons, useReasonUsage } from "@/hooks/use-order-reasons";
 import { ReasonListEditor } from "@/components/orders/reason-list-editor";
+import { PlanGate } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import type { ReasonKind } from "@/lib/order-reasons";
 
 /**
@@ -70,7 +72,10 @@ export function OrderReasonsManager() {
 
 function ReasonsTabPanel({ kind, accent }: { kind: ReasonKind; accent: "rose" | "orange" }) {
     const { reasons, isFallback, isLoading } = useOrderReasons(kind);
-    const { usage } = useReasonUsage(kind);
+    // Editing the reasons and their counts is Team's (orders.pro, round 8);
+    // the reasons the shop already set keep showing in the dialogs.
+    const pro = usePlanFeature("orders.pro").allowed;
+    const { usage } = useReasonUsage(kind, { enabled: pro });
 
     if (isLoading) {
         return <div className="text-sm text-muted py-6 text-center">دا نحمّل...</div>;
@@ -81,13 +86,15 @@ function ReasonsTabPanel({ kind, accent }: { kind: ReasonKind; accent: "rose" | 
             <p className="text-xs text-muted leading-relaxed">
                 اسحب حتى تغيّر الترتيب، عدّل النص مباشرة، أو ضيف أسباب جديدة. الأرقام تبيّن كم مرة انستعمل كل سبب.
             </p>
-            <ReasonListEditor
-                kind={kind}
-                reasons={reasons}
-                accent={accent}
-                usage={usage}
-                isFallback={isFallback}
-            />
+            <PlanGate feature="orders.pro" variant="row">
+                <ReasonListEditor
+                    kind={kind}
+                    reasons={reasons}
+                    accent={accent}
+                    usage={usage}
+                    isFallback={isFallback}
+                />
+            </PlanGate>
         </div>
     );
 }

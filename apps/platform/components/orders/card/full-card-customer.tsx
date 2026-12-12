@@ -28,10 +28,14 @@ import { CustomerOrdersChip } from "./customer-orders-chip";
 import { RefundOrderChip, RefundOfLink, OriginalRefundChip } from "../refund-chips";
 import type { OrderCardModel } from "./use-order-card-model";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 /** One section of the full order card; see FullOrderCard in ../order-card.tsx. */
 export function FullCardCustomer({ m }: { m: OrderCardModel }) {
     const { ageUrgency, compact, editable, getLayoutId, isBlacklisted, isNew, isPinned, isReturn, isVerifiedCustomer, language, linkedOriginalOrder, linkedRefundOrder, localSearchQuery, onCancelWithReason, onRejectWithReason, onStatusUpdate, onToggleReviewed, onViewDetails, order, orderAge, orderStatusLabel, originalOrderInfo, previousOrder, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, t } = m;
+    // Past-behaviour chips (rejected, refunded, no answer before) are Team's
+    // (orders.pro, plans round 8); Start keeps the risk colour.
+    const behaviour = usePlanFeature("orders.pro").allowed;
     return (
         <>
             {/* LEFT SECTION: Customer Info */}
@@ -267,14 +271,14 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                                 <RiskBadge level={riskLevel} assessment={riskAssessment} customerPhone={order.phone} showLabel={true} className="h-6" />
 
                                 {/* Dynamic History Details: Rejected vs No Response */}
-                                {((riskAssessment?.historicalData?.rejectedCustomerFaultCount ?? 0) > 0) && (
+                                {behaviour && ((riskAssessment?.historicalData?.rejectedCustomerFaultCount ?? 0) > 0) && (
                                     <span className="inline-flex h-6 items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold border border-rose-200">
                                         <XCircle className="w-3 h-3" />
                                         {t("orders.card.prevRejected")}
                                     </span>
                                 )}
                                 {/* Previous Refund - PURPLE */}
-                                {(riskAssessment?.historicalData?.refundCount ?? 0) > 0 && (
+                                {behaviour && (riskAssessment?.historicalData?.refundCount ?? 0) > 0 && (
                                     <span className="inline-flex h-6 items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-700 border border-purple-200">
                                         <RotateCcw className="w-3 h-3" />
                                         {t("orders.card.prevRefunded", { count: riskAssessment?.historicalData?.refundCount ?? 0 })}
@@ -282,7 +286,7 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                                 )}
 
                                 {/* No Response History - ORANGE */}
-                                {((riskAssessment?.historicalData?.noResponseCount ?? 0) > 0) && (
+                                {behaviour && ((riskAssessment?.historicalData?.noResponseCount ?? 0) > 0) && (
                                     <span className="inline-flex h-6 items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold border border-orange-200">
                                         <PhoneOff className="w-3 h-3" />
                                         {t("orders.card.prevNoResponse")}
