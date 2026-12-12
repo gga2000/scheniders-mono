@@ -7,6 +7,11 @@ import type { SectionInstance } from "@scheniders/shared";
 import { SectionListPanel } from "./section-list-panel";
 import { toast } from "@/hooks/use-toast";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 // Delete is optimistic + undoable via a toast (no native confirm), so we
 // mock the toast hook to inspect the undo action it exposes.
 vi.mock("@/hooks/use-toast", () => ({

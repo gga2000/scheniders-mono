@@ -25,6 +25,9 @@ import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { STRINGS, t, sectionCount, tFormat, type EditorString } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { ScreenHeader, settingSwitchCls } from "./screen-header";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 export interface CustomPagesScreenProps {
     builder: UseStoreBuilderV2Return;
@@ -82,6 +85,8 @@ export function CustomPagesScreen({
     const locale = builder.config.default_locale ?? "ar";
     const ui = useEditorLocale();
     const C = STRINGS.custom_pages;
+    const guides = usePlanFeature("store.growth").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const [draftTitle, setDraftTitle] = useState("");
     // Slug each page had when its slug field was focused, so a finished
     // rename (on blur) can forward the old address.
@@ -307,14 +312,21 @@ export function CustomPagesScreen({
                                             type="checkbox"
                                             data-testid={`custom-page-is-article-${i}`}
                                             checked={p.article !== undefined}
-                                            onChange={(e) =>
+                                            onChange={(e) => {
+                                                // Making a page a guide opens on Team
+                                                // (store.growth); unticking stays open.
+                                                if (e.target.checked && !guides) {
+                                                    showUpgrade("store.growth");
+                                                    return;
+                                                }
                                                 updatePage(i, {
                                                     article: e.target.checked ? {} : undefined,
-                                                })
-                                            }
+                                                });
+                                            }}
                                         />
                                         <BookOpen className="h-3.5 w-3.5" />
                                         {t(C.is_guide, ui)}
+                                        {p.article === undefined && <PlanTabLock feature="store.growth" className="size-4" />}
                                     </label>
 
                                     {p.article && (

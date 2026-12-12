@@ -31,6 +31,13 @@ import {
 
 /** The tools whose moment has its own words; the others use the generic lines with the tool's name. */
 export const WORDED: ReadonlySet<PlanFeature> = new Set([
+    "store.design",
+    "store.languages",
+    "store.growth",
+    "store.domain",
+    "store.versions",
+    "loyalty.referrals",
+    "carts.recovery",
     "analytics.history",
     "analytics.pro",
     "finance.profit",
@@ -56,7 +63,7 @@ export const WORDED: ReadonlySet<PlanFeature> = new Set([
 ]);
 
 /** The tools whose moment shows a number of the shop's own (hooks/use-plan-gate-numbers.ts). */
-const HERO: ReadonlySet<PlanFeature> = new Set(["shield.report", "whatsapp.auto"]);
+const HERO: ReadonlySet<PlanFeature> = new Set(["shield.report", "whatsapp.auto", "carts.recovery"]);
 
 /** How many other tools of the plan the panel names under «وياها تنفتح». */
 const ALSO_OPENS = 3;

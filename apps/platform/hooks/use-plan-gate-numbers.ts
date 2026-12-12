@@ -10,7 +10,7 @@ import { shieldImpactSchema } from "@/lib/shield/home";
 export const GATE_NUMBER_DAYS = 30;
 
 /** The tools whose upgrade moment has a number of the shop's own. */
-const COUNTED = ["shield.report", "whatsapp.auto"] as const satisfies readonly PlanFeature[];
+const COUNTED = ["shield.report", "whatsapp.auto", "carts.recovery"] as const satisfies readonly PlanFeature[];
 type CountedFeature = (typeof COUNTED)[number];
 
 function isCounted(feature: PlanFeature | null): feature is CountedFeature {
@@ -25,6 +25,17 @@ async function readCount(feature: CountedFeature, tenantId: string): Promise<num
         const { data, error } = await supabase.rpc("shield_impact", { p_from: from.toISOString(), p_to: to.toISOString() });
         if (error) throw error;
         return data?.[0] ? shieldImpactSchema.parse(data[0]).flagged_decided : 0;
+    }
+    if (feature === "carts.recovery") {
+        // Carts the storefront caught that never became an order.
+        const { count, error } = await supabase
+            .from("abandoned_carts")
+            .select("id", { count: "exact", head: true })
+            .eq("tenant_id", tenantId)
+            .is("recovered_at", null)
+            .gte("created_at", from.toISOString());
+        if (error) throw error;
+        return count ?? 0;
     }
     // whatsapp.auto: real orders the bot would have confirmed.
     const { count, error } = await supabase

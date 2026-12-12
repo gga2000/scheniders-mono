@@ -5,6 +5,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render as rtlRender, screen, fireEvent, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 /**
  * Reference fields (product_id, *_href, …) render resource pickers, which
  * read the catalogue through react-query. Wrap every render so those fields

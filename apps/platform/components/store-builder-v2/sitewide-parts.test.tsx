@@ -5,6 +5,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { defaultGlobalSectionId, type GlobalSections, type SectionInstance } from "@scheniders/shared";
 import { SitewideEditor, SitewideStrip, sitewideInstance, slotForSectionId } from "./sitewide-parts";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 afterEach(cleanup);
 
 const header: SectionInstance = { id: "hdr", type: "site_header", enabled: true, base: {} };

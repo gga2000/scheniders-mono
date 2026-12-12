@@ -9,6 +9,11 @@ import type { SectionInstance } from "@scheniders/shared";
 import { EditorLocaleProvider } from "@/lib/editor-locale-context";
 import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 afterEach(() => {
     cleanup();
 });
