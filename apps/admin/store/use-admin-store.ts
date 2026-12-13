@@ -29,6 +29,9 @@ interface AdminViewState {
   setViewMode: (mode: ViewMode) => void;
   density: TableDensity;
   setDensity: (d: TableDensity) => void;
+  /** The Subscriptions view's look: order-style cards, or one line a shop. */
+  subscriptionsLook: "cards" | "sheet";
+  setSubscriptionsLook: (look: "cards" | "sheet") => void;
 }
 
 interface AdminFilterState {
@@ -178,6 +181,8 @@ export const useAdminStore = create<AdminStore>()(
       setViewMode: (mode) => set({ viewMode: mode }),
       density: "comfortable",
       setDensity: (d) => set({ density: d }),
+      subscriptionsLook: "cards",
+      setSubscriptionsLook: (look) => set({ subscriptionsLook: look }),
 
       // ── Filters ──
       planFilter: null,
@@ -320,6 +325,7 @@ export const useAdminStore = create<AdminStore>()(
       partialize: (state) => ({
         viewMode: state.viewMode,
         density: state.density,
+        subscriptionsLook: state.subscriptionsLook,
         filterPresets: state.filterPresets,
         savedViews: state.savedViews,
         activeViewId: state.activeViewId,

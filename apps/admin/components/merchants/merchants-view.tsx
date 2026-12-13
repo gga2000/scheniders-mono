@@ -24,6 +24,8 @@ import { MerchantsRollupStrip } from "@/components/merchants/merchants-rollup-st
 import { MerchantsMapView } from "@/components/merchants/merchants-map-view";
 import { MerchantsCompareDialog } from "@/components/merchants/merchants-compare-dialog";
 import { MerchantsKanbanView } from "@/components/merchants/merchants-kanban-view";
+import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
+import { SubscriptionsDesk } from "@/components/merchants/subscriptions/subscriptions-desk";
 import { MerchantEmptyState } from "@/components/merchants/merchant-empty-state";
 import { MerchantCardGridSkeleton } from "@/components/merchants/merchant-card-skeleton";
 import { KeyboardShortcutsOverlay } from "@/components/merchants/keyboard-shortcuts-overlay";
@@ -38,28 +40,8 @@ import {
   STAGGER_CHILDREN,
   DELAY_CHILDREN,
 } from "@/lib/animation-constants";
-import {
-  Building2,
-  LayoutGrid,
-  List,
-  Sheet,
-  Loader2,
-  SlidersHorizontal,
-  CheckSquare,
-  MapPin,
-  Kanban,
-} from "lucide-react";
+import { Building2, Loader2, SlidersHorizontal, CheckSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ViewMode } from "@/types/admin";
-
-// ── View mode config ───────────────────────────────────────────────────
-const VIEW_MODES: Array<{ value: ViewMode; icon: typeof LayoutGrid; label: string }> = [
-  { value: "cards", icon: LayoutGrid, label: "Cards" },
-  { value: "table", icon: List, label: "Table" },
-  { value: "sheet", icon: Sheet, label: "Sheet" },
-  { value: "map", icon: MapPin, label: "Map" },
-  { value: "kanban", icon: Kanban, label: "Pipeline" },
-];
 
 export function MerchantsView() {
   const [bulkAction, setBulkAction] = useState<string | null>(null);
@@ -88,7 +70,6 @@ export function MerchantsView() {
 
   const {
     viewMode,
-    setViewMode,
     density,
     setDensity,
     selectedMerchants,
@@ -121,7 +102,7 @@ export function MerchantsView() {
   // its short view kept the sentinel in sight and pulled every page in turn.
   // A page that failed waits for Retry instead of being asked for again at once.
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const loadsMoreOnScroll = viewMode !== "map" && !isFetchNextPageError;
+  const loadsMoreOnScroll = viewMode !== "map" && viewMode !== "subscriptions" && !isFetchNextPageError;
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -193,8 +174,11 @@ export function MerchantsView() {
     merchants,
     onOpenDetail: handleOpenDetail,
     onToggleShortcuts: handleToggleShortcuts,
-    paused: bulkAction !== null,
+    paused: bulkAction !== null || viewMode === "subscriptions",
   });
+
+  // The Subscriptions view is a page of its own: its numbers, chips, list and bulk bar.
+  if (viewMode === "subscriptions") return <SubscriptionsDesk />;
 
   return (
     <div className="p-4 md:p-6 space-y-4 merchants-page">
@@ -297,29 +281,7 @@ export function MerchantsView() {
             </>
           }
           pillsAccessory={
-            <div className="flex items-center gap-0.5 bg-[var(--background)] rounded-xl p-1 border border-[var(--card-border)]">
-              {VIEW_MODES.map((mode) => {
-                const Icon = mode.icon;
-                return (
-                  <button
-                    key={mode.value}
-                    type="button"
-                    aria-pressed={viewMode === mode.value}
-                    onClick={() => setViewMode(mode.value)}
-                    className={cn(
-                      "p-1.5 rounded-lg transition-all",
-                      viewMode === mode.value
-                        ? "bg-[var(--card-bg)] text-foreground shadow-sm dark:bg-primary dark:text-black"
-                        : "text-foreground/70 hover:text-foreground"
-                    )}
-                    title={mode.label}
-                    aria-label={`${mode.label} view`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </button>
-                );
-              })}
-            </div>
+            <MerchantsViewSwitch />
           }
         />
       </div>

@@ -1,0 +1,200 @@
+-- =============================================================================
+-- admin_subscription_states and admin_subscription_desk: behaviour test
+-- =============================================================================
+--
+-- WHAT THIS PROVES (migration admin_subscription_desk)
+--   Access:
+--     * anon and authenticated can run neither; the service role can.
+--   One state per shop, the first rule that fits:
+--     * cancelled = left, on hold = on_hold, our own shop = internal (even
+--       with a trial date long gone);
+--     * a trial that ended unpaid = trial_unpaid; a paying shop whose month is
+--       unpaid = unpaid_locked (the real tenant_billing_lock decides);
+--     * a trial ending within 3 Baghdad days = trial_ending, later = trial;
+--       a paused trial is still a trial;
+--     * renewal switched off = renewal_off, even with a paid month;
+--     * renews within 7 days with a wallet under the plan price = renew_short;
+--       with exactly the plan price it is not; in 8 days it is not; the price
+--       is the waiting plan's when a plan change waits;
+--     * a month paid in the ledger (paid_plan_months) = paying;
+--     * active with no paid month = free;
+--     * the demo store and a prospect store are in no row and no count.
+--   The desk read:
+--     * counts add up to all; the bar counts paying shops and their plan
+--       prices from paid months only, the shops renewing in 7 days and how
+--       many of them are short, the locked shops and the trials;
+--     * the page is most urgent first (locked, then trial unpaid, then short
+--       renewals ...), a state filter keeps only that state, and search finds
+--       a shop by name, phone and shop number while the bar stays whole;
+--     * a shop carries its named staff member and its latest call.
+--
+-- Runs in CI through run.sh. DO NOT RUN AGAINST PRODUCTION.
+-- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
+-- failed check.
+-- =============================================================================
+
+BEGIN;
+
+SELECT set_config('tt.failures', '', true);
+
+CREATE OR REPLACE FUNCTION pg_temp.check(_name text, _ok boolean) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    IF _ok IS NOT TRUE THEN
+        PERFORM set_config('tt.failures', current_setting('tt.failures') || _name || '; ', true);
+    END IF;
+END $$;
+
+DO $$
+DECLARE
+    _fn text;
+BEGIN
+    FOREACH _fn IN ARRAY ARRAY[
+        'public.admin_subscription_states(timestamptz)',
+        'public.admin_subscription_desk(text, text, text, integer, integer, timestamptz)'
+    ] LOOP
+        PERFORM pg_temp.check('access: anon can run ' || _fn, NOT has_function_privilege('anon', _fn, 'EXECUTE'));
+        PERFORM pg_temp.check('access: authenticated can run ' || _fn, NOT has_function_privilege('authenticated', _fn, 'EXECUTE'));
+        PERFORM pg_temp.check('access: service role cannot run ' || _fn, has_function_privilege('service_role', _fn, 'EXECUTE'));
+    END LOOP;
+END $$;
+
+-- The shops. sub: NULL = no subscription row. ends: days from now the month ends.
+-- paid: days ago the month was charged (NULL = never paid).
+CREATE TEMP TABLE tt_shops (
+    name text PRIMARY KEY,
+    id uuid NOT NULL DEFAULT gen_random_uuid(),
+    status public.tenant_status NOT NULL,
+    plan public.plan_tier NOT NULL DEFAULT 'growth',
+    trial_ends_at timestamptz,
+    restrictions jsonb NOT NULL DEFAULT '{}',
+    is_demo boolean NOT NULL DEFAULT false,
+    is_prospect boolean NOT NULL DEFAULT false,
+    sub public.subscription_status,
+    ends integer,
+    renew boolean NOT NULL DEFAULT true,
+    pending public.plan_tier,
+    paid integer,
+    balance numeric NOT NULL DEFAULT 0,
+    want text                -- NULL: the shop is in no row
+) ON COMMIT DROP;
+
+INSERT INTO tt_shops (name, status, plan, trial_ends_at, restrictions, is_demo, is_prospect, sub, ends, renew, pending, paid, balance, want) VALUES
+    ('left',                     'cancelled', 'growth',   NULL, '{}', false, false, 'cancelled', -5, true, NULL, 40, 90000, 'left'),
+    ('on hold',                  'suspended', 'growth',   NULL, '{}', false, false, 'active', 20, true, NULL, 10, 90000, 'on_hold'),
+    ('ours, old trial date',     'trial',     'internal', now() - interval '30 days', '{}', false, false, NULL, NULL, true, NULL, NULL, 0, 'internal'),
+    ('month unpaid',             'active',    'growth',   NULL, '{}', false, false, 'past_due', -3, true, NULL, 33, 90000, 'unpaid_locked'),
+    ('trial over',               'trial',     'growth',   now() - interval '2 days', '{}', false, false, NULL, NULL, true, NULL, NULL, 90000, 'trial_unpaid'),
+    ('trial ends tomorrow',      'trial',     'growth',   now() + interval '1 day', '{}', false, false, NULL, NULL, true, NULL, NULL, 0, 'trial_ending'),
+    ('trial ends in 6 days',     'trial',     'growth',   now() + interval '6 days', '{}', false, false, NULL, NULL, true, NULL, NULL, 0, 'trial'),
+    ('paused trial, 6 days',     'limited',   'growth',   now() + interval '6 days', '{"status_before":"trial"}', false, false, NULL, NULL, true, NULL, NULL, 0, 'trial'),
+    ('renewal off, paid',        'active',    'growth',   NULL, '{}', false, false, 'active', 3, false, NULL, 27, 0, 'renewal_off'),
+    ('renews in 3, short',       'active',    'growth',   NULL, '{}', false, false, 'active', 3, true, NULL, 27, 24999, 'renew_short'),
+    ('renews in 3, exact',       'active',    'growth',   NULL, '{}', false, false, 'active', 3, true, NULL, 27, 25000, 'paying'),
+    ('renews in 8, empty',       'active',    'growth',   NULL, '{}', false, false, 'active', 8, true, NULL, 22, 0, 'paying'),
+    ('renews in 3, moving up',   'active',    'growth',   NULL, '{}', false, false, 'active', 3, true, 'professional', 27, 30000, 'renew_short'),
+    ('paying, full',             'active',    'starter',  NULL, '{}', false, false, 'active', 20, true, NULL, 10, 90000, 'paying'),
+    ('active, never paid',       'active',    'growth',   NULL, '{}', false, false, 'active', 20, true, NULL, NULL, 90000, 'free'),
+    ('demo store',               'active',    'growth',   NULL, '{}', true,  false, 'active', 20, true, NULL, 10, 90000, NULL),
+    ('prospect store',           'trial',     'growth',   now() + interval '1 day', '{}', false, true, NULL, NULL, true, NULL, NULL, 0, NULL);
+
+INSERT INTO public.tenants (id, business_name, slug, status, plan, trial_ends_at, restrictions, is_demo, is_prospect, contact_phone)
+SELECT id, name, replace(name, ' ', '-'), status, plan, trial_ends_at, restrictions, is_demo, is_prospect,
+       CASE WHEN name = 'paying, full' THEN '0770 123 4567' END
+  FROM tt_shops;
+
+INSERT INTO public.wallet (tenant_id, balance_iqd) SELECT id, balance FROM tt_shops;
+
+INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end, auto_renew, pending_plan)
+SELECT id, plan, sub, now() + make_interval(days => ends - 30), now() + make_interval(days => ends), renew, pending
+  FROM tt_shops WHERE sub IS NOT NULL;
+
+-- A paid month: the charge the renewal writes, named by the period it bought.
+INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id, created_at)
+SELECT id, 'charge', -25000, balance, 'subscription:' || gen_random_uuid() || ':' || to_char(now() - make_interval(days => paid + 40), 'YYYYMMDD"T"HH24MISS'),
+       now() - make_interval(days => paid)
+  FROM tt_shops WHERE paid IS NOT NULL;
+
+INSERT INTO public.support_shop_owners (tenant_id, admin_id)
+SELECT id, '00000000-0000-0000-0000-00000000000a' FROM tt_shops WHERE name = 'month unpaid';
+INSERT INTO public.support_calls (tenant_id, admin_id, admin_name, outcome, created_at)
+SELECT id, '00000000-0000-0000-0000-00000000000a', v.who, v.outcome, v.at
+  FROM tt_shops, (VALUES ('Noor', 'no_answer', now() - interval '3 days'), ('Karrar', 'reached', now() - interval '1 hour')) v (who, outcome, at)
+ WHERE name = 'month unpaid';
+
+-- States -----------------------------------------------------------------------
+DO $$
+DECLARE
+    _r record;
+    _desk jsonb;
+    _first jsonb;
+BEGIN
+    FOR _r IN
+        SELECT s.name, s.want, st.state
+          FROM tt_shops s
+          LEFT JOIN public.admin_subscription_states() st ON st.tenant_id = s.id
+    LOOP
+        PERFORM pg_temp.check(format('state of "%s": want %s, got %s', _r.name, coalesce(_r.want, 'no row'), coalesce(_r.state, 'no row')),
+                              _r.state IS NOT DISTINCT FROM _r.want);
+    END LOOP;
+
+    PERFORM pg_temp.check('short: 24,999 against 25,000 is short 1',
+        (SELECT st.short_iqd = 1 FROM public.admin_subscription_states() st JOIN tt_shops s ON s.id = st.tenant_id WHERE s.name = 'renews in 3, short'));
+    PERFORM pg_temp.check('short: a waiting plan sets the price (89,000 - 30,000)',
+        (SELECT st.short_iqd = 59000 AND st.plan_price_iqd = 89000 FROM public.admin_subscription_states() st JOIN tt_shops s ON s.id = st.tenant_id WHERE s.name = 'renews in 3, moving up'));
+
+    -- The desk -------------------------------------------------------------------
+    _desk := public.admin_subscription_desk();
+    PERFORM pg_temp.check('desk: all = 15 customer shops', (_desk ->> 'all')::int = 15 AND (_desk ->> 'total')::int = 15);
+    PERFORM pg_temp.check('desk: counts add up to all',
+        (SELECT sum(value::int) FROM jsonb_each_text(_desk -> 'counts')) = 15);
+    PERFORM pg_temp.check('desk: paying chip = 3', (_desk -> 'counts' ->> 'paying')::int = 3);
+    PERFORM pg_temp.check('desk: renew_short chip = 2', (_desk -> 'counts' ->> 'renew_short')::int = 2);
+    -- Paid months that cover now: the 3 paying, the 2 short, renewal off = 6. On hold and the demo store never count.
+    PERFORM pg_temp.check('bar: paying = 6, got ' || (_desk -> 'bar' ->> 'paying'), (_desk -> 'bar' ->> 'paying')::int = 6);
+    -- starter 9,000 + growth 25,000 x 4 + the waiting professional 89,000.
+    PERFORM pg_temp.check('bar: plan prices = 198,000, got ' || (_desk -> 'bar' ->> 'plan_prices_iqd'), (_desk -> 'bar' ->> 'plan_prices_iqd')::int = 198000);
+    PERFORM pg_temp.check('bar: renews in 7 days = 3, short 2',
+        (_desk -> 'bar' ->> 'renews_7d')::int = 3 AND (_desk -> 'bar' ->> 'renews_7d_short')::int = 2);
+    PERFORM pg_temp.check('bar: locked = 2', (_desk -> 'bar' ->> 'locked')::int = 2);
+    PERFORM pg_temp.check('bar: trials = 3, ending 1',
+        (_desk -> 'bar' ->> 'trials')::int = 3 AND (_desk -> 'bar' ->> 'trials_ending')::int = 1);
+
+    _first := _desk -> 'shops' -> 0;
+    PERFORM pg_temp.check('page: the unpaid locked shop is first', _first ->> 'name' = 'month unpaid');
+    PERFORM pg_temp.check('page: second is the trial that ended unpaid', _desk -> 'shops' -> 1 ->> 'name' = 'trial over');
+    PERFORM pg_temp.check('page: then the short renewals', _desk -> 'shops' -> 2 ->> 'state' = 'renew_short' AND _desk -> 'shops' -> 3 ->> 'state' = 'renew_short');
+    PERFORM pg_temp.check('page: the shop that left is last', _desk -> 'shops' -> 14 ->> 'name' = 'left');
+    PERFORM pg_temp.check('shop: named staff member', _first ->> 'owner_admin_id' = '00000000-0000-0000-0000-00000000000a');
+    PERFORM pg_temp.check('shop: the latest call', _first -> 'last_call' ->> 'by' = 'Karrar' AND _first -> 'last_call' ->> 'outcome' = 'reached');
+    PERFORM pg_temp.check('shop: no call is null', jsonb_typeof(_desk -> 'shops' -> 1 -> 'last_call') = 'null');
+
+    _desk := public.admin_subscription_desk(_state => 'paying');
+    PERFORM pg_temp.check('filter: paying lists 3 and counts stay whole',
+        (_desk ->> 'total')::int = 3 AND jsonb_array_length(_desk -> 'shops') = 3 AND (_desk ->> 'all')::int = 15);
+
+    _desk := public.admin_subscription_desk(_limit => 2, _offset => 2);
+    PERFORM pg_temp.check('paging: 2 from the third', jsonb_array_length(_desk -> 'shops') = 2 AND _desk -> 'shops' -> 0 ->> 'state' = 'renew_short');
+
+    _desk := public.admin_subscription_desk(_search => '  PAYING, full ');
+    PERFORM pg_temp.check('search: by name, any case', (_desk ->> 'all')::int = 1 AND _desk -> 'shops' -> 0 ->> 'name' = 'paying, full');
+    PERFORM pg_temp.check('search: the bar stays whole', (_desk -> 'bar' ->> 'shops')::int = 15);
+    _desk := public.admin_subscription_desk(_search => '07701234567');
+    PERFORM pg_temp.check('search: by phone without spaces', (_desk ->> 'all')::int = 1);
+    _desk := public.admin_subscription_desk(_search => (SELECT public.merchant_code(t) FROM public.tenants t WHERE t.business_name = 'trial over'));
+    PERFORM pg_temp.check('search: by shop number', (_desk ->> 'all')::int = 1 AND _desk -> 'shops' -> 0 ->> 'name' = 'trial over');
+    _desk := public.admin_subscription_desk(_search => 'demo store');
+    PERFORM pg_temp.check('search: the demo store is never found', (_desk ->> 'all')::int = 0);
+    _desk := public.admin_subscription_desk(_plan => 'starter');
+    PERFORM pg_temp.check('plan filter: one Start shop', (_desk ->> 'all')::int = 1);
+END $$;
+
+DO $$
+BEGIN
+    IF current_setting('tt.failures') <> '' THEN
+        RAISE EXCEPTION 'FAILED: %', current_setting('tt.failures');
+    END IF;
+END $$;
+
+SELECT 'ALL ASSERTIONS PASSED' AS status;
+
+ROLLBACK;
