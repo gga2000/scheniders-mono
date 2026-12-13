@@ -1,5 +1,6 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
-import { getPrimeClient, type PrimeClient } from "@/lib/prime/client";
+import type { PrimeClient } from "@/lib/prime/client";
+import { getPrimeClient } from "@/lib/prime/server-client";
 import { createDemoPrimeClient, DEMO_PRIME_CONNECTION } from "@/lib/prime/demo-client";
 import type { PrimeMerchant } from "@/lib/prime/shipment-payload";
 

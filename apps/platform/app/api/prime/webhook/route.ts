@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
-import { getPrimeClient, primeConfigFromEnv } from "@/lib/prime/client";
+import { primeConfigFromEnv } from "@/lib/prime/client";
+import { getPrimeClient } from "@/lib/prime/server-client";
 import { syncPrimeCases } from "@/lib/prime/sync";
 import { isPrimeWebhookCall, parsePrimeWebhookBody, PRIME_WEBHOOK_HEADER, primeUpdateNotes, primeWebhookSecret } from "@/lib/prime/webhook";
 import { withFailureReport } from "@/lib/job-monitor";

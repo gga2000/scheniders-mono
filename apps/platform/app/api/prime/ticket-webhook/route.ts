@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
-import { getPrimeClient, primeConfigFromEnv } from "@/lib/prime/client";
+import { primeConfigFromEnv } from "@/lib/prime/client";
+import { getPrimeClient } from "@/lib/prime/server-client";
 import { handlePrimeTicketMessage, type PrimeTicketReplyOutcome } from "@/lib/prime/ticket-reply";
 import { isPrimeWebhookCall, parsePrimeTicketBody, PRIME_WEBHOOK_HEADER, primeWebhookSecret } from "@/lib/prime/webhook";
 import { withFailureReport } from "@/lib/job-monitor";

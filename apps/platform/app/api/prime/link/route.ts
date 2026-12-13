@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
-import { getPrimeClient } from "@/lib/prime/client";
+import { getPrimeClient } from "@/lib/prime/server-client";
 import { loadPrimeLink } from "@/lib/prime/connection";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
 import { withFailureReport } from "@/lib/job-monitor";
