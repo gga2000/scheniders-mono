@@ -27,6 +27,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
   const facts = shopFacts(shop);
   const who = ownerLine(shop);
   const tone = STATE_FACTS[shop.state].tone;
+  const where = [shop.city, shop.paying_since ? `paying since ${formatDay(shop.paying_since)}` : null].filter(Boolean).join(" · ") || "—";
   return (
     <article
       className={cn(
@@ -54,8 +55,8 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
               {planLabel(shop.plan)}
             </span>
           </div>
-          <p className={cn(LABEL, "mt-2 truncate")}>
-            {[shop.city, shop.paying_since ? `paying since ${formatDay(shop.paying_since)}` : null].filter(Boolean).join(" · ") || "—"}
+          <p className={cn(LABEL, "mt-2 truncate")} title={where}>
+            {where}
           </p>
         </div>
       </div>
