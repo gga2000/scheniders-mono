@@ -14,8 +14,7 @@ import {
     Plus,
     Check,
     Trash2,
-    Star,
-    ChevronDown,
+    LayoutList,
 } from "lucide-react";
 
 interface SavedViewsTabsProps {
@@ -93,23 +92,26 @@ export function SavedViewsTabs({
 
     return (
         <div className="relative z-50">
+            {/* An icon like its neighbours (Ali 12-13: "an icon, not a wide thing"). The old pill
+                showed «كل الطلبات» with the old brand-red star; the view's name now shows on hover
+                and in the menu, and a picked saved view fills the bookmark amber. */}
             <button
                 ref={buttonRef}
+                type="button"
                 onClick={toggleMenu}
+                title={activePresetId === null ? t("orders.views.title") : `${t("orders.views.title")} · ${activePresetName ?? ""}`}
+                aria-label={activePresetId === null ? t("orders.views.title") : `${t("orders.views.title")} · ${activePresetName ?? ""}`}
+                aria-haspopup="menu"
+                aria-expanded={isOpen}
+                data-testid="saved-views-button"
                 className={cn(
-                    "flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 shadow-sm border",
-                    isOpen
-                        ? "bg-white/80 ring-2 ring-primary/20 border-primary/30 text-primary dark:bg-[#2A2A2A] dark:border-[rgba(229,36,59,0.3)] dark:ring-[rgba(229,36,59,0.15)] dark:text-[#E5243B]"
-                        : "bg-white/60 backdrop-blur-md border-white/20 text-muted-foreground hover:bg-white/80 hover:text-foreground dark:bg-[#1E1E1E] dark:border-[#333333] dark:text-[#A1A1A1] dark:hover:bg-[#2A2A2A] dark:hover:text-white dark:hover:border-[#555]"
+                    "p-2.5 rounded-xl transition-all duration-300",
+                    isOpen || activePresetId !== null
+                        ? "bg-white text-foreground shadow-sm ring-1 ring-black/5 dark:bg-[#2A2A2A] dark:text-white dark:ring-white/10"
+                        : "text-muted-foreground hover:bg-lime-50 hover:text-foreground dark:hover:bg-white/5"
                 )}
             >
-                {activePresetId === null ? (
-                    <Star className="w-4 h-4 text-[#E5243B] fill-[#E5243B] drop-shadow-[0_0_4px_rgba(229,36,59,0.25)]" />
-                ) : (
-                    <Bookmark className="w-4 h-4 text-amber-500 fill-amber-500" />
-                )}
-                <span>{activePresetName}</span>
-                <ChevronDown className={cn("w-4 h-4 transition-transform duration-300", isOpen ? "rotate-180" : "")} />
+                <Bookmark className={cn("w-4 h-4", activePresetId !== null && "text-amber-500 fill-amber-500")} />
             </button>
 
             {typeof document !== "undefined" && createPortal(
@@ -145,29 +147,30 @@ export function SavedViewsTabs({
                                 className={cn(
                                     "flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all",
                                     activePresetId === null
-                                        ? "bg-primary/10 text-primary dark:bg-[rgba(229,36,59,0.1)] dark:text-[#E5243B]"
+                                        ? "bg-black/[0.05] text-foreground dark:bg-white/10 dark:text-white"
                                         : "hover:bg-black/5 text-foreground dark:hover:bg-white/5 dark:text-[#D4D4D4]"
                                 )}
                             >
                                 <div className="flex items-center gap-2">
-                                    <Star className={cn("w-4 h-4", activePresetId === null ? "fill-primary text-primary" : "text-muted-foreground")} />
+                                    <LayoutList className={cn("w-4 h-4", activePresetId === null ? "text-foreground" : "text-muted-foreground")} />
                                     <span>{t("orders.views.allOrders")}</span>
                                 </div>
                                 {activePresetId === null && <Check className="w-4 h-4" />}
                             </button>
 
-                            {/* Separator */}
-                            <div className="h-px bg-black/5 my-1 dark:bg-white/5" />
+                            {/* Separator, then the saved views. With none saved yet the list and its line stay out:
+                                two lines with nothing between them read as a gap. */}
+                            {presets.length > 0 && <div className="h-px bg-black/5 my-1 dark:bg-white/5" />}
 
                             {/* Presets List */}
-                            <div className="max-h-60 overflow-y-auto scrollbar-hide flex flex-col gap-1">
+                            <div className="max-h-60 overflow-y-auto scrollbar-hide flex flex-col gap-1 empty:hidden">
                                 {presets.map((preset) => (
                                     <div
                                         key={preset.id}
                                         className={cn(
                                             "group flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all relative overflow-hidden",
                                             activePresetId === preset.id
-                                                ? "bg-amber-500/10 text-amber-700 dark:bg-[rgba(229,36,59,0.1)] dark:text-[#E5243B]"
+                                                ? "bg-amber-500/10 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
                                                 : "hover:bg-black/5 text-foreground dark:hover:bg-white/5 dark:text-[#D4D4D4]"
                                         )}
                                     >
@@ -216,13 +219,13 @@ export function SavedViewsTabs({
                                         onKeyDown={handleKeyDown}
                                         placeholder={t("orders.views.viewNamePlaceholder")}
                                         autoFocus
-                                        className="w-full px-3 py-2 text-sm bg-white border border-black/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 mb-2 dark:bg-[#2A2A2A] dark:border-[#333] dark:text-white dark:placeholder:text-[#666]"
+                                        className="w-full px-3 py-2 text-sm bg-white border border-black/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-black/10 mb-2 dark:focus:ring-white/15 dark:bg-[#2A2A2A] dark:border-[#333] dark:text-white dark:placeholder:text-[#666]"
                                     />
                                     <div className="flex gap-2">
                                         <button
                                             onClick={handleSave}
                                             disabled={!newName.trim()}
-                                            className="flex-1 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg disabled:opacity-50"
+                                            className="flex-1 py-1.5 bg-foreground text-(--card-bg) text-xs font-semibold rounded-lg disabled:opacity-50"
                                         >
                                             {t("orders.views.save")}
                                         </button>
