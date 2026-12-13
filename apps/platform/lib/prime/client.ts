@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
+import { primeSessionStore } from "@/lib/prime/session-store";
 
 /**
  * Prime courier partner API (https://<host>/myp/webapi). Scheniders signs in as
@@ -358,15 +359,32 @@ export function jwtExpiryMs(token: string): number | null {
 
 type FetchLike = typeof fetch;
 
+/**
+ * Where every server instance keeps the one Prime token. Prime keeps one live
+ * token per system account (each sign-in ends the one before it), so instances
+ * that each signed in for themselves kept ending each other's token
+ * (SCHENIDERS-37). With a store, an instance takes the saved token and signs
+ * in only when that one is missing, expiring, or refused.
+ */
+export interface PrimeSessionStore {
+    /** The saved token, or null when none is saved. */
+    read(): Promise<string | null>;
+    /** Saves the token a sign-in just got; a token that expires sooner never replaces a later one. */
+    save(token: string, expiresAt: Date): Promise<void>;
+}
+
 export interface PrimeClientOptions {
     /** Pause before the one retry of a failed create (tests pass 0). */
     retryDelayMs?: number;
+    /** Shares the token between server instances; without one, each client signs in for itself. */
+    session?: PrimeSessionStore;
 }
 
 export function createPrimeClient(config: PrimeConfig, fetchImpl: FetchLike = fetch, options: PrimeClientOptions = {}) {
     const retryDelayMs = options.retryDelayMs ?? 1000;
+    const session = options.session;
     let token: { value: string; expiresAt: number } | null = null;
-    let signingIn: Promise<string> | null = null;
+    let renewing: Promise<string> | null = null;
     let steps: { names: Map<string, string>; readAt: number } | null = null;
 
     type Method = "GET" | "POST" | "PUT" | "DELETE";
@@ -401,7 +419,14 @@ export function createPrimeClient(config: PrimeConfig, fetchImpl: FetchLike = fe
         return schema.parse(data);
     }
 
-    async function doSignIn(): Promise<string> {
+    /** A token with the time to stop using it: an hour before its JWT expiry (or a tenth of its life when that is shorter). */
+    function held(value: string): { value: string; expiresAt: number } {
+        const expiry = jwtExpiryMs(value);
+        const margin = expiry ? Math.min(TOKEN_MARGIN_MS, Math.max(0, (expiry - Date.now()) / 10)) : 0;
+        return { value, expiresAt: expiry ? expiry - margin : Date.now() + TOKEN_MARGIN_MS };
+    }
+
+    async function signIn(): Promise<string> {
         const res = await send("POST", "/auth/external-system-login", {
             login: config.systemCode,
             password: config.password,
@@ -410,40 +435,54 @@ export function createPrimeClient(config: PrimeConfig, fetchImpl: FetchLike = fe
         // A wrong login answers 401 with an HTML page, not Prime's error object.
         if (!res.ok) throw res.status === 401 ? new PrimeApiError("Prime refused the system login", 401) : await failure(res, "login");
         const { accessToken } = await result(res, "login", loginSchema);
-        const expiry = jwtExpiryMs(accessToken);
-        const margin = expiry ? Math.min(TOKEN_MARGIN_MS, Math.max(0, (expiry - Date.now()) / 10)) : 0;
-        token = { value: accessToken, expiresAt: expiry ? expiry - margin : Date.now() + TOKEN_MARGIN_MS };
+        token = held(accessToken);
+        if (session) await session.save(accessToken, new Date(jwtExpiryMs(accessToken) ?? token.expiresAt));
         return accessToken;
     }
 
-    /** One sign-in at a time: parallel calls on a cold instance share it instead of each logging in. */
-    function signIn(): Promise<string> {
-        if (!signingIn) {
-            signingIn = doSignIn().finally(() => {
-                signingIn = null;
+    /** The saved token when it is not `refused` and not expiring, else a new sign-in. */
+    async function renew(refused: string | null): Promise<string> {
+        const saved = session ? await session.read() : null;
+        if (saved && saved !== refused) {
+            const candidate = held(saved);
+            if (candidate.expiresAt > Date.now()) {
+                token = candidate;
+                return saved;
+            }
+        }
+        return signIn();
+    }
+
+    /** One renewal at a time: parallel calls share it instead of each signing in. */
+    function renewOnce(refused: string | null): Promise<string> {
+        if (!renewing) {
+            renewing = renew(refused).finally(() => {
+                renewing = null;
             });
         }
-        return signingIn;
+        return renewing;
     }
 
     async function bearer(): Promise<string> {
-        return token && token.expiresAt > Date.now() ? token.value : signIn();
+        return token && token.expiresAt > Date.now() ? token.value : renewOnce(null);
     }
 
     /**
-     * A token newer than `refused`. Prime keeps one live token per system
-     * account: every sign-in ends the one before it. So a call refused with an
-     * older token takes the sign-in that already replaced it, or the one under
-     * way, and only signs in itself when neither exists. Signing in again
-     * anyway would end the token its sibling calls are retrying with, and they
-     * would each sign in again in turn (SCHENIDERS-37: one desk preview, a
-     * dozen sign-ins in one second, three fees lost).
+     * A token newer than `refused`. Every sign-in ends the token before it, so
+     * a call refused with an older token takes the renewal under way or the
+     * token that already replaced it, and only renews itself when neither
+     * exists. Signing in again anyway would end the token its sibling calls are
+     * retrying with, and they would each sign in again in turn (SCHENIDERS-37:
+     * one desk preview, a dozen sign-ins in one second, three fees lost).
      */
-    function renewed(refused: string): Promise<string> {
-        if (signingIn) return signingIn;
-        if (token && token.value !== refused) return Promise.resolve(token.value);
+    async function renewed(refused: string): Promise<string> {
+        if (renewing) {
+            const shared = await renewing;
+            if (shared !== refused) return shared;
+        }
+        if (token && token.value !== refused && token.expiresAt > Date.now()) return token.value;
         token = null;
-        return signIn();
+        return renewOnce(refused);
     }
 
     /** One call; a 401 (token ended or expired) gets a newer token and retries once. */
@@ -671,11 +710,17 @@ function safeJson(text: string): unknown {
 
 let shared: { key: string; client: PrimeClient } | null = null;
 
-/** One client per warm server instance, so the JWT is reused between requests. Null when Prime is not configured. */
+/**
+ * One client per warm server instance, so the JWT is reused between requests,
+ * and one token for every instance (kept in prime_system_session). Null when
+ * Prime is not configured.
+ */
 export function getPrimeClient(): PrimeClient | null {
     const config = primeConfigFromEnv();
     if (!config) return null;
     const key = `${config.baseUrl}|${config.systemCode}`;
-    if (!shared || shared.key !== key) shared = { key, client: createPrimeClient(config) };
+    if (!shared || shared.key !== key) {
+        shared = { key, client: createPrimeClient(config, fetch, { session: primeSessionStore(config) }) };
+    }
     return shared.client;
 }
