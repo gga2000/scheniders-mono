@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
-import { ProductDailyCard } from "./product-daily-card";
-import { ProductPricingSection } from "./product-pricing-section";
+import { ProductMainCard } from "./product-main-card";
+import { ProductPriceCard } from "./product-price-card";
 
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k, language: "en" }), useTextDir: () => "ltr" }));
 vi.mock("@/hooks/use-tenant", () => ({ useBusinessTypes: () => [] }));
@@ -37,65 +37,66 @@ const lit = (container: HTMLElement, id: string): Element => {
     return el;
 };
 
-function daily(overrides: Partial<Parameters<typeof ProductDailyCard>[0]> = {}) {
-    return render(
-        <ProductDailyCard
-            formData={form}
-            updateField={vi.fn()}
-            profitMargin={null}
-            profitAmount={null}
-            discountPercentage={null}
-            showCost
-            guideFocus={false}
-            columnsClass=""
-            readOnly={false}
-            {...overrides}
-        />,
-    );
+function main(overrides: Partial<Parameters<typeof ProductMainCard>[0]> = {}) {
+    return render(<ProductMainCard formData={form} updateField={vi.fn()} guideFocus={false} readOnly={false} {...overrides} />);
+}
+
+function price(overrides: Partial<Parameters<typeof ProductPriceCard>[0]> = {}) {
+    return render(<ProductPriceCard formData={form} updateField={vi.fn()} profitAmount={null} discountPercentage={null} showCost {...overrides} />);
 }
 
 describe("first product walk: the light sits on one field", () => {
-    it("name: the name input only", () => {
-        const { container } = daily();
+    it("name: the name box only", () => {
+        const { container } = main();
         const el = lit(container, "product-name");
         expect(el.querySelector("#product-name")).toBeTruthy();
-        expect(el.querySelector("#product-price")).toBeNull();
+        expect(el.querySelector("#product-short-description")).toBeNull();
     });
 
     it("price: the selling price only", () => {
-        const { container } = render(
-            <ProductPricingSection formData={form} updateField={vi.fn()} profitMargin={null} profitAmount={null} discountPercentage={null} />,
-        );
+        const { container } = price();
         const el = lit(container, "product-price");
         expect(el.querySelector("#product-price")).toBeTruthy();
         expect(el.querySelector("#product-compare-at")).toBeNull();
         expect(el.querySelector("#product-cost")).toBeNull();
     });
 
-    it("every field the guide asks for sits in the first block", () => {
-        const { container } = daily({ guideFocus: true });
-        for (const id of ["product-name", "product-media", "product-price", "product-stock"]) lit(container, id);
-        // Category waits until after the first product.
+    it("the guide's product card holds photo and name, and category waits until after the first product", () => {
+        const { container } = main({ guideFocus: true });
+        for (const id of ["product-name", "product-media"]) lit(container, id);
         expect(container.querySelector('[data-testid="category"]')).toBeNull();
+        expect(container.querySelector("#product-short-description")).toBeNull();
     });
 });
 
-describe("daily block", () => {
-    it("holds name, price, before-discount price, cost, stock and category", () => {
-        const { container } = daily();
-        for (const id of ["product-name", "product-price", "product-compare-at", "product-cost", "product-stock"]) {
-            expect(container.querySelector(`#${id}`)).toBeTruthy();
-        }
+describe("product card", () => {
+    it("holds the name, the category beside it and the short line", () => {
+        const { container } = main();
+        expect(container.querySelector("#product-name")).toBeTruthy();
+        expect(container.querySelector("#product-short-description")).toBeTruthy();
         expect(container.querySelector('[data-testid="category"]')).toBeTruthy();
     });
 
     it("a viewer reads every field but cannot type", () => {
-        const { container } = daily({ readOnly: true });
+        const { container } = main({ readOnly: true });
         expect((container.querySelector("fieldset") as HTMLFieldSetElement).disabled).toBe(true);
     });
+});
 
-    it("a digital product has no stock to count", () => {
-        const { container } = daily({ formData: { ...form, product_type: "digital" } });
-        expect(container.querySelector("#product-stock")).toBeNull();
+describe("price card", () => {
+    it("folds before-discount and cost into one line, and opens them with a click", () => {
+        const { container } = price({ formData: { ...form, price: 25000, compare_at_price: 30000, cost: 9000 } });
+        expect(container.querySelector("#product-compare-at")).toBeNull();
+        expect(screen.getByText("productEditor.price.summary")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        expect(container.querySelector("#product-compare-at")).toBeTruthy();
+        expect(container.querySelector("#product-cost")).toBeTruthy();
+    });
+
+    it("a member who cannot see cost never gets the cost box", () => {
+        const { container } = price({ showCost: false });
+        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        expect(container.querySelector("#product-compare-at")).toBeTruthy();
+        expect(container.querySelector("#product-cost")).toBeNull();
     });
 });

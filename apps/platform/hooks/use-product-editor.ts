@@ -10,7 +10,7 @@ import { refreshProductRows } from "@/hooks/use-products-query";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, slugify } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, parsePartValues, slugify, type PartValues } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -30,6 +30,10 @@ export type EditorInvalidField = "name" | "price" | "prices" | "variants" | "sku
 /** One refused save. A new object each time, so the same field refused twice still reaches the page. */
 export interface EditorRefusal {
     field: EditorInvalidField;
+    /** What is wrong, in the merchant's words: shown under the field when it has a place for it. */
+    message: string;
+    /** Other required fields left empty in the same save, marked together so one try shows all that is missing. */
+    also?: { field: EditorInvalidField; message: string }[];
 }
 
 export interface ProductOptionFormData {
@@ -127,6 +131,9 @@ export interface ProductEditorFormData {
 
     // Funnel PDP note cards (products.feature_cards jsonb column)
     feature_cards: NoteCardFormData[];
+
+    // The shop's own page parts (products.part_values jsonb), by part id
+    part_values: PartValues;
 
     // Inventory & supply chain
     inventory_history: InventoryHistoryFormData[];
@@ -303,6 +310,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     tiered_prices: [],
     order_bumps: [],
     feature_cards: [],
+    part_values: {},
     inventory_history: [],
     suppliers: [],
     activity_log: [],
@@ -525,6 +533,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         tiered_prices: [], // loaded separately from product_tiered_pricing table
         order_bumps: [], // loaded separately from product_order_bumps table
         feature_cards: coerceFeatureCards(product.feature_cards), // jsonb column on products
+        part_values: parsePartValues(product.part_values),
         inventory_history: [], // loaded separately from inventory_history table
         suppliers: [], // loaded separately from product_suppliers table
         activity_log: [], // loaded separately from product_activity_log table
@@ -642,6 +651,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     const [formData, setFormData] = useState<ProductEditorFormData>(initialData);
     const [saving, setSaving] = useState(false);
     const [refusal, setRefusal] = useState<EditorRefusal | null>(null);
+    // The product «أضف وواحد ثاني» just added, and how many it added on this page: the save bar says so.
+    const [lastAdded, setLastAdded] = useState<{ id: string; name: string; count: number } | null>(null);
     const initialDataRef = useRef(initialData);
     // The product's updated_at when this editor loaded it (then after each of
     // its own saves). A save only applies if the row still carries it.
@@ -783,6 +794,13 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     // Dirty detection
     const isDirty = useMemo(() => {
         return JSON.stringify(formData) !== JSON.stringify(initialDataRef.current);
+    }, [formData]);
+    // The fields that differ from the last save, so the save bar can name them.
+    const changedFields = useMemo(() => {
+        const saved = initialDataRef.current;
+        return (Object.keys(formData) as (keyof ProductEditorFormData)[]).filter(
+            (k) => JSON.stringify(formData[k]) !== JSON.stringify(saved[k]),
+        );
     }, [formData]);
 
     // Only unsaved edits are kept as a draft, tied to the product version they
@@ -967,6 +985,22 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         }));
     }, []);
 
+    /**
+     * A held «خليها الرئيسية» goes in one database step once the product saved
+     * (usePhotoChanges calls this first). The editor then holds the new main
+     * photo and version, so its next save neither undoes the swap nor is
+     * refused as "changed elsewhere".
+     */
+    const swapMainPhoto = useCallback(async (imageId: string, mainUrl: string) => {
+        if (!product?.id) return;
+        const done = await productRepository.swapMainPhoto({ productId: product.id, imageId, mainUrl, expectedUpdatedAt: baseUpdatedAtRef.current });
+        baseUpdatedAtRef.current = done.updated_at;
+        initialDataRef.current = { ...initialDataRef.current, image_url: done.image_url };
+        // A main photo picked while this ran is the merchant's next change: it stays.
+        setFormData((current) => (current.image_url === mainUrl ? { ...current, image_url: done.image_url } : current));
+        void refreshProductRows(queryClient, tenantId, [product.id]);
+    }, [product?.id, queryClient, tenantId]);
+
     // Discard changes
     const discard = useCallback(() => {
         setFormData(initialDataRef.current);
@@ -1041,11 +1075,18 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     }, [formData, canEditSuppliers]);
 
     // Save
-    const save = useCallback(async () => {
+    /**
+     * `afterCreate` runs once a new product exists, before its page opens: what waits beside it (picked photos, specs) goes up then.
+     * It answers false when some of that did not go up.
+     * `next` (new product only): stay on an empty form for the next product instead of opening the saved one,
+     * unless `afterCreate` answered false: then the saved one opens, so what failed can be added there.
+     */
+    const save = useCallback(async (opts?: { afterCreate?: (id: string) => Promise<boolean>; next?: boolean }) => {
         setRefusal(null);
         const refuse = (field: EditorInvalidField, message: string) => {
-            setRefusal({ field });
-            toast.error(message);
+            setRefusal({ field, message });
+            // The name and price boxes say it under themselves; a toast on top only repeated it and outlived the fix.
+            if (field !== "name" && field !== "price") toast.error(message);
             return false;
         };
         if (mode === "edit" && !relatedDataLoaded) {
@@ -1054,8 +1095,15 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             toast.error(t("products.ed.err.relatedNotLoaded"));
             return false;
         }
-        if (!formData.name.trim()) return refuse("name", t("products.ed.err.name"));
-        if (!formData.is_supply && formData.price <= 0) return refuse("price", t("products.ed.err.price"));
+        const empty = [
+            !formData.name.trim() && { field: "name" as const, message: t("products.ed.err.name") },
+            !formData.is_supply && formData.price <= 0 && { field: "price" as const, message: t("products.ed.err.price") },
+        ].filter((e) => !!e);
+        if (empty.length > 0) {
+            // The boxes say it under themselves (no toast); the page focuses the first.
+            setRefusal({ ...empty[0], also: empty.slice(1) });
+            return false;
+        }
 
         // IQD has no fractions: a decimal here would be refused by the price and
         // purchase-order functions later.
@@ -1173,6 +1221,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     duration_minutes: formData.duration_minutes,
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
+                    part_values: formData.part_values,
                 }, NO_ROW_REFRESH);
 
                 if (newProduct) {
@@ -1211,8 +1260,22 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     }
                 }
 
+                const heldSent = newProduct && opts?.afterCreate ? await opts.afterCreate(newProduct.id) : true;
                 clearDraft();
-                toast.success(t("products.created"));
+                // Something that waited beside it did not go up: open the new product rather than clear it away.
+                if (newProduct && opts?.next && heldSent) {
+                    // The form clears at once; the list row (refreshRowOf, below) and the guide catch up behind it.
+                    // The next product usually sits on the same shelf: keep where it goes and whether it shows.
+                    const fresh = { ...emptyForm, category_id: formData.category_id, is_visible: formData.is_visible, status: formData.status };
+                    setFormData(fresh);
+                    initialDataRef.current = fresh;
+                    // Said in the save bar, where the click was, not in a corner toast.
+                    setLastAdded((prev) => ({ id: newProduct.id, name: formData.name.trim(), count: (prev?.count ?? 0) + 1 }));
+                    if (tenantId) void queryClient.invalidateQueries({ queryKey: guideShopKey(tenantId) });
+                    return true;
+                }
+                // When something beside it failed, its own toast already says the product was added.
+                if (heldSent) toast.success(t("products.created"));
                 if (newProduct) {
                     // The edit page finds the product in the list: put the row there first.
                     await refreshProductRows(queryClient, tenantId, [newProduct.id]);
@@ -1292,6 +1355,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     duration_minutes: formData.duration_minutes,
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
+                    part_values: formData.part_values,
                 }, { expectedUpdatedAt: baseUpdatedAtRef.current ?? undefined, refresh: false });
                 baseUpdatedAtRef.current = savedUpdatedAt;
 
@@ -1406,7 +1470,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             // Once per save, also after a failure half-way: the list shows what was written.
             if (refreshRowOf) void refreshProductRows(queryClient, tenantId, [refreshRowOf]);
         }
-    }, [formData, mode, product, takenVariantSkus, addProduct, updateProduct, addVariant, updateVariant, deleteVariant, clearDraft, router, saveRelatedData, tenantId, t, showCost, relatedDataLoaded, queryClient]);
+    }, [formData, mode, product, takenVariantSkus, addProduct, updateProduct, addVariant, updateVariant, deleteVariant, clearDraft, router, saveRelatedData, tenantId, t, showCost, relatedDataLoaded, queryClient, emptyForm]);
 
     // Duplicate product
     const duplicateProduct = useCallback(async () => {
@@ -1459,6 +1523,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 duration_minutes: formData.duration_minutes,
                 booking_enabled: formData.booking_enabled,
                 feature_cards: serializeFeatureCards(formData.feature_cards),
+                part_values: formData.part_values,
             }, NO_ROW_REFRESH);
 
             copyId = newProduct?.id ?? null;
@@ -1513,13 +1578,18 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
 
         // Status
         isDirty,
+        changedFields,
+        /** The page parts' content as last saved, so a part can say it changed. */
+        savedPartValues: initialDataRef.current.part_values,
         saving,
         mode,
         refusal,
+        lastAdded,
 
         // Actions
         save,
         discard,
+        swapMainPhoto,
         autoGenerateSlug,
 
         // Variants (basic)

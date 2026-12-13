@@ -57,7 +57,7 @@ import { AbcTierProvider } from "@/components/products/abc-tier-context";
 import { exportToCSV, exportToExcel, printProductReport } from "@/lib/export-utils";
 import { PageSkeleton, TableSkeleton } from "@scheniders/ui/skeletons";
 
-const PRODUCTS_TABS = ["products", "categories", "attributes", "supplies"] as const;
+const PRODUCTS_TABS = ["products", "categories", "parts", "attributes", "supplies"] as const;
 type ProductsTab = (typeof PRODUCTS_TABS)[number];
 
 // Tabs and views other than the default grid load on first use, so opening
@@ -66,6 +66,7 @@ type ProductsTab = (typeof PRODUCTS_TABS)[number];
 const tabFallback = () => <TableSkeleton rows={6} cols={4} />;
 const SuppliesTab = dynamic(() => import("@/components/products/supplies-tab").then((m) => m.SuppliesTab), { loading: tabFallback });
 const AttributesTab = dynamic(() => import("@/components/products/attributes-tab").then((m) => m.AttributesTab), { loading: tabFallback });
+const PagePartsTab = dynamic(() => import("@/components/products/page-parts/page-parts-tab").then((m) => m.PagePartsTab), { loading: tabFallback });
 const CategoriesTabV2 = dynamic(() => import("@/components/categories/v2/categories-tab-v2").then((m) => m.CategoriesTabV2), { loading: tabFallback });
 
 import { useCategoriesQuery, useCategoryMembershipsQuery } from "@/hooks/use-categories-query";
@@ -959,7 +960,7 @@ function ProductsContent() {
 
                     {/* Mobile Tabs */}
                     <div className="md:hidden flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--card-border)] w-fit max-w-full overflow-x-auto scrollbar-hide">
-                        {(["products", "categories", "attributes", "supplies"] as const).map((tab) => (
+                        {PRODUCTS_TABS.map((tab) => (
                             <button
                                 key={tab}
                                 onClick={() => router.push(tab === "products" ? "/products" : `/products?tab=${tab}`)}
@@ -977,6 +978,7 @@ function ProductsContent() {
                     </div>
 
                     {activeTab === "categories" && <CategoriesTabV2 />}
+                    {activeTab === "parts" && <PagePartsTab />}
                     {activeTab === "attributes" && <AttributesTab />}
                     {activeTab === "supplies" && (
                         // Internal supplies (packaging and the like) are a Business tool (stock.pro).

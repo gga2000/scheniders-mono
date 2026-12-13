@@ -1,19 +1,39 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { IqdInput } from "./iqd-input";
 
 afterEach(cleanup);
 
 describe("IqdInput", () => {
-    it("shows thousands separators at rest and plain digits while typing", () => {
-        const onChange = vi.fn();
-        render(<IqdInput value={95000} onChange={onChange} aria-label="price" />);
+    it("shows thousands separators while typing too, and keeps the caret after the same digit", () => {
+        function Box() {
+            const [v, setV] = useState(95000);
+            return <IqdInput value={v} onChange={setV} aria-label="price" />;
+        }
+        render(<Box />);
         const input = screen.getByLabelText("price") as HTMLInputElement;
         expect(input.value).toBe("95,000");
-        fireEvent.focus(input);
-        expect(input.value).toBe("95000");
-        fireEvent.change(input, { target: { value: "110000" } });
-        expect(onChange).toHaveBeenCalledWith(110000);
+        input.focus();
+        // A 1 typed after the 9: "915,000" with the caret after the 1, then shown as 915,000.
+        input.setSelectionRange(2, 2);
+        fireEvent.change(input, { target: { value: "915,000", selectionStart: 2, selectionEnd: 2 } });
+        expect(input.value).toBe("915,000");
+        expect(input.selectionStart).toBe(2);
+        // A fourth zero moves a comma: the caret stays after the digit it followed.
+        fireEvent.change(input, { target: { value: "915,0000", selectionStart: 8, selectionEnd: 8 } });
+        expect(input.value).toBe("9,150,000");
+        expect(input.selectionStart).toBe(9);
+    });
+
+    it("ignores a letter typed by mistake and reads an empty box as nothing", () => {
+        const onChange = vi.fn();
+        render(<IqdInput value={25000} onChange={onChange} aria-label="price" />);
+        const input = screen.getByLabelText("price");
+        fireEvent.change(input, { target: { value: "25,000x" } });
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.change(input, { target: { value: "" } });
+        expect(onChange).toHaveBeenCalledWith(0);
     });
 
     it("reads Arabic digits and pasted separators as a number", () => {

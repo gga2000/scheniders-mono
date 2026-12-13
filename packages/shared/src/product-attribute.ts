@@ -64,6 +64,8 @@ const defBaseShape = {
   is_filterable: z.boolean().nullish().transform((v) => v ?? true),
   is_comparable: z.boolean().nullish().transform((v) => v ?? false),
   display_order: z.number().nullish().transform((v) => v ?? 0),
+  /** Categories whose products show this field; null = every product (product-page-parts.ts). */
+  category_ids: z.array(z.string()).nullish().transform((v) => v ?? null),
 };
 
 /**

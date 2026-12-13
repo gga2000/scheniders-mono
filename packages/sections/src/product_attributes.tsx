@@ -291,7 +291,8 @@ function ProductAttributesRender({ props, ctx }: { props: Props; ctx: SectionRen
   if (attrs.length === 0) return null;
 
   const locale = ctx.runtime.locale;
-  const heading = resolveI18n(props.heading_i18n, locale);
+  // The shop's own name for its specs part (page parts list) wins over the design's.
+  const heading = ctx.product?.specs_title || resolveI18n(props.heading_i18n, locale);
   // The document is LTR in every locale. The tiles and the table take a
   // right-to-left direction of their own in Arabic, so the first spec sits
   // on the right and a value reads before its unit (٤٠ ساعة).

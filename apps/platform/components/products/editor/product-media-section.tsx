@@ -8,24 +8,51 @@ import { ImageEditorModal } from "./image-editor-modal";
 import { uploadProductImage } from "@/lib/upload-product-image";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage } from "@/hooks/use-language";
+import type { PhotoChanges } from "./use-photo-changes";
 
 interface ProductMediaSectionProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
     productId?: string;
-    /** The editor's first screen: no box or heading, the photo large, the gallery a strip under it. */
+    /** The product card: no box or heading, the photo 260 px with the other photos in a column beside it. */
     bare?: boolean;
     /** False when the gallery is laid out elsewhere. */
     withGallery?: boolean;
+    /** Gallery changes held until «احفظ» (see usePhotoChanges). */
+    photoChanges?: PhotoChanges;
 }
 
-export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true }: ProductMediaSectionProps) {
+export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true, photoChanges }: ProductMediaSectionProps) {
     const [editorOpen, setEditorOpen] = useState(false);
     const { t } = useLanguage();
+    // A swap waiting for «احفظ» shows its photo as the main one; any new main photo ends it.
+    const swap = photoChanges?.swap ?? null;
+    const setMain = (url: string) => {
+        photoChanges?.cancelSwap();
+        updateField("image_url", url);
+    };
+
+    const upload = (
+        // The setup guide lights this field alone, not the whole box.
+        <div data-guide="product-media">
+            <ProductImageUpload
+                value={swap?.rowUrl ?? formData.image_url}
+                onChange={setMain}
+                productId={productId}
+                hero={bare}
+                // Cropping works on the saved main photo: not while another one waits to take its place.
+                onEdit={bare && formData.image_url && !swap ? () => setEditorOpen(true) : undefined}
+                // Photos first: a shop picks all of a product's photos at once, the first is the main one.
+                onMoreFiles={bare && withGallery && photoChanges && !formData.is_supply ? photoChanges.add : undefined}
+            />
+        </div>
+    );
+    // A new product gets the strip once its main photo is in: its photos wait for «احفظ» like the rest.
+    const gallery = withGallery && !formData.is_supply && (!!productId || (bare && !!photoChanges && !!formData.image_url));
 
     return (
-        <div className={bare ? "space-y-4" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
-            {/* On the editor's first screen the photo speaks for itself: no heading, actions on the photo. */}
+        <div className={bare ? "flex items-start gap-5" : "bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6 space-y-5"}>
+            {/* On the product card the photo speaks for itself: no heading, actions on the photo. */}
             {!bare && (
                 <div className="flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
@@ -45,19 +72,25 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                 </div>
             )}
 
-            {/* The setup guide lights this field alone, not the whole box. */}
-            <div data-guide="product-media">
-                <ProductImageUpload
-                    value={formData.image_url}
-                    onChange={(url) => updateField("image_url", url)}
-                    productId={productId}
-                    hero={bare}
-                    onEdit={bare && formData.image_url ? () => setEditorOpen(true) : undefined}
-                />
-            </div>
-
-            {withGallery && !formData.is_supply && productId && (
-                <ProductGallerySection productId={productId} compact={bare} />
+            {bare ? (
+                <>
+                    {/* The other photos stand in a column beside the main one (Ali, 7 Dec). */}
+                    {gallery && (
+                        <ProductGallerySection
+                            productId={productId}
+                            compact
+                            changes={photoChanges}
+                            // A swap waiting for «احفظ»: the small photo goes up, the main one takes its place.
+                            onMakeMain={photoChanges && formData.image_url ? (image) => photoChanges.makeMain(image, formData.image_url) : undefined}
+                        />
+                    )}
+                    <div className="w-[260px] shrink-0">{upload}</div>
+                </>
+            ) : (
+                <>
+                    {upload}
+                    {gallery && productId && <ProductGallerySection productId={productId} />}
+                </>
             )}
 
             {editorOpen && (
@@ -65,7 +98,7 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                     onClose={() => setEditorOpen(false)}
                     imageUrl={formData.image_url}
                     onSave={async (edited) => {
-                        updateField("image_url", await uploadProductImage(edited, productId));
+                        setMain(await uploadProductImage(edited, productId));
                         setEditorOpen(false);
                     }}
                 />

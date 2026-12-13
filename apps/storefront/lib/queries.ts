@@ -5,8 +5,20 @@ import { createSupabasePublicClient } from "./supabase/server";
 import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock";
 import { withVisitorPrices } from "./price-tests";
 import type { Tables } from "@scheniders/supabase";
-import type { PriceTier, ProductReview, ProductAttributeDef } from "@scheniders/shared";
-import { cleanOccasions, offerInDates, parseProductAttributeDefs, pieceSizeFromDimensions, pieceSizeFromMeta, resolveProductAttributes } from "@scheniders/shared";
+import type { PagePart, PriceTier, ProductReview, ProductAttributeDef } from "@scheniders/shared";
+import {
+  cleanOccasions,
+  offerInDates,
+  PAGE_PART_COLUMNS,
+  parsePageParts,
+  parsePartValues,
+  parseProductAttributeDefs,
+  pieceSizeFromDimensions,
+  pieceSizeFromMeta,
+  resolveProductAttributes,
+  showsForCategory,
+  storePageParts,
+} from "@scheniders/shared";
 import type { Product, Category, ProductVariant, ProductOptionSummary, VariantSummary } from "./types";
 
 type PublicClient = ReturnType<typeof createSupabasePublicClient>;
@@ -326,7 +338,7 @@ export const listAttributeDefs = cache(
       const { data, error } = await supabase
         .from("product_attribute_defs")
         .select(
-          "id, key, name_i18n, kind, options, group_keys, range_min, range_max, unit_i18n, is_filterable, is_comparable, display_order",
+          "id, key, name_i18n, kind, options, group_keys, range_min, range_max, unit_i18n, is_filterable, is_comparable, display_order, category_ids",
         )
         .eq("tenant_id", tenantId)
         .order("display_order", { ascending: true });
@@ -338,6 +350,62 @@ export const listAttributeDefs = cache(
       return parseProductAttributeDefs(data ?? []);
     }),
 );
+
+/**
+ * The shop's own list of product page parts (product_page_parts): which parts
+ * a product page holds, in what order, for which categories. Empty for a shop
+ * that never edited it, and then every page stays as it always was.
+ */
+export const listPageParts = cache(
+  (tenantId: string): Promise<PagePart[]> =>
+    publicCache(["listPageParts", tenantId], async (supabase) => {
+      const { data, error } = await supabase
+        .from("product_page_parts")
+        .select(PAGE_PART_COLUMNS)
+        .eq("tenant_id", tenantId)
+        .order("position", { ascending: true });
+      if (error) {
+        console.error("[queries.listPageParts]", error);
+        return [];
+      }
+      return parsePageParts(data ?? []);
+    }),
+);
+
+/**
+ * Shapes one product's page by the shop's parts list: a part the shop took
+ * off this product's category is dropped (description, note cards, specs; the
+ * sizes stay, a shopper picks one to order), a spec field for other
+ * categories is dropped, the note cards take the shop's own name, and the
+ * owner's own parts (text, list, table, fixed text) come along in order.
+ * The part values are read only when the shop has parts of its own. On a
+ * failed read the page keeps what it has: the parts are enrichment.
+ */
+async function withPageParts(supabase: PublicClient, tenantId: string, product: Product): Promise<Product> {
+  const scoped = product.attributes?.filter((a) => showsForCategory(a.def.category_ids, product.category_id));
+  const base = scoped && scoped.length !== product.attributes?.length ? { ...product, attributes: scoped } : product;
+  const parts = await listPageParts(tenantId);
+  if (parts.length === 0) return base;
+
+  let values = {};
+  if (parts.some((p) => !p.removed_at && ["text", "list", "table"].includes(p.kind))) {
+    const { data, error } = await supabase.from("products").select("part_values").eq("id", product.id).eq("tenant_id", tenantId).maybeSingle();
+    if (error) console.error("[queries.withPageParts]", error);
+    values = parsePartValues(data?.part_values);
+  }
+  const page = storePageParts(parts, product.category_id, values);
+  return {
+    ...base,
+    // Off the page, still in Google and link previews: the page part goes, not the words.
+    ...(page.hidden.includes("description") ? { description: null, meta_description: product.description } : {}),
+    ...(page.hidden.includes("cards") ? { feature_cards: [] } : {}),
+    ...(page.hidden.includes("specs") ? { attributes: undefined } : {}),
+    ...(page.names.description ? { description_title: page.names.description } : {}),
+    ...(page.names.cards ? { feature_cards_title: page.names.cards } : {}),
+    ...(page.names.specs ? { specs_title: page.names.specs } : {}),
+    ...(page.custom.length > 0 ? { page_parts: page.custom } : {}),
+  };
+}
 
 /**
  * Attach merchant-defined attributes to a batch of products in ONE extra
@@ -563,7 +631,7 @@ function productBySlug(tenantId: string, key: string): Promise<Product | null> {
         );
         const withAttrs = await withAttributes(supabase, tenantId, withReviews);
         const withTiers = (await withPriceTiers(supabase, tenantId, withAttrs))[0] ?? null;
-        return withTiers ? withOrderBumps(supabase, tenantId, withTiers) : null;
+        return withTiers ? withOrderBumps(supabase, tenantId, await withPageParts(supabase, tenantId, withTiers)) : null;
       };
 
       const { data: bySlug } = await baseQuery().eq("slug", key).maybeSingle();

@@ -3,7 +3,7 @@
  * Base types come from @scheniders/shared; storefront extends them.
  */
 
-import type { BaseTenant, BaseProduct, BaseProductVariant, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId } from "@scheniders/shared";
+import type { BaseTenant, BaseProduct, BaseProductVariant, PlacedPart, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId } from "@scheniders/shared";
 import type { ProductOptionSummary, VariantSummary } from "@scheniders/sections";
 
 // Re-export shared types used directly
@@ -78,6 +78,14 @@ export interface Product extends BaseProduct {
   /** Per-product feature cards (products.feature_cards jsonb, coerced to
    *  well-shaped entries). Rendered as note-highlight cards on the PDP. */
   feature_cards?: { image_url?: string; title: string; body: string }[];
+  /** The description, kept for search results and link previews when the shop took it off this page. */
+  meta_description?: string | null;
+  /** The shop's own names for the description, note cards and specs (its page parts list); absent = the design's. */
+  description_title?: string;
+  feature_cards_title?: string;
+  specs_title?: string;
+  /** The shop's own page parts this product shows, in the shop's order, each with its place (PDP only). */
+  page_parts?: PlacedPart[];
   /** Merchant-entered public identity shown on the PDP (null = hidden). */
   brand?: string | null;
   display_name?: string | null;

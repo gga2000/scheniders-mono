@@ -25,6 +25,7 @@ import {
     RemoveFormatting,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { boxFocus } from "./editor-card";
 
 interface RichTextEditorProps {
     value: string;
@@ -67,7 +68,9 @@ export function RichTextEditor({ value, onChange, placeholder = "Write your prod
         },
         editorProps: {
             attributes: {
-                class: "prose prose-sm max-w-none min-h-[200px] px-4 py-3 focus:outline-none text-foreground",
+                // Each line takes its own direction (Arabic punctuation lands at the right end), left-aligned like the page.
+                class: "prose prose-sm max-w-none min-h-[200px] px-4 py-3 outline-none! text-left text-foreground",
+                dir: "auto",
                 role: "textbox",
                 "aria-multiline": "true",
                 ...(labelledBy ? { "aria-labelledby": labelledBy } : {}),
@@ -93,7 +96,7 @@ export function RichTextEditor({ value, onChange, placeholder = "Write your prod
     }
 
     return (
-        <div className={cn("border border-[var(--card-border)] rounded-xl overflow-hidden bg-[var(--card-bg)] focus-within:ring-2 focus-within:ring-[var(--pastel-yellow)] transition-all", className)}>
+        <div className={cn("border border-[var(--card-border)] rounded-xl overflow-hidden bg-[var(--card-bg)] transition-all", boxFocus, className)}>
             {editable && <EditorToolbar editor={editor} />}
             <EditorContent editor={editor} />
         </div>
@@ -256,6 +259,8 @@ function ToolbarButton({
             type="button"
             onClick={onClick}
             title={title}
+            aria-label={title}
+            aria-pressed={active ?? undefined}
             className={cn(
                 "p-1.5 rounded-lg transition-colors",
                 active

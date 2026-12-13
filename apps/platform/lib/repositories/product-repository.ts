@@ -156,7 +156,7 @@ async function setProductFields(
 }
 
 /** The fields the catalogue list leaves out; see PRODUCT_DETAIL_FIELDS. */
-export type ProductDetails = Pick<Product, "description" | "dimensions_json" | "feature_cards">;
+export type ProductDetails = Pick<Product, "description" | "dimensions_json" | "feature_cards" | "part_values">;
 type ProductDetailsRow = ProductDetails & { id: string };
 const DETAIL_ID_CHUNK = 200;
 
@@ -443,6 +443,24 @@ export const productRepository = {
         const { data, error } = await supabase.from("products").select("updated_at").eq("id", id).maybeSingle();
         if (error) throw error;
         if (data && data.updated_at !== expectedUpdatedAt) throw new ProductChangedElsewhereError();
+    },
+
+    /**
+     * Swap a gallery photo with the main one in one database step
+     * (swap_product_main_photo), so the same photo never ends up both main and
+     * in the strip. Refused with ProductChangedElsewhereError when the main
+     * photo or the product moved on since `expectedUpdatedAt`.
+     */
+    async swapMainPhoto(args: { productId: string; imageId: string; mainUrl: string; expectedUpdatedAt: string | null }): Promise<{ image_url: string; updated_at: string }> {
+        const { data, error } = await supabase.rpc("swap_product_main_photo", {
+            p_product: args.productId,
+            p_image: args.imageId,
+            p_main: args.mainUrl,
+            p_expected_updated_at: args.expectedUpdatedAt,
+        });
+        if (error?.code === "40001") throw new ProductChangedElsewhereError();
+        if (error) throw error;
+        return data as { image_url: string; updated_at: string };
     },
 
     /** Archive a product. */

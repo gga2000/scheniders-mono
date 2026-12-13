@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CACHE_PRESETS } from "@/lib/query-config";
-import { attributeKeys } from "./use-product-attributes-query";
 
 export const attributeValueKeys = {
     all: ["product-attribute-values"] as const,
@@ -37,49 +36,23 @@ export function useProductAttributeValuesQuery(productId: string | undefined) {
 }
 
 /**
- * Write one product/attribute pair. `tenant_id` is sent because the column
- * is NOT NULL, but it is not trusted: a BEFORE trigger overwrites it from
- * the product's own tenant and refuses the row if the definition belongs to
- * a different tenant.
+ * Write a product's held spec changes: a value is set, null takes the spec off
+ * (an empty control deletes the row rather than storing a blank, so "no value"
+ * and "the empty string" cannot drift apart). `tenant_id` is sent because the
+ * column is NOT NULL, but it is not trusted: a BEFORE trigger overwrites it
+ * from the product's own tenant and refuses the row if the definition belongs
+ * to a different tenant.
  */
-export function useSetProductAttributeValue(productId: string | undefined) {
-    const { tenantId } = useAuth();
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async ({ defId, value }: { defId: string; value: unknown }) => {
-            if (!productId) throw new Error("No product");
-            if (!tenantId) throw new Error("No tenant in session");
-            const { error } = await supabase
-                .from("product_attribute_values")
-                .upsert(
-                    [{ product_id: productId, attribute_def_id: defId, tenant_id: tenantId, value } as never],
-                    { onConflict: "product_id,attribute_def_id" },
-                );
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: attributeValueKeys.forProduct(productId ?? "") });
-            // The taxonomy tab shows a per-attribute usage count.
-            void queryClient.invalidateQueries({ queryKey: attributeKeys.usage() });
-        },
-    });
-}
-
-export function useClearProductAttributeValue(productId: string | undefined) {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async (defId: string) => {
-            if (!productId) throw new Error("No product");
-            const { error } = await supabase
-                .from("product_attribute_values")
-                .delete()
-                .eq("product_id", productId)
-                .eq("attribute_def_id", defId);
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: attributeValueKeys.forProduct(productId ?? "") });
-            void queryClient.invalidateQueries({ queryKey: attributeKeys.usage() });
-        },
-    });
+export async function saveProductAttributeValues(productId: string, tenantId: string, held: Record<string, unknown>): Promise<void> {
+    const entries = Object.entries(held);
+    const sets = entries.filter(([, value]) => value !== null).map(([defId, value]) => ({ product_id: productId, attribute_def_id: defId, tenant_id: tenantId, value }));
+    const clears = entries.filter(([, value]) => value === null).map(([defId]) => defId);
+    if (sets.length > 0) {
+        const { error } = await supabase.from("product_attribute_values").upsert(sets as never, { onConflict: "product_id,attribute_def_id" });
+        if (error) throw error;
+    }
+    if (clears.length > 0) {
+        const { error } = await supabase.from("product_attribute_values").delete().eq("product_id", productId).in("attribute_def_id", clears);
+        if (error) throw error;
+    }
 }

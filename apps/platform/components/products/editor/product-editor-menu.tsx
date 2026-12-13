@@ -13,7 +13,7 @@ interface ProductEditorMenuProps {
     onRestore?: () => void;
 }
 
-const itemClass =
+export const menuItemClass =
     "flex items-center gap-3 px-3 py-2.5 text-sm text-foreground outline-none cursor-pointer select-none rounded-lg transition-colors data-[highlighted]:bg-[var(--background)]";
 
 /** The editor's rare actions, out of the header: copy the product, archive or bring it back. */
@@ -38,19 +38,19 @@ export function ProductEditorMenu({ onDuplicate, onArchive, onRestore }: Product
                     className="z-50 w-52 p-1 bg-[var(--card-bg)] rounded-xl shadow-lg border border-[var(--card-border)]"
                 >
                     {onDuplicate && (
-                        <DropdownMenu.Item className={itemClass} onSelect={onDuplicate}>
+                        <DropdownMenu.Item className={menuItemClass} onSelect={onDuplicate}>
                             <Copy className="w-4 h-4" />
                             {t("products.ed.duplicate")}
                         </DropdownMenu.Item>
                     )}
                     {onArchive && (
-                        <DropdownMenu.Item className={cn(itemClass, "text-rose-700 dark:text-rose-300")} onSelect={onArchive}>
+                        <DropdownMenu.Item className={cn(menuItemClass, "text-rose-700 dark:text-rose-300")} onSelect={onArchive}>
                             <Archive className="w-4 h-4" />
                             {t("products.actions.archive")}
                         </DropdownMenu.Item>
                     )}
                     {onRestore && (
-                        <DropdownMenu.Item className={itemClass} onSelect={onRestore}>
+                        <DropdownMenu.Item className={menuItemClass} onSelect={onRestore}>
                             <ArchiveRestore className="w-4 h-4" />
                             {t("products.actions.restore")}
                         </DropdownMenu.Item>

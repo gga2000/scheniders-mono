@@ -102,6 +102,7 @@ import {
 import { returnWindowLabel } from "./helpers/promise-settings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { ContactLine } from "./helpers/contact-line";
+import { PagePartsBlock, partsAt } from "./helpers/page-parts-block";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_direct_order";
 // Value import from our own definition half: `defaultProps` needs the same
@@ -1318,7 +1319,10 @@ export function PdpDirectOrderRender({
         (c) => c && typeof c.title === "string" && typeof c.body === "string",
       )
     : [];
-  const featureCardsTitle = resolveI18n(props.feature_cards_title_i18n, locale);
+  // The shop's own name for the cards part (its page parts list) wins over
+  // the design's title: it is the newer, product-level choice.
+  const featureCardsTitle =
+    product.feature_cards_title || resolveI18n(props.feature_cards_title_i18n, locale);
 
   // Import-time gallery photos (products.gallery_urls). Typed string[], but
   // guard element shape — builder previews can feed looser data.
@@ -2467,6 +2471,11 @@ export function PdpDirectOrderRender({
             </div>
           </form>
 
+          {/* ── The shop's own parts placed above the description ── */}
+          {partsAt(product.page_parts, "top").length > 0 && (
+            <PagePartsBlock parts={partsAt(product.page_parts, "top")} locale={locale} look="classic" />
+          )}
+
           {/* ── Description ── */}
           {props.show_description && product.description && (
             <div className="border-t border-bk-divider pt-bk-md">
@@ -2474,6 +2483,11 @@ export function PdpDirectOrderRender({
                 {product.description}
               </p>
             </div>
+          )}
+
+          {/* ── … and right under it ── */}
+          {partsAt(product.page_parts, "description").length > 0 && (
+            <PagePartsBlock parts={partsAt(product.page_parts, "description")} locale={locale} look="classic" />
           )}
 
           {/* ── Per-product feature cards — data-driven from the product
@@ -2522,6 +2536,11 @@ export function PdpDirectOrderRender({
                 ))}
               </div>
             </div>
+          )}
+
+          {/* ── The shop's own parts (text, list, table, fixed text) ── */}
+          {partsAt(product.page_parts, "end").length > 0 && (
+            <PagePartsBlock parts={partsAt(product.page_parts, "end")} locale={locale} look="classic" />
           )}
 
           {/* ── Trust chips ── */}
