@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
-import { primeSessionStore } from "@/lib/prime/session-store";
 
 /**
  * Prime courier partner API (https://<host>/myp/webapi). Scheniders signs in as
@@ -706,21 +705,4 @@ function safeJson(text: string): unknown {
         // Prime answers some failures with an empty or plain-text body; the caller falls back to the HTTP status.
         return null;
     }
-}
-
-let shared: { key: string; client: PrimeClient } | null = null;
-
-/**
- * One client per warm server instance, so the JWT is reused between requests,
- * and one token for every instance (kept in prime_system_session). Null when
- * Prime is not configured.
- */
-export function getPrimeClient(): PrimeClient | null {
-    const config = primeConfigFromEnv();
-    if (!config) return null;
-    const key = `${config.baseUrl}|${config.systemCode}`;
-    if (!shared || shared.key !== key) {
-        shared = { key, client: createPrimeClient(config, fetch, { session: primeSessionStore(config) }) };
-    }
-    return shared.client;
 }

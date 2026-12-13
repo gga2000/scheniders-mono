@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const realClient = { real: true };
 const env = { configured: true };
-vi.mock("@/lib/prime/client", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@/lib/prime/client")>()),
+vi.mock("@/lib/prime/server-client", () => ({
     getPrimeClient: () => (env.configured ? realClient : null),
 }));
 

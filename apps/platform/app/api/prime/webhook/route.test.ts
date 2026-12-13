@@ -21,6 +21,8 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn(), captureMessage: vi
 
 vi.mock("@/lib/prime/client", () => ({
     primeConfigFromEnv: () => (state.configured ? config : null),
+}));
+vi.mock("@/lib/prime/server-client", () => ({
     getPrimeClient: () => (state.configured ? { stepNames: state.stepNames } : null),
 }));
 

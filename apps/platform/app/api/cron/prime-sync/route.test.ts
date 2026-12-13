@@ -28,8 +28,10 @@ const pushed: string[] = [];
 let pushError: Error | null = null;
 
 vi.mock("@/lib/prime/client", () => ({
-    getPrimeClient: () => ({ stepNames: async () => new Map<string, string>() }),
     primeConfigFromEnv: () => null,
+}));
+vi.mock("@/lib/prime/server-client", () => ({
+    getPrimeClient: () => ({ stepNames: async () => new Map<string, string>() }),
 }));
 vi.mock("@/lib/prime/push", () => ({
     pushPrimeChanges: vi.fn(async (_db: unknown, _client: unknown, tenantId: string) => {

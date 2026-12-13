@@ -18,6 +18,7 @@ const root = join(__dirname, "..");
 const SERVER_ROOTS = [/^app\/api\//, /^lib\/mcp\//, /^app\/actions\//];
 const USE_CLIENT = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/;
 const USE_SERVER = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use server["']/;
+const SERVER_ONLY_MODULES = new Set(["next/headers", "server-only"]);
 const VALUE_IMPORT = /^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']/gm;
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -36,7 +37,8 @@ function resolve(spec: string, from: string): string | null {
     else if (spec.startsWith(".")) base = join(dirname(from), spec);
     else return null;
     for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) {
-        if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+        // Code only: a stylesheet import (./orders-dark.css) has no imports to follow.
+        if (/\.tsx?$/.test(candidate) && existsSync(candidate) && statSync(candidate).isFile()) return candidate;
     }
     return null;
 }
@@ -62,6 +64,41 @@ describe("server-only code and \"use client\" modules", () => {
             for (const [, spec] of src.matchAll(VALUE_IMPORT)) {
                 const next = resolve(spec, file);
                 if (next) visit(next, file);
+            }
+        };
+        for (const start of starts) visit(start, start);
+
+        expect([...offenders].sort()).toEqual([]);
+    });
+
+    /*
+     * The other way round: a "use client" module is also bundled for the
+     * browser, so nothing it reaches may import next/headers (cookies(),
+     * headers()) or "server-only". The build fails on it, and CI does not
+     * build every PR: #1861 passed CI and failed the production build when an
+     * order screen reached lib/supabase-server.ts through lib/prime/client.ts.
+     */
+    it("no \"use client\" module reaches server-only code", () => {
+        const files = ["app", "components", "hooks", "lib", "store"]
+            .filter((d) => existsSync(join(root, d)))
+            .flatMap((d) => sourceFiles(join(root, d)));
+        const starts = files.filter((f) => USE_CLIENT.test(readFileSync(f, "utf8")));
+
+        const offenders = new Set<string>();
+        const seen = new Set<string>();
+        const visit = (file: string, start: string) => {
+            if (seen.has(file)) return;
+            seen.add(file);
+            const src = readFileSync(file, "utf8");
+            // A "use server" module reaches the browser only as references to its actions.
+            if (USE_SERVER.test(src)) return;
+            for (const [, spec] of src.matchAll(VALUE_IMPORT)) {
+                if (SERVER_ONLY_MODULES.has(spec)) {
+                    offenders.add(`${relative(root, start)} -> ... -> ${relative(root, file)} imports ${spec}`);
+                    continue;
+                }
+                const next = resolve(spec, file);
+                if (next) visit(next, start);
             }
         };
         for (const start of starts) visit(start, start);
