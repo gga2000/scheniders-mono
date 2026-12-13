@@ -51,6 +51,8 @@ export interface PlanLimitsData {
     pos_branch_price_iqd: number | null;
     /** POS branches included; -1 = no limit. */
     pos_branches_included: number;
+    /** Live products the plan allows (not archived, not supplies); -1 = no limit. */
+    max_products: number;
 }
 
 export interface WalletTransaction {
@@ -72,6 +74,22 @@ export interface WalletTransaction {
     gift_days?: number | null;
     gift_worth_iqd?: number | null;
     gift_until?: string | null;
+}
+
+/** Every plan's prices and limits, in the order the plans page shows them (one cache entry for the app). */
+export function usePlanLimitsList() {
+    return useQuery({
+        queryKey: ["plan_limits"],
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from("plan_limits")
+                .select("*")
+                .order("sort_order", { ascending: true });
+            if (error) throw error;
+            return data as PlanLimitsData[];
+        },
+        staleTime: 10 * 60_000,
+    });
 }
 
 export function useBilling() {
@@ -107,17 +125,7 @@ export function useBilling() {
         enabled: !!tenantId,
     });
 
-    const planLimits = useQuery({
-        queryKey: ["plan_limits"],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from("plan_limits")
-                .select("*")
-                .order("sort_order", { ascending: true });
-            if (error) throw error;
-            return data as PlanLimitsData[];
-        },
-    });
+    const planLimits = usePlanLimitsList();
 
     const transactions = useQuery({
         queryKey: ["wallet_transactions", tenantId],

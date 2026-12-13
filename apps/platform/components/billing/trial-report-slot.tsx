@@ -53,6 +53,8 @@ export function TrialReportSlot({
         <TrialReportCard
             facts={facts}
             choosePlan={place === "home" && !playApp}
+            // Google Play's copy sells nothing, so it has no "what stops" lines either.
+            stops={place === "home" && !playApp && !facts.ended && tenantStatus === "trial"}
             className={className}
             onHide={() => {
                 setClosed(true);

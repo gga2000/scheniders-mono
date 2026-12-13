@@ -8,6 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import { getOrderStatusLabel } from "@/lib/order-status-labels";
 import { TABLE_STATUS_OPTIONS } from "./status-options";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { canMoveToTrash } from "@/lib/order-trash";
 
 
@@ -139,7 +140,7 @@ export const OrderContextMenu = memo(function OrderContextMenu({
                                 opt.value === order.status ? "font-bold text-primary" : "text-gray-700"
                             )}
                         >
-                            <span className={cn("w-2 h-2 rounded-full shrink-0", opt.dot)} />
+                            <OrderStatusIcon status={opt.value} className="h-3.5 w-3.5 opacity-70" />
                             {getOrderStatusLabel(opt.value, language)}
                         </button>
                     ))}

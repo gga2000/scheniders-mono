@@ -10,6 +10,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { automationFollowUpStamp } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { withFailureReport } from "@/lib/job-monitor";
+import { shopHasFeature } from "@/lib/plan-gate";
 
 let _supabaseAdmin: ReturnType<typeof createSupabaseServiceClient> | null = null;
 const supabaseAdmin = () => (_supabaseAdmin ??= createSupabaseServiceClient());
@@ -75,6 +76,11 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "test_order" });
     }
 
+    // Automatic follow-ups are a Team tool; a shop that moved to Start stops here.
+    const plan = await shopHasFeature(supabaseAdmin(), order.tenant_id, "whatsapp.auto");
+    if (!plan.ok) return NextResponse.json({ success: false, error: plan.error }, { status: 500 });
+    if (!plan.allowed) return NextResponse.json({ skipped: true, reason: "plan_has_no_auto_whatsapp" });
+
     // Check the shop's automatic sending (the main switch, then this message's own)
     const { data: settingsRow } = await supabaseAdmin()
         .from("app_settings")
@@ -109,9 +115,12 @@ async function runFollowUp(request: Request) {
     // The store can switch the reminder off; a reminder already queued then
     // stays unsent, and the discount takes its place on the discount's own
     // clock (as if the reminder had gone), when the discount is still on.
+    // That clock starts at the confirmation: below two contacts, the last
+    // WhatsApp contact the app recorded is the confirmation itself.
     const window = settings.reminder_window;
     if (templateType === "reminder" && !settings.reminder_enabled) {
-        const instead = firstFollowUpAfterConfirmation(settings, new Date(order.created_at));
+        const confirmationSentAt = new Date(order.last_contacted_at ?? order.created_at);
+        const instead = firstFollowUpAfterConfirmation(settings, confirmationSentAt);
         if (instead?.templateType === "discount") {
             await scheduleFollowUpInWindow({ orderUuid, templateType: "discount", earliest: instead.earliest, window });
         }

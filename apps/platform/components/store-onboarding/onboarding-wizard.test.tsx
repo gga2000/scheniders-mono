@@ -7,14 +7,28 @@ vi.mock("@/lib/supabase", () => ({
     supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k, language: "en" }) }));
+vi.mock("@/hooks/use-language", () => ({
+    useLanguage: () => ({ t: (k: string) => k, language: "en" }),
+    useTextDir: () => "ltr",
+}));
+const plan = vi.hoisted(() => ({ allowed: true }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
+}));
+vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => false }));
 // The setup-help offer has its own tests; here it would need the support thread.
 vi.mock("./setup-help-offer", () => ({ SetupHelpOffer: () => null }));
 
 import { OnboardingWizard } from "./onboarding-wizard";
 import { FALLBACK_INDUSTRIES } from "@/lib/wizard-industry-types";
+import { STARTER_TEMPLATES } from "@/lib/starter-store";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    plan.allowed = true;
+    useUpgradeStore.getState().hide();
+});
 
 const writtenCopy = {
     hero: { headline: { ar: "عطور زهراء", en: "Zahraa scents" }, sub: { ar: "عطور فرنسية", en: "French scents" }, cta: { ar: "تسوق", en: "Shop" } },
@@ -81,5 +95,39 @@ describe("the setup wizard's description (Fermi B11)", () => {
         openBasics();
         fireEvent.blur(screen.getByTestId("wizard-sells"));
         expect(authedFetch).not.toHaveBeenCalled();
+    });
+});
+
+describe("the setup wizard's looks by plan (plans phase 2, round 4)", () => {
+    function openLooks() {
+        render(
+            <OnboardingWizard
+                tenantId="t1"
+                defaultBusinessName="Zahraa"
+                industries={FALLBACK_INDUSTRIES}
+                businessTypes={[]}
+            />,
+        );
+        fireEvent.click(screen.getByText(FALLBACK_INDUSTRIES[1].name));
+    }
+
+    it("Team picks any look", () => {
+        openLooks();
+        expect(screen.queryByTestId("plan-locked-row-store.looks")).toBeNull();
+        const looks = screen.getAllByRole("button", { pressed: false });
+        expect(looks.some((b) => b.getAttribute("data-locked") === "true")).toBe(false);
+    });
+
+    it("Start keeps the trade's look; another opens the upgrade panel and stays unpicked", () => {
+        plan.allowed = false;
+        openLooks();
+        expect(screen.getByTestId("plan-locked-row-store.looks")).toBeTruthy();
+        const picked = screen.getByRole("button", { pressed: true });
+        expect(picked.getAttribute("data-locked")).toBeNull();
+        const locked = document.querySelectorAll('[data-locked="true"]');
+        expect(locked.length).toBe(STARTER_TEMPLATES.length - 1);
+        fireEvent.click(locked[0]);
+        expect(useUpgradeStore.getState().feature).toBe("store.looks");
+        expect(locked[0].getAttribute("aria-pressed")).toBe("false");
     });
 });

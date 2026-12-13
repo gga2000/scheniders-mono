@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { useToast } from "@/hooks/use-toast";
 import { useOrderPipelineLayout } from "@/hooks/use-order-pipeline-layout";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import {
     DEFAULT_PIPELINE_STAGES,
     PIPELINE_STAGE_IDS,
@@ -165,6 +168,15 @@ function PipelineCustomizer({
     const { t } = useLanguage();
     const { toast } = useToast();
     const [open, setOpen] = useState(false);
+    // Picking and ordering the stages is Team's (orders.filters, round 7); on
+    // Start the pipeline shows its stages as they are and the button opens
+    // Team's panel.
+    const stagesLocked = !usePlanFeature("orders.filters").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const onOpenChange = (next: boolean) => {
+        if (next && stagesLocked) showUpgrade("orders.filters");
+        else setOpen(next);
+    };
 
     const included = layout.stages;
     const includedSet = new Set<string>(included);
@@ -253,12 +265,12 @@ function PipelineCustomizer({
     };
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={onOpenChange}>
             <PopoverTrigger asChild>
                 <button
                     type="button"
                     className={cn(
-                        "flex h-7 w-7 items-center justify-center rounded-lg border border-(--card-border) text-(--foreground-muted) transition-colors",
+                        "relative flex h-7 w-7 items-center justify-center rounded-lg border border-(--card-border) text-(--foreground-muted) transition-colors",
                         "hover:bg-muted/60 hover:text-foreground",
                         open && "bg-muted/60 text-foreground"
                     )}
@@ -266,6 +278,7 @@ function PipelineCustomizer({
                     aria-label={t("orders.pipeline.customize", "Customize pipeline")}
                 >
                     <SlidersHorizontal className="h-4 w-4" />
+                    <PlanTabLock feature="orders.filters" className="absolute -right-1.5 -top-1.5 size-3.5" />
                 </button>
             </PopoverTrigger>
             <PopoverContent

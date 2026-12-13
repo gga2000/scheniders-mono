@@ -110,7 +110,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                     <span
                                         className={cn(
                                             "inline-flex items-center py-1 rounded-lg text-sm font-medium text-foreground",
-                                            oneLine ? "min-w-0 gap-1 px-2" : "gap-1.5 px-2.5",
+                                            oneLine ? "min-w-0 gap-1 overflow-hidden px-2" : "gap-1.5 px-2.5",
                                             items.length > 1
                                                 ? "bg-white/80 dark:bg-white/5"
                                                 : "bg-[var(--background)] border-l-[3px] dark:bg-gradient-to-r dark:from-white/5 dark:to-transparent"
@@ -120,7 +120,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                         style={items.length > 1 ? undefined : ({ borderLeftColor: item.tag_color || '#22c55e', "--product-hue": item.tag_color || '#22c55e' } as CSSProperties)}
                                         title={oneLine ? item.name : undefined}
                                     >
-                                        {oneLine ? <span className="min-w-[2.5rem] max-w-[9rem] truncate">{item.name}</span> : item.name}
+                                        {oneLine ? <span className="min-w-[1.25rem] max-w-[9rem] truncate">{item.name}</span> : item.name}
                                         {/* The product that came from an offer carries the offer's mark itself
                                             (the separate «عرض» chip did not fit beside two products). */}
                                         {oneLine && item.is_offer && (
@@ -221,7 +221,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                             {/* COD risk signals stamped by the storefront at checkout (cod_risk_signals) */}
                             <CodRiskChip
                                 variant={oneLine ? "compact" : "card"}
-                                skip={oneLine && duplicateShown ? ["duplicate_order"] : undefined}
+                                skip={oneLine ? (duplicateShown ? ["duplicate_order", "address_incomplete"] : ["address_incomplete"]) : undefined}
                                 needsAttention={order.needs_attention}
                                 attentionReasons={order.attention_reasons}
                             />

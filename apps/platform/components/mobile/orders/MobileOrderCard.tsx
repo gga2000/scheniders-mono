@@ -10,7 +10,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { ALL_ORDER_STATUSES } from "@/lib/schemas";
 import { validatePhoneDetailed, formatPhoneGrouped } from "@/lib/order-utils";
 import { generateWhatsAppLink } from "@/lib/utils";
-import { MapPin, MessageCircle, Phone, Sparkles, PhoneCall, CheckCircle, Truck, Ban, XCircle, RotateCcw, Clock, Calendar, AlertTriangle, Copy, ShieldAlert, Package, Bell, Gift, FlaskConical } from "lucide-react";
+import { MapPin, MessageCircle, Phone, CheckCircle, Truck, Clock, Calendar, AlertTriangle, Copy, ShieldAlert, Package, Bell, Gift, FlaskConical } from "lucide-react";
 import { REMINDER_DELAY_HOURS, DISCOUNT_DELAY_HOURS } from "@/lib/follow-up-window";
 import { cn, getStatusLabel } from "@/lib/utils";
 import { RiskBadge } from "@/components/orders/risk-badge";
@@ -32,6 +32,7 @@ import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { orderListTotal } from "@/lib/order-money";
 import { deliveryNote } from "@/lib/orders/delivery-note";
 import { DeliveryNoteLine } from "@/components/orders/card/delivery-note-line";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 interface MobileOrderCardProps {
     order: Order;
@@ -140,21 +141,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
     };
 
 
-    const getStatusIcon = (status: Order["status"]) => {
-        switch (status) {
-            case "new": return <Sparkles className="w-3 h-3" />;
-            case "contacted": return <PhoneCall className="w-3 h-3" />;
-            case "confirmed": return <CheckCircle className="w-3 h-3" />;
-            case "in_transit": return <Truck className="w-3 h-3" />;
-            case "delivered": return <CheckCircle className="w-3 h-3" />;
-            case "completed": return <CheckCircle className="w-3 h-3" />;
-            case "cancelled": return <Ban className="w-3 h-3" />;
-            case "rejected": return <XCircle className="w-3 h-3" />;
-            case "no_response": return <PhoneCall className="w-3 h-3" />;
-            case "return_pending": return <RotateCcw className="w-3 h-3" />;
-            default: return null;
-        }
-    };
+    const getStatusIcon = (status: Order["status"]) => <OrderStatusIcon status={status} />;
 
     return (
         <div

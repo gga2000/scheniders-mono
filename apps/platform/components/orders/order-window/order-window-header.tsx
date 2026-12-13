@@ -1,6 +1,7 @@
 "use client";
 
 import { DialogTitle } from "@scheniders/ui/dialog";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import { cn, getBaseOrderId } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
 import { useTextDir } from "@/hooks/use-language";
@@ -9,6 +10,7 @@ import { PresenceAvatarGroup } from "../presence-avatar-group";
 import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OW_BTN, OW_ICON_BTN } from "./ui";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 /**
  * Each importance in the colour of its mark on the order card (amber «مهم»,
@@ -73,8 +75,9 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
             {/* The order's status: a label, not a control (no border). */}
             <span
                 data-status={order.is_return ? "return" : order.status}
-                className={cn("inline-flex h-7 shrink-0 items-center rounded-full px-3 text-xs font-bold", getStatusBadgeStyle())}
+                className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold", getStatusBadgeStyle())}
             >
+                <OrderStatusIcon status={order.status} isReturn={order.is_return} className="h-3.5 w-3.5" />
                 {orderStatusLabel(order.status, order.is_return)}
             </span>
 
@@ -142,6 +145,7 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
             <button type="button" onClick={handleDiscuss} disabled={startOrderConv.isPending} className={OW_BTN}>
                 <MessageCircle className="h-4 w-4" />
                 {t("chat.discussOrder", "Discuss")}
+                <PlanTabLock feature="team.chat" />
             </button>
             {!isEditing && (
                 <button

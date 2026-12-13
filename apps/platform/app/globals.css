@@ -1422,8 +1422,9 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   background: #555555 !important;
 }
 
-/* Active nav item in the bottom sheet */
-.dark a[class*="bg-"][class*="ink"][class*="rounded-2xl"] {
+/* Active nav item in the bottom sheet. A plan's upgrade link keeps Team's
+   ink and accent (components/plans/plan-look.ts PLAN_BUTTON). */
+.dark a[class*="bg-"][class*="ink"][class*="rounded-2xl"]:not([data-plan-button]) {
   background: rgba(229, 36, 59, 0.15) !important;
   color: #E5243B !important;
 }

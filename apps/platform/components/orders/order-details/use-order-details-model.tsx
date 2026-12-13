@@ -18,7 +18,7 @@ import { useOrderDetailsState } from "@/hooks/use-order-details-state";
 import { useOrderCrud } from "@/hooks/use-order-crud";
 import { useStartOrderConversation } from "@/hooks/chat/use-conversations";
 import { useChatStore } from "@/store/use-chat-store";
-import { CheckCircle, PhoneCall, Truck, XCircle, Clock, RotateCcw, ShoppingCart, PhoneOff, Pause, CheckCheck } from "lucide-react";
+import { ORDER_STATUS_ICONS } from "@/lib/order-status-icons";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useStatusLabel } from "@/hooks/use-status-label";
@@ -27,6 +27,8 @@ import { usePrimeEditReview } from "./use-prime-edit-review";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useCloseOrder } from "@/hooks/use-close-order";
 import { useAutoSendStatus } from "@/hooks/use-auto-send-status";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 export interface OrderDetailsModalProps {
     order: Order | null;
@@ -99,6 +101,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         handleProductSelect,
         discountRule,
         applyDiscountRule,
+        setOrderTotal,
         showProductPicker,
         setShowProductPicker,
         orderDateError,
@@ -141,6 +144,9 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
     const canBlock = can(PERMISSIONS.BLOCK_CUSTOMERS);
     const startOrderConv = useStartOrderConversation();
     const { open: openChat } = useChatStore();
+    // Talking about an order in the team chat is Team's (team.chat, round 8).
+    const chatAllowed = usePlanFeature("team.chat").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const [blacklistDialogOpen, setBlacklistDialogOpen] = useState(false);
     const [blacklistDialogMode, setBlacklistDialogMode] = useState<"add" | "remove">("add");
     const {
@@ -190,7 +196,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "new" as Order["status"],
             label: orderStatusLabel("new"),
-            icon: Clock,
+            icon: ORDER_STATUS_ICONS.new,
             bgColor: "bg-orange-100",
             textColor: "text-orange-900",
             hoverColor: "hover:bg-orange-200",
@@ -199,7 +205,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "pending_checkout" as Order["status"],
             label: orderStatusLabel("pending_checkout"),
-            icon: ShoppingCart,
+            icon: ORDER_STATUS_ICONS.pending_checkout,
             bgColor: "bg-pink-100",
             textColor: "text-pink-900",
             hoverColor: "hover:bg-pink-200",
@@ -208,7 +214,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "contacted" as Order["status"],
             label: orderStatusLabel("contacted"),
-            icon: PhoneCall,
+            icon: ORDER_STATUS_ICONS.contacted,
             bgColor: "bg-[var(--pastel-yellow)]",
             textColor: "text-amber-900",
             hoverColor: "hover:bg-[var(--pastel-yellow-dark)]",
@@ -217,7 +223,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "confirmed" as Order["status"],
             label: orderStatusLabel("confirmed"),
-            icon: CheckCircle,
+            icon: ORDER_STATUS_ICONS.confirmed,
             bgColor: "bg-[var(--pastel-green)]",
             textColor: "text-green-900",
             hoverColor: "hover:bg-[var(--pastel-green-dark)]",
@@ -226,7 +232,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "in_transit" as Order["status"],
             label: orderStatusLabel("in_transit"),
-            icon: Truck,
+            icon: ORDER_STATUS_ICONS.in_transit,
             bgColor: "bg-blue-100",
             textColor: "text-blue-900",
             hoverColor: "hover:bg-blue-200",
@@ -235,7 +241,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "delivered" as Order["status"],
             label: orderStatusLabel("delivered"),
-            icon: CheckCheck,
+            icon: ORDER_STATUS_ICONS.delivered,
             bgColor: "bg-[var(--pastel-mint)]",
             textColor: "text-teal-900",
             hoverColor: "hover:bg-[var(--pastel-mint-dark)]",
@@ -244,7 +250,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "completed" as Order["status"],
             label: orderStatusLabel("completed"),
-            icon: CheckCircle,
+            icon: ORDER_STATUS_ICONS.completed,
             bgColor: "bg-green-100",
             textColor: "text-green-900",
             hoverColor: "hover:bg-green-200",
@@ -253,7 +259,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "cancelled" as Order["status"],
             label: orderStatusLabel("cancelled"),
-            icon: XCircle,
+            icon: ORDER_STATUS_ICONS.cancelled,
             bgColor: "bg-gray-100",
             textColor: "text-gray-700",
             hoverColor: "hover:bg-gray-200",
@@ -262,7 +268,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "rejected" as Order["status"],
             label: orderStatusLabel("rejected"),
-            icon: XCircle,
+            icon: ORDER_STATUS_ICONS.rejected,
             bgColor: "bg-[var(--pastel-pink)]",
             textColor: "text-rose-900",
             hoverColor: "hover:bg-[var(--pastel-pink-dark)]",
@@ -271,7 +277,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "no_response" as Order["status"],
             label: orderStatusLabel("no_response"),
-            icon: PhoneOff,
+            icon: ORDER_STATUS_ICONS.no_response,
             bgColor: "bg-gray-100",
             textColor: "text-gray-700",
             hoverColor: "hover:bg-gray-200",
@@ -280,7 +286,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "return_pending" as Order["status"],
             label: orderStatusLabel("return_pending"),
-            icon: RotateCcw,
+            icon: ORDER_STATUS_ICONS.return_pending,
             bgColor: "bg-orange-100",
             textColor: "text-orange-900",
             hoverColor: "hover:bg-orange-200",
@@ -289,7 +295,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         {
             status: "suspended" as Order["status"],
             label: orderStatusLabel("suspended"),
-            icon: Pause,
+            icon: ORDER_STATUS_ICONS.suspended,
             bgColor: "bg-purple-100",
             textColor: "text-purple-900",
             hoverColor: "hover:bg-purple-200",
@@ -382,6 +388,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         handleProductSelect,
         discountRule,
         applyDiscountRule,
+        setOrderTotal,
         showProductPicker,
         setShowProductPicker,
         orderDateError,
@@ -408,6 +415,8 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         canBlock,
         startOrderConv,
         openChat,
+        chatAllowed,
+        showUpgrade,
         blacklistDialogOpen,
         setBlacklistDialogOpen,
         blacklistDialogMode,
@@ -446,15 +455,13 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
  * status action rows. Called by OrderDetailsModal after its "no order" guard.
  */
 export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
-    const { onOpenTemplatePanel, opensMessageWindow, setIsSendingTemplate, isMobile, t, orderStatusLabel, recordContact, startOrderConv, openChat, onClose } = m;
-
-
-
-
-
-
+    const { onOpenTemplatePanel, opensMessageWindow, setIsSendingTemplate, isMobile, t, orderStatusLabel, recordContact, startOrderConv, openChat, chatAllowed, showUpgrade, onClose } = m;
 
     const handleDiscuss = async () => {
+        if (!chatAllowed) {
+            showUpgrade("team.chat");
+            return;
+        }
         const convId = await startOrderConv.mutateAsync(order.id);
         // The team chat is its own window under the app layout. The order
         // window is a modal dialog: left open, it covers the chat and blocks
@@ -528,7 +535,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "pending_checkout" as Order["status"],
             label: orderStatusLabel("pending_checkout"),
-            icon: ShoppingCart,
+            icon: ORDER_STATUS_ICONS.pending_checkout,
             bgColor: "bg-pink-100",
             textColor: "text-pink-900",
             hoverColor: "hover:bg-pink-200",
@@ -536,7 +543,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "new" as Order["status"],
             label: orderStatusLabel("new"),
-            icon: Clock,
+            icon: ORDER_STATUS_ICONS.new,
             bgColor: "bg-orange-100",
             textColor: "text-orange-900",
             hoverColor: "hover:bg-orange-200",
@@ -544,7 +551,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "contacted" as Order["status"],
             label: orderStatusLabel("contacted"),
-            icon: PhoneCall,
+            icon: ORDER_STATUS_ICONS.contacted,
             bgColor: "bg-[var(--pastel-yellow)]",
             textColor: "text-amber-900",
             hoverColor: "hover:bg-[var(--pastel-yellow-dark)]",
@@ -555,7 +562,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "confirmed" as Order["status"],
             label: orderStatusLabel("confirmed"),
-            icon: CheckCircle,
+            icon: ORDER_STATUS_ICONS.confirmed,
             bgColor: "bg-[var(--pastel-green)]",
             textColor: "text-green-900",
             hoverColor: "hover:bg-[var(--pastel-green-dark)]",
@@ -563,7 +570,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "in_transit" as Order["status"],
             label: orderStatusLabel("in_transit"),
-            icon: Truck,
+            icon: ORDER_STATUS_ICONS.in_transit,
             bgColor: "bg-blue-100",
             textColor: "text-blue-900",
             hoverColor: "hover:bg-blue-200",
@@ -574,7 +581,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "return_pending" as Order["status"],
             label: orderStatusLabel("return_pending"),
-            icon: RotateCcw,
+            icon: ORDER_STATUS_ICONS.return_pending,
             bgColor: "bg-orange-100",
             textColor: "text-orange-900",
             hoverColor: "hover:bg-orange-200",
@@ -586,7 +593,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "cancelled" as Order["status"],
             label: orderStatusLabel("cancelled"),
-            icon: XCircle,
+            icon: ORDER_STATUS_ICONS.cancelled,
             bgColor: "bg-gray-100",
             textColor: "text-gray-700",
             hoverColor: "hover:bg-gray-200",
@@ -594,7 +601,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "rejected" as Order["status"],
             label: orderStatusLabel("rejected"),
-            icon: XCircle,
+            icon: ORDER_STATUS_ICONS.rejected,
             bgColor: "bg-[var(--pastel-pink)]",
             textColor: "text-rose-900",
             hoverColor: "hover:bg-[var(--pastel-pink-dark)]",
@@ -602,7 +609,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "no_response" as Order["status"],
             label: orderStatusLabel("no_response"),
-            icon: PhoneOff,
+            icon: ORDER_STATUS_ICONS.no_response,
             bgColor: "bg-gray-100",
             textColor: "text-gray-700",
             hoverColor: "hover:bg-gray-200",
@@ -613,7 +620,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "delivered" as Order["status"],
             label: orderStatusLabel("delivered"),
-            icon: CheckCheck,
+            icon: ORDER_STATUS_ICONS.delivered,
             bgColor: "bg-[var(--pastel-mint)]",
             textColor: "text-teal-900",
             hoverColor: "hover:bg-[var(--pastel-mint-dark)]",
@@ -621,7 +628,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "completed" as Order["status"],
             label: orderStatusLabel("completed"),
-            icon: CheckCircle,
+            icon: ORDER_STATUS_ICONS.completed,
             bgColor: "bg-green-100",
             textColor: "text-green-900",
             hoverColor: "hover:bg-green-200",
@@ -632,7 +639,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         {
             status: "suspended" as Order["status"],
             label: orderStatusLabel("suspended"),
-            icon: Pause,
+            icon: ORDER_STATUS_ICONS.suspended,
             bgColor: "bg-purple-100",
             textColor: "text-purple-900",
             hoverColor: "hover:bg-purple-200",

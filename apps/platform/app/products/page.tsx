@@ -1,5 +1,7 @@
 "use client";
 
+import { PlanGate, PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useState, useMemo, useCallback, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -42,6 +44,7 @@ import { RevealToggle } from "@/components/ui/reveal-toggle";
 
 // Import components
 import { LowStockAlert } from "@/components/products/low-stock-alert";
+import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
 import { AdvancedFilters, EMPTY_ADVANCED_FILTERS, FilterValues } from "@/components/products/advanced-filters";
@@ -161,7 +164,9 @@ function ProductsContent() {
     // Store state
     const storedViewMode = useProductStore((s) => s.viewMode);
     // The margin heatmap is built from cost, which only admins see.
-    const viewMode = storedViewMode === "heatmap" && !canManageProducts ? "grid" : storedViewMode;
+    // It is also Business's advanced analytics (analytics.pro).
+    const analyticsPro = usePlanFeature("analytics.pro");
+    const viewMode = storedViewMode === "heatmap" && (!canManageProducts || !analyticsPro.allowed) ? "grid" : storedViewMode;
     const setViewMode = useProductStore((s) => s.setViewMode);
     const sortBy = useProductStore((s) => s.sortBy);
     const showInsights = useProductStore((s) => s.showInsights);
@@ -967,6 +972,7 @@ function ProductsContent() {
                                 )}
                             >
                                 {t(`products.tabs.${tab}`)}
+                                {tab === "supplies" && <PlanTabLock feature="stock.pro" />}
                             </button>
                         ))}
                     </div>
@@ -974,10 +980,17 @@ function ProductsContent() {
                     {activeTab === "categories" && <CategoriesTabV2 />}
                     {activeTab === "parts" && <PagePartsTab />}
                     {activeTab === "attributes" && <AttributesTab />}
-                    {activeTab === "supplies" && <SuppliesTab onEdit={handleEditProduct} onAdd={handleAddSupply} />}
+                    {activeTab === "supplies" && (
+                        // Internal supplies (packaging and the like) are a Business tool (stock.pro).
+                        <PlanGate feature="stock.pro">
+                            <SuppliesTab onEdit={handleEditProduct} onAdd={handleAddSupply} />
+                        </PlanGate>
+                    )}
 
                     {activeTab === "products" && (
                         <div className="space-y-6">
+                            {/* Start's product cap: a meter from 80%, the limit card at the cap. */}
+                            <ProductCapCard />
                             {/* Low Stock Alert */}
                             <LowStockAlert
                                 products={products}

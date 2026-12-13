@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { LanguageProvider } from "@/components/providers/language-provider";
+
+const plan = vi.hoisted(() => ({ allowed: true }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "professional", plan: plan.allowed ? "professional" : "growth" }),
+}));
+
 import { TabsShell, type FinanceTabId } from "./tabs-shell";
 
 const ALL: FinanceTabId[] = [
@@ -39,5 +45,20 @@ describe("TabsShell", () => {
             unmount();
         }
         expect(reachable.size).toBe(ALL.length);
+    });
+
+    it("on a plan without the full finances, every tab but courier payouts carries the lock", () => {
+        plan.allowed = false;
+        try {
+            const { container, unmount } = render(<LanguageProvider><TabsShell activeTab="payouts" onChange={() => {}} /></LanguageProvider>);
+            const tabs = Array.from(container.querySelectorAll('[role="tablist"]')[1].querySelectorAll('[role="tab"]'));
+            const payouts = tabs.find((el) => /Payouts/.test(el.textContent ?? ""));
+            const invoices = tabs.find((el) => /Invoices/.test(el.textContent ?? ""));
+            expect(payouts?.querySelector('[data-testid="plan-tab-lock-finance.full"]')).toBeNull();
+            expect(invoices?.querySelector('[data-testid="plan-tab-lock-finance.full"]')).toBeTruthy();
+            unmount();
+        } finally {
+            plan.allowed = true;
+        }
     });
 });

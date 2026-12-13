@@ -28,6 +28,9 @@ import {
     txtHostLabel,
 } from "@/lib/custom-domain";
 import { authedFetch } from "@/lib/authed-fetch";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
 
 interface DomainDialogProps {
     tenantId: string;
@@ -55,7 +58,7 @@ const verifyResponse = z.object({
 });
 
 class DomainInputError extends Error {
-    constructor(readonly reason: "invalid" | "taken" | "limit" | "failed") {
+    constructor(readonly reason: "invalid" | "taken" | "limit" | "plan" | "failed") {
         super(reason);
     }
 }
@@ -66,6 +69,8 @@ export function DomainDialog({ tenantId, slug, onClose, locale }: DomainDialogPr
     const accessToken = session?.access_token ?? null;
     const verifyFailed = t(STRINGS.command_center.domain_toast_verify_failed, locale);
     const [showConnect, setShowConnect] = useState(false);
+    const ownDomain = usePlanFeature("store.domain");
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const [domainInput, setDomainInput] = useState("");
     // The DNS hint follows what is typed: an apex needs an A record, not a CNAME.
     const typedDomain = normalizeCustomDomain(domainInput);
@@ -112,6 +117,7 @@ export function DomainDialog({ tenantId, slug, onClose, locale }: DomainDialogPr
                 // 23505: this store already added it. domain_claim_limit: 5 unverified domains per store.
                 if (error.code === "23505") throw new DomainInputError("taken");
                 if (error.message === "domain_claim_limit") throw new DomainInputError("limit");
+                if (error.message === "plan_locked_domain") throw new DomainInputError("plan");
                 throw new DomainInputError("failed");
             }
             return data;
@@ -124,6 +130,11 @@ export function DomainDialog({ tenantId, slug, onClose, locale }: DomainDialogPr
         },
         onError: (err: Error) => {
             const reason = err instanceof DomainInputError ? err.reason : "failed";
+            // The plan changed while the dialog was open: show the upgrade moment, not an error.
+            if (reason === "plan") {
+                showUpgrade("store.domain");
+                return;
+            }
             toast.error(
                 reason === "invalid"
                     ? t(STRINGS.command_center.domain_invalid, locale)
@@ -280,8 +291,12 @@ export function DomainDialog({ tenantId, slug, onClose, locale }: DomainDialogPr
                     </div>
                 ) : null}
 
-                {/* Connect new domain form / button */}
-                {!showConnect ? (
+                {/* Connect new domain form / button. A new domain opens on
+                    Team (store.domain; the claim trigger refuses it below);
+                    domains already added stay above, on every plan. */}
+                {!ownDomain.allowed ? (
+                    <PlanLockedRow feature="store.domain" />
+                ) : !showConnect ? (
                     <button
                         type="button"
                         onClick={() => setShowConnect(true)}

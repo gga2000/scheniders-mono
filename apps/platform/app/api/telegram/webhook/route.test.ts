@@ -18,6 +18,8 @@ const state = vi.hoisted(() => ({
     extract: vi.fn(),
     // consume_ai_budget, behind the real lib/gemini-budget.
     budget: vi.fn(),
+    // take_screenshot_read / give_back_screenshot_read, behind the real lib/plan-allowance.
+    allowance: vi.fn(),
     download: vi.fn(),
     failingTable: null as string | null,
     /** A table whose insert or upsert fails, with a database message the employee must never see. */
@@ -100,7 +102,10 @@ class FakeQuery implements PromiseLike<Answer> {
 vi.mock("@/lib/supabase-server", () => ({
     createSupabaseServiceClient: () => ({
         from: (table: string) => new FakeQuery(table),
-        rpc: (name: string, args: Row) => ({ single: async () => state.budget(name, args) }),
+        rpc: (name: string, args: Row) =>
+            name.endsWith("screenshot_read")
+                ? Promise.resolve(state.allowance(name, args))
+                : { single: async () => state.budget(name, args) },
     }),
 }));
 
@@ -234,6 +239,11 @@ beforeEach(() => {
     state.download.mockResolvedValue({ buffer: Buffer.from(""), mimeType: "image/png" });
     state.budget.mockReset();
     state.budget.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: "2026-11-30T12:00:00Z", never_paid: false, half_crossed: false }, error: null });
+    state.allowance.mockReset();
+    state.allowance.mockImplementation((name: string) =>
+        name === "take_screenshot_read"
+            ? { data: { allowed: true, used: 1, limit: null, month: "2026-12-01" }, error: null }
+            : { data: null, error: null });
     state.createOrder.mockReset();
     state.createOrder.mockResolvedValue({ success: true, data: { id: "o1", order_id: "A-1" } });
 });
@@ -427,6 +437,44 @@ describe("telegram webhook: Gemini budget", () => {
         await POST(photo());
         expect(state.extract).not.toHaveBeenCalled();
         expect(state.edited.at(-1)).toBe("ما كدرنا نقرا الصورة هسه. جرّب مرة ثانية بعد دقيقة.");
+        warned.mockRestore();
+        logged.mockRestore();
+    });
+});
+
+/** Plans phase 2, round 5: Start reads 10 chat photos a month, in the app and in the bot alike. */
+describe("telegram webhook: Start's photo reads", () => {
+    it("says the month's photos are used up, with the numbers, and reads nothing", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.allowance.mockReturnValueOnce({ data: { allowed: false, used: 10, limit: 10, month: "2026-12-01" }, error: null });
+        await POST(photo());
+        expect(state.budget).not.toHaveBeenCalled();
+        expect(state.extract).not.toHaveBeenCalled();
+        expect(state.edited.at(-1)).toBe("خلصت قراءات الصور لهالشهر (10 من 10). باقة الفريق تقرا الصور بلا حد، وهسه تكدر تسوّي الطلب من التطبيق.");
+    });
+
+    it("counts a photo the bot read for the employee's store", async () => {
+        seed(true);
+        linkTelegramUser();
+        state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "07700000003" }));
+        await POST(photo());
+        expect(state.allowance.mock.calls).toEqual([["take_screenshot_read", { p_tenant_id: TENANT }]]);
+    });
+
+    it("gives the photo back when the AI day refuses it or the read fails", async () => {
+        seed(true);
+        linkTelegramUser();
+        const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        state.budget.mockResolvedValueOnce({ data: { allowed: false, refused: "store", reset_at: "2026-11-30T12:00:00Z", never_paid: false }, error: null });
+        await POST(photo());
+        expect(state.allowance).toHaveBeenLastCalledWith("give_back_screenshot_read", { p_tenant_id: TENANT, p_month: "2026-12-01" });
+
+        state.allowance.mockClear();
+        state.extract.mockRejectedValueOnce(new Error("All Gemini models failed."));
+        await POST(photo());
+        expect(state.allowance).toHaveBeenLastCalledWith("give_back_screenshot_read", { p_tenant_id: TENANT, p_month: "2026-12-01" });
         warned.mockRestore();
         logged.mockRestore();
     });

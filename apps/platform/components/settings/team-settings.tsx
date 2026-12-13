@@ -172,6 +172,12 @@ export function TeamSettings() {
                 p_user_id: userId,
                 p_is_active: !isActive,
             });
+            // A paused person holds no seat: bringing one back into a full team
+            // is refused by the seat check (PT402, hint TEAM_LIMIT).
+            if (error?.hint === "TEAM_LIMIT") {
+                toast.error(t("team.err.full"));
+                return;
+            }
             if (error) throw error;
             setUsers(prev => prev.map(u => (u.id === userId ? { ...u, is_active: !isActive } : u)));
         } catch (err) {

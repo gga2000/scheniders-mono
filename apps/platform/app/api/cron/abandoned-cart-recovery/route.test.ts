@@ -124,6 +124,10 @@ function cart(overrides: Cart = {}): Cart {
 
 const optedIn = {
     id: "t1",
+    // Cart recovery is a Team tool (plan switch carts.recovery).
+    plan: "growth",
+    status: "active",
+    is_demo: false,
     store_config_v2: { commerce: { cart_recovery: { enabled: true, delay_minutes: 30 } } },
 };
 
@@ -221,6 +225,24 @@ describe("GET /api/cron/abandoned-cart-recovery", () => {
         expect(json.sent).toBe(0);
         expect(json.processed).toBe(0);
         expect(sendCartRecoveryMessage).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing for an opted-in store on Start: recovery is a Team tool", async () => {
+        const { client } = makeClient([cart()], [{ ...optedIn, plan: "starter" }]);
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+
+        const json = await (await GET(authedRequest())).json();
+        expect(json.processed).toBe(0);
+        expect(sendCartRecoveryMessage).not.toHaveBeenCalled();
+    });
+
+    it("a store in its trial on Start counts as Team and is nudged", async () => {
+        const { client } = makeClient([cart()], [{ ...optedIn, plan: "starter", status: "trial" }]);
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+        (sendCartRecoveryMessage as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true, messageId: "wa-1" });
+
+        const json = await (await GET(authedRequest())).json();
+        expect(json.sent).toBe(1);
     });
 
     it("sends nothing for a store with no cart_recovery key at all (scheniders-iraq today)", async () => {

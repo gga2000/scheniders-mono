@@ -8,6 +8,8 @@ import { isAdminRole } from "@/lib/permissions";
 import { useMetaAdsConnection } from "@/hooks/use-meta-ads";
 import { AdsDashboard, type SetupEntry } from "@/components/ads/page/ads-dashboard";
 import { AdsSetup } from "@/components/ads/setup/ads-setup";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { PlanLockedCard } from "@/components/plans/plan-locked-card";
 
 /**
  * «إعلانات ميتا» (Ali's picks 2A + 3A, 2026-11-29). A shop with no Meta link
@@ -27,6 +29,10 @@ function AdsContent() {
     const dir = useTextDir();
     const { role } = useAuth();
     const connection = useMetaAdsConnection();
+    // Meta ad spend is a Team tool. A shop on Start that never linked Meta
+    // sees what it does; one that linked it before keeps its numbers (the
+    // daily sync stops until it moves up).
+    const ads = usePlanFeature("ads.meta");
     // Set once the merchant is inside the setup, so it stays open after the link saves, until «شوف أرقامك».
     const [setup, setSetup] = useState<{ entry: SetupEntry } | null>(null);
 
@@ -36,6 +42,8 @@ function AdsContent() {
         <p className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-left text-[13.5px] text-rose-700 dark:text-rose-300" dir={dir}>
             {t("adsPage.loadFailed")}
         </p>
+    ) : !ads.allowed && connection.data === null ? (
+        <PlanLockedCard feature="ads.meta" />
     ) : setup || connection.data === null ? (
         <AdsSetup
             key={setup?.entry ?? "welcome"}

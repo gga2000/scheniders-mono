@@ -99,3 +99,21 @@ export function openingSummaryDays(stored: StoredPeriod | null, initial: PresetK
         compare: compare ? { startDate: baghdadDayKey(compare.start), endDate: baghdadDayKey(compare.end) } : null,
     };
 }
+
+/**
+ * The first day Start's finances open (finance.profit, Ali's plan map
+ * 2026-12-10: "this month only"): the 1st of this Baghdad month, or 7 days
+ * back when the month is younger than a week, so the last 7 days always open.
+ */
+export function startPlanOldestDay(today: string = baghdadDayKey()): string {
+    const monthStart = `${today.slice(0, 7)}-01`;
+    const weekStart = addDaysToDayKey(today, -6);
+    return weekStart < monthStart ? weekStart : monthStart;
+}
+
+/** The period Start sees: the one picked when it fits the window, else this month, never compared. */
+export function startPlanPeriod(period: FinancePeriod, oldestDay: string): FinancePeriod {
+    const fits = baghdadDayKey(period.start) >= oldestDay;
+    const base: FinancePeriod = fits ? period : { ...period, preset: "mtd", ...presetRange("mtd") };
+    return base.compareMode === "none" ? base : { ...base, compareMode: "none" };
+}

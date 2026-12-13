@@ -11,6 +11,7 @@ import { mergeOrderItems } from "@/lib/merge-order-items";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useLanguage } from "@/components/providers/language-provider";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 /**
  * Last line of defence before a double-dispatch: the order being confirmed has a
@@ -154,9 +155,10 @@ export function DuplicateConfirmDialog({
                                 onOpenChange(false);
                                 onCompare(single.order);
                             }}
-                            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-all hover:bg-slate-100"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-all hover:bg-slate-100"
                         >
                             {t("orders.duplicate.viewComparison", "View comparison")}
+                            <PlanTabLock feature="orders.pro" className="size-4" />
                         </button>
                     )}
                     <button

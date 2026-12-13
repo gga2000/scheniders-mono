@@ -40,6 +40,16 @@ export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule
     const [mode, setMode] = useState<CustomMode>(rule.kind === "percent" ? "percent" : "amount");
     // What is being typed. The box shows it while it has focus, and the worked-out value otherwise.
     const [draft, setDraft] = useState<string | null>(null);
+    // A rule set from outside (the total typed in, a draft opened) that no chip shows opens the box with it.
+    const ruleKey = JSON.stringify(rule);
+    const [seenRule, setSeenRule] = useState(ruleKey);
+    if (seenRule !== ruleKey) {
+        setSeenRule(ruleKey);
+        if (!boxOpen && needsBox(rule)) {
+            setBoxOpen(true);
+            setMode(rule.kind === "percent" ? "percent" : "amount");
+        }
+    }
 
     const total = subtotal + delivery;
     const roundOff = roundOffDiscount(subtotal, delivery);

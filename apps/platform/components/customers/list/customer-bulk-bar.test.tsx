@@ -11,6 +11,13 @@ vi.mock("@/hooks/use-language", () => ({
             typeof arg === "object" ? `${key}:${arg.count}` : arg ?? key,
     }),
 }));
+const plan = vi.hoisted(() => ({ allowed: true, show: vi.fn() }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
+}));
+vi.mock("@/store/use-upgrade-store", () => ({
+    useUpgradeStore: (pick: (s: { show: (feature: string) => void }) => unknown) => pick({ show: plan.show }),
+}));
 vi.mock("framer-motion", () => ({
     AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     motion: { div: ({ children, className }: { children: React.ReactNode; className?: string }) => <div className={className}>{children}</div> },
@@ -65,5 +72,27 @@ describe("CustomerBulkBar tagging", () => {
                 onAddTag={noop} onBroadcast={noop} onClear={noop} />,
         );
         expect(screen.getByText("customers.bulk.addTag")).toBeTruthy();
+    });
+});
+
+describe("CustomerBulkBar on Start", () => {
+    it("keeps the selection but opens the upgrade panel instead of acting", () => {
+        plan.allowed = false;
+        const onBroadcast = vi.fn();
+        const onExport = vi.fn();
+        try {
+            render(
+                <CustomerBulkBar selectedCount={3} totalMatching={3} allSelected selectingAll={false}
+                    onExport={onExport} onBroadcast={onBroadcast} onClear={noop} />,
+            );
+            fireEvent.click(screen.getByText("customers.bulk.broadcast"));
+            fireEvent.click(screen.getByText("customers.bulk.exportCsv"));
+            expect(onBroadcast).not.toHaveBeenCalled();
+            expect(onExport).not.toHaveBeenCalled();
+            expect(plan.show).toHaveBeenNthCalledWith(1, "whatsapp.broadcast");
+            expect(plan.show).toHaveBeenNthCalledWith(2, "customers.insights");
+        } finally {
+            plan.allowed = true;
+        }
     });
 });

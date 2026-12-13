@@ -5,6 +5,16 @@ import { render, screen, cleanup, fireEvent, act } from "@testing-library/react"
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { StickyFilterBar } from "./sticky-filter-bar";
 
+// The filter panel and the returns, duplicates and risk filters are Team's
+// (orders.filters, plans phase 2 round 7).
+const plan = vi.hoisted(() => ({ allowed: true, show: vi.fn() }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
+}));
+vi.mock("@/store/use-upgrade-store", () => ({
+    useUpgradeStore: (pick: (s: { show: (feature: string) => void }) => unknown) => pick({ show: plan.show }),
+}));
+
 // jsdom has no ResizeObserver; the desktop row re-fits its chips when it resizes.
 const resizeCallbacks: (() => void)[] = [];
 class FakeResizeObserver {
@@ -24,6 +34,8 @@ beforeEach(() => vi.stubGlobal("ResizeObserver", FakeResizeObserver));
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    plan.allowed = true;
+    plan.show.mockClear();
 });
 
 const renderBar = (props: Partial<Parameters<typeof StickyFilterBar>[0]> = {}) => {
@@ -270,3 +282,53 @@ describe("«المزيد» on desktop", () => {
         expect(phoneRow.querySelector('[data-chip="no_response"]')).not.toBeNull();
     });
 });
+
+describe("Team's filters on Start (orders.filters)", () => {
+    const risk = () => screen.getByRole("button", { name: "زباين خطرين" });
+
+    it("Team: no lock, and the risk filter turns on", () => {
+        const setFilters = vi.fn();
+        renderBar({ setFilters, setFilterDuplicatesOnly: () => {} });
+        fireEvent.click(screen.getByTestId("status-more"));
+        expect(screen.queryAllByTestId("plan-tab-lock-orders.filters")).toHaveLength(0);
+        fireEvent.click(risk());
+        expect(setFilters).toHaveBeenCalledWith(expect.objectContaining({ riskLevel: "flagged" }));
+        expect(plan.show).not.toHaveBeenCalled();
+    });
+
+    it("Start: filter, returns, duplicates and risk carry the lock and open Team's panel", () => {
+        plan.allowed = false;
+        const setFilters = vi.fn();
+        const setShowFilters = vi.fn();
+        const setFilterDuplicatesOnly = vi.fn();
+        renderBar({ setFilters, setShowFilters, setFilterDuplicatesOnly });
+        fireEvent.click(screen.getByTestId("status-more"));
+        const locks = screen.getAllByTestId("plan-tab-lock-orders.filters");
+        expect(locks).toHaveLength(4);
+        for (const lock of locks) fireEvent.click(lock.closest("button") as HTMLButtonElement);
+        expect(plan.show).toHaveBeenCalledTimes(4);
+        expect(plan.show).toHaveBeenCalledWith("orders.filters");
+        expect(setFilters).not.toHaveBeenCalled();
+        expect(setShowFilters).not.toHaveBeenCalled();
+        expect(setFilterDuplicatesOnly).not.toHaveBeenCalled();
+    });
+
+    it("Start: a filter already on still switches off (freeze, never take away)", () => {
+        plan.allowed = false;
+        const setFilters = vi.fn();
+        renderBar({ setFilters, filters: { status: "all", riskLevel: "flagged" } });
+        fireEvent.click(screen.getByTestId("status-more"));
+        fireEvent.click(risk());
+        expect(setFilters).toHaveBeenCalledWith(expect.objectContaining({ riskLevel: undefined }));
+        expect(plan.show).not.toHaveBeenCalled();
+    });
+
+    it("Start: due today and the status chips stay open", () => {
+        plan.allowed = false;
+        const { setFilterDueToday } = renderBar({ dueTodayCount: 3 });
+        fireEvent.click(screen.getByRole("button", { name: "مجدولة اليوم" }));
+        expect(setFilterDueToday).toHaveBeenCalledWith(true);
+        expect(plan.show).not.toHaveBeenCalled();
+    });
+});
+

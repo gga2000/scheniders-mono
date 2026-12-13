@@ -19,6 +19,7 @@ import { WaseetGate } from "@/components/waseet/waseet-gate";
 import { PrintingSettings } from "@/components/settings/printing-settings";
 import { TeamAccessSettings } from "@/components/settings/team-access-settings";
 import { StaffAlertsSettings } from "@/components/settings/staff-alerts-settings";
+import { PlanGate } from "@/components/plans/plan-gate";
 import { AccountSettings } from "@/components/settings/account-settings";
 import { VaultSettings } from "@/components/settings/vault-settings";
 
@@ -61,6 +62,15 @@ function BlacklistSection() {
     );
 }
 
+/** Staff alerts are a Team tool (bots.staff): Start sees the locked card; its saved numbers stay. */
+function StaffAlertsSection() {
+    return (
+        <PlanGate feature="bots.staff">
+            <StaffAlertsSettings />
+        </PlanGate>
+    );
+}
+
 /** One screen per section; lib/settings-sections.ts holds the list and its groups. */
 const SECTION_SCREENS: Record<SettingsSectionId, ComponentType> = {
     overview: SettingsOverview,
@@ -74,7 +84,7 @@ const SECTION_SCREENS: Record<SettingsSectionId, ComponentType> = {
     waseet: WaseetSection,
     label: PrintingSettings,
     team: TeamAccessSettings,
-    "staff-alerts": StaffAlertsSettings,
+    "staff-alerts": StaffAlertsSection,
     account: AccountSettings,
 };
 

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { parsePrimeDeliveryPDF } from "@/lib/delivery-import/pdf-parser";
 import { withFailureReport } from "@/lib/job-monitor";
+import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { allowanceUsedUp, planLimitBody, readPlanAllowance } from "@/lib/plan-allowance";
 
 export const runtime = "nodejs";
 
@@ -17,6 +19,19 @@ async function handlePOST(request: NextRequest) {
         // Tenant admins only; the tenant is the caller's verified active tenant.
         const caller = await requireRequestCaller(request, "tenant-admin");
         if (!caller.ok) return caller.response;
+
+        // Start imports 4 statements a month (prime.statements): said here,
+        // at the upload, so nobody reviews a statement they cannot import.
+        // The import itself is refused by the database too (trg_plan_statement_limit).
+        const statements = await readPlanAllowance(createSupabaseServiceClient(), caller.tenantId, "prime_statements");
+        if (!statements.ok) {
+            console.error(`[delivery-import] statements could not be counted: ${statements.error}`);
+            return NextResponse.json({ success: false, error: "Could not check this month's statements. Try again." }, { status: 503 });
+        }
+        const { used, limit } = statements.allowance;
+        if (limit !== null && allowanceUsedUp(statements.allowance)) {
+            return NextResponse.json(planLimitBody("prime_statements", used, limit), { status: 403 });
+        }
 
         // Parse multipart form data
         const formData = await request.formData();

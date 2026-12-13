@@ -6,6 +6,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+// Plans phase 2: a new domain opens on Team (store.domain).
+const plan = vi.hoisted(() => ({ allowed: true, show: vi.fn() }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
+}));
+vi.mock("@/store/use-upgrade-store", () => ({
+    useUpgradeStore: (pick: (s: { show: (feature: string) => void }) => unknown) => pick({ show: plan.show }),
+}));
+vi.mock("@/components/plans/plan-gate", () => ({
+    PlanLockedRow: ({ feature }: { feature: string }) => <div data-testid={`plan-locked-row-${feature}`} />,
+}));
+
 const state = vi.hoisted(() => ({
     rows: [] as unknown[],
     insertError: null as { code: string; message?: string } | null,
@@ -53,6 +65,7 @@ beforeEach(() => {
     state.rows = [{ id: "d1", tenant_id: "t1", domain: "shop.example.com", verified: false, verified_at: null, created_at: "2026-10-30" }];
     state.insertError = null;
     state.inserted = [];
+    plan.allowed = true;
     vi.clearAllMocks();
 });
 afterEach(() => {
@@ -109,5 +122,24 @@ describe("DomainDialog", () => {
         fireEvent.click(screen.getByText("Connect"));
         await waitFor(() => expect(state.toasts.error).toHaveBeenCalledWith("This domain is already added to your store."));
         expect(state.inserted).toEqual([{ tenant_id: "t1", domain: "shop.example.com" }]);
+    });
+
+    it("on Start keeps the domains already added and locks adding a new one", async () => {
+        plan.allowed = false;
+        render(wrap(<DomainDialog tenantId="t1" slug="demo" locale="en" onClose={() => undefined} />));
+        expect(await screen.findByText("shop.example.com")).toBeTruthy();
+        expect(screen.getByTestId("plan-locked-row-store.domain")).toBeTruthy();
+        expect(screen.queryByText("Connect Custom Domain")).toBeNull();
+    });
+
+    it("opens the upgrade moment when the database refuses a domain for the plan", async () => {
+        state.rows = [];
+        state.insertError = { code: "P0001", message: "plan_locked_domain" };
+        render(wrap(<DomainDialog tenantId="t1" slug="demo" locale="en" onClose={() => undefined} />));
+        fireEvent.click(await screen.findByText("Connect Custom Domain"));
+        fireEvent.change(screen.getByLabelText("Domain Name"), { target: { value: "shop.example.com" } });
+        fireEvent.click(screen.getByText("Connect"));
+        await waitFor(() => expect(plan.show).toHaveBeenCalledWith("store.domain"));
+        expect(state.toasts.error).not.toHaveBeenCalled();
     });
 });

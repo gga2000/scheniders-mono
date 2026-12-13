@@ -5,10 +5,12 @@ import { Minus, Mic, Package, Plus, Trash2, Truck } from "lucide-react";
 import { useTextDir } from "@/hooks/use-language";
 import { toWholeIqd } from "@/lib/order-money";
 import { orderItemLabel } from "@/lib/orders/item-label";
-import { discountForRule, inferDiscountRule, type DiscountRule } from "@/lib/orders/discount-rule";
+import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
+import { discountForTotal, linesForTotal } from "@/lib/orders/order-total";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { QuickAddRow } from "../quick-add-row";
 import { OrderWindowDiscount } from "../order-window/order-window-discount";
+import { OrderWindowTotal } from "../order-window/order-window-total";
 import { OrderWindowPayment } from "../order-window/order-window-payment";
 import { SectionTitle } from "../order-window/order-window-section";
 import { OW_CARD, OW_CHIP_BTN, OW_FIELD } from "../order-window/ui";
@@ -28,7 +30,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     const {
         t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
         editingPriceIndex, setEditingPriceIndex, discount, setDiscount, deliveryFee, setDeliveryFee,
-        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard,
+        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, setFormData,
     } = m;
     const items = formData.items;
     const isTake = orderType === "take";
@@ -44,6 +46,18 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
         setRule(next);
         setDiscount(discountForRule(next, subtotal, actualDeliveryFee));
     };
+    /** The total typed by hand: lower is a discount, higher raises the product prices (lib/orders/order-total). */
+    const setOrderTotal = (wanted: number) => {
+        const products = wanted - actualDeliveryFee;
+        if (products > subtotal) {
+            setFormData((f) => ({ ...f, items: linesForTotal(f.items, products) }));
+            setRule(NO_DISCOUNT);
+            setDiscount(0);
+        } else {
+            applyRule({ kind: "amount", amount: discountForTotal(wanted, subtotal, actualDeliveryFee) });
+        }
+    };
+
     // A rule that follows the order (a percent, "round the total") moves with each added line.
     const followRule = (nextSubtotal: number) => {
         if (shownRule.kind !== "amount") setDiscount(discountForRule(shownRule, nextSubtotal, actualDeliveryFee));
@@ -252,7 +266,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                         </div>
                         <PrimeFeeLine m={m} />
                     </div>
-                    <span className="shrink-0 text-[26px] font-extrabold tracking-tight tabular-nums text-foreground">{formatIQD(total)}</span>
+                    <OrderWindowTotal total={total} onTotal={setOrderTotal} />
                 </div>
             )}
         </section>

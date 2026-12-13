@@ -1,5 +1,6 @@
 "use server";
 
+import { planLockedBody, shopHasFeature } from "@/lib/plan-gate";
 import { z } from "zod";
 import { pickCustomerWrite, pickExtraWrite, pickProductWrite, RESTORE_ROWS_BATCH_SIZE, type ExtraTable } from "@/lib/vault-restore";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
@@ -63,6 +64,11 @@ export async function prepareCloudUploadAction(
     if ("error" in resolved) return { success: false, error: resolved.error };
     const denied = vaultRoleError(resolved.caller);
     if (denied) return { success: false, error: denied };
+    // A new cloud copy is a Team tool (vault.cloud); the copies already there
+    // stay downloadable on every plan.
+    const plan = await shopHasFeature(createSupabaseServiceClient(), resolved.caller.tenantId, "vault.cloud");
+    if (!plan.ok) return { success: false, error: plan.error };
+    if (!plan.allowed) return { success: false, error: planLockedBody("vault.cloud").error };
 
     const storage = createSupabaseServiceClient().storage.from(VAULT_BUCKET);
     const { data: existing, error: listError } = await storage.list(resolved.caller.tenantId, { limit: 1000 });

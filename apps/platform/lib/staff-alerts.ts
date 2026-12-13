@@ -13,6 +13,7 @@
  */
 
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { shopHasFeature } from "@/lib/plan-gate";
 import { sendStaffAlertMessage } from "@/lib/interakt";
 import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import type { Order } from "@/types/order";
@@ -94,6 +95,15 @@ export async function sendNewOrderAlertToStaff(
 
     const settings = await getStaffAlertSettings(tenantId);
     if (!settings.enabled || settings.numbers.length === 0) return result;
+
+    // Staff alerts are a Team tool (bots.staff): a shop on Start keeps its
+    // numbers saved, and they ring again once it moves up.
+    const plan = await shopHasFeature(createSupabaseServiceClient(), tenantId, "bots.staff");
+    if (!plan.ok) {
+        console.warn(`[staff-alerts] not sent, the shop's plan could not be read: ${plan.error}`);
+        return result;
+    }
+    if (!plan.allowed) return result;
 
     const targets = settings.numbers
         .map((n) => iraqMobileE164(n.phone))

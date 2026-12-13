@@ -15,6 +15,7 @@ const en: Record<string, string> = {
     "orders.history.journey": "Order journey",
 
     "orders.history.filter.all": "All",
+    "orders.history.filtersLocked": "Filters and who did what",
     "orders.history.filter.status": "Status",
     "orders.history.filter.edits": "Edits",
     "orders.history.filter.whatsapp": "WhatsApp",
@@ -143,6 +144,7 @@ const ar: Record<string, string> = {
     "orders.history.journey": "مسار الطلب",
 
     "orders.history.filter.all": "الكل",
+    "orders.history.filtersLocked": "الفلاتر ومنو سوّى شنو",
     "orders.history.filter.status": "الحالة",
     "orders.history.filter.edits": "التعديلات",
     "orders.history.filter.whatsapp": "واتساب",

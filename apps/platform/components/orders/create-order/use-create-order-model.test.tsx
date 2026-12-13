@@ -4,6 +4,10 @@ import type { CreateOrderInput } from "@/types/order";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
 
+vi.mock("@tanstack/react-query", async (orig) => ({
+  ...(await orig<typeof import("@tanstack/react-query")>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null }) }));
 const shop = vi.hoisted(() => ({ products: [] as unknown[] }));

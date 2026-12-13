@@ -23,6 +23,8 @@ import {
     hasBreakpointOverride,
     setBreakpointOverride,
 } from "@/lib/responsive-overrides";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { I18nStringInput } from "./i18n-string-input";
 import type { FieldShape } from "./auto-form-schema";
 
@@ -60,13 +62,21 @@ export function BreakpointAdornment(p: BreakpointAdornmentProps): ReactElement {
 
     const baseValue = (p.instance.base as Record<string, unknown>)?.[p.fieldKey];
 
+    // A value per device opens on Team (store.design). A value already set
+    // stays reachable on every plan, so it can be cleared.
+    const design = usePlanFeature("store.design").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const handleToggle = useCallback(
         (bp: Breakpoint): void => {
+            if (!design && !hasBreakpointOverride(p.instance, bp, p.fieldKey)) {
+                showUpgrade("store.design");
+                return;
+            }
             // Open the per-breakpoint editor whether or not an override
             // already exists — clicking again toggles it back closed.
             setOpenBp((cur) => (cur === bp ? null : bp));
         },
-        [],
+        [design, p.instance, p.fieldKey, showUpgrade],
     );
 
     const handleSet = useCallback(

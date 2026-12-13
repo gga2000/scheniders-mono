@@ -16,6 +16,7 @@ import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
 import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
 import { adsTranslations } from "@/lib/i18n-ads";
 import { planTranslations } from "@/lib/i18n-plans";
+import { planGateTranslations } from "@/lib/i18n-plan-gates";
 import { whatsappTranslations } from "@/lib/i18n-whatsapp";
 import { shipExportTranslations } from "@/lib/i18n-ship-export";
 import { bookingsTranslations } from "@/lib/i18n-bookings";
@@ -39,6 +40,7 @@ export const ar: Record<string, string> = {
     ...reportsSummaryTranslations("ar"),
     ...adsTranslations("ar"),
     ...planTranslations("ar"),
+    ...planGateTranslations("ar"),
     ...whatsappTranslations("ar"),
     ...shipExportTranslations("ar"),
     ...bookingsTranslations("ar"),
@@ -1931,6 +1933,11 @@ export const ar: Record<string, string> = {
     "orders.filter.scheduledLater": "مجدولة ليوم آخر",
     "orders.filter.scheduledLaterTip": "طلبات مؤكدة محددة للتوصيل في يوم لاحق",
     "orders.filter.scheduledLaterClear": "رجوع إلى اليوم",
+    "orders.filter.afterSale": "استرجاع وتبديل",
+    "orders.filter.afterSaleTip": "طلبات الاسترجاع (RTN) والتبديل (RPL) بالقائمة",
+    "orders.filter.afterSaleClear": "رجّع كل الطلبات",
+    "orders.filter.afterSaleCount": "احسبها بالأرقام",
+    "orders.filter.afterSaleCountTip": "شغّله حتى رقم «مؤكد» يحسب الاسترجاع والتبديل. الطلبات تبقى بالقائمة بكل الأحوال",
     "orders.card.inTransitDays": "{count} يوم بالتوصيل",
     "orders.card.inTransitDays.two": "يومين بالتوصيل",
     "orders.card.inTransitDays.few": "{count} أيام بالتوصيل",
@@ -2515,6 +2522,8 @@ export const ar: Record<string, string> = {
     "orderWindow.pager.prev": "الطلب اللي قبله",
     "orderWindow.pager.next": "الطلب اللي بعده",
     "orderWindow.status.other": "حالة ثانية",
+    "orderWindow.total.edit": "المبلغ اللي يدفعه الزبون",
+    "orderWindow.total.editHint": "اضغط وغيّر المجموع: أقل ينحسب خصم، أكثر يرفع سعر المنتج",
     "orderWindow.items.subtotal": "مجموع المنتجات",
     "orderWindow.items.discount": "الخصم",
     "orderWindow.items.less": "قلّل العدد",
@@ -6803,7 +6812,7 @@ export const ar: Record<string, string> = {
     "billing.trial.ordersUsed.few": "{used} من {count} طلبات",
     "billing.trial.ordersUsed.many": "{used} من {count} طلب",
     "billing.trial.note": "التجربة تخلص بعد {days} أيام أو {cap} طلب، يا هو الأسبق. بعدها ينخصم {amount} من محفظتك للشهر الأول.",
-    "billing.trial.noteNoCap": "تجربتك مجانية {days} أيام، بلا حد للطلبات. بعدها ينخصم {amount} من محفظتك للشهر الأول.",
+    "billing.trial.noteNoCap": "تجربتك مجانية {days} أيام على باقة الفريق كاملة، بلا حد للطلبات. بعدها ينخصم {amount} من محفظتك للشهر الأول.",
     "billing.period.next": "التجديد القادم",
     "billing.period.nextNote": "ينخصم {amount} من محفظتك يوم {date}",
     "billing.wallet.title": "المحفظة",
@@ -9076,11 +9085,11 @@ export const ar: Record<string, string> = {
     // store of the same merchant. Kind, never accusing, never names the store.
     "billing.lock.titlePreviousStore": "لگينا متجر سابق إلك ويانا. تريد نرجعلك بياناته وتكمل بالباقة؟",
     "billing.lock.previousStoreHelp": "راسلنا من زر الدعم ونرجعلك بيانات متجرك السابق، أو ادفع وكمّل من هنا.",
-    "billing.lock.ordersLeft": "متجرك بعده يستقبل طلبات (باقي {count} طلب). ادفع حتى ترجع كل الميزات.",
-    "billing.lock.ordersLeft.one": "متجرك بعده يستقبل طلبات (باقي طلب واحد). ادفع حتى ترجع كل الميزات.",
-    "billing.lock.ordersLeft.two": "متجرك بعده يستقبل طلبات (باقي طلبين). ادفع حتى ترجع كل الميزات.",
-    "billing.lock.ordersLeft.few": "متجرك بعده يستقبل طلبات (باقي {count} طلبات). ادفع حتى ترجع كل الميزات.",
-    "billing.lock.paused": "متجرك وقف يستقبل طلبات جديدة. ادفع حتى يرجع يستقبل وترجع كل الميزات.",
+    "billing.lock.ordersLeft": "متجرك بعده يستقبل طلبات (باقي {count} طلب). ادفع حتى ترجع أدوات باقتك.",
+    "billing.lock.ordersLeft.one": "متجرك بعده يستقبل طلبات (باقي طلب واحد). ادفع حتى ترجع أدوات باقتك.",
+    "billing.lock.ordersLeft.two": "متجرك بعده يستقبل طلبات (باقي طلبين). ادفع حتى ترجع أدوات باقتك.",
+    "billing.lock.ordersLeft.few": "متجرك بعده يستقبل طلبات (باقي {count} طلبات). ادفع حتى ترجع أدوات باقتك.",
+    "billing.lock.paused": "متجرك وقف يستقبل طلبات جديدة. ادفع حتى يرجع يستقبل وترجع أدوات باقتك.",
     "billing.lock.price": "الاشتراك {amount} بالشهر",
     "billing.lock.payFromWallet": "ادفع {amount} من المحفظة",
     "billing.lock.topUp": "اشحن المحفظة",
@@ -9091,7 +9100,7 @@ export const ar: Record<string, string> = {
     "trialReport.hideToday": "إخفاء لليوم",
     "trialReport.choosePlan": "اختار باقتك",
     "billing.lock.stillOpen": "الطلبات والشحن والطباعة والتصدير شغالة.",
-    "billing.lock.paid": "الدفع صار. رجعت كل الميزات.",
+    "billing.lock.paid": "الدفع صار. رجعت أدوات باقتك.",
     "billing.lock.payFailed": "الدفع ما صار. رصيد المحفظة ما يكفي.",
     "billing.lock.payError": "صار خطأ. جرّب مرة ثانية.",
     "billing.trialChip": "تجربة: {left}",

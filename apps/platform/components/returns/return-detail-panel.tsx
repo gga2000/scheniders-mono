@@ -18,6 +18,9 @@ import { useStatusLabel } from "@/hooks/use-status-label";
 import { addToBlacklist } from "@/lib/blacklist";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 const DESTS: { key: ReturnDestination; label: string }[] = [
     { key: "restock", label: "intake.dest.restock" },
@@ -47,6 +50,10 @@ export function ReturnDetailPanel({
     const { can } = usePermission();
     const { t } = useLanguage();
     const canBlock = can(PERMISSIONS.BLOCK_CUSTOMERS);
+    // The odd-return alert and blocking from this screen are Team's
+    // (orders.pro, round 8). Taking the return in stays open on every plan.
+    const pro = usePlanFeature("orders.pro").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const orderStatusLabel = useStatusLabel();
     const [reasonLabel, setReasonLabel] = useState<string>(defaultReasonLabel || "");
     const [orderDest, setOrderDest] = useState<ReturnDestination>("restock");
@@ -121,7 +128,7 @@ export function ReturnDetailPanel({
                     <div className="text-xs text-muted mt-0.5 truncate">
                         {order.phone}{order.address_details ? ` · ${order.address_details}` : ""}
                     </div>
-                    {isAnomaly && (
+                    {isAnomaly && pro && (
                         <div className="text-xs text-rose-600 mt-1">{t("intake.detail.anomaly", { status: statusLabel })}</div>
                     )}
                 </div>
@@ -133,10 +140,10 @@ export function ReturnDetailPanel({
                         </button>
                     )}
                     {(canBlock || blacklisted) && (
-                        <button type="button" onClick={handleBlacklist} disabled={blacklisting || blacklisted || !order.phone}
+                        <button type="button" onClick={pro ? handleBlacklist : () => showUpgrade("orders.pro")} disabled={blacklisting || blacklisted || !order.phone}
                             className={cn("inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg border",
                                 blacklisted ? "bg-gray-900 text-white border-gray-900" : "border-rose-200 text-rose-600 hover:bg-rose-50")}>
-                            {blacklisted ? <><Ban className="w-3.5 h-3.5" /> {t("intake.detail.blacklisted")}</> : <><ShieldAlert className="w-3.5 h-3.5" /> {t("intake.detail.blacklist")}</>}
+                            {blacklisted ? <><Ban className="w-3.5 h-3.5" /> {t("intake.detail.blacklisted")}</> : <><ShieldAlert className="w-3.5 h-3.5" /> {t("intake.detail.blacklist")}<PlanTabLock feature="orders.pro" className="size-4" /></>}
                         </button>
                     )}
                 </div>

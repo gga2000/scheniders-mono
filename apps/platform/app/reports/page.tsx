@@ -20,6 +20,8 @@ import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-win
 import { presetRange, weekStartFor } from "@/lib/orders/date-presets";
 import { exportReportsToCSV, exportReportsToExcel, printOperationalReport } from "@/lib/reports-export";
 import { InfoTip } from "@/components/finances/summary/info-tip";
+import { PlanGate } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { ReportsTabs, isReportsTab, type ReportsTab } from "@/components/reports/reports-tabs";
 import { ReportsDateChip, type ReportDays } from "@/components/reports/reports-date-chip";
 import { ReportsExportMenu } from "@/components/reports/reports-export-menu";
@@ -45,6 +47,12 @@ const TrueEmployeePerformance = dynamic(() => import("@/components/reports/true-
 const BatchAnalytics = dynamic(() => import("@/components/reports/batch-analytics").then((m) => ({ default: m.BatchAnalytics })), { loading: panel("h-64") });
 
 const DEFAULT_PRESET = "last30";
+const START_PRESET = "last7";
+
+function presetDays(preset: typeof DEFAULT_PRESET | typeof START_PRESET, language: "ar" | "en"): ReportDays {
+    const [from, to] = presetRange(preset, baghdadDayKey(), weekStartFor(language));
+    return { from, to, preset };
+}
 
 /** The report's days as instants: from the first Baghdad midnight to the last millisecond of the last day. */
 function rangeOf(days: ReportDays): DateRange {
@@ -73,11 +81,16 @@ function ReportsContent() {
         router.push(tab === "summary" ? "/reports" : `/reports?tab=${tab}`, { scroll: false });
     }, [router]);
 
-    const [days, setDays] = useState<ReportDays>(() => {
-        const [from, to] = presetRange(DEFAULT_PRESET, baghdadDayKey(), weekStartFor(language));
-        return { from, to, preset: DEFAULT_PRESET };
-    });
-    const dateRange = useMemo(() => rangeOf(days), [days]);
+    // Start sees the last 7 days (analytics.history): it opens on them, and an
+    // older pick shows the lock in place of the numbers, which are not read.
+    const history = usePlanFeature("analytics.history");
+    const [picked, setDays] = useState<ReportDays | null>(null);
+    const days = useMemo(
+        () => picked ?? presetDays(history.allowed ? DEFAULT_PRESET : START_PRESET, language),
+        [picked, history.allowed, language],
+    );
+    const olderLocked = !history.allowed && days.from < addDaysToDayKey(baghdadDayKey(), -6);
+    const dateRange = useMemo(() => rangeOf(olderLocked ? presetDays(START_PRESET, language) : days), [olderLocked, days, language]);
     const { canReveal } = useFinancialVisibility();
 
     // The range's orders (and the period before it) straight from the server:
@@ -141,7 +154,7 @@ function ReportsContent() {
     }
 
     // A period with no orders keeps the page (header, picker, export) and says so in place.
-    const periodIsEmpty = current.length === 0 && returns.length === 0;
+    const periodIsEmpty = !olderLocked && current.length === 0 && returns.length === 0;
     const refreshing = reportOrders.isPlaceholderData;
 
     return (
@@ -161,7 +174,7 @@ function ReportsContent() {
                     <div className="flex flex-wrap items-center gap-2">
                         <ReportsDateChip days={days} onChange={setDays} />
                         <ReportsExportMenu
-                            disabled={periodIsEmpty}
+                            disabled={periodIsEmpty || olderLocked}
                             onExcel={() => exportReportsToExcel(exportData())}
                             onCsv={() => exportReportsToCSV(exportData())}
                             onPrint={() => printOperationalReport(exportData())}
@@ -179,7 +192,8 @@ function ReportsContent() {
                     </div>
                 ) : (
                     <>
-                        {activeTab === "summary" && (
+                        {activeTab === "summary" && olderLocked && <PlanGate feature="analytics.history">{null}</PlanGate>}
+                        {activeTab === "summary" && !olderLocked && (
                             <div className="space-y-5" data-testid="reports-summary">
                                 <ReportsStrip
                                     funnel={funnel}
@@ -206,42 +220,46 @@ function ReportsContent() {
                             </div>
                         )}
 
-                        {activeTab === "calls" && (
-                            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                                <ContactHeatmap data={metrics.contactAttempts} />
-                                <TimeAnalysis data={metrics.timeAnalysis} />
-                            </div>
-                        )}
+                        {activeTab !== "summary" && (
+                            <PlanGate feature="reports.full">
+                                {activeTab === "calls" && (
+                                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                                        <ContactHeatmap data={metrics.contactAttempts} />
+                                        <TimeAnalysis data={metrics.timeAnalysis} />
+                                    </div>
+                                )}
 
-                        {activeTab === "delivery" && (
-                            <div className="space-y-5">
-                                <CityPerformance data={metrics.cityPerformance} />
-                                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                                    <RejectionBreakdown data={metrics.rejectionReasons} />
-                                    <ReturnBreakdown data={returnAnalytics} />
-                                </div>
-                            </div>
-                        )}
+                                {activeTab === "delivery" && (
+                                    <div className="space-y-5">
+                                        <CityPerformance data={metrics.cityPerformance} />
+                                        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                                            <RejectionBreakdown data={metrics.rejectionReasons} />
+                                            <ReturnBreakdown data={returnAnalytics} />
+                                        </div>
+                                    </div>
+                                )}
 
-                        {activeTab === "sources" && <SourcesTable data={sources} />}
+                                {activeTab === "sources" && <SourcesTable data={sources} />}
 
-                        {activeTab === "team" && (
-                            <TrueEmployeePerformance
-                                data={employees.employees}
-                                loading={employees.loading}
-                                error={employees.error}
-                                onRefresh={employees.refresh}
-                            />
-                        )}
+                                {activeTab === "team" && (
+                                    <TrueEmployeePerformance
+                                        data={employees.employees}
+                                        loading={employees.loading}
+                                        error={employees.error}
+                                        onRefresh={employees.refresh}
+                                    />
+                                )}
 
-                        {activeTab === "batches" && (
-                            <BatchAnalytics
-                                batches={batches.batches}
-                                summary={batches.summary}
-                                loading={batches.loading}
-                                error={batches.error}
-                                onRefresh={batches.refresh}
-                            />
+                                {activeTab === "batches" && (
+                                    <BatchAnalytics
+                                        batches={batches.batches}
+                                        summary={batches.summary}
+                                        loading={batches.loading}
+                                        error={batches.error}
+                                        onRefresh={batches.refresh}
+                                    />
+                                )}
+                            </PlanGate>
                         )}
                     </>
                 )}

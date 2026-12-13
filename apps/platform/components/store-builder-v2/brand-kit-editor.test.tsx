@@ -6,6 +6,11 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { BrandKit } from "@scheniders/shared";
 import { EMPTY_BRAND_KIT } from "@scheniders/shared";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 // The platform supabase client reads env at import time; stub it so the
 // editor can be rendered in a JSDOM test environment.
 vi.mock("@/lib/supabase", () => ({

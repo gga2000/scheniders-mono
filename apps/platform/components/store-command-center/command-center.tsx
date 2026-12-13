@@ -14,6 +14,9 @@ import { FunnelCard } from "./funnel-card";
 import { HealthCard } from "./health-card";
 import { PagesCard } from "./pages-card";
 import { SettingsTiles } from "./settings-tiles";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { PlanLockedTile } from "@/components/plans/plan-gate";
+import { STRINGS, t } from "@/lib/editor-i18n";
 
 interface Tenant {
     id: string;
@@ -33,6 +36,7 @@ interface CommandCenterProps {
 
 export function CommandCenter({ tenant, tenantId }: CommandCenterProps) {
     const analyticsQuery = useStoreAnalytics(tenantId);
+    const growth = usePlanFeature("store.growth");
     const funnelQuery = useStorefrontFunnel(tenantId);
     const storefrontUrl = useStorefrontUrl(tenant.slug, tenantId);
 
@@ -93,12 +97,21 @@ export function CommandCenter({ tenant, tenantId }: CommandCenterProps) {
                         isError={analyticsQuery.isError}
                         locale={locale}
                     />
-                    <FunnelCard
-                        funnel={funnelQuery.data}
-                        isLoading={funnelQuery.isLoading}
-                        isError={funnelQuery.isError}
-                        locale={locale}
-                    />
+                    {/* The store's sales funnel opens on Team (store.growth). */}
+                    {growth.allowed ? (
+                        <FunnelCard
+                            funnel={funnelQuery.data}
+                            isLoading={funnelQuery.isLoading}
+                            isError={funnelQuery.isError}
+                            locale={locale}
+                        />
+                    ) : (
+                        <PlanLockedTile
+                            feature="store.growth"
+                            title={t(STRINGS.command_center.funnel_title, locale)}
+                            className="h-auto min-h-[180px]"
+                        />
+                    )}
                     <PreviewCard
                         storefrontUrl={storefrontUrl}
                         published={storeStatus.published}

@@ -61,23 +61,23 @@ describe("applyAutoSendPatch", () => {
 });
 
 describe("firstFollowUpAfterConfirmation", () => {
-    const created = new Date("2026-12-06T05:00:00.000Z");
+    const confirmed = new Date("2026-12-06T05:00:00.000Z");
 
-    it("queues the reminder at the shop's hours after the order", () => {
-        expect(firstFollowUpAfterConfirmation({ ...DEFAULT_AUTO_SEND_SETTINGS, reminder_delay_hours: 2 }, created)).toEqual({
+    it("queues the reminder at the shop's hours after the confirmation", () => {
+        expect(firstFollowUpAfterConfirmation({ ...DEFAULT_AUTO_SEND_SETTINGS, reminder_delay_hours: 2 }, confirmed)).toEqual({
             templateType: "reminder",
             earliest: new Date("2026-12-06T07:00:00.000Z"),
         });
     });
 
     it("with the reminder off, queues the discount when it would have followed the reminder", () => {
-        expect(firstFollowUpAfterConfirmation({ ...DEFAULT_AUTO_SEND_SETTINGS, reminder_enabled: false, discount_delay_hours: 8 }, created)).toEqual({
+        expect(firstFollowUpAfterConfirmation({ ...DEFAULT_AUTO_SEND_SETTINGS, reminder_enabled: false, discount_delay_hours: 8 }, confirmed)).toEqual({
             templateType: "discount",
             earliest: new Date("2026-12-06T19:00:00.000Z"),
         });
     });
 
     it("queues nothing when both are off", () => {
-        expect(firstFollowUpAfterConfirmation({ ...DEFAULT_AUTO_SEND_SETTINGS, reminder_enabled: false, discount_enabled: false }, created)).toBeNull();
+        expect(firstFollowUpAfterConfirmation({ ...DEFAULT_AUTO_SEND_SETTINGS, reminder_enabled: false, discount_enabled: false }, confirmed)).toBeNull();
     });
 });

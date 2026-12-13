@@ -13,6 +13,18 @@ vi.mock("@/hooks/use-language", () => ({
     }),
 }));
 
+// Plans round 8: what Start sees is driven by `plan.allowed`.
+const plan = vi.hoisted(() => ({ allowed: true, show: vi.fn() }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
+}));
+vi.mock("@/store/use-upgrade-store", () => ({
+    useUpgradeStore: (pick: (s: { show: (feature: string) => void }) => unknown) => pick({ show: plan.show }),
+}));
+vi.mock("@/components/plans/plan-gate", () => ({
+    PlanTabLock: ({ feature }: { feature: string }) => (plan.allowed ? null : <span data-testid={`plan-tab-lock-${feature}`} />),
+}));
+
 vi.mock("@/components/products/product-thumb", () => ({ ProductThumb: () => null }));
 
 let rows: StockTodayRow[] = [];
@@ -54,7 +66,7 @@ function row(i: number, over: Partial<StockTodayRow> = {}): StockTodayRow {
     };
 }
 
-afterEach(() => { cleanup(); rows = []; pinKeys = []; canEditPins = true; togglePin.mockClear(); window.localStorage.clear(); });
+afterEach(() => { cleanup(); rows = []; pinKeys = []; canEditPins = true; togglePin.mockClear(); window.localStorage.clear(); plan.allowed = true; plan.show.mockClear(); });
 
 describe("StockTodayDialog, simple view", () => {
     it("opens on the simple board: six cards, worst first, minus sign when oversold", () => {
@@ -159,5 +171,30 @@ describe("StockTodayDialog, pinned products", () => {
         render(<StockTodayDialog open onOpenChange={vi.fn()} />);
         expect(screen.queryAllByRole("button", { name: /orders\.stockToday\.pin\./ })).toHaveLength(0);
         expect(screen.getAllByTitle("orders.stockToday.pin.pinned")).toHaveLength(1);
+    });
+});
+
+describe("StockTodayDialog on Start (orders.pro locked)", () => {
+    it("stays on the simple view and opens Team's panel from «Detailed»", () => {
+        window.localStorage.setItem("stock-today-view", "detailed");
+        plan.allowed = false;
+        rows = [row(1)];
+        render(<StockTodayDialog open onOpenChange={vi.fn()} />);
+        expect(screen.queryByText("orders.stockToday.todayUnits")).toBeNull();
+        fireEvent.click(screen.getByText("orders.stockToday.view.detailed"));
+        expect(plan.show).toHaveBeenCalledWith("orders.pro");
+        expect(screen.queryByText("orders.stockToday.todayUnits")).toBeNull();
+    });
+
+    it("opens Team's panel for a new pin, and still unpins", () => {
+        plan.allowed = false;
+        rows = [row(1), row(2)];
+        pinKeys = ["p1"];
+        render(<StockTodayDialog open onOpenChange={vi.fn()} />);
+        fireEvent.click(screen.getByRole("button", { name: "orders.stockToday.pin.pin" }));
+        expect(plan.show).toHaveBeenCalledWith("orders.pro");
+        expect(togglePin).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "orders.stockToday.pin.unpin" }));
+        expect(togglePin).toHaveBeenCalledWith("p1");
     });
 });

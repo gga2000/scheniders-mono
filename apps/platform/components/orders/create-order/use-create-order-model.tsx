@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { calculateTotal, normalizeIraqiPhone, phoneIssue, validatePhoneDetailed, type OrderFormData, type PhoneIssue, type ValidationErrors } from "@/lib/order-utils";
 import type { OrderItem } from "@/lib/supabase";
 import type { CreateOrderInput, CreateOrderResult, OrderSource, PickedOrderLine, TakeKind } from "@/types/order";
@@ -34,6 +35,9 @@ import { isOrderDraftsFull, type SavedOrderDraft } from "@/lib/orders/order-draf
 import { useOrderDraftActions, useOrderDrafts } from "@/hooks/use-order-drafts";
 import { useOrderStore } from "@/store/use-order-store";
 import { reportOrderError } from "@/lib/order-telemetry";
+import { planLimitOf } from "@/lib/plan-limit-reply";
+import { planAllowanceKey } from "@/hooks/use-plan-allowance";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -141,6 +145,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const { t, language } = useLanguage();
     const router = useRouter();
     const { session, tenantId, user } = useAuth();
+    const queryClient = useQueryClient();
+    const showUpgrade = useUpgradeStore((st) => st.show);
     const [limitWarning, setLimitWarning] = useState<string | null>(null);
     const [limitBlocked, setLimitBlocked] = useState<string | null>(null);
     const [orderType, setOrderType] = useState<OrderType>("delivery");
@@ -774,6 +780,15 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             body.append("image", file);
             const response = await authedFetch("/api/orders/analyze-image", { method: "POST", body });
             const result: { success?: boolean; data?: unknown; error?: string } = await response.json();
+            // The month's photo count moves with every read (Start reads 10).
+            void queryClient.invalidateQueries({ queryKey: planAllowanceKey(tenantId, "screenshot_reads") });
+            // Start's month of photo reads is used up: the upgrade moment, not an error.
+            const limit = planLimitOf(result);
+            if (limit) {
+                handleRemoveImage();
+                showUpgrade(limit.feature);
+                return;
+            }
             const parsed = result.success ? ScreenshotOrderSchema.safeParse(result.data) : null;
             if (!parsed?.success) {
                 console.error("Failed to analyze image:", result.error);

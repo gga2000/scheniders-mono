@@ -1,6 +1,7 @@
 "use client";
 
 import { Filter, Layers, ChevronDown, ChevronLeft, ChevronRight, ShieldCheck, Copy, CalendarClock, Package, Check, X, RotateCcw, Repeat, ShoppingCart, Gift, Sparkles } from "lucide-react";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { cn } from "@/lib/utils";
 import { Order, OrderStatus, OrderPriority } from "@/lib/supabase";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
@@ -12,6 +13,9 @@ import {
 } from "@scheniders/ui/dropdown-menu";
 import { useLanguage } from "@/hooks/use-language";
 import { useOrderStore } from "@/store/use-order-store";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 interface FilterState {
     status?: OrderStatus | "all" | "refunds" | "refunded" | "refund_pending" | "replacements";
@@ -124,6 +128,16 @@ export const StickyFilterBar = memo(function StickyFilterBar({
 }: StickyFilterBarProps) {
     const { t } = useLanguage();
     const [useStatusColors, setUseStatusColors] = useState(true);
+    // The filter panel and the returns, duplicates and risk filters are Team's
+    // (orders.filters, round 7). On Start each carries the lock and opens
+    // Team's panel; one that is already on still switches off (freeze, never
+    // take away). Status chips, dates, due today and the queues stay open.
+    const filtersLocked = !usePlanFeature("orders.filters").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const teamFilter = (on: boolean, run: () => void) => () => {
+        if (filtersLocked && !on) showUpgrade("orders.filters");
+        else run();
+    };
     // A Prime queue chip («معالجة» / «راجع») replaces the status chips while on.
     const primeQueue = useOrderStore((s) => s.primeQueue);
     const setPrimeQueue = useOrderStore((s) => s.setPrimeQueue);
@@ -249,6 +263,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                     ]
                 )}
             >
+                <OrderStatusIcon status={option.id} className="h-3.5 w-3.5" />
                 <span>{isMobile ? option.label : (option.fullLabel || option.label)}</span>
                 {countPending ? (
                     <span aria-hidden className={cn(countClass, "animate-pulse")}>{"\u00a0"}</span>
@@ -266,7 +281,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
 
             {/* Filters Toggle */}
             <button
-                onClick={() => setShowFilters(!showFilters)}
+                onClick={teamFilter(showFilters || hasActiveFilters, () => setShowFilters(!showFilters))}
                 className={cn(
                     "rounded-full whitespace-nowrap transition-all flex items-center gap-2 shrink-0 border",
                     isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
@@ -280,6 +295,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 {hasActiveFilters && (
                     <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
                 )}
+                <PlanTabLock feature="orders.filters" />
             </button>
 
             {/* Grouping Toggle */}
@@ -310,9 +326,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
 
             {/* Return Filter Toggle */}
             <button
-                onClick={() => {
-                    setFilters({ ...filters, isReturn: !filters.isReturn });
-                }}
+                onClick={teamFilter(!!filters.isReturn, () => setFilters({ ...filters, isReturn: !filters.isReturn }))}
                 className={cn(
                     "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
                     isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
@@ -339,15 +353,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                         <path d="M3 3v5h5" />
                     </svg>
                     <span>{!isMobile && t("orders.filter.refunds")}</span>
+                    <PlanTabLock feature="orders.filters" />
                 </div>
             </button>
 
             {/* Duplicates Filter Toggle */}
             {setFilterDuplicatesOnly && (
                 <button
-                    onClick={() => {
-                        setFilterDuplicatesOnly(!filterDuplicatesOnly);
-                    }}
+                    onClick={teamFilter(!!filterDuplicatesOnly, () => setFilterDuplicatesOnly(!filterDuplicatesOnly))}
                     className={cn(
                         "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
                         isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
@@ -358,6 +371,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 >
                     <Copy className="w-4 h-4" />
                     <span>{!isMobile && t("orders.filter.duplicates")}</span>
+                    <PlanTabLock feature="orders.filters" />
                 </button>
             )}
 
@@ -397,7 +411,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 aria-pressed={!!filters.riskLevel}
                 aria-label={t("orders.filter.risk")}
                 title={t("orders.filter.riskTip")}
-                onClick={() => {
+                onClick={teamFilter(!!filters.riskLevel, () => {
                     if (filters.riskLevel) {
                         // Toggle OFF — just remove the risk filter
                         setFilters({ ...filters, riskLevel: undefined });
@@ -406,7 +420,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                         // so the badge counted before the click is the list after it.
                         setFilters({ ...filters, riskLevel: 'flagged', status: 'all' });
                     }
-                }}
+                })}
                 className={cn(
                     "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
                     isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
@@ -427,6 +441,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                         {totalRiskCount}
                     </span>
                 )}
+                <PlanTabLock feature="orders.filters" />
             </button>
 
             {/* Color Scheme Toggle */}

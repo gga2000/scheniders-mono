@@ -11,6 +11,11 @@ const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi
 vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));
 const fetched = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/authed-fetch", () => fetched);
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1" }) }));
+const invalidated = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: invalidated }) }));
+const upgrade = vi.hoisted(() => ({ show: vi.fn() }));
+vi.mock("@/store/use-upgrade-store", () => ({ useUpgradeStore: (pick: (s: typeof upgrade) => unknown) => pick(upgrade) }));
 
 import { BulkUploadModal } from "./bulk-upload-modal";
 
@@ -127,5 +132,24 @@ describe("bulk upload: the Gemini budget", () => {
         fireEvent.change(picker, { target: { files: [new File(["x"], "chat.jpg", { type: "image/jpeg" })] } });
         expect(await screen.findByText("aiReader.storeDay")).toBeTruthy();
         expect(screen.queryByText("x")).toBeNull();
+    });
+});
+
+/** Plans phase 2, round 5: Start reads 10 chat photos a month. */
+describe("bulk upload: Start's photo reads", () => {
+    it("stops at the used-up month, marks the photos left, and opens the upgrade moment once", async () => {
+        answer(read({ customer_name: "زينب علي", phone: "07700000003" }));
+        fetched.authedFetch.mockResolvedValueOnce(new Response(JSON.stringify({ success: false, error: "plan_limit_reached", feature: "orders.screenshots", used: 10, limit: 10 }), { status: 403 }));
+        open(vi.fn<(order: CreateOrderInput) => Promise<CreateOrderResult>>());
+        const picker = document.getElementById("bulk-image-upload");
+        if (!(picker instanceof HTMLInputElement)) throw new Error("no file picker");
+        const files = [0, 1, 2].map((i) => new File(["x"], `chat-${i}.jpg`, { type: "image/jpeg" }));
+        fireEvent.change(picker, { target: { files } });
+        await waitFor(() => expect(upgrade.show).toHaveBeenCalledWith("orders.screenshots"));
+        // The third photo is never sent: the month is used up.
+        expect(fetched.authedFetch).toHaveBeenCalledTimes(2);
+        expect(await screen.findAllByText('gate.orders.screenshots.usedUp {"limit":10}')).toHaveLength(2);
+        expect(upgrade.show).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(invalidated).toHaveBeenCalledWith({ queryKey: ["plan-allowance", "t1", "screenshot_reads"] }));
     });
 });

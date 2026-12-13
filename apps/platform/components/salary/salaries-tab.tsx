@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanGate } from "@/components/plans/plan-gate";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle, Clock, Eye } from "lucide-react";
@@ -42,7 +43,16 @@ function thirtyDaysAgo() {
     return format(subDays(new Date(), 30), "yyyy-MM-dd");
 }
 
+/** Payroll is a Team tool (payroll): Start sees the locked card where it would be. */
 export function SalariesTab() {
+    return (
+        <PlanGate feature="payroll">
+            <SalariesTool />
+        </PlanGate>
+    );
+}
+
+function SalariesTool() {
     const { user } = useAuth();
     const { t } = useLanguage();
     const [periodMode, setPeriodMode] = useState<PeriodMode>("since_last");

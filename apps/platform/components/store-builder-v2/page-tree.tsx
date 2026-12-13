@@ -51,6 +51,8 @@ import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { SETTING_PLAN_FEATURE } from "./setting-plan";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Tree definition                                                      */
@@ -402,6 +404,7 @@ export function PageTree({
         const Icon = item.icon;
         const isActive = item.id === activeSettingId;
         const badge = settingBadges?.[item.id];
+        const planFeature = SETTING_PLAN_FEATURE[item.id];
         return (
             <li key={item.id}>
                 <button
@@ -423,6 +426,7 @@ export function PageTree({
                         <Icon className="h-4 w-4" />
                     </span>
                     <span className="truncate">{t(STRINGS.page_tree[item.labelKey], locale)}</span>
+                    {planFeature && <PlanTabLock feature={planFeature} className="ml-auto" />}
                     {typeof badge === "number" && badge > 0 && (
                         <span
                             data-testid={`page-tree-setting-${item.id}-badge`}

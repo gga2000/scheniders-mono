@@ -3,6 +3,7 @@
 import { Banknote, LayoutDashboard, Receipt, Undo2, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 export const FINANCE_TABS = ["summary", "expenses", "salaries", "returns"] as const;
 export type FinanceTab = (typeof FINANCE_TABS)[number];
@@ -44,6 +45,7 @@ export function FinanceTabs({ active, onChange }: FinanceTabsProps) {
                     >
                         <Icon className="size-4" aria-hidden="true" />
                         {t(`fin.tab.${tab}`)}
+                        {tab === "salaries" && <PlanTabLock feature="payroll" />}
                     </button>
                 );
             })}

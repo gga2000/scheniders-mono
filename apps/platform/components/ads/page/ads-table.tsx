@@ -10,6 +10,7 @@ import { ratio } from "@/lib/ads-report";
 import type { AdsetTotals } from "@/lib/ads-creatives";
 import type { CampaignTotals, MetaAdsReport } from "@/hooks/use-meta-ads";
 import { CARD, CARD_TITLE, PILL, PILL_ADS, PILL_GOOD, PILL_QUIET, SPEND_COLOR } from "./ads-ui";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 export const ADS_LEVELS = ["campaigns", "adsets", "ads"] as const;
 export type AdsLevel = (typeof ADS_LEVELS)[number];
@@ -132,6 +133,7 @@ function standouts(rows: readonly Row[]): { best: string | null; cheap: string |
  */
 export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsTableProps) {
     const { t } = useLanguage();
+    const adsPro = usePlanFeature("ads.pro");
     const dir = useTextDir();
     const hasAdLevel = (adsets?.length ?? 0) > 0;
     const [chosen, setChosen] = useState<AdsLevel | null>(null);
@@ -237,7 +239,8 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                                                 <span className="tabular-nums">{cpr === null ? "—" : formatWhole(cpr)}</span>
                                                 {marks.best === r.id && <span className={cn(PILL, PILL_GOOD)}>{t("adsPage.table.best")}</span>}
                                                 {marks.cheap === r.id && <span className={cn(PILL, PILL_ADS)}>{t("adsPage.table.cheap")}</span>}
-                                                {r.fatigued && (
+                                                {/* The tired-ad mark is Business's advanced ads (ads.pro). */}
+                                                {r.fatigued && adsPro.allowed && (
                                                     <span className={cn(PILL, PILL_QUIET)} title={t("adsPage.table.tired.hint")}>{t("adsPage.table.tired")}</span>
                                                 )}
                                             </span>

@@ -8,6 +8,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { useExpenseCategoryLabel } from "@/hooks/use-expense-category-label";
 import { baghdadDayKey } from "@/lib/order-window";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 interface ExpenseFormModalProps {
     isOpen: boolean;
@@ -35,6 +37,7 @@ export function ExpenseFormModal({
     mode,
 }: ExpenseFormModalProps) {
     const { t } = useLanguage();
+    const recurringTool = usePlanFeature("expenses.pro");
     const categoryLabel = useExpenseCategoryLabel();
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState<ExpenseFormData>({
@@ -234,12 +237,15 @@ export function ExpenseFormModal({
                                 type="checkbox"
                                 id="isRecurring"
                                 checked={formData.is_recurring}
+                                // Marking a cost as repeating is a Team tool (expenses.pro); one already marked can be unmarked.
+                                disabled={!recurringTool.allowed && !formData.is_recurring}
                                 onChange={(e) => setFormData((prev) => ({ ...prev, is_recurring: e.target.checked }))}
-                                className="w-4 h-4 rounded border-[var(--card-border)] text-[var(--foreground)] focus:ring-[var(--pastel-yellow)]"
+                                className="w-4 h-4 rounded border-[var(--card-border)] text-[var(--foreground)] focus:ring-[var(--pastel-yellow)] disabled:opacity-40"
                             />
                             <label htmlFor="isRecurring" className="text-sm text-foreground">
                                 {t("finances.expense.form.recurring")}
                             </label>
+                            <PlanTabLock feature="expenses.pro" />
                         </div>
 
                         {formData.is_recurring && (

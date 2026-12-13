@@ -11,6 +11,8 @@ import { breakEvenCostPerDelivered, type DayRange } from "@/lib/ads-report";
 import { adsStopped, adsTips, linksNeedUpdate, ordersBeforeAndSince, readProfit, type AdStat } from "@/lib/ads-insights";
 import { tokenWarning } from "@/lib/meta-token-warning";
 import { useNetProfitForRange } from "@/hooks/use-net-profit-for-range";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { useOrdersPerDay } from "@/hooks/use-orders-per-day";
 import {
     useMetaAdInsights,
@@ -71,7 +73,12 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
     const { range } = picked;
 
     const sync = useMetaAdsSyncNow();
-    useMetaAdsAutoRefresh(connection.is_active && admin);
+    // On Start (plan switch ads.meta) the numbers already pulled stay; syncing
+    // stops, and «sync» opens the upgrade panel.
+    const adsPlan = usePlanFeature("ads.meta");
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    useMetaAdsAutoRefresh(connection.is_active && admin && adsPlan.allowed);
+    const syncNow = adsPlan.allowed ? () => sync.mutate({ force: true }) : () => showUpgrade("ads.meta");
     const { current, previous } = useMetaAdsRangeReport(range, compare);
     const report = current.data;
     const insights = useMetaAdInsights(range);
@@ -126,7 +133,7 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
                 lastSyncedAt={connection.last_synced_at}
                 syncProblem={!healthy}
                 syncing={sync.isPending}
-                onSync={admin ? () => sync.mutate({ force: true }) : null}
+                onSync={admin ? syncNow : null}
                 onOpenSettings={() => openTab("link")}
                 now={now}
             />
@@ -159,7 +166,7 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
                                 adsManagerHref={adsHref}
                                 onFixLinks={() => openTab("link")}
                                 onReconnect={admin ? () => onOpenSetup("connect") : null}
-                                onRetrySync={admin ? () => sync.mutate({ force: true }) : null}
+                                onRetrySync={admin ? syncNow : null}
                             />
                             <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
                                 <AdsVerdict reading={reading} blocker={blocker} />

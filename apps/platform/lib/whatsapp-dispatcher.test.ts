@@ -14,7 +14,7 @@ import type { Order } from "@/types/order";
 
 const H = vi.hoisted(() => ({
     send: vi.fn(),
-    state: { order: null as Order | null, autoSend: true, confirmation: true },
+    state: { order: null as Order | null, autoSend: true, confirmation: true, plan: "growth" },
     updates: [] as Array<{ table: string; values: Record<string, unknown> }>,
 }));
 
@@ -28,7 +28,9 @@ vi.mock("@/lib/supabase-server", () => ({
                             ? { data: H.state.order, error: null }
                             : table === "app_settings"
                                 ? { data: { value: { enabled: H.state.autoSend, confirmation_enabled: H.state.confirmation } }, error: null }
-                                : { data: null, error: null };
+                                : table === "tenants"
+                                    ? { data: { plan: H.state.plan, status: "active", is_demo: false }, error: null }
+                                    : { data: null, error: null };
                     const chain = { single: result, maybeSingle: result, eq: () => chain };
                     return chain;
                 },
@@ -61,9 +63,11 @@ beforeEach(() => {
     H.send.mockResolvedValue({ success: true, messageId: "m1" });
     H.state.autoSend = true;
     H.state.confirmation = true;
+    H.state.plan = "growth";
     H.updates.length = 0;
     H.state.order = {
         id: "uuid-1",
+        tenant_id: "t1",
         order_id: "7209",
         customer_name: "محمد حسن",
         phone: "07728790786",
@@ -93,6 +97,13 @@ describe("whatsapp-dispatcher in-process dispatch", () => {
 
     it("skips (no send) when auto-send is disabled", async () => {
         H.state.autoSend = false;
+        const r = await dispatchWhatsAppEvent({ orderId: "uuid-1" });
+        expect(r.skipped).toBe(true);
+        expect(H.send).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing for a shop on Start: automatic WhatsApp is a Team tool, whatever its switch says", async () => {
+        H.state.plan = "starter";
         const r = await dispatchWhatsAppEvent({ orderId: "uuid-1" });
         expect(r.skipped).toBe(true);
         expect(H.send).not.toHaveBeenCalled();

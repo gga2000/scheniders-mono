@@ -4,9 +4,14 @@ import { NextRequest, NextResponse } from "next/server";
 const mocks = vi.hoisted(() => ({
     requireRequestCaller: vi.fn(),
     upsert: vi.fn(),
+    planAllowed: true,
 }));
 
 vi.mock("@/lib/auth/require-request-caller", () => ({ requireRequestCaller: mocks.requireRequestCaller }));
+vi.mock("@/lib/plan-gate", () => ({
+    shopHasFeature: async () => ({ ok: true, allowed: mocks.planAllowed }),
+    planLockedBody: (feature: string) => ({ error: "plan_feature_locked", feature }),
+}));
 vi.mock("@/lib/supabase-server", () => ({
     createSupabaseServiceClient: () => ({
         from: () => {
@@ -33,7 +38,10 @@ const req = (method: string, body?: unknown, query = "") =>
 const denied = () => ({ ok: false, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) });
 const admin = { ok: true, userId: "u1", tenantId: "t1", role: "admin", platformAdmin: false };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.planAllowed = true;
+});
 
 describe("staff alert settings", () => {
     it("lets any member read but asks for a store admin to change anything", async () => {
@@ -56,5 +64,21 @@ describe("staff alert settings", () => {
         const res = await POST(req("POST", { phone: "07701234567" }));
         expect(res.status).toBe(403);
         expect(mocks.upsert).not.toHaveBeenCalled();
+    });
+
+    it("on a plan without staff alerts, adding or switching on is refused but switching off and removing stay open", async () => {
+        mocks.requireRequestCaller.mockResolvedValue(admin);
+        mocks.planAllowed = false;
+
+        const add = await POST(req("POST", { phone: "07701234567" }));
+        expect(add.status).toBe(403);
+        expect(await add.json()).toEqual({ error: "plan_feature_locked", feature: "bots.staff" });
+        expect((await PUT(req("PUT", { enabled: true }))).status).toBe(403);
+        expect((await PUT(req("PUT", { enabled: false, numbers: [] }))).status).toBe(403);
+        expect(mocks.upsert).not.toHaveBeenCalled();
+
+        expect((await PUT(req("PUT", { enabled: false }))).status).toBe(200);
+        expect((await DELETE(req("DELETE", undefined, "?phone=07701234567"))).status).toBe(200);
+        expect(mocks.upsert).toHaveBeenCalledTimes(2);
     });
 });

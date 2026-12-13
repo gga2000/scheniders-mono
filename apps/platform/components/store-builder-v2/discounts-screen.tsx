@@ -37,6 +37,11 @@ import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { ScreenHeader, screenHeaderActionCls, settingSwitchCls } from "./screen-header";
 import { removeWithUndo } from "./undo-toast";
 import { useCouponUsage } from "./use-coupon-usage";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useLanguage } from "@/hooks/use-language";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
+import { START_ACTIVE_CODES } from "./setting-plan";
 
 export interface DiscountsScreenProps {
     builder: UseStoreBuilderV2Return;
@@ -87,6 +92,14 @@ export function DiscountsScreen({
     const locale = useResolvedEditorLocale();
     const discounts: DiscountCode[] = builder.config.commerce?.discounts ?? [];
     const usage = useCouponUsage(tenantId);
+    // Start runs one code at a time (plans phase 2, round 4). New codes are
+    // saved switched off at the limit; switching a second one on opens the
+    // upgrade panel. Codes on from the trial keep working (freeze).
+    const { t: tPlan } = useLanguage();
+    const moreCodes = usePlanFeature("store.discounts").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const onCount = discounts.filter((d) => d.enabled !== false).length;
+    const atCodeLimit = !moreCodes && onCount >= START_ACTIVE_CODES;
 
     const setDiscounts = useCallback(
         (next: DiscountCode[]): void => {
@@ -104,10 +117,15 @@ export function DiscountsScreen({
     const addRow = (): void =>
         setDiscounts([
             ...discounts,
-            { code: "", kind: "percent", value: 10, enabled: true },
+            { code: "", kind: "percent", value: 10, enabled: !atCodeLimit },
         ]);
-    const updateRow = (i: number, patch: Partial<DiscountCode>): void =>
+    const updateRow = (i: number, patch: Partial<DiscountCode>): void => {
+        if (patch.enabled === true && discounts[i]?.enabled === false && atCodeLimit) {
+            showUpgrade("store.discounts");
+            return;
+        }
         setDiscounts(discounts.map((d, idx) => (idx === i ? { ...d, ...patch } : d)));
+    };
     const removeRow = (i: number): void =>
         removeWithUndo(discounts, i, setDiscounts, {
             title: t(STRINGS.advanced_chrome.disc_removed, locale),
@@ -157,6 +175,15 @@ export function DiscountsScreen({
                             {t(STRINGS.advanced_chrome.disc_usage_retry, locale)}
                         </button>
                     </p>
+                )}
+
+                {atCodeLimit && (
+                    <PlanLockedRow
+                        feature="store.discounts"
+                        body={tPlan(
+                            onCount > START_ACTIVE_CODES ? "gate.store.discounts.frozen" : "gate.store.discounts.row",
+                        )}
+                    />
                 )}
 
                 {discounts.length === 0 ? (

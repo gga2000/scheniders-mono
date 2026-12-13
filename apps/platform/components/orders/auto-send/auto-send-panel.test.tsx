@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
     playApp: false,
     primeConnected: false,
     failedNoticeOn: true,
+    planAllowed: true,
+    upgradeShown: null as string | null,
 }));
 
 vi.mock("@/hooks/use-language", () => ({
@@ -35,6 +37,13 @@ vi.mock("@/hooks/use-auto-send-status", () => ({
     }),
 }));
 vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => state.playApp }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: state.planAllowed, needs: "growth", plan: state.planAllowed ? "growth" : "starter" }),
+}));
+vi.mock("@/store/use-upgrade-store", () => ({
+    useUpgradeStore: (pick: (s: { show: (feature: string) => void }) => unknown) =>
+        pick({ show: (feature: string) => (state.upgradeShown = feature) }),
+}));
 vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => ({ connected: state.primeConnected }) }));
 vi.mock("@/hooks/use-prime-failed-notice", () => ({
     usePrimeFailedNotice: () => ({ enabled: state.failedNoticeOn, loaded: true, saving: false, setEnabled: vi.fn(() => Promise.resolve(true)) }),
@@ -47,6 +56,8 @@ beforeEach(() => {
     state.problem = null;
     state.playApp = false;
     state.primeConnected = false;
+    state.planAllowed = true;
+    state.upgradeShown = null;
 });
 afterEach(cleanup);
 
@@ -120,5 +131,19 @@ describe("AutoSendPanel", () => {
         state.settings = { ...DEFAULT_AUTO_SEND_SETTINGS, enabled: true, confirmation_enabled: false };
         show();
         expect(screen.getByTestId("auto-send-row-reminder").textContent).toContain("orders.bot.reminder.afterManual");
+    });
+
+    it("on Start shows the bot locked, and the line opens the upgrade panel", () => {
+        state.planAllowed = false;
+        show();
+        const locked = screen.getByTestId("auto-send-plan-locked");
+        expect(locked.textContent).toContain("gate.whatsapp.auto.title");
+        fireEvent.click(locked);
+        expect(state.upgradeShown).toBe("whatsapp.auto");
+    });
+
+    it("shows no plan line on Team", () => {
+        show();
+        expect(screen.queryByTestId("auto-send-plan-locked")).toBeNull();
     });
 });

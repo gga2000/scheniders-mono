@@ -2,6 +2,7 @@
 
 import { DialogTitle } from "@scheniders/ui/dialog";
 import { getBaseOrderId } from "@/lib/utils";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import { cn } from "@/lib/utils";
 import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { formatBaghdadShortDate } from "@/lib/customer-format";
@@ -16,6 +17,7 @@ import { ReplacementBanner } from "../replacement-banner";
 import { AfterSaleLossChip } from "../after-sale-loss-chip";
 import type { OrderDetailsView } from "./use-order-details-model";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 /** One section of OrderDetailsModal. */
 export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
@@ -62,6 +64,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                                     getStatusBadgeStyle()
                                 )}
                             >
+                                <OrderStatusIcon status={order.status} isReturn={order.is_return} />
                                 {orderStatusLabel(order.status, order.is_return)}
                             </button>
 
@@ -278,6 +281,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                     >
                         <MessageCircle className="h-3.5 w-3.5" />
                         {t("chat.discussOrder", "Discuss")}
+                        <PlanTabLock feature="team.chat" />
                     </button>
                     {/* Edit Button */}
                     {!isEditing && (

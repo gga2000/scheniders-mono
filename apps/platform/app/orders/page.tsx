@@ -17,7 +17,7 @@ import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleto
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
-    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, getConfirmBlockingTwin, t, setShowDuplicateModal, setDuplicateOrder, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
+    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
 
     return (
         <AnimatePresence mode="wait">
@@ -114,10 +114,7 @@ export default function OrdersPage() {
                         card, the table and the bulk bar alike. */}
                     <DuplicateConfirmDialog
                         {...duplicateGuard.dialogProps}
-                        onCompare={(order) => {
-                            setDuplicateOrder(order);
-                            setShowDuplicateModal(true);
-                        }}
+                        onCompare={showDuplicates}
                     />
 
                     {/* Scroll to Top Button */}

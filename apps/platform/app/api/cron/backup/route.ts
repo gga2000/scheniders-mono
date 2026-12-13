@@ -3,6 +3,7 @@ import { requireCronAuth } from "@/lib/cron-auth";
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '@/lib/env';
 import { autoBackupFoldersToPrune } from '@/lib/vault-retention';
+import { hasFeature } from '@scheniders/shared/plan-features';
 import { generateBackupCsv, type CsvRow } from '@/lib/backup-csv';
 import { CRON_MONITORS, withCronMonitor } from "@/lib/job-monitor";
 
@@ -130,8 +131,11 @@ async function runScheduled(request: Request) {
             { file: 'customer_notes.csv', source: 'customer_notes', orderBy: 'id' },
         ] as const;
 
-        const { data: tenants, error: tenantsError } = await supabase.from('tenants').select('id');
+        const { data: shops, error: tenantsError } = await supabase.from('tenants').select('id, plan, status, is_demo');
         if (tenantsError) throw tenantsError;
+        // The nightly cloud copy is a Team tool (vault.cloud); a shop on Start
+        // keeps its older copies and backs up by hand from Settings.
+        const tenants = (shops ?? []).filter((shop) => hasFeature(shop, 'vault.cloud'));
 
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         const saved: Record<string, number> = {};
@@ -139,7 +143,7 @@ async function runScheduled(request: Request) {
 
         // One folder per store, one table at a time: a store's backup holds only
         // its own rows, and one bad source or store does not stop the rest.
-        for (const { id: tenantId } of tenants ?? []) {
+        for (const { id: tenantId } of tenants) {
             const folderName = `${tenantId}/auto_csv_${timestamp}`;
             const storeSaved: Record<string, number> = {};
             const storeFailures: { file: string; reason: string }[] = [];
@@ -195,7 +199,7 @@ async function runScheduled(request: Request) {
 
         return NextResponse.json({
             success: true,
-            message: `Automated CSV backup completed for ${(tenants ?? []).length} store(s).`,
+            message: `Automated CSV backup completed for ${tenants.length} store(s).`,
             saved,
         });
 

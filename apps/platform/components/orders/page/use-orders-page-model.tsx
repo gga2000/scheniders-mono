@@ -1,6 +1,7 @@
 "use client";
 
 import { usePersistedToggle } from "@/hooks/use-persisted-toggle";
+import { isAfterSaleOrder } from "@/lib/orders/after-sale-count";
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOrderStore } from "@/store/use-order-store";
@@ -43,6 +44,8 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { drillDays } from "@/lib/orders-date-label";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { orderListTotal } from "@/lib/order-money";
 import type { VirtualizedOrderList } from "@/components/orders/virtualized-order-list";
 
@@ -55,10 +58,25 @@ export function useOrdersPageModel() {
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     // Sub-filters (Type + Products rows) are hidden by default — show only when
     // the merchant clicks the toggle next to the barcode button. Per-device pref.
-    const [showSubFilters, toggleSubFilters] = usePersistedToggle("ordersShowSubFilters");
+    const [subFiltersPref, toggleSubFiltersPref] = usePersistedToggle("ordersShowSubFilters");
     // Ad-channel chips — hidden by default, toggled from the search bar like the
     // sub-filters above. Per-device pref.
-    const [showAdChannels, toggleAdChannels] = usePersistedToggle("ordersShowAdChannels");
+    const [adChannelsPref, toggleAdChannelsPref] = usePersistedToggle("ordersShowAdChannels");
+    // Both rows are filters, which Team opens (orders.filters, round 7): on
+    // Start they stay shut and their toggles open Team's panel. The device
+    // keeps its choice for when the plan opens them again.
+    const filtersPlan = usePlanFeature("orders.filters");
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const showSubFilters = subFiltersPref && filtersPlan.allowed;
+    const showAdChannels = adChannelsPref && filtersPlan.allowed;
+    const toggleSubFilters = useCallback(
+        () => (filtersPlan.allowed ? toggleSubFiltersPref() : showUpgrade("orders.filters")),
+        [filtersPlan.allowed, toggleSubFiltersPref, showUpgrade],
+    );
+    const toggleAdChannels = useCallback(
+        () => (filtersPlan.allowed ? toggleAdChannelsPref() : showUpgrade("orders.filters")),
+        [filtersPlan.allowed, toggleAdChannelsPref, showUpgrade],
+    );
     const [showAdsChips, toggleAdsChips] = usePersistedToggle("ordersShowAdsChips");
     // Order pipeline funnel — hidden by default, surfaced via toolbar toggle.
     // Per-device pref, mirrors the sub-filters pattern above.
@@ -521,6 +539,8 @@ export function useOrdersPageModel() {
     const defFilterStuckTransit = React.useDeferredValue(filterStuckTransit);
     const filterScheduledLater = useOrderStore(s => s.filterScheduledLater);
     const defFilterScheduledLater = React.useDeferredValue(filterScheduledLater);
+    const filterAfterSale = useOrderStore(s => s.filterAfterSale);
+    const defFilterAfterSale = React.useDeferredValue(filterAfterSale);
     const scheduledLater = useScheduledLater();
     const scheduledLaterSet = useMemo(() => new Set(scheduledLater?.ids ?? []), [scheduledLater]);
     const { stuckIds } = useStuckInTransit();
@@ -605,6 +625,11 @@ export function useOrdersPageModel() {
             result = result.filter(o => scheduledLaterSet.has(o.id));
         }
 
+        // 1.7c. Returns and replacements only (lib/orders/after-sale-count.ts).
+        if (defFilterAfterSale) {
+            result = result.filter(isAfterSaleOrder);
+        }
+
         // 1.8. Payment-not-checked queue (lib/orders/payment-check.ts).
         if (defFilterPaymentUnchecked) {
             result = result.filter(o => paymentUncheckedSet.has(o.id));
@@ -627,7 +652,7 @@ export function useOrdersPageModel() {
         }
 
         return result;
-    }, [hookFilteredOrders, defColumnFilters, defFilterDuplicatesOnly, defFilterDueToday, defFilterStuckTransit, stuckIdSet, defFilterScheduledLater, scheduledLaterSet, defFilterPaymentUnchecked, paymentUncheckedSet, defFilterLockTime, lockTimeSet, defFilterWhatsAppUnsent, whatsappUnsentSet, defFilterPrimeBucket, primeRowSets, getCustomerOrderCount, defRiskLevel]);
+    }, [hookFilteredOrders, defColumnFilters, defFilterDuplicatesOnly, defFilterDueToday, defFilterStuckTransit, stuckIdSet, defFilterScheduledLater, scheduledLaterSet, defFilterAfterSale, defFilterPaymentUnchecked, paymentUncheckedSet, defFilterLockTime, lockTimeSet, defFilterWhatsAppUnsent, whatsappUnsentSet, defFilterPrimeBucket, primeRowSets, getCustomerOrderCount, defRiskLevel]);
 
     const filteredOrders = useMemo(() => {
         // A copy: sortDesktopList sorts in place, and preDangerOrders is memoized.
@@ -807,10 +832,17 @@ export function useOrdersPageModel() {
         setOrderForTemplate(o);
         setTemplatePanelOpen(true);
     }, [setOrderForTemplate, setTemplatePanelOpen]);
+    // The warning stays on every plan; the side-by-side window (meter, merge,
+    // the returning customer's panel) is Team's (orders.pro, round 8).
+    const duplicatesPro = usePlanFeature("orders.pro").allowed;
     const showDuplicates = useCallback((o: Order) => {
+        if (!duplicatesPro) {
+            showUpgrade("orders.pro");
+            return;
+        }
         setDuplicateOrder(o);
         setShowDuplicateModal(true);
-    }, [setDuplicateOrder, setShowDuplicateModal]);
+    }, [duplicatesPro, showUpgrade, setDuplicateOrder, setShowDuplicateModal]);
     const mergeWithPrevious = useCallback(async (keepId: string, archiveId: string) => {
         await mergeOrders(keepId, archiveId);
     }, [mergeOrders]);
@@ -868,9 +900,24 @@ export function useOrdersPageModel() {
         return updateOrderStatus(orderId, status, reason);
     };
 
+    // Archiving, deleting and postponing many orders at once is Team's
+    // (orders.bulk, round 7); one order at a time stays open on every plan,
+    // and so do bulk status, shipping and printing.
+    const bulkPlan = usePlanFeature("orders.bulk");
+    const teamBulk = (run: () => Promise<void>) => async () => {
+        if (!bulkPlan.allowed) {
+            showUpgrade("orders.bulk");
+            return;
+        }
+        await run();
+    };
+
     /** Bulk confirm and bulk In Transit, routed through the duplicate guard. */
     const guardedBulkActions = {
         ...bulkActions,
+        archive: teamBulk(bulkActions.archive),
+        remove: teamBulk(bulkActions.remove),
+        reschedule: teamBulk(async () => bulkActions.reschedule()),
         confirm: async () => {
             const ids = Array.from(useOrderStore.getState().selectedOrders);
             const run = () => { void bulkActions.confirm(); };

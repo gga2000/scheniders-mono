@@ -45,6 +45,12 @@ import {
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
+import { useLanguage } from "@/hooks/use-language";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
+import { PlanBadge } from "@/components/plans/plan-badge";
+import { isPagePart, sectionNeedsLibrary, START_SECTION_TYPES } from "./setting-plan";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Public API                                                           */
@@ -67,7 +73,15 @@ export interface SectionPickerProps {
     presets?: SectionPresetRow[];
     /** Called when the merchant clicks the trash icon on a preset. */
     onDeletePreset?: (id: string) => void;
+    /**
+     * Section types already on the store (setting-plan sectionTypesInUse).
+     * On Start they stay addable beside the 20 basic ones; the rest of the
+     * library shows locked and opens the upgrade panel.
+     */
+    typesInUse?: ReadonlySet<string>;
 }
+
+const NO_TYPES: ReadonlySet<string> = new Set();
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Helpers                                                              */
@@ -142,11 +156,26 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
         manifestOverride,
         presets,
         onDeletePreset,
+        typesInUse = NO_TYPES,
     } = props;
 
     const locale = useEditorLocale();
     const { mode, setMode } = useEditorMode();
     const manifest = manifestOverride ?? SECTIONS_MANIFEST;
+    // Start adds 20 basic sections (plans phase 2, round 4); the others
+    // show with their plan and open the upgrade panel instead of adding.
+    const { t: tPlan } = useLanguage();
+    const library = usePlanFeature("store.sections").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const isLocked = useCallback(
+        (entry: Pick<SectionManifestEntry, "type" | "category">): boolean =>
+            !library && sectionNeedsLibrary(entry, typesInUse),
+        [library, typesInUse],
+    );
+    const libraryTotal = useMemo(
+        () => manifest.filter((e) => e.valid_on.length > 0 && !isPagePart(e)).length,
+        [manifest],
+    );
 
     const [query, setQuery] = useState<string>("");
     const [category, setCategory] = useState<CategoryFilter>("all");
@@ -379,6 +408,16 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
                         </div>
                     ) : (
                         <>
+                        {!library && (
+                            <PlanLockedRow
+                                feature="store.sections"
+                                body={tPlan("gate.store.sections.row", {
+                                    count: START_SECTION_TYPES.size,
+                                    total: libraryTotal,
+                                })}
+                                className="mb-4"
+                            />
+                        )}
                         {/* B4: recently-used shelf — only unfiltered view,
                             only types valid on THIS page. */}
                         {!query && category === "all" && (() => {
@@ -404,10 +443,15 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
                                                 key={`recent-${entry.type}`}
                                                 entry={entry}
                                                 valid
+                                                locked={isLocked(entry)}
                                                 testIdPrefix="section-picker-recent"
                                                 storefrontUrl={storefrontUrl}
                                                 locale={locale}
                                                 onPick={() => {
+                                                    if (isLocked(entry)) {
+                                                        showUpgrade("store.sections");
+                                                        return;
+                                                    }
                                                     recordRecent(entry.type);
                                                     onAdd(buildInstance(entry));
                                                     onClose();
@@ -429,10 +473,15 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
                                         key={entry.type}
                                         entry={entry}
                                         valid={isValid}
+                                        locked={isValid && isLocked(entry)}
                                         storefrontUrl={storefrontUrl}
                                         locale={locale}
                                         onPick={() => {
                                             if (!isValid) return;
+                                            if (isLocked(entry)) {
+                                                showUpgrade("store.sections");
+                                                return;
+                                            }
                                             recordRecent(entry.type);
                                             onAdd(buildInstance(entry));
                                             onClose();
@@ -486,6 +535,11 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
                                         key={p.id}
                                         preset={p}
                                         onPick={() => {
+                                            const entry = manifest.find((e) => e.type === p.section_type);
+                                            if (entry && isLocked(entry)) {
+                                                showUpgrade("store.sections");
+                                                return;
+                                            }
                                             onAdd(instantiatePreset(p));
                                             onClose();
                                         }}
@@ -676,6 +730,7 @@ function CategoryChip({
 function SectionCard({
     entry,
     valid,
+    locked = false,
     storefrontUrl,
     locale,
     onPick,
@@ -683,6 +738,8 @@ function SectionCard({
 }: {
     entry: SectionManifestEntry;
     valid: boolean;
+    /** Valid here but not on the shop's plan: a click opens the upgrade panel, no drag. */
+    locked?: boolean;
     storefrontUrl?: string;
     locale: import("@scheniders/shared").LocaleCode;
     onPick: () => void;
@@ -693,8 +750,8 @@ function SectionCard({
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         // Prefix keeps dnd ids unique when the recents shelf repeats a card.
         id: `${testIdPrefix}-drag-${entry.type}`,
-        // Disabled cards can't be dragged.
-        disabled: !valid,
+        // Disabled and locked cards can't be dragged.
+        disabled: !valid || locked,
         data: { manifestType: entry.type, sectionType: entry.type },
     });
     // dnd-kit emits `aria-disabled` in `attributes`; strip it so it
@@ -710,6 +767,7 @@ function SectionCard({
             type="button"
             data-testid={`${testIdPrefix}-${entry.type}`}
             data-valid={valid ? "true" : "false"}
+            data-locked={locked ? "true" : undefined}
             data-dragging={isDragging ? "true" : "false"}
             onClick={onPick}
             disabled={!valid}
@@ -763,7 +821,9 @@ function SectionCard({
                     {sectionDisplayDescription(entry, locale)}
                 </p>
                 <div className="mt-1">
-                    {valid ? (
+                    {locked ? (
+                        <PlanBadge plan="growth" />
+                    ) : valid ? (
                         <span
                             className="inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground opacity-0 shadow-(--card-shadow) transition-opacity group-hover:opacity-100"
                             data-testid={`${testIdPrefix}-${entry.type}-add`}

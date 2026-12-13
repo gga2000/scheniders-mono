@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Check, X, Archive, Eye, EyeOff, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 interface FloatingActionBarProps {
     selectedCount: number;
@@ -119,6 +120,8 @@ export function FloatingActionBar({
                         >
                             <Archive className="w-4 h-4" />
                             {t("common.archive")}
+                            {/* Archiving and deleting many at once is Team's (orders.bulk); the click opens its panel on Start. */}
+                            <PlanTabLock feature="orders.bulk" />
                         </button>
 
                         <div className="h-6 w-px bg-[var(--card-border)]" />
@@ -135,6 +138,7 @@ export function FloatingActionBar({
                             >
                                 <Trash2 className="w-4 h-4" />
                                 {t("common.delete")}
+                                <PlanTabLock feature="orders.bulk" />
                             </button>
                         )}
 

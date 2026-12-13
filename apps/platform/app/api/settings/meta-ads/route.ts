@@ -6,6 +6,7 @@ import { FIRST_SYNC_WINDOW_DAYS, syncMetaAdsForTenant } from "@/lib/meta-ads-syn
 import { fetchTokenHealth, MetaAdsError, type TokenHealth } from "@/lib/meta-ads";
 import { partnerConfig, sharedAccountsForShop } from "@/lib/meta-ads-partner";
 import { withFailureReport } from "@/lib/job-monitor";
+import { planLockedBody, shopHasFeature } from "@/lib/plan-gate";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -22,6 +23,16 @@ const connectSchema = z.object({
 });
 
 const rateSchema = z.object({ usdToIqd });
+
+type Db = ReturnType<typeof createSupabaseServiceClient>;
+
+/** Connecting and syncing Meta ads is a Team tool; null when the shop's plan has it. */
+async function refuseWithoutAdsPlan(db: Db, tenantId: string): Promise<NextResponse | null> {
+    const plan = await shopHasFeature(db, tenantId, "ads.meta");
+    if (!plan.ok) return NextResponse.json({ success: false, error: plan.error }, { status: 500 });
+    if (!plan.allowed) return NextResponse.json({ success: false, ...planLockedBody("ads.meta") }, { status: 403 });
+    return null;
+}
 
 /**
  * Masked status. The token is never returned; only Meta's verdict on it (`tokenHealth`, null when Meta
@@ -74,6 +85,8 @@ async function handlePUT(request: NextRequest) {
     const { adAccountId, link, usdToIqd } = parsed.data;
 
     const db = createSupabaseServiceClient();
+    const locked = await refuseWithoutAdsPlan(db, caller.tenantId);
+    if (locked) return locked;
     const { data: before, error: readError } = await db
         .from("meta_ads_connections")
         .select("ad_account_id, link_kind, access_token")
@@ -155,6 +168,8 @@ async function handlePOST(request: NextRequest) {
     if (!caller.ok) return caller.response;
 
     const db = createSupabaseServiceClient();
+    const locked = await refuseWithoutAdsPlan(db, caller.tenantId);
+    if (locked) return locked;
     const { data: conn, error } = await db
         .from("meta_ads_connections")
         .select("tenant_id, ad_account_id, link_kind, access_token, usd_to_iqd, last_synced_at")

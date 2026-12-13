@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
@@ -7,6 +8,8 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { authedFetch } from "@/lib/authed-fetch";
 import { parseAutoSendSettings, type AutoSendPatch, type AutoSendSettings } from "@/lib/auto-send-settings";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 /**
  * The shop's automatic WhatsApp settings, one cache entry shared by the orders
@@ -62,16 +65,32 @@ export function useAutoSendSettings() {
         // The order cards read the same row through the shop's settings list.
         onSettled: () => qc.invalidateQueries({ queryKey: ["app-settings", tenantId] }),
     });
+    // Automatic WhatsApp is a Team tool (plan switch whatsapp.auto). On Start
+    // the bot shows off whatever was stored (the server sends nothing), and
+    // switching it on opens the upgrade panel instead of saving.
+    const plan = usePlanFeature("whatsapp.auto");
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const settings = useMemo(
+        () => (query.data && !plan.allowed ? { ...query.data, enabled: false } : query.data),
+        [query.data, plan.allowed],
+    );
     return {
         /** Undefined until read (or when the read failed). */
-        settings: query.data,
+        settings,
+        /** The shop's plan has no automatic WhatsApp. */
+        planLocked: !plan.allowed,
         isLoading: query.isLoading,
         isError: query.isError,
         refetch: query.refetch,
         isSaving: mutation.isPending,
         /** Change some fields; the rest stay as they are. A refused save says so in a toast. */
-        patch: (change: AutoSendPatch) =>
-            mutation.mutate(change, { onError: () => toast({ variant: "error", title: t("orders.autoSend.toggleFailed") }) }),
+        patch: (change: AutoSendPatch) => {
+            if (change.enabled === true && !plan.allowed) {
+                showUpgrade("whatsapp.auto");
+                return;
+            }
+            mutation.mutate(change, { onError: () => toast({ variant: "error", title: t("orders.autoSend.toggleFailed") }) });
+        },
         /** The same, for a form that reports its own failure. */
         patchAsync: mutation.mutateAsync,
     };

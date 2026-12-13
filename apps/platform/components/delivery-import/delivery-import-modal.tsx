@@ -10,7 +10,7 @@ import {
     DialogDescription,
 } from "@scheniders/ui/dialog";
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import {
     Upload,
     Loader2,
@@ -23,6 +23,8 @@ import {
     AlertTriangle,
 } from "lucide-react";
 import { useDeliveryImport, type ImportStep } from "@/hooks/use-delivery-import";
+import { allowanceFull, usePlanAllowance } from "@/hooks/use-plan-allowance";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
 import { ImportSummaryTab } from "./import-summary-tab";
 import { ImportReviewTable } from "./import-review-table";
 import { ReconciliationBanner } from "./reconciliation-banner";
@@ -44,6 +46,7 @@ export function DeliveryImportModal({
     onComplete,
 }: DeliveryImportModalProps) {
     const { t } = useLanguage();
+    const dir = useTextDir();
     const {
         step,
         isLoading,
@@ -57,6 +60,7 @@ export function DeliveryImportModal({
         confirmImport,
         reset,
     } = useDeliveryImport();
+    const statements = usePlanAllowance("prime_statements");
 
     const [dragActive, setDragActive] = useState(false);
     const [reviewTab, setReviewTab] = useState<ReviewTab>("summary");
@@ -256,8 +260,17 @@ export function DeliveryImportModal({
                     </div>
                 )}
 
-                {/* Step: Upload */}
-                {step === "upload" && view === "new" && (
+                {/* Step: Upload. Start imports 4 statements a month: the count
+                    under the drop zone, and the locked row once they are used. */}
+                {step === "upload" && view === "new" && statements && allowanceFull(statements) && (
+                    <div className="flex-1 py-8">
+                        <PlanLockedRow
+                            feature="prime.statements"
+                            body={t("gate.prime.statements.row", { used: statements.used, limit: statements.limit })}
+                        />
+                    </div>
+                )}
+                {step === "upload" && view === "new" && !allowanceFull(statements) && (
                     <div className="flex-1 py-8">
                         <div
                             onDragEnter={handleDrag}
@@ -294,6 +307,11 @@ export function DeliveryImportModal({
                                 {t("deliveryImport.upload.supports")}
                             </p>
                         </div>
+                        {statements && (
+                            <p data-testid="statements-count" dir={dir} className="mt-3 text-center text-xs text-muted tabular-nums">
+                                {t("gate.prime.statements.count", { used: statements.used, limit: statements.limit })}
+                            </p>
+                        )}
 
                         {error && (
                             <div className="mt-4 p-4 bg-rose-50 border border-rose-200 rounded-xl dark:bg-rose-900/10 dark:border-rose-900/30">

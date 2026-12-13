@@ -7,6 +7,11 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { PageTemplateEmptyState } from "./page-template-empty-state";
 import { PAGE_TEMPLATES } from "@/lib/page-templates";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 afterEach(() => cleanup());
 
 describe("PageTemplateEmptyState", () => {

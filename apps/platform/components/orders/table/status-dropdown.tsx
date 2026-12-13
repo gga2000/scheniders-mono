@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, memo, useState, useEffect } from 'react';
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { cn } from '@/lib/utils';
 import { TABLE_STATUS_OPTIONS } from './status-options';
 import type { OrderStatus } from '@/lib/supabase';
@@ -38,8 +39,6 @@ export const StatusDropdown = memo(function StatusDropdown({
         );
     }
 
-    const current = TABLE_STATUS_OPTIONS.find(s => s.value === status);
-
     return (
         <div ref={ref} className="relative w-full">
             <button
@@ -50,7 +49,7 @@ export const StatusDropdown = memo(function StatusDropdown({
                     getStatusBadgeStyle(status)
                 )}
             >
-                <span data-status-dot={status} className={cn("w-1.5 h-1.5 rounded-full shrink-0", current?.dot || "bg-gray-400")} />
+                <OrderStatusIcon status={status} />
                 {getOrderStatusLabel(status, language)}
                 <ChevronDown className={cn("w-3 h-3 transition-transform shrink-0", open && "rotate-180")} />
             </button>
@@ -72,7 +71,7 @@ export const StatusDropdown = memo(function StatusDropdown({
                                 opt.value === status ? "bg-gray-50 font-bold" : "hover:bg-gray-50"
                             )}
                         >
-                            <span data-status-dot={opt.value} className={cn("w-2 h-2 rounded-full shrink-0", opt.dot)} />
+                            <OrderStatusIcon status={opt.value} className="h-3.5 w-3.5 text-muted-foreground" />
                             <span className="flex-1">{getOrderStatusLabel(opt.value, language)}</span>
                             {opt.value === status && <Check className="w-3 h-3 text-primary shrink-0" />}
                         </button>

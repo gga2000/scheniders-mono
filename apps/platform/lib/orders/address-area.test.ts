@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressArea } from "./address-area";
+import { addressArea, addressParts } from "./address-area";
 
 describe("addressArea", () => {
     it("takes the first word as the area", () => {
@@ -29,5 +29,32 @@ describe("addressArea", () => {
         expect(addressArea("")).toEqual({ area: "", rest: "" });
         expect(addressArea(null)).toEqual({ area: "", rest: "" });
         expect(addressArea("  زيونه  ")).toEqual({ area: "زيونه", rest: "" });
+    });
+});
+
+describe("addressParts", () => {
+    it("splits area, street and landmark", () => {
+        expect(addressParts("محلة 385، زقاق 3، قرب مخبز الأمل")).toEqual({ area: "محلة 385", street: "زقاق 3", landmark: "قرب مخبز الأمل" });
+        expect(addressParts("الجادرية - قرب جسر الطابقين - نهاية الفرع")).toEqual({ area: "الجادرية", street: "", landmark: "قرب جسر الطابقين - نهاية الفرع" });
+        expect(addressParts("تيراوة / شارع 60 مقابل مطعم صمد")).toEqual({ area: "تيراوة", street: "شارع 60", landmark: "مقابل مطعم صمد" });
+        expect(addressParts("الكريعات الكويتي قرب حسينية ابي تراب")).toEqual({ area: "الكريعات", street: "الكويتي", landmark: "قرب حسينية ابي تراب" });
+    });
+
+    it("leaves addresses without a landmark as they were", () => {
+        expect(addressParts("حي المرور")).toEqual({ area: "حي المرور", street: "", landmark: "" });
+        expect(addressParts("مدينة الصدر قطاع 9")).toEqual({ area: "مدينة الصدر", street: "قطاع 9", landmark: "" });
+        expect(addressParts("")).toEqual({ area: "", street: "", landmark: "" });
+    });
+
+    it("does not take a word that only contains a landmark word", () => {
+        expect(addressParts("الخلفاء شارع 5")).toEqual({ area: "الخلفاء", street: "شارع 5", landmark: "" });
+    });
+
+    it("keeps an address that starts with the landmark word whole", () => {
+        expect(addressParts("قرب جامع الرحمن")).toEqual({ area: "قرب", street: "جامع الرحمن", landmark: "" });
+    });
+
+    it("skips the city and trims a trailing line break", () => {
+        expect(addressParts("بغداد الدوره قرب السوق\n", "بغداد")).toEqual({ area: "الدوره", street: "", landmark: "قرب السوق" });
     });
 });

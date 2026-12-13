@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanGate } from "@/components/plans/plan-gate";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeHome } from "@/hooks/use-prime-home";
 import { usePrimeStatements, type PrimeStatementEntryView } from "@/hooks/use-prime-statements";
@@ -111,7 +112,10 @@ export function PrimeStatementsTab({
                         </span>
                     </div>
                 )}
-                <PrimeMonthReport />
+                {/* The month's report is a Team tool (prime.reports); the statements themselves stay open. */}
+                <PlanGate feature="prime.reports" variant="row">
+                    <PrimeMonthReport />
+                </PlanGate>
             </aside>
             <PrimePaymentDetail paymentId={current} onAskPrime={onAskPrime} />
         </div>

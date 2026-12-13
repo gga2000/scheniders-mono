@@ -17,6 +17,7 @@ import { fetchPaymentReceipt } from "@/lib/billing/fetch-payment-receipt";
 import { paymentReceiptDocument } from "@/lib/billing/payment-receipt";
 import { useQiSavedCard } from "@/hooks/use-qi-topup";
 import { isBillingExempt } from "@/lib/billing-exempt";
+import { isPlanKey } from "@scheniders/shared/plans";
 import { walletRunway } from "@/lib/billing/wallet-runway";
 import { PlanCard } from "./billing/plan-card";
 import { PlanPicker, type PlanMode } from "./billing/plan-picker";
@@ -40,12 +41,17 @@ export function BillingSettings() {
     const { refresh: refreshQiCard } = useQiSavedCard();
     const inTrial = tenant?.status === "trial";
     const { data: trialOrders } = useTrialOrderCount(inTrial);
+    const params = useSearchParams();
     // The lock screen and the trial chip open the page with ?pay=1: straight to the form.
-    const [showTopUp, setShowTopUp] = useState(useSearchParams().get("pay") === "1");
+    const [showTopUp, setShowTopUp] = useState(params.get("pay") === "1");
     // Google Play's copy of the app shows plan and wallet as status only: no
     // top-up, plan change or add-on there (hooks/use-play-app.ts).
     const playApp = usePlayApp();
-    const [choosing, setChoosing] = useState<string | null>(null);
+    // An upgrade moment opens the page with ?choose=<plan>: straight to that plan's dialog.
+    const [choosing, setChoosing] = useState<string | null>(() => {
+        const plan = params.get("choose");
+        return isPlanKey(plan) ? plan : null;
+    });
     // The lock read also says who may pay and change plans (the shop's admins)
     // and what the next payment takes, add-ons included.
     const { data: lock } = useBillingLock();
@@ -219,7 +225,7 @@ export function BillingSettings() {
                         onChoose={setChoosing}
                     />
                     {addonPlan && <AddonsCard plan={addonPlan} paidMonth={paidMonth} canChange={canChange} />}
-                    <PlanChangeDialog plan={choosing} mode={mode} onClose={() => setChoosing(null)} />
+                    <PlanChangeDialog plan={canChange ? choosing : null} mode={mode} onClose={() => setChoosing(null)} />
                 </>
             )}
 

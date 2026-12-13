@@ -9,7 +9,9 @@ import { FullCardActions } from "../full-card-actions";
 import { WhatsAppStepsStrip } from "../whatsapp-steps-strip";
 import type { OrderCardModel } from "../use-order-card-model";
 
-const DIVIDER = "h-16 w-px flex-shrink-0 bg-[var(--card-border)] dark:bg-white/5";
+// Full height, between every block (Ali, alignment round C): the card reads as
+// equal columns whose contents sit centred inside them.
+const DIVIDER = "w-px flex-shrink-0 self-stretch bg-[var(--card-border)] dark:bg-white/5";
 
 /**
  * The new full card's one line (computer screens, 1280 px and wider; Ali,
@@ -24,6 +26,8 @@ export function NewCardRow({ m }: { m: OrderCardModel }) {
             <NewCardCustomer m={m} />
             <div data-card-area="divider" className={DIVIDER} />
             <NewCardMiddle m={m} />
+            {/* The address column only shows on a card 1260 px wide or more; so does its divider. */}
+            <div className={`${DIVIDER} hidden @min-[1260px]/new-card:block`} />
             <NewCardAddress m={m} />
             <NewCardPrice m={m} />
             <div className={DIVIDER} />

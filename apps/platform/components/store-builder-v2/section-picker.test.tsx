@@ -7,9 +7,18 @@ import type { SectionInstance } from "@scheniders/shared";
 import { SectionPicker } from "./section-picker";
 import { SECTIONS_MANIFEST } from "@/lib/sections-manifest";
 import { EditorModeProvider } from "@/lib/editor-mode-context";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { START_SECTION_TYPES } from "./setting-plan";
+
+const plan = vi.hoisted(() => ({ allowed: true }));
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
+}));
 
 afterEach(() => {
     cleanup();
+    plan.allowed = true;
+    useUpgradeStore.getState().hide();
 });
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -250,5 +259,65 @@ describe("SectionPicker", () => {
         expect(img?.getAttribute("src")).toBe(
             "http://localhost:3001/sections/hero_image.svg",
         );
+    });
+});
+
+describe("SectionPicker on Start (plans phase 2, round 4)", () => {
+    function open(pageId: "home" | "product", onAdd: (i: SectionInstance) => void, typesInUse?: ReadonlySet<string>) {
+        render(
+            <SectionPicker open onClose={() => {}} pageId={pageId} onAdd={onAdd} typesInUse={typesInUse} />,
+        );
+    }
+
+    it("lists exactly 20 basic sections, each a real section type", () => {
+        expect(START_SECTION_TYPES.size).toBe(20);
+        for (const type of START_SECTION_TYPES) {
+            const entry = SECTIONS_MANIFEST.find((e) => e.type === type);
+            expect(entry, type).toBeTruthy();
+            expect(entry?.category).not.toBe("page");
+        }
+    });
+
+    it("adds a basic section and opens the upgrade panel for the rest", () => {
+        plan.allowed = false;
+        const onAdd = vi.fn();
+        open("home", onAdd);
+        expect(screen.getByTestId("plan-locked-row-store.sections")).toBeTruthy();
+
+        const video = screen.getByTestId("section-picker-card-hero_video");
+        expect(video.getAttribute("data-locked")).toBe("true");
+        fireEvent.click(video);
+        expect(onAdd).not.toHaveBeenCalled();
+        expect(useUpgradeStore.getState().feature).toBe("store.sections");
+
+        const grid = screen.getByTestId("section-picker-card-product_grid");
+        expect(grid.getAttribute("data-locked")).toBeNull();
+        fireEvent.click(grid);
+        expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps a type the store already shows addable", () => {
+        plan.allowed = false;
+        const onAdd = vi.fn();
+        open("home", onAdd, new Set(["newsletter_inline"]));
+        fireEvent.click(screen.getByTestId("section-picker-card-newsletter_inline"));
+        expect(onAdd).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId("section-picker-card-exit_intent_offer").getAttribute("data-locked")).toBe("true");
+    });
+
+    it("never locks the page's own parts", () => {
+        plan.allowed = false;
+        const onAdd = vi.fn();
+        open("product", onAdd);
+        fireEvent.click(screen.getByTestId("section-picker-card-pdp_gallery"));
+        expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+
+    it("Team adds from the whole library", () => {
+        const onAdd = vi.fn();
+        open("home", onAdd);
+        expect(screen.queryByTestId("plan-locked-row-store.sections")).toBeNull();
+        fireEvent.click(screen.getByTestId("section-picker-card-hero_video"));
+        expect(onAdd).toHaveBeenCalledTimes(1);
     });
 });

@@ -75,6 +75,9 @@ import { SectionEditPanel } from "./section-edit-panel";
 import { SavePresetDialog } from "./save-preset-dialog";
 import { PageTemplateEmptyState } from "./page-template-empty-state";
 import { templatesForPage } from "@/lib/page-templates";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Public API                                                           */
@@ -445,6 +448,7 @@ function SectionRow({
                                     >
                                         <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
                                         {t(STRINGS.section_list.row_save_preset, locale)}
+                                        <PlanTabLock feature="store.design" className="ml-auto" />
                                     </button>
                                 )}
                                 <button
@@ -629,9 +633,20 @@ export function SectionListPanel(props: SectionListPanelProps): React.ReactEleme
     /* ── Save-as-preset dialog state ───────────────────────────── */
     const [presetDialogFor, setPresetDialogFor] = useState<string | null>(null);
 
-    const handleOpenSavePreset = useCallback((id: string): void => {
-        setPresetDialogFor(id);
-    }, []);
+    // Saved section presets open on Team (store.design); presets already
+    // saved stay in the picker on every plan.
+    const presetsOpen = usePlanFeature("store.design").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const handleOpenSavePreset = useCallback(
+        (id: string): void => {
+            if (!presetsOpen) {
+                showUpgrade("store.design");
+                return;
+            }
+            setPresetDialogFor(id);
+        },
+        [presetsOpen, showUpgrade],
+    );
 
     const handleConfirmSavePreset = useCallback(
         (name: string): void => {

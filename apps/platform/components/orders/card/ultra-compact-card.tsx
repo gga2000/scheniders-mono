@@ -16,6 +16,7 @@ import { OrderIdChip } from "./order-id-chip";
 import { useOrderCardModel, type OrderCardProps } from "./use-order-card-model";
 import { deliveryNoteText } from "./delivery-note-line";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 /** Compact level 2 as a list: one dense row with only the essentials. */
 export function UltraCompactCard(props: OrderCardProps) {
@@ -109,6 +110,7 @@ export function UltraCompactCard(props: OrderCardProps) {
                                 getStatusBadgeStyle(order.status),
                                 isReturn && "bg-rose-100 text-rose-700"
                             )}>
+                                <OrderStatusIcon status={order.status} isReturn={isReturn} />
                                 {orderStatusLabel(order.status, isReturn)}
                             </span>
                         </CardStatusMenu>

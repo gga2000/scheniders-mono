@@ -14,14 +14,17 @@ export class NonRetryableError extends Error {}
 
 /** Postgres insufficient_privilege, as PostgREST reports an RLS denial. */
 const PG_INSUFFICIENT_PRIVILEGE = "42501";
+/** Postgres raise_exception: a rule of the database's own (such as the plan's product cap) said no. */
+const PG_RAISE_EXCEPTION = "P0001";
 
 function isNonRetryable(err: unknown): boolean {
     if (err instanceof NonRetryableError) return true;
     if (typeof err !== "object" || err === null) return false;
     const code = (err as { code?: unknown }).code;
     // 42501 is a permission refusal; class 23 (unique, foreign key, check) is a
-    // data conflict. Both fail the same way on every attempt.
-    return code === PG_INSUFFICIENT_PRIVILEGE || (typeof code === "string" && code.startsWith("23"));
+    // data conflict; P0001 is a database rule refusing the write. All fail the
+    // same way on every attempt.
+    return code === PG_INSUFFICIENT_PRIVILEGE || code === PG_RAISE_EXCEPTION || (typeof code === "string" && code.startsWith("23"));
 }
 
 /**

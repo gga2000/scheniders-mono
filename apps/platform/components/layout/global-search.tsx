@@ -48,6 +48,7 @@ import { DemoStoreChip } from "./demo-store-chip";
 import { useHeadroom } from "@/hooks/use-headroom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@scheniders/ui/dropdown-menu";
 import { HEADER_ACTION_CLASS } from "./header-action-button";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 type SearchCategory = "all" | "orders" | "customers" | "products";
 
@@ -334,7 +335,8 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                                     {result.type !== "product" && <Phone className="w-3 h-3" />}
                                                     {result.subtitle}
                                                     {result.status && (
-                                                        <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-semibold", getStatusBadgeStyle(result.status))}>
+                                                        <span className={cn("inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold", getStatusBadgeStyle(result.status))}>
+                                                            <OrderStatusIcon status={result.status} isReturn={result.isReturn} className="h-2.5 w-2.5" />
                                                             {statusLabel(result.status, result.isReturn)}
                                                         </span>
                                                     )}

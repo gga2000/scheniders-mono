@@ -13,6 +13,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { sharedSenderAllows } from "@/lib/interakt";
 import type { AbandonedCartItem, StoreConfigV2 } from "@scheniders/shared";
 import { CRON_MONITORS, withCronMonitor, withFailureReport } from "@/lib/job-monitor";
+import { hasFeature, type PlanSubject } from "@scheniders/shared/plan-features";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -59,13 +60,15 @@ async function sweepAbandonedCarts(): Promise<SweepResult> {
     // that never turned it on used to fill the batch and starve the ones that did.
     const { data: tenants, error: tenantsError } = await db
         .from("tenants")
-        .select("id, store_config_v2")
+        .select("id, plan, status, is_demo, store_config_v2")
         .eq("store_config_v2->commerce->cart_recovery->>enabled", "true");
     if (tenantsError) throw new Error(tenantsError.message);
 
-    // Only stores that can actually send (on the shared number), each with its
-    // own delay, in a fresh order every run so no store is always last.
+    // Only stores whose plan has cart recovery (Team and up) and that can
+    // actually send (on the shared number), each with its own delay, in a
+    // fresh order every run so no store is always last.
     const stores = (tenants ?? [])
+        .filter((t) => hasFeature(t as PlanSubject, "carts.recovery"))
         .map((t) => ({
             id: (t as { id: string }).id,
             cfg: resolveCartRecovery((t as { store_config_v2: StoreConfigV2 | null }).store_config_v2?.commerce?.cart_recovery),

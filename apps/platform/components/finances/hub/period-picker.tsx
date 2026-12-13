@@ -7,17 +7,22 @@ import { cn } from "@/lib/utils";
 import type { FinancePeriod, PresetKey } from "@/hooks/use-finance-period";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { baghdadDayKey } from "@/lib/order-window";
+import { presetRange } from "@/lib/finance/period";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 interface PeriodPickerProps {
     period: FinancePeriod;
     onApplyPreset: (preset: PresetKey) => void;
     onApplyCustom: (start: Date, end: Date) => void;
     onChangeCompareMode: (mode: FinancePeriod["compareMode"]) => void;
+    /** The first day the shop's plan opens (Start, finance.profit): older presets, days and comparisons carry the lock. */
+    oldestDay?: string;
 }
 
 const PRESETS: PresetKey[] = ["today", "yesterday", "last7", "last30", "mtd", "ytd"];
 
-export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCompareMode }: PeriodPickerProps) {
+export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCompareMode, oldestDay }: PeriodPickerProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const [open, setOpen] = useState(false);
@@ -26,6 +31,8 @@ export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCom
     const [customError, setCustomError] = useState<string | null>(null);
     const ref = useRef<HTMLDivElement>(null);
     const today = formatISO(new Date());
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const lockedPreset = (key: PresetKey) => !!oldestDay && baghdadDayKey(presetRange(key).start) < oldestDay;
 
     useEffect(() => {
         setStart(formatISO(period.start));
@@ -76,10 +83,11 @@ export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCom
                             <div className="grid grid-cols-2 gap-1">
                                 {PRESETS.map((key) => {
                                     const active = period.preset === key;
+                                    const locked = lockedPreset(key);
                                     return (
                                         <button
                                             key={key}
-                                            onClick={() => { onApplyPreset(key); setOpen(false); }}
+                                            onClick={() => { if (locked) showUpgrade("finance.profit"); else onApplyPreset(key); setOpen(false); }}
                                             className={cn(
                                                 "flex items-center justify-between px-3 py-2 rounded-lg text-[12px] font-medium transition-colors",
                                                 active
@@ -89,6 +97,7 @@ export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCom
                                         >
                                             {t(`finances.period.${key}`)}
                                             {active && <Check className="w-3 h-3" />}
+                                            {locked && <PlanTabLock feature="finance.profit" />}
                                         </button>
                                     );
                                 })}
@@ -101,6 +110,7 @@ export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCom
                                 <input
                                     type="date"
                                     value={start}
+                                    min={oldestDay}
                                     max={today}
                                     onChange={(e) => setStart(e.target.value)}
                                     className="flex-1 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[12px] text-foreground outline-none focus:border-[var(--ink)]"
@@ -109,6 +119,7 @@ export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCom
                                 <input
                                     type="date"
                                     value={end}
+                                    min={oldestDay}
                                     max={today}
                                     onChange={(e) => setEnd(e.target.value)}
                                     className="flex-1 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-[12px] text-foreground outline-none focus:border-[var(--ink)]"
@@ -138,6 +149,11 @@ export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCom
                                         setCustomError(t("finances.period.errFuture"));
                                         return;
                                     }
+                                    if (oldestDay && start < oldestDay) {
+                                        showUpgrade("finance.profit");
+                                        setOpen(false);
+                                        return;
+                                    }
                                     setCustomError(null);
                                     onApplyCustom(s, e);
                                     setOpen(false);
@@ -154,20 +170,24 @@ export function PeriodPicker({ period, onApplyPreset, onApplyCustom, onChangeCom
                                 <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">{t("finances.period.compare")}</div>
                             </div>
                             <div className="grid grid-cols-3 gap-1">
-                                {(["previous", "yoy", "none"] as const).map((m) => (
+                                {(["previous", "yoy", "none"] as const).map((m) => {
+                                    const locked = !!oldestDay && m !== "none";
+                                    return (
                                     <button
                                         key={m}
-                                        onClick={() => onChangeCompareMode(m)}
+                                        onClick={() => { if (locked) { showUpgrade("finance.profit"); setOpen(false); } else onChangeCompareMode(m); }}
                                         className={cn(
-                                            "px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors",
+                                            "inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors",
                                             period.compareMode === m
                                                 ? "bg-[var(--ink)] text-white"
                                                 : "text-foreground hover:bg-[var(--background)] border border-[var(--card-border)]"
                                         )}
                                     >
                                         {t(`finances.period.compare.${m}`)}
+                                        {locked && <PlanTabLock feature="finance.profit" className="size-3.5" />}
                                     </button>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </div>
                     </motion.div>

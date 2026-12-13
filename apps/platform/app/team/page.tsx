@@ -18,7 +18,8 @@ import { TeamStatStrip } from "@/components/team/team-stat-strip";
 import { EmployeeDrawer } from "@/components/team/employee-drawer";
 import { TeamPageHeader } from "@/components/team/team-page-header";
 import { TeamInviteDialog } from "@/components/team/team-invite-dialog";
-import { TeamViewTabs, type TeamViewMode } from "@/components/team/team-view-tabs";
+import { PlanGate } from "@/components/plans/plan-gate";
+import { TEAM_VIEW_FEATURE, TeamViewTabs, type TeamViewMode } from "@/components/team/team-view-tabs";
 import { LiveActivityTicker, useActivityTicker } from "@/components/team/live-activity-ticker";
 import { TeamRosterTable } from "@/components/team/team-roster-table";
 import { TeamAccessDenied } from "@/components/team/team-access-denied";
@@ -223,37 +224,39 @@ export default function TeamPage() {
                         exit={{ opacity: 0, y: -10 }}
                         className="space-y-6"
                     >
-                        <TeamStatStrip
-                            range={timeRange}
-                            totalActions={teamStats.totalActions}
-                            ordersCreated={teamStats.ordersCreated}
-                            statusChanges={teamStats.statusChanges}
-                            ordersPrinted={teamStats.ordersPrinted}
-                            actionsByDay={actionsTrend}
-                        />
+                        <PlanGate feature={TEAM_VIEW_FEATURE.team}>
+                            <TeamStatStrip
+                                range={timeRange}
+                                totalActions={teamStats.totalActions}
+                                ordersCreated={teamStats.ordersCreated}
+                                statusChanges={teamStats.statusChanges}
+                                ordersPrinted={teamStats.ordersPrinted}
+                                actionsByDay={actionsTrend}
+                            />
 
-                        {/* Roster + live feed */}
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                            <div className="lg:col-span-2">
-                                <TeamRosterTable
-                                    members={leaderboard}
-                                    activeUserIds={activeUserIds}
-                                    now={leaderboardUpdatedAt}
-                                    onSelect={(userId, order) => setSelected({ userId, order })}
-                                />
-                            </div>
+                            {/* Roster + live feed */}
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <div className="lg:col-span-2">
+                                    <TeamRosterTable
+                                        members={leaderboard}
+                                        activeUserIds={activeUserIds}
+                                        now={leaderboardUpdatedAt}
+                                        onSelect={(userId, order) => setSelected({ userId, order })}
+                                    />
+                                </div>
 
-                            {/* Activity Feed (Step 4 + Step 8) */}
-                            <div className="lg:col-span-1">
-                                <TeamActivityFeed
-                                    feed={infiniteActivities}
-                                    actionFilter={actionFilter}
-                                    onActionFilterChange={setActionFilter}
-                                    isNew={isNewActivity}
-                                    resolveName={resolveActorName}
-                                />
+                                {/* Activity Feed (Step 4 + Step 8) */}
+                                <div className="lg:col-span-1">
+                                    <TeamActivityFeed
+                                        feed={infiniteActivities}
+                                        actionFilter={actionFilter}
+                                        onActionFilterChange={setActionFilter}
+                                        isNew={isNewActivity}
+                                        resolveName={resolveActorName}
+                                    />
+                                </div>
                             </div>
-                        </div>
+                        </PlanGate>
                     </motion.div>
                 )}
 
@@ -265,12 +268,14 @@ export default function TeamPage() {
                         exit={{ opacity: 0, x: -20 }}
                         className="space-y-6"
                     >
-                        <TeamAnalyticsTab range={timeRange} insights={rollup.insights} loading={rollup.loading} failed={rollup.failed} />
-                        {employeesAdapter.length >= 2 ? (
-                            <EmployeeComparison employees={employeesAdapter} />
-                        ) : (
-                            <p className="text-center py-10 text-[#6B6B6B] dark:text-gray-400">{t("team.comparison.notEnough")}</p>
-                        )}
+                        <PlanGate feature={TEAM_VIEW_FEATURE.insights}>
+                            <TeamAnalyticsTab range={timeRange} insights={rollup.insights} loading={rollup.loading} failed={rollup.failed} />
+                            {employeesAdapter.length >= 2 ? (
+                                <EmployeeComparison employees={employeesAdapter} />
+                            ) : (
+                                <p className="text-center py-10 text-[#6B6B6B] dark:text-gray-400">{t("team.comparison.notEnough")}</p>
+                            )}
+                        </PlanGate>
                     </motion.div>
                 )}
 
@@ -281,7 +286,9 @@ export default function TeamPage() {
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -20 }}
                     >
-                        <GoalTracking employees={employeesAdapter} />
+                        <PlanGate feature={TEAM_VIEW_FEATURE.goals}>
+                            <GoalTracking employees={employeesAdapter} />
+                        </PlanGate>
                     </motion.div>
                 )}
             </AnimatePresence>

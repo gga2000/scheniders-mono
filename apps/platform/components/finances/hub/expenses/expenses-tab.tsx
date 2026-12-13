@@ -25,6 +25,9 @@ import { Delta } from "@/components/finances/hub/primitives/delta";
 import { Sparkline } from "@/components/finances/hub/primitives/sparkline";
 import type { FinancePeriod } from "@/hooks/use-finance-period";
 import { cn } from "@/lib/utils";
+import { PlanLockedTile, PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 
 interface ExpensesTabProps {
@@ -44,6 +47,9 @@ function diffDays(a: Date, b: Date): number {
 export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: ExpensesTabProps) {
     const { t } = useLanguage();
     const categoryLabel = useExpenseCategoryLabel();
+    // Start keeps the ledger; the breakdown, the repeating-costs radar and the export are Team's (expenses.pro).
+    const expensesPro = usePlanFeature("expenses.pro");
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const { expenses, loading, addExpense, updateExpense, deleteExpense } = useExpenses({
         startDate: dateRangeStrings.startDate,
         endDate: dateRangeStrings.endDate,
@@ -230,12 +236,13 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                 </div>
                 <div className="flex items-center gap-2">
                     <button
-                        onClick={handleExport}
+                        onClick={() => (expensesPro.allowed ? handleExport() : showUpgrade("expenses.pro"))}
                         disabled={expenses.length === 0}
                         className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-[var(--card-bg)] border border-[var(--card-border)] text-foreground hover:border-[var(--ink)] transition-colors disabled:opacity-50"
                     >
                         <Download className="w-4 h-4" />
                         {t("finances.expense.exportCsv")}
+                        <PlanTabLock feature="expenses.pro" />
                     </button>
                     {canEdit && (
                     <button data-guide="add-expense"
@@ -285,6 +292,9 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                 </SectionCard>
             ) : (
                 <>
+                    {!expensesPro.allowed ? (
+                        <PlanLockedTile feature="expenses.pro" title={t("finances.expense.whereTitle")} className="min-h-[180px]" />
+                    ) : (
                     <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
                         <div className="xl:col-span-3">
                             <SectionCard
@@ -303,8 +313,9 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                             />
                         </div>
                     </div>
+                    )}
 
-                    {recurringGroups.length > 0 && (
+                    {expensesPro.allowed && recurringGroups.length > 0 && (
                         <RecurringRadar groups={recurringGroups} />
                     )}
 

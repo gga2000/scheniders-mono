@@ -36,6 +36,7 @@ import { TemplateUpdatesScreen } from "./template-updates-screen";
 import { CustomPagesScreen } from "./custom-pages-screen";
 import { NavBuilderScreen } from "./nav-builder-screen";
 import { I18nScreen } from "./i18n-screen";
+import { SettingPlanGate } from "./setting-plan-gate";
 
 export interface SystemScreenRouterProps {
     screen: SettingsSectionId;
@@ -71,6 +72,7 @@ export function SystemScreenRouter({
     };
     return (
         <ScreenSaveStateProvider value={saveState}>
+            <SettingPlanGate setting={screen} config={builder.config} onClose={onClose}>
             {screen === "brand_kit" ? (
                 <BrandKitEditor
                     value={builder.config.brand_kit}
@@ -133,6 +135,7 @@ export function SystemScreenRouter({
                 // inspector tab and the ?screen= whitelist excludes it.
                 <RedirectsScreen builder={builder} onClose={onClose} />
             )}
+            </SettingPlanGate>
         </ScreenSaveStateProvider>
     );
 }

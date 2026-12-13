@@ -9,6 +9,7 @@ import type { FinanceSummary } from "@/lib/finance/summary";
 import { SummaryView } from "./summary-view";
 
 // The real NumberFlow draws digits in a shadow root jsdom cannot read: render the final formatted text instead.
+vi.mock("@/hooks/use-plan-feature", () => ({ usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }) }));
 vi.mock("@/components/ui/number-ticker", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/components/ui/number-ticker")>()),
     NumberTicker: ({ value, format }: { value: number; format?: Intl.NumberFormatOptions }) => (

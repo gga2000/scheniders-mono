@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { createPrimeClient, isPrimeUnreachable, jwtExpiryMs, PrimeApiError } from "./client";
 
 const config = { baseUrl: "https://prime.test/myp/webapi", systemCode: "SYS", password: "pw", initialToken: "init" };
@@ -58,6 +59,115 @@ describe("createPrimeClient", () => {
 
         expect(await client.shipmentsInfo([7])).toEqual([{ caseid: 7, shipmentStatus: "DELIVERED", stepCode: "DLEIVERD", shipmentCharge: 6000 }]);
         expect(fetchImpl).toHaveBeenCalledTimes(4);
+    });
+
+    it("keeps parallel calls from signing in over each other when Prime ends the old token (SCHENIDERS-37)", async () => {
+        vi.useFakeTimers();
+        try {
+            const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+            // Prime keeps one live token per system account: a sign-in ends the one before it,
+            // and a call is judged when Prime answers it. Delays (ms) per state: first try, retry.
+            let live = "";
+            let logins = 0;
+            const delays: Record<string, number[]> = { BGD: [0, 0], DWN: [30, 0], BBL: [5, 35] };
+            const fetchImpl = vi.fn<typeof fetch>(async (url, init) => {
+                if (String(url).endsWith("/auth/external-system-login")) {
+                    const issued = jwt(future() + ++logins);
+                    await sleep(10);
+                    live = issued;
+                    return json(200, { accessToken: issued });
+                }
+                const { state } = z.object({ state: z.string() }).parse(JSON.parse(String(init?.body)));
+                await sleep(delays[state]?.shift() ?? 0);
+                const auth = (init?.headers as Record<string, string>).Authorization;
+                return auth === `Bearer ${live}`
+                    ? json(200, { shipmentCharge: 5000 })
+                    : json(401, { errorMessage: "رمز الدخول غير صالح أو منتهي الصلاحية" });
+            });
+            const client = createPrimeClient(config, fetchImpl);
+
+            const warm = client.shipmentCharge("m", "KRB", 1000);
+            await vi.runAllTimersAsync();
+            expect(await warm).toBe(5000);
+
+            live = "signed-in-on-another-instance";
+            const fees = Promise.allSettled(["BGD", "DWN", "BBL"].map((state) => client.shipmentCharge("m", state, 1000)));
+            await vi.runAllTimersAsync();
+
+            expect((await fees).map((fee) => (fee.status === "fulfilled" ? fee.value : fee.reason.message))).toEqual([5000, 5000, 5000]);
+            // One sign-in to start, one to replace the token the other instance ended: no more.
+            expect(logins).toBe(2);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    describe("one token for every server instance", () => {
+        /** Prime with one live token per system account: each sign-in ends the one before it. */
+        function fakePrime() {
+            const prime = { live: "", logins: 0 };
+            const fetchImpl = vi.fn<typeof fetch>(async (url, init) => {
+                if (String(url).endsWith("/auth/external-system-login")) {
+                    prime.live = jwt(future() + ++prime.logins);
+                    return json(200, { accessToken: prime.live });
+                }
+                const auth = (init?.headers as Record<string, string>).Authorization;
+                return auth === `Bearer ${prime.live}`
+                    ? json(200, { shipmentCharge: 5000 })
+                    : json(401, { errorMessage: "رمز الدخول غير صالح أو منتهي الصلاحية" });
+            });
+            return { prime, fetchImpl };
+        }
+
+        /** The shared store, as prime_system_session keeps it: a token that expires sooner never replaces a later one. */
+        function memoryStore() {
+            let saved: { token: string; expiresAt: number } | null = null;
+            return {
+                read: vi.fn(async () => saved?.token ?? null),
+                save: vi.fn(async (token: string, expiresAt: Date) => {
+                    if (!saved || saved.expiresAt <= expiresAt.getTime()) saved = { token, expiresAt: expiresAt.getTime() };
+                }),
+            };
+        }
+
+        it("a second instance takes the saved token instead of signing in and ending the first one's", async () => {
+            const { prime, fetchImpl } = fakePrime();
+            const session = memoryStore();
+            const first = createPrimeClient(config, fetchImpl, { session });
+            const second = createPrimeClient(config, fetchImpl, { session });
+
+            expect(await first.shipmentCharge("m", "BGD", 1000)).toBe(5000);
+            expect(await second.shipmentCharge("m", "BGD", 1000)).toBe(5000);
+            expect(await first.shipmentCharge("m", "BGD", 1000)).toBe(5000);
+
+            expect(prime.logins).toBe(1);
+            expect(session.save).toHaveBeenCalledTimes(1);
+        });
+
+        it("when Prime ends the shared token, one instance signs in and the others take its new token", async () => {
+            const { prime, fetchImpl } = fakePrime();
+            const session = memoryStore();
+            const first = createPrimeClient(config, fetchImpl, { session });
+            const second = createPrimeClient(config, fetchImpl, { session });
+            await first.shipmentCharge("m", "BGD", 1000);
+            await second.shipmentCharge("m", "BGD", 1000);
+
+            prime.live = "ended-by-prime";
+            expect(await first.shipmentCharge("m", "BGD", 1000)).toBe(5000);
+            expect(await second.shipmentCharge("m", "BGD", 1000)).toBe(5000);
+            expect(await first.shipmentCharge("m", "BGD", 1000)).toBe(5000);
+
+            expect(prime.logins).toBe(2);
+        });
+
+        it("signs in when the saved token is about to expire", async () => {
+            const { prime, fetchImpl } = fakePrime();
+            const session = memoryStore();
+            await session.save(jwt(Math.floor(Date.now() / 1000) + 60), new Date(Date.now() + 60_000));
+
+            expect(await createPrimeClient(config, fetchImpl, { session }).shipmentCharge("m", "BGD", 1000)).toBe(5000);
+            expect(prime.logins).toBe(1);
+        });
     });
 
     it("turns Prime's validation body into a PrimeApiError with its code", async () => {

@@ -10,6 +10,7 @@ import { orderListTotal } from "@/lib/order-money";
 import { Phone, MapPin, FileText, Package, Clock } from "lucide-react";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useLanguage } from "@/hooks/use-language";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 interface HoverPreviewProps {
     order: Order;
@@ -30,7 +31,8 @@ export const RowHoverPreview = memo(function RowHoverPreview({ order, position }
             {/* Header */}
             <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-bold text-foreground">{order.customer_name}</span>
-                <span className={cn("px-2 py-0.5 text-[11px] font-bold rounded-full", getStatusBadgeStyle(order.status))}>
+                <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full", getStatusBadgeStyle(order.status))}>
+                    <OrderStatusIcon status={order.status} />
                     {orderStatusLabel(order.status)}
                 </span>
             </div>

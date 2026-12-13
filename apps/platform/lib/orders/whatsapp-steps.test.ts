@@ -136,7 +136,7 @@ describe("buildWaView: waiting orders, automatic sending", () => {
         const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z" });
         expect(v?.strip).toMatchObject({
             mode: "running",
-            caption: { kind: "arrived", step: "confirmation", next: { step: "reminder", at: "2026-12-06T11:51:00.000Z" } },
+            caption: { kind: "arrived", step: "confirmation", next: { step: "reminder", at: "2026-12-06T11:51:01.000Z" } },
         });
         if (v?.strip.mode !== "running") throw new Error("running");
         expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "next", "next"]);
@@ -212,13 +212,23 @@ describe("buildWaView: waiting orders, automatic sending", () => {
         const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false } });
         if (v?.strip.mode !== "running") throw new Error("running");
         expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "off", "next"]);
-        expect(v.strip.upcoming).toEqual([{ step: "discount", at: "2026-12-06T15:51:00.000Z" }]);
+        expect(v.strip.upcoming).toEqual([{ step: "discount", at: "2026-12-06T15:51:01.000Z" }]);
     });
 
-    it("promises the reminder at the shop's own hours", () => {
+    it("promises the reminder at the shop's own hours after the confirmation", () => {
         const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminderDelayHours: 2 } });
         if (v?.strip.mode !== "running") throw new Error("running");
-        expect(v.strip.upcoming[0]).toEqual({ step: "reminder", at: "2026-12-06T07:51:00.000Z" });
+        expect(v.strip.upcoming[0]).toEqual({ step: "reminder", at: "2026-12-06T07:51:01.000Z" });
+    });
+
+    it("after a failed confirmation sent again by hand the next day, promises the reminder the shop's hours after that send", () => {
+        const rows = [
+            row({ status: "failed", error: "Interakt API returned invalid response (HTTP 502)", created_at: "2026-12-06T06:01:00.000Z" }),
+            ...send("m-again", "cod_order_confirm_v3", "2026-12-07T07:28:58.000Z", [["delivered", "2026-12-07T07:31:40.000Z"]], { source: "interakt-send", sent_by: "user-noor" }),
+        ];
+        const v = view(rows, { now: "2026-12-07T07:30:00.000Z" });
+        if (v?.strip.mode !== "running") throw new Error("running");
+        expect(v.strip.upcoming[0]).toEqual({ step: "reminder", at: "2026-12-07T13:28:58.000Z" });
     });
 
     it("promises no discount after the reminder when the shop switched discounts off", () => {

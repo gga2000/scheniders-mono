@@ -5,7 +5,8 @@ import { toast } from "@/hooks/use-toast";
 import { getBaseOrderId } from "@/lib/utils";
 import { slotToSave } from "@/lib/whatsapp-contact";
 import { FUTURE_ORDER_DATE_CODE, isFutureInstant } from "@/lib/order-date-guard";
-import { discountForRule, inferDiscountRule, type DiscountRule } from "@/lib/orders/discount-rule";
+import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
+import { discountForTotal, linesForTotal } from "@/lib/orders/order-total";
 import type { PickedOrderLine } from "@/types/order";
 
 interface UseOrderDetailsFormProps {
@@ -222,6 +223,23 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         setFormData((prev) => ({ ...prev, ...moneyFor((prev.items || order.items || []) as OrderItem[], 0, rule) }));
     };
 
+    /**
+     * The total typed by hand (delivery included). Lower than the products is
+     * a discount; higher raises the product prices and drops any discount.
+     */
+    const setOrderTotal = (wanted: number, delivery: number) => {
+        if (!order) return;
+        const items = (formData.items || order.items || []) as OrderItem[];
+        const subtotal = linesSubtotal(items);
+        if (wanted - delivery > subtotal) {
+            const raised = linesForTotal(items, wanted - delivery);
+            setDiscountRule(NO_DISCOUNT);
+            setFormData((prev) => ({ ...prev, items: raised, ...moneyFor(raised, 0, NO_DISCOUNT) }));
+        } else {
+            applyDiscountRule({ kind: "amount", amount: discountForTotal(wanted, subtotal, delivery) });
+        }
+    };
+
     return {
         isEditing,
         setIsEditing,
@@ -239,6 +257,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         handleProductSelect,
         discountRule,
         applyDiscountRule,
+        setOrderTotal,
         showProductPicker,
         setShowProductPicker,
         orderDateError,

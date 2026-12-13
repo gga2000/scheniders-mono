@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { extractOrderFromImage } from "@/lib/gemini-order-extractor";
 import { spendGeminiCall } from "@/lib/gemini-budget";
+import { giveBackScreenshotRead, takeScreenshotRead } from "@/lib/plan-allowance";
 import { readNewTrialStore } from "@/lib/auth/new-trial-store";
 import type { GeminiRefusalCode } from "@/lib/gemini-refusal";
 import {
@@ -202,6 +203,11 @@ const GEMINI_REFUSAL_TEXT: Record<GeminiRefusalCode, string> = {
     gemini_budget_unreadable: "ما كدرنا نقرا الصورة هسه. جرّب مرة ثانية بعد دقيقة.",
 };
 
+/** Start's month of photo reads is used up (orders.screenshots, 10 a month). */
+function photoMonthUsedText(used: number, limit: number): string {
+    return `خلصت قراءات الصور لهالشهر (${used} من ${limit}). باقة الفريق تقرا الصور بلا حد، وهسه تكدر تسوّي الطلب من التطبيق.`;
+}
+
 async function startNewOrderFromPhoto(
     msg: TgMessage,
     link: EmployeeLink,
@@ -229,8 +235,20 @@ async function startNewOrderFromPhoto(
         console.error(`[telegram] store age check unavailable: ${store.error}`);
         return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT.gemini_budget_unreadable);
     }
+    // Start reads 10 chat photos a month (orders.screenshots), counted before
+    // Google is asked and given back when no read comes of it.
+    const db = createSupabaseServiceClient();
+    const allowance = await takeScreenshotRead(db, link.tenant_id);
+    if (!allowance.ok) {
+        if ("error" in allowance) {
+            console.error(`[telegram] photo reads could not be counted: ${allowance.error}`);
+            return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT.gemini_budget_unreadable);
+        }
+        return editMessageText(msg.chat.id, working.message_id, photoMonthUsedText(allowance.used, allowance.limit));
+    }
     const spend = await spendGeminiCall(link.tenant_id, { newTrial: store.newTrial });
     if (!spend.ok) {
+        await giveBackScreenshotRead(db, link.tenant_id, allowance.month);
         return editMessageText(msg.chat.id, working.message_id, GEMINI_REFUSAL_TEXT[spend.code]);
     }
 
@@ -249,6 +267,7 @@ async function startNewOrderFromPhoto(
     } catch (err) {
         // Google's error names the models and the key's state: logged, never sent (audit N-05, C-07).
         console.error("[telegram] Gemini could not read the photo:", err);
+        await giveBackScreenshotRead(db, link.tenant_id, allowance.month);
         return editMessageText(msg.chat.id, working.message_id, `❌ ${arabic("telegram.bot.readFailed")}`);
     }
 

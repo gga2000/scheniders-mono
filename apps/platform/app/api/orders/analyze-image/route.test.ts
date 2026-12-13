@@ -16,6 +16,8 @@ const db = vi.hoisted(() => ({
 }));
 // consume_ai_budget, behind the real lib/gemini-budget.
 const budget = vi.hoisted(() => ({ answer: vi.fn() }));
+// take_screenshot_read / give_back_screenshot_read, behind the real lib/plan-allowance.
+const allowance = vi.hoisted(() => ({ answer: vi.fn() }));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: vi.fn(),
     createSupabaseServerClientWithToken: (token: string) => {
@@ -33,7 +35,10 @@ vi.mock("@/lib/supabase-server", () => ({
         };
     },
     createSupabaseServiceClient: () => ({
-        rpc: (name: string, args: Record<string, unknown>) => ({ single: async () => budget.answer(name, args) }),
+        rpc: (name: string, args: Record<string, unknown>) =>
+            name.endsWith("screenshot_read")
+                ? Promise.resolve(allowance.answer(name, args))
+                : { single: async () => budget.answer(name, args) },
     }),
 }));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({
@@ -110,6 +115,10 @@ beforeEach(() => {
     vi.clearAllMocks();
     store.newTrial = false;
     budget.answer.mockResolvedValue({ data: { allowed: true, refused: null, reset_at: IN_15_MINUTES(), never_paid: false, half_crossed: false }, error: null });
+    allowance.answer.mockImplementation((name: string) =>
+        name === "take_screenshot_read"
+            ? { data: { allowed: true, used: 1, limit: null, month: "2026-12-01" }, error: null }
+            : { data: null, error: null });
     vi.mocked(verifyAccessToken).mockResolvedValue({ user: { id: "u1" }, error: null } as never);
     vi.mocked(extractOrderFromImage).mockResolvedValue(read);
     Object.assign(db, { allowed: true, tokens: [], steps: [], products: shopProducts, error: null });
@@ -186,6 +195,38 @@ describe("POST /api/orders/analyze-image", () => {
         vi.mocked(console.warn).mockRestore();
     });
 
+    /** Plans phase 2, round 5: Start reads 10 chat photos a month. */
+    it("403s with the plan's numbers, before reading the photo or spending AI, once Start's month is used up", async () => {
+        allowance.answer.mockReturnValueOnce({ data: { allowed: false, used: 10, limit: 10, month: "2026-12-01" }, error: null });
+        const res = await POST(req() as never);
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ success: false, error: "plan_limit_reached", feature: "orders.screenshots", used: 10, limit: 10 });
+        expect(budget.answer).not.toHaveBeenCalled();
+        expect(extractOrderFromImage).not.toHaveBeenCalled();
+        expect(db.steps).toEqual([]);
+    });
+
+    it("counts the photo for the session's store before Google is asked, and keeps it when the read comes back", async () => {
+        await analyzed(await POST(req() as never));
+        expect(allowance.answer.mock.calls).toEqual([["take_screenshot_read", { p_tenant_id: "t1" }]]);
+    });
+
+    it("gives the photo back when the AI day refuses it", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        budget.answer.mockResolvedValueOnce({ data: { allowed: false, refused: "store", reset_at: IN_15_MINUTES(), never_paid: false }, error: null });
+        expect((await POST(req() as never)).status).toBe(429);
+        expect(allowance.answer).toHaveBeenLastCalledWith("give_back_screenshot_read", { p_tenant_id: "t1", p_month: "2026-12-01" });
+        vi.mocked(console.warn).mockRestore();
+    });
+
+    it("refuses (503) without calling Google when the photos cannot be counted", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        allowance.answer.mockReturnValueOnce({ data: null, error: { message: "db down" } });
+        expect((await POST(req() as never)).status).toBe(503);
+        expect(extractOrderFromImage).not.toHaveBeenCalled();
+        logged.mockRestore();
+    });
+
     it("refuses (503) when the limiter cannot answer, without calling Gemini", async () => {
         vi.mocked(consumeRateLimit).mockResolvedValueOnce({
             allowed: true, remaining: 60, resetAt: null, retryAfterSeconds: 0, error: "db down",
@@ -260,6 +301,8 @@ describe("POST /api/orders/analyze-image: the store's products (A11)", () => {
         const res = await POST(req() as never);
         expect(res.status).toBe(502);
         expect(await res.json()).toEqual({ error: "Failed to analyze image" });
+        // A failed read is no read: the month gets the photo back.
+        expect(allowance.answer).toHaveBeenLastCalledWith("give_back_screenshot_read", { p_tenant_id: "t1", p_month: "2026-12-01" });
         logged.mockRestore();
     });
 });

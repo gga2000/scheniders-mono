@@ -6,6 +6,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { syncMetaAdsForTenant } from "@/lib/meta-ads-sync";
 import { CRON_MONITORS, withCronMonitor } from "@/lib/job-monitor";
 import { reportDeferredStores, storeBudget } from "@/lib/cron-budget";
+import { shopsWithFeature } from "@/lib/plan-gate";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -18,7 +19,7 @@ export const maxDuration = 60;
 async function syncAllTenants(): Promise<NextResponse> {
     const spent = storeBudget(maxDuration);
     const db = createSupabaseServiceClient();
-    const { data: connections, error } = await db
+    const { data: all, error } = await db
         .from("meta_ads_connections")
         .select("tenant_id, ad_account_id, link_kind, access_token, usd_to_iqd")
         .eq("is_active", true)
@@ -26,6 +27,10 @@ async function syncAllTenants(): Promise<NextResponse> {
         // to the back instead of taking every run's time.
         .order("updated_at", { ascending: true, nullsFirst: true });
     if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    // Meta ad spend is a Team tool: a shop on Start keeps its connection and
+    // its past numbers, and syncing starts again the moment it moves up.
+    const open = await shopsWithFeature(db, all.map((c) => c.tenant_id), "ads.meta");
+    const connections = all.filter((c) => open.has(c.tenant_id));
 
     let synced = 0;
     let failed = 0;

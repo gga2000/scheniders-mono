@@ -7,6 +7,11 @@ import type { PageId, Breakpoint, LocaleCode, StoreConfigV2 } from "@scheniders/
 import { emptyStoreConfigV2 } from "@scheniders/shared";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 // The hook touches the live supabase client at import time, which in turn
 // reads NEXT_PUBLIC_SUPABASE_URL via the env loader. Stub the supabase
 // module so we never reach env validation in the test environment.

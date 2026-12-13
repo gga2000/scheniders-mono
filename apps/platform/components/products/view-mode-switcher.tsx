@@ -5,6 +5,9 @@ import { BarChart3, Check, ChevronDown, Columns3, FolderTree, Grid3X3, List } fr
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { useProductStore, type ViewMode } from "@/store/use-product-store";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 const PRIMARY = [
     { mode: "grid", icon: Grid3X3, label: "products.views.grid" },
@@ -34,6 +37,13 @@ export function ViewModeSwitcher({ canSeeHeatmap }: ViewModeSwitcherProps) {
     const viewMode = useProductStore((s) => s.viewMode);
     const setViewMode = useProductStore((s) => s.setViewMode);
     const more = MORE.filter((v) => v.mode !== "heatmap" || canSeeHeatmap);
+    // The margin heatmap is Business's advanced analytics; on a lower plan it carries the lock.
+    const analyticsPro = usePlanFeature("analytics.pro");
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const choose = (mode: ViewMode) => {
+        if (mode === "heatmap" && !analyticsPro.allowed) showUpgrade("analytics.pro");
+        else setViewMode(mode);
+    };
     const activeMore = more.find((v) => v.mode === viewMode);
 
     return (
@@ -74,11 +84,12 @@ export function ViewModeSwitcher({ canSeeHeatmap }: ViewModeSwitcherProps) {
                         sideOffset={6}
                         className="z-50 w-52 bg-[var(--card-bg)] rounded-xl shadow-lg border border-[var(--card-border)] p-1"
                     >
-                        <DropdownMenu.RadioGroup value={viewMode} onValueChange={(v) => setViewMode(v as ViewMode)}>
+                        <DropdownMenu.RadioGroup value={viewMode} onValueChange={(v) => choose(v as ViewMode)}>
                             {more.map(({ mode, icon: Icon, label }) => (
                                 <DropdownMenu.RadioItem key={mode} value={mode} className={itemClasses}>
                                     <Icon className="w-4 h-4 text-muted" />
                                     <span className="flex-1">{t(label)}</span>
+                                    {mode === "heatmap" && <PlanTabLock feature="analytics.pro" />}
                                     <DropdownMenu.ItemIndicator>
                                         <Check className="w-4 h-4" />
                                     </DropdownMenu.ItemIndicator>

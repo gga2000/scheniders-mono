@@ -22,6 +22,9 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { useOrderReasons, useReasonUsage } from "@/hooks/use-order-reasons";
 import { useShieldCountingReasons } from "@/hooks/use-shield-excuse";
 import { ReasonListEditor } from "@/components/orders/reason-list-editor";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import {
     reasonUsageCount,
     reasonColorDot,
@@ -72,7 +75,11 @@ export function CancellationReasonDialog({
     const isAdmin = can(PERMISSIONS.ACCESS_SETTINGS);
 
     const { reasons: allReasons, isFallback, isLoading } = useOrderReasons(kind, { enabled: open });
-    const { usage } = useReasonUsage(kind, { enabled: open });
+    // Editing the reasons and the count beside each are Team's (orders.pro,
+    // round 8). Picking a reason stays open on every plan.
+    const reasonsPro = usePlanFeature("orders.pro").allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const { usage } = useReasonUsage(kind, { enabled: open && reasonsPro });
     const reduceMotion = useReducedMotion();
 
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -92,9 +99,10 @@ export function CancellationReasonDialog({
 
     const counts = useMemo(() => {
         const m: Record<string, number> = {};
+        if (!reasonsPro) return m;
         for (const r of activeReasons) m[r.id] = reasonUsageCount(usage, r);
         return m;
-    }, [activeReasons, usage]);
+    }, [activeReasons, usage, reasonsPro]);
     const maxCount = useMemo(
         () =>
             Math.max(
@@ -269,12 +277,12 @@ export function CancellationReasonDialog({
                             {isAdmin && (
                                 <button
                                     type="button"
-                                    onClick={() => setEditMode((v) => !v)}
+                                    onClick={() => (reasonsPro ? setEditMode((v) => !v) : showUpgrade("orders.pro"))}
                                     title={editMode ? t("orders.cxl.done") : t("orders.cxl.editReasons")}
                                     aria-label={editMode ? t("orders.cxl.finishEditing") : t("orders.cxl.editReasons")}
                                     aria-pressed={editMode}
                                     className={cn(
-                                        "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+                                        "relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
                                         editMode
                                             ? isReject
                                                 ? "bg-orange-500 text-white"
@@ -283,6 +291,7 @@ export function CancellationReasonDialog({
                                     )}
                                 >
                                     {editMode ? <Check className="h-4 w-4" /> : <Pencil className="h-3.5 w-3.5" />}
+                                    <PlanTabLock feature="orders.pro" className="absolute -bottom-1 -right-1 size-3.5" />
                                 </button>
                             )}
                             <button
@@ -298,7 +307,7 @@ export function CancellationReasonDialog({
 
                     {/* Reasons: scroll only when the screen is too short for all of them */}
                     <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3 pt-3">
-                        {editMode ? (
+                        {editMode && reasonsPro ? (
                             <ReasonListEditor
                                 kind={kind}
                                 reasons={allReasons}

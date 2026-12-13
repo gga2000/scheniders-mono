@@ -5,7 +5,9 @@ import { Search, X } from "lucide-react";
 import { SETTINGS_SECTION_ICONS } from "@/components/settings/settings-icons";
 import { useLanguage } from "@/hooks/use-language";
 import type { SettingsAttentionItem } from "@/lib/settings-attention";
+import { PlanTabLock } from "@/components/plans/plan-gate";
 import {
+    SECTION_PLAN_FEATURE,
     SETTINGS_GROUPS,
     SETTINGS_SECTIONS,
     searchSettings,
@@ -149,6 +151,7 @@ function NavItem({
     const Icon = SETTINGS_SECTION_ICONS[id];
     const on = id === active;
     const title = SETTINGS_SECTIONS.find((s) => s.id === id)?.title ?? "";
+    const feature = SECTION_PLAN_FEATURE[id];
     return (
         <button
             type="button"
@@ -161,6 +164,7 @@ function NavItem({
         >
             <Icon className={cn("h-4 w-4 shrink-0", on ? "text-white" : "text-muted-foreground")} />
             <span className="truncate">{t(title)}</span>
+            {feature && <PlanTabLock feature={feature} className="ml-auto" />}
             {count > 0 && (
                 <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white">
                     {count}

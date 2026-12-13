@@ -8,6 +8,7 @@ import {
 } from "@/lib/auto-send-settings";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { withFailureReport } from "@/lib/job-monitor";
+import { planLockedBody, shopHasFeature } from "@/lib/plan-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,14 @@ async function handlePUT(request: NextRequest) {
     const parsed = autoSendPatchSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
         return NextResponse.json({ error: "Invalid auto-send settings", issues: parsed.error.issues }, { status: 400 });
+    }
+
+    // Turning automatic sending on needs a plan that has it; turning it off,
+    // and every other field, stays open on every plan.
+    if (parsed.data.enabled === true) {
+        const plan = await shopHasFeature(supabaseAdmin(), caller.tenantId, "whatsapp.auto");
+        if (!plan.ok) return NextResponse.json({ error: plan.error }, { status: 500 });
+        if (!plan.allowed) return NextResponse.json(planLockedBody("whatsapp.auto"), { status: 403 });
     }
 
     const stored = await readStored(caller.tenantId);

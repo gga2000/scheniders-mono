@@ -49,6 +49,8 @@ import { BRAND_THEMES, type BrandTheme } from "@/lib/brand-themes";
 import { STRINGS, t as tChrome, tFormat as tChromeFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { PlanLockedRow } from "@/components/plans/plan-gate";
 import {
     extractPaletteFromLogo,
     isValidHex,
@@ -116,6 +118,7 @@ export function BrandKitEditor(props: BrandKitEditorProps): ReactElement {
     const { value, onChange, tenantId, onClose } = props;
     const chromeLocale = useResolvedEditorLocale();
     const { mode: editorMode } = useEditorMode();
+    const design = usePlanFeature("store.design");
 
     /** Apply a curated theme: colors + typography + shape in one undoable change. */
     const applyTheme = useCallback(
@@ -540,6 +543,15 @@ export function BrandKitEditor(props: BrandKitEditorProps): ReactElement {
                     </div>
                 </Card>
 
+                {/* Fonts, shape, motion and voice open on Team (store.design).
+                    Below it the store keeps what is set; the cards show it,
+                    frozen, under one locked line. */}
+                {!design.allowed && <PlanLockedRow feature="store.design" />}
+                <fieldset
+                    disabled={!design.allowed}
+                    data-testid="brand-kit-design-tools"
+                    className={cn("min-w-0 space-y-5", !design.allowed && "opacity-60")}
+                >
                 {/* Typography */}
                 <Card
                     title={tChrome(STRINGS.brand_kit.card_typography, chromeLocale)}
@@ -943,6 +955,7 @@ export function BrandKitEditor(props: BrandKitEditorProps): ReactElement {
                         />
                     </div>
                 </Card>
+                </fieldset>
             </div>
 
             {/* Right: live preview */}

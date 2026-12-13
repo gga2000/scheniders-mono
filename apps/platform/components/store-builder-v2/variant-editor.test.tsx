@@ -6,6 +6,11 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { z } from "zod";
 import type { Variant } from "@scheniders/shared";
 
+// Plans phase 2: these tests run on a plan that opens every store tool.
+vi.mock("@/hooks/use-plan-feature", () => ({
+    usePlanFeature: () => ({ allowed: true, needs: "growth", plan: "growth" }),
+}));
+
 vi.mock("@/lib/supabase", () => ({
     supabase: {
         storage: {

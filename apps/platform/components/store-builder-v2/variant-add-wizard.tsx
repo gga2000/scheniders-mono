@@ -52,6 +52,9 @@ import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { VARIANT_KIND_ICON } from "./variant-list";
+import { PlanTabLock } from "@/components/plans/plan-gate";
+import { useVariantKindGate } from "./setting-plan-gate";
+import { variantKindFeature } from "./setting-plan";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Kind catalog                                                         */
@@ -364,13 +367,18 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
         return () => window.removeEventListener("keydown", onKey);
     }, [open, onClose]);
 
+    const kindGate = useVariantKindGate();
     const handlePickKind = useCallback((next: VariantKind): void => {
+        if (!kindGate.allowed(next)) {
+            kindGate.upgrade(next);
+            return;
+        }
         setKind(next);
         setState(initialKindState(next));
         setOverrideSeed({});
         setLabel("");
         setStep(2);
-    }, []);
+    }, [kindGate]);
 
     /**
      * Preset shortcuts — Iraqi-merchant-friendly entry points that pre-
@@ -387,6 +395,11 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
                 | "ramadan"
                 | "whatsapp_first",
         ): void => {
+            const presetKind = PRESET_KIND[preset];
+            if (!kindGate.allowed(presetKind)) {
+                kindGate.upgrade(presetKind);
+                return;
+            }
             switch (preset) {
                 case "holiday": {
                     setKind("time_window");
@@ -489,7 +502,7 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
                 }
             }
         },
-        [experiments, locale, onCreateExperimentForPreset, sectionType],
+        [experiments, kindGate, locale, onCreateExperimentForPreset, sectionType],
     );
 
     const condition = useMemo<VariantCondition | null>(
@@ -682,6 +695,16 @@ interface Step1Props {
     sectionType?: string;
 }
 
+/** The rule each preset makes, so its plan lock and gate match the rule's. */
+const PRESET_KIND = {
+    holiday: "time_window",
+    mobile: "breakpoint",
+    governorate: "governorate",
+    ab_test: "ab_test",
+    ramadan: "time_window",
+    whatsapp_first: "breakpoint",
+} as const satisfies Record<string, VariantKind>;
+
 /** Section types where the WhatsApp-first preset makes sense. */
 const WHATSAPP_FIRST_SECTION_TYPES: readonly string[] = [
     "hero_image",
@@ -719,6 +742,7 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                 className="grid grid-cols-1 gap-3 sm:grid-cols-2"
             >
                 <PresetCard
+                    kind={PRESET_KIND.holiday}
                     testId="variant-add-wizard-preset-holiday"
                     Icon={Calendar}
                     tone="amber"
@@ -727,6 +751,7 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                     onClick={() => onPickPreset("holiday")}
                 />
                 <PresetCard
+                    kind={PRESET_KIND.mobile}
                     testId="variant-add-wizard-preset-mobile"
                     Icon={Smartphone}
                     tone="sky"
@@ -735,6 +760,7 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                     onClick={() => onPickPreset("mobile")}
                 />
                 <PresetCard
+                    kind={PRESET_KIND.governorate}
                     testId="variant-add-wizard-preset-governorate"
                     Icon={MapPin}
                     tone="emerald"
@@ -743,6 +769,7 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                     onClick={() => onPickPreset("governorate")}
                 />
                 <PresetCard
+                    kind={PRESET_KIND.ab_test}
                     testId="variant-add-wizard-preset-ab_test"
                     Icon={FlaskConical}
                     tone="violet"
@@ -751,6 +778,7 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                     onClick={() => onPickPreset("ab_test")}
                 />
                 <PresetCard
+                    kind={PRESET_KIND.ramadan}
                     testId="variant-add-wizard-preset-ramadan"
                     Icon={Moon}
                     tone="violet"
@@ -760,7 +788,8 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                 />
                 {showWhatsappPreset && (
                     <PresetCard
-                        testId="variant-add-wizard-preset-whatsapp_first"
+                        kind={PRESET_KIND.whatsapp_first}
+                    testId="variant-add-wizard-preset-whatsapp_first"
                         Icon={MessageCircle}
                         tone="emerald"
                         title={t(
@@ -802,7 +831,10 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                                 >
                                     <KindCardIcon kind={c.kind} />
                                     <div className="min-w-0 flex-1">
-                                        <div className="text-sm font-semibold">{c.title}</div>
+                                        <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+                                            {c.title}
+                                            <PlanTabLock feature={variantKindFeature(c.kind)} />
+                                        </div>
                                         <div className="mt-0.5 text-[11px] text-foreground/80">
                                             {c.description}
                                         </div>
@@ -846,6 +878,8 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
 /* ─────────────────────────────────────────────────────────────────── */
 
 interface PresetCardProps {
+    /** The rule the preset makes, for the plan lock it shows. */
+    kind: VariantKind;
     testId: string;
     Icon: typeof Calendar;
     tone: "amber" | "sky" | "emerald" | "violet";
@@ -873,6 +907,7 @@ const PRESET_ICON_TONES: Record<PresetCardProps["tone"], string> = {
 };
 
 function PresetCard({
+    kind,
     testId,
     Icon,
     tone,
@@ -891,10 +926,13 @@ function PresetCard({
                     PRESET_TONES[tone],
                 )}
             >
-                <Icon
-                    aria-hidden="true"
-                    className={cn("h-6 w-6", PRESET_ICON_TONES[tone])}
-                />
+                <span className="flex w-full items-center justify-between gap-2">
+                    <Icon
+                        aria-hidden="true"
+                        className={cn("h-6 w-6", PRESET_ICON_TONES[tone])}
+                    />
+                    <PlanTabLock feature={variantKindFeature(kind)} />
+                </span>
                 <div className="text-sm font-semibold text-foreground">{title}</div>
                 <div className="text-[12px] leading-snug text-foreground/80">
                     {description}

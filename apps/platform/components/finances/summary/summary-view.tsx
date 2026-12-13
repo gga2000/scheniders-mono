@@ -20,6 +20,8 @@ import { StockShelf } from "./stock-shelf";
 import { SummaryPanel } from "./summary-card";
 import { SummaryAlerts } from "./summary-alerts";
 import { SummarySkeleton } from "./summary-skeleton";
+import { PlanLockedTile } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 const DeliveryImportModal = dynamic(
     () => import("@/components/delivery-import/delivery-import-modal").then((m) => ({ default: m.DeliveryImportModal })),
@@ -50,6 +52,7 @@ export function SummaryView({ current, previous, onOpenTab, shopStartDay }: Summ
     const summary = current.data;
     const before = previous?.data;
     const [importOpen, setImportOpen] = useState(false);
+    const profitPath = usePlanFeature("finance.profit");
 
     const statement = useMemo(() => (summary ? buildStatement(summary) : null), [summary]);
     const beforeFigures = useMemo(() => (before ? { summary: before, statement: buildStatement(before) } : null), [before]);
@@ -102,7 +105,9 @@ export function SummaryView({ current, previous, onOpenTab, shopStartDay }: Summ
                     "paid to you" walks to, then the path. */}
                 <div className="flex min-w-0 flex-col gap-5">
                     <CourierPayments summary={summary} onAddPayment={() => setImportOpen(true)} />
-                    {!nothingDelivered && <ProfitPath daily={summary.daily} />}
+                    {!nothingDelivered && (profitPath.allowed
+                        ? <ProfitPath daily={summary.daily} />
+                        : <PlanLockedTile feature="finance.profit" title={t("fin.path.title")} className="min-h-[180px]" />)}
                 </div>
             </div>
 

@@ -24,9 +24,13 @@ $$;
 CREATE TYPE public.plan_tier AS ENUM ('starter', 'growth', 'professional', 'enterprise', 'internal');
 CREATE TYPE public.member_status AS ENUM ('pending', 'active', 'suspended');
 
+-- status and is_demo: the seats follow the plan the shop's tools follow
+-- (tenant_effective_plan, 20261210234119): a trial counts as Team at least.
 CREATE TABLE public.tenants (
     id uuid PRIMARY KEY,
-    plan public.plan_tier NOT NULL
+    plan public.plan_tier NOT NULL,
+    status text NOT NULL DEFAULT 'active',
+    is_demo boolean NOT NULL DEFAULT false
 );
 
 CREATE TABLE public.plan_limits (
@@ -59,7 +63,8 @@ CREATE TABLE public.user_profiles (
     display_name character varying,
     role character varying DEFAULT 'employee',
     is_active boolean DEFAULT true,
-    current_tenant_id uuid
+    current_tenant_id uuid,
+    updated_at timestamptz
 );
 
 CREATE TABLE public.tenant_members (
@@ -92,6 +97,10 @@ CREATE UNIQUE INDEX team_invites_tenant_email_pending_uidx
 
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.member_of', true), '')::uuid
+$$;
+-- set_team_member_active (pausing people) asks who administers which store.
+CREATE FUNCTION public.is_tenant_admin(p_tenant_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT p_tenant_id = nullif(current_setting('test.admin_of', true), '')::uuid
 $$;
 
 -- An invite sent before this change (still pending), to see it gets an expiry.

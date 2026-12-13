@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { useApplyPlanChange, usePlanQuote, type BillingRefusal, type PlanQuote } from "@/hooks/use-plan-change";
 import { formatBillingDate } from "./billing-format";
 import { refusalMessage } from "./plan-refusal";
+import { PausePeople } from "./pause-people";
 import type { PlanMode } from "./plan-picker";
 
 /**
@@ -65,6 +66,20 @@ export function PlanChangeDialog({ plan, mode, onClose }: { plan: string | null;
                         </p>
                     ) : quote.isError ? (
                         <Warning>{t("plans.dialog.error")}</Warning>
+                    ) : shownRefusal?.error === "too_many_members" && plan && shownRefusal.seats_used !== undefined && shownRefusal.seat_limit !== undefined ? (
+                        // A plan with fewer seats: the numbers, then pick who stops; the quote is asked again.
+                        <>
+                            <Warning>{refusalMessage(shownRefusal, t, language)}</Warning>
+                            <PausePeople
+                                plan={plan}
+                                seatLimit={shownRefusal.seat_limit}
+                                needed={shownRefusal.seats_used - shownRefusal.seat_limit}
+                                onDone={() => {
+                                    setRefusal(null);
+                                    void quote.refetch();
+                                }}
+                            />
+                        </>
                     ) : shownRefusal ? (
                         <Warning>{refusalMessage(shownRefusal, t, language)}</Warning>
                     ) : ready ? (

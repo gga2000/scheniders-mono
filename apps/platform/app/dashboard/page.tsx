@@ -8,7 +8,7 @@ import { CreateOrderModal } from "@/components/orders/create-order-modal";
 import { useOrderCrud } from "@/hooks/use-order-crud";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
 import { Plus, Download } from "lucide-react";
-import { baghdadHour, ordersDrillQuery } from "@/lib/analytics/dashboard-calculations";
+import { baghdadHour, ordersDrillQuery, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
 import { useGeoFacts } from "@/hooks/use-dashboard-order-facts";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
@@ -16,7 +16,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { RevealToggle } from "@/components/ui/reveal-toggle";
 import { useViewport } from "@/hooks/use-viewport";
-import { DateRangeFilter } from "@/components/dashboard/widgets/date-range-filter";
+import { DateRangeFilter, OLDER_RANGES } from "@/components/dashboard/widgets/date-range-filter";
+import { PlanLockedTile } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { WidgetBoundary } from "@/components/dashboard/widget-boundary";
 import { StoreOverviewRow } from "@/components/dashboard/bento/store-overview-row";
 import { useDashboardRange } from "@/hooks/use-dashboard-range";
@@ -79,7 +81,12 @@ export default function Home() {
   const { announcements, loading: announcementsLoading, error: announcementsError, createAnnouncement, togglePin, deleteAnnouncement } = useAnnouncements();
   const track = useTrackEvent();
 
-  const [dateRange, setDateRange] = useDashboardRange();
+  const [pickedRange, setDateRange] = useDashboardRange();
+  // Start sees the last 7 days (analytics.history): an older period from a link
+  // or a plan that moved down opens on 7 days.
+  const history = usePlanFeature("analytics.history");
+  const seasonality = usePlanFeature("analytics.pro");
+  const dateRange: DateRangeKey = !history.allowed && OLDER_RANGES.includes(pickedRange) ? "7d" : pickedRange;
   // The revenue card's own window, held here so a tab switch does not drop it.
   const [revenuePick, setRevenuePick] = useState<RevenueWindowPick>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -322,7 +329,7 @@ export default function Home() {
             <WidgetBoundary label="bento-revenue"><RevenueCard range={dateRange} pick={revenuePick} onPick={setRevenuePick} /></WidgetBoundary>
           </div>
           <div className="xl:col-span-7 min-h-[400px]">
-            <WidgetBoundary label="bento-order-waves"><OrderWavesCard /></WidgetBoundary>
+            <WidgetBoundary label="bento-order-waves">{history.allowed ? <OrderWavesCard /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.hourlyTitle")} />}</WidgetBoundary>
           </div>
         </div>
 
@@ -345,7 +352,7 @@ export default function Home() {
             <WidgetBoundary label="week-over-week"><WeekOverWeek metrics={dashboardMetrics.weekOverWeek} /></WidgetBoundary>
           </div>
           <div className="md:col-span-1 xl:col-span-4 min-h-[240px]">
-            <WidgetBoundary label="month-forecast"><MonthForecast forecast={dashboardMetrics.monthForecast} /></WidgetBoundary>
+            <WidgetBoundary label="month-forecast">{history.allowed ? <MonthForecast forecast={dashboardMetrics.monthForecast} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.forecast.title")} />}</WidgetBoundary>
           </div>
           <div className="md:col-span-1 xl:col-span-4 min-h-[240px]">
             <WidgetBoundary label="rejection-breakdown">{rangeScoped ? (
@@ -361,10 +368,10 @@ export default function Home() {
         {/* Bento Row: where orders come from (governorates) | the shape of the year */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
           <div className="xl:col-span-7">
-            <WidgetBoundary label="bento-governorates"><GovernorateCard range={dateRange} /></WidgetBoundary>
+            <WidgetBoundary label="bento-governorates">{history.allowed ? <GovernorateCard range={dateRange} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.govTitle")} />}</WidgetBoundary>
           </div>
           <div className="xl:col-span-5">
-            <WidgetBoundary label="bento-seasonality"><SeasonalityCard /></WidgetBoundary>
+            <WidgetBoundary label="bento-seasonality">{seasonality.allowed ? <SeasonalityCard /> : <PlanLockedTile feature="analytics.pro" title={t("dashboard.bento.seasonTitle")} />}</WidgetBoundary>
           </div>
         </div>
 

@@ -22,6 +22,8 @@ import { StatusDropdown } from './status-dropdown';
 import { copyToClipboard } from './copy-to-clipboard';
 import { EnteredByMark } from '../card/entered-by-mark';
 import { ClaudeChip } from '../card/claude-chip';
+import { usePlanFeature } from '@/hooks/use-plan-feature';
+import { useUpgradeStore } from '@/store/use-upgrade-store';
 import { deliveryNoteText } from '../card/delivery-note-line';
 import { orderListTotal } from '@/lib/order-money';
 import { deliveryNote } from '@/lib/orders/delivery-note';
@@ -89,6 +91,8 @@ export const VirtualTableRow = memo(function VirtualTableRow({
     onRowDrop,
 }: VirtualTableRowProps) {
     const { t, language } = useLanguage();
+    const proAllowed = usePlanFeature('orders.pro').allowed;
+    const showUpgrade = useUpgradeStore((s) => s.show);
     const isReturn = order.is_return;
     const amount = orderListTotal(order);
     const itemLines = mergeOrderItems<Order["items"][number]>(order.items);
@@ -146,7 +150,12 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     )}
                     <span className={cn(onRowDrop && "group-hover/num:hidden")}>{order.sequence_number || displayIndex || virtualRow.index + 1}</span>
                     <button
-                        onClick={(e) => { e.stopPropagation(); togglePin(order.id); }}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            // Pinning is Team's (orders.pro); unpinning stays open.
+                            if (!order.is_pinned && !proAllowed) showUpgrade("orders.pro");
+                            else togglePin(order.id);
+                        }}
                         className={cn("hidden group-hover/num:block transition-opacity", order.is_pinned && "!block")}
                     >
                         <Pin className={cn("w-3 h-3 hover:scale-110 transition-transform", order.is_pinned ? "text-primary fill-current" : "text-muted")} />
@@ -247,7 +256,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                         {formatPhoneGrouped(order.phone)}
                     </span>
                     {isDuplicate && (
-                        <button onClick={(e) => { e.stopPropagation(); setDuplicateOrder(order); setShowDuplicateModal(true); }} className="p-0.5 rounded hover:bg-amber-100 transition-colors" title={t("orders.tip.viewDuplicates")}>
+                        <button onClick={(e) => { e.stopPropagation(); if (!proAllowed) { showUpgrade("orders.pro"); return; } setDuplicateOrder(order); setShowDuplicateModal(true); }} className="p-0.5 rounded hover:bg-amber-100 transition-colors" title={t("orders.tip.viewDuplicates")}>
                             <CopyPlus className={cn("w-3 h-3", duplicateSeverity === "critical" ? "text-rose-500" : "text-amber-500")} />
                         </button>
                     )}

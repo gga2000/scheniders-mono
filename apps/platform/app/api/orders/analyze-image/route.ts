@@ -4,7 +4,8 @@ import { validateImageUpload } from "@/lib/order-image-upload";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { geminiRefusalResponse, spendGeminiCall } from "@/lib/gemini-budget";
 import { withFailureReport } from "@/lib/job-monitor";
-import { createSupabaseServerClientWithToken } from "@/lib/supabase-server";
+import { createSupabaseServerClientWithToken, createSupabaseServiceClient } from "@/lib/supabase-server";
+import { giveBackScreenshotRead, planLimitBody, takeScreenshotRead } from "@/lib/plan-allowance";
 import type { CatalogueLine } from "@/lib/orders/order-catalogue";
 import { loadShopCatalogue } from "@/lib/orders/shop-catalogue";
 import { screenshotOrderOf } from "@/lib/orders/screenshot-order";
@@ -66,11 +67,27 @@ async function handlePOST(request: NextRequest) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
     }
 
+    // Start reads 10 chat photos a month (orders.screenshots); the photo is
+    // counted before Google is asked and given back when no read comes of it.
+    const db = createSupabaseServiceClient();
+    const allowance = await takeScreenshotRead(db, caller.tenantId);
+    if (!allowance.ok) {
+      if ("error" in allowance) {
+        console.error(`[analyze-image] photo reads could not be counted: ${allowance.error}`);
+        return NextResponse.json({ error: "Failed to analyze image" }, { status: 503 });
+      }
+      return NextResponse.json(planLimitBody("screenshot_reads", allowance.used, allowance.limit), { status: 403 });
+    }
+    const giveBack = () => giveBackScreenshotRead(db, caller.tenantId, allowance.month);
+
     const [bytes, catalogue] = await Promise.all([image.arrayBuffer(), catalogueFor(request, caller.tenantId)]);
 
     // Counted in the platform's daily Gemini budget, which fails closed.
     const spend = await spendGeminiCall(caller.tenantId, { newTrial: caller.newTrial });
-    if (!spend.ok) return geminiRefusalResponse(spend);
+    if (!spend.ok) {
+      await giveBack();
+      return geminiRefusalResponse(spend);
+    }
 
     try {
       // Forward the normalized type, never the raw client header. Gemini
@@ -82,6 +99,7 @@ async function handlePOST(request: NextRequest) {
       // Log the detail; do not return it. The upstream message can carry model
       // names and key-configuration state, which the browser has no use for.
       console.error("[analyze-image] Gemini extraction failed:", err);
+      await giveBack();
       return NextResponse.json({ error: "Failed to analyze image" }, { status: 502 });
     }
   } catch (error) {

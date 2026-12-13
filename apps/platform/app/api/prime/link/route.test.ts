@@ -55,7 +55,7 @@ vi.mock("@/lib/rate-limit", () => ({
     rateLimitHeaders: () => ({}),
 }));
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: (...args: unknown[]) => state.reported(...args) }));
-vi.mock("@/lib/prime/client", () => ({ getPrimeClient: () => ({ prime: true }) }));
+vi.mock("@/lib/prime/server-client", () => ({ getPrimeClient: () => ({ prime: true }) }));
 vi.mock("@/lib/prime/connection", () => ({
     loadPrimeLink: async () => (state.connected ? { client: { prime: true }, connection: { merchantLoginId: "m", shopId: 1, branchName: null } } : null),
 }));

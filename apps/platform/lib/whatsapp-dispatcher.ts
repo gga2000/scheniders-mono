@@ -19,6 +19,7 @@ import { automationFollowUpStamp } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { scheduleFollowUpAfterConfirmation } from "@/lib/follow-up-schedule";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
+import { shopHasFeature } from "@/lib/plan-gate";
 
 let _admin: ReturnType<typeof createSupabaseServiceClient> | null = null;
 const admin = () => (_admin ??= createSupabaseServiceClient());
@@ -71,7 +72,17 @@ export async function dispatchWhatsAppEvent({
     // A test order never messages a real phone.
     if (order.is_test) return { success: true, skipped: true };
 
-    // 2. Check the shop's automatic sending: the main switch, then this message's own
+    // 2. Automatic WhatsApp is a Team tool: on Start the merchant confirms by hand.
+    // An order with no shop has no plan to send under.
+    if (!order.tenant_id) return { success: true, skipped: true };
+    const plan = await shopHasFeature(supabaseAdmin, order.tenant_id, "whatsapp.auto");
+    if (!plan.ok) return { success: false, error: plan.error };
+    if (!plan.allowed) {
+        console.log(`[WhatsApp Dispatcher] Skipping order ${orderId}: the shop's plan has no automatic WhatsApp.`);
+        return { success: true, skipped: true };
+    }
+
+    // 3. Check the shop's automatic sending: the main switch, then this message's own
     const { data: settings } = await supabaseAdmin
         .from("app_settings")
         .select("value")
@@ -89,12 +100,12 @@ export async function dispatchWhatsAppEvent({
         return { success: true, skipped: true };
     }
 
-    // 3. Send the template (the shop's paid custom wording when it has one on)
+    // 4. Send the template (the shop's paid custom wording when it has one on)
     console.log(`[WhatsApp Dispatcher] Sending ${templateType} for order ${orderId}...`);
     const result = await sendTemplateMessage(order, templateType, overridePhone);
     const templateName = result.templateName ?? TEMPLATE_NAMES[templateType];
 
-    // 4. Log the action
+    // 5. Log the action
     try {
         await supabaseAdmin.from("whatsapp_logs").insert({
             order_id: order.order_id,
@@ -127,7 +138,7 @@ export async function dispatchWhatsAppEvent({
         return { success: false, error: result.error };
     }
 
-    // 4b. Also send to secondary phone if present and different from primary
+    // 5b. Also send to secondary phone if present and different from primary
     if (order.secondary_phone && order.secondary_phone !== order.phone) {
         try {
             console.log(`[WhatsApp Dispatcher] Sending ${templateType} to secondary phone for order ${orderId}...`);
@@ -161,7 +172,7 @@ export async function dispatchWhatsAppEvent({
     // Clear any previous WhatsApp failure flags since primary send succeeded
     await clearWhatsAppFailureFlags(order.id);
 
-    // 5. Auto-update order status + increment contact_count
+    // 6. Auto-update order status + increment contact_count
     const previousStatus = order.status || "new";
     const newContactCount = (order.contact_count || 0) + 1;
     const shouldUpdateStatus = previousStatus !== "contacted" && previousStatus !== "confirmed" && previousStatus !== "cancelled";

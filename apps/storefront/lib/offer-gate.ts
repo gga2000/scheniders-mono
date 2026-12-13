@@ -1,7 +1,7 @@
 // =====================================================================
 // Does this store show offers right now?
 // =====================================================================
-// Offers belong to the 25,000 plans and up (offersAllowed in
+// Offers belong to Team and up, and to every trial (offersAllowed in
 // @scheniders/shared, public.tenant_offers_allowed in the database), and a
 // merchant can pause every offer at once from the Offers page
 // (offer_settings.offers_paused). The plan is the merchant's private data,
@@ -21,7 +21,7 @@ type Svc = ReturnType<typeof createSupabaseServiceClient>;
 export async function readStoreOffersOn(svc: Svc, tenantId: string): Promise<boolean> {
   const { data, error } = await svc
     .from("tenants")
-    .select("plan, offer_settings(offers_paused)")
+    .select("plan, status, is_demo, offer_settings(offers_paused)")
     .eq("id", tenantId)
     .maybeSingle();
   if (error || !data) {
@@ -29,7 +29,7 @@ export async function readStoreOffersOn(svc: Svc, tenantId: string): Promise<boo
     return false;
   }
   const settings = Array.isArray(data.offer_settings) ? data.offer_settings[0] : data.offer_settings;
-  return offersAllowed(data.plan) && settings?.offers_paused !== true;
+  return offersAllowed(data) && settings?.offers_paused !== true;
 }
 
 /** The same answer for pages: cached for a minute like the catalogue, and

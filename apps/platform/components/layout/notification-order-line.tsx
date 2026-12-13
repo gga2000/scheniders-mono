@@ -6,7 +6,7 @@
 // Prime said), then what is in it. The list (notification-feed-list.tsx) owns
 // the row, the actions and the meta line; this owns the words about the order.
 
-import { ArrowRight, Gift, Pencil, Plus, RefreshCw, Sparkles, Truck } from "lucide-react";
+import { ArrowRight, Gift, Pencil, Plus, RefreshCw, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { FeedNotification, FeedOrder } from "@/hooks/use-notification-feed";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -16,6 +16,7 @@ import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { editChanges, offerAddOn, STOREFRONT_ACTOR, type EditChange } from "@/lib/order-edit";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
+import { OrderStatusIcon } from "@/lib/order-status-icons";
 
 /** Prime lines about one parcel, and how each reads (a colour per outcome). */
 const PRIME_LINES = {
@@ -92,7 +93,7 @@ export function StatusPill({ status }: { status: string }) {
             "px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 shadow-sm",
             getStatusBadgeStyle(status as Order["status"]),
         )}>
-            {status === "new" && <Sparkles className="w-2.5 h-2.5 opacity-70" />}
+            <OrderStatusIcon status={status} className="h-2.5 w-2.5 opacity-80" />
             {label(status)}
         </span>
     );
