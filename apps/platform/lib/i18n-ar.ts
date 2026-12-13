@@ -2162,6 +2162,7 @@ export const ar: Record<string, string> = {
     "orders.deleteConfirm.button.few": "حذف {count} طلبات",
     "orders.deleteConfirm.button.many": "حذف {count} طلب",
     "common.deleting": "دا نحذف...",
+    "orders.views.title": "الفلاتر المحفوظة",
     "orders.views.switchView": "تبديل العرض",
     "orders.views.allOrders": "كل الطلبات",
     "orders.views.saveCurrentView": "حفظ العرض الحالي",

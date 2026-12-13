@@ -72,3 +72,22 @@ describe("SavedViewsTabs plan lock", () => {
         expect(plan.show).not.toHaveBeenCalled();
     });
 });
+
+describe("SavedViewsTabs button", () => {
+    const handlers = () => ({ onSelect: vi.fn(), onSave: vi.fn(), onDelete: vi.fn(), onClearFilter: vi.fn() });
+
+    it("is an icon: no words on it, its name says what it is (Ali 12-13)", () => {
+        render(<SavedViewsTabs presets={[preset]} activePresetId={null} {...handlers()} />);
+        const button = screen.getByTestId("saved-views-button");
+        expect(button.textContent).toBe("");
+        expect(button.getAttribute("aria-label")).toBe("orders.views.title");
+        expect(button.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("names the picked saved view on hover", () => {
+        render(<SavedViewsTabs presets={[preset]} activePresetId="p1" {...handlers()} />);
+        const button = screen.getByTestId("saved-views-button");
+        expect(button.getAttribute("title")).toBe("orders.views.title · Baghdad today");
+        expect(button.querySelector("svg")?.getAttribute("class")).toContain("fill-amber-500");
+    });
+});

@@ -1875,6 +1875,7 @@ export const en: Record<string, string> = {
     "orders.deleteConfirm.label": "Type \"DELETE\" to confirm:",
     "orders.deleteConfirm.button": "Delete {count} Orders",
     "common.deleting": "Deleting...",
+    "orders.views.title": "Saved views",
     "orders.views.switchView": "Switch View",
     "orders.views.allOrders": "All Orders",
     "orders.views.saveCurrentView": "Save Current View",
