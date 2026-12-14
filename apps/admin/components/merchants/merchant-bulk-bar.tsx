@@ -5,6 +5,7 @@ import { X, Clock, Download, CreditCard, Wallet, Activity } from "lucide-react";
 import { useCan } from "@/hooks/use-admin-auth";
 import { tooManyShops } from "@/lib/bulk-not-done";
 import type { AdminAction } from "@/types/admin";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 interface MerchantBulkBarProps {
   selectedCount: number;
@@ -15,11 +16,11 @@ interface MerchantBulkBarProps {
 }
 
 /** Each action with what the server asks of the role (api/bulk, api/export). */
-const BULK_ACTIONS: { key: string; label: string; icon: typeof Wallet; needs: AdminAction[] }[] = [
-  { key: "top-up", label: "Top Up", icon: Wallet, needs: ["bulk_action", "top_up_wallet"] },
-  { key: "extend-trial", label: "Extend Trial", icon: Clock, needs: ["bulk_action"] },
-  { key: "export", label: "Export", icon: Download, needs: ["export_data"] },
-  { key: "change-plan", label: "Change Plan", icon: CreditCard, needs: ["bulk_action"] },
+const BULK_ACTIONS: { key: string; label: string; labelAr: string; icon: typeof Wallet; needs: AdminAction[] }[] = [
+  { key: "top-up", label: "Top Up", labelAr: "شحن", icon: Wallet, needs: ["bulk_action", "top_up_wallet"] },
+  { key: "extend-trial", label: "Extend Trial", labelAr: "مدّد التجربة", icon: Clock, needs: ["bulk_action"] },
+  { key: "export", label: "Export", labelAr: "تصدير", icon: Download, needs: ["export_data"] },
+  { key: "change-plan", label: "Change Plan", labelAr: "غيّر الباقة", icon: CreditCard, needs: ["bulk_action"] },
 ];
 
 export function MerchantBulkBar({
@@ -28,12 +29,14 @@ export function MerchantBulkBar({
   onBulkAction,
   compare = true,
 }: MerchantBulkBarProps) {
+  const t = useT();
+  const lang = useConsoleLang();
   const can = useCan();
   const actions = BULK_ACTIONS.filter((a) => a.needs.every(can));
   // /api/bulk (every action that needs bulk_action) takes at most 100 shops:
   // say so as soon as more are ticked, not after the form is filled. Export
   // has no such limit.
-  const tooMany = tooManyShops(selectedCount);
+  const tooMany = tooManyShops(selectedCount, lang);
   return (
     <AnimatePresence>
       {selectedCount > 0 && (
@@ -51,12 +54,12 @@ export function MerchantBulkBar({
                 {selectedCount}
               </span>
               <span className="text-xs font-semibold whitespace-nowrap text-white/90">
-                selected
+                {t("selected", "محدد")}
               </span>
               <button
                 onClick={onClearSelection}
                 className="p-1 rounded-full hover:bg-white/10 text-white/60 hover:text-white transition-colors"
-                aria-label="Clear selection"
+                aria-label={t("Clear selection", "شيل التحديد")}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -73,7 +76,7 @@ export function MerchantBulkBar({
                   className="px-3 py-1.5 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 text-white text-xs font-bold shadow-sm shadow-violet-500/40 ring-1 ring-white/20 transition-all flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Activity className="h-3.5 w-3.5" />
-                  Compare
+                  {t("Compare", "قارن")}
                 </button>
                 <div className="w-px h-5 bg-white/15" />
               </>
@@ -86,7 +89,7 @@ export function MerchantBulkBar({
             )}
 
             {/* Actions */}
-            {actions.map(({ key, label, icon: Icon, needs }) => (
+            {actions.map(({ key, label, labelAr, icon: Icon, needs }) => (
               <button
                 key={key}
                 onClick={() => onBulkAction(key)}
@@ -94,7 +97,7 @@ export function MerchantBulkBar({
                 className="px-3 py-1.5 rounded-full hover:bg-white/10 text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap text-white/90 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 <Icon className="h-3.5 w-3.5" />
-                {label}
+                {t(label, labelAr)}
               </button>
             ))}
           </div>

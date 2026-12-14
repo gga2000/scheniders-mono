@@ -1,4 +1,7 @@
+"use client";
+
 import type React from "react";
+import { useConsoleLang } from "@/lib/console-lang";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,6 +17,7 @@ export function ToolbarGroup({
   children: React.ReactNode;
   className?: string;
 }) {
+  const lang = useConsoleLang();
   return (
     <div
       role="group"
@@ -23,7 +27,7 @@ export function ToolbarGroup({
         className,
       )}
     >
-      <span className="text-xs font-semibold text-foreground/70 tracking-wide px-2">{label}</span>
+      <span className={cn("text-xs font-semibold text-foreground/70 tracking-wide px-2", lang === "ar" && "tracking-normal")}>{label}</span>
       <div className="flex items-center gap-1.5">{children}</div>
     </div>
   );

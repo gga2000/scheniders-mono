@@ -2,9 +2,11 @@
  * A shop's onboarding steps, in the order the dashboard shows them. The API
  * that works out which steps are done and the tracker that draws the ticks
  * both read this list. They each had their own keys, so four of the five ticks
- * always showed a cross beside a correct percent. No imports: safe in the
- * browser bundle.
+ * always showed a cross beside a correct percent. Type imports only: safe in
+ * the browser bundle.
  */
+import type { ConsoleLang } from "./console-lang";
+
 export const ONBOARDING_STEPS = [
   { key: "has_orders", label: "Orders" },
   { key: "has_team", label: "Team" },
@@ -14,6 +16,21 @@ export const ONBOARDING_STEPS = [
 ] as const;
 
 export type OnboardingStepKey = (typeof ONBOARDING_STEPS)[number]["key"];
+
+/** The steps' names in Arabic, beside ONBOARDING_STEPS. */
+export const ONBOARDING_STEP_LABELS_AR: Readonly<Record<OnboardingStepKey, string>> = {
+  has_orders: "الطلبات",
+  has_team: "الفريق",
+  has_branding: "الهوية",
+  has_storefront: "واجهة المتجر",
+  wallet_funded: "المحفظة",
+};
+
+/** A step's name in the page's language. */
+export function onboardingStepLabel(key: OnboardingStepKey, lang: ConsoleLang = "en"): string {
+  if (lang === "ar") return ONBOARDING_STEP_LABELS_AR[key];
+  return ONBOARDING_STEPS.find((step) => step.key === key)?.label ?? key;
+}
 
 /**
  * What a shop has done so far. Home and the shop page both tick the steps from

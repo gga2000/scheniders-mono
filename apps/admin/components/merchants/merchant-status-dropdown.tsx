@@ -10,6 +10,16 @@ import { useCan } from "@/hooks/use-admin-auth";
 import { statusLandedText, statusPickRefusal, statusPickSaves } from "@/lib/shop-status-choice";
 import { STATUS_LABELS, type TenantStatus, type TrialPayment } from "@/types/admin";
 import { sendStep } from "@/lib/send-json";
+import { useConsoleLang, useT } from "@/lib/console-lang";
+
+/** The statuses in Arabic, beside STATUS_LABELS. */
+const STATUS_LABELS_AR: Readonly<Record<TenantStatus, string>> = {
+  trial: "تجربة",
+  active: "فعّال",
+  limited: "متوقف مؤقتاً",
+  suspended: "موقوف",
+  cancelled: "طلع",
+};
 
 const STATUS_OPTIONS: Array<{
   value: TenantStatus;
@@ -49,6 +59,9 @@ export const MerchantStatusDropdown = memo(function MerchantStatusDropdown({
   const ref = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const can = useCan();
+  const t = useT();
+  const lang = useConsoleLang();
+  const label = (value: TenantStatus, en: string) => (lang === "ar" ? STATUS_LABELS_AR[value] : en);
 
   // Click outside
   useEffect(() => {
@@ -65,7 +78,7 @@ export const MerchantStatusDropdown = memo(function MerchantStatusDropdown({
 
   const mutation = useMutation({
     mutationFn: async (newStatus: TenantStatus) => {
-      return sendStep<unknown>(`/api/merchants/${merchantId}`, { status: newStatus }, "PATCH", undefined, "The status was not changed.");
+      return sendStep<unknown>(`/api/merchants/${merchantId}`, { status: newStatus }, "PATCH", undefined, t("The status was not changed.", "ما كدرنا نغيّر الحالة. جرّب مرة ثانية."));
     },
     onMutate: async (newStatus) => {
       // Optimistic update, with the status the server will save.
@@ -76,7 +89,7 @@ export const MerchantStatusDropdown = memo(function MerchantStatusDropdown({
     // A held trial that was never paid comes back as Trial when Active is
     // picked: the card says so and shows Trial at once.
     onSuccess: (answer, picked) => {
-      const landed = statusLandedText(picked, answer);
+      const landed = statusLandedText(picked, answer, lang);
       if (!landed) return;
       patchMerchantInCache(queryClient, merchantId, { status: "trial" });
       toast.info(landed);
@@ -132,7 +145,7 @@ export const MerchantStatusDropdown = memo(function MerchantStatusDropdown({
     return (
       <span className={cn("px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1", statusBadgeStyle[status])}>
         <span className={cn("w-1.5 h-1.5 rounded-full", current?.dot)} />
-        {current?.label ?? status}
+        {current ? label(current.value, current.label) : status}
       </span>
     );
   }
@@ -151,7 +164,7 @@ export const MerchantStatusDropdown = memo(function MerchantStatusDropdown({
         )}
       >
         <span className={cn("w-1.5 h-1.5 rounded-full", current?.dot)} />
-        {current?.label ?? status}
+        {current ? label(current.value, current.label) : status}
         <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
       </button>
 
@@ -160,20 +173,28 @@ export const MerchantStatusDropdown = memo(function MerchantStatusDropdown({
           {confirmAction ? (
             <div className="p-3 space-y-2">
               <p className="text-xs text-foreground/70">
-                Change status to <strong className="capitalize">{confirmAction}</strong>?
+                {lang === "ar" ? (
+                  <>
+                    تغيّر الحالة إلى <strong>{STATUS_LABELS_AR[confirmAction]}</strong>؟
+                  </>
+                ) : (
+                  <>
+                    Change status to <strong className="capitalize">{confirmAction}</strong>?
+                  </>
+                )}
               </p>
               <div className="flex gap-1.5">
                 <button
                   onClick={(e) => { e.stopPropagation(); handleConfirm(); }}
                   className="flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-red-500 text-white hover:bg-red-600 transition-colors"
                 >
-                  Confirm
+                  {t("Confirm", "أكّد")}
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); setConfirmAction(null); }}
                   className="flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-[var(--card-border)] text-foreground/70 hover:text-foreground transition-colors"
                 >
-                  Cancel
+                  {t("Cancel", "إلغاء")}
                 </button>
               </div>
             </div>
@@ -193,7 +214,7 @@ export const MerchantStatusDropdown = memo(function MerchantStatusDropdown({
                 )}
               >
                 <span className={cn("w-2 h-2 rounded-full shrink-0", opt.dot)} />
-                <span className="flex-1 text-left">{opt.label}</span>
+                <span className="flex-1 text-left">{label(opt.value, opt.label)}</span>
                 {opt.value === status && <Check className="w-3 h-3 text-foreground/50" />}
               </button>
             ))

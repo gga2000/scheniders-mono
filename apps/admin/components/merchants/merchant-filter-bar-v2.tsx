@@ -10,6 +10,7 @@ import { MerchantSearchField } from "@/components/merchants/merchant-search-fiel
 import { cn } from "@/lib/utils";
 import { SHOP_GOVERNORATES } from "@/lib/shop-city";
 import type { HealthBand } from "@/lib/merchant-health";
+import { useConsoleLang, useT, type ConsoleLang, type Translate } from "@/lib/console-lang";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
 import { PLAN_FILTER_OPTIONS, type AdminTenant } from "@/types/admin";
 
@@ -22,6 +23,7 @@ const DateRangePicker = dynamic(
 const STATUS_PILLS: Array<{
   value: string;
   label: string;
+  labelAr: string;
   // Active background + text colors (like orders' getStatusBadgeStyle)
   activeColor: string;
   // Inactive tint
@@ -30,62 +32,76 @@ const STATUS_PILLS: Array<{
   {
     value: "",
     label: "All",
+    labelAr: "الكل",
     activeColor: "bg-[#1E1E1E] text-white border-[#1E1E1E] dark:bg-white dark:text-[#1E1E1E] dark:border-white",
     inactiveColor: "bg-[var(--card-bg)] text-foreground/70 border-[var(--card-border)] hover:bg-foreground/[0.04]",
   },
   {
     value: "trial",
     label: "Trial",
+    labelAr: "تجربة",
     activeColor: "bg-amber-200 text-amber-900 border-amber-300 ring-2 ring-amber-400/40 dark:bg-amber-400/25 dark:text-amber-200 dark:border-amber-400/40",
     inactiveColor: "bg-amber-50 text-amber-800 border-amber-100 hover:bg-amber-100 dark:bg-amber-400/10 dark:text-amber-300/80 dark:border-amber-400/20 dark:hover:bg-amber-400/15",
   },
   {
     value: "active",
     label: "Active",
+    labelAr: "فعّال",
     activeColor: "bg-emerald-200 text-emerald-900 border-emerald-300 ring-2 ring-emerald-400/40 dark:bg-emerald-400/25 dark:text-emerald-200 dark:border-emerald-400/40",
     inactiveColor: "bg-emerald-50 text-emerald-800 border-emerald-100 hover:bg-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-300/80 dark:border-emerald-400/20 dark:hover:bg-emerald-400/15",
   },
   {
     value: "suspended",
     label: "On hold",
+    labelAr: "موقوف",
     activeColor: "bg-rose-200 text-rose-900 border-rose-300 ring-2 ring-rose-400/40 dark:bg-rose-400/25 dark:text-rose-200 dark:border-rose-400/40",
     inactiveColor: "bg-rose-50 text-rose-800 border-rose-100 hover:bg-rose-100 dark:bg-rose-400/10 dark:text-rose-300/80 dark:border-rose-400/20 dark:hover:bg-rose-400/15",
   },
   {
     value: "cancelled",
     label: "Cancelled",
+    labelAr: "طلع",
     activeColor: "bg-slate-300 text-slate-900 border-slate-400 ring-2 ring-slate-400/40 dark:bg-slate-400/25 dark:text-slate-200 dark:border-slate-400/40",
     inactiveColor: "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-slate-400/10 dark:text-slate-300/80 dark:border-slate-400/20 dark:hover:bg-slate-400/15",
   },
 ];
 
 /** The words of the status filter on screen ("On hold", "Needs attention"), or null when none is on. */
-export function statusFilterLabel(value: string | null): string | null {
+export function statusFilterLabel(value: string | null, lang: ConsoleLang = "en"): string | null {
   if (!value) return null;
-  if (value === "attention") return "Needs attention";
-  return STATUS_PILLS.find((p) => p.value === value)?.label ?? value;
+  const ar = lang === "ar";
+  if (value === "attention") return ar ? "يحتاج متابعة" : "Needs attention";
+  const pill = STATUS_PILLS.find((p) => p.value === value);
+  if (!pill) return value;
+  return ar ? pill.labelAr : pill.label;
 }
 
-const PLAN_OPTIONS = [
-  { value: "", label: "All Plans" },
-  ...PLAN_FILTER_OPTIONS,
-];
+type FilterOption = { value: string; label: string; dot?: string };
 
-const BALANCE_OPTIONS = [
-  { value: "", label: "All Balances" },
-  { value: "critical", label: "Critical (<10K)", dot: "bg-red-500" },
-  { value: "low", label: "Low (10K–50K)", dot: "bg-amber-500" },
-  { value: "healthy", label: "Healthy (>50K)", dot: "bg-green-500" },
-];
+/** The plan menu; plan names stay as they are in both languages. */
+function planOptions(t: Translate): FilterOption[] {
+  return [{ value: "", label: t("All Plans", "كل الباقات") }, ...PLAN_FILTER_OPTIONS];
+}
+
+function balanceOptions(t: Translate): FilterOption[] {
+  return [
+    { value: "", label: t("All Balances", "كل الأرصدة") },
+    { value: "critical", label: t("Critical (<10K)", "خطر (<10K)"), dot: "bg-red-500" },
+    { value: "low", label: t("Low (10K–50K)", "قليل (10K–50K)"), dot: "bg-amber-500" },
+    { value: "healthy", label: t("Healthy (>50K)", "زين (>50K)"), dot: "bg-green-500" },
+  ];
+}
 
 // Each value is a band the API filters by (lib/merchant-filters.ts): a name it
 // does not know filters nothing, so the type checks them.
-const HEALTH_OPTIONS: { value: HealthBand | ""; label: string; dot?: string }[] = [
-  { value: "", label: "All Health" },
-  { value: "at_risk", label: "At Risk", dot: "bg-red-500" },
-  { value: "warning", label: "Warning", dot: "bg-amber-500" },
-  { value: "healthy", label: "Healthy", dot: "bg-green-500" },
-];
+function healthOptions(t: Translate): { value: HealthBand | ""; label: string; dot?: string }[] {
+  return [
+    { value: "", label: t("All Health", "كل الحالات") },
+    { value: "at_risk", label: t("At Risk", "بخطر"), dot: "bg-red-500" },
+    { value: "warning", label: t("Warning", "انتباه"), dot: "bg-amber-500" },
+    { value: "healthy", label: t("Healthy", "زين"), dot: "bg-green-500" },
+  ];
+}
 
 const CITY_PILLS = SHOP_GOVERNORATES.map((g) => g.name);
 
@@ -167,6 +183,7 @@ function CityPicker({
   value: string | null;
   onChange: (next: string | null) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const filtered = CITY_PILLS.filter((c) =>
@@ -187,9 +204,9 @@ function CityPicker({
         >
           <MapPin className="w-3 h-3" />
           <span className={cn(isActive ? "" : "text-foreground/70 font-normal")}>
-            {isActive ? "" : "City:"}
+            {isActive ? "" : t("City:", "المدينة:")}
           </span>
-          <span className="capitalize">{value ?? "Any"}</span>
+          <span className="capitalize">{value ?? t("Any", "أي وحدة")}</span>
           {isActive ? (
             <X
               className="w-3 h-3 opacity-70 hover:opacity-100"
@@ -213,7 +230,7 @@ function CityPicker({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search cities..."
+            placeholder={t("Search cities...", "ابحث بالمدن...")}
             className="w-full pl-7 pr-2 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30"
             autoFocus
           />
@@ -221,7 +238,7 @@ function CityPicker({
         <div className="max-h-64 overflow-y-auto grid grid-cols-2 gap-1">
           {filtered.length === 0 ? (
             <div className="col-span-2 text-center py-4 text-xs text-foreground/70">
-              No cities found
+              {t("No cities found", "ماكو مدن")}
             </div>
           ) : (
             filtered.map((city) => (
@@ -254,6 +271,8 @@ interface MerchantFilterBarV2Props {
 export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
   toolbar,
 }: MerchantFilterBarV2Props) {
+  const t = useT();
+  const lang = useConsoleLang();
   const {
     planFilter,
     statusFilter,
@@ -319,7 +338,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
                     : pill.inactiveColor
                 )}
               >
-                <span>{pill.label}</span>
+                <span>{t(pill.label, pill.labelAr)}</span>
                 <span
                   className={cn(
                     "px-1.5 py-0.5 rounded-full text-xs font-black min-w-[22px] text-center",
@@ -349,7 +368,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
                   ? "bg-gradient-to-br from-rose-500 to-red-600 text-white border-rose-400 scale-[1.03] shadow-md shadow-rose-500/40"
                   : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 dark:bg-rose-400/10 dark:text-rose-300 dark:border-rose-400/30 dark:hover:bg-rose-400/20"
               )}
-              title="Trials expiring, on hold, cancelled, or critical balance"
+              title={t("Trials expiring, on hold, cancelled, or critical balance", "تجارب دا تخلص، موقوفين، طلعوا، أو رصيدهم بخطر")}
             >
               <span className="relative inline-flex w-2 h-2">
                 <span
@@ -366,7 +385,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
                 />
               </span>
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>Needs Attention</span>
+              <span>{t("Needs Attention", "يحتاج متابعة")}</span>
               <span
                 className={cn(
                   "px-1.5 py-0.5 rounded-full text-xs font-black min-w-[22px] text-center",
@@ -383,32 +402,32 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
       </div>
 
       {/* A failed refresh keeps the counts and says how old they are (round 25, R3-10): they were silently old. */}
-      <PartReadLine read={statsRead} what="the status counts" className="text-xs" />
+      <PartReadLine read={statsRead} what={t("the status counts", "أعداد الحالات")} className="text-xs" />
 
       {/* Secondary filters — compact dropdowns */}
       <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-foreground/5">
         <span className="text-xs text-foreground/70 font-bold mr-1">
-          Refine
+          {t("Refine", "صفّي")}
         </span>
         <FilterDropdown
           icon={CreditCard}
-          label="Plan"
+          label={t("Plan", "الباقة")}
           value={planFilter}
-          options={PLAN_OPTIONS}
+          options={planOptions(t)}
           onChange={setPlanFilter}
         />
         <FilterDropdown
           icon={Wallet}
-          label="Balance"
+          label={t("Balance", "الرصيد")}
           value={balanceFilter}
-          options={BALANCE_OPTIONS}
+          options={balanceOptions(t)}
           onChange={setBalanceFilter}
         />
         <FilterDropdown
           icon={Activity}
-          label="Health"
+          label={t("Health", "الصحة")}
           value={healthFilter}
-          options={HEALTH_OPTIONS}
+          options={healthOptions(t)}
           onChange={setHealthFilter}
         />
         <CityPicker value={cityFilter} onChange={setCityFilter} />
@@ -417,6 +436,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
           dateTo={dateRange.to ?? undefined}
           onDateChange={(from, to) => setDateRange({ from: from ?? null, to: to ?? null })}
           timeZone="Asia/Baghdad"
+          language={lang}
         />
         {activeFilterCount > 0 && (
           <button
@@ -426,7 +446,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
             <span className="min-w-[18px] h-[18px] px-1 leading-none rounded-full bg-[#1E1E1E] dark:bg-white text-white dark:text-[#1E1E1E] text-xs flex items-center justify-center font-bold">
               {activeFilterCount}
             </span>
-            Clear all
+            {t("Clear all", "شيل الكل")}
           </button>
         )}
       </div>

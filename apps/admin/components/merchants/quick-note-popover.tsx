@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
 import { cn } from "@/lib/utils";
 import { MentionTextarea } from "@/components/shared/mention-textarea";
 import { formatWhen } from "@/lib/format";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
@@ -22,6 +23,8 @@ interface QuickNotePopoverProps {
 export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
   const [open, setOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
+  const t = useT();
+  const lang = useConsoleLang();
   // A note being written survives an ended sign-in's reload: leaving asks
   // first. Closing the box keeps the draft, so the guard follows the draft,
   // not the box: closed, leaving asked nothing (round 18).
@@ -36,7 +39,7 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
   >({
     queryKey: ["admin", "merchant-notes", merchantId],
     queryFn: async () => {
-      const res = okOrLoadFailure(await adminFetch(`/api/merchants/${merchantId}/notes?limit=3`), "the notes");
+      const res = okOrLoadFailure(await adminFetch(`/api/merchants/${merchantId}/notes?limit=3`), t("the notes", "الملاحظات"));
       const data = await res.json();
       return data.notes ?? [];
     },
@@ -48,7 +51,13 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
   const addNote = useMutation({
     // A refused save keeps the typed note and says why, in the server's words.
     mutationFn: (content: string) =>
-      saveOnce(`/api/merchants/${merchantId}/notes`, { content }, SAVED_ONCE_UNSURE, "Could not save the note."),
+      saveOnce(`/api/merchants/${merchantId}/notes`, { content },
+        t(
+          SAVED_ONCE_UNSURE,
+          "ما وصلنا جواب، فممكن انحفظت. إذا تضغط مرة ثانية بنفس الكلام تنحفظ مرة وحدة بس.",
+        ),
+        t("Could not save the note.", "ما كدرنا نحفظ الملاحظة. جرّب مرة ثانية."),
+      ),
     onSuccess: () => {
       setNoteText("");
       queryClient.invalidateQueries({ queryKey: ["admin", "merchant-notes", merchantId] });
@@ -77,8 +86,8 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
               ? "text-foreground/70 bg-foreground/5"
               : "text-foreground/70 hover:text-foreground/70 hover:bg-foreground/5"
           )}
-          title="Quick note"
-          aria-label="Quick note"
+          title={t("Quick note", "ملاحظة سريعة")}
+          aria-label={t("Quick note", "ملاحظة سريعة")}
         >
           <StickyNote className="w-4 h-4" />
           {noteCount > 0 && (
@@ -93,7 +102,7 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
         side="top"
         align="end"
         sideOffset={6}
-        aria-label="Quick note"
+        aria-label={t("Quick note", "ملاحظة سريعة")}
         onClick={(e) => e.stopPropagation()}
         // Escape in the @ list closes the list only, not the note.
         onEscapeKeyDown={(e) => {
@@ -108,15 +117,15 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
               value={noteText}
               onChange={setNoteText}
               onSubmit={handleSubmit}
-              placeholder="Add a quick note... @ to mention"
+              placeholder={t("Add a quick note... @ to mention", "ضيف ملاحظة سريعة... @ حتى تأشّر على أحد")}
               rows={2}
               autoFocus={open}
             />
             <button
               type="button"
               onClick={handleSubmit}
-              title="Send note"
-              aria-label="Send note"
+              title={t("Send note", "دز الملاحظة")}
+              aria-label={t("Send note", "دز الملاحظة")}
               disabled={!noteText.trim() || addNote.isPending}
               className="self-end p-2 rounded-lg bg-foreground text-background hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-all shrink-0"
             >
@@ -129,17 +138,17 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
           </div>
           {addNote.isError && (
             <p role="alert" className="mt-1.5 text-xs text-[var(--ink-red)]">
-              Not saved. {addNote.error.message}
+              {t("Not saved.", "ما انحفظت.")} {addNote.error.message}
             </p>
           )}
         </div>
 
         {/* Recent notes. A failed refresh keeps the notes shown, under this line. */}
-        <StaleLine read={notesRead} what="the notes" kept="list" className="px-3 py-2 text-xs" />
+        <StaleLine read={notesRead} what={t("the notes", "الملاحظات")} kept="list" className="px-3 py-2 text-xs" />
         {notesRead.isError && !notes ? (
           <LoadFailedLine
             className="justify-center px-3 py-4 text-xs"
-            what="the notes"
+            what={t("the notes", "الملاحظات")}
             error={notesRead.error}
             onRetry={() => void notesRead.refetch()}
             retrying={notesRead.isFetching}
@@ -153,14 +162,14 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
               >
                 <p className="text-xs text-foreground line-clamp-2">{note.content}</p>
                 <span className="text-xs text-foreground/70 mt-0.5 block">
-                  {formatWhen(note.created_at)}
+                  {formatWhen(note.created_at, new Date(), lang)}
                 </span>
               </div>
             ))}
           </div>
         ) : (
           <div className="py-4 text-center text-xs text-foreground/70">
-            No notes yet
+            {t("No notes yet", "ماكو ملاحظات بعد")}
           </div>
         )}
       </PopoverContent>

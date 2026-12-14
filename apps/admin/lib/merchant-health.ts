@@ -14,6 +14,7 @@ import { TRIAL_ENDING_DAYS, trialClock } from "@/lib/baghdad-day";
 import { effectiveStatus } from "@/lib/effective-status";
 import { ATTENTION_WALLET_IQD, HEALTH_AT_RISK_BELOW, HEALTH_HEALTHY_FROM } from "@/lib/merchant-filters";
 import { formatCount } from "@/lib/format";
+import type { ConsoleLang } from "@/lib/console-lang";
 
 export type HealthBand = "healthy" | "warning" | "at_risk";
 
@@ -97,8 +98,31 @@ export function listChurnRisk(shop: AdminTenant, now?: number): boolean {
  * balance is one of the risk reasons), so it counts shops, not list rows:
  * "2 issues" for one shop sent staff looking for a second.
  */
-export function shopsAtRiskLine(atRisk: { tenant_id: string }[], lowWallets: { tenant_id: string }[]): string {
+export function shopsAtRiskLine(
+  atRisk: { tenant_id: string }[],
+  lowWallets: { tenant_id: string }[],
+  lang: ConsoleLang = "en",
+): string {
   const shops = new Set([...atRisk, ...lowWallets].map((row) => row.tenant_id)).size;
+  if (lang === "ar") {
+    return `${shopsNeedLookAr(shops)}: ${formatCount(atRisk.length)} بخطر، ${walletsAr(lowWallets.length)} تحت حد التنبيه`;
+  }
   const plural = (n: number, one: string, many: string) => `${formatCount(n)} ${n === 1 ? one : many}`;
   return `${plural(shops, "shop needs", "shops need")} a look: ${formatCount(atRisk.length)} at risk, ${plural(lowWallets.length, "wallet under its alert amount", "wallets under their alert amount")}`;
+}
+
+/** "متجر واحد يحتاج نظرة"، "متجرين يحتاجون نظرة"، "3 متاجر تحتاج نظرة"، "11 متجر يحتاج نظرة". */
+function shopsNeedLookAr(n: number): string {
+  if (n === 1) return "متجر واحد يحتاج نظرة";
+  if (n === 2) return "متجرين يحتاجون نظرة";
+  if (n >= 3 && n <= 10) return `${n} متاجر تحتاج نظرة`;
+  return `${formatCount(n)} متجر يحتاج نظرة`;
+}
+
+/** "محفظة وحدة"، "محفظتين"، "3 محافظ"، "11 محفظة". */
+function walletsAr(n: number): string {
+  if (n === 1) return "محفظة وحدة";
+  if (n === 2) return "محفظتين";
+  if (n >= 3 && n <= 10) return `${n} محافظ`;
+  return `${formatCount(n)} محفظة`;
 }

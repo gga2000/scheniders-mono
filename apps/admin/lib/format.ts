@@ -10,6 +10,7 @@
  */
 
 import { trialClock } from "./baghdad-day";
+import type { ConsoleLang } from "./console-lang";
 
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
@@ -51,14 +52,22 @@ function dayParts(date: Date): { weekday: string; day: string; month: string; ye
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** Iraqi month names, as the merchant app writes them (apps/platform lib/date-fns-iraqi.ts). */
+const MONTHS_AR = [
+  "كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران",
+  "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول",
+];
+const WEEKDAYS_AR: Record<string, string> = {
+  Sun: "الأحد", Mon: "الاثنين", Tue: "الثلاثاء", Wed: "الأربعاء", Thu: "الخميس", Fri: "الجمعة", Sat: "السبت",
+};
 
 /**
  * A calendar month, "2026-11", as "Nov 2026", or "Nov" without the year.
  * Three letters for every month, September too, as formatDay writes them.
  */
-export function formatMonth(month: string, withYear = true): string {
+export function formatMonth(month: string, withYear = true, lang: ConsoleLang = "en"): string {
   const [year, number] = month.split("-");
-  const name = MONTHS[Number(number) - 1] ?? month;
+  const name = (lang === "ar" ? MONTHS_AR : MONTHS)[Number(number) - 1] ?? month;
   return withYear ? `${name} ${year}` : name;
 }
 
@@ -66,16 +75,19 @@ export function formatMonth(month: string, withYear = true): string {
  * A Baghdad day key, "2025-11-23", as "23 Nov 2025", or "23 Nov" without the
  * year. The key is already a day, so it is read as written, not as an instant.
  */
-export function formatDateKey(key: string, withYear = true): string {
+export function formatDateKey(key: string, withYear = true, lang: ConsoleLang = "en"): string {
   const [year, month, day] = key.split("-");
-  const text = `${Number(day)} ${formatMonth(`${year}-${month}`, false)}`;
+  const text = `${Number(day)} ${formatMonth(`${year}-${month}`, false, lang)}`;
   return withYear ? `${text} ${year}` : text;
 }
 
 /** "Sun 15 Nov" in Baghdad time; "Wed 9 Apr 2025" when it is not this year. */
-export function formatDay(value: string | number | Date, now: Date = new Date()): string {
+export function formatDay(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
   const { weekday, day, month, year } = dayParts(asDate(value));
-  const text = `${weekday} ${day} ${month}`;
+  const text =
+    lang === "ar"
+      ? `${WEEKDAYS_AR[weekday] ?? weekday} ${day} ${MONTHS_AR[MONTHS.indexOf(month)] ?? month}`
+      : `${weekday} ${day} ${month}`;
   return year === dayParts(now).year ? text : `${text} ${year}`;
 }
 
@@ -85,9 +97,9 @@ export function formatTime(value: string | number | Date): string {
 }
 
 /** "Sun 15 Nov, 14:05" in Baghdad time. */
-export function formatDayTime(value: string | number | Date, now: Date = new Date()): string {
+export function formatDayTime(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
   const date = asDate(value);
-  return `${formatDay(date, now)}, ${TIME.format(date)}`;
+  return `${formatDay(date, now, lang)}${lang === "ar" ? "،" : ","} ${TIME.format(date)}`;
 }
 
 const MINUTE = 60_000;
@@ -97,14 +109,15 @@ const HOUR = 60 * MINUTE;
  * When something happened: "just now", "12 min ago" and "5 h ago" within the
  * last day, then the day ("Sun 15 Nov"). A time still to come is its day too.
  */
-export function formatWhen(value: string | number | Date, now: Date = new Date()): string {
+export function formatWhen(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
   const date = asDate(value);
   const elapsed = now.getTime() - date.getTime();
-  if (elapsed <= -MINUTE || elapsed >= 24 * HOUR) return formatDay(date, now);
+  if (elapsed <= -MINUTE || elapsed >= 24 * HOUR) return formatDay(date, now, lang);
+  const ar = lang === "ar";
   // A few seconds "ahead" is the server's clock, not the future.
-  if (elapsed < MINUTE) return "just now";
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} min ago`;
-  return `${Math.floor(elapsed / HOUR)} h ago`;
+  if (elapsed < MINUTE) return ar ? "هسه" : "just now";
+  if (elapsed < HOUR) return ar ? `قبل ${countAr(Math.floor(elapsed / MINUTE), MINUTES_AR)}` : `${Math.floor(elapsed / MINUTE)} min ago`;
+  return ar ? `قبل ${countAr(Math.floor(elapsed / HOUR), HOURS_AR)}` : `${Math.floor(elapsed / HOUR)} h ago`;
 }
 
 const DAY_MS = 24 * HOUR;
@@ -113,12 +126,17 @@ const DAY_MS = 24 * HOUR;
  * How long until something: "in 40 min", "in 15 h", "in 3 days"; "ended" once
  * it has passed. Whole units, rounded down, so "in 1 day" never means 47 hours.
  */
-export function formatUntil(value: string | number | Date, now: Date = new Date()): string {
+export function formatUntil(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
   const left = asDate(value).getTime() - now.getTime();
-  if (left <= 0) return "ended";
-  if (left < HOUR) return `in ${Math.max(1, Math.floor(left / MINUTE))} min`;
-  if (left < DAY_MS) return `in ${Math.floor(left / HOUR)} h`;
+  const ar = lang === "ar";
+  if (left <= 0) return ar ? "خلص" : "ended";
+  if (left < HOUR) {
+    const minutes = Math.max(1, Math.floor(left / MINUTE));
+    return ar ? `بعد ${countAr(minutes, MINUTES_AR)}` : `in ${minutes} min`;
+  }
+  if (left < DAY_MS) return ar ? `بعد ${countAr(Math.floor(left / HOUR), HOURS_AR)}` : `in ${Math.floor(left / HOUR)} h`;
   const days = Math.floor(left / DAY_MS);
+  if (ar) return inDaysAr(days);
   return days === 1 ? "in 1 day" : `in ${days} days`;
 }
 
@@ -128,9 +146,33 @@ export function formatUntil(value: string | number | Date, now: Date = new Date(
  * Trials page counts them (trialClock). A trial ending Fri 06:00 is "in 3
  * days" on Tuesday evening on both screens; whole 24-hour spans said "in 2".
  */
-export function formatUntilDay(value: string | number | Date, now: Date = new Date()): string {
+export function formatUntilDay(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
   const end = asDate(value);
-  if (end.getTime() - now.getTime() < DAY_MS) return formatUntil(end, now);
+  if (end.getTime() - now.getTime() < DAY_MS) return formatUntil(end, now, lang);
   const { days } = trialClock(end.toISOString(), now);
+  if (lang === "ar") return days === 1 ? "باجر" : inDaysAr(days);
   return days === 1 ? "tomorrow" : `in ${days} days`;
+}
+
+/** "بعد يوم"، "بعد يومين"، "بعد 3 أيام"، "بعد 11 يوم": Iraqi counting, no tanween past ten. */
+export function inDaysAr(days: number): string {
+  return `بعد ${daysAr(days)}`;
+}
+
+/** "يوم"، "يومين"، "3 أيام"، "11 يوم". */
+export function daysAr(days: number): string {
+  return countAr(days, DAYS_AR);
+}
+
+type ArabicCount = { one: string; two: string; few: string };
+const DAYS_AR: ArabicCount = { one: "يوم", two: "يومين", few: "أيام" };
+const HOURS_AR: ArabicCount = { one: "ساعة", two: "ساعتين", few: "ساعات" };
+const MINUTES_AR: ArabicCount = { one: "دقيقة", two: "دقيقتين", few: "دقايق" };
+
+/** One "ساعة", two "ساعتين", 3-10 "5 ساعات", 11 and up "12 ساعة" (no tanween). */
+function countAr(n: number, word: ArabicCount): string {
+  if (n === 1) return word.one;
+  if (n === 2) return word.two;
+  if (n >= 3 && n <= 10) return `${n} ${word.few}`;
+  return `${n} ${word.one}`;
 }

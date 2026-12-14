@@ -10,8 +10,10 @@ import { cn } from "@/lib/utils";
 import { useMerchantsStats } from "@/hooks/use-merchants-stats";
 import { formatCount } from "@/lib/format";
 import { PartReadLine } from "@/components/shared/stale-line";
+import { useT } from "@/lib/console-lang";
 
 export function MerchantsRollupStrip() {
+  const t = useT();
   // No numbers until they are read: a zero here would pass for a real total.
   const statsRead = useMerchantsStats();
   const { data } = statsRead;
@@ -32,10 +34,10 @@ export function MerchantsRollupStrip() {
     iconWrap: string;
   }> = [
     {
-      label: "Total Wallet",
+      label: t("Total Wallet", "مجموع المحافظ"),
       // Every shop but the cancelled and the suspended (stats route), paused ones too.
       // "on hold", the word this page's filter, board and status menu use.
-      sublabel: "not cancelled or on hold",
+      sublabel: t("not cancelled or on hold", "بدون اللي طلعوا والموقوفين"),
       value: !data ? "—" : formatCount(totalWallet),
       suffix: "IQD",
       icon: Wallet,
@@ -47,8 +49,8 @@ export function MerchantsRollupStrip() {
       // A promise, not money in: what the active shops' plans cost a month at
       // list price. Add-ons and a plan waiting for the next payment are not in
       // it, so a shop page's "Next charge" can be more.
-      label: "Plan prices",
-      sublabel: "active shops, list price a month",
+      label: t("Plan prices", "أسعار الباقات"),
+      sublabel: t("active shops, list price a month", "المتاجر الفعّالة، السعر الأصلي بالشهر"),
       value: !data ? "—" : formatCount(planPrices),
       suffix: "IQD",
       icon: Repeat,
@@ -58,8 +60,8 @@ export function MerchantsRollupStrip() {
     },
     {
       // Money in: monthly fees, delivered orders and paid messages.
-      label: "Our fees",
-      sublabel: "last 30 days",
+      label: t("Our fees", "رسومنا"),
+      sublabel: t("last 30 days", "آخر 30 يوم"),
       value: !data ? "—" : formatCount(fees30d),
       suffix: "IQD",
       icon: ShoppingBag,
@@ -68,10 +70,10 @@ export function MerchantsRollupStrip() {
         "bg-gradient-to-br from-rose-400 to-pink-500 shadow-sm shadow-rose-500/30",
     },
     {
-      label: "Active",
+      label: t("Active", "فعّال"),
       sublabel: undefined,
       value: !data ? "—" : String(activeCount),
-      suffix: data ? `of ${total}` : undefined,
+      suffix: data ? t(`of ${total}`, `من ${total}`) : undefined,
       icon: CheckCircle2,
       accent: "text-sky-700 dark:text-sky-300",
       iconWrap:
@@ -82,7 +84,7 @@ export function MerchantsRollupStrip() {
   return (
     <>
     {/* A failed refresh keeps the tiles and says how old they are (round 25, R3-10): they were silently old. */}
-    <PartReadLine read={statsRead} what="the money numbers" />
+    <PartReadLine read={statsRead} what={t("the money numbers", "أرقام الفلوس")} />
     <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
       {tiles.map((tile) => {
         const Icon = tile.icon;

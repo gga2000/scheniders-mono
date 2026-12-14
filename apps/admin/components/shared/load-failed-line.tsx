@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { formatDay, formatDayTime, formatTime } from "@/lib/format";
+import { useConsoleLang, type ConsoleLang } from "@/lib/console-lang";
 import { loadFailureKind, type LoadFailureKind } from "@/lib/load-failure";
 
 interface LoadFailedLineProps {
@@ -33,18 +34,36 @@ const KEPT_WORDS: Readonly<Record<KeptKind, string>> = {
   settings: "These settings are from",
 };
 
-function failedWords(what: string, kind: LoadFailureKind, gone: string | undefined): string {
+const KEPT_WORDS_AR: Readonly<Record<KeptKind, string>> = {
+  numbers: "هاي الأرقام من",
+  list: "هاي القائمة من",
+  page: "هاي الصفحة من",
+  settings: "هاي الإعدادات من",
+};
+
+function failedWords(what: string, kind: LoadFailureKind, gone: string | undefined, lang: ConsoleLang): string {
+  if (lang === "ar") {
+    if (kind === "forbidden") return `حسابك ما يكدر يفتح ${what}.`;
+    if (kind === "missing") return gone ?? `ما كدرنا نحمّل ${what}: ما موجود بعد.`;
+    return `ما كدرنا نحمّل ${what}.`;
+  }
   if (kind === "forbidden") return `Your login cannot open ${what}.`;
   if (kind === "missing") return gone ?? `Could not load ${what}: it is no longer there.`;
   return `Could not load ${what}.`;
 }
 
 /** "18:42" today, "Sat 21 Nov, 18:42" before. */
-function shownAt(at: number, now: Date): string {
-  return formatDay(at, now) === formatDay(now, now) ? formatTime(at) : formatDayTime(at, now);
+function shownAt(at: number, now: Date, lang: ConsoleLang): string {
+  return formatDay(at, now) === formatDay(now, now) ? formatTime(at) : formatDayTime(at, now, lang);
 }
 
-function refreshWords(what: string, kind: LoadFailureKind, gone: string | undefined, kept: KeptKind, at: string): string {
+function refreshWords(what: string, kind: LoadFailureKind, gone: string | undefined, kept: KeptKind, at: string, lang: ConsoleLang): string {
+  if (lang === "ar") {
+    const ageAr = `${KEPT_WORDS_AR[kept]} ${at}.`;
+    if (kind === "forbidden") return `حسابك ما يكدر يفتح ${what} بعد. ${ageAr}`;
+    if (kind === "missing") return `${gone ?? `ما كدرنا نحدّث ${what}: ما موجود بعد.`} ${ageAr}`;
+    return `ما كدرنا نحدّث ${what}. ${ageAr}`;
+  }
   const age = `${KEPT_WORDS[kept]} ${at}.`;
   if (kind === "forbidden") return `Your login cannot open ${what} any more. ${age}`;
   if (kind === "missing") return `${gone ?? `Could not refresh ${what}: it is no longer there.`} ${age}`;
@@ -69,13 +88,14 @@ export function LoadFailedLine({
   kept = "numbers",
   className,
 }: LoadFailedLineProps) {
+  const lang = useConsoleLang();
   const kind = loadFailureKind(error);
   const final = kind === "forbidden" || kind === "missing";
   return (
     <p role="alert" className={cn("flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--ink-red)]", className)}>
       {shownFrom === undefined
-        ? failedWords(what, kind, gone)
-        : refreshWords(what, kind, gone, kept, shownAt(shownFrom, new Date()))}
+        ? failedWords(what, kind, gone, lang)
+        : refreshWords(what, kind, gone, kept, shownAt(shownFrom, new Date(), lang), lang)}
       {!final && (
         <button
           type="button"
@@ -83,7 +103,7 @@ export function LoadFailedLine({
           disabled={retrying}
           className="font-semibold underline underline-offset-2 disabled:opacity-50"
         >
-          {retrying ? "Loading" : "Try again"}
+          {lang === "ar" ? (retrying ? "دا نحمّل…" : "جرّب مرة ثانية") : retrying ? "Loading" : "Try again"}
         </button>
       )}
     </p>

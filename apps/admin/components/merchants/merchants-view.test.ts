@@ -90,7 +90,8 @@ describe("Merchants after a failed read again", () => {
   it("keeps the shops and their count, and says how old the list is", () => {
     list = { ...loaded, isError: true, isRefetchError: true, error: new TypeError("Failed to fetch") };
     const html = render();
-    expect(html).toMatch(/Could not refresh the merchants\. This list is from (Sun 22 Nov, )?20:00\./);
+    // The page is in Arabic until a person picks English (14 Dec 2026).
+    expect(html).toMatch(/ما كدرنا نحدّث التجار\. هاي القائمة من (الأحد 22 تشرين الثاني، )?20:00\./);
     expect(html).toContain("Kut Perfumes");
     expect(html).toMatch(/>37<\/span>/);
   });
@@ -99,7 +100,7 @@ describe("Merchants after a failed read again", () => {
     list = { ...loaded, isError: true, isFetchNextPageError: true, error: new TypeError("Failed to fetch") };
     const html = render();
     expect(html).toMatch(/>37<\/span>/);
-    expect(html).not.toContain("Could not refresh");
+    expect(html).not.toContain("ما كدرنا نحدّث");
   });
 
   it("shows no count before the first read lands", () => {
@@ -109,7 +110,7 @@ describe("Merchants after a failed read again", () => {
 
   it("says nothing extra after a good read", () => {
     const html = render();
-    expect(html).not.toContain("Could not refresh");
+    expect(html).not.toContain("ما كدرنا نحدّث");
     expect(html).toMatch(/>37<\/span>/);
   });
 });
@@ -118,12 +119,22 @@ describe("Merchants when some badges could not be read", () => {
   it("says so over the cards, with Try again, and keeps the shops", () => {
     badges = { ...noBadgeTrouble, failed: true, error: new TypeError("Failed to fetch") };
     const html = render();
-    expect(html).toContain("Could not load who last acted on some shops.");
-    expect(html).toContain("Try again");
+    expect(html).toContain("ما كدرنا نحمّل منو آخر واحد اشتغل على بعض المتاجر.");
+    expect(html).toContain("جرّب مرة ثانية");
     expect(html).toContain("Kut Perfumes");
   });
 
   it("says nothing when every badge was read", () => {
-    expect(render()).not.toContain("who last acted");
+    expect(render()).not.toContain("آخر واحد اشتغل");
+  });
+});
+
+describe("Merchants language", () => {
+  it("opens in Arabic, left to right, with a switch to English", () => {
+    const html = render();
+    expect(html).toContain('<div lang="ar">');
+    expect(html).not.toMatch(/\sdir=/);
+    expect(html).toContain("حدّد الصفحة");
+    expect(html).toContain(">EN</button>");
   });
 });

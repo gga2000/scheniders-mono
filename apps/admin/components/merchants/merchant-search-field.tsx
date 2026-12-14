@@ -3,13 +3,14 @@
 import { Search, X } from "lucide-react";
 import { useAdminStore } from "@/store/use-admin-store";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/console-lang";
 
 /**
  * The Merchants search box, bound to the store's one search. The toolbar's FILTER group,
  * the collapsed bar and the plain filter bar all draw this, so they always show the same words.
  */
 export function MerchantSearchField({
-  placeholder = "Search by name, email, slug, or ID...",
+  placeholder,
   size = "large",
   className,
 }: {
@@ -18,6 +19,7 @@ export function MerchantSearchField({
   size?: "large" | "compact";
   className?: string;
 }) {
+  const t = useT();
   const searchQuery = useAdminStore((s) => s.searchQuery);
   const setSearchQuery = useAdminStore((s) => s.setSearchQuery);
 
@@ -28,8 +30,8 @@ export function MerchantSearchField({
         type="text"
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder={placeholder}
-        aria-label="Search merchants"
+        placeholder={placeholder ?? t("Search by name, email, slug, or ID...", "ابحث بالاسم، الإيميل، الـslug، أو الـID...")}
+        aria-label={t("Search merchants", "ابحث بالتجار")}
         className={cn(
           "w-full pl-10 pr-9 text-sm bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30 focus:ring-2 focus:ring-foreground/5 transition-all placeholder:text-foreground/40",
           size === "large" ? "py-3 rounded-2xl" : "py-2 rounded-xl",
@@ -40,7 +42,7 @@ export function MerchantSearchField({
           type="button"
           onClick={() => setSearchQuery("")}
           className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-foreground/[0.05] text-foreground/70 hover:text-foreground transition-colors"
-          aria-label="Clear search"
+          aria-label={t("Clear search", "امسح البحث")}
         >
           <X className="w-3.5 h-3.5" />
         </button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onboardingDone, type OnboardingFacts } from "./onboarding-steps";
+import { onboardingDone, onboardingStepLabel, type OnboardingFacts } from "./onboarding-steps";
 
 /*
  * Home and the shop page each had their own onboarding rules. Home counted
@@ -44,5 +44,12 @@ describe("onboardingDone", () => {
 
   it("counts a first real order", () => {
     expect(onboardingDone({ ...nothing, orders: 1 }).has_orders).toBe(true);
+  });
+});
+
+describe("onboardingStepLabel", () => {
+  it("names a step in English by default and in Arabic when asked", () => {
+    expect(onboardingStepLabel("has_team")).toBe("Team");
+    expect(onboardingStepLabel("wallet_funded", "ar")).toBe("المحفظة");
   });
 });

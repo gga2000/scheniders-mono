@@ -15,19 +15,23 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { planLabel, type AdminTenant, type TenantStatus } from "@/types/admin";
+import type { AdminTenant, TenantStatus } from "@/types/admin";
 import { formatCount, formatIQD } from "@/lib/format";
 import { useMerchantsStats } from "@/hooks/use-merchants-stats";
 import { useCan } from "@/hooks/use-admin-auth";
-import { STATUS_REFUSALS, stageMoveNote, statusLandedText, statusPickRefusal, statusPickSaves } from "@/lib/shop-status-choice";
+import { stageMoveNote, statusRefusalText, statusLandedText, statusPickRefusal, statusPickSaves } from "@/lib/shop-status-choice";
 import { sendStep } from "@/lib/send-json";
+import { useConsoleLang, useT } from "@/lib/console-lang";
+import { planText, shopsAr } from "./virtualized-merchant-table";
 
 type StageKey = TenantStatus;
 
 interface Stage {
   key: StageKey;
   label: string;
+  labelAr: string;
   description: string;
+  descriptionAr: string;
   icon: typeof Sparkles;
   gradient: string;
   bg: string;
@@ -43,7 +47,9 @@ const STAGE_BY_STATUS: Record<TenantStatus, Stage> = {
   trial: {
     key: "trial",
     label: "Trial",
+    labelAr: "تجربة",
     description: "Evaluating",
+    descriptionAr: "دا يجرّب",
     icon: Sparkles,
     gradient: "from-amber-400 to-orange-500",
     bg: "bg-gradient-to-br from-amber-50/60 to-orange-50/60 dark:from-amber-400/5 dark:to-orange-400/5",
@@ -53,9 +59,11 @@ const STAGE_BY_STATUS: Record<TenantStatus, Stage> = {
   active: {
     key: "active",
     label: "Active",
+    labelAr: "فعّال",
     // Not "Paying": our own never-billed shop, the demo store and a shop whose
     // month is unpaid are all active too. Each card's plan pill says which.
     description: "Store open",
+    descriptionAr: "المتجر مفتوح",
     icon: CheckCircle2,
     gradient: "from-emerald-400 to-teal-500",
     bg: "bg-gradient-to-br from-emerald-50/60 to-teal-50/60 dark:from-emerald-400/5 dark:to-teal-400/5",
@@ -65,7 +73,9 @@ const STAGE_BY_STATUS: Record<TenantStatus, Stage> = {
   limited: {
     key: "limited",
     label: "Paused",
+    labelAr: "متوقف",
     description: "Resume from the shop page",
+    descriptionAr: "رجّعه من صفحة المتجر",
     icon: PauseCircle,
     gradient: "from-yellow-400 to-amber-500",
     bg: "bg-gradient-to-br from-yellow-50/60 to-amber-50/60 dark:from-yellow-400/5 dark:to-amber-400/5",
@@ -75,7 +85,9 @@ const STAGE_BY_STATUS: Record<TenantStatus, Stage> = {
   suspended: {
     key: "suspended",
     label: "On hold",
+    labelAr: "موقوف",
     description: "Action needed",
+    descriptionAr: "يحتاج متابعة",
     icon: Ban,
     gradient: "from-rose-500 to-red-600",
     bg: "bg-gradient-to-br from-rose-50/60 to-red-50/60 dark:from-rose-400/5 dark:to-red-400/5",
@@ -85,7 +97,9 @@ const STAGE_BY_STATUS: Record<TenantStatus, Stage> = {
   cancelled: {
     key: "cancelled",
     label: "Cancelled",
+    labelAr: "طلع",
     description: "Lost",
+    descriptionAr: "راح",
     icon: XCircle,
     gradient: "from-slate-400 to-slate-500",
     bg: "bg-gradient-to-br from-slate-50/60 to-slate-100/60 dark:from-slate-400/5 dark:to-slate-500/5",
@@ -116,6 +130,9 @@ export function MerchantsKanbanView({
   merchants,
   onOpenDetail,
 }: MerchantsKanbanViewProps) {
+  const lang = useConsoleLang();
+  const t = useT();
+  const stageLabel = (stage: Stage | undefined) => (lang === "ar" ? stage?.labelAr : stage?.label);
   const queryClient = useQueryClient();
   // Moving a card changes the shop's status (PATCH, change_plan); without it
   // the cards stay put instead of ending in a refusal.
@@ -149,12 +166,12 @@ export function MerchantsKanbanView({
 
   const statusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: TenantStatus }) => {
-      return sendStep<unknown>(`/api/merchants/${id}`, { status }, "PATCH", undefined, "The status was not changed.");
+      return sendStep<unknown>(`/api/merchants/${id}`, { status }, "PATCH", undefined, t("The status was not changed.", "ما كدرنا نغيّر الحالة. جرّب مرة ثانية."));
     },
     onSuccess: (answer, { status }) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "merchants"] });
       // A held trial that was never paid comes back as Trial when Active is picked.
-      const landed = statusLandedText(status, answer);
+      const landed = statusLandedText(status, answer, lang);
       if (landed) toast.info(landed);
     },
     // The server says why a move was refused (a trial, the demo store).
@@ -193,7 +210,7 @@ export function MerchantsKanbanView({
       const refusal = statusPickRefusal(shop, target);
       if (refusal) {
         // Said before a confirm that the server would only refuse.
-        toast.error(STATUS_REFUSALS[refusal]);
+        toast.error(statusRefusalText(refusal, lang));
         setHoverCol(null);
         setDraggingId(null);
         return;
@@ -256,11 +273,11 @@ export function MerchantsKanbanView({
                     <Icon className="w-3.5 h-3.5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-foreground tracking-tight leading-none">
-                      {stage.label}
+                    <p className={cn("text-sm font-black text-foreground tracking-tight leading-none", lang === "ar" && "tracking-normal")}>
+                      {stageLabel(stage)}
                     </p>
                     <p className="text-xs text-foreground/70 font-medium mt-0.5">
-                      {stage.description}
+                      {lang === "ar" ? stage.descriptionAr : stage.description}
                     </p>
                   </div>
                 </div>
@@ -281,11 +298,11 @@ export function MerchantsKanbanView({
                       )}
                     />
                     <p className="text-xs text-foreground/70 font-medium">
-                      Empty
+                      {t("Empty", "ماكو متاجر")}
                     </p>
                     {isHover && (
                       <p className="text-xs text-violet-600 dark:text-violet-400 font-bold mt-1">
-                        Drop here
+                        {t("Drop here", "خلّيه هنا")}
                       </p>
                     )}
                   </div>
@@ -304,7 +321,9 @@ export function MerchantsKanbanView({
                 )}
                 {notLoaded > 0 && (
                   <p className="text-[13px] text-foreground/70 text-center py-2">
-                    {formatCount(notLoaded)} more not loaded yet. Scroll down to load them.
+                    {lang === "ar"
+                      ? `اكو ${shopsAr(notLoaded)} بعد ما انحمّلت. انزل لتحت حتى تنحمّل.`
+                      : `${formatCount(notLoaded)} more not loaded yet. Scroll down to load them.`}
                   </p>
                 )}
               </div>
@@ -332,12 +351,22 @@ export function MerchantsKanbanView({
               className="bg-[var(--card-bg)] rounded-3xl shadow-2xl border border-[var(--card-border)] p-5 max-w-sm w-full mx-4"
             >
               <p className="text-xs font-black text-foreground/70 mb-2">
-                Confirm Stage Change
+                {t("Confirm Stage Change", "أكّد تغيير المرحلة")}
               </p>
-              <p className="text-sm font-black text-foreground tracking-tight mb-4 leading-snug">
-                Move <span className="text-violet-600 dark:text-violet-400">{pendingMove.name}</span> from{" "}
-                {STAGES.find((s) => s.key === pendingMove.from)?.label} to{" "}
-                {STAGES.find((s) => s.key === pendingMove.saves)?.label}?
+              <p className={cn("text-sm font-black text-foreground tracking-tight mb-4 leading-snug", lang === "ar" && "tracking-normal")}>
+                {lang === "ar" ? (
+                  <>
+                    تنقل <span className="text-violet-600 dark:text-violet-400">{pendingMove.name}</span> من{" "}
+                    {stageLabel(STAGE_BY_STATUS[pendingMove.from])} إلى{" "}
+                    {stageLabel(STAGE_BY_STATUS[pendingMove.saves])}؟
+                  </>
+                ) : (
+                  <>
+                    Move <span className="text-violet-600 dark:text-violet-400">{pendingMove.name}</span> from{" "}
+                    {STAGES.find((s) => s.key === pendingMove.from)?.label} to{" "}
+                    {STAGES.find((s) => s.key === pendingMove.saves)?.label}?
+                  </>
+                )}
               </p>
               <div className="flex items-center gap-2 mb-5">
                 {(() => {
@@ -355,7 +384,7 @@ export function MerchantsKanbanView({
                         )}
                       >
                         <FromIcon className="w-3 h-3" />
-                        {fromStage.label}
+                        {stageLabel(fromStage)}
                       </span>
                       <ArrowRight className="w-4 h-4 text-foreground/40 shrink-0" />
                       <span
@@ -365,14 +394,14 @@ export function MerchantsKanbanView({
                         )}
                       >
                         <ToIcon className="w-3 h-3" />
-                        {toStage.label}
+                        {stageLabel(toStage)}
                       </span>
                     </>
                   );
                 })()}
               </div>
               <p className="text-xs text-foreground/70 mb-4 leading-snug">
-                {stageMoveNote(pendingMove.to, pendingMove.saves, pendingMove.trialEndsAt, new Date())}
+                {stageMoveNote(pendingMove.to, pendingMove.saves, pendingMove.trialEndsAt, new Date(), lang)}
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -393,14 +422,14 @@ export function MerchantsKanbanView({
                       "from-foreground to-foreground"
                   )}
                 >
-                  Confirm
+                  {t("Confirm", "أكّد")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPendingMove(null)}
                   className="px-4 py-2.5 rounded-xl text-xs font-bold text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
                 >
-                  Cancel
+                  {t("Cancel", "إلغاء")}
                 </button>
               </div>
             </motion.div>
@@ -428,10 +457,12 @@ function KanbanCard({
   onDragEnd,
   onClick,
 }: KanbanCardProps) {
+  const lang = useConsoleLang();
+  const t = useT();
   const logoBg = merchant.branding?.primary_color || "#1E1E1E";
   const balance = merchant.wallet?.balance_iqd ?? 0;
 
-  const plan = planLabel(merchant.plan);
+  const plan = planText(merchant.plan, lang);
 
   return (
     <div
@@ -476,9 +507,9 @@ function KanbanCard({
           {formatIQD(balance)}
         </span>
         <span className="w-0.5 h-0.5 rounded-full bg-foreground/20" />
-        <span className="flex items-center gap-1" title="Our fees, last 30 days">
+        <span className="flex items-center gap-1" title={t("Our fees, last 30 days", "رسومنا، آخر 30 يوم")}>
           <TrendingUp className="w-2.5 h-2.5 text-foreground/35" />
-          {formatIQD(merchant.fees_30d)} fees
+          {lang === "ar" ? `رسوم ${formatIQD(merchant.fees_30d)}` : `${formatIQD(merchant.fees_30d)} fees`}
         </span>
       </div>
     </div>

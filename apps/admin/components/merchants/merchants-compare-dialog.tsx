@@ -19,8 +19,10 @@ import {
   Minus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { planLabel, STATUS_LABELS, type AdminTenant } from "@/types/admin";
-import { formatCount } from "@/lib/format";
+import { STATUS_LABELS, type AdminTenant } from "@/types/admin";
+import { daysAr, formatCount } from "@/lib/format";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
+import { planText, shopsAr, STATUS_LABELS_AR } from "./virtualized-merchant-table";
 
 interface MerchantsCompareDialogProps {
   open: boolean;
@@ -48,14 +50,18 @@ function daysSince(dateStr: string | null | undefined): number | null {
   );
 }
 
-function lastActiveText(dateStr: string | null | undefined): string {
+/** "3d ago", or in Arabic "قبل 3 أيام". */
+function daysAgoText(d: number, lang: ConsoleLang): string {
+  return lang === "ar" ? `قبل ${daysAr(d)}` : `${d}d ago`;
+}
+
+function lastActiveText(dateStr: string | null | undefined, lang: ConsoleLang): string {
   if (!dateStr) return "—";
   const d = daysSince(dateStr);
   if (d === null) return "—";
-  if (d === 0) return "Today";
-  if (d < 7) return `${d}d ago`;
-  if (d < 30) return `${d}d ago`;
-  return "30d+ ago";
+  if (d === 0) return lang === "ar" ? "اليوم" : "Today";
+  if (d < 30) return daysAgoText(d, lang);
+  return lang === "ar" ? "قبل أكثر من 30 يوم" : "30d+ ago";
 }
 
 interface MetricRow {
@@ -74,11 +80,13 @@ export function MerchantsCompareDialog({
   onClose,
   onOpenDetail,
 }: MerchantsCompareDialogProps) {
+  const lang = useConsoleLang();
+  const t = useT();
   const rows: MetricRow[] = useMemo(() => {
     return [
       {
         key: "balance",
-        label: "Balance",
+        label: t("Balance", "الرصيد"),
         icon: Wallet,
         values: merchants.map((m) => m.wallet?.balance_iqd ?? 0),
         format: formatCount,
@@ -88,7 +96,7 @@ export function MerchantsCompareDialog({
       {
         // What each shop paid us (monthly fee, delivered orders, messages), not a monthly run rate.
         key: "revenue",
-        label: "Our fees, 30 days",
+        label: t("Our fees, 30 days", "رسومنا، 30 يوم"),
         icon: TrendingUp,
         values: merchants.map((m) => m.fees_30d),
         format: formatCount,
@@ -98,14 +106,14 @@ export function MerchantsCompareDialog({
       {
         // Real orders over the same 30 days, as the list counts them.
         key: "orders",
-        label: "Orders, 30 days",
+        label: t("Orders, 30 days", "الطلبات، 30 يوم"),
         icon: ShoppingBag,
         values: merchants.map((m) => m.orders_30d ?? 0),
         format: (n) => new Intl.NumberFormat("en-IQ").format(n),
         bestIs: "high",
       },
     ];
-  }, [merchants]);
+  }, [merchants, t]);
 
   if (merchants.length === 0) return null;
 
@@ -115,7 +123,7 @@ export function MerchantsCompareDialog({
         className="md:max-w-5xl"
         aria-describedby={undefined}
       >
-        <DialogTitle className="sr-only">Compare merchants</DialogTitle>
+        <DialogTitle className="sr-only">{t("Compare merchants", "قارن التجار")}</DialogTitle>
 
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
@@ -125,10 +133,12 @@ export function MerchantsCompareDialog({
             </span>
             <div>
               <p className="text-xs font-black text-foreground/70">
-                Compare
+                {t("Compare", "قارن")}
               </p>
-              <h2 className="text-lg font-black tracking-tight text-foreground">
-                {merchants.length} merchants side by side
+              <h2 className={cn("text-lg font-black tracking-tight text-foreground", lang === "ar" && "tracking-normal")}>
+                {lang === "ar"
+                  ? `${shopsAr(merchants.length)} جنب بعض`
+                  : `${merchants.length} merchants side by side`}
               </h2>
             </div>
           </div>
@@ -136,7 +146,7 @@ export function MerchantsCompareDialog({
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
-            aria-label="Close compare"
+            aria-label={t("Close compare", "سدّ المقارنة")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -182,7 +192,7 @@ export function MerchantsCompareDialog({
                       statusGrad
                     )}
                   >
-                    {STATUS_LABELS[m.status]}
+                    {lang === "ar" ? STATUS_LABELS_AR[m.status] : STATUS_LABELS[m.status]}
                   </span>
                   <span
                     className={cn(
@@ -190,7 +200,7 @@ export function MerchantsCompareDialog({
                       planGrad
                     )}
                   >
-                    {planLabel(m.plan)}
+                    {planText(m.plan, lang)}
                   </span>
                 </div>
                 {onOpenDetail && (
@@ -201,7 +211,7 @@ export function MerchantsCompareDialog({
                       onClose();
                     }}
                     className="absolute top-2 right-2 p-1 rounded-lg text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
-                    title="Open details"
+                    title={t("Open details", "افتح التفاصيل")}
                   >
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
@@ -277,24 +287,24 @@ export function MerchantsCompareDialog({
 
           {/* Non-numeric rows */}
           <CompareInfoRow
-            label="City"
+            label={t("City", "المدينة")}
             icon={MapPin}
             merchants={merchants}
             getter={(m) => m.city ?? "—"}
           />
           <CompareInfoRow
-            label="Last Active"
+            label={t("Last Active", "آخر نشاط")}
             icon={Activity}
             merchants={merchants}
-            getter={(m) => lastActiveText(m.last_active_at)}
+            getter={(m) => lastActiveText(m.last_active_at, lang)}
           />
           <CompareInfoRow
-            label="Joined"
+            label={t("Joined", "انضم")}
             icon={Calendar}
             merchants={merchants}
             getter={(m) => {
               const d = daysSince(m.created_at);
-              return d === null ? "—" : `${d}d ago`;
+              return d === null ? "—" : daysAgoText(d, lang);
             }}
           />
         </div>

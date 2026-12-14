@@ -7,6 +7,7 @@ import { useAdminStore } from "@/store/use-admin-store";
 import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 import { cn } from "@/lib/utils";
 import type { SavedView } from "@/types/admin";
+import { useT } from "@/lib/console-lang";
 
 /** The built-in view that shows every shop. The menu's own "All merchants" row stands for it. */
 const ALL_VIEW_ID = "default-all";
@@ -38,6 +39,7 @@ export function viewMatchesFilters(view: SavedView, s: FilterState): boolean {
  * Amber while a saved view is on, and its name is in the tooltip.
  */
 export function SavedViewsMenu() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
 
@@ -103,7 +105,7 @@ export function SavedViewsMenu() {
       <PopoverTrigger asChild>
         <ToolbarIconButton
           icon={Bookmark}
-          label={activeView ? `Saved views · ${activeView.name}` : "Saved views"}
+          label={activeView ? `${t("Saved views", "العروض المحفوظة")} · ${activeView.name}` : t("Saved views", "العروض المحفوظة")}
           tone={activeView ? "amber" : open ? "on" : "plain"}
         />
       </PopoverTrigger>
@@ -119,12 +121,12 @@ export function SavedViewsMenu() {
             activeView ? "text-foreground/80 hover:bg-foreground/[0.04]" : "bg-foreground/[0.06] font-semibold text-foreground",
           )}
         >
-          <span className="flex-1">All merchants</span>
+          <span className="flex-1">{t("All merchants", "كل التجار")}</span>
           {!activeView && <Check className="w-3.5 h-3.5" aria-hidden />}
         </button>
 
         {views.length > 0 && <div aria-hidden className="my-1 h-px bg-foreground/10" />}
-        <ul aria-label="Saved views">
+        <ul aria-label={t("Saved views", "العروض المحفوظة")}>
           {views.map((view) => {
             const on = activeView?.id === view.id;
             return (
@@ -145,8 +147,8 @@ export function SavedViewsMenu() {
                   <button
                     type="button"
                     onClick={() => removeSavedView(view.id)}
-                    aria-label={`Delete view ${view.name}`}
-                    title="Delete view"
+                    aria-label={t(`Delete view ${view.name}`, `احذف العرض ${view.name}`)}
+                    title={t("Delete view", "احذف العرض")}
                     className="p-1 rounded-md text-foreground/70 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -160,7 +162,7 @@ export function SavedViewsMenu() {
         <div aria-hidden className="my-1 h-px bg-foreground/10" />
         <form onSubmit={saveCurrent} className="p-1.5 space-y-1.5">
           <label htmlFor="saved-view-name" className="block text-xs font-semibold text-foreground/70">
-            Save current filters
+            {t("Save current filters", "احفظ الفلاتر الحالية")}
           </label>
           <div className="flex items-center gap-1.5">
             <input
@@ -168,7 +170,7 @@ export function SavedViewsMenu() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="View name"
+              placeholder={t("View name", "اسم العرض")}
               maxLength={40}
               className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30"
             />
@@ -178,7 +180,7 @@ export function SavedViewsMenu() {
               className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] disabled:opacity-40 transition-opacity"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden />
-              Save
+              {t("Save", "حفظ")}
             </button>
           </div>
         </form>

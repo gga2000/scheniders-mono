@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/console-lang";
 
 function Shimmer({ className }: { className?: string }) {
   return (
@@ -14,8 +15,9 @@ function Shimmer({ className }: { className?: string }) {
 }
 
 export function MerchantCardSkeleton() {
+  const t = useT();
   return (
-    <div role="status" aria-label="Loading merchant card" className="pastel-card p-5 space-y-4">
+    <div role="status" aria-label={t("Loading merchant card", "دا نحمّل بطاقة المتجر…")} className="pastel-card p-5 space-y-4">
       {/* Top utility row */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">

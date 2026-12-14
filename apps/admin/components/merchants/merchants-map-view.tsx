@@ -13,6 +13,9 @@ import { cn } from "@/lib/utils";
 import { SHOP_GOVERNORATES, governorateNamed } from "@/lib/shop-city";
 import { useMerchantsStats } from "@/hooks/use-merchants-stats";
 import { PartReadLine } from "@/components/shared/stale-line";
+import { governorateLabel } from "@scheniders/shared/governorates";
+import { useConsoleLang, useT } from "@/lib/console-lang";
+import { shopsAr } from "./virtualized-merchant-table";
 
 const HEAT_SCALE = [
   "#f1f5f9",
@@ -54,6 +57,10 @@ interface GovCount {
  * totals, the same ones the strip above shows.
  */
 export function MerchantsMapView() {
+  const lang = useConsoleLang();
+  const t = useT();
+  /** The governorate's name: the console's Latin name, or its Arabic name from the shared list. */
+  const govName = (code: string, name: string) => (lang === "ar" ? governorateLabel(code, "ar") : name);
   const { cityFilter, setCityFilter } = useAdminStore();
   const statsRead = useMerchantsStats();
   const { data: stats } = statsRead;
@@ -103,19 +110,19 @@ export function MerchantsMapView() {
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-violet-500" />
             <h3 className="text-sm font-bold text-foreground">
-              Merchants by Governorate
+              {t("Merchants by Governorate", "التجار حسب المحافظة")}
             </h3>
           </div>
           <span className="text-xs text-foreground/70 tabular-nums">
-            {stats ? `${stats.total} total` : "—"}
+            {stats ? t(`${stats.total} total`, `المجموع ${stats.total}`) : "—"}
             {stats && stats.unknown_city > 0 && (
               <span className="text-amber-600 dark:text-amber-400 ml-1.5">
-                · {stats.unknown_city} unmapped
+                · {t(`${stats.unknown_city} unmapped`, `${stats.unknown_city} بلا محافظة`)}
               </span>
             )}
           </span>
         </div>
-        <PartReadLine read={statsRead} what="the governorate counts" className="mb-3" />
+        <PartReadLine read={statsRead} what={t("the governorate counts", "أعداد المحافظات")} className="mb-3" />
 
         <svg
           viewBox={`${-padding} ${-padding} ${IRAQ_MAP_WIDTH + padding * 2} ${IRAQ_MAP_HEIGHT + padding * 2}`}
@@ -212,10 +219,16 @@ export function MerchantsMapView() {
                 transform: "translate(-50%, -100%)",
               }}
             >
-              <p className="font-bold text-foreground">{tooltip.gov.name}</p>
+              <p className="font-bold text-foreground">{govName(tooltip.gov.code, tooltip.gov.name)}</p>
               <p className="text-foreground/70 mt-0.5">
-                {tooltip.gov.count}{" "}
-                {tooltip.gov.count === 1 ? "merchant" : "merchants"}
+                {lang === "ar" ? (
+                  shopsAr(tooltip.gov.count)
+                ) : (
+                  <>
+                    {tooltip.gov.count}{" "}
+                    {tooltip.gov.count === 1 ? "merchant" : "merchants"}
+                  </>
+                )}
               </p>
             </motion.div>
           )}
@@ -223,7 +236,7 @@ export function MerchantsMapView() {
 
         {/* Legend */}
         <div className="flex items-center gap-1 mt-3 justify-center">
-          <span className="text-xs text-foreground/70">Less</span>
+          <span className="text-xs text-foreground/70">{t("Less", "أقل")}</span>
           {HEAT_SCALE.map((c, i) => (
             <div
               key={i}
@@ -231,7 +244,7 @@ export function MerchantsMapView() {
               style={{ backgroundColor: c }}
             />
           ))}
-          <span className="text-xs text-foreground/70">More</span>
+          <span className="text-xs text-foreground/70">{t("More", "أكثر")}</span>
         </div>
       </div>
 
@@ -248,18 +261,24 @@ export function MerchantsMapView() {
             >
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h4 className="font-black text-lg text-foreground tracking-tight">
-                    {selectedGovernorate.name}
+                  <h4 className={cn("font-black text-lg text-foreground tracking-tight", lang === "ar" && "tracking-normal")}>
+                    {govName(selectedGovernorate.code, selectedGovernorate.name)}
                   </h4>
                   <p className="text-xs text-foreground/70 font-medium mt-0.5">
-                    {stats.total}{" "}
-                    {stats.total === 1 ? "merchant" : "merchants"}
+                    {lang === "ar" ? (
+                      shopsAr(stats.total)
+                    ) : (
+                      <>
+                        {stats.total}{" "}
+                        {stats.total === 1 ? "merchant" : "merchants"}
+                      </>
+                    )}
                   </p>
                 </div>
                 <button
                   onClick={() => setCityFilter(null)}
                   className="p-1 rounded-lg hover:bg-foreground/5 text-foreground/70 hover:text-foreground transition-colors"
-                  aria-label="Close detail"
+                  aria-label={t("Close detail", "سدّ التفاصيل")}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -271,7 +290,7 @@ export function MerchantsMapView() {
                   <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
                     <Wallet className="w-3 h-3" />
                     <span className="text-xs font-black">
-                      Wallet
+                      {t("Wallet", "المحفظة")}
                     </span>
                   </div>
                   <p className="text-sm font-black text-foreground tabular-nums mt-0.5">
@@ -287,7 +306,7 @@ export function MerchantsMapView() {
                   <div className="flex items-center gap-1.5 text-violet-700 dark:text-violet-300">
                     <TrendingUp className="w-3 h-3" />
                     <span className="text-xs font-black">
-                      Our fees, 30 days
+                      {t("Our fees, 30 days", "رسومنا، 30 يوم")}
                     </span>
                   </div>
                   <p className="text-sm font-black text-foreground tabular-nums mt-0.5">
@@ -304,16 +323,16 @@ export function MerchantsMapView() {
               {/* status breakdown */}
               <div className="space-y-1">
                 {[
-                  { label: "Active", count: stats.status.active, color: "bg-emerald-500" },
-                  { label: "Trial", count: stats.status.trial, color: "bg-amber-500" },
-                  { label: "Paused", count: stats.status.limited, color: "bg-yellow-500" },
-                  { label: "On hold", count: stats.status.suspended, color: "bg-rose-500" },
-                  { label: "Cancelled", count: stats.status.cancelled, color: "bg-slate-400" },
+                  { key: "active", label: t("Active", "فعّال"), count: stats.status.active, color: "bg-emerald-500" },
+                  { key: "trial", label: t("Trial", "تجربة"), count: stats.status.trial, color: "bg-amber-500" },
+                  { key: "limited", label: t("Paused", "متوقف"), count: stats.status.limited, color: "bg-yellow-500" },
+                  { key: "suspended", label: t("On hold", "موقوف"), count: stats.status.suspended, color: "bg-rose-500" },
+                  { key: "cancelled", label: t("Cancelled", "طلع"), count: stats.status.cancelled, color: "bg-slate-400" },
                 ]
                   .filter((b) => b.count > 0)
                   .map((b) => (
                     <div
-                      key={b.label}
+                      key={b.key}
                       className="flex items-center justify-between text-xs"
                     >
                       <span className="flex items-center gap-1.5">
@@ -328,7 +347,9 @@ export function MerchantsMapView() {
               </div>
 
               <p className="text-xs text-foreground/70 font-medium mt-3 pt-3 border-t border-foreground/10">
-                Cards, Table, Sheet and Pipeline now show only shops in {selectedGovernorate.name}.
+                {lang === "ar"
+                  ? `البطاقات والجدول والشيت واللوحة هسه بس تبيّن متاجر ${govName(selectedGovernorate.code, selectedGovernorate.name)}.`
+                  : `Cards, Table, Sheet and Pipeline now show only shops in ${selectedGovernorate.name}.`}
               </p>
             </motion.div>
           ) : (
@@ -340,10 +361,10 @@ export function MerchantsMapView() {
             >
               <Building2 className="w-7 h-7 text-foreground/30 mx-auto mb-2" />
               <p className="text-xs text-foreground/70 font-medium">
-                Click a governorate to see breakdown
+                {t("Click a governorate to see breakdown", "اضغط على محافظة حتى تشوف التفاصيل")}
               </p>
               <p className="text-xs text-foreground/70 mt-1">
-                Selecting also filters the list view by city
+                {t("Selecting also filters the list view by city", "الاختيار هم يفلتر القائمة حسب المدينة")}
               </p>
             </motion.div>
           )}
@@ -352,7 +373,7 @@ export function MerchantsMapView() {
         {/* Top governorates list */}
         <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] p-3 flex-1">
           <p className="text-xs font-black text-foreground/70 px-1 mb-2">
-            Top Governorates
+            {t("Top Governorates", "أكثر المحافظات")}
           </p>
           <div className="space-y-0.5">
             {Array.from(counts.values())
@@ -376,8 +397,8 @@ export function MerchantsMapView() {
                       className="w-2 h-8 rounded-full shrink-0"
                       style={{ backgroundColor: heatColor(s.count, maxCount) }}
                     />
-                    <span className="flex-1 text-xs font-bold text-foreground truncate" title={s.name}>
-                      {s.name}
+                    <span className="flex-1 text-xs font-bold text-foreground truncate" title={govName(s.code, s.name)}>
+                      {govName(s.code, s.name)}
                     </span>
                     <span className="text-xs font-black text-foreground tabular-nums">
                       {s.count}

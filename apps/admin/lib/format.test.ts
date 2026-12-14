@@ -230,3 +230,21 @@ describe("the console's months and days", () => {
     expect(found).toEqual([]);
   });
 });
+
+describe("Arabic words (Merchants page)", () => {
+  const now = new Date("2026-12-14T12:00:00Z");
+  it("writes Iraqi month and weekday names", () => {
+    expect(formatDay("2026-11-15T12:00:00Z", now, "ar")).toBe("الأحد 15 تشرين الثاني");
+    expect(formatMonth("2026-01", true, "ar")).toBe("كانون الثاني 2026");
+  });
+  it("says how long ago and how long until in Iraqi words", () => {
+    expect(formatWhen(new Date(now.getTime() - 5 * 60_000), now, "ar")).toBe("قبل 5 دقايق");
+    expect(formatWhen(new Date(now.getTime() - 10_000), now, "ar")).toBe("هسه");
+    expect(formatUntil(new Date(now.getTime() - 1), now, "ar")).toBe("خلص");
+    expect(formatUntil(new Date(now.getTime() + 2 * 86_400_000 + 1000), now, "ar")).toBe("بعد يومين");
+    expect(formatUntil(new Date(now.getTime() + 12 * 86_400_000 + 1000), now, "ar")).toBe("بعد 12 يوم");
+  });
+  it("keeps English by default", () => {
+    expect(formatWhen(new Date(now.getTime() - 5 * 60_000), now)).toBe("5 min ago");
+  });
+});

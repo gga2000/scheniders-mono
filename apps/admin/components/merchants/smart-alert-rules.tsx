@@ -17,6 +17,7 @@ import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 import type { AdminTenant } from "@/types/admin";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 // ── Rule Types ────────────────────────────────────────────────────────
 
@@ -38,19 +39,19 @@ interface TriggeredAlert {
   message: string;
 }
 
-const FIELD_OPTIONS: { value: RuleField; label: string; unit: string }[] = [
-  { value: "balance", label: "Wallet balance", unit: "IQD" },
-  { value: "orders", label: "Orders in the last 30 days", unit: "orders" },
-  { value: "last_active_days", label: "Days since last active", unit: "days" },
-  { value: "trial_remaining_days", label: "Trial days remaining", unit: "days" },
+const FIELD_OPTIONS: { value: RuleField; label: string; labelAr: string; unit: string; unitAr: string }[] = [
+  { value: "balance", label: "Wallet balance", labelAr: "رصيد المحفظة", unit: "IQD", unitAr: "IQD" },
+  { value: "orders", label: "Orders in the last 30 days", labelAr: "الطلبات بآخر 30 يوم", unit: "orders", unitAr: "طلب" },
+  { value: "last_active_days", label: "Days since last active", labelAr: "أيام من آخر نشاط", unit: "days", unitAr: "يوم" },
+  { value: "trial_remaining_days", label: "Trial days remaining", labelAr: "أيام التجربة الباقية", unit: "days", unitAr: "يوم" },
 ];
 
-const OPERATOR_OPTIONS: { value: RuleOperator; label: string; symbol: string }[] = [
-  { value: "lt", label: "less than", symbol: "<" },
-  { value: "lte", label: "at most", symbol: "\u2264" },
-  { value: "gt", label: "greater than", symbol: ">" },
-  { value: "gte", label: "at least", symbol: "\u2265" },
-  { value: "eq", label: "equal to", symbol: "=" },
+const OPERATOR_OPTIONS: { value: RuleOperator; label: string; labelAr: string; symbol: string }[] = [
+  { value: "lt", label: "less than", labelAr: "أقل من", symbol: "<" },
+  { value: "lte", label: "at most", labelAr: "بالأكثر", symbol: "\u2264" },
+  { value: "gt", label: "greater than", labelAr: "أكثر من", symbol: ">" },
+  { value: "gte", label: "at least", labelAr: "على الأقل", symbol: "\u2265" },
+  { value: "eq", label: "equal to", labelAr: "يساوي", symbol: "=" },
 ];
 
 const STORAGE_KEY = "admin-smart-alert-rules";
@@ -131,6 +132,8 @@ interface SmartAlertRulesProps {
 }
 
 export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRulesProps) {
+  const t = useT();
+  const lang = useConsoleLang();
   const [isOpen, setIsOpen] = useState(false);
   const [rules, setRules] = useState<AlertRule[]>(loadRules);
 
@@ -156,13 +159,16 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
             ruleId: rule.id,
             merchantId: m.id,
             merchantName: m.business_name,
-            message: `${fieldInfo.label} is ${formatCount(val)} ${fieldInfo.unit} (${opInfo.symbol} ${formatCount(rule.value)})`,
+            message:
+              lang === "ar"
+                ? `${fieldInfo.labelAr}: ${formatCount(val)} ${fieldInfo.unitAr} (${opInfo.symbol} ${formatCount(rule.value)})`
+                : `${fieldInfo.label} is ${formatCount(val)} ${fieldInfo.unit} (${opInfo.symbol} ${formatCount(rule.value)})`,
           });
         }
       }
     }
     return results;
-  }, [rules, merchants]);
+  }, [rules, merchants, lang]);
 
   const addRule = useCallback(() => {
     setRules((prev) => [
@@ -194,13 +200,13 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
     <>
       {/* Trigger button */}
       {bare ? (
-        <ToolbarIconButton icon={Bell} label="Smart alert rules" badge={alertCount} onClick={() => setIsOpen(true)} />
+        <ToolbarIconButton icon={Bell} label={t("Smart alert rules", "قواعد التنبيه الذكية")} badge={alertCount} onClick={() => setIsOpen(true)} />
       ) : (
       <button
         onClick={() => setIsOpen(true)}
         className="relative p-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground/70 hover:text-foreground/70 transition-all"
-        title="Smart alert rules"
-        aria-label="Smart alert rules"
+        title={t("Smart alert rules", "قواعد التنبيه الذكية")}
+        aria-label={t("Smart alert rules", "قواعد التنبيه الذكية")}
       >
         <Bell className="w-3.5 h-3.5" />
         {alertCount > 0 && (
@@ -229,10 +235,10 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
               <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--card-border)]">
                 <div className="flex items-center gap-2">
                   <Settings className="w-4 h-4 text-foreground/50" />
-                  <h2 className="text-sm font-bold text-foreground">Smart Alert Rules</h2>
+                  <h2 className="text-sm font-bold text-foreground">{t("Smart Alert Rules", "قواعد التنبيه الذكية")}</h2>
                   {alertCount > 0 && (
                     <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-400">
-                      {alertCount} triggered
+                      {t(`${alertCount} triggered`, `${alertCount} اشتغل`)}
                     </span>
                   )}
                 </div>
@@ -248,24 +254,27 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
                 {merchants.length < total && (
                   <p className="text-[13px] text-foreground/70">
-                    Checked against the {formatCount(merchants.length)} shops loaded so far, of {formatCount(total)}.
-                    Scroll the list to check more.
+                    {t(
+                      `Checked against the ${formatCount(merchants.length)} shops loaded so far, of ${formatCount(total)}. Scroll the list to check more.`,
+                      `انفحصت على ${formatCount(merchants.length)} متجر اللي تحمّلت لهسه، من ${formatCount(total)}. انزل بالقائمة حتى تفحص بعد.`,
+                    )}
                   </p>
                 )}
                 {rules.length === 0 ? (
                   <div className="text-center py-8">
                     <AlertTriangle className="w-8 h-8 text-foreground/20 mx-auto mb-3" />
-                    <p className="text-sm text-foreground/70 mb-3">No alert rules configured</p>
+                    <p className="text-sm text-foreground/70 mb-3">{t("No alert rules configured", "ماكو قواعد تنبيه")}</p>
                     <button
                       onClick={addPresets}
                       className="px-4 py-2 rounded-xl text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all"
                     >
-                      Add Default Rules
+                      {t("Add Default Rules", "ضيف القواعد الأساسية")}
                     </button>
                   </div>
                 ) : (
                   rules.map((rule) => {
                     const matchCount = alerts.filter((a) => a.ruleId === rule.id).length;
+                    const field = FIELD_OPTIONS.find((f) => f.value === rule.field);
                     return (
                       <div
                         key={rule.id}
@@ -285,42 +294,42 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
                               className="w-3.5 h-3.5 rounded border-[var(--card-border)] accent-[#1E1E1E]"
                             />
                             <span className="text-xs font-semibold text-foreground/70">
-                              {rule.enabled ? "Active" : "Paused"}
+                              {rule.enabled ? t("Active", "شغّالة") : t("Paused", "طافية")}
                             </span>
                           </label>
                           {matchCount > 0 && (
                             <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-400">
-                              {matchCount} match{matchCount !== 1 ? "es" : ""}
+                              {t(`${matchCount} match${matchCount !== 1 ? "es" : ""}`, `${matchCount} تطابق`)}
                             </span>
                           )}
                           <button
                             onClick={() => removeRule(rule.id)}
                             className="p-1 rounded text-foreground/70 hover:text-red-500 transition-colors"
-                            aria-label="Remove rule"
+                            aria-label={t("Remove rule", "شيل القاعدة")}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs text-foreground/70">When</span>
+                          <span className="text-xs text-foreground/70">{t("When", "إذا")}</span>
                           <select
                             value={rule.field}
                             onChange={(e) => updateRule(rule.id, { field: e.target.value as RuleField })}
                             className="px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-foreground/10"
                           >
                             {FIELD_OPTIONS.map((f) => (
-                              <option key={f.value} value={f.value}>{f.label}</option>
+                              <option key={f.value} value={f.value}>{t(f.label, f.labelAr)}</option>
                             ))}
                           </select>
-                          <span className="text-xs text-foreground/70">is</span>
+                          <span className="text-xs text-foreground/70">{t("is", "كان")}</span>
                           <select
                             value={rule.operator}
                             onChange={(e) => updateRule(rule.id, { operator: e.target.value as RuleOperator })}
                             className="px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-foreground/10"
                           >
                             {OPERATOR_OPTIONS.map((o) => (
-                              <option key={o.value} value={o.value}>{o.label}</option>
+                              <option key={o.value} value={o.value}>{t(o.label, o.labelAr)}</option>
                             ))}
                           </select>
                           <input
@@ -330,7 +339,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
                             className="w-20 px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground text-right focus:outline-none focus:ring-1 focus:ring-foreground/10"
                           />
                           <span className="text-xs text-foreground/70">
-                            {FIELD_OPTIONS.find((f) => f.value === rule.field)?.unit}
+                            {field && t(field.unit, field.unitAr)}
                           </span>
                         </div>
                       </div>
@@ -342,7 +351,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
                 {alerts.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-[var(--card-border)]">
                     <h3 className="text-xs font-semibold text-foreground/70 mb-2">
-                      Triggered Alerts ({alerts.length})
+                      {t(`Triggered Alerts (${alerts.length})`, `التنبيهات اللي اشتغلت (${alerts.length})`)}
                     </h3>
                     <div className="space-y-1.5 max-h-40 overflow-y-auto">
                       {alerts.slice(0, 20).map((alert, idx) => (
@@ -363,7 +372,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
                       ))}
                       {alerts.length > 20 && (
                         <p className="text-xs text-foreground/70 text-center">
-                          +{alerts.length - 20} more alerts
+                          {t(`+${alerts.length - 20} more alerts`, `+${alerts.length - 20} تنبيه بعد`)}
                         </p>
                       )}
                     </div>
@@ -378,13 +387,13 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold text-foreground/70 hover:text-foreground border border-dashed border-[var(--card-border)] hover:border-foreground/30 transition-all flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Add Rule
+                  {t("Add Rule", "ضيف قاعدة")}
                 </button>
                 <button
                   onClick={() => setIsOpen(false)}
                   className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all"
                 >
-                  Done
+                  {t("Done", "تمام")}
                 </button>
               </div>
             </motion.div>

@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
-import { planLabel, STATUS_LABELS, type AdminTenant, type SortConfig } from "@/types/admin";
+import { STATUS_LABELS, type AdminTenant, type SortConfig } from "@/types/admin";
 import { isSortableMerchantColumn } from "@/lib/merchant-sort";
 import {
   ArrowUp,
@@ -16,6 +16,8 @@ import { CopyableText } from "@/components/shared/copyable-text";
 import { LockedChip } from "./locked-chip";
 import { healthChipClass } from "@/lib/merchant-health";
 import { formatCount, formatDay, formatIQD, formatWhen } from "@/lib/format";
+import { useConsoleLang, useT } from "@/lib/console-lang";
+import { planText, STATUS_LABELS_AR } from "./virtualized-merchant-table";
 
 const STATUS_PILL: Record<string, string> = {
   active:
@@ -41,30 +43,31 @@ const PLAN_PILL: Record<string, string> = {
 interface SheetColumn {
   id: string;
   label: string;
+  labelAr: string;
   width: string;
   align: string;
   sticky?: boolean;
 }
 
 const SHEET_COLUMNS: SheetColumn[] = [
-  { id: "row", label: "#", width: "w-12", align: "text-center" },
-  { id: "business", label: "Business", width: "min-w-[220px]", align: "text-left", sticky: true },
-  { id: "slug", label: "Slug", width: "min-w-[130px]", align: "text-left" },
-  { id: "plan", label: "Plan", width: "w-28", align: "text-center" },
-  { id: "status", label: "Status", width: "w-28", align: "text-center" },
-  { id: "city", label: "City", width: "min-w-[110px]", align: "text-left" },
-  { id: "email", label: "Email", width: "min-w-[200px]", align: "text-left" },
-  { id: "phone", label: "Phone", width: "min-w-[140px]", align: "text-left" },
-  { id: "balance", label: "Balance", width: "min-w-[110px]", align: "text-right" },
-  { id: "charged", label: "Charged", width: "min-w-[110px]", align: "text-right" },
-  { id: "topped_up", label: "Topped Up", width: "min-w-[120px]", align: "text-right" },
-  { id: "orders", label: "Orders, 30 days", width: "w-28", align: "text-right" },
-  { id: "team", label: "Team", width: "w-16", align: "text-right" },
-  { id: "health", label: "Health", width: "w-24", align: "text-center" },
-  { id: "revenue", label: "Our fees, 30 days", width: "min-w-[120px]", align: "text-right" },
-  { id: "lastActive", label: "Last Active", width: "min-w-[110px]", align: "text-left" },
-  { id: "tags", label: "Tags", width: "min-w-[160px]", align: "text-left" },
-  { id: "created", label: "Created", width: "min-w-[110px]", align: "text-left" },
+  { id: "row", label: "#", labelAr: "#", width: "w-12", align: "text-center" },
+  { id: "business", label: "Business", labelAr: "المتجر", width: "min-w-[220px]", align: "text-left", sticky: true },
+  { id: "slug", label: "Slug", labelAr: "الرابط", width: "min-w-[130px]", align: "text-left" },
+  { id: "plan", label: "Plan", labelAr: "الباقة", width: "w-28", align: "text-center" },
+  { id: "status", label: "Status", labelAr: "الحالة", width: "w-28", align: "text-center" },
+  { id: "city", label: "City", labelAr: "المدينة", width: "min-w-[110px]", align: "text-left" },
+  { id: "email", label: "Email", labelAr: "الإيميل", width: "min-w-[200px]", align: "text-left" },
+  { id: "phone", label: "Phone", labelAr: "الموبايل", width: "min-w-[140px]", align: "text-left" },
+  { id: "balance", label: "Balance", labelAr: "الرصيد", width: "min-w-[110px]", align: "text-right" },
+  { id: "charged", label: "Charged", labelAr: "المخصوم", width: "min-w-[110px]", align: "text-right" },
+  { id: "topped_up", label: "Topped Up", labelAr: "المشحون", width: "min-w-[120px]", align: "text-right" },
+  { id: "orders", label: "Orders, 30 days", labelAr: "الطلبات، 30 يوم", width: "w-28", align: "text-right" },
+  { id: "team", label: "Team", labelAr: "الفريق", width: "w-16", align: "text-right" },
+  { id: "health", label: "Health", labelAr: "الصحة", width: "w-24", align: "text-center" },
+  { id: "revenue", label: "Our fees, 30 days", labelAr: "رسومنا، 30 يوم", width: "min-w-[120px]", align: "text-right" },
+  { id: "lastActive", label: "Last Active", labelAr: "آخر نشاط", width: "min-w-[110px]", align: "text-left" },
+  { id: "tags", label: "Tags", labelAr: "الوسوم", width: "min-w-[160px]", align: "text-left" },
+  { id: "created", label: "Created", labelAr: "انضم", width: "min-w-[110px]", align: "text-left" },
 ];
 
 const ROW_HEIGHT = 44;
@@ -92,6 +95,8 @@ export function MerchantSheetView({
   onOpenDetail,
   onSelectWithShift,
 }: MerchantSheetViewProps) {
+  const lang = useConsoleLang();
+  const t = useT();
   const listRef = useRef<HTMLDivElement>(null);
   const starredSet = new Set(starredMerchants);
 
@@ -131,7 +136,7 @@ export function MerchantSheetView({
                   col.sticky && "sticky left-[72px] z-20 bg-[var(--card-bg)]/95 backdrop-blur-md",
                 )}
               >
-                <span>{col.label}</span>
+                <span>{lang === "ar" ? col.labelAr : col.label}</span>
                 {dir === "asc" && <ArrowUp className="w-2.5 h-2.5 text-foreground" />}
                 {dir === "desc" && <ArrowDown className="w-2.5 h-2.5 text-foreground" />}
               </div>
@@ -185,7 +190,7 @@ export function MerchantSheetView({
                   <button
                     onClick={() => onToggleStar(m.id)}
                     className="p-0.5 rounded transition-colors"
-                    aria-label={isStarred ? "Unstar" : "Star"}
+                    aria-label={isStarred ? t("Unstar", "شيل النجمة") : t("Star", "حط نجمة")}
                   >
                     <Star
                       className={cn(
@@ -231,7 +236,7 @@ export function MerchantSheetView({
                       PLAN_PILL[m.plan],
                     )}
                   >
-                    {planLabel(m.plan)}
+                    {planText(m.plan, lang)}
                   </span>
                 </div>
 
@@ -246,7 +251,7 @@ export function MerchantSheetView({
                       )}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
-                      {STATUS_LABELS[m.status]}
+                      {lang === "ar" ? STATUS_LABELS_AR[m.status] : STATUS_LABELS[m.status]}
                     </span>
                   )}
                 </div>
@@ -325,18 +330,18 @@ export function MerchantSheetView({
                 </div>
 
                 <div className="min-w-[110px] shrink-0 px-2 flex items-center text-foreground/70 text-xs font-medium border-r border-[var(--card-border)]/30">
-                  {m.last_active_at ? formatWhen(m.last_active_at) : <span className="text-foreground/70">—</span>}
+                  {m.last_active_at ? formatWhen(m.last_active_at, undefined, lang) : <span className="text-foreground/70">—</span>}
                 </div>
 
                 <div className="min-w-[160px] shrink-0 px-2 flex items-center gap-1 border-r border-[var(--card-border)]/30">
                   {m.tags && m.tags.length > 0 ? (
                     <>
-                      {m.tags.slice(0, 2).map((t) => (
+                      {m.tags.slice(0, 2).map((tag) => (
                         <span
-                          key={t}
+                          key={tag}
                           className="px-1.5 py-0.5 rounded-md bg-foreground/[0.06] text-xs font-bold text-foreground/70 truncate max-w-[70px]"
-                         title={t}>
-                          {t}
+                         title={tag}>
+                          {tag}
                         </span>
                       ))}
                       {m.tags.length > 2 && (
@@ -351,7 +356,7 @@ export function MerchantSheetView({
                 </div>
 
                 <div className="min-w-[110px] shrink-0 px-2 flex items-center text-foreground/70 text-xs font-medium tabular-nums">
-                  {formatDay(m.created_at)}
+                  {formatDay(m.created_at, undefined, lang)}
                 </div>
               </div>
             );

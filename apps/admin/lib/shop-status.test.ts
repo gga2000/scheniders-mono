@@ -315,3 +315,18 @@ describe("shopStatusLine", () => {
     expect(shopStatusLine(shop({ tenant: { plan: "internal" } }), now)).toMatchObject({ label: "Internal", next: null });
   });
 });
+
+describe("shopStatusLine in Arabic", () => {
+  it("says a paying shop's month and next charge in Iraqi Arabic, with Iraqi month names", () => {
+    expect(shopStatusLine(shop({}), now, "ar")).toEqual({
+      tone: "paying",
+      label: "يدفع",
+      sentence: "يدفع. هذا الشهر من الاثنين 19 تشرين الأول لـ الخميس 19 تشرين الثاني.",
+      next: "السحب الجاي 9,000 IQD يوم الخميس 19 تشرين الثاني.",
+    });
+  });
+
+  it("says a cancelled shop in one word", () => {
+    expect(shopStatusLine(shop({ tenant: { status: "cancelled" } }), now, "ar")).toMatchObject({ label: "طلع", next: null });
+  });
+});

@@ -1,6 +1,7 @@
 import { formatIQD } from "@/lib/format";
 import { ATTENTION, ATTENTION_WALLET_IQD } from "@/lib/merchant-filters";
 import type { MerchantsStats } from "@/hooks/use-merchants-stats";
+import type { ConsoleLang } from "@/lib/console-lang";
 
 export type DigestReason = "trials_expired" | "trials_today" | "suspended" | "low_wallet";
 
@@ -25,14 +26,15 @@ export interface MerchantsDigest {
  * "Needs attention" pill, so a shop with an ended trial and an empty wallet is
  * one shop, not two. The cards are reasons, each with its own count.
  */
-export function merchantsDigest(buckets: MerchantsStats["buckets"]): MerchantsDigest {
+export function merchantsDigest(buckets: MerchantsStats["buckets"], lang: ConsoleLang = "en"): MerchantsDigest {
+  const ar = lang === "ar";
   const cards: DigestCard[] = [
-    { reason: "trials_expired", label: "Trial ended", count: buckets.trials_expired, status: ATTENTION },
-    { reason: "trials_today", label: "Trial ends today", count: buckets.trials_today, status: ATTENTION },
-    { reason: "suspended", label: "On hold", count: buckets.suspended, status: "suspended" },
+    { reason: "trials_expired", label: ar ? "خلصت التجربة" : "Trial ended", count: buckets.trials_expired, status: ATTENTION },
+    { reason: "trials_today", label: ar ? "التجربة تخلص اليوم" : "Trial ends today", count: buckets.trials_today, status: ATTENTION },
+    { reason: "suspended", label: ar ? "موقوف" : "On hold", count: buckets.suspended, status: "suspended" },
     {
       reason: "low_wallet",
-      label: `Wallet under ${formatIQD(ATTENTION_WALLET_IQD)}`,
+      label: ar ? `المحفظة أقل من ${formatIQD(ATTENTION_WALLET_IQD)}` : `Wallet under ${formatIQD(ATTENTION_WALLET_IQD)}`,
       count: buckets.low_wallet,
       status: ATTENTION,
     },

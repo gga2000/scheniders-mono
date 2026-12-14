@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Building2, Search, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SPRING_CARD } from "@/lib/animation-constants";
+import { useT } from "@/lib/console-lang";
 
 interface MerchantEmptyStateProps {
   hasFilters: boolean;
@@ -20,6 +21,7 @@ export function MerchantEmptyState({
   onClearFilters,
   onClearSearch,
 }: MerchantEmptyStateProps) {
+  const t = useT();
   // Search active state
   if (hasSearch) {
     return (
@@ -33,10 +35,13 @@ export function MerchantEmptyState({
           <Search className="w-6 h-6 text-foreground/30" />
         </div>
         <h3 className="text-sm font-bold text-foreground mb-1">
-          No results for &lsquo;{searchQuery}&rsquo;
+          {t(`No results for \u2018${searchQuery}\u2019`, `ماكو نتايج لـ \u2018${searchQuery}\u2019`)}
         </h3>
         <p className="text-xs text-foreground/70 mb-5 max-w-[260px]">
-          Try adjusting your search term or clearing it to see all merchants.
+          {t(
+            "Try adjusting your search term or clearing it to see all merchants.",
+            "غيّر كلمة البحث، أو شيلها حتى تشوف كل التجار.",
+          )}
         </p>
         <button
           type="button"
@@ -46,7 +51,7 @@ export function MerchantEmptyState({
             "bg-foreground text-background hover:opacity-90 transition-all"
           )}
         >
-          Clear search
+          {t("Clear search", "شيل البحث")}
         </button>
       </motion.div>
     );
@@ -65,11 +70,13 @@ export function MerchantEmptyState({
           <SlidersHorizontal className="w-6 h-6 text-foreground/30" />
         </div>
         <h3 className="text-sm font-bold text-foreground mb-1">
-          No merchants match your filters
+          {t("No merchants match your filters", "ماكو تجار يطابقون الفلتر")}
         </h3>
         <p className="text-xs text-foreground/70 mb-5 max-w-[260px]">
-          Try broadening your filter criteria or clearing all filters to see
-          every merchant.
+          {t(
+            "Try broadening your filter criteria or clearing all filters to see every merchant.",
+            "وسّع الفلتر، أو شيل كل الفلاتر حتى تشوف كل التجار.",
+          )}
         </p>
         <button
           type="button"
@@ -79,7 +86,7 @@ export function MerchantEmptyState({
             "bg-foreground text-background hover:opacity-90 transition-all"
           )}
         >
-          Clear filters
+          {t("Clear filters", "شيل الفلاتر")}
         </button>
       </motion.div>
     );
@@ -102,10 +109,13 @@ export function MerchantEmptyState({
         </div>
       </div>
       <h3 className="text-sm font-bold text-foreground mb-1">
-        No merchants yet
+        {t("No merchants yet", "ماكو تجار بعد")}
       </h3>
       <p className="text-xs text-foreground/70 max-w-[240px]">
-        Merchants will appear here once they sign up on the platform.
+        {t(
+          "Merchants will appear here once they sign up on the platform.",
+          "التجار يطلعون هنا أول ما يسجّلون بالمنصة.",
+        )}
       </p>
     </motion.div>
   );

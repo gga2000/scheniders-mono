@@ -5,6 +5,8 @@ import { AlertCircle, Clock, Ban, XCircle } from "lucide-react";
 import { TRIAL_ENDING_DAYS, trialClock } from "@/lib/baghdad-day";
 import { effectiveStatus } from "@/lib/effective-status";
 import { cn } from "@/lib/utils";
+import { daysAr } from "@/lib/format";
+import { useT, type Translate } from "@/lib/console-lang";
 /** A list row or the shop record: the flag reads its status, pause and trial end. */
 interface AlertShop {
   status: string;
@@ -29,16 +31,16 @@ interface AlertInfo {
  * suspended_at, cancelled_at and subscription_ends_at, which no row has, so
  * "N days ago" never showed): it says what the status is.
  */
-function computeAlert(merchant: AlertShop): AlertInfo | null {
+function computeAlert(merchant: AlertShop, t: Translate): AlertInfo | null {
   const status = merchant.status;
   const trialEnd = merchant.trial_ends_at;
 
   if (status === "suspended") {
-    return { icon: Ban, label: "On hold", detail: "The shop is on hold", age: null, severity: "critical" };
+    return { icon: Ban, label: t("On hold", "موقوف"), detail: t("The shop is on hold", "المتجر موقوف"), age: null, severity: "critical" };
   }
 
   if (status === "cancelled") {
-    return { icon: XCircle, label: "Cancelled", detail: "Subscription has been cancelled", age: null, severity: "critical" };
+    return { icon: XCircle, label: t("Cancelled", "طلع"), detail: t("Subscription has been cancelled", "الاشتراك انلغى"), age: null, severity: "critical" };
   }
 
   // A paused trial still ends (lib/effective-status), and "Needs attention" counts it.
@@ -49,8 +51,11 @@ function computeAlert(merchant: AlertShop): AlertInfo | null {
       const ago = -clock.days;
       return {
         icon: AlertCircle,
-        label: "Trial ended",
-        detail: ago === 0 ? "Trial ended today" : `Trial ended ${ago} day${ago === 1 ? "" : "s"} ago`,
+        label: t("Trial ended", "التجربة خلصت"),
+        detail:
+          ago === 0
+            ? t("Trial ended today", "التجربة خلصت اليوم")
+            : t(`Trial ended ${ago} day${ago === 1 ? "" : "s"} ago`, `التجربة خلصت قبل ${daysAr(ago)}`),
         age: ago,
         severity: "critical",
       };
@@ -58,13 +63,13 @@ function computeAlert(merchant: AlertShop): AlertInfo | null {
     if (clock.days <= TRIAL_ENDING_DAYS) {
       return {
         icon: Clock,
-        label: "Trial ending",
+        label: t("Trial ending", "التجربة دا تخلص"),
         detail:
           clock.days === 0
-            ? "Trial ends today"
+            ? t("Trial ends today", "التجربة تخلص اليوم")
             : clock.days === 1
-              ? "Trial ends tomorrow"
-              : `Trial ends in ${clock.days} days`,
+              ? t("Trial ends tomorrow", "التجربة تخلص باجر")
+              : t(`Trial ends in ${clock.days} days`, `التجربة تخلص بعد ${daysAr(clock.days)}`),
         age: clock.days,
         severity: "warning",
       };
@@ -78,8 +83,9 @@ export function MerchantAlertFlag({ merchant }: MerchantAlertFlagProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const t = useT();
 
-  const alert = computeAlert(merchant);
+  const alert = computeAlert(merchant, t);
 
   useEffect(() => {
     return () => {
@@ -181,7 +187,7 @@ export function MerchantAlertFlag({ merchant }: MerchantAlertFlagProps) {
               </p>
               {alert.age !== null && isCritical && alert.age >= 7 && (
                 <p className="text-xs text-foreground/70 font-medium mt-1.5">
-                  Action needed
+                  {t("Action needed", "يحتاج متابعة")}
                 </p>
               )}
             </div>
