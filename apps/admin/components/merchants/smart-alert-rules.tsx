@@ -15,6 +15,7 @@ import { trialClock } from "@/lib/baghdad-day";
 import { effectiveStatus } from "@/lib/effective-status";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 import type { AdminTenant } from "@/types/admin";
 
 // ── Rule Types ────────────────────────────────────────────────────────
@@ -125,9 +126,11 @@ interface SmartAlertRulesProps {
   merchants: AdminTenant[];
   /** How many shops the list has in all, so the panel can say when it checked only some. */
   total: number;
+  /** A toolbar icon, for a toolbar group. */
+  bare?: boolean;
 }
 
-export function SmartAlertRules({ merchants, total }: SmartAlertRulesProps) {
+export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRulesProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [rules, setRules] = useState<AlertRule[]>(loadRules);
 
@@ -190,6 +193,9 @@ export function SmartAlertRules({ merchants, total }: SmartAlertRulesProps) {
   return (
     <>
       {/* Trigger button */}
+      {bare ? (
+        <ToolbarIconButton icon={Bell} label="Smart alert rules" badge={alertCount} onClick={() => setIsOpen(true)} />
+      ) : (
       <button
         onClick={() => setIsOpen(true)}
         className="relative p-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground/70 hover:text-foreground/70 transition-all"
@@ -203,6 +209,7 @@ export function SmartAlertRules({ merchants, total }: SmartAlertRulesProps) {
           </span>
         )}
       </button>
+      )}
 
       {/* Settings panel (modal) */}
       <AnimatePresence>

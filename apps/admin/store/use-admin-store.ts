@@ -104,7 +104,18 @@ interface AdminColumnState {
 interface AdminSortState {
   sortConfig: SortConfig[];
   toggleSort: (column: string, append?: boolean) => void;
+  /** Orders the list by one column, as the toolbar's sort menu picks it. */
+  setSort: (column: string, direction: SortConfig["direction"]) => void;
   clearSort: () => void;
+}
+
+interface AdminToolbarState {
+  /** The Merchants toolbar is folded into its slim bar. Kept between visits. */
+  toolbarCollapsed: boolean;
+  setToolbarCollapsed: (collapsed: boolean) => void;
+  /** The Daily Digest shows under the count only after the Tools button opens it. Closed by default, kept between visits. */
+  digestOpen: boolean;
+  setDigestOpen: (open: boolean) => void;
 }
 
 type AdminStore = AdminViewState &
@@ -114,7 +125,8 @@ type AdminStore = AdminViewState &
   AdminSavedViewState &
   AdminStarredState &
   AdminColumnState &
-  AdminSortState;
+  AdminSortState &
+  AdminToolbarState;
 
 // ── Default column order ───────────────────────────────────────────────
 const DEFAULT_COLUMN_ORDER: MerchantColumnId[] = [
@@ -317,7 +329,15 @@ export const useAdminStore = create<AdminStore>()(
           }
           return { sortConfig: [{ column, direction: "asc" as const }] };
         }),
+      setSort: (column, direction) =>
+        set((state) => (isSortableMerchantColumn(column) ? { sortConfig: [{ column, direction }] } : state)),
       clearSort: () => set({ sortConfig: [] }),
+
+      // ── Toolbar ──
+      toolbarCollapsed: false,
+      setToolbarCollapsed: (collapsed) => set({ toolbarCollapsed: collapsed }),
+      digestOpen: false,
+      setDigestOpen: (open) => set({ digestOpen: open }),
     }),
     {
       name: "admin-ui-store",
@@ -331,6 +351,8 @@ export const useAdminStore = create<AdminStore>()(
         activeViewId: state.activeViewId,
         hiddenColumns: state.hiddenColumns,
         columnOrder: state.columnOrder,
+        toolbarCollapsed: state.toolbarCollapsed,
+        digestOpen: state.digestOpen,
       }),
       // Stars are the signed-in person's own (admin_watchlist, read by
       // WatchlistSync), so they are not kept in this browser. They used to be:

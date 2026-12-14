@@ -2,13 +2,16 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Download, FileSpreadsheet, FileJson, ChevronDown } from "lucide-react";
+import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 
 interface ExportButtonProps {
   type: "merchants" | "transactions" | "trials";
   label?: string;
+  /** A toolbar icon with the label as its tooltip, for a page toolbar group. */
+  iconOnly?: boolean;
 }
 
-export function ExportButton({ type, label }: ExportButtonProps) {
+export function ExportButton({ type, label, iconOnly = false }: ExportButtonProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -30,6 +33,15 @@ export function ExportButton({ type, label }: ExportButtonProps) {
 
   return (
     <div ref={ref} className="relative">
+      {iconOnly ? (
+        <ToolbarIconButton
+          icon={Download}
+          label={label ?? "Export"}
+          tone={open ? "on" : "plain"}
+          aria-expanded={open}
+          onClick={() => setOpen((prev) => !prev)}
+        />
+      ) : (
       <button
         onClick={() => setOpen((prev) => !prev)}
         className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--card-border)] text-foreground/70 hover:text-foreground hover:border-foreground/30 transition-all flex items-center gap-1.5"
@@ -38,6 +50,7 @@ export function ExportButton({ type, label }: ExportButtonProps) {
         {label ?? "Export"}
         <ChevronDown className="h-3 w-3" />
       </button>
+      )}
 
       {open && (
         <div className="absolute right-0 top-full mt-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-lg py-1 min-w-[140px] z-10">

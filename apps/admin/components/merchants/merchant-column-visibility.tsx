@@ -3,18 +3,22 @@
 import { memo, useState, useRef, useEffect } from "react";
 import { Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 import { MERCHANT_COLUMNS } from "@/types/admin";
 
 interface ColumnVisibilityProps {
   hiddenColumns: string[];
   onToggle: (col: string) => void;
   onReset: () => void;
+  /** A toolbar icon (raised while columns are hidden), for a toolbar group. */
+  bare?: boolean;
 }
 
 export const MerchantColumnVisibility = memo(function MerchantColumnVisibility({
   hiddenColumns,
   onToggle,
   onReset,
+  bare = false,
 }: ColumnVisibilityProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -32,6 +36,15 @@ export const MerchantColumnVisibility = memo(function MerchantColumnVisibility({
 
   return (
     <div ref={ref} className="relative">
+      {bare ? (
+        <ToolbarIconButton
+          icon={Eye}
+          label="Toggle column visibility"
+          tone={hiddenColumns.length > 0 ? "on" : "plain"}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        />
+      ) : (
       <button
         onClick={() => setOpen(!open)}
         className={cn(
@@ -45,6 +58,7 @@ export const MerchantColumnVisibility = memo(function MerchantColumnVisibility({
       >
         <Eye className="w-3.5 h-3.5" />
       </button>
+      )}
 
       {open && (
         <div className="absolute top-full right-0 mt-1 w-48 py-2 bg-[var(--card-bg)] rounded-xl shadow-xl border border-[var(--card-border)] z-50 animate-in fade-in slide-in-from-top-2 duration-150">
