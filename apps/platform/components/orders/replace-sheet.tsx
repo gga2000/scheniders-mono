@@ -17,6 +17,7 @@ import type { RefundableLine, RefundSelection } from "@/lib/refunds/refund-math"
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { ProductPicker } from "./product-picker";
+import { AfterSaleAmount } from "./after-sale-amount";
 
 export interface ReplacementOutItem {
     productId: string;
@@ -33,6 +34,8 @@ export interface ReplacementRequest {
     outItems: ReplacementOutItem[];
     chargeFee: boolean;
     note: string;
+    /** What the courier collects, set by hand (below zero: pays the customer); null keeps the worked-out amount. */
+    amount: number | null;
 }
 
 interface ReplaceSheetProps {
@@ -58,6 +61,8 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
     const [quantities, setQuantities] = useState<Record<number, number>>({});
     const [outItems, setOutItems] = useState<ReplacementOutItem[]>([]);
     const [chargeFee, setChargeFee] = useState(true);
+    /** The amount typed by hand, with the worked-out amount it replaced: any change to the swap drops it. */
+    const [manual, setManual] = useState<{ amount: number; over: number } | null>(null);
     const [note, setNote] = useState("");
     const [pickerOpen, setPickerOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -70,12 +75,14 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
         setQuantities(only ? { [only.index]: only.remainingQuantity } : {});
         setOutItems([]);
         setChargeFee(defaultFee > 0);
+        setManual(null);
         setNote("");
         setError(null);
     }, [open, lines, defaultFee]);
 
     const selection: RefundSelection[] = lines.map((l) => ({ index: l.index, quantity: quantities[l.index] ?? 0 }));
     const preview = previewReplacement(lines, selection, outItems, defaultFee, chargeFee);
+    const courier = manual && manual.over === preview.courierAmount ? manual.amount : preview.courierAmount;
     const canSubmit = preview.backLines.length > 0 && outItems.length > 0 && !submitting;
 
     const setBackQuantity = (line: RefundableLine, next: number) =>
@@ -92,6 +99,7 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
             outItems,
             chargeFee,
             note: note.trim(),
+            amount: courier === preview.courierAmount ? null : courier,
         });
         setSubmitting(false);
         if (result.success) onClose();
@@ -99,7 +107,7 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
     }
 
     const ContentWrapper = isMobile ? BottomSheetContent : DialogContent;
-    const collect = preview.courierAmount >= 0;
+    const collect = courier >= 0;
 
     return (
         <>
@@ -237,12 +245,33 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
                                         <dd>{formatIQDChange(preview.feeKept)}</dd>
                                     </div>
                                 )}
-                                <div className="flex items-baseline justify-between pt-1 font-semibold text-foreground">
-                                    <dt>{collect ? t("replace.courierCollects") : t("replace.courierPays")}</dt>
-                                    <dd className={cn("text-lg", !collect && "text-emerald-700 dark:text-emerald-400")}>
-                                        {formatIQD(Math.abs(preview.courierAmount))}
+                                <div className="flex items-center justify-between gap-3 pt-1 font-semibold text-foreground">
+                                    <dt className={cn(!collect && "text-emerald-700 dark:text-emerald-400")}>
+                                        {collect ? t("replace.courierCollects") : t("replace.courierPays")}
+                                    </dt>
+                                    <dd>
+                                        {/* Never hands back more than the old items were paid, never charges more than the new ones. */}
+                                        <AfterSaleAmount
+                                            tone="replacement"
+                                            signed
+                                            value={courier}
+                                            min={preview.feeKept - preview.credit}
+                                            max={preview.newItemsTotal + preview.feeKept}
+                                            onChange={(amount) => setManual({ amount, over: preview.courierAmount })}
+                                        />
                                     </dd>
                                 </div>
+                                {courier !== preview.courierAmount && (
+                                    <div className="flex justify-between text-violet-700 dark:text-violet-300" data-replace-amount-changed>
+                                        <dt className="flex items-center gap-2">
+                                            {t("afterSaleAmount.changed")}
+                                            <button type="button" onClick={() => setManual(null)} className="text-xs font-semibold underline underline-offset-2">
+                                                {t("afterSaleAmount.reset")}
+                                            </button>
+                                        </dt>
+                                        <dd>{formatIQDChange(courier - preview.courierAmount)}</dd>
+                                    </div>
+                                )}
                             </dl>
                             {error && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
                             <button

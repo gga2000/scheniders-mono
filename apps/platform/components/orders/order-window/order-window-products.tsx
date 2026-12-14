@@ -16,6 +16,9 @@ import { OrderWindowDiscount } from "./order-window-discount";
 import { editAt, SectionTitle } from "./order-window-section";
 import { OrderWindowPayment, paymentLine } from "./order-window-payment";
 import { OW_CARD, OW_CHIP_BTN } from "./ui";
+import { AfterSaleAmount } from "../after-sale-amount";
+import { useAfterSaleTotals } from "@/hooks/use-after-sale-totals";
+import { afterSaleAmountBounds } from "@/lib/after-sale/amount-bounds";
 
 /** A product photo opened large, so the piece can be checked against the shelf. */
 export interface ZoomedImage {
@@ -56,6 +59,13 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     /** What the courier would collect on delivery, with the edits as they stand. */
     const codAmount = computeCodAmount({ ...order, price: editedPrice, is_gift: isGift, payment_status: "cod" });
     const savedDiscountIsRoundOff = inferDiscountRule(receipt.discount, receipt.subtotal, receipt.delivery).kind === "round";
+
+    // A refund or replacement is edited by its amount, not by a discount (Ali, 14 Dec 2026).
+    const isAfterSale = Boolean(order.is_return || order.is_replacement);
+    const { data: afterSaleTotals } = useAfterSaleTotals(order, isEditing && isAfterSale);
+    const afterSaleBounds = afterSaleTotals
+        ? afterSaleAmountBounds({ ...order, price: editedPrice }, afterSaleTotals, editedSubtotal)
+        : null;
 
     const toggleOpenBox = (index: number) => {
         const next = [...currentItems()];
@@ -192,15 +202,17 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                         onBrowse={handleAddItem}
                         className="border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5"
                     />
-                    <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
-                        <OrderWindowDiscount
-                            subtotal={editedSubtotal}
-                            delivery={delivery}
-                            discount={editedDiscount}
-                            rule={discountRule ?? inferDiscountRule(editedDiscount, editedSubtotal, delivery)}
-                            onRule={applyDiscountRule}
-                        />
-                    </div>
+                    {!isAfterSale && (
+                        <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
+                            <OrderWindowDiscount
+                                subtotal={editedSubtotal}
+                                delivery={delivery}
+                                discount={editedDiscount}
+                                rule={discountRule ?? inferDiscountRule(editedDiscount, editedSubtotal, delivery)}
+                                onRule={applyDiscountRule}
+                            />
+                        </div>
+                    )}
                     <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
                         <OrderWindowPayment
                             status={paymentStatus}
@@ -210,23 +222,48 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                             onGift={(gift) => updateFormData("is_gift", gift)}
                         />
                     </div>
-                    <div className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5" data-order-window-total="">
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-[15px] font-bold text-foreground">{t(order.is_return ? "orderDetail.itemsAfterDiscount" : "orderDetail.grandTotal")}</span>
-                            <bdi dir={dir} className="text-left text-xs tabular-nums text-muted">
-                                {[
-                                    `${t("orderWindow.items.subtotal")} ${formatIQD(editedSubtotal)}`,
-                                    editedDiscount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-editedDiscount)}`,
-                                    delivery > 0 && `${t("orderDetail.deliveryFee")} ${formatIQD(delivery)}`,
-                                ].filter(Boolean).join(" · ")}
-                            </bdi>
+                    {isAfterSale ? (
+                        <div className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5" data-order-window-total="" data-after-sale-amount-row="">
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                                <span className="text-[15px] font-bold text-foreground">
+                                    {t(order.is_return ? "afterSaleAmount.refundTitle" : "afterSaleAmount.replaceTitle")}
+                                </span>
+                                <bdi dir={dir} className="text-left text-xs text-muted">
+                                    {order.is_return
+                                        ? refundFeeKept > 0
+                                            ? t("afterSaleAmount.refundSub", { fee: formatIQD(refundFeeKept) })
+                                            : t("afterSaleAmount.refundSubNoFee")
+                                        : t("afterSaleAmount.replaceSub")}
+                                </bdi>
+                            </div>
+                            {afterSaleBounds ? (
+                                <AfterSaleAmount
+                                    tone={order.is_return ? "refund" : "replacement"}
+                                    signed={!order.is_return}
+                                    value={afterSaleBounds.value}
+                                    min={afterSaleBounds.min}
+                                    max={afterSaleBounds.max}
+                                    onChange={(amount) => updateFormData("price", afterSaleBounds.priceFor(amount))}
+                                />
+                            ) : (
+                                <span className="h-11 w-[170px] animate-pulse rounded-xl bg-[var(--background)]" aria-hidden="true" />
+                            )}
                         </div>
-                        {order.is_return ? (
-                            <span className="shrink-0 text-[26px] font-extrabold tracking-tight tabular-nums text-foreground">{formatIQD(editedPrice + delivery)}</span>
-                        ) : (
+                    ) : (
+                        <div className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5" data-order-window-total="">
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                                <span className="text-[15px] font-bold text-foreground">{t("orderDetail.grandTotal")}</span>
+                                <bdi dir={dir} className="text-left text-xs tabular-nums text-muted">
+                                    {[
+                                        `${t("orderWindow.items.subtotal")} ${formatIQD(editedSubtotal)}`,
+                                        editedDiscount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-editedDiscount)}`,
+                                        delivery > 0 && `${t("orderDetail.deliveryFee")} ${formatIQD(delivery)}`,
+                                    ].filter(Boolean).join(" · ")}
+                                </bdi>
+                            </div>
                             <OrderWindowTotal total={editedPrice + delivery} onTotal={(wanted) => setOrderTotal(wanted, delivery)} />
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </>
             ) : (
                 <>

@@ -44,6 +44,7 @@ export function RefundEntry({ order }: { order: Order }) {
                 reasonId: request.reasonId,
                 reason: request.reasonLabel,
                 notes: request.note || null,
+                amount: request.amount,
             },
             await freshAccessToken(),
         );
